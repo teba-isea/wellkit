@@ -1,0 +1,78 @@
+{
+  "schema": "wd-infinite-pressure/v1",
+  "provenance": "Synthetic times. Independent spectral quadrature of the accumulated representation, with analytic leading initial integral; scipy Bessel and cutoffs 10000/20000. Additional 80-digit inverse Laplace checks, degrees 80/96. No primary table rows.",
+  "cases": [
+    {
+      "t_d": 1e-08,
+      "wd": 0.00011284291661222493,
+      "oracle_disagreement": 1.8192045092568776e-14
+    },
+    {
+      "t_d": 1e-05,
+      "wd": 0.0035732452649935155,
+      "oracle_disagreement": 2.320973274683169e-14
+    },
+    {
+      "t_d": 0.0037,
+      "wd": 0.07046627207694688,
+      "oracle_disagreement": 2.3203661214665772e-14
+    },
+    {
+      "t_d": 0.037,
+      "wd": 0.23495166549561558,
+      "oracle_disagreement": 2.3175905639050143e-14
+    },
+    {
+      "t_d": 0.37,
+      "wd": 0.8558064651063575,
+      "oracle_disagreement": 2.3203661214665772e-14
+    },
+    {
+      "t_d": 3.7,
+      "wd": 3.687001611251266,
+      "oracle_disagreement": 2.353672812205332e-14
+    },
+    {
+      "t_d": 37,
+      "wd": 19.6633951244744,
+      "oracle_disagreement": 2.1316282072803006e-14
+    },
+    {
+      "t_d": 370,
+      "wd": 125.94943538390402,
+      "oracle_disagreement": 0.0
+    },
+    {
+      "t_d": 3700,
+      "wd": 911.7385390677772,
+      "oracle_disagreement": 1.1368683772161603e-13
+    },
+    {
+      "t_d": 37000,
+      "wd": 7119.1917673779935,
+      "oracle_disagreement": 0.0
+    },
+    {
+      "t_d": 1000000.0,
+      "wd": 146263.13025294789,
+      "oracle_disagreement": 2.9103830456733704e-11
+    }
+  ],
+  "laplace_checks": [
+    {
+      "t_d": 1e-08,
+      "wd": 0.00011284291661552591,
+      "oracle_disagreement": 2.77224864185405e-42
+    },
+    {
+      "t_d": 1e-05,
+      "wd": 0.0035732452649968314,
+      "oracle_disagreement": 8.849024553448328e-41
+    },
+    {
+      "t_d": 0.0037,
+      "wd": 0.07046627207695019,
+      "oracle_disagreement": 1.9973443687536714e-39
+    }
+  ]
+}
