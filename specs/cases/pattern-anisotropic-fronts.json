@@ -1,0 +1,10 @@
+{
+  "provenance": "Synthetic SPD source/sink and constant h/phi; analytic affine-clock oracle.",
+  "tensor": {"xx": 4, "xy": 0, "yy": 1, "tensor_unit": "relative"},
+  "wells": [["I", 0, 0, 31.41592653589793], ["P", 20, 0, -31.41592653589793]],
+  "model": {"origin": [0, 0], "thickness": 10, "porosity": 0.25, "coordinate_space": "projected", "length_unit": "m", "time_unit": "day", "rate_unit": "m3/day", "rate_basis": "reservoir"},
+  "trace": {"metric_bounds": [-5, -5, 25, 5], "seed_count": 2, "metric_seed_radius": 1, "metric_step": 2, "metric_stop_radius": 0.5, "max_steps": 30, "cancellation_tolerance": 1e-12},
+  "integration": {"max_panel_length": 0.1, "max_panels": 100000, "exclusion_radius": 0.25, "minimum_speed": 0, "stagnation_tolerance": 1e-12, "minimum_forward_cosine": 0.9},
+  "requested_times": [0, 1, 5, 20, 100],
+  "expected": {"seed_x": 1.4142135623730951, "arrival_x": 19.292893218813454, "arrival_target": "P", "other_end_kind": "terminated"}
+}
