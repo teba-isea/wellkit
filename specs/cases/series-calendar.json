@@ -1,0 +1,31 @@
+{
+  "schema": "petro-methods.series-calendar.v1",
+  "synthetic": true,
+  "calendar": "proleptic Gregorian",
+  "date_format": "YYYY-MM-DD",
+  "interval": "[start,stop)",
+  "group": {
+    "id": "gap-zero-boundary",
+    "periods": [["2024-02-01", "2024-03-01"], ["2024-03-01", "2024-04-01"], ["2024-04-01", "2024-05-01"]],
+    "observations": [["2024-04-01", 300], ["2024-02-29", 0], ["2024-02-01", 290]],
+    "expected": [[["2024-02-01", 290], ["2024-02-29", 0]], [], [["2024-04-01", 300]]]
+  },
+  "shifts": [
+    {"id": "leap-clip", "at": "2024-01-31", "months": 1, "days": 0, "policy": "clip", "expected": "2024-02-29"},
+    {"id": "century-not-leap", "at": "2100-01-31", "months": 1, "days": 0, "policy": "clip", "expected": "2100-02-28"},
+    {"id": "direct-two-months", "at": "2024-01-31", "months": 2, "days": 0, "policy": "clip", "expected": "2024-03-31"},
+    {"id": "backward-year", "at": "2025-01-01", "months": -1, "days": -1, "policy": "raise", "expected": "2024-11-30"},
+    {"id": "explicit-rejection", "at": "2024-01-31", "months": 1, "days": 0, "policy": "raise", "error": "day_unavailable"}
+  ],
+  "elapsed": [
+    {"id": "missing-march", "start": "2024-02-01", "stop": "2024-04-01", "days": 60, "months": 2.0},
+    {"id": "fractional-anniversary", "start": "2024-01-31", "stop": "2024-03-15", "days": 44, "months": 1.4838709677419355},
+    {"id": "reverse-fraction", "start": "2024-03-15", "stop": "2024-01-31", "days": -44, "months": -1.4838709677419355}
+  ],
+  "rates": [
+    {"id": "leap-rate", "start": "2024-02-01", "stop": "2024-03-01", "volume": 290, "unit": "bbl", "days": 29, "rate": 10},
+    {"id": "ordinary-rate", "start": "2025-02-01", "stop": "2025-03-01", "volume": 280, "unit": "m3", "days": 28, "rate": 10},
+    {"id": "zero-rate", "start": "2024-04-01", "stop": "2024-05-01", "volume": 0, "unit": "bbl", "days": 30, "rate": 0},
+    {"id": "gap-in-denominator", "start": "2024-02-01", "stop": "2024-04-01", "volume": 600, "unit": "bbl", "days": 60, "rate": 10}
+  ]
+}
