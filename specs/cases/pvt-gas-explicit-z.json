@@ -1,0 +1,137 @@
+{
+  "schema": "petro-methods.pvt-gas-explicit-z.v1",
+  "synthetic": true,
+  "source": "Kareem et al. (2016), equations 14-15, Table 3",
+  "oracle": "80-digit Decimal, Horner polynomials, common-denominator Eq 15 and exp(G ln(y))",
+  "relative_tolerance": 1e-11,
+  "cases": [
+    {
+      "id": "lower-corner",
+      "inputs": {
+        "pressure_reduced": 0.2,
+        "temperature_reduced": 1.15,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "0.95581961017159841092584162787964329420391243665987853805622156373721926346829012"
+    },
+    {
+      "id": "upper-pressure",
+      "inputs": {
+        "pressure_reduced": 15.0,
+        "temperature_reduced": 1.15,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "1.6847534597761255980683845917173103098335099971802362426582196812024550281665653"
+    },
+    {
+      "id": "upper-temperature",
+      "inputs": {
+        "pressure_reduced": 0.2,
+        "temperature_reduced": 3.0,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "0.99927050596894700890874953875456235655675945304326195642642542230200553982312200"
+    },
+    {
+      "id": "upper-corner",
+      "inputs": {
+        "pressure_reduced": 15.0,
+        "temperature_reduced": 3.0,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "1.3221115319714074275223966751447478402727518235374429609888393428564963901964310"
+    },
+    {
+      "id": "interior",
+      "inputs": {
+        "pressure_reduced": 3.0,
+        "temperature_reduced": 1.6,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "0.81889267249018411283543903351472972817450301575592636130711774786872443398298943"
+    },
+    {
+      "id": "high-interior",
+      "inputs": {
+        "pressure_reduced": 10.0,
+        "temperature_reduced": 2.0,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "1.1465053108358087350622589688666826057162599151118044596718933301695480367230222"
+    },
+    {
+      "id": "low-temperature-feature",
+      "inputs": {
+        "pressure_reduced": 2.0,
+        "temperature_reduced": 1.15,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_z": "0.49276893806323821641615188983338189349370830879830029034309511723029052748575201"
+    }
+  ],
+  "rejections": [
+    {
+      "id": "low-pressure",
+      "inputs": {
+        "pressure_reduced": 0.19,
+        "temperature_reduced": 1.6,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "pressure_reduced"
+    },
+    {
+      "id": "high-pressure",
+      "inputs": {
+        "pressure_reduced": 15.01,
+        "temperature_reduced": 1.6,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "pressure_reduced"
+    },
+    {
+      "id": "low-temperature",
+      "inputs": {
+        "pressure_reduced": 3,
+        "temperature_reduced": 1.14,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "temperature_reduced"
+    },
+    {
+      "id": "high-temperature",
+      "inputs": {
+        "pressure_reduced": 3,
+        "temperature_reduced": 3.01,
+        "dry_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "temperature_reduced"
+    },
+    {
+      "id": "unsupported-gas",
+      "inputs": {
+        "pressure_reduced": 3,
+        "temperature_reduced": 1.6,
+        "dry_hydrocarbon_gas": false
+      },
+      "expected_error": "UNSUPPORTED_GAS",
+      "expected_field": "dry_hydrocarbon_gas"
+    }
+  ],
+  "explicit_composition": {
+    "inputs": {
+      "gas_specific_gravity_air": 0.75,
+      "pressure_psia": 2500,
+      "temperature_rankine": 640,
+      "dry_hydrocarbon_gas": true,
+      "standard_pressure_psia": 14.65,
+      "standard_temperature_rankine": 519.67,
+      "standard_z_factor": 0.99
+    },
+    "expected_z": "0.83675575149327810853149551808121994135630172046251965141877707699903169790861178",
+    "expected_bg_rb_scf": "0.0010864154253503619726086800025013152705581544663783482206660727597711482718795921"
+  }
+}
