@@ -1,0 +1,105 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build distribution
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Install wheel in a clean environment outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_dir=$(mktemp -d "${RUNNER_TEMP}/petro-verify.XXXXXX")
+          python -m venv "$verify_dir/venv"
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          "$verify_dir/venv/bin/python" -m pip install --no-deps "${wheels[0]}"
+          echo "VERIFY_DIR=$verify_dir" >> "$GITHUB_ENV"
+          cd "$verify_dir"
+          "$verify_dir/venv/bin/python" -I - <<'PY'
+          import sys
+          from importlib.metadata import distribution
+          from pathlib import Path
+          import petro_methods
+
+          module = Path(petro_methods.__file__).resolve()
+          assert module.is_relative_to(Path(sys.prefix).resolve()), module
+          package = distribution("petro-methods")
+          assert not package.requires, package.requires
+          print(f"Imported {package.metadata['Name']} {package.version} from {module}")
+          PY
+      - name: Run tests and Arps examples when available
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$VERIFY_DIR/venv/bin/python" -m pip install pytest
+          "$VERIFY_DIR/venv/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          outside = Path(os.environ["VERIFY_DIR"])
+          tracked = subprocess.check_output(
+              ["git", "ls-files", "-z"], cwd=root
+          ).decode().split("\0")
+          tests = sorted(
+              path for path in tracked
+              if path.endswith(".py")
+              and (Path(path).name.startswith("test_")
+                   or Path(path).name.endswith("_test.py"))
+          )
+          if tests or (root / "tests").is_dir():
+              targets = [str(root / path) for path in tests] or [str(root / "tests")]
+              subprocess.run(
+                  [sys.executable, "-I", "-m", "pytest", "--import-mode=importlib", *targets],
+                  cwd=outside, check=True,
+              )
+          else:
+              print("No test suite exists on this branch yet.", flush=True)
+
+          example = root / "examples/arps_monthly.py"
+          history = subprocess.check_output(
+              ["git", "log", "--format=", "--name-only", "--",
+               "examples/arps_monthly.py"], cwd=root,
+          ).strip()
+          if example.is_file():
+              print(f"Running {example} against the installed wheel", flush=True)
+              subprocess.run(
+                  [sys.executable, "-I", str(example)], cwd=outside, check=True,
+              )
+          elif history:
+              raise SystemExit("examples/arps_monthly.py previously existed but is missing.")
+          else:
+              print("No Arps example exists on this branch yet.", flush=True)
+          PY
