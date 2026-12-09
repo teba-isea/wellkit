@@ -1,0 +1,370 @@
+{
+  "schema": "petro-methods.pvt-gas-composition.v1",
+  "synthetic": true,
+  "component_properties": "Synthetic numbers solely for arithmetic acceptance; not a physical component database.",
+  "oracle": "80-digit Decimal direct mole-weighted sums and explicit normalization",
+  "relative_tolerance": 1e-12,
+  "cases": [
+    {
+      "id": "pure",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "16",
+        "pseudocritical_pressure_psia": "600",
+        "pseudocritical_temperature_rankine": "350",
+        "hydrocarbon_mole_fraction": "1",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "0"
+      },
+      "input_fraction_sum": "1",
+      "used_fraction_sum": "1"
+    },
+    {
+      "id": "dry-binary",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.8,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.2,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "18.8",
+        "pseudocritical_pressure_psia": "620.0",
+        "pseudocritical_temperature_rankine": "390.0",
+        "hydrocarbon_mole_fraction": "1.0",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "0"
+      },
+      "input_fraction_sum": "1.0",
+      "used_fraction_sum": "1.0"
+    },
+    {
+      "id": "zero-impurities",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.8,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.2,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        },
+        {
+          "name": "CO2",
+          "species_class": "CO2",
+          "mole_fraction": 0,
+          "molar_mass_g_mol": 44,
+          "critical_pressure_psia": 1000,
+          "critical_temperature_rankine": 600
+        },
+        {
+          "name": "H2S",
+          "species_class": "H2S",
+          "mole_fraction": 0,
+          "molar_mass_g_mol": 34,
+          "critical_pressure_psia": 1200,
+          "critical_temperature_rankine": 650
+        },
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 0,
+          "molar_mass_g_mol": 28,
+          "critical_pressure_psia": 500,
+          "critical_temperature_rankine": 250
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "18.8",
+        "pseudocritical_pressure_psia": "620.0",
+        "pseudocritical_temperature_rankine": "390.0",
+        "hydrocarbon_mole_fraction": "1.0",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "0"
+      },
+      "input_fraction_sum": "1.0",
+      "used_fraction_sum": "1.0"
+    },
+    {
+      "id": "explicit-normalization",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.4,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.1,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        }
+      ],
+      "fraction_policy": "normalize",
+      "expected": {
+        "molar_mass_g_mol": "18.8",
+        "pseudocritical_pressure_psia": "620.0",
+        "pseudocritical_temperature_rankine": "390.0",
+        "hydrocarbon_mole_fraction": "1.0",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "0"
+      },
+      "input_fraction_sum": "0.5",
+      "used_fraction_sum": "1.0"
+    },
+    {
+      "id": "distinct-impurities",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.7,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.1,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        },
+        {
+          "name": "CO2",
+          "species_class": "CO2",
+          "mole_fraction": 0.1,
+          "molar_mass_g_mol": 44,
+          "critical_pressure_psia": 1000,
+          "critical_temperature_rankine": 600
+        },
+        {
+          "name": "H2S",
+          "species_class": "H2S",
+          "mole_fraction": 0.05,
+          "molar_mass_g_mol": 34,
+          "critical_pressure_psia": 1200,
+          "critical_temperature_rankine": 650
+        },
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 0.05,
+          "molar_mass_g_mol": 28,
+          "critical_pressure_psia": 500,
+          "critical_temperature_rankine": 250
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "21.70",
+        "pseudocritical_pressure_psia": "675.00",
+        "pseudocritical_temperature_rankine": "405.00",
+        "hydrocarbon_mole_fraction": "0.8",
+        "co2_mole_fraction": "0.1",
+        "h2s_mole_fraction": "0.05",
+        "n2_mole_fraction": "0.05"
+      },
+      "input_fraction_sum": "1.00",
+      "used_fraction_sum": "1.00"
+    },
+    {
+      "id": "pure-nitrogen",
+      "components": [
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 1,
+          "molar_mass_g_mol": 28,
+          "critical_pressure_psia": 500,
+          "critical_temperature_rankine": 250
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "28",
+        "pseudocritical_pressure_psia": "500",
+        "pseudocritical_temperature_rankine": "250",
+        "hydrocarbon_mole_fraction": "0",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "1"
+      },
+      "input_fraction_sum": "1",
+      "used_fraction_sum": "1"
+    },
+    {
+      "id": "characterized-lump",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.9,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "C7+-supplied",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.1,
+          "molar_mass_g_mol": 110,
+          "critical_pressure_psia": 350,
+          "critical_temperature_rankine": 1000
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected": {
+        "molar_mass_g_mol": "25.4",
+        "pseudocritical_pressure_psia": "575.0",
+        "pseudocritical_temperature_rankine": "415.0",
+        "hydrocarbon_mole_fraction": "1.0",
+        "co2_mole_fraction": "0",
+        "h2s_mole_fraction": "0",
+        "n2_mole_fraction": "0"
+      },
+      "input_fraction_sum": "1.0",
+      "used_fraction_sum": "1.0"
+    }
+  ],
+  "rejections": [
+    {
+      "id": "sum-not-one",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.4,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.1,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected_error": "SUM_NOT_ONE",
+      "expected_field": "mole_fraction_sum"
+    },
+    {
+      "id": "all-zero",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        }
+      ],
+      "fraction_policy": "normalize",
+      "expected_error": "ZERO_TOTAL_FRACTION",
+      "expected_field": "mole_fraction_sum"
+    },
+    {
+      "id": "negative-fraction",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": -0.1,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        }
+      ],
+      "fraction_policy": "normalize",
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "components[0].mole_fraction"
+    },
+    {
+      "id": "percent-not-fraction",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 80,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 600,
+          "critical_temperature_rankine": 350
+        },
+        {
+          "name": "HC-B",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 20,
+          "molar_mass_g_mol": 30,
+          "critical_pressure_psia": 700,
+          "critical_temperature_rankine": 550
+        }
+      ],
+      "fraction_policy": "normalize",
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "components[0].mole_fraction"
+    },
+    {
+      "id": "zero-critical-pressure",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "molar_mass_g_mol": 16,
+          "critical_pressure_psia": 0,
+          "critical_temperature_rankine": 350
+        }
+      ],
+      "fraction_policy": "strict",
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "components[0].critical_pressure_psia"
+    }
+  ]
+}
