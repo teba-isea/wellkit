@@ -1,0 +1,25 @@
+{
+  "provenance": "New synthetic planar polygons, hand constructed rings and areas",
+  "crs": "synthetic-cartesian", "coordinate_unit": "m",
+  "polygons": {
+    "A": [[[0,0],[2,0],[2,2],[0,2],[0,0]]],
+    "B": [[[1,1],[3,1],[3,3],[1,3],[1,1]]],
+    "L": [[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3],[0,0]]],
+    "clip": [[[0.5,0.5],[2.5,0.5],[2.5,2.5],[0.5,2.5],[0.5,0.5]]],
+    "donut": [[[0,0],[4,0],[4,4],[0,4],[0,0]], [[1,1],[1,3],[3,3],[3,1],[1,1]]],
+    "right": [[[2,0],[5,0],[5,4],[2,4],[2,0]]],
+    "triangle": [[[0,0],[4,0],[0,4],[0,0]]],
+    "square": [[[1,1],[3,1],[3,3],[1,3],[1,1]]]
+  },
+  "cases": [
+    {"id": "rect-intersection", "left": "A", "right": "B", "operation": "intersection", "area": 1, "expected": [[[[1,1],[2,1],[2,2],[1,2],[1,1]]]]},
+    {"id": "rect-union", "left": "A", "right": "B", "operation": "union", "area": 7, "expected": [[[[0,0],[2,0],[2,1],[3,1],[3,3],[1,3],[1,2],[0,2],[0,0]]]]},
+    {"id": "rect-difference", "left": "A", "right": "B", "operation": "difference", "area": 3, "expected": [[[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2],[0,0]]]]},
+    {"id": "rect-xor-parts", "left": "A", "right": "B", "operation": "symmetric_difference", "area": 6, "expected": [[[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2],[0,0]]], [[[1,2],[2,2],[2,1],[3,1],[3,3],[1,3],[1,2]]]]},
+    {"id": "concave-intersection", "left": "L", "right": "clip", "operation": "intersection", "area": 1.75, "expected": [[[[0.5,0.5],[2.5,0.5],[2.5,1],[1,1],[1,2.5],[0.5,2.5],[0.5,0.5]]]]},
+    {"id": "hole-clipped-open", "left": "donut", "right": "right", "operation": "intersection", "area": 6, "expected": [[[[2,0],[4,0],[4,4],[2,4],[2,3],[3,3],[3,1],[2,1],[2,0]]]]},
+    {"id": "hole-union", "left": "donut", "right": "right", "operation": "union", "area": 18, "expected": [[[[0,0],[5,0],[5,4],[0,4],[0,0]], [[1,1],[1,3],[2,3],[2,1],[1,1]]]]},
+    {"id": "convex-triangle-clipping", "left": "triangle", "right": "square", "operation": "intersection", "area": 2, "expected": [[[[1,1],[3,1],[1,3],[1,1]]]]}
+  ],
+  "oracle": "Rectangles each area 4 overlap by area 1. L clip combines two 2x0.5 arms less their shared 0.5x0.5 square: 1.75. Donut area 12; its right intersection is strip area 8 minus clipped hole area 2 = 6; union is 12+12-6 =18. Triangle square intersection has legs 2 and area 2."
+}
