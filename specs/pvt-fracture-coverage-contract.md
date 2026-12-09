@@ -1,71 +1,37 @@
-# Geometría fracturada: contrato PSS acotado y límite de la cobertura
+# Geometría fracturada: contrato PSS independiente
 
-## Resultado de la revisión
+## Alcance
 
-En la base `a4a12e3f01b159f66fc43591dee5eda4eb647d48`, TODO.md:90 dice
-«Pronóstico físico para geometría fracturada en los casos cotejados». Esa frase
-no enumera geometrías, régimen, condiciones de borde ni criterios de aceptación.
-Por sí sola **no exige penetración parcial**, ni significa todas las variantes
-posibles de una fractura. Tampoco autoriza a declarar equivalencia histórica a
-partir de un caso independiente distinto.
+Este contrato reúne dos modelos independientes de geometría fracturada:
+[fractura ideal entre dos losas cerradas (#71)](pvt-fractured-linear-pss.md) y
+[fractura de conductividad finita en un rectángulo cerrado (#86)](pvt-fractured-rectangle-pss.md).
+Define sus supuestos, entradas, pruebas y exclusiones dentro de esta biblioteca.
+Ambos subcasos están implementados y verificados en el dominio declarado.
+La cobertura se limita a penetración completa y cierre pseudoestacionario (PSS):
+no incluye penetración parcial ni difusión transitoria.
 
-Los documentos descriptivos originales revisados identifican familias fracturada
-y horizontal, y rutas de curvas tipo y balance PSS separadas. No especifican
-penetración parcial como requisito de la familia fracturada. Es una conclusión
-sobre **esas fuentes revisadas**, no una afirmación de que tal opción nunca
-existiera en otro contexto. No se extraen algoritmos, coeficientes, tablas,
-observables ni datos del proveedor.
-
-[La ficha #71](pvt-fractured-linear-pss.md) y
-[la ficha #86](pvt-fractured-rectangle-pss.md) completan los dos subcasos del
-contrato independiente siguiente, con las comprobaciones enlazadas. Siguen
-siendo una entrega parcial respecto de la casilla general: no implementan las
-curvas tipo transitorias ni certifican los casos originales. Esta revisión no
-cambia TODO, APIs ni el alcance de las fichas previas.
-
-## Qué está documentado y qué no se deduce
-
-| Evidencia | Afirmación que sostiene | Inferencia que no sostiene |
+| Modelo | Alcance documentado | Fuera de su contrato |
 | --- | --- | --- |
-| Inventario descriptivo original: fila de pronóstico físico | Hay familias vertical, fracturada y horizontal y matrices de alcance declarado. | Que cada familia deba cubrir toda penetración parcial, azimut o frontera imaginable. |
-| Auditoría descriptiva por rama | Las curvas tipo y el balance cerrado PSS son rutas distintas; un cotejo de una ruta no prueba la otra. | Que una resistencia PSS constante sustituya un núcleo transitorio. |
-| Descripción de geometría/PVT y suplemento de curvas tipo | Las variantes geométricas descritas incluyen cambios de forma/frontera y anisotropía; los alcances de series directas y pronósticos integrados difieren. | Que «rectangular» signifique necesariamente fractura de longitud menor que el bloque, ni que la lista defina una penetración parcial en altura. |
-| Ficha #71 | Dos losas iguales cerradas y fractura ideal de presión uniforme; perfil lineal PSS declarado. | Un rectángulo con drenaje parcial, presión variable dentro de la fractura o difusión transitoria. |
-| Ficha #86 | Un rectángulo cerrado completo, fractura finita en conductividad, pozo central, dos caras y dos alas; acoplamiento matriz–fractura en PSS. | Una fractura que termina antes del límite, altura parcial o bilineal temprano. |
-| Exclusiones de #71/#86 | Identifican lo que esos módulos no cubren. | Una obligación histórica de implementar cada exclusión para aceptar su contrato independiente. |
-
-Fuentes descriptivas originales consultadas, fijadas al commit
-`47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef` del archivo de investigación:
-[inventario](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/INVENTARIO-RECUPERACION.md),
-[auditoría de cobertura](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-consolidated/docs/coverage-audit.md),
-[contrato geométrico descriptivo](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/pvt-geometry-validation/docs/geometry-contract-current.md),
-[suplemento TypeCurve](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/pvt-geometry-validation/docs/typecurve-validation.md)
-y [descripción de la etapa posterior](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/horizontal-numerics/README.md).
-Sus afirmaciones se usan solo para clasificar alcance. No se presentan como
-oráculos numéricos nuevos ni se mezclan informes iniciales con el cierre posterior.
-El contrato y las pruebas que siguen son autocontenidos en petro-methods; no
-necesitan acceso al archivo histórico para ejecutarse.
+| #71 | Dos losas iguales cerradas y fractura ideal de presión uniforme; perfil lineal PSS declarado. | Drenaje parcial de un rectángulo, presión variable dentro de la fractura y difusión transitoria. |
+| #86 | Rectángulo cerrado completo, conductividad finita, pozo central, dos caras y dos alas; acoplamiento matriz–fractura en PSS. | Fractura que termina antes del límite, altura parcial y flujo bilineal temprano. |
 
 ## Familias y significados de penetración
 
 La [geometría vertical](pvt-vertical-pss.md) designa aquí un **pozo vertical**;
 una fractura vertical no convierte al pozo fracturado en ese modelo radial.
 La [geometría horizontal](pvt-horizontal-pss.md) designa un **pozo horizontal**;
-su nota sobre entrada restringida no es un requisito trasladable a fracturas.
-Estas familias tienen casillas diferentes (TODO.md:89/90/91 en la base citada).
+sus correcciones de entrada restringida requieren su propio contrato.
 Tampoco el [pozo vertical en rectángulo](pvt-vertical-rectangle.md) acredita una
 fractura rectangular por compartir la forma del contorno.
 
 «Penetración parcial» necesita como mínimo dos precisiones: menor altura de
 fractura que espesor del estrato, o menor longitud en planta que la dimensión
-correspondiente del bloque. Son problemas diferentes. #86 declara altura
-completa y longitud que alcanza ambos extremos sellados. #71 solo acredita
-su geometría de dos losas por A y L; al reducir #86 al límite ideal se identifica
-A=2Hh por cara. No se reinterpreta A como un rectángulo parcialmente drenado.
-Ninguna de esas exclusiones demuestra que una variante parcial formase parte
-de los cotejos originales.
+correspondiente del bloque. Son problemas diferentes y ambos quedan excluidos.
+#86 declara altura completa y longitud que alcanza ambos extremos sellados.
+#71 acredita su geometría de dos losas por A y L; al reducir #86 al límite ideal
+se identifica A=2Hh por cara. A no representa un rectángulo parcialmente drenado.
 
-## Contrato independiente aceptable con #71/#86
+## Supuestos, entradas y evidencia portable de #71/#86
 
 Ambos subcasos suponen matriz homogénea, monofásica, propiedades constantes,
 Darcy y fronteras cerradas. Se declaran unidades SI, presión media de matriz,
@@ -82,28 +48,21 @@ después de haberlos contado. No contienen skin radial ni conversión PVT/superf
 
 El criterio de cierre de **este contrato** es que esas entradas, salidas,
 hipótesis, rechazos y comprobaciones permanezcan reproducibles desde el paquete
-instalado. Ya existe la implementación y evidencia para ambos subcasos; no es
-necesario inventar penetración parcial para completar ese criterio. La prueba
-por mallas demuestra convergencia con el error declarado en #86, no precisión
+instalado. La implementación y la evidencia enlazadas cubren ambos subcasos de
+penetración completa. La prueba por mallas demuestra convergencia con el error declarado en #86, no precisión
 de tabla ni aceptación de campo. La composición de tasa variable con el tanque
 es una aproximación de forma PSS, no difusión transitoria exacta ni una predicción
 del comienzo de PSS.
 
-## Laguna confirmada y siguiente experimento, si se amplía el objetivo
-
-La laguna documentada frente a la familia histórica amplia incluye **régimen
-transitorio**; no se ha demostrado que la variante esencial faltante sea
-penetración parcial. Para exigir esta última haría falta un contrato descriptivo
-que identificase cuál de las dos penetraciones, sus fronteras, magnitudes medidas
-y normalización, además de un oráculo independiente. No se presupone tal contrato.
+## Experimento transitorio propuesto, fuera del contrato implementado
 
 Un siguiente experimento concreto, separado del cierre anterior, podría estudiar
 una fractura de conductividad finita y altura completa, medio limitado a su
 longitud en planta e infinito normal a ella, con tasa total constante, estado
 inicial uniforme, puntas sin flujo y almacenamiento de fractura despreciado.
 Es el problema del apéndice A de [Luo et al. (2018), ecuación 1/A-21](https://doi.org/10.1016/j.petrol.2017.11.053),
-cuya formulación pública en Laplace está disponible en HTML; el PDF editorial
-no fue accesible en la investigación #86. No es un rectángulo cerrado PSS.
+cuya formulación pública en Laplace corresponde a ese dominio. La frontera
+normal infinita y el estado inicial lo separan del rectángulo cerrado PSS.
 
 Oráculo propuesto: contrastar inversión numérica de esa ecuación con integración
 temporal independiente de difusión 2D y conservación Darcy en una fractura 1D.
@@ -115,12 +74,11 @@ normal truncada antes de aceptar cifras; verificar escala temporal, dos caras,
 dos alas y condición inicial por separado. No es presión de fondo impuesta,
 ni influjo acumulado de acuífero. Los resultados y tolerancias aún no existen:
 es una propuesta verificable, no evidencia de cobertura ni una API implementada.
-No se reutiliza ni se repite el experimento Wd.
 
-## Estado de entrega de esta revisión
+## Reproducción
 
-Solo síntesis de contratos y enlaces a pruebas existentes: sin algoritmos,
-fixtures nuevos, dependencias, cambios de APIs ni modificación de TODO. El PR
-registra base, SHA, digest de wheel y ejecución de la suite y ejemplos públicos
-instalados fuera del checkout con Python -I. Es una regresión del paquete actual,
-no validación de las variantes excluidas o del experimento propuesto.
+Las fichas enlazadas contienen los ejemplos públicos y las unidades de cada API.
+Las pruebas usan únicamente casos sintéticos. La suite y los ejemplos deben
+poder ejecutarse desde el paquete instalado fuera del checkout con Python -I.
+Esta verificación acredita los subcasos PSS declarados; no valida las variantes
+excluidas ni el experimento transitorio propuesto.
