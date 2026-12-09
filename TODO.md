@@ -83,7 +83,7 @@
 ## PVT y modelos físicos
 
 - [ ] Correlaciones PVT de petróleo en los dominios cotejados.
-- [ ] Correlaciones PVT de agua en los dominios cotejados.
+- [x] [Correlaciones PVT de agua en los dominios cotejados.](specs/pvt-water-effective-state.md)
 - [x] [Propiedades de gas a partir de gravedad específica.](specs/pvt-gas-state.md)
 - [ ] Propiedades de gas por composición, con impurezas en los rangos cotejados.
 - [ ] Pronóstico físico para geometría vertical en los casos cotejados.
@@ -92,7 +92,7 @@
 - [x] [Evaluación con cronograma de presión fluyente por escalones.](specs/pvt-pressure-schedules.md)
 - [x] [Evaluación con cronograma de presión fluyente por tramos lineales.](specs/pvt-pressure-schedules.md)
 - [x] [Balance de materiales en régimen pseudoestacionario (PSS_MB).](specs/pvt-pss-variable.md)
-- [ ] Ajuste de curvas tipo físicas con parámetros y geometría explícitos.
+- [x] [Ajuste de curvas tipo físicas con parámetros y geometría explícitos.](specs/pvt-physical-typecurve-observables.md)
 - [x] [Fetkovich en régimen tardío.](specs/fetkovich-late-free-b.md)
 - [ ] Fetkovich en régimen transitorio.
 - [ ] Respuesta adimensional del acuífero (Wd) en los casos cotejados.
