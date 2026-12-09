@@ -8,12 +8,12 @@
 - [x] [Pronóstico Duong.](specs/duong.md)
 - [x] [Pronóstico SEPD (exponencial estirada).](specs/sepd.md)
 - [x] [Pronóstico PLE (exponencial de ley de potencia).](specs/ple.md)
-- [ ] Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.
-- [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
+- [x] [Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.](specs/decline-rate-time-refinement.md)
+- [x] [Ajuste clásico tasa–acumulado en los casos definidos y cotejados.](specs/decline-rate-cum-active.md)
 - [x] [Conversión entre declinación nominal y efectiva con intervalo explícito.](specs/decline-conventions.md)
 - [x] [Anclaje y reanclaje de una curva al histórico.](specs/anchoring.md)
 - [x] [Pronóstico Arps por tramos de calendario.](specs/arps-schedule.md)
-- [ ] Corte de un pronóstico por límites de tasa, tiempo o acumulado, según el caso definido.
+- [x] [Corte de un pronóstico por límites de tasa, tiempo o acumulado, según el caso definido.](specs/forecast-limits.md)
 
 ## Pozo tipo y estadística
 
@@ -53,9 +53,9 @@
 - [x] [Suma mensual por patrón.](specs/pattern-aggregation.md)
 - [x] [Promedio mensual por patrón con tratamiento del cero explícito.](specs/pattern-aggregation.md)
 - [ ] Geometría de patrones: contornos, áreas y distancias.
-- [ ] Líneas de corriente de un barrido productor–inyector.
+- [x] [Líneas de corriente de un barrido productor–inyector.](specs/pattern-anisotropy.md)
 - [ ] Frentes de avance del barrido a tiempos solicitados.
-- [ ] Factores de reparto productor–inyector a partir del barrido.
+- [x] [Factores de reparto productor–inyector a partir del barrido.](specs/pattern-weighted-allocation.md)
 
 ## Series, fórmulas, calendario y unidades
 
@@ -84,13 +84,13 @@
 
 - [ ] Correlaciones PVT de petróleo en los dominios cotejados.
 - [ ] Correlaciones PVT de agua en los dominios cotejados.
-- [ ] Propiedades de gas a partir de gravedad específica.
+- [x] [Propiedades de gas a partir de gravedad específica.](specs/pvt-gas-state.md)
 - [ ] Propiedades de gas por composición, con impurezas en los rangos cotejados.
 - [ ] Pronóstico físico para geometría vertical en los casos cotejados.
 - [ ] Pronóstico físico para geometría fracturada en los casos cotejados.
 - [ ] Pronóstico físico para geometría horizontal en los casos cotejados.
-- [ ] Evaluación con cronograma de presión fluyente por escalones.
-- [ ] Evaluación con cronograma de presión fluyente por tramos lineales.
+- [x] [Evaluación con cronograma de presión fluyente por escalones.](specs/pvt-pressure-schedules.md)
+- [x] [Evaluación con cronograma de presión fluyente por tramos lineales.](specs/pvt-pressure-schedules.md)
 - [ ] Balance de materiales en régimen pseudoestacionario (PSS_MB).
 - [ ] Ajuste de curvas tipo físicas con parámetros y geometría explícitos.
 - [ ] Fetkovich en régimen tardío.
