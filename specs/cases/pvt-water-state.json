@@ -1,0 +1,29 @@
+{
+  "oracle": "60-digit Decimal, direct polynomial sums and exp(log(10)*x); synthetic inputs, no production import",
+  "cases": [
+    {
+      "temperature_c": 20.0,
+      "pressure_mpa": 10.0,
+      "nacl_molality": 0.0,
+      "viscosity_cp": "0.99805492560000"
+    },
+    {
+      "temperature_c": 100.0,
+      "pressure_mpa": 10.0,
+      "nacl_molality": 0.5,
+      "viscosity_cp": "0.302891539919099071871994702491624759320226355860848393738508"
+    },
+    {
+      "temperature_c": 110.0,
+      "pressure_mpa": 22.0,
+      "nacl_molality": 2.0,
+      "viscosity_cp": "0.331460099113940077714510653971411190752297767285599497631027"
+    },
+    {
+      "temperature_c": 121.0,
+      "pressure_mpa": 29.0,
+      "nacl_molality": 3.1,
+      "viscosity_cp": "0.342231944595389221444509046934512596801441974946556541989947"
+    }
+  ]
+}
