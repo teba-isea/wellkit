@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 
 from petro_methods.grid.overlay import OverlayError, overlay_polygons
+from petro_methods.grid.coverage import coverage_integral
 from petro_methods.grid.polygon_mask import polygon_area
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-overlay.json'
@@ -27,6 +28,13 @@ def signed(ring):
     return sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(ring,ring[1:])) / 2
 
 
+def coverage_totals(reports):
+    has_coverage = any(r['has_coverage'] for r in reports)
+    return (sum(r['covered_area'] for r in reports),
+            sum(r['integral'] for r in reports if r['has_coverage']) if has_coverage else None,
+            has_coverage)
+
+
 class OverlayTests(unittest.TestCase):
     def test_portable_rings_and_area_oracles(self):
         data = json.loads(FIXTURE.read_text())
@@ -41,6 +49,79 @@ class OverlayTests(unittest.TestCase):
                     self.assertEqual(part['coordinate_unit'], data['coordinate_unit'])
                     self.assertGreater(signed(part['rings'][0]), 0)
                     self.assertTrue(all(signed(r) < 0 for r in part['rings'][1:]))
+
+    def test_documented_domain_acceptance_matrix_all_operations(self):
+        data = json.loads(FIXTURE.read_text())
+        for case in data['acceptance_matrix']:
+            a,b = [polygon(data['polygons'][key]) for key in (case['left'],case['right'])]
+            for operation, expected in case['expected'].items():
+                with self.subTest(case=case['id'],operation=operation):
+                    parts = overlay_polygons(a,b,operation=operation)
+                    self.assertEqual(area(parts),expected['area'])
+                    self.assertEqual(len(parts),expected['parts'])
+                    self.assertEqual(sum(len(p['rings'])-1 for p in parts),expected['holes'])
+                    for part in parts:
+                        self.assertGreater(polygon_area(part),0)
+                        self.assertGreater(signed(part['rings'][0]),0)
+                        self.assertTrue(all(signed(r)<0 for r in part['rings'][1:]))
+                    if operation != 'difference':
+                        self.assertEqual(parts,overlay_polygons(b,a,operation=operation))
+
+    def test_split_components_and_both_hole_rings_manually(self):
+        a,b = box(0,0,6,4),box(2,-1,4,5)
+        self.assertEqual(overlay_polygons(a,b,operation='difference'),
+                         (box(0,0,2,4),box(4,0,6,4)))
+        left = box(0,0,6,4)
+        right = copy.deepcopy(left)
+        left['rings'].append([[1,1],[2,1],[2,3],[1,3],[1,1]])
+        right['rings'].append([[4,1],[5,1],[5,3],[4,3],[4,1]])
+        expected = box(0,0,6,4)
+        expected['rings'] += [[[1,1],[1,3],[2,3],[2,1],[1,1]],
+                             [[4,1],[4,3],[5,3],[5,1],[4,1]]]
+        self.assertEqual(overlay_polygons(left,right,operation='intersection'),(expected,))
+        self.assertEqual(overlay_polygons(left,right,operation='difference'),(box(4,1,5,3),))
+        self.assertEqual(overlay_polygons(left,right,operation='symmetric_difference'),
+                         (box(1,1,2,3),box(4,1,5,3)))
+
+    def test_public_coverage_composition_by_parts_and_cell(self):
+        data = json.loads(FIXTURE.read_text())
+        case = data['coverage_composition']
+        grid = case['grid']
+        original = copy.deepcopy(grid)
+        a,b = [polygon(data['polygons'][key]) for key in (case['left'],case['right'])]
+        for operation, expected in case['expected'].items():
+            with self.subTest(operation=operation):
+                parts = overlay_polygons(a,b,operation=operation)
+                reports = [coverage_integral(grid,p,x_edges=case['x_edges'],y_edges=case['y_edges']) for p in parts]
+                self.assertEqual(area(parts),expected['geometric_area'])
+                self.assertEqual(coverage_totals(reports),(expected['covered_area'],expected['integral'],True))
+                for report in reports:
+                    self.assertEqual(report['area_unit'],{'coordinate_unit':'m','power':2})
+                    self.assertEqual(report['integral_unit'],{'value_unit':'synthetic-u','coordinate_unit':'m','coordinate_power':2})
+                valid_cell_areas = []
+                for j in range(2):
+                    for i in range(3):
+                        cell = copy.deepcopy(grid)
+                        cell.update(shape=[1,1],x=[i+.5],y=[j+.5],values=[grid['values'][3*j+i]])
+                        values = [coverage_integral(cell,p,x_edges=[i,i+1],y_edges=[j,j+1]) for p in parts]
+                        valid_cell_areas.append(sum(r['covered_area'] for r in values))
+                self.assertEqual(valid_cell_areas,expected['valid_cell_areas'])
+                self.assertEqual(sum(valid_cell_areas),expected['covered_area'])
+                # All unknown means no integral, rather than an invented zero.
+                unknown = copy.deepcopy(grid)
+                unknown['values']=[None]*6
+                reports = [coverage_integral(unknown,p,x_edges=case['x_edges'],y_edges=case['y_edges']) for p in parts]
+                self.assertTrue(all(r['covered_area']==0 and r['integral'] is None and not r['has_coverage'] for r in reports))
+                self.assertEqual(coverage_totals(reports),(0,None,False))
+                # Known zeros retain the same coverage and a measured zero integral.
+                zero = copy.deepcopy(grid)
+                zero['values']=[None if v is None else 0 for v in grid['values']]
+                reports = [coverage_integral(zero,p,x_edges=case['x_edges'],y_edges=case['y_edges']) for p in parts]
+                self.assertEqual(coverage_totals(reports),(expected['covered_area'],0,True))
+        self.assertEqual(grid,original)
+        # Empty geometric result composes to no reports/coverage, with no call on an invalid empty polygon.
+        self.assertEqual(overlay_polygons(a,a,operation='difference'),())
+        self.assertEqual(coverage_totals([]),(0,None,False))
 
     def test_set_area_identities_commutativity_and_containment(self):
         data = json.loads(FIXTURE.read_text())

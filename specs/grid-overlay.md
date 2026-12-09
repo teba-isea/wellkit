@@ -3,18 +3,25 @@
 ## Estado y trazabilidad
 
 Núcleo nuevo con biblioteca estándar, geometrías sintéticas y dominio acotado.
-Base `ebb4a195961fe982dd4c99cdf2c2125e4f2d8738`. Las cuatro capacidades del
-inventario siguen **parciales**, sin modificar TODO.md:
+Base `ebb4a195961fe982dd4c99cdf2c2125e4f2d8738`. Las cuatro capacidades son
+**verificadas y cerrables en el alcance documentado de aceptación**, sin modificar
+TODO.md. La tabla no afirma overlay GIS universal:
 
 | Línea TODO | Texto exacto | Estado de este contrato |
 | --- | --- | --- |
-| 40 | `- [ ] Intersección de polígonos.` | Parcial: dos polígonos simples válidos, huecos y límites descritos abajo |
-| 41 | `- [ ] Unión de polígonos.` | Parcial: devuelve n partes, pero rechaza anillos no simples/huecos tangentes |
-| 42 | `- [ ] Diferencia de polígonos.` | Parcial: puede crear huecos, pero no huecos que toquen el exterior |
-| 43 | `- [ ] Diferencia simétrica de polígonos.` | Parcial: varias partes/huecos dentro del mismo dominio acotado |
+| 40 | `- [ ] Intersección de polígonos.` | Cerrable: casos documentados de dos exteriores simples y huecos interiores disjuntos |
+| 41 | `- [ ] Unión de polígonos.` | Cerrable: componentes, contactos y huecos en el alcance documentado |
+| 42 | `- [ ] Diferencia de polígonos.` | Cerrable: resultado vacío, creación de hueco y división en dos regiones comprobados |
+| 43 | `- [ ] Diferencia simétrica de polígonos.` | Cerrable: varias partes y huecos dentro del mismo dominio acotado |
 
-Las restricciones de salida y precisión también se aplican a la intersección.
-No se cierran las cuatro casillas por escoger una definición reducida. No hay
+La matriz de aceptación propia cruza las cuatro operaciones con solapamiento,
+separación, borde compartido, huecos en ambos operandos, igualdad/vacío,
+contención, división en dos regiones, bordes oblicuos y composición con celdas
+ausentes. Las 36 combinaciones pasan con áreas, número de partes y huecos
+analíticos. Por ello no queda un caso fallido de ese alcance documentado. Las
+restricciones generales de salida y precisión siguen siendo explícitas; no se
+presentan como validación de reparación GIS, topología arbitraria o colecciones.
+Se mantiene TODO sin editar para que su aceptación se haga por separado. No hay
 paridad afirmada con proveedor ni formatos/UI/proyecciones externas. No modifica
 la implementación de máscara/área #36 ni otros módulos, infraestructura o catálogo.
 
@@ -189,6 +196,43 @@ de listas de salida. Prueba intersecciones con 2/3 y área 8/3 (1e-15 absoluto),
 colapso de precisión a coordenada 2**52, hueco de un ULP sin snapping, escalas
 2**±500, límite de salida y desbordamiento de área. Los oráculos binarios exactos
 comparan igualdad, sin usar librerías geométricas externas.
+
+## Composición por partes con cobertura e integral públicas
+
+El ensayo instalado reutiliza exclusivamente
+`petro_methods.grid.coverage.coverage_integral` de
+[grid-coverage-integral](grid-coverage-integral.md), sin modificar #44. Dado que
+las partes de overlay tienen interiores disjuntos, sus áreas cubiertas e
+integrales se suman sin duplicar área. Se conserva has_coverage por OR lógico;
+si ninguna parte tiene cobertura, la integral agregada es None, no cero. Para
+un resultado vacío se usa la misma identidad (0,None,False), sin inventar un
+polígono vacío incompatible con #36.
+
+El fixture contiene una grilla sintética nueva de 3×2 celdas unitarias, centros
+(0.5,1.5,2.5)×(0.5,1.5), bordes explícitos enteros y valores por filas
+`[0,None,2,4,6,None]`. A ocupa columnas izquierda/central y B central/derecha.
+La superficie es constante por celda, unidad synthetic-u, coordenadas m.
+
+| Operación | Área geométrica m² | Cobertura válida m² | Integral synthetic-u × m² |
+| --- | --- | --- | --- |
+| intersection | 2 | 1 | 6 |
+| union | 6 | 4 | 12 |
+| difference | 2 | 2 | 4 |
+| symmetric_difference | 4 | 3 | 6 |
+
+Estos números salen de selección manual de columnas y suma valor×área unitaria,
+no del algoritmo. Además se cotejan las áreas válidas por cada celda con llamadas
+públicas de una celda y por todas las partes. El cero de la celda inferior
+izquierda aporta área, mientras ambas celdas null no aportan. Cambiar todos los
+valores conocidos por cero conserva cobertura y da integral medida 0; cambiar
+toda la grilla a null da cobertura 0, integral None y has_coverage=False.
+Se comprueban etiquetas y unidades estructuradas, así como no mutación de grilla.
+
+Las pruebas adicionales cotejan anillos manuales de la división en dos regiones
+y de los huecos de ambos operandos, y ensayan las cuatro operaciones en cada
+combinación de la matriz. Los datos son propios; el paquete y el PR solo refieren
+los contratos nuevos. No se afirma validación de formatos, UI o reparación de
+topología fuera de esos contratos.
 
 El PR registra SHA probado, SHA256 de wheel y suite completa por API instalada
 en venv limpio con Python -I fuera del checkout. No se verifican otras versiones
