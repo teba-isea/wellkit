@@ -1,0 +1,15 @@
+{
+  "provenance": "New synthetic Cartesian sample centers and manual contour geometry",
+  "units": {"x": "synthetic length", "y": "same synthetic length", "value_and_level": "synthetic scalar"},
+  "cases": [
+    {"id": "plane", "x": [0,1,2], "y": [0,1,2], "values": [[0,1,2],[0,1,2],[0,1,2]], "levels": [0.5], "saddle": "high", "expected": [{"level": 0.5, "closed": false, "points": [[0.5,0],[0.5,1],[0.5,2]]}]},
+    {"id": "closed-island", "x": [0,1,2], "y": [0,1,2], "values": [[0,0,0],[0,2,0],[0,0,0]], "levels": [1], "saddle": "high", "expected": [{"level": 1, "closed": true, "points": [[0.5,1],[1,0.5],[1.5,1],[1,1.5],[0.5,1]]}]},
+    {"id": "saddle-high-connected", "x": [0,1], "y": [0,1], "values": [[1,0],[0,1]], "levels": [0.5], "saddle": "high", "expected": [{"level": 0.5, "closed": false, "points": [[0,0.5],[0.5,1]]},{"level": 0.5, "closed": false, "points": [[0.5,0],[1,0.5]]}]},
+    {"id": "saddle-low-connected", "x": [0,1], "y": [0,1], "values": [[1,0],[0,1]], "levels": [0.5], "saddle": "low", "expected": [{"level": 0.5, "closed": false, "points": [[0,0.5],[0.5,0]]},{"level": 0.5, "closed": false, "points": [[0.5,1],[1,0.5]]}]},
+    {"id": "hole-cuts-plane", "x": [0,1,2], "y": [0,1,2,3,4], "values": [[0,1,2],[0,1,2],[null,1,2],[0,1,2],[0,1,2]], "levels": [0.5], "saddle": "high", "expected": [{"level": 0.5, "closed": false, "points": [[0.5,0],[0.5,1]]},{"level": 0.5, "closed": false, "points": [[0.5,3],[0.5,4]]}]},
+    {"id": "vertex-exact-plane", "x": [0,1,2], "y": [0,1,2], "values": [[0,1,2],[0,1,2],[0,1,2]], "levels": [1], "saddle": "high", "expected": [{"level": 1, "closed": false, "points": [[1,0],[1,1],[1,2]]}]},
+    {"id": "constant-level-plateau", "x": [0,1], "y": [0,1], "values": [[1,1],[1,1]], "levels": [1], "saddle": "high", "expected": []},
+    {"id": "touching-isolated-maximum", "x": [0,1,2], "y": [0,1,2], "values": [[0,0,0],[0,2,0],[0,0,0]], "levels": [2], "saddle": "high", "expected": []}
+  ],
+  "oracle": "Plane z=x has x=level. Island edges cross halfway between center value 2 and neighbors 0. Alternating corners admit the two explicitly selected pairings. Any incident null discards that quadrilateral, cutting rather than bridging. Plateau equality is high and creates no crossing."
+}
