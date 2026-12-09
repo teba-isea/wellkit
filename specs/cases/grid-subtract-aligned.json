@@ -2354,6 +2354,186 @@
       "expected": {
         "error": "NON_FINITE_RESULT"
       }
+    },
+    {
+      "id": "large-origin-decimal-spacing",
+      "description": "Paso decimal a origen grande: redondeo binary64 interno acotado.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.1,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.1,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.1,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            5,
+            null,
+            -99999
+          ]
+        }
+      }
+    },
+    {
+      "id": "reject-x-one-ulp",
+      "description": "Desplazamiento de un ULP: igualdad exacta entre grillas.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.1,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000.00000000006,
+            500000.10000000003,
+            500000.20000000007
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0
+          ]
+        }
+      },
+      "expected": {
+        "error": "X_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-large-origin-irregular",
+      "description": "Irregularidad interna mayor que el redondeo acotado.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.1,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            500000,
+            500000.10001,
+            500000.2
+          ],
+          "y": [
+            1000000
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
     }
   ]
 }
