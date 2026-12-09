@@ -1,0 +1,70 @@
+{
+  "oracle": "70-digit Decimal analytic integrals; schedule rate cutoff before reset uses 840/ln(2)+900*ln(1.5).",
+  "cases": [
+    {
+      "name": "exponential",
+      "q0_bbl_day": 80,
+      "decline_per_day": 0.06601401719618527,
+      "limits": {
+        "minimum_rate_bbl_day": 40
+      },
+      "stop": "2024-02-11T12:00:00",
+      "volume_bbl": 605.9319171733646,
+      "causes": [
+        "rate"
+      ]
+    },
+    {
+      "name": "constant",
+      "q0_bbl_day": 10,
+      "decline_per_day": 0,
+      "limits": {
+        "cumulative_limit_bbl": 305,
+        "cumulative_basis": "incremental"
+      },
+      "stop": "2024-03-02T12:00:00",
+      "volume_bbl": 305,
+      "causes": [
+        "cumulative"
+      ]
+    },
+    {
+      "name": "schedule",
+      "limits": {
+        "minimum_rate_bbl_day": 40
+      },
+      "stop": "2024-02-22T12:00:00",
+      "volume_bbl": 1576.7824316440772,
+      "causes": [
+        "rate"
+      ]
+    }
+  ],
+  "start": "2024-02-01",
+  "horizon": "2024-05-01",
+  "schedule_segments": [
+    {
+      "start": "2024-02-01",
+      "stop": "2024-02-15",
+      "decline_per_day": 0.049510512897138946,
+      "b": 0,
+      "mode": "reset",
+      "q0_bbl_day": 120
+    },
+    {
+      "start": "2024-02-15",
+      "stop": "2024-03-01",
+      "decline_per_day": 0.06666666666666667,
+      "b": 1,
+      "mode": "continuous"
+    },
+    {
+      "start": "2024-03-01",
+      "stop": "2024-05-01",
+      "decline_per_day": 0,
+      "b": 0.5,
+      "mode": "reset",
+      "q0_bbl_day": 90
+    }
+  ]
+}
