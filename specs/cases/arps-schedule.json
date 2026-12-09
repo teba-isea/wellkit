@@ -1,0 +1,56 @@
+{
+  "oracle": "70-digit Decimal: February integral 840/ln(2)+900*ln(2), then constant reset 90 bbl/d. No schedule/model API calls.",
+  "as_of": "2024-01-31",
+  "months": 3,
+  "segments": [
+    {
+      "start": "2024-02-01",
+      "stop": "2024-02-15",
+      "decline_per_day": 0.04951051289713895,
+      "b": 0,
+      "mode": "reset",
+      "q0_bbl_day": 120
+    },
+    {
+      "start": "2024-02-15",
+      "stop": "2024-03-01",
+      "decline_per_day": 0.06666666666666667,
+      "b": 1,
+      "mode": "continuous"
+    },
+    {
+      "start": "2024-03-01",
+      "stop": "2024-05-01",
+      "decline_per_day": 0,
+      "b": 0.5,
+      "mode": "reset",
+      "q0_bbl_day": 90
+    }
+  ],
+  "rows": [
+    {
+      "month_end": "2024-01-31",
+      "volume_bbl": 0,
+      "cumulative_bbl": 0,
+      "rate_bbl_day": 120
+    },
+    {
+      "month_end": "2024-02-29",
+      "volume_bbl": 1835.69629685068,
+      "cumulative_bbl": 1835.69629685068,
+      "rate_bbl_day": 90
+    },
+    {
+      "month_end": "2024-03-31",
+      "volume_bbl": 2790,
+      "cumulative_bbl": 4625.6962968506805,
+      "rate_bbl_day": 90
+    },
+    {
+      "month_end": "2024-04-30",
+      "volume_bbl": 2700,
+      "cumulative_bbl": 7325.6962968506805,
+      "rate_bbl_day": 90
+    }
+  ]
+}
