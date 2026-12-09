@@ -1,0 +1,94 @@
+"""Black-oil viscosity and co with explicit McCain (1991) phase branches."""
+
+import math
+
+from .oil_equilibrium import OilEquilibriumError, _fluid, _number, _pb, _positive, oil_equilibrium
+
+
+def _dead_viscosity(t,api):
+    exponent = 1.8653-.025086*api-.5644*math.log10(t)
+    return _positive(math.expm1(math.log(10)*10**exponent),'dead_oil_viscosity_cp')
+
+
+def _live_viscosity(dead,rs):
+    a = 10.715*(rs+100)**(-.515)
+    b = 5.44*(rs+150)**(-.338)
+    return _positive(a*dead**b,'live_oil_viscosity_cp')
+
+
+def oil_transport(fluid: dict, *, pressure_psia, phase: str,
+                  gas_formation_volume_factor_rb_scf=None, gas_fvf_unit=None) -> dict:
+    """Return a conditional coherent oil state, co and dead/live viscosity.
+
+    Below Pb, require Bg in RB/scf for Martin's exact balance identity using
+    derivatives of the existing Standing Rs/Bo. At/above Pb use positive K/p
+    (Vazquez–Beggs); integrate it to Bob*(Pb/p)**K, never exp(-co(p)*delta_p).
+    At Pb co is the explicitly labeled right limit. The input fluid and all
+    previous APIs are unchanged. See specs/pvt-oil-transport.md for source gaps.
+    """
+    values = _fluid(fluid)
+    p = _number(pressure_psia,'pressure_psia')
+    bg = (None if gas_formation_volume_factor_rb_scf is None else
+          _number(gas_formation_volume_factor_rb_scf,'gas_formation_volume_factor_rb_scf'))
+    t,api,g,rsb = (values[key] for key in ('temperature_f','stock_tank_api',
+                                         'gas_specific_gravity','solution_gor_at_bubblepoint_scf_stb'))
+    if not 100 <= t <= 175:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','temperature_f')
+    if not 130 <= p <= 5000:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','pressure_psia')
+    if bg is not None and not 0 < bg <= 1:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','gas_formation_volume_factor_rb_scf')
+    pb = _pb(values)
+    if pb > 5000:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','bubblepoint_pressure_psia')
+    expected = ('saturated_oil_with_free_gas' if p < pb else
+                'bubblepoint' if p == pb else 'undersaturated_oil')
+    if phase != expected:
+        raise OilEquilibriumError('PHASE_MISMATCH','phase')
+    if p < pb:
+        if bg is None:
+            raise OilEquilibriumError('MISSING_GAS_FVF','gas_formation_volume_factor_rb_scf')
+        if gas_fvf_unit != 'RB/scf':
+            raise OilEquilibriumError('UNIT_MISMATCH','gas_fvf_unit')
+    elif bg is not None or gas_fvf_unit is not None:
+        raise OilEquilibriumError('UNUSED_GAS_FVF','gas_formation_volume_factor_rb_scf')
+    dead = _dead_viscosity(t,api)
+    at_pb = oil_equilibrium(fluid,pressure_psia=pb,phase='bubblepoint')
+    bubble_viscosity = _live_viscosity(dead,rsb)
+    if p < pb:
+        state = oil_equilibrium(fluid,pressure_psia=p,phase=phase)
+        rs,bo = state['solution_gor_scf_stb'],state['formation_volume_factor_rb_stb']
+        oil_gravity = 141.5/(131.5+api)
+        ratio = math.sqrt(g/oil_gravity)
+        c = rs*ratio+1.25*t
+        drs_dp = rs/(.83*(p+18.2*1.4))
+        dbo_drs = .000144*c**.2*ratio
+        co = (bg-dbo_drs)*drs_dp/bo
+        viscosity = _live_viscosity(dead,rs)
+        co_branch = 'martin_saturated_balance_eq10'
+        bo_model = 'standing_eq4_5'
+        viscosity_model = 'ng_egbogah_dead_beggs_robinson_live_eq14_17'
+    else:
+        k = (-1433+5*rsb+17.2*t-1180*g+12.61*api)/1e5
+        if not math.isfinite(k) or k <= 0:
+            raise OilEquilibriumError('NON_POSITIVE_COMPRESSIBILITY','vazquez_beggs_K')
+        co = k/p
+        log_ratio = math.log1p((p-pb)/pb)
+        bo = at_pb['formation_volume_factor_rb_stb']*math.exp(-k*log_ratio)
+        rs = rsb
+        exponent = 2.6*p**1.187*math.exp(-11.513-8.98e-5*p)
+        viscosity = bubble_viscosity*math.exp(exponent*log_ratio)
+        co_branch = 'vazquez_beggs_right_limit_eq11' if p == pb else 'vazquez_beggs_local_eq11'
+        bo_model = 'integrated_vazquez_beggs_K_over_p'
+        viscosity_model = 'ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19'
+    if not math.isfinite(co) or co <= 0:
+        raise OilEquilibriumError('NON_POSITIVE_COMPRESSIBILITY','compressibility_per_psi')
+    return dict(bubblepoint_pressure_psia=pb,pressure_psia=p,temperature_f=t,phase=phase,
+                solution_gor_scf_stb=rs,formation_volume_factor_rb_stb=_positive(bo,'formation_volume_factor_rb_stb'),
+                dead_oil_viscosity_cp=dead,bubblepoint_viscosity_cp=bubble_viscosity,
+                live_oil_viscosity_cp=_positive(viscosity,'live_oil_viscosity_cp'),
+                compressibility_per_psi=co,compressibility_branch=co_branch,
+                formation_volume_factor_model=bo_model,viscosity_model=viscosity_model,
+                gas_formation_volume_factor_rb_scf=bg,
+                standard_conditions=at_pb['standard_conditions'].copy(),
+                units=dict(at_pb['units'],viscosity='cP',gas_fvf='RB/scf'))
