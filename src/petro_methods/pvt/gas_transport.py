@@ -1,0 +1,119 @@
+"""Dry sweet gas density, Lee et al. (1966) viscosity and imposed-derivative Cg.
+
+See specs/pvt-gas-transport.md for source versions, units and restricted domains.
+"""
+
+import math
+
+
+class GasTransportInputError(ValueError):
+    """An invalid transport input or result with stable code/field attributes."""
+
+    def __init__(self, code: str, field: str):
+        self.code = code
+        self.field = field
+        super().__init__(f"{code}: {field}")
+
+
+def _numbers(fields, values):
+    result = []
+    for field, value in zip(fields, values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise GasTransportInputError("INVALID_NUMBER", field)
+        try:
+            value = float(value)
+        except (ValueError, OverflowError):
+            raise GasTransportInputError("INVALID_NUMBER", field) from None
+        if not math.isfinite(value):
+            raise GasTransportInputError("INVALID_NUMBER", field)
+        result.append(value)
+    return result
+
+
+def _positive(fields, values):
+    for field, value in zip(fields, values):
+        if value <= 0.0:
+            raise GasTransportInputError("OUTSIDE_DOMAIN", field)
+
+
+def _gas(assertion):
+    if assertion is not True:
+        raise GasTransportInputError("UNSUPPORTED_GAS", "dry_sweet_hydrocarbon_gas")
+
+
+def _finite_positive(value, field):
+    if not math.isfinite(value) or value <= 0.0:
+        raise GasTransportInputError("UNREPRESENTABLE_RESULT", field)
+    return value
+
+
+def density_from_z(*, pressure_psia: float, temperature_rankine: float,
+                   z_factor: float, molar_mass_g_mol: float,
+                   dry_sweet_hydrocarbon_gas: bool) -> float:
+    """Return gas density [lbm/ft³] = p M / (Z R T), R=10.732 field units.
+
+    Inputs are positive finite; M [g/mol] has the same numerical value in
+    lbm/lbmol. M is not specific gravity. Z and phase/composition are external.
+    """
+    fields = ("pressure_psia", "temperature_rankine", "z_factor", "molar_mass_g_mol")
+    p, t, z, mass = _numbers(fields, (pressure_psia, temperature_rankine,
+                                    z_factor, molar_mass_g_mol))
+    _positive(fields, (p, t, z, mass))
+    _gas(dry_sweet_hydrocarbon_gas)
+    mantissa, exponent = 1.0, 0
+    for value in (p, mass):
+        m, e = math.frexp(value)
+        mantissa *= m
+        exponent += e
+    for value in (z, 10.732, t):
+        m, e = math.frexp(value)
+        mantissa /= m
+        exponent -= e
+    try:
+        rho = math.ldexp(mantissa, exponent)
+    except OverflowError:
+        raise GasTransportInputError("UNREPRESENTABLE_RESULT", "density_lbm_ft3") from None
+    return _finite_positive(rho, "density_lbm_ft3")
+
+
+def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
+                      molar_mass_g_mol: float, density_g_cm3: float,
+                      dry_sweet_hydrocarbon_gas: bool) -> float:
+    """Return viscosity [cP] from Lee/Gonzalez/Eakin 1966 eqs. 6–9.
+
+    Restricted contract: p=100–8000 psia, T=559.67–799.67 °R (100–340 °F),
+    M=20–24 g/mol and imposed density=0.01–0.30 g/cm³. No density prediction.
+    """
+    fields = ("pressure_psia", "temperature_rankine", "molar_mass_g_mol", "density_g_cm3")
+    p, t, mass, rho = _numbers(fields, (pressure_psia, temperature_rankine,
+                                       molar_mass_g_mol, density_g_cm3))
+    for field, value, lo, hi in zip(fields, (p, t, mass, rho),
+                                   (100., 559.67, 20., .01), (8000., 799.67, 24., .30)):
+        if not lo <= value <= hi:
+            raise GasTransportInputError("OUTSIDE_DOMAIN", field)
+    _gas(dry_sweet_hydrocarbon_gas)
+    k = (9.4 + 0.02*mass)*t**1.5 / (209.0 + 19.0*mass + t)
+    x = 3.5 + 986.0/t + 0.01*mass
+    y = 2.4 - 0.2*x
+    # Original output is micropoise: 1 micropoise = 1e-4 cP.
+    return _finite_positive(1e-4*k*math.exp(x*rho**y), "viscosity_cp")
+
+
+def cg_from_z_derivative(*, pressure_psia: float, z_factor: float,
+                        dz_dp_per_psi: float, dry_sweet_hydrocarbon_gas: bool) -> float:
+    """Return isothermal gas compressibility [psi^-1] = 1/p - (dZ/dp)/Z.
+
+    The signed derivative must be at fixed absolute temperature/composition,
+    with respect to absolute pressure in psi. No derivative/model is inferred.
+    Only a finite, strictly positive compressibility is admitted.
+    """
+    fields = ("pressure_psia", "z_factor", "dz_dp_per_psi")
+    p, z, derivative = _numbers(fields, (pressure_psia, z_factor, dz_dp_per_psi))
+    _positive(fields[:2], (p, z))
+    _gas(dry_sweet_hydrocarbon_gas)
+    cg = 1.0/p - derivative/z
+    if not math.isfinite(cg):
+        raise GasTransportInputError("UNREPRESENTABLE_RESULT", "cg_per_psi")
+    if cg <= 0.0:
+        raise GasTransportInputError("NONPOSITIVE_COMPRESSIBILITY", "cg_per_psi")
+    return cg
