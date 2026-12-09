@@ -17,6 +17,13 @@
     {"mode": "next_then_previous", "expected_A": [0, 0, 16, 16, 16, 16]},
     {"mode": "linear", "expected_A": [null, null, 4, 12, null, null]}
   ],
+  "linear_fallback_cases": [
+    {"policy": "none", "expected_A": [null, null, 4, 12, null, null]},
+    {"policy": "next", "expected_A": [0, 0, 4, 12, null, null]},
+    {"policy": "previous", "expected_A": [null, null, 4, 12, 16, null]},
+    {"policy": "next_then_previous", "expected_A": [0, 0, 4, 12, 16, null]}
+  ],
+  "fallback_oracle": "Only within observed Jan 1 midnight through Jan 5 midnight. Next selects zero before first numeric event, previous selects 16 at terminal null. Jan 6 is beyond all observed events and remains null for every linear policy. Interior 4 and 12 remain temporal interpolations.",
   "expected_B": [null, null, null, null, null, null],
   "oracle": "48 hours between numeric events: Jan 3 midnight is 12/48 of span, Jan 4 midnight 36/48; interpolate 0 to 16 gives 4 and 12. Nulls are unavailable, zero is available. B has no events."
 }
