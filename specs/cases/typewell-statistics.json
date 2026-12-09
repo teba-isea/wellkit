@@ -1,0 +1,20 @@
+{
+  "provenance": "New synthetic constants, no provider data",
+  "units": {"month": "calendar month offset from supplied alignment", "value": "m3/month", "cdf": "dimensionless probability"},
+  "monthly": {
+    "min_count": 3,
+    "rows": [["A", 0, 10], ["B", 0, 20], ["C", 0, 30], ["A", 1, 0], ["B", 1, null], ["C", 1, 12], ["A", 3, null]],
+    "expected": [[0, 3, 28, 20, 12], [1, 2, null, null, null], [3, 0, null, null, null]]
+  },
+  "empirical": {
+    "sample": [30, 10, 20, 20, null],
+    "queries": [0, 10, 19, 20, 29, 30, 40],
+    "expected": [0, 0.25, 0.25, 0.75, 0.75, 1, 1]
+  },
+  "normal": {
+    "sample": [-1, 1, null], "mean": 0, "sigma": 1,
+    "queries": [-1, 0, 1],
+    "expected": [0.15865525393145705, 0.5, 0.8413447460685429],
+    "basis": "Phi(0)=1/2; Phi(1)=(1+erf(1/sqrt(2)))/2, Phi(-1)=1-Phi(1); fixed rounded constants"
+  }
+}
