@@ -1,10 +1,10 @@
 # Comparaciones independientes del estado PR por composición
 
-Se contrasta `gas_state_peng_robinson1976` con **ocho puntos experimentales
-publicados**, conservados en el [fixture portátil](cases/pvt-gas-composition-evidence.json).
-No se cambia la API ni se ajusta ningún parámetro. Es una comparación puntual
-con un modelo basal explícito; los resultados no establecen un dominio
-continuo de precisión ni validación de campo.
+Esta ficha describe cómo contrastar `gas_state_peng_robinson1976` con ocho
+puntos publicados que el lector debe obtener por su cuenta. **No contiene
+filas medidas, fixture experimental ni prueba distribuida con esas filas.**
+Los fixtures del paquete permanecen exclusivamente sintéticos. Los resultados
+agregados no establecen un rango continuo ni validación de campo.
 
 ## Fuentes de las mediciones
 
@@ -23,21 +23,30 @@ Se utiliza la extracción oficial NIST/TRC ThermoML de artículos originales:
   [registro NIST](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.html),
   [XML](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.xml).
 
-Los valores se leen del XML, no de curvas ni OCR. No se afirma haber
+La evaluación se realizó leyendo XML, no curvas ni OCR. No se afirma haber
 inspeccionado las tablas originales de los tres artículos. NIST es una
 extracción curada que puede contener errores; su [descripción del archivo](https://trc.nist.gov/ThermoML/)
-explica esta limitación. Cada punto guarda DOI, URL, SHA256 del XML completo,
-número `PureOrMixtureData`, índice `NumValues` contado desde 1 y valores
-originales como cadenas decimales. Solo se incluyen ocho filas, no tablas
-extensas. No se requieren red, XML originales ni software externo para las
-pruebas del repositorio.
+explica esta limitación. Para reproducirla, el lector debe obtener los XML
+desde esos enlaces oficiales, conservarlos en un directorio propio externo
+al checkout y verificar los hashes siguientes (bytes del archivo completo):
+
+| Artículo | SHA256 XML |
+|---|---|
+| CH4/N2, 2006 | `39e9fa7a4d33175ca26c1a9151ca15fdb928ab2bc253b17db6c77210af0e1166` |
+| CH4/CO2, 2018 | `c716f937064ed26f6114f4d3c928f111014f2cd026a0adfd192f833e88c3a501` |
+| CH4/H2S, 2016 | `c584e010d99cd8d58311f9939e5bfdfe6857a65d39a3c2b3163bf2c0fa6235bd` |
+
+No se descarga nada automáticamente ni se agregan esos archivos a la suite
+o a los fixtures. Un hash distinto requiere revisar la versión y los
+selectores; no debe aceptarse silenciosamente como la misma evidencia.
 
 La propiedad es `Mass density, kg/m3`; las variables son fracción molar,
 `Temperature, K` y `Pressure, kPa` (presión absoluta termodinámica). En los
 tres conjuntos elegidos la fase está etiquetada `Gas`. Se conserva esa
 etiqueta como metadato de la fuente: no es una certificación propia de
-estabilidad ni un resultado de flash. `U` abajo es la incertidumbre expandida
-de densidad registrada por el compilador NIST (nivel de confianza 95 %).
+estabilidad ni un resultado de flash. `U` es la incertidumbre expandida
+de densidad registrada por el compilador NIST (nivel de confianza 95 %),
+leída de cada punto aportado por el lector; aquí no se transcriben sus valores.
 
 ## Parámetros fijados y selección
 
@@ -82,32 +91,63 @@ Para componer el estado se elige referencia **de cálculo** 100 kPa abs y
 industria implícito. No se validan experimentalmente Bg o Cg con estas
 mediciones de densidad.
 
-## Resultados reproducibles
+## Procedimiento con archivos aportados por el lector
 
-`delta_rho = 100*(rho_PR/rho_exp - 1)`. Todas las filas superan los controles
-numéricos del contrato, incluidas ambas raíces y el margen de condicionamiento.
-`x` es fracción de la impureza indicada; la fracción de CH4 es 1-x.
+Los selectores no contienen densidades ni coordenadas medidas:
 
-| Punto (dataset/fila XML) | Impureza x | T K | p kPa abs | rho exp kg/m³ | U kg/m³ | rho PR kg/m³ | delta rho % |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| N2 (2/97) | 0.20002 | 300.002 | 6904.71 | 55.4385 | 0.0136 | 56.66401 | +2.21058 |
-| N2 (2/204) | 0.10016 | 300 | 8009.69 | 61.8592 | 0.0151 | 63.36830 | +2.43957 |
-| CO2 (1/1) | 0.0998 | 313.17 | 3002 | 22.748 | 0.178 | 23.11365 | +1.60741 |
-| CO2 (1/85) | 0.6015 | 313.13 | 4002 | 56.419 | 0.281 | 58.82680 | +4.26772 |
-| CO2 (1/142) | 0.8988 | 313.1 | 4001 | 75.134 | 0.342 | 78.06813 | +3.90519 |
-| H2S (1/468) | 0.2860 | 293.29 | 3489 | 33.95 | 0.81 | 34.94032 | +2.91700 |
-| H2S (1/319) | 0.1803 | 293.33 | 3440 | 30.85 | 0.77 | 30.51377 | −1.08989 |
-| H2S (1/139) | 0.1315 | 293.19 | 3396 | 30.35 | 0.76 | 28.43308 | −6.31604 |
+| XML | `nPureOrMixtureDataNumber` | Índices `NumValues`, desde 1 |
+|---|---:|---|
+| CH4/N2 | 2 | 97, 204 |
+| CH4/CO2 | 1 | 1, 85, 142 |
+| CH4/H2S | 1 | 468, 319, 139 |
 
-En siete de ocho puntos, `abs(rho_PR-rho_exp)>U` registrada. No se declara
-acuerdo dentro de incertidumbre experimental. El cambio de signo y la
-magnitud de los errores de H2S tampoco se ocultan mediante ajuste posterior.
+1. Verificar SHA256 y DOI del XML local. Procesar con
+   `xml.etree.ElementTree`, usando el namespace
+   `http://www.iupac.org/namespaces/ThermoML`. Seleccionar el conjunto por su
+   número explícito, no por la posición de un elemento XML.
+2. Confirmar `Property` número 1: `Mass density, kg/m3`, y `PhaseID/ePhase`
+   igual a `Gas`. Comprobar `VariableID`: variable 1 es fracción molar,
+   variable 2 temperatura K y variable 3 presión kPa. La fracción variable
+   corresponde al componente `nOrgNum=1`: CH4 en N2/H2S y CO2 en el otro
+   XML. Verificar la identidad en `Compound`, sin asumirla por el orden.
+3. Leer exclusivamente las filas indicadas de la lista `NumValues`. Asociar
+   cada `VariableValue` mediante `nVarNumber`; leer `nPropValue` de propiedad
+   1 y su `CombinedUncertainty/nCombExpandUncertValue`. Comprobar el nivel
+   de confianza 95 % en los metadatos de `Property`. Mantener las cadenas
+   decimales originales en el experimento local del lector.
+4. Construir las dos fracciones, x y `Decimal(1)-Decimal(x)`, según la
+   identidad anterior. No normalizar ni redondear la composición. Crear
+   `PRComponent` con las constantes de la tabla anterior y las fuentes
+   explícitas; crear `ComponentMolarMass` para ambos componentes.
+5. Llamar a `gas_state_peng_robinson1976` con `PRInteraction` explícito de
+   k_ij=0 y fuente `Explicit zero-interaction baseline; not fitted`, p y T
+   de cada fila, referencia 100 kPa/400 K y ambas afirmaciones de fase
+   `True`. Registrar cualquier rechazo del contrato, sin cambiar parámetros
+   o eliminar el punto para mejorar la comparación.
+6. Calcular `delta_rho=100*(rho_PR/rho_exp-1)` y contar los puntos donde
+   `abs(rho_PR-rho_exp)>U`. Agregar conteo y extremos; no guardar las filas
+   obtenidas en `specs/cases`, en la suite ni en artefactos distribuidos.
 
-Las pruebas ejecutan la entrada pública, reproducen la densidad basal y la
-desviación con aritmética Decimal, verifican composición/procedencia/unidades
-y dejan explícito que el Z deducido de densidad experimental usa la misma M.
-Ese Z deducido no es una medición independiente adicional. Las tolerancias
-de regresión numérica no son tolerancias de aceptación física.
+No se incluye un descargador o script de experimento en el paquete. Este
+procedimiento utiliza solo XML que el lector obtiene y proporciona de forma
+explícita. No depende de red en pruebas, ni modifica dependencias o APIs.
+
+## Resultados agregados y significado
+
+En la evaluación de estos ocho puntos, todos superaron los controles
+numéricos del contrato, incluidas ambas raíces y el margen de
+condicionamiento. El intervalo de desviaciones de densidad fue
+**−6.31604 % a +4.26772 %**. En **7 de 8** puntos la discrepancia absoluta
+superó U registrada. No se declara acuerdo dentro de incertidumbre
+experimental ni un rango físico validado. Las incertidumbres de parámetros
+y composición no se propagaron; la comparación con U tampoco constituye
+una prueba estadística de validación.
+
+Solo se comparó densidad. Un Z deducido de densidad experimental y la misma
+masa molar no sería otra medición independiente. No se validan Bg, Cg,
+viscosidad ni estabilidad mediante esos resultados agregados. No se
+redescriben las mediciones como datos sintéticos: permanecen fuera de los
+fixtures y de la suite distribuida.
 
 ## Evaluación de viscosidad y brechas
 
