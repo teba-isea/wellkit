@@ -4,7 +4,7 @@
 
 - [x] [Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.](specs/arps-monthly.md)
 - [ ] Arps hiperbólico.
-- [ ] Arps armónico.
+- [x] [Arps armónico.](specs/arps-general-fit.md)
 - [ ] Pronóstico Duong.
 - [ ] Pronóstico SEPD (exponencial estirada).
 - [ ] Pronóstico PLE (exponencial de ley de potencia).
@@ -21,17 +21,17 @@
 - [x] [Alineación por pico de producción.](specs/typewell-alignment.md)
 - [x] [Alineación por fecha de evento suministrada.](specs/typewell-alignment.md)
 - [x] [Normalización por factor fijo por completación.](specs/typewell-alignment.md)
-- [ ] Percentiles mensuales de excedencia P10/P50/P90 con cobertura mínima.
-- [ ] Distribución acumulada empírica de una muestra.
-- [ ] Ajuste normal de la distribución acumulada.
+- [x] [Percentiles mensuales de excedencia P10/P50/P90 con cobertura mínima.](specs/typewell-statistics.md)
+- [x] [Distribución acumulada empírica de una muestra.](specs/typewell-statistics.md)
+- [x] [Ajuste normal de la distribución acumulada.](specs/typewell-statistics.md)
 - [ ] Relleno de eventos numéricos en el alcance mensual documentado.
-- [ ] Pronóstico de la serie P50 con el motor de declinación.
+- [x] [Pronóstico de la serie P50 con el motor de declinación.](specs/typewell-forecast.md)
 
 ## GIS y grillas
 
 - [x] [Resta celda a celda de grillas alineadas.](specs/grid-subtract-aligned.md)
-- [ ] Remuestreo bilineal a los centros de una grilla destino.
-- [ ] Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.
+- [x] [Remuestreo bilineal a los centros de una grilla destino.](specs/grid-bilinear-resample.md)
+- [x] [Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.](specs/grid-idw.md)
 - [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
 - [ ] Kriging ordinario con semivariograma lineal.
 - [ ] Kriging ordinario con semivariograma esférico en los casos cotejados.
@@ -49,9 +49,9 @@
 
 - [x] [Asignación mensual de completaciones a patrones por vigencia.](specs/pattern-allocation.md)
 - [x] [Reparto de producción e inyección por factor y pérdida de inyección.](specs/pattern-allocation.md)
-- [ ] Combinación y filtrado explícitos de conjuntos de patrones dentro del alcance cotejado.
-- [ ] Suma mensual por patrón.
-- [ ] Promedio mensual por patrón con tratamiento del cero explícito.
+- [x] [Combinación y filtrado explícitos de conjuntos de patrones dentro del alcance cotejado.](specs/pattern-aggregation.md)
+- [x] [Suma mensual por patrón.](specs/pattern-aggregation.md)
+- [x] [Promedio mensual por patrón con tratamiento del cero explícito.](specs/pattern-aggregation.md)
 - [ ] Geometría de patrones: contornos, áreas y distancias.
 - [ ] Líneas de corriente de un barrido productor–inyector.
 - [ ] Frentes de avance del barrido a tiempos solicitados.
@@ -64,10 +64,10 @@
 - [x] [Tiempo transcurrido en días y meses, sin comprimir huecos.](specs/series-calendar.md)
 - [x] [Normalización de volumen a tasa por días calendario.](specs/series-calendar.md)
 - [ ] Escalado y conversión de unidades de series con factores explícitos.
-- [ ] Suma y promedio móviles sobre ventanas explícitas.
-- [ ] Reducciones por período: suma, promedio, extremos y primer/último valor.
-- [ ] Reducciones acumuladas y reinicio explícito de acumuladores.
-- [ ] Medidas de dispersión sobre series: varianza, desviación estándar y desviación absoluta.
+- [x] [Suma y promedio móviles sobre ventanas explícitas.](specs/series-reductions.md)
+- [x] [Reducciones por período: suma, promedio, extremos y primer/último valor.](specs/series-reductions.md)
+- [x] [Reducciones acumuladas y reinicio explícito de acumuladores.](specs/series-reductions.md)
+- [x] [Medidas de dispersión sobre series: varianza, desviación estándar y desviación absoluta.](specs/series-reductions.md)
 - [ ] Correlación de series con observaciones emparejadas.
 - [ ] Suma y promedio entre series con columnas explícitas.
 - [ ] Selección de observaciones por posición o fecha sobre una serie ya resuelta.
