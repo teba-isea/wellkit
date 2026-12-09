@@ -81,3 +81,63 @@ def pseudoreduced_mccain(*, gas_specific_gravity_air: float,
         if not math.isfinite(value) or value <= 0.0:
             raise GasGravityInputError("UNREPRESENTABLE_RESULT", field)
     return PseudoreducedState(pr, tr)
+
+
+@dataclass(frozen=True)
+class GasFormationVolumeFactor:
+    """Volume ratios with the explicit standard state carried in the result."""
+
+    bg_rcf_scf: float
+    bg_rb_scf: float
+    standard_pressure_psia: float
+    standard_temperature_rankine: float
+    standard_z_factor: float
+
+
+def _positive_ratio(numerator, denominator, field):
+    # Separate binary exponents to avoid overflowing cancellable intermediate
+    # products (or silently underflowing a product whose final ratio is finite).
+    mantissa = 1.0
+    exponent = 0
+    for value in numerator:
+        m, e = math.frexp(value)
+        mantissa *= m
+        exponent += e
+    for value in denominator:
+        m, e = math.frexp(value)
+        mantissa /= m
+        exponent -= e
+    try:
+        result = math.ldexp(mantissa, exponent)
+    except OverflowError:
+        raise GasGravityInputError("UNREPRESENTABLE_RESULT", field) from None
+    if not math.isfinite(result) or result <= 0.0:
+        raise GasGravityInputError("UNREPRESENTABLE_RESULT", field)
+    return result
+
+
+def bg_from_z(*, pressure_psia: float, temperature_rankine: float, z_factor: float,
+              standard_pressure_psia: float, standard_temperature_rankine: float,
+              standard_z_factor: float, dry_hydrocarbon_gas: bool) -> GasFormationVolumeFactor:
+    """Return Bg [reservoir ft³/scf and reservoir bbl/scf] from imposed Z values.
+
+    Both states require positive absolute pressure/temperature and positive Z.
+    Every argument is required; neither Z nor a standard state is inferred.
+    The caller establishes the same dry gas, amount and single gas phase at both
+    states. This is a gas-law volume ratio, not a gravity-to-Z correlation.
+    """
+    fields = ("pressure_psia", "temperature_rankine", "z_factor",
+              "standard_pressure_psia", "standard_temperature_rankine", "standard_z_factor")
+    values = tuple(_number(v, f) for v, f in zip(
+        (pressure_psia, temperature_rankine, z_factor, standard_pressure_psia,
+         standard_temperature_rankine, standard_z_factor), fields))
+    for value, field in zip(values, fields):
+        if value <= 0.0:
+            raise GasGravityInputError("OUTSIDE_DOMAIN", field)
+    if dry_hydrocarbon_gas is not True:
+        raise GasGravityInputError("UNSUPPORTED_GAS", "dry_hydrocarbon_gas")
+    p, t, z, ps, ts, zs = values
+    ft3_ratio = _positive_ratio((z, t, ps), (zs, ts, p), "bg_rcf_scf")
+    # One petroleum barrel = 42 US gallons = 42*231/1728 ft³ = 539/96 ft³.
+    bbl_ratio = _positive_ratio((z, t, ps, 96.0), (zs, ts, p, 539.0), "bg_rb_scf")
+    return GasFormationVolumeFactor(ft3_ratio, bbl_ratio, ps, ts, zs)
