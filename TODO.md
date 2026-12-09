@@ -52,9 +52,9 @@
 - [x] [Combinación y filtrado explícitos de conjuntos de patrones dentro del alcance cotejado.](specs/pattern-aggregation.md)
 - [x] [Suma mensual por patrón.](specs/pattern-aggregation.md)
 - [x] [Promedio mensual por patrón con tratamiento del cero explícito.](specs/pattern-aggregation.md)
-- [ ] Geometría de patrones: contornos, áreas y distancias.
+- [x] [Geometría de patrones: contornos, áreas y distancias.](specs/pattern-geodesic.md)
 - [x] [Líneas de corriente de un barrido productor–inyector.](specs/pattern-anisotropy.md)
-- [ ] Frentes de avance del barrido a tiempos solicitados.
+- [x] [Frentes de avance del barrido a tiempos solicitados.](specs/pattern-anisotropic-fronts.md)
 - [x] [Factores de reparto productor–inyector a partir del barrido.](specs/pattern-weighted-allocation.md)
 
 ## Series, fórmulas, calendario y unidades
