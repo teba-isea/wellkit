@@ -64,5 +64,131 @@
       },
       "expected_cp": "1.30450153631657487015308208008449434581097956657465744999776"
     }
-  ]
+  ],
+  "volumetrics": {
+    "oracle": "60-digit Decimal, expanded volume product and Horner polynomials",
+    "relative_tolerance": 1e-12,
+    "standard_temperature_f": 60,
+    "standard_pressure_psia": 14.65,
+    "cases": [
+      {
+        "id": "lower-fresh",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.008040744771612064000000000000",
+        "stock_tank_density_lbm_ft3": "62.36800000",
+        "density_lbm_ft3": "61.8705149801563618498129184650645390671905610168039562223350"
+      },
+      {
+        "id": "lower-saline",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 5000,
+          "salinity_weight_percent": 26,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "0.999929757348596000000000000000",
+        "stock_tank_density_lbm_ft3": "74.85377824",
+        "density_lbm_ft3": "74.8590365372079223953682849391031747676735953850486873180969"
+      },
+      {
+        "id": "upper-fresh",
+        "inputs": {
+          "temperature_f": 260,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.060697503209404724224000000000",
+        "stock_tank_density_lbm_ft3": "62.36800000",
+        "density_lbm_ft3": "58.7990447901405140208819759117011935277064573184339584534775"
+      },
+      {
+        "id": "upper-saline",
+        "inputs": {
+          "temperature_f": 260,
+          "pressure_psia": 5000,
+          "salinity_weight_percent": 26,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.050127847353879782400000000000",
+        "stock_tank_density_lbm_ft3": "74.85377824",
+        "density_lbm_ft3": "71.2806335234487167345709125113894888677302642349987998276786"
+      },
+      {
+        "id": "interior",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.019125594387255265625000000000",
+        "stock_tank_density_lbm_ft3": "64.60103350",
+        "density_lbm_ft3": "63.3886871802499320887355521512773455881592267726056900317430"
+      },
+      {
+        "id": "interior-saline",
+        "inputs": {
+          "temperature_f": 200,
+          "pressure_psia": 3000,
+          "salinity_weight_percent": 10,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.033938056762046208000000000000",
+        "stock_tank_density_lbm_ft3": "66.91410400",
+        "density_lbm_ft3": "64.7177106620419376453919516822162647496629860112192758210975"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "hot",
+        "inputs": {
+          "temperature_f": 261,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "temperature_f"
+      },
+      {
+        "id": "high-pressure",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 5001,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "pressure_psia"
+      },
+      {
+        "id": "high-solids",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 27,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "salinity_weight_percent"
+      },
+      {
+        "id": "unsaturated",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": false
+        },
+        "expected_error": "UNSUPPORTED_PHASE",
+        "expected_field": "gas_saturated"
+      }
+    ]
+  }
 }
