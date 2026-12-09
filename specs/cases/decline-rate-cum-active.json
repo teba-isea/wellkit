@@ -1,0 +1,471 @@
+{
+  "contract": "decline-rate-cum-active/v1",
+  "cases": [
+    {
+      "id": "exp-q0-upper-reoptimizes-D",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 10
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 9
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 6
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          9
+        ],
+        "decline_bounds_per_day": [
+          0,
+          3
+        ],
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 9,
+        "decline_per_day": 1.2,
+        "fitted_rates_bbl_day": [
+          9,
+          7.8,
+          6.6
+        ],
+        "active_constraints": [
+          "q0_upper"
+        ]
+      }
+    },
+    {
+      "id": "exp-D-lower-reoptimizes-q0",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 10
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 9
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 6
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          20
+        ],
+        "decline_bounds_per_day": [
+          3,
+          4
+        ],
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 11.333333333333334,
+        "decline_per_day": 3,
+        "fitted_rates_bbl_day": [
+          11.333333333333334,
+          8.333333333333334,
+          5.333333333333333
+        ],
+        "active_constraints": [
+          "decline_lower"
+        ]
+      }
+    },
+    {
+      "id": "exp-both-active",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 10
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 9
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 6
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          9
+        ],
+        "decline_bounds_per_day": [
+          3,
+          4
+        ],
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 9,
+        "decline_per_day": 3,
+        "fitted_rates_bbl_day": [
+          9,
+          6,
+          3
+        ],
+        "active_constraints": [
+          "q0_upper",
+          "decline_lower"
+        ]
+      }
+    },
+    {
+      "id": "half-q0-upper-reoptimizes-D",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 64
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 49
+          }
+        ],
+        "fixed_b": 0.5,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          81
+        ],
+        "decline_bounds_per_day": null,
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 81,
+        "decline_per_day": 18,
+        "fitted_rates_bbl_day": [
+          81,
+          64,
+          49
+        ],
+        "active_constraints": [
+          "q0_upper"
+        ]
+      }
+    },
+    {
+      "id": "half-q0-fixed-D-upper",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 64
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 49
+          }
+        ],
+        "fixed_b": 0.5,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          81,
+          81
+        ],
+        "decline_bounds_per_day": [
+          0,
+          10
+        ],
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 81,
+        "decline_per_day": 10,
+        "fitted_rates_bbl_day": [
+          81,
+          71.30864197530865,
+          62.23456790123457
+        ],
+        "active_constraints": [
+          "q0_lower",
+          "q0_upper",
+          "decline_upper"
+        ]
+      }
+    },
+    {
+      "id": "exp-minimum-rate-active",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 10
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 8
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          20
+        ],
+        "decline_bounds_per_day": null,
+        "minimum_fitted_rate_bbl_day": 3
+      },
+      "expected": {
+        "q0_bbl_day": 10.6,
+        "decline_per_day": 3.8,
+        "fitted_rates_bbl_day": [
+          10.6,
+          6.8,
+          3
+        ],
+        "active_constraints": [
+          "minimum_fitted_rate"
+        ]
+      }
+    },
+    {
+      "id": "increasing-data-constrained-constant",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 1
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 3
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          0.1,
+          10
+        ],
+        "decline_bounds_per_day": null,
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 2,
+        "decline_per_day": 0,
+        "fitted_rates_bbl_day": [
+          2,
+          2,
+          2
+        ],
+        "active_constraints": [
+          "decline_lower"
+        ]
+      }
+    },
+    {
+      "id": "inactive-matches-OLS",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1000,
+            "rate_bbl_day": 81
+          },
+          {
+            "cumulative_bbl": 2000,
+            "rate_bbl_day": 64
+          }
+        ],
+        "fixed_b": 0.5,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          1000
+        ],
+        "decline_bounds_per_day": null,
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "q0_bbl_day": 100,
+        "decline_per_day": 0.02,
+        "fitted_rates_bbl_day": [
+          100,
+          81,
+          64
+        ],
+        "active_constraints": []
+      }
+    },
+    {
+      "id": "empty-physical-box",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 10,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          2
+        ],
+        "decline_bounds_per_day": [
+          1,
+          2
+        ],
+        "minimum_fitted_rate_bbl_day": 1
+      },
+      "expected": {
+        "error": "INFEASIBLE_CONSTRAINTS"
+      }
+    },
+    {
+      "id": "empty-harmonic-floor",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 10,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          1
+        ],
+        "decline_bounds_per_day": [
+          2,
+          3
+        ],
+        "minimum_fitted_rate_bbl_day": 0.5
+      },
+      "expected": {
+        "error": "INFEASIBLE_CONSTRAINTS"
+      }
+    },
+    {
+      "id": "joint-nonlinear-box-rejected",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 64
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 49
+          }
+        ],
+        "fixed_b": 0.5,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          1,
+          100
+        ],
+        "decline_bounds_per_day": [
+          0,
+          10
+        ],
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "error": "UNSUPPORTED_CONSTRAINTS"
+      }
+    },
+    {
+      "id": "invalid-reversed-q0",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl",
+        "q0_bounds_bbl_day": [
+          3,
+          1
+        ],
+        "decline_bounds_per_day": null,
+        "minimum_fitted_rate_bbl_day": 0.1
+      },
+      "expected": {
+        "error": "INVALID_CONSTRAINTS"
+      }
+    }
+  ]
+}
