@@ -36,7 +36,7 @@ class Prepared:
 
 def prepare(observations, *, start: date | None = None,
             stop: date | None = None) -> Prepared:
-    """Select complete months in [start, stop); absent months remain absent."""
+    """Select complete months in [start, stop), preserving measured zeros."""
     if start is not None:
         _first(start)
     if stop is not None:
@@ -54,12 +54,12 @@ def prepare(observations, *, start: date | None = None,
         seen.add(obs.month)
         if obs.complete is not True:
             raise ValueError("explicit partial month")
-        if not isfinite(obs.volume_bbl) or obs.volume_bbl <= 0:
-            raise ValueError("measured volumes must be finite and strictly positive")
+        if not isfinite(obs.volume_bbl) or obs.volume_bbl < 0:
+            raise ValueError("measured volumes must be finite and nonnegative")
         selected.append(obs)
     selected.sort(key=lambda obs: obs.month)
-    if len(selected) < 3:
-        raise ValueError("at least three positive monthly observations required")
+    if not selected:
+        raise ValueError("no monthly observations in preparation window")
     return Prepared(tuple(selected), start or selected[0].month)
 
 
@@ -105,7 +105,8 @@ class FitResult:
     identification: str
 
 
-def fit(data: Prepared, *, max_decline_per_day: float = 1.0) -> FitResult:
+def fit(data: Prepared, *, start: date | None = None,
+        stop: date | None = None, max_decline_per_day: float = 1.0) -> FitResult:
     """Unweighted monthly-volume least squares; profile q0 analytically.
 
     Search D in [0, max_decline_per_day]. Raise FitError at the upper bound
@@ -115,6 +116,11 @@ def fit(data: Prepared, *, max_decline_per_day: float = 1.0) -> FitResult:
     checked = prepare(data.observations, start=data.anchor)
     if checked != data:
         raise ValueError("Prepared must be sorted with a valid anchor")
+    data = prepare(data.observations, start=start or data.anchor, stop=stop)
+    if any(obs.volume_bbl == 0 for obs in data.observations):
+        raise FitError("measured zero inside fit window")
+    if len(data.observations) < 3:
+        raise FitError("at least three positive monthly observations required")
     upper = max_decline_per_day
     if not isfinite(upper) or upper <= 0:
         raise ValueError("max_decline_per_day must be finite and positive")

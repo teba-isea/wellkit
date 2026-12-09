@@ -56,8 +56,11 @@ class MonthlyArpsTests(unittest.TestCase):
 
     def test_measured_zero(self):
         data = case("measured-zero")
-        with self.assertRaisesRegex(ValueError, data["expected_error"]):
-            prepare(observations(data))
+        prepared = prepare(observations(data))
+        self.assertEqual(len(prepared.observations), 4)
+        self.assertEqual(prepared.observations[1].volume_bbl, 0)
+        with self.assertRaisesRegex(FitError, data["expected_error"]):
+            fit(prepared)
 
     def test_invalid_observations(self):
         valid = observations(case("constant"))
@@ -68,16 +71,27 @@ class MonthlyArpsTests(unittest.TestCase):
                       Observation(date(2024, 3, 15), 10)]:
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 prepare(valid + [extra])
-        with self.assertRaises(ValueError):
-            prepare(valid[:2])
+        prepared = prepare(valid[:2])
+        self.assertEqual(len(prepared.observations), 2)
+        with self.assertRaisesRegex(FitError, "three positive"):
+            fit(prepared)
 
     def test_window_excludes_measured_zero(self):
         valid = observations(case("constant"))
         prepared = prepare(valid + [Observation(date(2024, 1, 1), 0)],
                            start=date(2024, 2, 1), stop=date(2024, 6, 1))
         self.assertEqual(len(prepared.observations), 3)
-        with self.assertRaises(ValueError):
-            prepare(valid, stop=date(2024, 5, 1))
+        fit(prepared)
+        all_months = prepare(valid + [Observation(date(2024, 1, 1), 0),
+                                     Observation(date(2024, 6, 1), 0)])
+        result = fit(all_months, start=date(2024, 2, 1), stop=date(2024, 6, 1))
+        self.assertAlmostEqual(result.model.q0_bbl_day, 10)
+        with self.assertRaisesRegex(FitError, "measured zero"):
+            fit(all_months, start=date(2024, 2, 1))
+        with self.assertRaisesRegex(FitError, "measured zero"):
+            fit(all_months, stop=date(2024, 6, 1))
+        with self.assertRaisesRegex(FitError, "three positive"):
+            fit(prepare(valid), stop=date(2024, 5, 1))
 
     def test_identification_limits(self):
         valid = prepare(observations(case("fit")))
