@@ -1,0 +1,65 @@
+# grid-subtract-aligned
+
+## Estado y alcance
+
+Contrato v1 para resta celda a celda `a - b` de dos grillas rectangulares regulares alineadas. Especificación y casos sintéticos; implementación pendiente y fuera del primer porte. Arps exponencial mensual para petróleo es el único porte inicial.
+
+No hay reproyección, remuestreo, conversión de unidades, recorte, unión de extensiones ni alineación automática.
+
+## Entradas
+
+Cada caso del [JSON](cases/grid-subtract-aligned.json) tiene `id`, `description`, `input: {a, b}` y `expected`. Ambas grillas tienen exactamente estos campos:
+
+| Campo | Contrato |
+| --- | --- |
+| `shape` | `[ny, nx]`, dos enteros estrictamente positivos; los booleanos no son enteros válidos. |
+| `x` | `nx` coordenadas de centros de columna, números finitos, estrictamente crecientes. |
+| `y` | `ny` coordenadas de centros de fila, números finitos, estrictamente crecientes. La primera fila tiene el Y menor. |
+| `crs` | Identificador explícito de CRS, cadena no vacía sin espacios exteriores; comparación literal. |
+| `coordinate_unit` | Unidad de ambas coordenadas, cadena no vacía sin espacios exteriores. |
+| `value_unit` | Unidad del valor, cadena no vacía sin espacios exteriores. |
+| `values` | Vector de `nx * ny` números finitos o `null`, por filas: índice `row * nx + column`. |
+
+Todas las cantidades numéricas se interpretan como IEEE 754 binary64. Los booleanos, cadenas numéricas y valores fuera de su rango finito se rechazan. El JSON estricto no admite tokens `NaN` o `Infinity`; un adaptador que los reciba en memoria debe rechazarlos igualmente. No hay sentinelas numéricos para ausencia: solo `null`. `0` y `-99999` son datos válidos.
+
+Para cada eje con al menos dos centros, el paso `axis[1] - axis[0]` debe ser finito. La regularidad de cada eje con al menos tres centros se comprueba contra `axis[0] + i * (axis[1] - axis[0])`, con tolerancia absoluta `1e-12 * abs(axis[1] - axis[0])`. El paso y esas operaciones deben ser finitos. Un eje de un solo centro es válido y no necesita paso. Esta tolerancia solo comprueba regularidad interna: **entre grillas las coordenadas deben ser exactamente iguales**, incluso si la diferencia es pequeña. No se deducen equivalencias entre identificadores de CRS o de unidades.
+
+## Reglas y validación
+
+1. Validar forma, campos y tipos de `a`, después de `b`: `INVALID_GRID` ante campo faltante, extra, longitud incorrecta, eje no creciente o irregular, unidad vacía o tipo inválido. Rechazar números de entrada no finitos con `NON_FINITE_INPUT`. La finitud se comprueba antes de usar un número en aritmética o comparación geométrica.
+2. Comparar, en este orden, `shape`, `crs`, `coordinate_unit`, `value_unit`, `x`, `y`; rechazar la primera incompatibilidad con el código de la tabla siguiente. No aplicar tolerancia geométrica entre operandos.
+3. Para cada posición, si cualquiera de los operandos es `null`, la salida es `null`. En otro caso, restar `a.values[i] - b.values[i]`. Si un resultado no es finito, rechazar la operación completa con `NON_FINITE_RESULT`. Nunca ocultar un resultado no finito mediante `null` ni devolver una salida parcial.
+
+Se validan todas las entradas antes de propagar `null`: un dato no finito se rechaza aunque su pareja sea ausente. El cero de salida se compara como cero, sin distinguir el signo de IEEE 754. Los operandos no se modifican.
+
+## Salidas y rechazos
+
+El resultado satisfactorio de un caso es `expected: {grid: ...}`: conserva exactamente `shape`, `x`, `y`, `crs`, `coordinate_unit` y `value_unit` de `a`, con el vector de diferencias. El resultado de rechazo es `expected: {error: "CODE"}` y no tiene grilla.
+
+| Código | Condición |
+| --- | --- |
+| `INVALID_GRID` | Estructura, tipos, ejes o metadatos inválidos. |
+| `NON_FINITE_INPUT` | Valor o coordenada no finitos al interpretarse como binary64. |
+| `SHAPE_MISMATCH` | Diferentes dimensiones. |
+| `CRS_MISMATCH` | Diferentes cadenas de CRS. |
+| `COORDINATE_UNIT_MISMATCH` | Diferentes unidades de coordenadas. |
+| `VALUE_UNIT_MISMATCH` | Diferentes unidades de valor. |
+| `X_MISMATCH` | Centros X distintos. |
+| `Y_MISMATCH` | Centros Y distintos. |
+| `NON_FINITE_RESULT` | Desbordamiento de resta o cálculo geométrico interno no finito con entradas finitas. |
+
+Los casos de rechazo aíslan una sola condición para no depender de prioridades entre defectos dentro de una grilla.
+
+## Casos sintéticos y aceptación
+
+El archivo JSON usa `contract: "grid-subtract-aligned/v1"`, `operation: "subtract"` y una lista `cases`; no es un formato de intercambio de producción. Cada pareja es completa e independiente, sin archivos, semillas ni servicios externos. Los CRS y las unidades son etiquetas explícitas en estos datos sintéticos; no se usan transformaciones.
+
+El caso rectangular tiene tres columnas y dos filas (`shape: [2, 3]`): `[7, null, -99999, 0, null, 0] - [2, 3, 0, -2, 1, null]` produce `[5, null, -99999, 2, null, null]`. Otros casos cubren diferencias pequeñas positivas y negativas, cancelación, cero, una celda, ausencia total, geometría incompatible aun por un desplazamiento pequeño y desbordamientos.
+
+Para aceptar una futura implementación, cargar el JSON con un lector estricto, ejecutar su entrada pública de resta para cada `input` y comparar el código o la grilla completa. Metadatos, ceros y `null` se comparan exactamente. Para valores esperados distintos de cero, exigir `abs(actual - expected) <= 1e-12 * abs(expected)` y finitud; no usar un piso absoluto que convierta diferencias pequeñas en cero. Los valores esperados son constantes del archivo, no resultados recalculados por la implementación bajo prueba.
+
+Esta entrega verifica lectura estricta, estructura de los casos y coherencia aritmética de sus constantes con un cálculo independiente. No verifica una entrada pública de grillas: aún no existe en este alcance. La ejecución de conformidad contra esa entrada queda pendiente con la implementación.
+
+## Fuentes y decisiones
+
+Contrato nuevo y datos completamente sintéticos derivados de las reglas de esta tarea. Sin fuentes externas utilizadas. Las decisiones de vector por filas, centros explícitos, comparación geométrica exacta, ausencia con `null` y rechazo total están definidas aquí para permitir una implementación posterior independiente.
