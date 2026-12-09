@@ -1,0 +1,13 @@
+{
+  "schema": "petro-methods.pvt-water-scope.v1",
+  "status": "blocked",
+  "numeric_acceptance": false,
+  "reason": "Published correlation identities, units and domains are not established by the inspected scope evidence.",
+  "proposed_synthetic_cases": [
+    {"id": "fresh-water", "scenario": "Zero salinity after its unit and definition are fixed", "status": "blocked"},
+    {"id": "saline-water", "scenario": "Positive synthetic salinity inside the published domain", "status": "blocked"},
+    {"id": "bubble-point-boundary", "scenario": "Pressures below, equal to and above an explicitly supplied bubble point", "status": "blocked"},
+    {"id": "domain-boundaries", "scenario": "Each identified correlation at and outside its published limits", "status": "blocked"},
+    {"id": "invalid-inputs", "scenario": "Nonfinite inputs, booleans, unsupported units and invalid salinity", "status": "blocked"}
+  ]
+}
