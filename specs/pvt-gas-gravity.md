@@ -1,10 +1,10 @@
-# Gas por gravedad: pseudocríticos de McCain (Sutton reproducido)
+# Gas: pseudocríticos de McCain y Bg desde Z impuesto
 
 ## Estado y alcance
 
 Implementación parcial de «Propiedades de gas a partir de gravedad específica».
-Entrega presión y temperatura pseudocríticas y transformación a coordenadas
-pseudorreducidas. La casilla amplia permanece abierta: no entrega Z, Bg, densidad,
+Entrega presión y temperatura pseudocríticas, transformación a coordenadas
+pseudorreducidas y Bg desde Z impuesto. La casilla amplia permanece abierta: no calcula Z, densidad,
 viscosidad, compresibilidad ni correcciones por impurezas. No promete paridad de
 selectores ni aptitud de campo. No modifica ni conecta automáticamente el módulo
 PVT de agua.
@@ -75,9 +75,9 @@ de p,T. No hay un modelo termodinámico ni un rango de validez de Z asociado al
 resultado: cualquier uso posterior debe validar su propio dominio. Esta función
 solo divide coordenadas; aceptar un p,T positivo no acredita estabilidad de fase.
 
-No se usan volúmenes estándar. No se fija una presión/temperatura estándar implícita
-para Bg o scf y no se toman las condiciones estándar del agua. Agregar esas
-propiedades requerirá un contrato y comprobación separados.
+Las API de pseudocríticos y coordenadas reducidas no usan volúmenes estándar.
+El contrato separado de Bg, definido a continuación, exige la referencia explícita;
+no se toman las condiciones estándar del agua.
 
 ## Salidas y rechazos
 
@@ -118,7 +118,88 @@ precisión experimental ni un oráculo de campo.
 ## Pendientes
 
 Z exige una formulación identificada, selección de raíz, dominio reducido y
-comprobación numérica propios. Bg requiere además condiciones estándar y unidades
-volumétricas explícitas. También quedan pendientes las demás propiedades de gas,
+comprobación numérica propios. Bg se calcula únicamente desde Z impuesto en el contrato siguiente.
+También quedan pendientes las demás propiedades de gas,
 correcciones/composición y casos fuera de este subconjunto. No se consultan ni
 incorporan código, datos, formatos o binarios de software legacy.
+
+## Bg desde Z impuesto: contrato independiente
+
+Se leyó la ecuación de gas real `pV=ZnRT` en McCain, p. 267, ecuación 20. Para el
+mismo número de moles de la misma composición en dos estados gaseosos:
+
+```text
+Bg [reservoir ft³ / standard ft³] = (Z T Psc) / (Zsc Tsc P)
+Bg [reservoir bbl / standard ft³] = Bg [ft³/ft³] * 96/539
+```
+
+El barril petrolero tiene 42 galones US ([EIA, definición](https://www.eia.gov/tools/glossary/index.php?id=barrel));
+1 galón US = 231 in³ y 1 ft³ = 1728 in³, de modo que 1 bbl = 539/96 ft³.
+No se emplean los coeficientes redondeados 0.0282 o 0.00504, que incorporan una
+referencia particular. La conversión es geométrica, sin dependencia del fluido.
+
+```python
+from petro_methods.pvt.gas_gravity import bg_from_z
+result = bg_from_z(
+    pressure_psia=2400, temperature_rankine=600, z_factor=0.8,
+    standard_pressure_psia=15, standard_temperature_rankine=500,
+    standard_z_factor=1, dry_hydrocarbon_gas=True,
+)
+# result.bg_rcf_scf = 0.006, result.bg_rb_scf = 0.006 * 96/539
+```
+
+Todos los argumentos son obligatorios y solo por nombre. Los seis números deben
+ser `int` o `float` finitos, no booleanos, estrictamente positivos. Ambas presiones
+son absolutas en psia y ambas temperaturas absolutas en °Rankine. Z y Zsc son
+adimensionales suministrados por el llamador: no se calculan por gravedad y no se
+supone Zsc=1. La referencia estándar puede variar entre llamadas y se conserva en
+la salida. Aquí `scf` significa ft³ en esa referencia explícita, sin valor universal
+implícito. No se puede cambiar la referencia omitiendo Zsc ni reutilizando un Bg
+sin sus metadatos.
+
+`dry_hydrocarbon_gas is True` exige el mismo gas hidrocarburo seco, de composición
+constante, en una fase gas en ambos estados. El llamador establece esas condiciones;
+la API no infiere fase/composición de gravedad ni valida el origen de los Z.
+No se representan condensación, liberación/disolución de gas ni cambio de cantidad
+de moles. Esta identidad no tiene un dominio empírico de correlación T,p: su dominio
+computacional son los números positivos finitos cuyos dos cocientes de salida sean
+representables. Eso no acredita validez física para un Z o estado arbitrario.
+
+La dataclass inmutable `GasFormationVolumeFactor` devuelve `bg_rcf_scf` (reservoir
+ft³/scf), `bg_rb_scf` (reservoir bbl/scf), `standard_pressure_psia`,
+`standard_temperature_rankine` y `standard_z_factor`. No se conecta con Cw del agua.
+Para suministrar `bg_rb_scf` a otro contrato, el llamador debe comprobar que las
+referencias coinciden y pasar el campo explícitamente; no hay adaptación automática.
+
+Se validan primero los seis tipos/finitud en el orden de la firma; después sus
+positividades, en el mismo orden; finalmente la afirmación de gas. Se conservan
+`INVALID_NUMBER`, `OUTSIDE_DOMAIN`, `UNSUPPORTED_GAS`, y `TypeError` para argumentos
+ausentes/desconocidos. `UNREPRESENTABLE_RESULT` identifica `bg_rcf_scf` o `bg_rb_scf`
+si una salida desborda o redondea a cero. El fallo es total. La evaluación separa
+mantisas y exponentes binarios para evitar que productos intermedios desbordados
+destruyan un cociente final representable; se verifican ambas unidades por separado.
+
+La sección `bg_from_z` de la fixture agrega seis estados sintéticos y cuatro
+rechazos sin cambiar los casos aceptados. Su oráculo Decimal de 80 dígitos construye
+los dos volúmenes molares independientemente y divide, con conversión exacta de
+unidades; tolerancia relativa 1e-12 para esos casos. El ejemplo manual produce
+`.8*(600/500)*(15/2400)=.006` ft³/scf. Se prueban Zsc no ideal, referencias diferentes,
+estados idénticos, cancelación de productos extremos, unidades, campos ausentes,
+no finitos, booleanos y resultados no representables. No se verifica experimentalmente
+ningún Z suministrado ni se promete aptitud de campo.
+
+## Estado de las fuentes para calcular Z
+
+Se evaluó la vía DAK (Dranchuk y Abou-Kassem, 1975,
+[DOI 10.2118/75-03-03](https://doi.org/10.2118/75-03-03)) y Hall–Yarborough.
+El PDF original de DAK en OnePetro no fue accesible; la reproducción textual pública
+en Academia no contiene las ecuaciones legibles. El [artículo original de Yarborough
+y Hall (1974), subido por Hall](https://www.researchgate.net/publication/279648344_How_to_solve_equation_of_state_for_Z-factors)
+se localizó, pero su enlace de PDF devolvió HTML, no el artículo inspeccionable.
+No se infieren coeficientes de OCR truncado ni de páginas secundarias. La formulación
+DAK reproducida en McCain se identificó, pero no se implementa en esta entrega sin
+el contraste pedido con las páginas originales.
+
+Queda pendiente calcular Z, definir y validar su raíz física en un dominio acotado
+y comprobar resultados independientes. Bg desde Z impuesto sí queda implementado;
+la casilla amplia de propiedades por gravedad específica permanece parcial.

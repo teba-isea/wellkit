@@ -5,7 +5,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 
 from petro_methods.pvt.gas_gravity import (
-    GasGravityInputError, pseudocritical_mccain, pseudoreduced_mccain,
+    GasGravityInputError, pseudocritical_mccain, pseudoreduced_mccain, bg_from_z,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-gas-gravity.json'
@@ -96,6 +96,96 @@ class GasGravityTests(unittest.TestCase):
         critical = pseudocritical_mccain(gas_specific_gravity_air=1,dry_hydrocarbon_gas=True)
         self.assertAlmostEqual(critical.pressure_psia,622.2,places=12)
         self.assertAlmostEqual(critical.temperature_rankine,444.7,places=12)
+
+
+class GasBgFromZTests(unittest.TestCase):
+    def setUp(self):
+        self.inputs = dict(pressure_psia=2400, temperature_rankine=600, z_factor=.8,
+                           standard_pressure_psia=15, standard_temperature_rankine=500,
+                           standard_z_factor=1, dry_hydrocarbon_gas=True)
+
+    def test_independent_decimal_fixture(self):
+        data = json.loads(FIXTURE.read_text())['bg_from_z']
+        for case in data['cases']:
+            result = bg_from_z(**case['inputs'])
+            with self.subTest(case=case['id']):
+                self.assertTrue(math.isclose(result.bg_rcf_scf,float(case['expected_bg_rcf_scf']),
+                                            rel_tol=data['relative_tolerance']))
+                self.assertTrue(math.isclose(result.bg_rb_scf,float(case['expected_bg_rb_scf']),
+                                            rel_tol=data['relative_tolerance']))
+                for field in ('standard_pressure_psia','standard_temperature_rankine','standard_z_factor'):
+                    self.assertEqual(getattr(result,field),case['inputs'][field])
+
+    def test_fixture_rejections(self):
+        for case in json.loads(FIXTURE.read_text())['bg_from_z']['rejections']:
+            with self.subTest(case=case['id']):
+                with self.assertRaises(GasGravityInputError) as error:
+                    bg_from_z(**case['inputs'])
+                self.assertEqual(error.exception.code,case['expected_error'])
+                self.assertEqual(error.exception.field,case['expected_field'])
+
+    def test_every_numeric_input_is_explicit_positive_and_finite(self):
+        for field in self.inputs:
+            if field == 'dry_hydrocarbon_gas':
+                continue
+            for value in (True,None,'1',math.inf,-math.inf,math.nan,10**400):
+                with self.subTest(field=field,value=repr(value)):
+                    with self.assertRaises(GasGravityInputError) as error:
+                        bg_from_z(**dict(self.inputs,**{field:value}))
+                    self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                    self.assertEqual(error.exception.field,field)
+            for value in (0,-1):
+                with self.assertRaises(GasGravityInputError) as error:
+                    bg_from_z(**dict(self.inputs,**{field:value}))
+                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+            omitted = dict(self.inputs)
+            del omitted[field]
+            with self.assertRaises(TypeError):
+                bg_from_z(**omitted)
+
+    def test_gas_assertion_and_units_not_inferred(self):
+        for value in (False,1,None,'dry'):
+            with self.assertRaises(GasGravityInputError) as error:
+                bg_from_z(**dict(self.inputs,dry_hydrocarbon_gas=value))
+            self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+        with self.assertRaises(TypeError):
+            bg_from_z(**dict(self.inputs,pressure_psig=2400))
+
+    def test_hand_calculation_and_barrel_units(self):
+        result = bg_from_z(**self.inputs)
+        # .8 * (600/500) * (15/2400) = .006 reservoir ft³/scf.
+        self.assertAlmostEqual(result.bg_rcf_scf,.006,places=16)
+        self.assertAlmostEqual(result.bg_rb_scf,.006*1728/(42*231),places=16)
+        self.assertAlmostEqual(result.bg_rb_scf*(539/96),result.bg_rcf_scf,places=16)
+        with self.assertRaises(FrozenInstanceError):
+            result.standard_z_factor = .99
+
+    def test_standard_z_and_reference_changes_are_not_ignored(self):
+        base = bg_from_z(**self.inputs).bg_rcf_scf
+        changed_z = bg_from_z(**dict(self.inputs,standard_z_factor=.98)).bg_rcf_scf
+        changed_p = bg_from_z(**dict(self.inputs,standard_pressure_psia=30)).bg_rcf_scf
+        changed_t = bg_from_z(**dict(self.inputs,standard_temperature_rankine=1000)).bg_rcf_scf
+        self.assertAlmostEqual(changed_z,base/.98,places=15)
+        self.assertAlmostEqual(changed_p,2*base,places=15)
+        self.assertAlmostEqual(changed_t,base/2,places=15)
+
+    def test_same_state_and_cancellable_extreme_products(self):
+        result = bg_from_z(pressure_psia=1e300,temperature_rankine=1e300,z_factor=1,
+                           standard_pressure_psia=1e300,standard_temperature_rankine=1e300,
+                           standard_z_factor=1,dry_hydrocarbon_gas=True)
+        self.assertAlmostEqual(result.bg_rcf_scf,1,places=15)
+        self.assertAlmostEqual(result.bg_rb_scf,96/539,places=15)
+
+    def test_unrepresentable_ratios_are_rejected(self):
+        for changes,field in ((dict(pressure_psia=5e-324,temperature_rankine=1e308),'bg_rcf_scf'),
+                              (dict(pressure_psia=1e308,standard_pressure_psia=5e-324),'bg_rcf_scf'),
+                              (dict(pressure_psia=1,temperature_rankine=5e-324,z_factor=1,
+                                    standard_pressure_psia=1,standard_temperature_rankine=1),'bg_rb_scf')):
+            with self.subTest(changes=changes):
+                with self.assertRaises(GasGravityInputError) as error:
+                    bg_from_z(**dict(self.inputs,**changes))
+                self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+                self.assertEqual(error.exception.field,field)
 
 
 if __name__ == '__main__':
