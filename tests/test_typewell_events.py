@@ -42,6 +42,77 @@ class EventTests(unittest.TestCase):
                 self.assertEqual(result, fill_events(reversed(events), reversed(queries),
                                                     completion_ids=['B', 'A'], mode=case['mode']))
 
+    def test_fallback_fixture_and_unchanged_defaults(self):
+        data = json.loads(FIXTURE.read_text())
+        events = [NumericEvent(c, datetime.fromisoformat(t), v) for c, t, v in data['events']]
+        queries = [date.fromisoformat(q) for q in data['queries']]
+        before_events, before_queries = events[:], queries[:]
+        for case in data['linear_fallback_cases']:
+            with self.subTest(policy=case['policy']):
+                options = dict(completion_ids=['A', 'B'], mode='linear',
+                               linear_fallback=case['policy'])
+                result = fill_events(iter(events), iter(queries), **options)
+                self.assertEqual([r.value for r in result if r.completion_id == 'A'], case['expected_A'])
+                self.assertEqual([r.value for r in result if r.completion_id == 'B'], data['expected_B'])
+                self.assertEqual(result, fill_events(reversed(events), reversed(queries), **options))
+                self.assertEqual([r.value for r in result[:len(queries)]][2:4], [4, 12])
+        self.assertEqual(events, before_events)
+        self.assertEqual(queries, before_queries)
+        for mode in MODES:
+            self.assertEqual(self.call(mode=mode), self.call(mode=mode, linear_fallback='none'))
+
+    def test_fallback_observed_bounds_monthly_zero_and_exact_null(self):
+        events = [NumericEvent('A', datetime(2024, 1, 1), None),
+                  NumericEvent('A', datetime(2024, 2, 1), 0),
+                  NumericEvent('A', datetime(2024, 4, 1), 60),
+                  NumericEvent('A', datetime(2024, 5, 1), None)]
+        queries = [date(2023, 12, 1), date(2024, 1, 1), date(2024, 2, 1),
+                   date(2024, 3, 1), date(2024, 4, 1), date(2024, 5, 1), date(2024, 6, 1)]
+        expected = {
+            'none': [None, None, 0, 29, 60, None, None],
+            'next': [None, 0, 0, 29, 60, None, None],
+            'previous': [None, None, 0, 29, 60, 60, None],
+            'next_then_previous': [None, 0, 0, 29, 60, 60, None],
+        }
+        for policy, values in expected.items():
+            rows = self.call(events, queries, linear_fallback=policy)
+            self.assertEqual([r.value for r in rows], values)
+            self.assertEqual([r.date for r in rows], queries)
+        # Removing terminal null shortens the observed bound, even with previous fallback.
+        self.assertIsNone(self.call(events[:-1], [date(2024, 5, 1)], linear_fallback='previous')[0].value)
+        # Neither policy invents an event or a zero when every event is unavailable.
+        for policy in expected:
+            for unavailable in ([], [events[0], events[-1]]):
+                self.assertEqual([r.value for r in self.call(unavailable, queries, linear_fallback=policy)],
+                                 [None] * len(queries))
+
+    def test_fallback_hours_single_numeric_and_query_independence(self):
+        events = [NumericEvent('A', datetime(2024, 1, 1, 12), None),
+                  NumericEvent('A', datetime(2024, 1, 2, 12), 0),
+                  NumericEvent('A', datetime(2024, 1, 4, 12), None)]
+        queries = [date(2024, 1, d) for d in range(1, 6)]
+        rows = self.call(events, queries, linear_fallback='next_then_previous')
+        self.assertEqual([r.value for r in rows], [None, 0, 0, 0, None])
+        for query, row in zip(queries, rows):
+            self.assertEqual(row, self.call(events, [query], linear_fallback='next_then_previous')[0])
+        # End boundary uses full timestamp; midnight after it is outside the span.
+        end = NumericEvent('A', datetime(2024, 1, 4), None)
+        self.assertEqual(self.call(events[:-1] + [end], [date(2024, 1, 4)],
+                                   linear_fallback='previous')[0].value, 0)
+        for policy in ('next', 'previous', 'next_then_previous'):
+            for duplicate in (events[0], NumericEvent('A', events[0].at, 3)):
+                self.assertCode('duplicate_event', events=events + [duplicate], linear_fallback=policy)
+        with self.assertRaises(FrozenInstanceError):
+            rows[0].value = 2
+
+    def test_fallback_validation(self):
+        for policy in (None, True, 1, '', 'forward', 'backward', 'extrapolate'):
+            self.assertCode('invalid_fallback', linear_fallback=policy)
+        for mode in MODES[:-1]:
+            for policy in ('next', 'previous', 'next_then_previous'):
+                self.assertCode('unexpected_fallback', mode=mode, linear_fallback=policy)
+        self.assertCode('invalid_fallback', queries=[], linear_fallback='unknown')
+
     def test_exact_matches_zero_and_precedence(self):
         expected_middle = {'none': None, 'forward': 0, 'backward': 12,
                            'next_then_previous': 12, 'linear': 6}

@@ -39,17 +39,26 @@ class EventValue:
 
 
 def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
-                completion_ids: Iterable[str], mode: str) -> tuple[EventValue, ...]:
+                completion_ids: Iterable[str], mode: str,
+                linear_fallback: str = "none") -> tuple[EventValue, ...]:
     """Evaluate each completion at midnight of each explicitly supplied date.
 
     Modes: none (exact numeric match), forward, backward, next_then_previous,
     linear (two finite bracketing events, no extrapolation). Null events are
     unavailable candidates; they do not reset a carried value. Zero is available.
+    Optional linear_fallback: none, next, previous or next_then_previous.
+    Fallback selects a finite neighbor only within the observed timestamp span,
+    including null endpoints. Outside that span linear always returns None.
     Reject duplicate timestamps per completion; accept distinct times on one day.
     """
     if mode not in ("none", "forward", "backward", "next_then_previous", "linear"):
         _fail("invalid_mode", "unknown fill mode")
+    if linear_fallback not in ("none", "next", "previous", "next_then_previous"):
+        _fail("invalid_fallback", "unknown linear fallback policy")
+    if mode != "linear" and linear_fallback != "none":
+        _fail("unexpected_fallback", "fallback is only accepted in linear mode")
     grouped = {}
+    bounds = {}
     for identity in completion_ids:
         _identity(identity)
         if identity in grouped:
@@ -89,6 +98,8 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
             if not finite:
                 _fail("invalid_value", "event value outside finite float domain")
             grouped[event.completion_id].append((event.at, value))
+        first, last = bounds.get(event.completion_id, (event.at, event.at))
+        bounds[event.completion_id] = (min(first, event.at), max(last, event.at))
     result = []
     for identity, available in sorted(grouped.items()):
         available.sort()
@@ -113,5 +124,12 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
                 value = (1 - weight) * left + weight * right
                 if not isfinite(value):
                     _fail("interpolation_domain", "interpolation result is not finite")
+            elif mode == "linear" and identity in bounds:
+                first, last = bounds[identity]
+                if first <= instant <= last:
+                    if linear_fallback in ("next", "next_then_previous") and index < len(times):
+                        value = available[index][1]
+                    elif linear_fallback in ("previous", "next_then_previous") and index:
+                        value = available[index - 1][1]
             result.append(EventValue(identity, query, value))
     return tuple(result)
