@@ -1,0 +1,2359 @@
+{
+  "contract": "grid-subtract-aligned/v1",
+  "operation": "subtract",
+  "cases": [
+    {
+      "id": "rectangular-null-zero-sentinel",
+      "description": "Tres columnas, dos filas: ausencia propagada; cero y -99999 son valores.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            5,
+            null,
+            -99999,
+            2,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "id": "small-differences",
+      "description": "Diferencias pequeñas con ambos signos, cancelación y magnitud 1e-20.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1.000000000001,
+            1,
+            1e-20,
+            0,
+            -1e-20,
+            -99999
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1,
+            1.000000000001,
+            0,
+            1e-20,
+            0,
+            -99999
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1.000088900582341e-12,
+            -1.000088900582341e-12,
+            1e-20,
+            -1e-20,
+            -1e-20,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "all-null",
+      "description": "Ausencia en toda la salida.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "id": "identity",
+      "description": "La resta de una grilla por sí misma conserva ausentes y da cero en valores válidos.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            0,
+            null,
+            0,
+            0,
+            null,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "single-cell",
+      "description": "Un centro por eje no requiere paso; cero menos -99999.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            -99999
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            99999
+          ]
+        }
+      }
+    },
+    {
+      "id": "single-row",
+      "description": "Una sola fila con X creciente.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1,
+            2,
+            3
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            3,
+            2,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            -2,
+            0,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "single-column",
+      "description": "Una sola columna, primera fila al Y menor.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1,
+            2
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            100
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            -1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "reject-shape",
+      "description": "Forma válida diferente aun con igual número de celdas.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            3,
+            2
+          ],
+          "x": [
+            100,
+            110
+          ],
+          "y": [
+            200,
+            210,
+            220
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "SHAPE_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-crs",
+      "description": "No se reproyecta.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32621",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "CRS_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-coordinate-unit",
+      "description": "No se convierten coordenadas.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "ft",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "COORDINATE_UNIT_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-value-unit",
+      "description": "No se convierten valores.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "ft",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "VALUE_UNIT_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-x-offset-small",
+      "description": "Desplazamiento X menor que 1e-8: no se ajusta por tolerancia.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100.000000001,
+            110.000000001,
+            120.000000001
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "X_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-y-offset-small",
+      "description": "Desplazamiento Y menor que 1e-8: no se remuestrea.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200.000000001,
+            210.000000001
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "Y_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-x-spacing",
+      "description": "Otro paso X con la misma forma.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            111,
+            122
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "X_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-y-spacing",
+      "description": "Otro paso Y con la misma forma.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            211
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "Y_MISMATCH"
+      }
+    },
+    {
+      "id": "reject-y-descending",
+      "description": "Primera fila con Y mayor no es válida.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            210,
+            200
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-x-descending",
+      "description": "Columnas con X decreciente.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            120,
+            110,
+            100
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-duplicate-centers",
+      "description": "Centros X repetidos.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            100,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-irregular-axis",
+      "description": "Espaciado X irregular fuera de tolerancia.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            121
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-values-length",
+      "description": "Vector de valores incompleto.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-axis-length",
+      "description": "Vector de centros incompleto.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-empty-axis",
+      "description": "Dimensión cero.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            0
+          ],
+          "x": [],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": []
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-fractional-shape",
+      "description": "Dimensión no entera.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3.5
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-bool-shape",
+      "description": "Un booleano no es una dimensión.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            true,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-bool-value",
+      "description": "Un booleano no es un valor numérico.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            true,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-string-value",
+      "description": "No se coercionan cadenas a números.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            "2",
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-null-coordinate",
+      "description": "Las coordenadas no admiten ausencia.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            null,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-empty-crs",
+      "description": "CRS obligatorio no vacío.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-empty-coordinate-unit",
+      "description": "Unidad de coordenadas obligatoria no vacía.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-empty-value-unit",
+      "description": "Unidad de valor obligatoria no vacía.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-missing-field",
+      "description": "No se infiere un CRS ausente.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-extra-field",
+      "description": "El contrato fija los campos permitidos.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ],
+          "extra": "unexpected"
+        }
+      },
+      "expected": {
+        "error": "INVALID_GRID"
+      }
+    },
+    {
+      "id": "reject-result-overflow",
+      "description": "Entradas finitas cuya resta desborda binary64; fallo total.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1e+308,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            -1e+308,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    },
+    {
+      "id": "reject-nonfinite-value",
+      "description": "Literal JSON fuera del rango finito binary64.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1e309,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    },
+    {
+      "id": "reject-nonfinite-under-null",
+      "description": "La ausencia de la pareja no evita validar finitud.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            1e309,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    },
+    {
+      "id": "reject-nonfinite-coordinate",
+      "description": "Coordenada fuera del rango finito binary64.",
+      "input": {
+        "a": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            120
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            7,
+            null,
+            -99999,
+            0,
+            null,
+            0
+          ]
+        },
+        "b": {
+          "shape": [
+            2,
+            3
+          ],
+          "x": [
+            100,
+            110,
+            1e309
+          ],
+          "y": [
+            200,
+            210
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            2,
+            3,
+            0,
+            -2,
+            1,
+            null
+          ]
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    },
+    {
+      "id": "reject-geometry-overflow",
+      "description": "El paso geométrico desborda pese a centros finitos.",
+      "input": {
+        "a": {
+          "shape": [
+            1,
+            2
+          ],
+          "x": [
+            -1e+308,
+            1e+308
+          ],
+          "y": [
+            0
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1,
+            2
+          ]
+        },
+        "b": {
+          "shape": [
+            1,
+            2
+          ],
+          "x": [
+            -1e+308,
+            1e+308
+          ],
+          "y": [
+            0
+          ],
+          "crs": "EPSG:32620",
+          "coordinate_unit": "m",
+          "value_unit": "m",
+          "values": [
+            1,
+            2
+          ]
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    }
+  ]
+}

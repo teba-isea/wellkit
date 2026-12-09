@@ -1,0 +1,98 @@
+# Migración de capacidades a Python
+
+## Declinación y pronóstico empírico
+
+- [x] [Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.](specs/arps-monthly.md)
+- [ ] Arps hiperbólico.
+- [ ] Arps armónico.
+- [ ] Pronóstico Duong.
+- [ ] Pronóstico SEPD (exponencial estirada).
+- [ ] Pronóstico PLE (exponencial de ley de potencia).
+- [ ] Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.
+- [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
+- [ ] Conversión entre declinación nominal y efectiva con intervalo explícito.
+- [ ] Anclaje y reanclaje de una curva al histórico.
+- [ ] Pronóstico Arps por tramos de calendario.
+- [ ] Corte de un pronóstico por límites de tasa, tiempo o acumulado, según el caso definido.
+
+## Pozo tipo y estadística
+
+- [ ] Alineación de históricos mensuales por primera observación válida.
+- [ ] Alineación por pico de producción.
+- [ ] Alineación por fecha de evento suministrada.
+- [ ] Normalización por factor fijo por completación.
+- [ ] Percentiles mensuales de excedencia P10/P50/P90 con cobertura mínima.
+- [ ] Distribución acumulada empírica de una muestra.
+- [ ] Ajuste normal de la distribución acumulada.
+- [ ] Relleno de eventos numéricos en el alcance mensual documentado.
+- [ ] Pronóstico de la serie P50 con el motor de declinación.
+
+## GIS y grillas
+
+- [ ] Resta celda a celda de grillas alineadas.
+- [ ] Remuestreo bilineal a los centros de una grilla destino.
+- [ ] Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.
+- [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
+- [ ] Kriging ordinario con semivariograma lineal.
+- [ ] Kriging ordinario con semivariograma esférico en los casos cotejados.
+- [ ] Máscara poligonal con huecos aplicada a una grilla.
+- [ ] Trazado de curvas de nivel con cierre de líneas y huecos sin datos.
+- [ ] Intersección de polígonos.
+- [ ] Unión de polígonos.
+- [ ] Diferencia de polígonos.
+- [ ] Diferencia simétrica de polígonos.
+- [ ] Área geométrica de un polígono.
+- [ ] Área de cobertura válida de una superficie dentro de un polígono.
+- [ ] Integral de una superficie en un polígono con celdas parciales y huecos.
+
+## Patrones y barrido
+
+- [ ] Asignación mensual de completaciones a patrones por vigencia.
+- [ ] Reparto de producción e inyección por factor y pérdida de inyección.
+- [ ] Combinación y filtrado explícitos de conjuntos de patrones dentro del alcance cotejado.
+- [ ] Suma mensual por patrón.
+- [ ] Promedio mensual por patrón con tratamiento del cero explícito.
+- [ ] Geometría de patrones: contornos, áreas y distancias.
+- [ ] Líneas de corriente de un barrido productor–inyector.
+- [ ] Frentes de avance del barrido a tiempos solicitados.
+- [ ] Factores de reparto productor–inyector a partir del barrido.
+
+## Series, fórmulas, calendario y unidades
+
+- [ ] Agrupación de observaciones por períodos calendario.
+- [ ] Desplazamiento y diferencia entre fechas calendario.
+- [ ] Tiempo transcurrido en días y meses, sin comprimir huecos.
+- [ ] Normalización de volumen a tasa por días calendario.
+- [ ] Escalado y conversión de unidades de series con factores explícitos.
+- [ ] Suma y promedio móviles sobre ventanas explícitas.
+- [ ] Reducciones por período: suma, promedio, extremos y primer/último valor.
+- [ ] Reducciones acumuladas y reinicio explícito de acumuladores.
+- [ ] Medidas de dispersión sobre series: varianza, desviación estándar y desviación absoluta.
+- [ ] Correlación de series con observaciones emparejadas.
+- [ ] Suma y promedio entre series con columnas explícitas.
+- [ ] Selección de observaciones por posición o fecha sobre una serie ya resuelta.
+- [ ] Cambio absoluto y porcentual entre observaciones.
+- [ ] Interpolación de series con pares XY explícitos.
+- [ ] Evaluación de series escalonadas.
+- [ ] Integración de área bajo una serie.
+- [ ] Búsqueda de raíz con función e intervalo explícitos.
+- [ ] Ajuste de curvas sobre datos explícitos en las familias cotejadas.
+- [ ] Cálculo de calidad del ajuste (R²) sin estado de sesión.
+- [ ] Descuento de flujos con período y tasa explícitos.
+
+## PVT y modelos físicos
+
+- [ ] Correlaciones PVT de petróleo en los dominios cotejados.
+- [ ] Correlaciones PVT de agua en los dominios cotejados.
+- [ ] Propiedades de gas a partir de gravedad específica.
+- [ ] Propiedades de gas por composición, con impurezas en los rangos cotejados.
+- [ ] Pronóstico físico para geometría vertical en los casos cotejados.
+- [ ] Pronóstico físico para geometría fracturada en los casos cotejados.
+- [ ] Pronóstico físico para geometría horizontal en los casos cotejados.
+- [ ] Evaluación con cronograma de presión fluyente por escalones.
+- [ ] Evaluación con cronograma de presión fluyente por tramos lineales.
+- [ ] Balance de materiales en régimen pseudoestacionario (PSS_MB).
+- [ ] Ajuste de curvas tipo físicas con parámetros y geometría explícitos.
+- [ ] Fetkovich en régimen tardío.
+- [ ] Fetkovich en régimen transitorio.
+- [ ] Respuesta adimensional del acuífero (Wd) en los casos cotejados.
