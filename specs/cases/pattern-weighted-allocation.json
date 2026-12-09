@@ -1,0 +1,13 @@
+{
+  "provenance": "Synthetic declared rational flow shares; not measured or inferred from tracing.",
+  "rate_unit": "m3/day",
+  "rate_basis": "reservoir",
+  "injectors": [["I", 100, 5], ["J", 40, 3]],
+  "producers": [["P1", -50], ["P2", -25]],
+  "weights": [["I", 0, 4, 10], ["I", 1, 2, 10], ["I", 2, 1, 10], ["I", 3, 1, 10], ["I", 4, 2, 10], ["J", 0, 1, 4], ["J", 1, 1, 2]],
+  "terminations": [["I", 0, "arrived", "P1"], ["I", 1, "arrived", "P2"], ["I", 2, "incomplete", null], ["I", 3, "terminated", null], ["J", 0, "arrived", "P1"], ["J", 1, "incomplete", null]],
+  "expected_pairs": [["I", "P1", 1, 0.4, 40, 0.8, [2, 5]], ["I", "P2", 1, 0.2, 20, 0.8, [1, 5]], ["J", "P1", 1, 0.25, 10, 0.2, [1, 4]], ["J", "P2", 0, 0, 0, 0, [0, 1]]],
+  "expected_producers": [["P1", -50, 50, 1], ["P2", -25, 20, 0.8]],
+  "expected_assigned": 70,
+  "expected_unassigned": 70
+}
