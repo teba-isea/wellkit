@@ -1,0 +1,61 @@
+{
+  "oracle": "70-digit Decimal antiderivatives: n=1 exponential; n=1/2 uses 2 q0 tau [1-(1+sqrt(t/tau)) exp(-sqrt(t/tau))].",
+  "cases": [
+    {
+      "anchor": "2024-02-01",
+      "q0_bbl_day": 100,
+      "tau_days": 29,
+      "n": 0.5,
+      "as_of": "2024-01-31",
+      "months": 2,
+      "rows": [
+        {
+          "month_end": "2024-01-31",
+          "volume_bbl": 0.0,
+          "cumulative_bbl": 0.0,
+          "rate_bbl_day": 100.0
+        },
+        {
+          "month_end": "2024-02-29",
+          "volume_bbl": 1532.598482411269,
+          "cumulative_bbl": 1532.598482411269,
+          "rate_bbl_day": 36.787944117144235
+        },
+        {
+          "month_end": "2024-03-31",
+          "volume_bbl": 911.2130032237106,
+          "cumulative_bbl": 2443.81148563498,
+          "rate_bbl_day": 23.730954228214795
+        }
+      ]
+    },
+    {
+      "anchor": "2024-02-01",
+      "q0_bbl_day": 100,
+      "tau_days": 29,
+      "n": 1.0,
+      "as_of": "2024-01-31",
+      "months": 2,
+      "rows": [
+        {
+          "month_end": "2024-01-31",
+          "volume_bbl": 0.0,
+          "cumulative_bbl": 0.0,
+          "rate_bbl_day": 100.0
+        },
+        {
+          "month_end": "2024-02-29",
+          "volume_bbl": 1833.1496206028173,
+          "cumulative_bbl": 1833.1496206028173,
+          "rate_bbl_day": 36.787944117144235
+        },
+        {
+          "month_end": "2024-03-31",
+          "volume_bbl": 700.5328592343953,
+          "cumulative_bbl": 2533.6824798372127,
+          "rate_bbl_day": 12.631638626303015
+        }
+      ]
+    }
+  ]
+}
