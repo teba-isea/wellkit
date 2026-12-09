@@ -1,0 +1,964 @@
+{
+  "contract": "grid-thin-plate/v1",
+  "operation": "interpolate_thin_plate",
+  "cases": [
+    {
+      "id": "affine-square",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 5
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 9
+            },
+            {
+              "x": 0,
+              "y": 2,
+              "value": 11
+            },
+            {
+              "x": 2,
+              "y": 2,
+              "value": 15
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            7.5,
+            9.5,
+            10.5,
+            12.5
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "three-point-plane",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 5
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 9
+            },
+            {
+              "x": 0,
+              "y": 2,
+              "value": 11
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            10
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "nonaffine-quarter",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.25
+          ],
+          "y": [
+            0.25
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.25
+          ],
+          "y": [
+            0.25
+          ],
+          "values": [
+            0.0829694385016748
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "nonaffine-center",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 1,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0.5
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0.5
+          ],
+          "values": [
+            0.25
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "constant-zero",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 0,
+              "y": 2,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "exact-zero-single-sample",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {
+          "radius": 0
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "empty",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": []
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "too-few",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 2
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "inclusive-radius",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 3,
+              "y": 0,
+              "value": 3
+            },
+            {
+              "x": 0,
+              "y": 3,
+              "value": 3
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "value": -3
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {
+          "radius": 3
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "outside-radius",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 3,
+              "y": 0,
+              "value": 3
+            },
+            {
+              "x": 0,
+              "y": 3,
+              "value": 3
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "value": -3
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {
+          "radius": 2.99
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "lexicographic-tie-cap",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 1,
+              "y": 0,
+              "value": 100
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "value": 3
+            },
+            {
+              "x": 0,
+              "y": -1,
+              "value": 1
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {
+          "max_neighbors": 3
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            2
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "collinear",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 1
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 2
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "SINGULAR_SYSTEM"
+      }
+    },
+    {
+      "id": "near-collinear",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 1e-10,
+              "value": 1
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 2
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "UNRELIABLE_SYSTEM"
+      }
+    },
+    {
+      "id": "duplicate",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "DUPLICATE_SAMPLE"
+      }
+    },
+    {
+      "id": "nonfinite-even-exact",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 100,
+              "y": 100,
+              "value": 1e309
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    },
+    {
+      "id": "distance-overflow",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 1e+308,
+              "y": 0,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            -1e+308
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    }
+  ]
+}
