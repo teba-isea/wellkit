@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic composition state: Decimal90 dimensional PR EOS and pressure-volume derivative, no field calibration",
+  "cases": [
+    {
+      "id": "pure-dilute",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 10,
+      "temperature_k": 400,
+      "molar_masses": [
+        {
+          "name": "HC-A",
+          "molar_mass_g_mol": 16,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        }
+      ],
+      "reference_pressure_kpa": 100,
+      "reference_temperature_k": 400,
+      "expected": {
+        "z_factor": "0.999907900513482832425487830810244462956239197268190219692376692428213448286251441821792418",
+        "molar_volume_m3_mol": "0.332547874416617676074446517957062719755379937482244375869394037521380966745944528207651202",
+        "molar_mass_g_mol": "16",
+        "density_kg_m3": "0.0481133732340598823227584208745072444320561756554257931777641031743475033415923641574027382",
+        "dz_dp_per_kpa": "-0.00000920696222532372290729828182637831582561646995798366732528610012542324006456439705874099485",
+        "cg_per_kpa": "0.100009207810259920609102696138469508032280165592863678447582939366195828142322434313732730",
+        "reference_z_factor": "0.999081695347251274393913906554241990335892016607973246126791965214937769863102569293832041",
+        "bg_m3_m3": "10.0082696457164535832096438966171060612673828187507407589437922820469385503099855025733561"
+      }
+    },
+    {
+      "id": "pure",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 1000,
+      "temperature_k": 400,
+      "molar_masses": [
+        {
+          "name": "HC-A",
+          "molar_mass_g_mol": 16,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        }
+      ],
+      "reference_pressure_kpa": 100,
+      "reference_temperature_k": 400,
+      "expected": {
+        "z_factor": "0.991088570281465034677868131712837864937736943374752363549045897367913104481846013879052390",
+        "molar_volume_m3_mol": "0.00329614754755367247264525598198957090048936879505200804037537399016881355727971837846419534",
+        "molar_mass_g_mol": "16",
+        "density_kg_m3": "4.85415163282810102397914852093268815947080568829122118542754554926081510273759047426022248",
+        "dz_dp_per_kpa": "-0.00000860709089140232001948671936776121746140463380392854364122043206708779803719544289138153659",
+        "cg_per_kpa": "0.00100868448204276832894981283921834948164977369228033182291059432225506280009405510342871019",
+        "reference_z_factor": "0.999081695347251274393913906554241990335892016607973246126791965214937769863102569293832041",
+        "bg_m3_m3": "0.0991999528063610388097059732444600799045287768107151668939410160628068811295003019600009598"
+      }
+    },
+    {
+      "id": "pure-dense",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 4000,
+      "temperature_k": 300,
+      "molar_masses": [
+        {
+          "name": "HC-A",
+          "molar_mass_g_mol": 16,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        }
+      ],
+      "reference_pressure_kpa": 100,
+      "reference_temperature_k": 400,
+      "expected": {
+        "z_factor": "0.902300664730655320607200563247437403082287684173224208643700622802570531838910444424009961",
+        "molar_volume_m3_mol": "0.00056266088604283899417710248245594077899010371767212945130175396404058888235409491972341440",
+        "molar_mass_g_mol": "16",
+        "density_kg_m3": "28.4363111012159765346061999067322545544899189350261756516024819392905432607930372245633078",
+        "dz_dp_per_kpa": "-0.0000223785381861340596606803198931496639667583399872136404359334541735537818102722187834431436",
+        "cg_per_kpa": "0.000274801642136453761796062073858928307009471845405359076142293116481531714070625825132741070",
+        "reference_z_factor": "0.999081695347251274393913906554241990335892016607973246126791965214937769863102569293832041",
+        "bg_m3_m3": "0.0169336877479469210080181043286098084586843963817706051937997934176052194809987777058117822"
+      }
+    },
+    {
+      "id": "impurity-mixture",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.75,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "CO2",
+          "species_class": "CO2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 300,
+          "critical_pressure_kpa": 7000,
+          "acentric_factor": 0.2,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "H2S",
+          "species_class": "H2S",
+          "mole_fraction": 0.05,
+          "critical_temperature_k": 370,
+          "critical_pressure_kpa": 9000,
+          "acentric_factor": 0.1,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 125,
+          "critical_pressure_kpa": 3400,
+          "acentric_factor": 0.04,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [
+        {
+          "component_1": "HC-A",
+          "component_2": "CO2",
+          "kij": 0.01,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "H2S",
+          "kij": 0.02,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "N2",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "H2S",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "N2",
+          "kij": 0.04,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "H2S",
+          "component_2": "N2",
+          "kij": 0.05,
+          "source": "Explicit synthetic interaction; not calibrated"
+        }
+      ],
+      "pressure_kpa": 2500,
+      "temperature_k": 450,
+      "molar_masses": [
+        {
+          "name": "HC-A",
+          "molar_mass_g_mol": 16,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        },
+        {
+          "name": "CO2",
+          "molar_mass_g_mol": 44,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        },
+        {
+          "name": "H2S",
+          "molar_mass_g_mol": 34,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        },
+        {
+          "name": "N2",
+          "molar_mass_g_mol": 28,
+          "source": "Synthetic mass for API verification; not a physical catalog"
+        }
+      ],
+      "reference_pressure_kpa": 100,
+      "reference_temperature_k": 300,
+      "expected": {
+        "z_factor": "0.987352681750930022469207758271539538954522573713882007884599003995720599651377324875903356",
+        "molar_volume_m3_mol": "0.00147767525340326286903101528619614589362829542282351023585473509199552375164632046842514106",
+        "molar_mass_g_mol": "20.90",
+        "density_kg_m3": "14.1438384055392414056156524282186107035541153770341489076546116965935779811116237386225322",
+        "dz_dp_per_kpa": "-0.00000450074468170852000798852965117664959406854231314302263219232314668481535849355565230529501",
+        "cg_per_kpa": "0.000404558396168760171190093627485697120790354117638014731794912881158379896368041967139367353",
+        "reference_z_factor": "0.997269665076288376871335919612511329525457193978939921398383680550466108790130170104840994",
+        "bg_m3_m3": "0.0594033519514744450259176137469900727713191091887259539653411507599441467893630753029124556"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "id": "reference-multiroot",
+      "expected_code": "NON_UNIQUE_ROOT",
+      "field_prefix": "reference.",
+      "overrides": {
+        "reference_temperature_k": 150,
+        "reference_pressure_kpa": 1000
+      }
+    },
+    {
+      "id": "reservoir-multiroot",
+      "expected_code": "NON_UNIQUE_ROOT",
+      "field_prefix": "reservoir.",
+      "overrides": {
+        "temperature_k": 150,
+        "pressure_kpa": 1000
+      }
+    },
+    {
+      "id": "reference-outside-envelope",
+      "expected_code": "OUTSIDE_DOMAIN",
+      "field_prefix": "reference.",
+      "overrides": {
+        "reference_pressure_kpa": 1e-30
+      }
+    },
+    {
+      "id": "reference-near-critical-root",
+      "expected_code": "ILL_CONDITIONED_ROOT",
+      "field_prefix": "reference.",
+      "overrides": {
+        "reference_pressure_kpa": 4499.641203962429,
+        "reference_temperature_k": 199.99614600608612
+      }
+    }
+  ]
+}
