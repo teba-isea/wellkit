@@ -1,8 +1,8 @@
-# PVT de agua: viscosidad, Bw y densidad de McCain
+# PVT de agua: viscosidad, Bw, densidad, Rsw y Cw
 
 ## Estado y alcance
 
-Implementados contratos de viscosidad de salmuera líquida y de Bw/densidad de salmuera saturada de gas. Es un subconjunto
+Implementados contratos de viscosidad, Bw/densidad saturadas, Rsw y Cw con propiedades externas explícitas bajo Pb. Es un subconjunto
 independiente de la capacidad «Correlaciones PVT de agua en los dominios cotejados»;
 la casilla completa permanece pendiente. No se reproducen selectores históricos ni
 se declara paridad con software ajeno.
@@ -98,7 +98,7 @@ fuera del checkout, confirmando la ruta de importación.
 
 ## Pendientes y límites
 
-Siguen fuera de la implementación Rsw y Cw, Bw/densidad de salmuera subsaturada y otras
+Siguen fuera de la implementación Bw/densidad de salmuera subsaturada y otras
 correlaciones de viscosidad. No se implementan gas, petróleo, importación .PVT ni
 pronósticos. El artículo original Spivey/McCain/North sugerido no fue accesible en
 OnePetro en este entorno y no se extrajeron fórmulas de su resumen. No se necesita
@@ -166,7 +166,114 @@ pruebas rechazan además el float inmediatamente exterior a cada extremo mediant
 con salinidad y la relación de masa rho*Bw=rho_st. Estas pruebas acreditan aritmética
 y transcripción dentro del contrato, no una validación experimental de cada límite.
 
-Rsw y Cw quedan pendientes de un contrato separado: deberán fijarse el gas disuelto,
-los dominios comunes de sus correcciones y la referencia de volumen del gas; Cw bajo
-Pb requiere además propiedades del gas y derivadas coherentes. Ninguna de esas
-propiedades se infiere de la afirmación `gas_saturated=True`.
+Los contratos adicionales de Rsw y Cw se definen a continuación; ninguna de sus
+propiedades externas se infiere de la afirmación `gas_saturated=True`.
+
+## Rsw: ecuaciones 53–57
+
+Se leyeron las ecuaciones y su dominio en la p. 269 del original TAMU; las unidades
+Rsw=scf/STB, S=wt% y T=°F están en la nomenclatura de p. 271. El contrato conserva
+la convención de volumen estándar de 60 °F / 14.65 psia explícita en las ecuaciones
+de gas del mismo artículo y la referencia de barril de agua ya documentada. No
+admite cambiarla por parámetros ni combina scf referidos a otras condiciones.
+
+```text
+A = 8.15839 - 0.0612265 T + 0.000191663 T² - 2.1654e-7 T³
+B = 0.0101021 - 7.44241e-5 T + 3.05553e-7 T² - 2.94883e-10 T³
+C = -1e-7 (9.02505 - 0.130237 T + 8.53425e-4 T²
+           - 2.34122e-6 T³ + 2.37049e-9 T⁴)
+F = 10^(-0.0840655 S T^(-0.285854))
+Rsw = (A + B pe + C pe²) F; pe = min(p, Pb)
+```
+
+`solution_gas_mccain(temperature_f=..., pressure_psia=...,
+salinity_weight_percent=..., bubble_point_psia=...)` devuelve `float` en scf/STB.
+Todos los argumentos son obligatorios y solo por nombre. T=100–250 °F, p y
+Pb=1000–10000 psia, S=0–30 wt%, inclusive. Es la intersección del dominio del
+polinomio y de la corrección salina, también para S=0; no se activa otro rango
+silenciosamente para agua dulce. La fuente informa ajuste gráfico del 5% para el
+polinomio y del 3% para la corrección, sin una estimación combinada nueva.
+
+Bajo Pb se evalúa la capacidad de solución saturada a p; en Pb se evalúa a Pb;
+sobre Pb el contrato conserva el contenido disuelto al valor en Pb. Se supone un
+estado líquido en equilibrio con el gas correspondiente, sin gas atrapado o
+sobresaturación cinética. Pb lo suministra el llamador, no procede de una API de
+petróleo. No se modelan CO2/H2S, composición de gas o variaciones de composición
+por agotamiento. La salida es contenido disuelto, no un balance de gas producido.
+
+## Cw sobre/en Pb: ecuación 59 (Osif, reproducida por McCain)
+
+```text
+Cw = 1 / (7.033 p + 0.5415 SmgL - 537 T + 403300)
+```
+
+`compressibility_above_bubble_point_osif(temperature_f=..., pressure_psia=...,
+salinity_mg_l=..., bubble_point_psia=...)` devuelve `float` en psi^-1. Se leyó la
+fórmula impresa en McCain p. 270, no el artículo original de Osif; la atribución
+indica esa procedencia. T=200–270 °F, p y Pb=1000–20000 psia,
+SmgL=0–200000 mg/L, inclusive. Solo admite p>=Pb; la igualdad representa el límite
+desde la rama líquida. La fuente no proporciona una estimación de precisión para
+esta correlación. Los límites inclusivos son la decisión numérica del contrato.
+
+`salinity_mg_l` significa masa de sólidos por litro de salmuera en la base de
+concentración de referencia de la tabla 1, no por litro a condiciones de yacimiento.
+No equivale a ppm ni a wt%. No se convierte automáticamente usando una densidad
+implícita: la API exige el dato en mg/L. El denominador es positivo en todo este
+rectángulo de entrada, con mínimo 265343, por lo que no hay polo interior.
+
+## Cw bajo Pb: ensamblaje explícito de ecuaciones 60–61
+
+```text
+dRsw/dp = (B + 2 C p) F
+Cw = Cl + (Bg / Bw) (dRsw/dp)
+```
+
+```python
+from petro_methods.pvt.water import compressibility_below_bubble_point_mccain
+cw = compressibility_below_bubble_point_mccain(
+    temperature_f=220, pressure_psia=3000, salinity_weight_percent=10,
+    bubble_point_psia=5000, bw_rb_stb=1.04, bg_rb_scf=0.001,
+    liquid_compressibility_per_psi=3.5e-6,
+)
+```
+
+T,p,S,Pb tienen el dominio y unidades de Rsw, pero se exige p<Pb. Los tres campos
+externos son obligatorios, finitos y estrictamente positivos: Bw en RB/STB, Bg en
+RB/scf y Cl en psi^-1. Cl representa el primer término líquido de la ecuación 60;
+no es ya la compresibilidad saturada total. Deben corresponder al mismo T,p y
+salmuera y compartir las condiciones estándar de Rsw. El llamador asegura su
+consistencia física; la API comprueba tipos, dominios y relación de presiones, no
+la procedencia de esos valores. No se asignan valores de Bg, gravedad de gas o
+conversión entre salinidades por defecto. No se usa Rsw(Pb) para la derivada bajo Pb.
+
+La fuente propone aproximar Cl con la ecuación 59 y estimar Bg mediante un gas de
+gravedad 0.63; aquí ambos son externos. La API es un ensamblaje verificable de la
+ecuación, no una preparación autónoma completa del fluido. El artículo describe
+la precisión bajo Pb como desconocida, de orden de magnitud. No se promete
+continuidad de Cw en Pb: cada función tiene una rama explícita, sin suavizado.
+
+## Validación y rechazos de Rsw/Cw
+
+Se mantienen las reglas previas de números y excepciones. Rsw valida tipo/finitud
+de T,p,S,Pb, después sus dominios en ese orden. Cw sobre Pb hace lo mismo con
+T,p,SmgL,Pb y finalmente exige p>=Pb (`BELOW_BUBBLE_POINT`). Cw bajo Pb valida
+primero el estado Rsw, después tipos/finitud y positividad de Bw,Bg,Cl en ese orden,
+y finalmente exige p<Pb (`NOT_BELOW_BUBBLE_POINT`). No finitos y booleanos producen
+`INVALID_NUMBER`, dominios inválidos `OUTSIDE_DOMAIN`. Un resultado desbordado por
+propiedades externas extremas produce `NONFINITE_RESULT` en
+`compressibility_per_psi`. Argumentos ausentes o desconocidos producen `TypeError`.
+
+La fixture agrega secciones sin cambiar los casos aceptados: seis de Rsw, cuatro de
+Cw sobre Pb y tres bajo Pb. Son estados sintéticos con oráculo Decimal de 70 dígitos,
+polinomios Horner y exp/log; la derivada del oráculo bajo Pb se obtiene mediante
+diferencia simétrica del polinomio cuadrático, no mediante la expresión analítica
+de producción. Tolerancia relativa 1e-12. Las pruebas ejercitan la entrada pública,
+congelamiento/continuidad de Rsw en Pb, ramas separadas de Cw, tipos y no finitos,
+valores inmediatamente exteriores a los límites, propiedades externas ausentes,
+diferencia numérica de Rsw y desbordamiento. Se verifica transcripción y aritmética,
+no exactitud experimental ni aplicabilidad de campo.
+
+La casilla amplia permanece abierta: no se reproducen todas las correlaciones ni
+selectores históricos, no hay Bw/densidad subsaturados ni preparación autónoma de
+Cw bajo Pb con gas y concentración reconciliados. Tampoco se amplían los rangos de
+viscosidad previamente aceptados ni se implementa un pronóstico de agua.

@@ -1,4 +1,4 @@
-"""McCain (1991), SPE 18571, equations 49–52 and 62–65; see specs/pvt-water.md."""
+"""McCain (1991), SPE 18571, equations 49–65; see specs/pvt-water.md."""
 
 import math
 from dataclasses import dataclass
@@ -92,3 +92,90 @@ def volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
     bw = (1.0 + pressure_change) * (1.0 + thermal_change)
     stock_density = 62.368 + 0.438603*s + 0.00160074*s*s
     return WaterVolumetrics(bw, stock_density / bw, stock_density)
+
+
+def _solution_state(temperature_f, pressure_psia, salinity_weight_percent,
+                    bubble_point_psia):
+    fields = ("temperature_f", "pressure_psia", "salinity_weight_percent",
+              "bubble_point_psia")
+    values = tuple(_number(v, f) for v, f in zip(
+        (temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia), fields))
+    for value, (low, high), field in zip(
+        values, ((100., 250.), (1000., 10000.), (0., 30.), (1000., 10000.)), fields
+    ):
+        if not low <= value <= high:
+            raise WaterInputError("OUTSIDE_DOMAIN", field)
+    return values
+
+
+def _solution_coefficients(t, s):
+    a = 8.15839 - 0.0612265*t + 0.000191663*t**2 - 2.1654e-7*t**3
+    b = 0.0101021 - 7.44241e-5*t + 3.05553e-7*t**2 - 2.94883e-10*t**3
+    c = -1e-7*(9.02505 - 0.130237*t + 8.53425e-4*t**2
+               - 2.34122e-6*t**3 + 2.37049e-9*t**4)
+    factor = 10.0**(-0.0840655*s*t**(-0.285854))
+    return a, b, c, factor
+
+
+def solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
+                        salinity_weight_percent: float,
+                        bubble_point_psia: float) -> float:
+    """Return Rsw in scf/STB at 60 °F / 14.65 psia; McCain eqs. 53–57.
+
+    100–250 °F, 1000–10000 psia (including Pb), 0–30 wt% solids.
+    Below/on Pb evaluate saturated Rsw at p; above Pb retain Rsw(Pb).
+    """
+    t, p, s, pb = _solution_state(temperature_f, pressure_psia,
+                                 salinity_weight_percent, bubble_point_psia)
+    a, b, c, factor = _solution_coefficients(t, s)
+    effective_p = min(p, pb)
+    return (a + b*effective_p + c*effective_p**2) * factor
+
+
+def compressibility_above_bubble_point_osif(*, temperature_f: float,
+        pressure_psia: float, salinity_mg_l: float, bubble_point_psia: float) -> float:
+    """Return liquid Cw in psi^-1: Osif as reported by McCain eq. 59.
+
+    200–270 °F, 1000–20000 psia (including Pb), 0–200000 mg/L solids.
+    Only p >= Pb; no implicit conversion from wt% or below-Pb correction.
+    """
+    fields = ("temperature_f", "pressure_psia", "salinity_mg_l", "bubble_point_psia")
+    values = tuple(_number(v, f) for v, f in zip(
+        (temperature_f, pressure_psia, salinity_mg_l, bubble_point_psia), fields))
+    for value, (low, high), field in zip(
+        values, ((200., 270.), (1000., 20000.), (0., 200000.), (1000., 20000.)), fields
+    ):
+        if not low <= value <= high:
+            raise WaterInputError("OUTSIDE_DOMAIN", field)
+    t, p, s, pb = values
+    if p < pb:
+        raise WaterInputError("BELOW_BUBBLE_POINT", "pressure_psia")
+    return 1.0 / (7.033*p + 0.5415*s - 537.0*t + 403300.0)
+
+
+def compressibility_below_bubble_point_mccain(*, temperature_f: float,
+        pressure_psia: float, salinity_weight_percent: float, bubble_point_psia: float,
+        bw_rb_stb: float, bg_rb_scf: float, liquid_compressibility_per_psi: float) -> float:
+    """Return Cw in psi^-1 below Pb using McCain eqs. 60–61.
+
+    Requires external positive Bw, Bg and liquid compressibility at T,p.
+    Bg is reservoir bbl per gas scf at 60 °F / 14.65 psia; Bw shares the
+    stock-tank reference. No external property or salinity conversion is inferred.
+    """
+    t, p, s, pb = _solution_state(temperature_f, pressure_psia,
+                                 salinity_weight_percent, bubble_point_psia)
+    fields = ("bw_rb_stb", "bg_rb_scf", "liquid_compressibility_per_psi")
+    values = tuple(_number(v, f) for v, f in zip(
+        (bw_rb_stb, bg_rb_scf, liquid_compressibility_per_psi), fields))
+    for value, field in zip(values, fields):
+        if value <= 0.0:
+            raise WaterInputError("OUTSIDE_DOMAIN", field)
+    if p >= pb:
+        raise WaterInputError("NOT_BELOW_BUBBLE_POINT", "pressure_psia")
+    bw, bg, base = values
+    _, b, c, factor = _solution_coefficients(t, s)
+    slope = (b + 2.0*c*p) * factor
+    result = base + (bg / bw) * slope
+    if not math.isfinite(result):
+        raise WaterInputError("NONFINITE_RESULT", "compressibility_per_psi")
+    return result
