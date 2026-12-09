@@ -1,0 +1,98 @@
+{
+  "geometry": {
+    "permeability_m2": 1e-13,
+    "thickness_m": 20,
+    "viscosity_pa_s": 0.002,
+    "well_radius_m": 0.2,
+    "drainage_radius_m": 200,
+    "skin": 0.5,
+    "context": "closed_disk_centered_single_phase_pss",
+    "permeability_unit": "m2",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "true_permeability_m2": 2e-13,
+  "true_productivity_m3_per_pa_s": 1.8874748252313696e-09,
+  "true_storage_m3_per_pa": 2e-06,
+  "initial_pressure_pa": 20000000.0,
+  "bottomhole_pressure_pa": 10000000.0,
+  "productivity_bounds": [
+    4.718687063078424e-10,
+    7.549899300925479e-09
+  ],
+  "storage_bounds": [
+    5e-07,
+    8e-06
+  ],
+  "fit_start_s": 1,
+  "fit_stop_s": 4407.822308583501,
+  "units": {
+    "pressure_unit": "Pa",
+    "volume_unit": "m3",
+    "time_unit": "s",
+    "rate_unit": "m3/s",
+    "productivity_unit": "m3/(Pa*s)",
+    "storage_unit": "m3/Pa"
+  },
+  "observations": [
+    [
+      734.4703847639167,
+      0.009437374126156849,
+      true
+    ],
+    [
+      1468.9407695278335,
+      0.0047186870630784245,
+      true
+    ],
+    [
+      2203.4111542917503,
+      0.0023593435315392122,
+      true
+    ],
+    [
+      2937.881539055667,
+      0.0011796717657696061,
+      true
+    ],
+    [
+      3672.3519238195836,
+      0.0005898358828848031,
+      true
+    ],
+    [
+      4406.822308583501,
+      0.00029491794144240153,
+      true
+    ],
+    [
+      0.5,
+      999,
+      true
+    ],
+    [
+      4506.822308583501,
+      999,
+      true
+    ],
+    [
+      4406.922308583501,
+      null,
+      true
+    ],
+    [
+      4407.0223085835005,
+      999,
+      false
+    ]
+  ],
+  "noise_multipliers": [
+    1.015,
+    0.97,
+    1.02,
+    0.96,
+    1.03,
+    0.98
+  ],
+  "oracle": "Synthetic constant-head linear closed tank; Decimal 80-digit radial annulus J; rates q0/2**i, times i*ln(2)*S/J. No field data."
+}
