@@ -1,0 +1,368 @@
+{
+  "schema": "petro-methods.pvt-gas-state.v1",
+  "synthetic": true,
+  "oracle": "90-digit Decimal scalar models, finite-difference pressure derivative at two steps, no analytic derivative reused",
+  "relative_tolerance": 1e-10,
+  "derivative_absolute_tolerance_per_psi": 1e-12,
+  "cases": [
+    {
+      "id": "interior",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "21.75",
+        "pseudocritical_pressure_psia": "656.52500",
+        "pseudocritical_temperature_rankine": "389.7000",
+        "pressure_reduced": "3.80792810631735272838048817638322988461977837858421233007120825558813449602071512889836640",
+        "temperature_reduced": "1.64228894021041827046445984090325891711573004875545291249679240441365152681549910187323582",
+        "z_factor": "0.836755751493278108531495518081219941356301720462519651418777076999031697908611724594083818",
+        "dz_dp_per_psi": "0.00001787373377718558612783569807016531194447822261361812624034270655846664318700546851395",
+        "bg_rcf_scf": "0.00609976994024838649204248459737717636282130476435343428061472101579842623482395959502203896",
+        "bg_rb_scf": "0.00108641542535036197260868000250131527055815446637834822066607275977114827187959206145104961",
+        "density_lbm_ft3": "9.46106281231519244919100179146072430085808895947975247941364630514256939133869391026363434",
+        "density_g_cm3": "0.151551688137807224450518755180425554128835024936425480852872080915759097463657850347302162",
+        "viscosity_cp": "0.0190655776635826536920099454998120299148497071887904325155663708958213609680173262005275945",
+        "cg_per_psi": "0.000378639245986313162738982233944112345512999088009415996005440128788409099995068239794900054"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "2.12691440033249489006723767885353433330438331705020285145385542083333E-26"
+      }
+    },
+    {
+      "id": "cold",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2000.0,
+        "temperature_rankine": 559.67,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "21.75",
+        "pseudocritical_pressure_psia": "656.52500",
+        "pseudocritical_temperature_rankine": "389.7000",
+        "pressure_reduced": "3.04634248505388218270439054110658390769582270286736986405696660447050759681657210311869312",
+        "temperature_reduced": "1.43615601744931998973569412368488580959712599435463176802668719527841929689504747241467796",
+        "z_factor": "0.728538156833957840695106734993117456472348872382739050999861099279541197366763142162820821",
+        "dz_dp_per_psi": "-0.0000118938169520638538506540847147007634854517260465691173231380641449651116242294495891833333",
+        "bg_rcf_scf": "0.00580535950159763038808993115908367974252097686935790139397010654392063596038730795348660061",
+        "bg_rb_scf": "0.00103397868674095086689542373148800232890911647394871713139356257554059564415061514570447803",
+        "density_lbm_ft3": "9.94086697464304178702205812406837460603825783774120461100755765362717406204481168028625517",
+        "density_g_cm3": "0.159237413538729504453162048856076526206464030954061837301980541238523123867670285264252801",
+        "viscosity_cp": "0.0181460227450736713752653984965274593406143217974328995157624580586036716958561476689644960",
+        "cg_per_psi": "0.000516325592339255595715620846241606788850677067064574418901510722454089607367199039795202470"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "1.517426905716900050853179672692088923781035887760340858586109398416667E-25"
+      }
+    },
+    {
+      "id": "hot",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2000.0,
+        "temperature_rankine": 799.67,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "21.75",
+        "pseudocritical_pressure_psia": "656.52500",
+        "pseudocritical_temperature_rankine": "389.7000",
+        "pressure_reduced": "3.04634248505388218270439054110658390769582270286736986405696660447050759681657210311869312",
+        "temperature_reduced": "2.05201437002822684115986656402360790351552476263792661021298434693353861945085963561714139",
+        "z_factor": "0.942900072060914286155691701483981029998764763801666948365261416718593912769393596993975690",
+        "dz_dp_per_psi": "2.80355214176310824794600196905817121420688350443757650991811910637931155365179997883333333E-7",
+        "bg_rcf_scf": "0.0107354748965160455786804553801542600610138504792230592685558142158424884395225265562126623",
+        "bg_rb_scf": "0.00191206974038133650380950596752283667134940565121598087157951422026137085379250936808240367",
+        "density_lbm_ft3": "5.37566405786954440848983663984379772608674054355384352096208567998729110359175139629500407",
+        "density_g_cm3": "0.0861098778216972373484811342364454421371855369595836423734769344944049108036393188896031478",
+        "viscosity_cp": "0.0182820306473991184252487461389407168751838074656950012841211947313219485931155251634857736",
+        "cg_per_psi": "0.000499702667098578608440965401178131066648816083442898122889314895749475900695618842301176149"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "6.021821485038420420036215094888764142492864382377434274808036275000000E-27"
+      }
+    },
+    {
+      "id": "pressure-upper",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 8000.0,
+        "temperature_rankine": 799.67,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "21.75",
+        "pseudocritical_pressure_psia": "656.52500",
+        "pseudocritical_temperature_rankine": "389.7000",
+        "pressure_reduced": "12.1853699402155287308175621644263356307832908114694794562278664178820303872662884124747725",
+        "temperature_reduced": "2.05201437002822684115986656402360790351552476263792661021298434693353861945085963561714139",
+        "z_factor": "1.24928757640336879574102071348277851473081544318946248585879203616546284053958018437877361",
+        "dz_dp_per_psi": "0.0000710710402365065857194304263896457508828192951131924175678917602385538265326319832831666667",
+        "bg_rcf_scf": "0.00355596945328828536865804133989529478495669524223132689244445686825739609835468895094212070",
+        "bg_rb_scf": "0.000633345208748933943211821834192853987673177631269401450231294729782393368167068904063902759",
+        "density_lbm_ft3": "16.2291345028276458837978151195814284078507225313799995073340023837657904061737664591026986",
+        "density_g_cm3": "0.259965796624617444901140055620525696687799319177137750237611716438046746588089202443735905",
+        "viscosity_cp": "0.0328110823900579956941597098413174525644034672463533393486846467218533953736945768724916421",
+        "cg_per_psi": "0.0000681107444123343821659596713255697396975559265174744540762165898971272606778348106788549038"
+      },
+      "derivative_check": {
+        "method": "backward-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "4.049109903023136360065262153819455568013253079761079515880240833333E-28"
+      }
+    },
+    {
+      "id": "air-lower",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 28.964,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "21.72300",
+        "pseudocritical_pressure_psia": "656.52500",
+        "pseudocritical_temperature_rankine": "389.7000",
+        "pressure_reduced": "3.80792810631735272838048817638322988461977837858421233007120825558813449602071512889836640",
+        "temperature_reduced": "1.64228894021041827046445984090325891711573004875545291249679240441365152681549910187323582",
+        "z_factor": "0.836755751493278108531495518081219941356301720462519651418777076999031697908611724594083818",
+        "dz_dp_per_psi": "0.00001787373377718558612783569807016531194447822261361812624034270655846664318700546851395",
+        "bg_rcf_scf": "0.00609976994024838649204248459737717636282130476435343428061472101579842623482395959502203896",
+        "bg_rb_scf": "0.00108641542535036197260868000250131527055815446637834822066607275977114827187959206145104961",
+        "density_lbm_ft3": "9.44931804468611152063338537544373857413978236628867416599092591662584068450806656609916914",
+        "density_g_cm3": "0.151363555007705118930511214656753301716813022836504400945606446608415396515082275084802062",
+        "viscosity_cp": "0.0190579013522397822680338399604796173507753336029681614687439744151897275737954930349512519",
+        "cg_per_psi": "0.000378639245986313162738982233944112345512999088009415996005440128788409099995068239794900054"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "2.12691440033249489006723767885353433330438331705020285145385542083333E-26"
+      }
+    },
+    {
+      "id": "mass-lower",
+      "inputs": {
+        "gas_specific_gravity_air": 0.6896551724137931,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2000.0,
+        "temperature_rankine": 650.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "19.9999999999999999",
+        "pseudocritical_pressure_psia": "664.742925089179548625802615933412604",
+        "pseudocritical_temperature_rankine": "375.03828775267538559149821640903686",
+        "pressure_reduced": "3.00868188966687702185153913380075297611273053009034394547561100355139746197295277332307370",
+        "temperature_reduced": "1.73315637689944935069214132792212696118440456893854902649671307790129649937977271940083036",
+        "z_factor": "0.869934125373039950110980360958096038170443257625761532717194877712355977854023433053004443",
+        "dz_dp_per_psi": "-0.0000161522504126563946665397014260025927141567214102526904702766505977876630884523336342",
+        "bg_rcf_scf": "0.00805090148396891823631256518775947121403389244956085592323205910104169623488229432047030896",
+        "bg_rb_scf": "0.00143392679491839731110576300190150136650696414686056060970366915343228727003469435021363573",
+        "density_lbm_ft3": "6.59142937634091292692024238763463273428935233044431667225599461412426135263664213313693702",
+        "density_g_cm3": "0.105584570046961838711980177032759473022958826690643278264051339312629178700388682531286809",
+        "viscosity_cp": "0.0167812728207841976489345875922227612503712932321815568780769327736364705503473118629506819",
+        "cg_per_psi": "0.000518567210943391930075759158462320526584342590543664650587727066022185574036846217718441581"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "3.365761485583766648479111363428321491089797826931874827203670435E-26"
+      }
+    },
+    {
+      "id": "mass-upper",
+      "inputs": {
+        "gas_specific_gravity_air": 0.8275862068965517,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2000.0,
+        "temperature_rankine": 650.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected": {
+        "molar_mass_g_mol": "23.9999999999999993",
+        "pseudocritical_pressure_psia": "645.920570749108207824328180737217596",
+        "pseudocritical_temperature_rankine": "407.75885850178358548341260404280614",
+        "pressure_reduced": "3.09635594618157824942734980109172367565264322594088788746757698139422834436017186481738668",
+        "temperature_reduced": "1.59407940857073206444506046924457648546434696040102378365912555994263885751504401210169576",
+        "z_factor": "0.815027075418606342043049523782974921447227834665066261603310498898083535850851989049937694",
+        "dz_dp_per_psi": "-0.0000160844435285338925254044876015531289787137765293618231755392253085151361492394085739166667",
+        "bg_rcf_scf": "0.00754275812337946293044258962537354094904558414945740962273214589149427236567936379373626549",
+        "bg_rb_scf": "0.00134342259711396742360387496110549152339216341066402843002279407343868301874808705788252595",
+        "density_lbm_ft3": "8.44257991775823578170347453828969979475105195351933272012262914383801392528869005594819794",
+        "density_g_cm3": "0.135237157194341707271755863918531365983311649661458319537269259363177455902526925575575605",
+        "viscosity_cp": "0.0177382187669949376632579900531052028828227226170323850974271005897544679293285922954029728",
+        "cg_per_psi": "0.000519734857912877011900194494420996029900632985495623696048061968090887254681705728317197858"
+      },
+      "derivative_check": {
+        "method": "central-five-point",
+        "steps_psi": [
+          "0.01",
+          "0.005"
+        ],
+        "difference_between_steps": "8.18764243063571179370068205308096213178179910484384702398970673500000E-26"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "id": "air-reference",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 28,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "air_molar_mass_g_mol"
+    },
+    {
+      "id": "molecular-mass",
+      "inputs": {
+        "gas_specific_gravity_air": 1,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "molar_mass_g_mol"
+    },
+    {
+      "id": "low-density",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 150,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "density_g_cm3"
+    },
+    {
+      "id": "cold-state",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 550,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "temperature_rankine"
+    },
+    {
+      "id": "high-pressure",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 8001,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "pressure_psia"
+    },
+    {
+      "id": "no-standard-z",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0,
+        "dry_sweet_hydrocarbon_gas": true
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "standard_z_factor"
+    },
+    {
+      "id": "not-sweet-dry",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "air_molar_mass_g_mol": 29.0,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0,
+        "standard_pressure_psia": 14.65,
+        "standard_temperature_rankine": 519.67,
+        "standard_z_factor": 0.99,
+        "dry_sweet_hydrocarbon_gas": false
+      },
+      "expected_error": "UNSUPPORTED_GAS",
+      "expected_field": "dry_sweet_hydrocarbon_gas"
+    }
+  ]
+}
