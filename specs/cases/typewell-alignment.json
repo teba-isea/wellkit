@@ -1,0 +1,30 @@
+{
+  "schema": "petro-methods/typewell-alignment/v1",
+  "synthetic": true,
+  "units": {"value": "bbl/month", "factor": "dimensionless", "normalized_value": "bbl/month"},
+  "observations": [
+    {"completion_id": "B", "month": "2024-04-01", "value": null},
+    {"completion_id": "A", "month": "2024-04-01", "value": 12},
+    {"completion_id": "A", "month": "2023-12-01", "value": null},
+    {"completion_id": "B", "month": "2024-02-01", "value": 8},
+    {"completion_id": "A", "month": "2024-03-01", "value": 12},
+    {"completion_id": "A", "month": "2024-01-01", "value": 0}
+  ],
+  "factors": {"A": 2, "B": 4},
+  "expected_order": [["A", "2023-12-01"], ["A", "2024-01-01"], ["A", "2024-03-01"], ["A", "2024-04-01"], ["B", "2024-02-01"], ["B", "2024-04-01"]],
+  "expected_values": [null, 0, 12, 12, 8, null],
+  "expected_normalized_values": [null, 0, 6, 6, 2, null],
+  "cases": [
+    {"id": "first-zero-is-valid", "mode": "first_valid", "expected_anchors": ["2024-01-01", "2024-01-01", "2024-01-01", "2024-01-01", "2024-02-01", "2024-02-01"], "expected_offsets": [-1, 0, 2, 3, 0, 2]},
+    {"id": "peak-earliest-tie", "mode": "peak", "expected_anchors": ["2024-03-01", "2024-03-01", "2024-03-01", "2024-03-01", "2024-02-01", "2024-02-01"], "expected_offsets": [-3, -2, 0, 1, 0, 2]},
+    {"id": "event-in-gap-and-before-history", "mode": "event", "events": {"A": "2024-02-01", "B": "2023-01-01"}, "expected_anchors": ["2024-02-01", "2024-02-01", "2024-02-01", "2024-02-01", "2023-01-01", "2023-01-01"], "expected_offsets": [-2, -1, 1, 2, 13, 15]},
+    {"id": "event-after-history", "mode": "event", "events": {"A": "2025-01-01", "B": "2025-01-01"}, "expected_anchors": ["2025-01-01", "2025-01-01", "2025-01-01", "2025-01-01", "2025-01-01", "2025-01-01"], "expected_offsets": [-13, -12, -10, -9, -11, -9]}
+  ],
+  "rejections": [
+    {"id": "duplicate-null-zero", "observations": [{"completion_id": "A", "month": "2024-01-01", "value": null}, {"completion_id": "A", "month": "2024-01-01", "value": 0}], "expected_error": "duplicate_month"},
+    {"id": "all-null-first", "observations": [{"completion_id": "A", "month": "2024-01-01", "value": null}], "expected_error": "no_valid_observation"},
+    {"id": "negative-value", "observations": [{"completion_id": "A", "month": "2024-01-01", "value": -1}], "expected_error": "invalid_value"},
+    {"id": "not-month-start", "observations": [{"completion_id": "A", "month": "2024-02-29", "value": 1}], "expected_error": "invalid_month"},
+    {"id": "empty", "observations": [], "expected_error": "empty_input"}
+  ]
+}
