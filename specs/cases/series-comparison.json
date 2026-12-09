@@ -1,0 +1,30 @@
+{
+  "provenance": "Independent synthetic cases, arbitrary common numeric units",
+  "pearson": [
+    {"left": [["c", 4], ["a", 0], ["b", 2], ["missing", null], ["left_only", 999]], "right": [["b", 6], ["c", 10], ["a", 2], ["missing", 1], ["right_only", -999]], "keys": ["c", "a", "b"], "coefficient": 1, "status": "ok"},
+    {"left": [["a", 0], ["b", 1], ["c", 2]], "right": [["c", 0], ["a", 2], ["b", 1]], "keys": ["a", "b", "c"], "coefficient": -1, "status": "ok"},
+    {"left": [["a", -1], ["b", 0], ["c", 1]], "right": [["a", 1], ["b", -2], ["c", 1]], "keys": ["a", "b", "c"], "coefficient": 0, "status": "ok"},
+    {"left": [["a", 0], ["b", 0]], "right": [["a", 2], ["b", 3]], "keys": ["a", "b"], "coefficient": null, "status": "constant_left"},
+    {"left": [["a", 0]], "right": [["a", 2]], "keys": ["a"], "coefficient": null, "status": "insufficient_pairs"}
+  ],
+  "columns": ["oil", "water"],
+  "rows": [{"oil": 0, "water": 6, "ignored": 100}, {"oil": null, "water": 4}, {"oil": null, "water": null}, {"oil": -3, "water": 1}],
+  "sum": [6, 4, null, -2],
+  "mean": [3, 4, null, -1],
+  "propagate_sum": [6, null, null, -2],
+  "observations": [["2024-01-01", 0], ["2024-01-03", null], ["2024-01-03", 4], ["2024-02-01", -2]],
+  "positions": [2, 0, 2, 8],
+  "selected_positions": [["2024-01-03", 4], ["2024-01-01", 0], ["2024-01-03", 4], null],
+  "dates": ["2024-01-03", "2024-01-02", "2024-01-01", "2024-01-03"],
+  "selected_dates": [[["2024-01-03", null], ["2024-01-03", 4]], [], [["2024-01-01", 0]], [["2024-01-03", null], ["2024-01-03", 4]]],
+  "changes": [
+    {"base": 10, "current": 15, "absolute": 5, "percentage": 50, "status": "ok"},
+    {"base": 10, "current": 0, "absolute": -10, "percentage": -100, "status": "ok"},
+    {"base": -10, "current": -5, "absolute": 5, "percentage": -50, "status": "ok"},
+    {"base": -10, "current": -15, "absolute": -5, "percentage": 50, "status": "ok"},
+    {"base": -10, "current": 10, "absolute": 20, "percentage": -200, "status": "ok"},
+    {"base": 0, "current": 0, "absolute": 0, "percentage": null, "status": "zero_base"},
+    {"base": 0, "current": 5, "absolute": 5, "percentage": null, "status": "zero_base"},
+    {"base": null, "current": 5, "absolute": null, "percentage": null, "status": "missing"}
+  ]
+}
