@@ -153,7 +153,7 @@ absoluto matemático. Porcentaje usa denominador **firmado**, no |base|. Ejemplo
 −10→−5 da +5 y −50%; −10→−15 da −5 y +50%; −10→10 da +20 y −200%;
 10→0 da −10 y −100%. Con bases negativas el signo porcentual no expresa por sí
 solo mejora o deterioro. El cambio absoluto conserva unidad y el porcentaje es
-adimensional en puntos porcentuales de cambio, sin anualización ni tasa temporal.
+adimensional expresado como porcentaje de cambio, sin anualización ni tasa temporal.
 Las dos observaciones deben ser comparables en magnitud/unidad.
 
 ## Aritmética, errores y límites
