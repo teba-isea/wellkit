@@ -1,13 +1,68 @@
 {
-  "schema": "petro-methods.pvt-water-scope.v1",
-  "status": "blocked",
-  "numeric_acceptance": false,
-  "reason": "Published correlation identities, units and domains are not established by the inspected scope evidence.",
-  "proposed_synthetic_cases": [
-    {"id": "fresh-water", "scenario": "Zero salinity after its unit and definition are fixed", "status": "blocked"},
-    {"id": "saline-water", "scenario": "Positive synthetic salinity inside the published domain", "status": "blocked"},
-    {"id": "bubble-point-boundary", "scenario": "Pressures below, equal to and above an explicitly supplied bubble point", "status": "blocked"},
-    {"id": "domain-boundaries", "scenario": "Each identified correlation at and outside its published limits", "status": "blocked"},
-    {"id": "invalid-inputs", "scenario": "Nonfinite inputs, booleans, unsupported units and invalid salinity", "status": "blocked"}
+  "schema": "petro-methods.pvt-water.v1",
+  "synthetic": true,
+  "oracle": "60-digit Decimal Horner polynomials and exp(-B*ln(T)); McCain 1991 equations 62-65",
+  "relative_tolerance": 1e-12,
+  "cases": [
+    {
+      "id": "fresh-lower",
+      "inputs": {
+        "temperature_f": 100,
+        "pressure_psia": 14.6959487755,
+        "salinity_weight_percent": 0,
+        "bubble_point_psia": 14.6959487755
+      },
+      "expected_cp": "0.622347352117622775590365547200657586351914541590578849364650"
+    },
+    {
+      "id": "saline-interior",
+      "inputs": {
+        "temperature_f": 140,
+        "pressure_psia": 3000.0,
+        "salinity_weight_percent": 5,
+        "bubble_point_psia": 1000.0
+      },
+      "expected_cp": "0.586726009959627696446119042114290883914903550557955208727308"
+    },
+    {
+      "id": "saline-upper",
+      "inputs": {
+        "temperature_f": 167,
+        "pressure_psia": 10000.0,
+        "salinity_weight_percent": 26,
+        "bubble_point_psia": 5000.0
+      },
+      "expected_cp": "1.24478461500598063657027419561645066347439061051878906969842"
+    },
+    {
+      "id": "at-bubble",
+      "inputs": {
+        "temperature_f": 120,
+        "pressure_psia": 2000.0,
+        "salinity_weight_percent": 10,
+        "bubble_point_psia": 2000.0
+      },
+      "expected_cp": "0.702969680210732287151615479198376127727638728324556107317752"
+    },
+    {
+      "id": "fresh-upper",
+      "inputs": {
+        "temperature_f": 167,
+        "pressure_psia": 10000.0,
+        "salinity_weight_percent": 0,
+        "bubble_point_psia": 1000.0
+      },
+      "expected_cp": "0.601109892159107698642437519937201880676461469719880203729165"
+    },
+    {
+      "id": "saline-lower",
+      "inputs": {
+        "temperature_f": 100,
+        "pressure_psia": 14.6959487755,
+        "salinity_weight_percent": 26,
+        "bubble_point_psia": 14.6959487755
+      },
+      "expected_cp": "1.30450153631657487015308208008449434581097956657465744999776"
+    }
   ]
 }

@@ -1,73 +1,106 @@
-# PVT de agua: delimitación pendiente de evidencia independiente
+# Viscosidad PVT de agua: McCain 1991
 
 ## Estado y alcance
 
-Contrato bloqueado; implementación no iniciada. La línea candidata del inventario es:
+Implementado un contrato nuevo de viscosidad de salmuera líquida. Es un subconjunto
+independiente de la capacidad «Correlaciones PVT de agua en los dominios cotejados»;
+la casilla completa permanece pendiente. No se reproducen selectores históricos ni
+se declara paridad con software ajeno.
+
+La delimitación previa consultó solo el [README](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/README.md)
+(blob `0859f71b6599d834479edaed02b9e6a1815b584b`) y el
+[contrato de API](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/docs/imported-oil-water-api.md)
+(blob `5328f596050c0ee22afddc90ba2bdfc5a0fc6c2c`). Identifican Rsw, Bw, densidad,
+viscosidad y Cw, sin atribuir los selectores a publicaciones. Esta API adopta una
+referencia pública independiente por autorización explícita del nuevo alcance.
+
+## Fuente y ecuaciones
+
+W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
+SPE Reservoir Engineering, mayo 1991, pp. 266–272, [DOI](https://doi.org/10.2118/18571-PA).
+Se leyó el [manuscrito completo alojado en TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
+en particular p. 270 (PDF p. 5), ecuaciones 62–65, y nomenclatura p. 271.
+
+Con T en °F, p en psia y S en porcentaje másico de sólidos disueltos:
 
 ```text
-- [ ] Correlaciones PVT de agua en los dominios cotejados.
+A = 109.574 - 8.40564 S + 0.313314 S² + 0.00872213 S³
+B = 1.12166 - 0.0263951 S + 0.000679461 S²
+    + 0.0000547119 S³ - 0.00000155586 S⁴
+mu_atm = A T^(-B)
+mu = mu_atm (0.994 + 0.000040295 p + 0.0000000031062 p²)
 ```
 
-Esta ficha no cubre ni permite marcar esa casilla. No se proporciona una API numérica
-sin identificar primero las correlaciones y sus dominios. No hay declaración de
-paridad con otro producto.
+Las ecuaciones 62–64 ajustan una correlación gráfica entre 100–400 °F y hasta 26 wt%.
+La corrección 65 se coteja con datos entre 86–167 °F: error de ajuste informado de
+4% bajo 10000 psia y 7% entre 10000–15000 psia. Estos son errores de correlación,
+no tolerancias de nuestra aritmética. La implementación usa la intersección más
+conservadora 100–167 °F y presión hasta 10000 psia, incluidos extremos como decisión
+del contrato. No extrapola al resto del rango térmico de la ecuación atmosférica.
 
-## Evidencia de alcance consultada
+## API, entradas y salidas
 
-Se consultaron exclusivamente el [README de pvt-oil-water](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/README.md)
-(blob `0859f71b6599d834479edaed02b9e6a1815b584b`) y su
-[contrato de API](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/docs/imported-oil-water-api.md)
-(blob `5328f596050c0ee22afddc90ba2bdfc5a0fc6c2c`). No se consultaron
-implementaciones, tablas de constantes, datos de cotejo ni binarios del proveedor.
+```python
+from petro_methods.pvt.water import viscosity_mccain
+mu_cp = viscosity_mccain(
+    temperature_f=140, pressure_psia=3000,
+    salinity_weight_percent=5, bubble_point_psia=1000,
+)
+```
 
-| Magnitud mencionada | Selectores documentados | Dependencias de alcance |
-|---|---|---|
-| Gas disuelto, Rsw | 0–2 | Identidad de correlaciones y condiciones estándar pendientes |
-| Factor volumétrico, Bw | 0–1 | El README limita Bw0 a T >= 100 °F y menciona pruebas de Bw1 entre 32 y 99.99 °F; no define un dominio completo |
-| Densidad | 0 | Base de salinidad y estado de referencia pendientes |
-| Viscosidad | 0–3 | Identidad y dominio de cada correlación pendientes |
-| Compresibilidad, Cw | Sobre/en Pb: 0–2; bajo Pb: 0–1 | Depende de Bw seleccionado, Pb efectivo y propiedades del gas bajo Pb |
+Todos los argumentos son obligatorios y solo por nombre; aceptan `int` o `float`
+finitos, excepto booleanos. No se admiten unidades alternativas ni conversiones
+implícitas. `salinity_weight_percent` es gramos de sólidos por 100 gramos de
+salmuera: 5 significa 5%, no 0.05, ppm ni mg/L. Dominio 0–26 inclusive.
 
-Los selectores son identificadores del sistema examinado, no nombres de publicaciones.
-El contrato documenta comparaciones a presiones en psi a ambos lados de Pb y en Pb,
-pero no especifica la base absoluta/manométrica para una nueva API. El README menciona
-60 °F y 14.7 psi como condiciones estándar de sus ejemplos, y salinidades numéricas
-sin unidad explícita en el resumen. Eso no basta para fijar unidades, composición de
-sal, referencia volumétrica o dominios científicos de cada correlación.
+`pressure_psia` y `bubble_point_psia` son presiones absolutas entre
+14.6959487755 y 10000 psia inclusive. El límite inferior fija 1 atm por contrato;
+no es una nueva condición estándar volumétrica. La temperatura debe estar entre
+100 y 167 °F inclusive. El llamador debe proporcionar un estado líquido y su Pb,
+con p >= Pb. Se acepta p = Pb por continuidad desde el lado líquido. No se calcula
+Pb, separación de fases ni gas disuelto. No se infiere Pb a partir del petróleo.
 
-## Contraste con fuentes primarias
+La salida es un `float` positivo en centipoise (cP), sin redondeo añadido. Se aplica
+el factor de presión publicado tal cual, también cerca de 1 atm: no se normaliza
+para forzar un factor unitario. No se requieren condiciones estándar de volumen,
+porque no se entregan Rsw, Bw ni densidad.
 
-[McCain, Reservoir-Fluid Property Correlations—State of the Art, SPE-18571-PA (1991)](https://doi.org/10.2118/18571-PA)
-es una publicación primaria cuyo resumen incluye propiedades del agua de formación.
-El resumen público consultado no aporta las ecuaciones ni identifica los selectores
-del inventario. No se extrajeron coeficientes ni dominios de esa referencia.
+## Rechazos y determinismo
 
-La [formulación IAPWS 2008 de viscosidad del agua ordinaria](https://iapws.org/technical-guidance/release/viscosity)
-es una referencia primaria independiente para una de las magnitudes, con dependencia
-de temperatura y densidad y un dominio propio. Su existencia no demuestra que sea
-ninguno de los selectores 0–3 ni permite sustituirlos. No se implementa como reemplazo.
+`WaterInputError` hereda de `ValueError`, con atributos estables `code` y `field`.
+Se comprueba primero el tipo y finitud de todos los campos, en el orden temperatura,
+presión, salinidad, Pb; después sus dominios en el mismo orden y finalmente p >= Pb.
 
-## Entradas, salidas y rechazos
+| Código | Condición |
+|---|---|
+| `INVALID_NUMBER` | Tipo no admitido, booleano, no finito o entero no convertible a float |
+| `OUTSIDE_DOMAIN` | Campo fuera del intervalo inclusivo documentado |
+| `BELOW_BUBBLE_POINT` | Presión inferior al Pb suministrado |
 
-No existe todavía un contrato numérico aprobado para entradas o salidas. No se
-asignan códigos de rechazo a una API inexistente. La [fixture de delimitación](cases/pvt-water.json)
-es JSON interoperable de escenarios sintéticos propuestos, todos bloqueados, sin
-resultados numéricos esperados. No constituye una fixture de aceptación numérica.
+Un argumento ausente o desconocido produce `TypeError` de Python. El fallo es total,
+sin resultado parcial, estado global ni datos ocultos.
 
-Para cada subcapacidad se requiere una referencia primaria accesible que identifique
-ecuación, constantes, unidades y dominio, y una justificación independiente de su
-inclusión en el alcance. Deben definirse presión absoluta, temperatura, salinidad,
-estado de gas disuelto, condiciones estándar y rama de saturación, según corresponda.
-Después se podrán calcular casos sintéticos con un procedimiento independiente y
-fijar tolerancias y rechazos de límites, no finitos y unidades incompatibles.
+## Casos sintéticos y aceptación
 
-## Fuera de alcance y verificación realizada
+La [fixture JSON](cases/pvt-water.json) contiene seis estados propios: agua sin sal,
+salmuera intermedia, extremos de temperatura/presión/salinidad y p = Pb. Sus valores
+esperados se calcularon separadamente con Decimal de 60 dígitos, polinomios en forma
+de Horner y exp(-B ln(T)); el código de producción usa potencias y coma flotante.
+Los valores decimales se guardan como cadenas para conservar precisión entre lectores.
+La comparación admite error relativo 1e-12. Es verificación de transcripción y
+aritmética, no nueva validación experimental ni reproducción de datos del proveedor.
 
-No se implementan petróleo, gas, lectura de archivos PVT, pronósticos, selectores
-privados ni integración con software legacy. No se incorporan datos o código del
-proveedor. La preparación de un paquete instalado y Python -I solo verifica la base
-existente: no puede acreditar una API de agua que no se ha implementado.
+`tests/test_pvt_water.py` ejercita la API pública, la fixture, rechazos por campo,
+no finitos, booleanos, unidades erróneas y frontera de Pb. También verifica la razón
+de corrección de presión con factores calculados separadamente. El procedimiento
+es instalar el paquete en un venv limpio y ejecutar la suite con Python -I desde
+fuera del checkout, confirmando la ruta de importación.
 
-La única aceptación aplicable a esta entrega documental es comprobar que la fixture
-se puede leer con un lector JSON estándar, que sus identificadores son únicos y que
-todos los escenarios están expresamente bloqueados sin oráculos inventados.
+## Pendientes y límites
+
+Siguen fuera de la implementación Rsw, Bw, densidad y Cw, las ramas bajo Pb y otras
+correlaciones de viscosidad. No se implementan gas, petróleo, importación .PVT ni
+pronósticos. El artículo original Spivey/McCain/North sugerido no fue accesible en
+OnePetro en este entorno y no se extrajeron fórmulas de su resumen. No se necesita
+para este subconjunto. No se incorporaron código, constantes recuperadas, datos ni
+binarios del proveedor, ni dependencias de ejecución nuevas.
