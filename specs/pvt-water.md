@@ -7,6 +7,11 @@ independiente de la capacidad «Correlaciones PVT de agua en los dominios coteja
 la casilla completa permanece pendiente. No se reproducen selectores históricos ni
 se declara paridad con software ajeno.
 
+El módulo separado [water_equilibrium](pvt-water-equilibrium.md) añade ahora una
+rama Bw/densidad subsaturada **derivada por integración de Osif** y compuesta con
+Rsw, en 200–250 °F y su dominio declarado. No altera las API de esta ficha ni
+completa el estado conjunto con viscosidad: sus dominios térmicos no coinciden.
+
 La delimitación previa consultó solo el [README](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/README.md)
 (blob `0859f71b6599d834479edaed02b9e6a1815b584b`) y el
 [contrato de API](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/docs/imported-oil-water-api.md)
@@ -98,7 +103,7 @@ fuera del checkout, confirmando la ruta de importación.
 
 ## Pendientes y límites
 
-Siguen fuera de la implementación Bw/densidad de salmuera subsaturada y otras
+Siguen fuera de este módulo Bw/densidad de salmuera subsaturada y otras
 correlaciones de viscosidad. No se implementan gas, petróleo, importación .PVT ni
 pronósticos. El artículo original Spivey/McCain/North sugerido no fue accesible en
 OnePetro en este entorno y no se extrajeron fórmulas de su resumen. No se necesita
@@ -274,6 +279,7 @@ diferencia numérica de Rsw y desbordamiento. Se verifica transcripción y aritm
 no exactitud experimental ni aplicabilidad de campo.
 
 La casilla amplia permanece abierta: no se reproducen todas las correlaciones ni
-selectores históricos, no hay Bw/densidad subsaturados ni preparación autónoma de
+selectores históricos. El módulo separado enlazado aporta un subconjunto subsaturado
+derivado de Osif; aquí sigue fuera la preparación autónoma de
 Cw bajo Pb con gas y concentración reconciliados. Tampoco se amplían los rangos de
 viscosidad previamente aceptados ni se implementa un pronóstico de agua.
