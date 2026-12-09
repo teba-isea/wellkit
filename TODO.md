@@ -5,9 +5,9 @@
 - [x] [Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.](specs/arps-monthly.md)
 - [x] [Arps hiperbólico.](specs/arps-free-b.md)
 - [x] [Arps armónico.](specs/arps-general-fit.md)
-- [ ] Pronóstico Duong.
-- [ ] Pronóstico SEPD (exponencial estirada).
-- [ ] Pronóstico PLE (exponencial de ley de potencia).
+- [x] [Pronóstico Duong.](specs/duong.md)
+- [x] [Pronóstico SEPD (exponencial estirada).](specs/sepd.md)
+- [x] [Pronóstico PLE (exponencial de ley de potencia).](specs/ple.md)
 - [ ] Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.
 - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
 - [x] [Conversión entre declinación nominal y efectiva con intervalo explícito.](specs/decline-conventions.md)
@@ -35,13 +35,13 @@
 - [x] [Interpolación por spline de placa delgada, con política de selección de vecinos explícita.](specs/grid-thin-plate.md)
 - [x] [Kriging ordinario con semivariograma lineal.](specs/grid-ordinary-kriging.md)
 - [x] [Kriging ordinario con semivariograma esférico en los casos cotejados.](specs/grid-ordinary-kriging.md)
-- [ ] Máscara poligonal con huecos aplicada a una grilla.
-- [ ] Trazado de curvas de nivel con cierre de líneas y huecos sin datos.
+- [x] [Máscara poligonal con huecos aplicada a una grilla.](specs/grid-polygon-mask-area.md)
+- [x] [Trazado de curvas de nivel con cierre de líneas y huecos sin datos.](specs/grid-contours.md)
 - [ ] Intersección de polígonos.
 - [ ] Unión de polígonos.
 - [ ] Diferencia de polígonos.
 - [ ] Diferencia simétrica de polígonos.
-- [ ] Área geométrica de un polígono.
+- [x] [Área geométrica de un polígono.](specs/grid-polygon-mask-area.md)
 - [ ] Área de cobertura válida de una superficie dentro de un polígono.
 - [ ] Integral de una superficie en un polígono con celdas parciales y huecos.
 
@@ -63,7 +63,7 @@
 - [x] [Desplazamiento y diferencia entre fechas calendario.](specs/series-calendar.md)
 - [x] [Tiempo transcurrido en días y meses, sin comprimir huecos.](specs/series-calendar.md)
 - [x] [Normalización de volumen a tasa por días calendario.](specs/series-calendar.md)
-- [ ] Escalado y conversión de unidades de series con factores explícitos.
+- [x] [Escalado y conversión de unidades de series con factores explícitos.](specs/series-scaling.md)
 - [x] [Suma y promedio móviles sobre ventanas explícitas.](specs/series-reductions.md)
 - [x] [Reducciones por período: suma, promedio, extremos y primer/último valor.](specs/series-reductions.md)
 - [x] [Reducciones acumuladas y reinicio explícito de acumuladores.](specs/series-reductions.md)
@@ -76,9 +76,9 @@
 - [x] [Evaluación de series escalonadas.](specs/series-interpolation.md)
 - [x] [Integración de área bajo una serie.](specs/series-interpolation.md)
 - [x] [Búsqueda de raíz con función e intervalo explícitos.](specs/series-numerics.md)
-- [ ] Ajuste de curvas sobre datos explícitos en las familias cotejadas.
+- [x] [Ajuste de curvas sobre datos explícitos en las familias cotejadas.](specs/series-polynomial-fit.md)
 - [x] [Cálculo de calidad del ajuste (R²) sin estado de sesión.](specs/series-numerics.md)
-- [ ] Descuento de flujos con período y tasa explícitos.
+- [x] [Descuento de flujos con período y tasa explícitos.](specs/series-discount.md)
 
 ## PVT y modelos físicos
 
