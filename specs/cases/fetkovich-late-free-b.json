@@ -1,0 +1,138 @@
+{
+  "provenance": "Synthetic separate exponential/harmonic/interior rate oracles computed with Decimal at 80 digits; no fitted implementation used.",
+  "origin": "2024-01-01",
+  "bdf_since": "2024-01-11",
+  "bdf_until": "2025-02-04",
+  "rate_bounds_bbl_day": [
+    500,
+    2000
+  ],
+  "decline_bounds_per_day": [
+    0,
+    0.04
+  ],
+  "b_bounds": [
+    0,
+    1
+  ],
+  "reference_rate_bbl_day": 1000,
+  "controls": {
+    "decline_steps": 4,
+    "b_steps": 4,
+    "profile_atol": 1e-12,
+    "profile_rtol": 0,
+    "starts": 3,
+    "parameter_atol": 1e-06,
+    "loss_atol": 1e-20,
+    "loss_rtol": 1e-12,
+    "ambiguity_distance": 0.02,
+    "max_iter": 3000,
+    "max_evaluations": 50000
+  },
+  "b_sensitivity_floor": 1e-06,
+  "sensitivity_det_floor": 1e-08,
+  "cases": [
+    {
+      "id": "exponential",
+      "expected": {
+        "q_i": 1000.0,
+        "D_i": 0.01,
+        "b": 0.0
+      },
+      "observations": [
+        [
+          "2024-01-11",
+          904.8374180359596
+        ],
+        [
+          "2024-01-31",
+          740.8182206817179
+        ],
+        [
+          "2024-03-11",
+          496.5853037914095
+        ],
+        [
+          "2024-05-10",
+          272.5317930340126
+        ],
+        [
+          "2024-09-07",
+          82.0849986238988
+        ],
+        [
+          "2025-02-04",
+          18.31563888873418
+        ]
+      ]
+    },
+    {
+      "id": "harmonic",
+      "expected": {
+        "q_i": 1000.0,
+        "D_i": 0.01,
+        "b": 1.0
+      },
+      "observations": [
+        [
+          "2024-01-11",
+          909.0909090909091
+        ],
+        [
+          "2024-01-31",
+          769.2307692307693
+        ],
+        [
+          "2024-03-11",
+          588.2352941176471
+        ],
+        [
+          "2024-05-10",
+          434.7826086956522
+        ],
+        [
+          "2024-09-07",
+          285.7142857142857
+        ],
+        [
+          "2025-02-04",
+          200.0
+        ]
+      ]
+    },
+    {
+      "id": "interior",
+      "expected": {
+        "q_i": 1200.0,
+        "D_i": 0.013,
+        "b": 0.37
+      },
+      "observations": [
+        [
+          "2024-01-11",
+          1056.9118249418511
+        ],
+        [
+          "2024-01-31",
+          833.6145872849155
+        ],
+        [
+          "2024-03-11",
+          547.7078355405961
+        ],
+        [
+          "2024-05-10",
+          322.9167775670609
+        ],
+        [
+          "2024-09-07",
+          142.03045232348194
+        ],
+        [
+          "2025-02-04",
+          66.03633368598784
+        ]
+      ]
+    }
+  ]
+}
