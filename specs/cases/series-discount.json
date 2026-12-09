@@ -1,0 +1,10 @@
+{
+  "provenance": "New synthetic flows and manual arithmetic; no investment decision",
+  "value_unit": "synthetic-currency",
+  "cases": [
+    {"id": "ten-percent-per-period", "period": "synthetic-period", "effective_rate": 0.1, "flows": [[0, -100], [1, 110], [2, 121], [2, -121], [3, null], [4, 0]], "expected": [-100, 100, 100, -100, null, 0], "oracle": "110/1.1=100; 121/(1.1*1.1)=100"},
+    {"id": "fractional-time", "period": "two-month-block", "effective_rate": 3, "flows": [[0.5, 20], [1, -40]], "expected": [10, -10], "oracle": "1+r=4; sqrt(4)=2"},
+    {"id": "negative-rate", "period": "synthetic-period", "effective_rate": -0.5, "flows": [[1, 5], [2, -5]], "expected": [10, -20], "oracle": "5/0.5=10; -5/0.25=-20"},
+    {"id": "zero-rate", "period": "month", "effective_rate": 0, "flows": [[100, -7], [0.25, null], [0, 0]], "expected": [-7, null, 0]}
+  ]
+}
