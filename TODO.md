@@ -2,7 +2,7 @@
 
 ## Declinación y pronóstico empírico
 
-- [ ] Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.
+- [x] [Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.](specs/arps-monthly.md)
 - [ ] Arps hiperbólico.
 - [ ] Arps armónico.
 - [ ] Pronóstico Duong.
