@@ -1,0 +1,97 @@
+{
+  "provenance": "New synthetic fixed-geometry one-parameter history; independent Decimal 80-digit Darcy/PSS oracle",
+  "geometry": {
+    "permeability_m2": 1e-13,
+    "thickness_m": 20,
+    "viscosity_pa_s": 0.002,
+    "well_radius_m": 0.2,
+    "drainage_radius_m": 200,
+    "skin": 0.5,
+    "context": "closed_disk_centered_single_phase_pss",
+    "permeability_unit": "m2",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "initial_pressure_pa": 20000000.0,
+  "bottomhole_pressure_pa": 10000000.0,
+  "true_storage_m3_per_pa": 1e-06,
+  "expected_productivity": 9.437374126156848e-10,
+  "bounds_m3_per_pa": [
+    2.5e-07,
+    4e-06
+  ],
+  "fit_start_s": 400,
+  "fit_stop_s": 5000,
+  "observations": [
+    [
+      734.4703847639167,
+      0.0047186870630784245,
+      true
+    ],
+    [
+      1468.9407695278335,
+      0.0023593435315392122,
+      true
+    ],
+    [
+      2203.4111542917503,
+      0.0011796717657696061,
+      true
+    ],
+    [
+      2937.881539055667,
+      0.0005898358828848031,
+      true
+    ],
+    [
+      100,
+      999,
+      true
+    ],
+    [
+      3000,
+      null,
+      true
+    ],
+    [
+      3500,
+      999,
+      false
+    ],
+    [
+      6000,
+      999,
+      true
+    ]
+  ],
+  "noisy_observations": [
+    [
+      734.4703847639167,
+      0.004765873933709208,
+      true
+    ],
+    [
+      1468.9407695278335,
+      0.002312156660908428,
+      true
+    ],
+    [
+      2203.4111542917503,
+      0.0011973668422561503,
+      true
+    ],
+    [
+      2937.881539055667,
+      0.000572140806398259,
+      true
+    ]
+  ],
+  "oracle": "Fixed J from independent finite-radius Darcy average. t_i=S*ln(2)*i/J, q_i=J*(pi-pwf)/2^i. Four positive times in the explicit window; null, selection=false and out-of-window rows excluded. Noise is fixed multiplicative factors, not random.",
+  "units": {
+    "pressure_unit": "Pa",
+    "volume_unit": "m3",
+    "time_unit": "s",
+    "rate_unit": "m3/s",
+    "storage_unit": "m3/Pa"
+  }
+}
