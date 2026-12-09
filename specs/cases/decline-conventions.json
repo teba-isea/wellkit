@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic window decline conversions; nominal is fractional inverse time, interval uses the matching time unit.",
+  "relative_tolerance": 1e-12,
+  "cases": [
+    {"id": "exponential-half", "nominal": 0.34657359027997265, "interval": 2, "b": 0, "convention": "secant", "effective_unit": "fraction", "effective": 0.5},
+    {"id": "hyperbolic-quarter", "nominal": 0.5, "interval": 4, "b": 0.5, "convention": "secant", "effective_unit": "fraction", "effective": 0.75},
+    {"id": "harmonic-half-percent", "nominal": 0.25, "interval": 4, "b": 1, "convention": "secant", "effective_unit": "percent", "effective": 50},
+    {"id": "tangent-hyperbolic", "nominal": 0.34657359027997265, "interval": 2, "b": 0.5, "convention": "tangent", "effective_unit": "percent", "effective": 50},
+    {"id": "constant", "nominal": 0, "interval": 30, "b": 1, "convention": "secant", "effective_unit": "fraction", "effective": 0},
+    {"id": "tiny-window", "nominal": 1e-20, "interval": 0.5, "b": 1, "convention": "secant", "effective_unit": "fraction", "effective": 5e-21}
+  ],
+  "rejections": [
+    {"id": "zero-window", "operation": "nominal_to_effective", "input": {"nominal": 0.1, "interval": 0}, "error_code": "invalid_interval"},
+    {"id": "negative-nominal", "operation": "nominal_to_effective", "input": {"nominal": -0.1, "interval": 1}, "error_code": "invalid_nominal"},
+    {"id": "full-loss", "operation": "effective_to_nominal", "input": {"effective": 1, "interval": 1}, "error_code": "invalid_effective"},
+    {"id": "percent-is-explicit", "operation": "effective_to_nominal", "input": {"effective": 50, "interval": 1}, "error_code": "invalid_effective"},
+    {"id": "exponent-outside-scope", "operation": "nominal_to_effective", "input": {"nominal": 0.1, "interval": 1, "b": 1.1}, "error_code": "invalid_b"},
+    {"id": "unknown-convention", "operation": "nominal_to_effective", "input": {"nominal": 0.1, "interval": 1, "convention": "mixed"}, "error_code": "invalid_convention"},
+    {"id": "unknown-unit", "operation": "effective_to_nominal", "input": {"effective": 0.1, "interval": 1, "effective_unit": "annual"}, "error_code": "invalid_unit"},
+    {"id": "rounded-full-loss", "operation": "nominal_to_effective", "input": {"nominal": 1000, "interval": 1}, "error_code": "numeric_range"}
+  ]
+}
