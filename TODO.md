@@ -10,17 +10,17 @@
 - [ ] Pronóstico PLE (exponencial de ley de potencia).
 - [ ] Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.
 - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
-- [ ] Conversión entre declinación nominal y efectiva con intervalo explícito.
+- [x] [Conversión entre declinación nominal y efectiva con intervalo explícito.](specs/decline-conventions.md)
 - [ ] Anclaje y reanclaje de una curva al histórico.
 - [ ] Pronóstico Arps por tramos de calendario.
 - [ ] Corte de un pronóstico por límites de tasa, tiempo o acumulado, según el caso definido.
 
 ## Pozo tipo y estadística
 
-- [ ] Alineación de históricos mensuales por primera observación válida.
-- [ ] Alineación por pico de producción.
-- [ ] Alineación por fecha de evento suministrada.
-- [ ] Normalización por factor fijo por completación.
+- [x] [Alineación de históricos mensuales por primera observación válida.](specs/typewell-alignment.md)
+- [x] [Alineación por pico de producción.](specs/typewell-alignment.md)
+- [x] [Alineación por fecha de evento suministrada.](specs/typewell-alignment.md)
+- [x] [Normalización por factor fijo por completación.](specs/typewell-alignment.md)
 - [ ] Percentiles mensuales de excedencia P10/P50/P90 con cobertura mínima.
 - [ ] Distribución acumulada empírica de una muestra.
 - [ ] Ajuste normal de la distribución acumulada.
@@ -29,7 +29,7 @@
 
 ## GIS y grillas
 
-- [ ] Resta celda a celda de grillas alineadas.
+- [x] [Resta celda a celda de grillas alineadas.](specs/grid-subtract-aligned.md)
 - [ ] Remuestreo bilineal a los centros de una grilla destino.
 - [ ] Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.
 - [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
@@ -47,8 +47,8 @@
 
 ## Patrones y barrido
 
-- [ ] Asignación mensual de completaciones a patrones por vigencia.
-- [ ] Reparto de producción e inyección por factor y pérdida de inyección.
+- [x] [Asignación mensual de completaciones a patrones por vigencia.](specs/pattern-allocation.md)
+- [x] [Reparto de producción e inyección por factor y pérdida de inyección.](specs/pattern-allocation.md)
 - [ ] Combinación y filtrado explícitos de conjuntos de patrones dentro del alcance cotejado.
 - [ ] Suma mensual por patrón.
 - [ ] Promedio mensual por patrón con tratamiento del cero explícito.
@@ -59,10 +59,10 @@
 
 ## Series, fórmulas, calendario y unidades
 
-- [ ] Agrupación de observaciones por períodos calendario.
-- [ ] Desplazamiento y diferencia entre fechas calendario.
-- [ ] Tiempo transcurrido en días y meses, sin comprimir huecos.
-- [ ] Normalización de volumen a tasa por días calendario.
+- [x] [Agrupación de observaciones por períodos calendario.](specs/series-calendar.md)
+- [x] [Desplazamiento y diferencia entre fechas calendario.](specs/series-calendar.md)
+- [x] [Tiempo transcurrido en días y meses, sin comprimir huecos.](specs/series-calendar.md)
+- [x] [Normalización de volumen a tasa por días calendario.](specs/series-calendar.md)
 - [ ] Escalado y conversión de unidades de series con factores explícitos.
 - [ ] Suma y promedio móviles sobre ventanas explícitas.
 - [ ] Reducciones por período: suma, promedio, extremos y primer/último valor.
