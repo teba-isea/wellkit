@@ -1,0 +1,1278 @@
+{
+  "contract": "grid-ordinary-kriging/v1",
+  "operation": "ordinary_kriging",
+  "cases": [
+    {
+      "id": "linear-two",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            2.5
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "linear-nugget-two",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 1,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            3.3333333333333335
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "spherical-two",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            2.265625
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "spherical-nugget-two",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 1,
+          "partial_sill": 2,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            3.1770833333333335
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "linear-triangle",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": -1,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            2.2654091966098644
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "linear-constant",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 7
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 7
+            },
+            {
+              "x": 0,
+              "y": 2,
+              "value": 7
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            7,
+            7,
+            7,
+            7
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "spherical-constant",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 7
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 7
+            },
+            {
+              "x": 0,
+              "y": 2,
+              "value": 7
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0.5,
+            1.5
+          ],
+          "y": [
+            0.5,
+            1.5
+          ],
+          "values": [
+            7,
+            7,
+            7,
+            7
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "pure-nugget-average",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 2,
+          "slope": 0
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            5
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "spherical-cutoff",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 10
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            4
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            4
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            5
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "exact-nugget-zero",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 1,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {
+          "radius": 0,
+          "min_neighbors": 12
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "empty",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": []
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "one-nonexact",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "radius-inclusive",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": -1,
+              "y": 0,
+              "value": 2
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 6
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {
+          "radius": 1
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            4
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "radius-outside",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": -1,
+              "y": 0,
+              "value": 2
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 6
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {
+          "radius": 0.99
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "tie-cap",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 1,
+              "y": 0,
+              "value": 100
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "value": 4
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "value": 0
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 0.5
+        },
+        "options": {
+          "max_neighbors": 2
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            2
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        }
+      }
+    },
+    {
+      "id": "duplicates",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            },
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "DUPLICATE_SAMPLE"
+      }
+    },
+    {
+      "id": "near-duplicate-system",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1e-10,
+              "y": 0,
+              "value": 1
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "value": 2
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "UNRELIABLE_SYSTEM"
+      }
+    },
+    {
+      "id": "semivariance-underflow",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 1e-300,
+              "y": 0,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            5e-301
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1e-300
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "SINGULAR_SYSTEM"
+      }
+    },
+    {
+      "id": "semivariance-overflow",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 0
+            },
+            {
+              "x": 2,
+              "y": 0,
+              "value": 1
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0.5
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "linear",
+          "nugget": 0,
+          "slope": 1e+308
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    },
+    {
+      "id": "nonfinite",
+      "input": {
+        "source": {
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u",
+          "samples": [
+            {
+              "x": 0,
+              "y": 0,
+              "value": 1e309
+            }
+          ]
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:CARTESIAN",
+          "coordinate_unit": "m",
+          "value_unit": "u"
+        },
+        "model": {
+          "kind": "spherical",
+          "nugget": 0,
+          "partial_sill": 1,
+          "range": 2
+        },
+        "options": {}
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    }
+  ]
+}
