@@ -3,7 +3,9 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.water import WaterInputError, viscosity_mccain, volumetrics_mccain
+from petro_methods.pvt.water import (WaterInputError, viscosity_mccain, volumetrics_mccain,
+    solution_gas_mccain, compressibility_above_bubble_point_osif,
+    compressibility_below_bubble_point_mccain)
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-water.json'
 
@@ -127,6 +129,117 @@ class WaterVolumetricsTests(unittest.TestCase):
         self.assertLess(compressed.bw_rb_stb, fresh.bw_rb_stb)
         self.assertAlmostEqual(saline.density_lbm_ft3 * saline.bw_rb_stb,
                                saline.stock_tank_density_lbm_ft3, places=12)
+
+
+class WaterSolutionTests(unittest.TestCase):
+    def setUp(self):
+        self.rsw = dict(temperature_f=220, pressure_psia=3000,
+                        salinity_weight_percent=10, bubble_point_psia=5000)
+        self.above = dict(temperature_f=230, pressure_psia=4000,
+                          salinity_mg_l=60000, bubble_point_psia=2000)
+        self.below = dict(self.rsw, bw_rb_stb=1.04, bg_rb_scf=0.001,
+                          liquid_compressibility_per_psi=3.5e-6)
+        self.methods = ((solution_gas_mccain, self.rsw, 'solution_gas', 'expected_scf_stb'),
+                        (compressibility_above_bubble_point_osif, self.above,
+                         'compressibility_above', 'expected_per_psi'),
+                        (compressibility_below_bubble_point_mccain, self.below,
+                         'compressibility_below', 'expected_per_psi'))
+
+    def test_independent_decimal_fixtures(self):
+        data = json.loads(FIXTURE.read_text())
+        for method, _, section, expected in self.methods:
+            for case in data[section]['cases']:
+                with self.subTest(section=section, case=case['id']):
+                    self.assertTrue(math.isclose(method(**case['inputs']), float(case[expected]),
+                                                rel_tol=data[section]['relative_tolerance']))
+
+    def test_fixture_rejections(self):
+        data = json.loads(FIXTURE.read_text())
+        for method, _, section, _ in self.methods:
+            for case in data[section]['rejections']:
+                with self.subTest(section=section, case=case['id']):
+                    with self.assertRaises(WaterInputError) as error:
+                        method(**case['inputs'])
+                    self.assertEqual(error.exception.code, case['expected_error'])
+                    self.assertEqual(error.exception.field, case['expected_field'])
+
+    def test_no_nonfinite_boolean_or_string_inputs(self):
+        for method, inputs, _, _ in self.methods:
+            for field in inputs:
+                for value in (True, None, '100', math.inf, -math.inf, math.nan, 10**400):
+                    with self.subTest(method=method.__name__, field=field, value=repr(value)):
+                        with self.assertRaises(WaterInputError) as error:
+                            method(**dict(inputs, **{field:value}))
+                        self.assertEqual(error.exception.code, 'INVALID_NUMBER')
+                        self.assertEqual(error.exception.field, field)
+
+    def test_solution_domain_adjacent_float_limits(self):
+        for field, low, high in (('temperature_f',100.,250.), ('pressure_psia',1000.,10000.),
+                                ('salinity_weight_percent',0.,30.), ('bubble_point_psia',1000.,10000.)):
+            for value in (low, high):
+                self.assertGreater(solution_gas_mccain(**dict(self.rsw, **{field:value})), 0)
+            for value in (math.nextafter(low,-math.inf), math.nextafter(high,math.inf)):
+                with self.assertRaises(WaterInputError) as error:
+                    solution_gas_mccain(**dict(self.rsw, **{field:value}))
+                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.field, field)
+
+    def test_above_domain_adjacent_float_limits(self):
+        for field, low, high in (('temperature_f',200.,270.), ('pressure_psia',1000.,20000.),
+                                ('salinity_mg_l',0.,200000.), ('bubble_point_psia',1000.,20000.)):
+            valid = dict(self.above)
+            if field == 'pressure_psia':
+                valid['bubble_point_psia'] = 1000
+            if field == 'bubble_point_psia':
+                valid['pressure_psia'] = 20000
+            for value in (low, high):
+                self.assertGreater(compressibility_above_bubble_point_osif(**dict(valid, **{field:value})), 0)
+            for value in (math.nextafter(low,-math.inf), math.nextafter(high,math.inf)):
+                with self.assertRaises(WaterInputError) as error:
+                    compressibility_above_bubble_point_osif(**dict(valid, **{field:value}))
+                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+
+    def test_rsw_freezes_above_pb_and_is_continuous(self):
+        at = solution_gas_mccain(**dict(self.rsw, pressure_psia=5000))
+        high = solution_gas_mccain(**dict(self.rsw, pressure_psia=9000))
+        near = solution_gas_mccain(**dict(self.rsw, pressure_psia=math.nextafter(5000,-math.inf)))
+        self.assertEqual(at, high)
+        self.assertTrue(math.isclose(at, near, rel_tol=1e-14))
+        self.assertGreater(at, solution_gas_mccain(**self.rsw))
+        self.assertGreater(solution_gas_mccain(**dict(self.rsw, salinity_weight_percent=0)),
+                           solution_gas_mccain(**self.rsw))
+
+    def test_below_correction_matches_rsw_numerical_derivative(self):
+        h = 0.1
+        slope = (solution_gas_mccain(**dict(self.rsw, pressure_psia=3000+h))
+                 - solution_gas_mccain(**dict(self.rsw, pressure_psia=3000-h))) / (2*h)
+        expected = 3.5e-6 + 0.001 / 1.04 * slope
+        self.assertTrue(math.isclose(compressibility_below_bubble_point_mccain(**self.below),
+                                    expected, rel_tol=1e-10))
+
+    def test_phase_branches_and_external_inputs(self):
+        self.assertGreater(compressibility_above_bubble_point_osif(**dict(self.above, bubble_point_psia=4000)), 0)
+        with self.assertRaises(WaterInputError) as error:
+            compressibility_above_bubble_point_osif(**dict(self.above, bubble_point_psia=4001))
+        self.assertEqual(error.exception.code, 'BELOW_BUBBLE_POINT')
+        for pb in (3000, 2000):
+            with self.assertRaises(WaterInputError) as error:
+                compressibility_below_bubble_point_mccain(**dict(self.below, bubble_point_psia=pb))
+            self.assertEqual(error.exception.code, 'NOT_BELOW_BUBBLE_POINT')
+        for field in ('bw_rb_stb', 'bg_rb_scf', 'liquid_compressibility_per_psi'):
+            for value in (0, -1):
+                with self.assertRaises(WaterInputError) as error:
+                    compressibility_below_bubble_point_mccain(**dict(self.below, **{field:value}))
+                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+            inputs = dict(self.below)
+            del inputs[field]
+            with self.assertRaises(TypeError):
+                compressibility_below_bubble_point_mccain(**inputs)
+
+    def test_overflowing_external_ratio_is_rejected(self):
+        with self.assertRaises(WaterInputError) as error:
+            compressibility_below_bubble_point_mccain(**dict(self.below, bw_rb_stb=5e-324, bg_rb_scf=1e308))
+        self.assertEqual(error.exception.code, 'NONFINITE_RESULT')
 
 
 if __name__ == '__main__':
