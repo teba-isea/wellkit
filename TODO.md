@@ -3,7 +3,7 @@
 ## Declinación y pronóstico empírico
 
 - [x] [Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.](specs/arps-monthly.md)
-- [ ] Arps hiperbólico.
+- [x] [Arps hiperbólico.](specs/arps-free-b.md)
 - [x] [Arps armónico.](specs/arps-general-fit.md)
 - [ ] Pronóstico Duong.
 - [ ] Pronóstico SEPD (exponencial estirada).
@@ -24,7 +24,7 @@
 - [x] [Percentiles mensuales de excedencia P10/P50/P90 con cobertura mínima.](specs/typewell-statistics.md)
 - [x] [Distribución acumulada empírica de una muestra.](specs/typewell-statistics.md)
 - [x] [Ajuste normal de la distribución acumulada.](specs/typewell-statistics.md)
-- [ ] Relleno de eventos numéricos en el alcance mensual documentado.
+- [x] [Relleno de eventos numéricos en el alcance mensual documentado.](specs/typewell-events.md)
 - [x] [Pronóstico de la serie P50 con el motor de declinación.](specs/typewell-forecast.md)
 
 ## GIS y grillas
@@ -32,9 +32,9 @@
 - [x] [Resta celda a celda de grillas alineadas.](specs/grid-subtract-aligned.md)
 - [x] [Remuestreo bilineal a los centros de una grilla destino.](specs/grid-bilinear-resample.md)
 - [x] [Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.](specs/grid-idw.md)
-- [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
-- [ ] Kriging ordinario con semivariograma lineal.
-- [ ] Kriging ordinario con semivariograma esférico en los casos cotejados.
+- [x] [Interpolación por spline de placa delgada, con política de selección de vecinos explícita.](specs/grid-thin-plate.md)
+- [x] [Kriging ordinario con semivariograma lineal.](specs/grid-ordinary-kriging.md)
+- [x] [Kriging ordinario con semivariograma esférico en los casos cotejados.](specs/grid-ordinary-kriging.md)
 - [ ] Máscara poligonal con huecos aplicada a una grilla.
 - [ ] Trazado de curvas de nivel con cierre de líneas y huecos sin datos.
 - [ ] Intersección de polígonos.
@@ -68,16 +68,16 @@
 - [x] [Reducciones por período: suma, promedio, extremos y primer/último valor.](specs/series-reductions.md)
 - [x] [Reducciones acumuladas y reinicio explícito de acumuladores.](specs/series-reductions.md)
 - [x] [Medidas de dispersión sobre series: varianza, desviación estándar y desviación absoluta.](specs/series-reductions.md)
-- [ ] Correlación de series con observaciones emparejadas.
-- [ ] Suma y promedio entre series con columnas explícitas.
-- [ ] Selección de observaciones por posición o fecha sobre una serie ya resuelta.
-- [ ] Cambio absoluto y porcentual entre observaciones.
-- [ ] Interpolación de series con pares XY explícitos.
-- [ ] Evaluación de series escalonadas.
-- [ ] Integración de área bajo una serie.
-- [ ] Búsqueda de raíz con función e intervalo explícitos.
+- [x] [Correlación de series con observaciones emparejadas.](specs/series-comparison.md)
+- [x] [Suma y promedio entre series con columnas explícitas.](specs/series-comparison.md)
+- [x] [Selección de observaciones por posición o fecha sobre una serie ya resuelta.](specs/series-comparison.md)
+- [x] [Cambio absoluto y porcentual entre observaciones.](specs/series-comparison.md)
+- [x] [Interpolación de series con pares XY explícitos.](specs/series-interpolation.md)
+- [x] [Evaluación de series escalonadas.](specs/series-interpolation.md)
+- [x] [Integración de área bajo una serie.](specs/series-interpolation.md)
+- [x] [Búsqueda de raíz con función e intervalo explícitos.](specs/series-numerics.md)
 - [ ] Ajuste de curvas sobre datos explícitos en las familias cotejadas.
-- [ ] Cálculo de calidad del ajuste (R²) sin estado de sesión.
+- [x] [Cálculo de calidad del ajuste (R²) sin estado de sesión.](specs/series-numerics.md)
 - [ ] Descuento de flujos con período y tasa explícitos.
 
 ## PVT y modelos físicos
