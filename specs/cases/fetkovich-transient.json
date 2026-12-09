@@ -1,0 +1,151 @@
+{
+  "schema": "fetkovich-transient/v1",
+  "provenance": "Independent 80-digit inverse Laplace of K1(sqrt(s))/(sqrt(s)*K0(sqrt(s))); Stehfest degrees 80/96. PDE checks use log-radius finite differences/BDF, not production spectral quadrature.",
+  "rates": [
+    {
+      "t_d": 1,
+      "q_d": 0.9837709416942201,
+      "oracle_disagreement": 1.7153442180714015e-38
+    },
+    {
+      "t_d": 2,
+      "q_d": 0.8005811078616784,
+      "oracle_disagreement": 1.1311798464416571e-38
+    },
+    {
+      "t_d": 5,
+      "q_d": 0.628179943510197,
+      "oracle_disagreement": 6.87738691159359e-39
+    },
+    {
+      "t_d": 10,
+      "q_d": 0.5339159341393703,
+      "oracle_disagreement": 4.6553849908637685e-39
+    },
+    {
+      "t_d": 100,
+      "q_d": 0.3455600042869674,
+      "oracle_disagreement": 1.2285047895328163e-39
+    },
+    {
+      "t_d": 1000,
+      "q_d": 0.2509644329929789,
+      "oracle_disagreement": 2.0494176442482144e-40
+    },
+    {
+      "t_d": 10000,
+      "q_d": 0.195931933031784,
+      "oracle_disagreement": 1.087674699179382e-40
+    },
+    {
+      "t_d": 100000,
+      "q_d": 0.1603653642132818,
+      "oracle_disagreement": 1.958305564328076e-40
+    },
+    {
+      "t_d": 1000000,
+      "q_d": 0.13560732491564617,
+      "oracle_disagreement": 2.074104428376823e-40
+    }
+  ],
+  "means": [
+    {
+      "start_t_d": 1,
+      "stop_t_d": 2,
+      "mean_q_d": 0.877106959564412,
+      "oracle_disagreement": 8.034832077998129e-38
+    },
+    {
+      "start_t_d": 10,
+      "stop_t_d": 100,
+      "mean_q_d": 0.3958176103013153,
+      "oracle_disagreement": 4.955552747350506e-38
+    },
+    {
+      "start_t_d": 1000,
+      "stop_t_d": 1000000,
+      "mean_q_d": 0.14611663582624418,
+      "oracle_disagreement": 2.2636257716948945e-38
+    },
+    {
+      "start_t_d": 1,
+      "stop_t_d": 1.0000000001,
+      "mean_q_d": 0.9837709416788828,
+      "oracle_disagreement": 8.512868823530804e-38
+    }
+  ],
+  "pde_checks": [
+    {
+      "radius": 100,
+      "intervals": 600,
+      "t_d": 1.0,
+      "q_d": 0.9837706713123006
+    },
+    {
+      "radius": 100,
+      "intervals": 600,
+      "t_d": 10.0,
+      "q_d": 0.5339155738436439
+    },
+    {
+      "radius": 100,
+      "intervals": 600,
+      "t_d": 100.0,
+      "q_d": 0.34555982524366835
+    },
+    {
+      "radius": 100,
+      "intervals": 1200,
+      "t_d": 1.0,
+      "q_d": 0.9837708773061093
+    },
+    {
+      "radius": 100,
+      "intervals": 1200,
+      "t_d": 10.0,
+      "q_d": 0.5339158453215751
+    },
+    {
+      "radius": 100,
+      "intervals": 1200,
+      "t_d": 100.0,
+      "q_d": 0.3455599600694834
+    },
+    {
+      "radius": 100,
+      "intervals": 2400,
+      "t_d": 1.0,
+      "q_d": 0.983770929218258
+    },
+    {
+      "radius": 100,
+      "intervals": 2400,
+      "t_d": 10.0,
+      "q_d": 0.5339159132921772
+    },
+    {
+      "radius": 100,
+      "intervals": 2400,
+      "t_d": 100.0,
+      "q_d": 0.3455599937996331
+    },
+    {
+      "radius": 200,
+      "intervals": 2400,
+      "t_d": 1.0,
+      "q_d": 0.9837709238043801
+    },
+    {
+      "radius": 200,
+      "intervals": 2400,
+      "t_d": 10.0,
+      "q_d": 0.5339159059871139
+    },
+    {
+      "radius": 200,
+      "intervals": 2400,
+      "t_d": 100.0,
+      "q_d": 0.34555999019073225
+    }
+  ]
+}
