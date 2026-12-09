@@ -11,8 +11,8 @@
 - [ ] Ajuste clásico tasa–tiempo en las familias y restricciones cotejadas.
 - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
 - [x] [Conversión entre declinación nominal y efectiva con intervalo explícito.](specs/decline-conventions.md)
-- [ ] Anclaje y reanclaje de una curva al histórico.
-- [ ] Pronóstico Arps por tramos de calendario.
+- [x] [Anclaje y reanclaje de una curva al histórico.](specs/anchoring.md)
+- [x] [Pronóstico Arps por tramos de calendario.](specs/arps-schedule.md)
 - [ ] Corte de un pronóstico por límites de tasa, tiempo o acumulado, según el caso definido.
 
 ## Pozo tipo y estadística
@@ -37,13 +37,13 @@
 - [x] [Kriging ordinario con semivariograma esférico en los casos cotejados.](specs/grid-ordinary-kriging.md)
 - [x] [Máscara poligonal con huecos aplicada a una grilla.](specs/grid-polygon-mask-area.md)
 - [x] [Trazado de curvas de nivel con cierre de líneas y huecos sin datos.](specs/grid-contours.md)
-- [ ] Intersección de polígonos.
-- [ ] Unión de polígonos.
-- [ ] Diferencia de polígonos.
-- [ ] Diferencia simétrica de polígonos.
+- [x] [Intersección de polígonos.](specs/grid-overlay.md)
+- [x] [Unión de polígonos.](specs/grid-overlay.md)
+- [x] [Diferencia de polígonos.](specs/grid-overlay.md)
+- [x] [Diferencia simétrica de polígonos.](specs/grid-overlay.md)
 - [x] [Área geométrica de un polígono.](specs/grid-polygon-mask-area.md)
-- [ ] Área de cobertura válida de una superficie dentro de un polígono.
-- [ ] Integral de una superficie en un polígono con celdas parciales y huecos.
+- [x] [Área de cobertura válida de una superficie dentro de un polígono.](specs/grid-coverage-integral.md)
+- [x] [Integral de una superficie en un polígono con celdas parciales y huecos.](specs/grid-coverage-integral.md)
 
 ## Patrones y barrido
 
