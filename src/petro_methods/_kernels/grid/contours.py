@@ -1,26 +1,27 @@
 """Marching Squares on explicit Cartesian sample centers, without hole filling."""
-from ..._errors import PetroMethodsError
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isfinite, isnan
 
+from .subtract_aligned import GridError
+
 
 def _number(value, code):
     if type(value) not in (int, float):
-        raise PetroMethodsError(code)
+        raise GridError(code)
     try:
         value = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError(code) from exc
+        raise GridError(code) from exc
     if not isfinite(value):
-        raise PetroMethodsError(code)
+        raise GridError(code)
     return value
 
 
 def _axis(values):
     axis = tuple(_number(v, "invalid_axis") for v in values)
     if len(axis) < 2 or any(a >= b for a, b in zip(axis, axis[1:])):
-        raise PetroMethodsError("invalid_axis")
+        raise GridError("invalid_axis")
     return axis
 
 
@@ -74,7 +75,7 @@ def _lines(values, x, y, level, saddle):
             point = tuple(float((1 - weight) * Fraction(left) + weight * Fraction(right))
                           for left, right in ((x[ia], x[ib]), (y[ja], y[jb])))
             if point in ((x[ia], y[ja]), (x[ib], y[jb])):
-                raise PetroMethodsError("coordinate_resolution")
+                raise GridError("coordinate_resolution")
         positions[key] = point
         return key
 
@@ -127,7 +128,7 @@ def _lines(values, x, y, level, saddle):
                 closed = True
                 break
             if nxt in visited:
-                raise PetroMethodsError("topology_error")
+                raise GridError("topology_error")
             visited.add(nxt)
             previous, current = current, nxt
         points = _canonical([positions[node] for node in path], closed)
@@ -145,7 +146,7 @@ def contours(values, *, x, y, levels, saddle="high") -> tuple[ContourLine, ...]:
     close only by returning to the same grid-edge node, never by proximity.
     """
     if saddle not in ("high", "low"):
-        raise PetroMethodsError("invalid_saddle")
+        raise GridError("invalid_saddle")
     x, y = _axis(x), _axis(y)
     grid = []
     for row in values:
@@ -156,12 +157,12 @@ def contours(values, *, x, y, levels, saddle="high") -> tuple[ContourLine, ...]:
             else:
                 parsed.append(_number(value, "invalid_value"))
         if len(parsed) != len(x):
-            raise PetroMethodsError("invalid_shape")
+            raise GridError("invalid_shape")
         grid.append(tuple(parsed))
     if len(grid) != len(y):
-        raise PetroMethodsError("invalid_shape")
+        raise GridError("invalid_shape")
     levels = tuple(_number(v, "invalid_level") for v in levels)
     if len(set(levels)) != len(levels):
-        raise PetroMethodsError("duplicate_level")
+        raise GridError("duplicate_level")
     return tuple(line for level in sorted(levels)
                  for line in _lines(grid, x, y, level, saddle))
