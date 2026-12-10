@@ -1,0 +1,146 @@
+"""One explicit dry/sweet gravity-to-state contract; see specs/pvt-gas-state.md."""
+from ..._errors import PetroMethodsError
+
+from dataclasses import dataclass
+import math
+
+from .gas_gravity import (GasGravityInputError, pseudocritical_mccain,
+                          pseudoreduced_mccain, bg_from_z)
+from .gas_z import GasZInputError, z_kareem
+from .gas_transport import (GasTransportInputError, density_from_z,
+                            viscosity_lee1966, cg_from_z_derivative)
+
+
+class GasStateInputError(PetroMethodsError):
+    """Total state failure with stable code and field attributes."""
+
+    def __init__(self, code, field):
+        self.code = code
+        self.field = field
+        super().__init__(f"{code}: {field}")
+
+
+@dataclass(frozen=True)
+class GasState:
+    pressure_psia: float
+    temperature_rankine: float
+    gas_specific_gravity_air: float
+    air_molar_mass_g_mol: float
+    molar_mass_g_mol: float
+    pseudocritical_pressure_psia: float
+    pseudocritical_temperature_rankine: float
+    pressure_reduced: float
+    temperature_reduced: float
+    z_factor: float
+    dz_dp_per_psi: float
+    bg_rcf_scf: float
+    bg_rb_scf: float
+    density_lbm_ft3: float
+    density_g_cm3: float
+    viscosity_cp: float
+    cg_per_psi: float
+    standard_pressure_psia: float
+    standard_temperature_rankine: float
+    standard_z_factor: float
+
+
+def _positive_numbers(fields, inputs):
+    values=[]
+    for field,value in zip(fields, inputs):
+        if isinstance(value,bool) or not isinstance(value,(int,float)):
+            raise GasStateInputError("INVALID_NUMBER",field)
+        try:
+            value=float(value)
+        except (ValueError,OverflowError):
+            raise GasStateInputError("INVALID_NUMBER",field) from None
+        if not math.isfinite(value):
+            raise GasStateInputError("INVALID_NUMBER",field)
+        values.append(value)
+    for field,value in zip(fields,values):
+        if value<=0:
+            raise GasStateInputError("OUTSIDE_DOMAIN",field)
+    return values
+
+
+def _kareem_slope(pr, tr, ppc, expected_z):
+    # Fixed Table 3 version from Kareem et al. (2016), equations 14–15.
+    # Tpr, gas gravity and pseudocritical pressure stay fixed during differentiation.
+    t=1/tr
+    a=.317842*t*math.exp(.382216*(1-t)**2)*pr
+    da=a/pr
+    b=-7.768354*t+14.290531*t**2+.000002*t**6*pr**6
+    db=6*.000002*t**6*pr**5
+    c=.966910+.166720*t*pr+.096254*t**2*pr**2-.004693*t**3*pr**3
+    dc=.166720*t+2*.096254*t**2*pr-3*.004693*t**3*pr**2
+    d=.063069*t*math.exp(-1.966847*(1-t)**2)
+    e=21.0581*t-27.0246*t**2+16.23*t**3
+    f=207.783*t-488.161*t**2+176.29*t**3
+    g=1.88453+3.05921*t
+    seed=(1+a*a)/c-a*a*b/c**3
+    dseed=(2*a*da/c-(1+a*a)*dc/c**2
+           -(2*a*da*b+a*a*db)/c**3+3*a*a*b*dc/c**4)
+    y=d*pr/seed
+    dy=d/seed-d*pr*dseed/seed**2
+    h=1+y+y*y-y**3
+    j=d*pr+e*y*y-f*y**g
+    computed_z=d*pr*h/(j*(1-y)**3)
+    if not math.isclose(computed_z,expected_z,rel_tol=1e-12,abs_tol=0):
+        raise GasStateInputError("DERIVATIVE_MODEL_MISMATCH","z_factor")
+    dh=(1+2*y-3*y*y)*dy
+    dj=d+(2*e*y-f*g*y**(g-1))*dy
+    slope=expected_z*(1/pr+dh/h-dj/j+3*dy/(1-y))/ppc
+    if not math.isfinite(slope):
+        raise GasStateInputError("UNREPRESENTABLE_RESULT","dz_dp_per_psi")
+    return slope
+
+
+def gas_state_from_gravity(*, gas_specific_gravity_air: float,
+        air_molar_mass_g_mol: float, pressure_psia: float, temperature_rankine: float,
+        standard_pressure_psia: float, standard_temperature_rankine: float,
+        standard_z_factor: float, dry_sweet_hydrocarbon_gas: bool) -> GasState:
+    """Compose McCain pseudocriticals, Kareem Z, explicit-reference Bg and transport.
+
+    All inputs are explicit. The state must satisfy every component's domain:
+    gamma=0.6–1.6; Mair=28.964–29; M=gamma*Mair=20–24 g/mol;
+    p=100–8000 psia; T=559.67–799.67 °R; Ppr=0.2–15; Tpr=1.15–3;
+    computed density=0.01–0.30 g/cm³. Standard Z is always supplied, not inferred.
+    """
+    fields=("gas_specific_gravity_air","air_molar_mass_g_mol","pressure_psia",
+            "temperature_rankine","standard_pressure_psia",
+            "standard_temperature_rankine","standard_z_factor")
+    gamma,air,p,t,ps,ts,zs=_positive_numbers(fields,(gas_specific_gravity_air,
+        air_molar_mass_g_mol,pressure_psia,temperature_rankine,standard_pressure_psia,
+        standard_temperature_rankine,standard_z_factor))
+    if dry_sweet_hydrocarbon_gas is not True:
+        raise GasStateInputError("UNSUPPORTED_GAS","dry_sweet_hydrocarbon_gas")
+    for value,lo,hi,field in ((air,28.964,29.,"air_molar_mass_g_mol"),
+                             (p,100.,8000.,"pressure_psia"),
+                             (t,559.67,799.67,"temperature_rankine")):
+        if not lo<=value<=hi:
+            raise GasStateInputError("OUTSIDE_DOMAIN",field)
+    mass=gamma*air
+    if not 20.<=mass<=24.:
+        raise GasStateInputError("OUTSIDE_DOMAIN","molar_mass_g_mol")
+    try:
+        critical=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
+        reduced=pseudoreduced_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True,
+                                    pressure_psia=p,temperature_rankine=t)
+        z=z_kareem(pressure_reduced=reduced.pressure_reduced,
+                   temperature_reduced=reduced.temperature_reduced,dry_hydrocarbon_gas=True)
+        rho=density_from_z(pressure_psia=p,temperature_rankine=t,z_factor=z,
+                           molar_mass_g_mol=mass,dry_sweet_hydrocarbon_gas=True)
+        rho_metric=rho*.45359237/(.3048**3)/1000
+        mu=viscosity_lee1966(pressure_psia=p,temperature_rankine=t,molar_mass_g_mol=mass,
+                            density_g_cm3=rho_metric,dry_sweet_hydrocarbon_gas=True)
+        slope=_kareem_slope(reduced.pressure_reduced,reduced.temperature_reduced,
+                            critical.pressure_psia,z)
+        cg=cg_from_z_derivative(pressure_psia=p,z_factor=z,dz_dp_per_psi=slope,
+                               dry_sweet_hydrocarbon_gas=True)
+        bg=bg_from_z(pressure_psia=p,temperature_rankine=t,z_factor=z,
+                     standard_pressure_psia=ps,standard_temperature_rankine=ts,
+                     standard_z_factor=zs,dry_hydrocarbon_gas=True)
+    except (GasGravityInputError,GasZInputError,GasTransportInputError) as error:
+        raise GasStateInputError(error.code,error.field) from error
+    return GasState(p,t,gamma,air,mass,critical.pressure_psia,critical.temperature_rankine,
+                    reduced.pressure_reduced,reduced.temperature_reduced,z,slope,
+                    bg.bg_rcf_scf,bg.bg_rb_scf,rho,rho_metric,mu,cg,ps,ts,zs)

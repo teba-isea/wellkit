@@ -4,12 +4,12 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.anchoring import (
+from petro_methods._kernels.decline.anchoring import (
     AnchoringError, reanchor, scale_to_rate, scale_to_monthly_volume,
 )
-from petro_methods.decline.arps_monthly import Model as Exponential, Observation, forecast
-from petro_methods.decline.arps_general import Model as General
-from petro_methods.decline.duong import Model as Duong
+from petro_methods._kernels.decline.arps_monthly import Model as Exponential, Observation, forecast
+from petro_methods._kernels.decline.arps_general import Model as General
+from petro_methods._kernels.decline.duong import Model as Duong
 
 
 class AnchoringTests(unittest.TestCase):

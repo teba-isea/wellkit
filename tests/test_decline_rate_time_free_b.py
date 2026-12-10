@@ -6,8 +6,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.classic_rate_time_free_b import fit_rate_time_free_b
-from petro_methods.decline.classic_rate_time import fit_rate_time
+from petro_methods._kernels.decline.classic_rate_time_free_b import fit_rate_time_free_b
+from petro_methods._kernels.decline.classic_rate_time import fit_rate_time
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/decline-rate-time-free-b.json"
 

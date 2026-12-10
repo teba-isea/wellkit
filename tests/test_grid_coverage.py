@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid.coverage import GridError, coverage_integral
+from petro_methods._kernels.grid.coverage import GridError, coverage_integral
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/grid-coverage-integral.json'
 

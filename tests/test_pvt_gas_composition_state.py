@@ -6,8 +6,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.gas_composition_eos import PRComponent, PRInteraction
-from petro_methods.pvt.gas_composition_state import (
+from petro_methods._kernels.pvt.gas_composition_eos import PRComponent, PRInteraction
+from petro_methods._kernels.pvt.gas_composition_state import (
     ComponentMolarMass, GasCompositionStateError, gas_state_peng_robinson1976,
 )
 

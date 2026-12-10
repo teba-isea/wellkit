@@ -3,9 +3,9 @@ import math
 from pathlib import Path
 import unittest
 from dataclasses import FrozenInstanceError
-from petro_methods.pvt.water_state import viscosity_kestin, liquid_state
-from petro_methods.pvt.water import WaterInputError, viscosity_mccain
-from petro_methods.pvt.water_equilibrium import equilibrium_mccain_osif
+from petro_methods._kernels.pvt.water_state import viscosity_kestin, liquid_state
+from petro_methods._kernels.pvt.water import WaterInputError, viscosity_mccain
+from petro_methods._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
 
 
 class WaterStateTests(unittest.TestCase):

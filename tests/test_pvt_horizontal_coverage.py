@@ -4,11 +4,11 @@ import json
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.horizontal_pss import CenteredHorizontalPSS, HorizontalPSSError
-from petro_methods.pvt.horizontal_anisotropic_pss import (
+from petro_methods._kernels.pvt.horizontal_pss import CenteredHorizontalPSS, HorizontalPSSError
+from petro_methods._kernels.pvt.horizontal_anisotropic_pss import (
     CenteredAnisotropicHorizontalPSS, AnisotropicHorizontalPSSError,
 )
-from petro_methods.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS, PartialHorizontalPSSError
+from petro_methods._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS, PartialHorizontalPSSError
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-horizontal-coverage.json'
 APIS={'isotropic_full':CenteredHorizontalPSS,

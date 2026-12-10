@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fetkovich_transient import (
+from petro_methods._kernels.pvt.fetkovich_transient import (
     TransientError, RadialScales, radial_rate, interval_mean,
 )
 

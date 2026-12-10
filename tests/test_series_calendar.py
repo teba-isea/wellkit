@@ -3,7 +3,7 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.series.calendar import (
+from petro_methods._kernels.series.calendar import (
     Period, difference_dates, elapsed_time, group_observations, shift_date,
     volume_to_daily_rate,
 )

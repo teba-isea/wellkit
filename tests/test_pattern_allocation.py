@@ -4,7 +4,7 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.allocation import (
+from petro_methods._kernels.patterns.allocation import (
     AllocationError, Membership, MonthlyVolume, allocate_monthly, assign_monthly,
 )
 

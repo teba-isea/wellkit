@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.sweep_allocation import (
+from petro_methods._kernels.patterns.sweep_allocation import (
     Injector, Producer, SeedTermination, SweepAllocationError, allocate_sweep,
 )
-from petro_methods.patterns.streamlines import RadialWell, trace_streamlines
+from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-sweep-allocation.json"
 

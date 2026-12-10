@@ -4,10 +4,10 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.forecast_limits import forecast
-from petro_methods.decline.arps_monthly import Model as Exponential
-from petro_methods.decline.arps_general import Model
-from petro_methods.decline.arps_schedule import Schedule, Segment
+from petro_methods._kernels.decline.forecast_limits import forecast
+from petro_methods._kernels.decline.arps_monthly import Model as Exponential
+from petro_methods._kernels.decline.arps_general import Model
+from petro_methods._kernels.decline.arps_schedule import Schedule, Segment
 
 
 class ForecastLimitsTests(unittest.TestCase):

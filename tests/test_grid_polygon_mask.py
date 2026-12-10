@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid.polygon_mask import GridError, mask_polygon, polygon_area
+from petro_methods._kernels.grid.polygon_mask import GridError, mask_polygon, polygon_area
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/grid-polygon-mask-area.json'
 

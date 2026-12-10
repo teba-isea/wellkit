@@ -5,13 +5,13 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.multiwell_time import (
+from petro_methods._kernels.patterns.multiwell_time import (
     MultiwellModel, MultiwellTimeError, integrate_path, time_streamline, velocity_at,
 )
-from petro_methods.patterns.streamlines import RadialWell, Streamline, trace_streamlines
-from petro_methods.patterns.fronts import fronts_at_times
-from petro_methods.patterns.sweep_allocation import Injector, Producer, allocate_sweep
-from petro_methods.patterns.travel_time import RadialInjector, radial_travel_time
+from petro_methods._kernels.patterns.streamlines import RadialWell, Streamline, trace_streamlines
+from petro_methods._kernels.patterns.fronts import fronts_at_times
+from petro_methods._kernels.patterns.sweep_allocation import Injector, Producer, allocate_sweep
+from petro_methods._kernels.patterns.travel_time import RadialInjector, radial_travel_time
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-multiwell-time.json"
 

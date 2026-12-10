@@ -7,8 +7,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.series.comparison import combine_columns, observation_change, pearson
-from petro_methods.series.selection import select_dates, select_positions
+from petro_methods._kernels.series.comparison import combine_columns, observation_change, pearson
+from petro_methods._kernels.series.selection import select_dates, select_positions
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/series-comparison.json"
 D = date.fromisoformat

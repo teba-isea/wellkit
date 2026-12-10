@@ -5,8 +5,8 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods.typewell.alignment import Observation, align
-from petro_methods.typewell.statistics import (
+from petro_methods._kernels.typewell.alignment import Observation, align
+from petro_methods._kernels.typewell.statistics import (
     MonthlyObservation, StatisticsError, empirical_cdf, fit_normal_cdf,
     monthly_percentiles,
 )

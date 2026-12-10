@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.classic_rate_cumulative import RateCumulativeError, fit_rate_cumulative
+from petro_methods._kernels.decline.classic_rate_cumulative import RateCumulativeError, fit_rate_cumulative
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/decline-classic-rate-cumulative.json'
 

@@ -3,7 +3,7 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.typewell.alignment import AlignmentError, Observation, align
+from petro_methods._kernels.typewell.alignment import AlignmentError, Observation, align
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/typewell-alignment.json"
 

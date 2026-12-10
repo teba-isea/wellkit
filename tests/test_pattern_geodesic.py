@@ -7,8 +7,8 @@ import subprocess
 import sys
 import unittest
 
-import petro_methods.patterns.geodesic as module
-from petro_methods.patterns.geodesic import (
+import petro_methods._kernels.patterns.geodesic as module
+from petro_methods._kernels.patterns.geodesic import (
     GeographicMember, GeographicLibBackend, InverseGeodesic, GeodesicError,
     geodesic_pattern, WGS84_A, WGS84_F, HEMISPHERE_M2,
 )
@@ -130,10 +130,8 @@ class Blocker(importlib.abc.MetaPathFinder):
         if fullname == "geographiclib" or fullname.startswith("geographiclib."):
             raise ModuleNotFoundError("optional library deliberately unavailable", name=fullname)
 sys.meta_path.insert(0, Blocker())
-spec = importlib.util.spec_from_file_location("isolated_geodesic", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module
-spec.loader.exec_module(module)
+import importlib
+module = importlib.import_module(sys.argv[1])
 assert not any(k == "geographiclib" or k.startswith("geographiclib.") for k in sys.modules)
 try:
     module.GeographicLibBackend()
@@ -142,7 +140,7 @@ except module.GeodesicError as error:
 else:
     raise AssertionError("backend construction must require the optional dependency")
 '''
-        subprocess.run([sys.executable, "-I", "-c", script, module.__file__], check=True,
+        subprocess.run([sys.executable, "-I", "-c", script, module.__name__], check=True,
                         capture_output=True, text=True)
 
 

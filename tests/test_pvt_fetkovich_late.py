@@ -6,8 +6,8 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.arps_general import Model as ArpsModel
-from petro_methods.pvt.fetkovich_late import (
+from petro_methods._kernels.decline.arps_general import Model as ArpsModel
+from petro_methods._kernels.pvt.fetkovich_late import (
     FetkovichError, LateModel, fit_late, from_match,
 )
 

@@ -1,6 +1,6 @@
 """After installing petro-methods: python -I arps_monthly.py."""
 from datetime import date
-from petro_methods.decline import Observation, fit, forecast, prepare
+from petro_methods._kernels.decline.arps_monthly import Observation, fit, forecast, prepare
 
 
 def main():

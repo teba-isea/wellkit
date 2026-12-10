@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError,replace
 from decimal import Decimal as D,localcontext
 from pathlib import Path
 import unittest
-from petro_methods.pvt.dilute_gas_mixture_viscosity import DiluteComponent,DiluteViscosityError,binary_dilute_viscosity
-from petro_methods.pvt.first_density_gas_viscosity import binary_first_density_viscosity
+from petro_methods._kernels.pvt.dilute_gas_mixture_viscosity import DiluteComponent,DiluteViscosityError,binary_dilute_viscosity
+from petro_methods._kernels.pvt.first_density_gas_viscosity import binary_first_density_viscosity
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-first-density-gas-viscosity.json'
 
@@ -47,8 +47,8 @@ class FirstDensityTests(unittest.TestCase):
    self.assertAlmostEqual(other.viscosity_pa_s/(scale*r.viscosity_pa_s),1,delta=3e-14)
   with self.assertRaises(FrozenInstanceError):r.viscosity_pa_s=0
  def test_public_PR_chain_uses_molar_density_at_same_temperature(self):
-  from petro_methods.pvt.gas_composition_eos import PRComponent,PRInteraction
-  from petro_methods.pvt.gas_composition_state import ComponentMolarMass,gas_state_peng_robinson1976
+  from petro_methods._kernels.pvt.gas_composition_eos import PRComponent,PRInteraction
+  from petro_methods._kernels.pvt.gas_composition_state import ComponentMolarMass,gas_state_peng_robinson1976
   components=[PRComponent('CO2','CO2',.25,300,7000,.2,'Synthetic test'),PRComponent('N2','N2',.75,125,3400,.04,'Synthetic test')]
   masses=[ComponentMolarMass('CO2',44,'Synthetic test'),ComponentMolarMass('N2',28,'Synthetic test')]
   results=[]

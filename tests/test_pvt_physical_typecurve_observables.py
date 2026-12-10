@@ -5,12 +5,12 @@ from decimal import Decimal as D, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.physical_typecurve_fit import PhysicalFitError, RateObservation, fit_storage
-from petro_methods.pvt.physical_typecurve_joint_fit import fit_productivity_storage
-from petro_methods.pvt.physical_typecurve_observables import (
+from petro_methods._kernels.pvt.physical_typecurve_fit import PhysicalFitError, RateObservation, fit_storage
+from petro_methods._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
+from petro_methods._kernels.pvt.physical_typecurve_observables import (
     PressureObservation, CumulativeObservation, fit_pressure_storage,
     fit_cumulative_productivity_storage)
-from petro_methods.pvt.vertical_pss import VerticalPSS
+from petro_methods._kernels.pvt.vertical_pss import VerticalPSS
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-physical-typecurve-observables.json'
 

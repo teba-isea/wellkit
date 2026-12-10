@@ -6,8 +6,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.series.fit import fit_polynomial
-from petro_methods.series.numerics import r_squared
+from petro_methods._kernels.series.fit import fit_polynomial
+from petro_methods._kernels.series.numerics import r_squared
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/series-polynomial-fit.json"
 

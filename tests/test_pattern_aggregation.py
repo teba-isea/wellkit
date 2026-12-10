@@ -4,11 +4,11 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.aggregation import (
+from petro_methods._kernels.patterns.aggregation import (
     AggregationError, PatternKey, Selection, MonthlyContribution,
     select_pattern, union, intersect, filter_completions, monthly_sum, monthly_average,
 )
-from petro_methods.patterns.allocation import Membership, MonthlyVolume, allocate_monthly
+from petro_methods._kernels.patterns.allocation import Membership, MonthlyVolume, allocate_monthly
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-aggregation.json"
 JAN = date(2024, 1, 1)

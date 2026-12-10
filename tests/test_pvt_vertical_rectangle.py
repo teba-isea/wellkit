@@ -5,8 +5,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.vertical_rectangle_pss import CenteredRectanglePSS, RectanglePSSError
-from petro_methods.pvt.pss_material_balance import pss_material_balance
+from petro_methods._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS, RectanglePSSError
+from petro_methods._kernels.pvt.pss_material_balance import pss_material_balance
 
 CASES=Path(__file__).resolve().parents[1]/"specs/cases/pvt-vertical-rectangle.json"
 

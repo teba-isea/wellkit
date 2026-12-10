@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.anisotropy import (
+from petro_methods._kernels.patterns.anisotropy import (
     AnisotropyError, PermeabilityTensor, radial_field, trace_anisotropic,
 )
-from petro_methods.patterns.streamlines import RadialWell, StreamlineError, trace_streamlines
+from petro_methods._kernels.patterns.streamlines import RadialWell, StreamlineError, trace_streamlines
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-anisotropy.json"
 

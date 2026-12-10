@@ -5,9 +5,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from petro_methods.decline.arps_free_b import FitError, fit
-from petro_methods.decline.arps_general import Model, forecast
-from petro_methods.decline.arps_monthly import Observation, Prepared, prepare
+from petro_methods._kernels.decline.arps_free_b import FitError, fit
+from petro_methods._kernels.decline.arps_general import Model, forecast
+from petro_methods._kernels.decline.arps_monthly import Observation, Prepared, prepare
 
 CASES = Path(__file__).resolve().parents[1] / 'specs/cases/arps-free-b.json'
 
@@ -167,7 +167,7 @@ class FreeBTests(unittest.TestCase):
                 cd, cb = coefficients[start]
                 return 10+cd*(self.d-.02)+cb*(self.b-.3)*(self.b-.7)
         data = prepare([Observation(month, 10) for month in months])
-        with patch('petro_methods.decline.arps_free_b.Model', DoubleBasin):
+        with patch('petro_methods._kernels.decline.arps_free_b.Model', DoubleBasin):
             with self.assertRaises(FitError) as caught:
                 fit(data, b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
         self.assertEqual(caught.exception.code, 'ambiguous')

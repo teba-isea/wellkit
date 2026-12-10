@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.geometry import GeometryError, ProjectedMember, pattern_geometry
+from petro_methods._kernels.patterns.geometry import GeometryError, ProjectedMember, pattern_geometry
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-geometry.json"
 

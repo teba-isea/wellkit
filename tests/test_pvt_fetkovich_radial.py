@@ -4,9 +4,9 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fetkovich_radial import radial_rate, physical_rate
-from petro_methods.pvt.fetkovich_early_radial import early_radial_rate, early_physical_rate
-from petro_methods.pvt.fetkovich_transient import (radial_rate as later_rate,
+from petro_methods._kernels.pvt.fetkovich_radial import radial_rate, physical_rate
+from petro_methods._kernels.pvt.fetkovich_early_radial import early_radial_rate, early_physical_rate
+from petro_methods._kernels.pvt.fetkovich_transient import (radial_rate as later_rate,
     interval_mean, RadialScales, TransientError)
 
 

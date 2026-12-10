@@ -5,9 +5,9 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.arps_monthly import FitError
-from petro_methods.typewell.forecast import ForecastError, forecast_p50
-from petro_methods.typewell.statistics import MonthlyObservation, StatisticsError
+from petro_methods._kernels.decline.arps_monthly import FitError
+from petro_methods._kernels.typewell.forecast import ForecastError, forecast_p50
+from petro_methods._kernels.typewell.statistics import MonthlyObservation, StatisticsError
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/typewell-forecast.json'
 
