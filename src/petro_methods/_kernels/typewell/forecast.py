@@ -7,8 +7,9 @@ from math import isfinite
 from typing import Iterable
 
 from petro_methods._kernels.decline.arps_monthly import (
-    FitResult, ForecastRow, MonthlyVolume, Prepared, fit, forecast, prepare,
+    ForecastRow, MonthlyVolume, Prepared, fit, forecast, prepare,
 )
+from petro_methods._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from petro_methods._kernels.typewell.statistics import OffsetValue, monthly_percentiles
 
 
@@ -51,7 +52,7 @@ class P50History:
 class P50Forecast:
     history: tuple[P50History, ...]
     fit_data: Prepared
-    fit_result: FitResult
+    fit_result: MonthlyFit
     projection: tuple[ForecastRow, ...]
 
 
@@ -100,6 +101,6 @@ def forecast_p50(observations: Iterable[OffsetValue], *, value_unit: str,
         [MonthlyVolume(row.month, row.volume_bbl) for row in history
          if row.volume_bbl is not None], start=fit_start, stop=fit_stop,
     )
-    fitted = fit(selected, max_decline_per_day=max_decline_per_day)
+    fitted = from_exponential(fit(selected, max_decline_per_day=max_decline_per_day))
     projected = forecast(fitted.model, as_of=as_of, months=months)
     return P50Forecast(history, selected, fitted, projected)

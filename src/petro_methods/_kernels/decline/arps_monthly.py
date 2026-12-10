@@ -29,7 +29,6 @@ class MonthlyVolume:
     complete: bool = True
 
 
-Observation = MonthlyVolume
 
 
 @dataclass(frozen=True)

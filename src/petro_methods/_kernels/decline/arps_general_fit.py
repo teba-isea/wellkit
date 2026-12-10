@@ -27,6 +27,14 @@ class MonthlyFit:
     identification: str
 
 
+
+def from_exponential(fitted) -> MonthlyFit:
+    """The exponential kernel's fit as an Arps curve with b = 0."""
+    model = fitted.model
+    return MonthlyFit(Arps(model.anchor, model.q0_bbl_day, model.decline_per_day, 0.0),
+                      fitted.sse_bbl2, fitted.max_decline_per_day, fitted.at_zero_boundary,
+                      "zero_boundary" if fitted.at_zero_boundary else "interior_bounded_profile")
+
 def _positive_number(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise PetroMethodsError(f"{name} must be a finite positive number")

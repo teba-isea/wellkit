@@ -16,7 +16,7 @@ from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline.anchoring import reanchor, scale_to_monthly_volume, scale_to_rate
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
-from ._kernels.decline.arps_general_fit import MonthlyFit
+from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume, forecast
 from ._kernels.decline.arps_schedule import Schedule, Segment
 from ._kernels.decline.conventions import effective_to_nominal, nominal_to_effective
@@ -80,11 +80,7 @@ def fit_monthly(history, spec, *, start: date | None = None, stop: date | None =
     data = _exponential.prepare(history, start=start, stop=stop)
     kind = type(spec)
     if kind is Exponential:
-        fitted = _exponential.fit(data, max_decline_per_day=spec.max_decline_per_day)
-        model = fitted.model
-        return MonthlyFit(Arps(model.anchor, model.q0_bbl_day, model.decline_per_day, 0.0),
-                          fitted.sse_bbl2, fitted.max_decline_per_day, fitted.at_zero_boundary,
-                          "zero_boundary" if fitted.at_zero_boundary else "interior_bounded_profile")
+        return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day))
     if kind is Hyperbolic:
         return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day)
     if kind is FreeB:
