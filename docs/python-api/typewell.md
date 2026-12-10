@@ -174,10 +174,10 @@ Arguments:
 | --- | --- |
 | `history` | `P50History(month, offset_months, count, volume_bbl)` for every relative month present. `volume_bbl` is `None` when coverage is below `min_count`. |
 | `fit_data` | The months that entered the fit. |
-| `fit_result` | The decline fit: `model` (`anchor`, `q0_bbl_day`, `decline_per_day`), `sse_bbl2`, `at_zero_boundary` and `identification`. |
+| `fit_result` | A `decline.MonthlyFit`: an exponential `Arps` `model` (b = 0), `sse_bbl2`, `max_decline_per_day`, `at_zero_boundary` and `identification`. |
 | `projection` | One row at `as_of` with zero volume and the rate at the start of the next day, then one row per projected month: `month_end`, `volume_bbl` (period volume), `cumulative_bbl`, `rate_bbl_day` (instantaneous rate at the end of the month). |
 
-`projection` rows are `decline.ForecastRow` records. `fit_result` is the underlying exponential fit. `decline.fit_monthly` with `decline.Exponential()` reports the same fit as a `decline.MonthlyFit` holding an `Arps` model. See [decline.md](decline.md).
+`projection` rows are `decline.ForecastRow` records. `fit_result` has the same shape as the result of `decline.fit_monthly` with `decline.Exponential()`. See [decline.md](decline.md).
 
 Rejections: `unsupported_unit`, `invalid_month`, `invalid_window`, `invalid_as_of`, `invalid_months`, `projection_overlap`, `calendar_domain`, `invalid_decline_limit`, the percentile codes above, and the decline fit's own errors. A measured zero P50 inside the fit window, or fewer than three P50 months, makes the fit fail.
 
@@ -189,7 +189,7 @@ result = typewell.forecast_p50(
 [r.volume_bbl for r in result.history]
 # [310.0, 290.0, 310.0]
 result.fit_result.model
-# Model(anchor=datetime.date(2024, 1, 1), q0_bbl_day=10.0, decline_per_day=0.0)
+# Arps(anchor=datetime.date(2024, 1, 1), q0_bbl_day=10.0, decline_per_day=0.0, b=0.0)
 [(r.month_end.isoformat(), r.volume_bbl, r.cumulative_bbl) for r in result.projection]
 # [('2024-03-31', 0.0, 0.0), ('2024-04-30', 300.0, 300.0), ('2024-05-31', 310.0, 610.0)]
 ```
