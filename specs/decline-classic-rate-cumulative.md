@@ -1,5 +1,7 @@
 # decline-classic-rate-cumulative
 
+> **Retired in 0.2.0.** `decline.fit_rate_cumulative` covers every case below through the bounded kernel ([decline-rate-cum-bounds](decline-rate-cum-bounds.md)). This document remains as a historical reference.
+
 ## Estado: casilla parcial
 
 Núcleo independiente para ajustar pares explícitos **tasa instantánea bbl/d frente a acumulado bbl**, con origen acumulado suministrado. Contrato `decline-classic-rate-cumulative/v1`: exponencial `b=0` y un único hiperbólico fijo `b=1/2`, mediante objetivos linealizados explícitos. Sin selección automática de familia, ajuste libre de b, restricciones activas de usuario, score heredado, armónico b=1 ni salida indefinida. No ajusta tiempo, tasa mensual media ni volúmenes mensuales.

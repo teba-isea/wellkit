@@ -1,3 +1,4 @@
+from dataclasses import asdict
 import json
 import unittest
 from contextlib import contextmanager
@@ -281,11 +282,14 @@ class FitTests(Case):
             with self.subTest(case["id"]):
                 fit = series.fit_polynomial(case["points"], degree=case["degree"],
                                             missing="raise")
-                self.assertEqual((fit.center, fit.scale), (Fraction(case["center"]),
-                                                           Fraction(case["scale"])))
-                self.assertEqual(fit.coefficients, tuple(map(Fraction, case["coefficients"])))
-                self.assertEqual(fit.residual_sum_squares, Fraction(case["sse"]))
-                self.assertEqual(fit.predict(case["queries"]), tuple(case["predictions"]))
+                self.assertEqual((fit.center, fit.scale), (float(Fraction(case["center"])),
+                                                           float(Fraction(case["scale"]))))
+                self.assertEqual(fit.coefficients, tuple(float(Fraction(c)) for c in case["coefficients"]))
+                self.assertEqual(fit.residual_sum_squares, float(Fraction(case["sse"])))
+                json.dumps(asdict(fit))
+                for got, want in zip(fit.predict(case["queries"]), case["predictions"],
+                                     strict=True):
+                    self.assertAlmostEqual(got, want, delta=4e-16 * max(1.0, abs(want)))
 
     def test_selection_and_omission(self):
         case = self.case["conditional"]
@@ -293,7 +297,7 @@ class FitTests(Case):
                                     selected=case["selected"])
         self.assertEqual((fit.count, fit.excluded, fit.omitted),
                          (case["count"], case["excluded"], case["omitted"]))
-        self.assertEqual(fit.coefficients, tuple(map(Fraction, case["coefficients"])))
+        self.assertEqual(fit.coefficients, tuple(float(Fraction(c)) for c in case["coefficients"]))
 
     def test_rejections(self):
         with self.rejects("unsupported_degree"):

@@ -202,6 +202,8 @@ def forecast(model: Model, *, as_of: date, months: int) -> tuple[ForecastRow, ..
 
     A close label denotes the instant immediately after that calendar day.
     """
+    if not (callable(getattr(model, "rate", None)) and callable(getattr(model, "volume", None))):
+        raise PetroMethodsError("model must be a decline curve with rate and volume")
     _date(as_of)
     if as_of != _next(as_of.replace(day=1)) - timedelta(days=1):
         raise PetroMethodsError("as_of must be a month end")

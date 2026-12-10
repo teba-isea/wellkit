@@ -14,7 +14,7 @@ from petro_methods import series
 - Nothing is resampled or filled. A policy argument such as `missing`, `outside` or `null_policy` states what happens to a missing value. None of them has a default.
 - Unit labels are strings the caller declares. They are compared literally and never parsed.
 - Every rejection raises `petro_methods.PetroMethodsError`. `error.code` holds a stable reason, such as `invalid_period` or `duplicate_key`. The specs list each code.
-- Results are frozen dataclasses or tuples. `dataclasses.asdict` turns a record into plain data. `PolynomialFit` is the exception: its fields are exact `fractions.Fraction` values, and `str()` stores them without loss.
+- Results are frozen dataclasses or tuples. `dataclasses.asdict` turns a record into plain data.
 
 ## Calendar
 
@@ -272,7 +272,7 @@ Spec: [series-interpolation](../../specs/series-interpolation.md).
 
 ### `fit_polynomial(points, *, degree, missing, selected=None) -> PolynomialFit`
 
-Unweighted least squares of `(x, y)` pairs for a straight line (`degree=1`) or a parabola (`degree=2`), solved in exact rational arithmetic. `missing` is `"omit"` or `"raise"` for selected pairs with a `None`. `selected` is `None` (all rows) or one `bool` per row.
+Unweighted least squares of `(x, y)` pairs for a straight line (`degree=1`) or a parabola (`degree=2`), solved in exact rational arithmetic and reported as floats. `missing` is `"omit"` or `"raise"` for selected pairs with a `None`. `selected` is `None` (all rows) or one `bool` per row.
 
 `PolynomialFit` fields:
 
@@ -290,7 +290,7 @@ Rejections: `unsupported_degree`, `insufficient_points`, `rank_deficient` (fewer
 ```python
 fit = series.fit_polynomial([(0, 1.0), (1, 2.0), (2, 2.0)], degree=1, missing="raise")
 fit.coefficients, fit.predict([0, 2])
-# ((Fraction(5, 3), Fraction(1, 2)), (1.1666666666666667, 2.1666666666666665))
+# ((1.6666666666666667, 0.5), (1.1666666666666667, 2.166666666666667))
 ```
 
 Spec: [series-polynomial-fit](../../specs/series-polynomial-fit.md).

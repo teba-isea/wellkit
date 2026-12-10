@@ -1,5 +1,6 @@
 """Calendar periods, average rates, reductions, comparisons, interpolation, fits, discounting."""
 from dataclasses import dataclass
+from fractions import Fraction
 from datetime import date
 from typing import Iterable, Literal, Mapping
 
@@ -13,7 +14,7 @@ from ._kernels.series.calendar import (
 )
 from ._kernels.series.comparison import Change, PearsonResult, observation_change, pearson
 from ._kernels.series.discount import CashFlow, DiscountedFlow, DiscountedSeries, discount_flows
-from ._kernels.series.fit import PolynomialFit, fit_polynomial
+from ._kernels.series import fit as _fit
 from ._kernels.series.interpolation import AreaResult
 from ._kernels.series.numerics import R2Result, r_squared
 from ._kernels.series.reductions import PeriodReduction
@@ -185,3 +186,37 @@ def integrate(points: Iterable[tuple[float, float | None]], method: Linear | Hol
     """Signed area under the piecewise curve over [start, stop] inside the knot domain."""
     return _interpolation.integrate(points, start=start, stop=stop, method=_method(method),
                                     missing=missing)
+
+
+@dataclass(frozen=True)
+class PolynomialFit:
+    """y = sum(coefficients[k] * z**k) with z = (x - center) / scale, in ascending powers."""
+    center: float
+    scale: float
+    coefficients: tuple[float, ...]
+    count: int
+    excluded: int
+    omitted: int
+    residual_sum_squares: float
+
+    @property
+    def degree(self) -> int:
+        return len(self.coefficients) - 1
+
+    def predict(self, queries: Iterable[float]) -> tuple[float, ...]:
+        """Evaluate the fitted polynomial at each x, including outside the fitted range."""
+        exact = _fit.PolynomialFit(Fraction(self.center), Fraction(self.scale),
+                                   tuple(map(Fraction, self.coefficients)), self.count,
+                                   self.excluded, self.omitted,
+                                   Fraction(self.residual_sum_squares))
+        return exact.predict(queries)
+
+
+def fit_polynomial(points: Iterable[tuple[float, float | None]], *, degree: int,
+                   missing: Literal["raise", "omit"],
+                   selected: Iterable[bool] | None = None) -> PolynomialFit:
+    """Exact least-squares line or parabola, reported as floats on a centered, scaled axis."""
+    exact = _fit.fit_polynomial(points, degree=degree, missing=missing, selected=selected)
+    return PolynomialFit(float(exact.center), float(exact.scale),
+                         tuple(float(c) for c in exact.coefficients), exact.count,
+                         exact.excluded, exact.omitted, float(exact.residual_sum_squares))
