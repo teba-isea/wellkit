@@ -6,10 +6,8 @@ Biblioteca Python de métodos petroleros reproducibles, con contratos explícito
 
 Requiere Python 3.11 o posterior, Git y acceso autorizado al repositorio privado.
 Configura la autenticación HTTPS de Git con tu gestor de credenciales habitual;
-no pongas tokens en la URL, el código o archivos del proyecto. La referencia
-prevista es **v0.1.0** (metadatos del paquete: **0.1.0**). La etiqueta todavía no
-existe: esta receta quedará fijada a ella cuando se cree. Para comprobar antes un
-candidato aprobado, sustituye `v0.1.0` por su SHA completo en `checkout --detach`.
+no pongas tokens en la URL, el código o archivos del proyecto. La receta fija
+la versión mediante la etiqueta `v0.1.0` (metadatos del paquete: `0.1.0`).
 No uses una rama móvil como referencia de versión.
 
 Desde un directorio vacío, en una terminal POSIX:
