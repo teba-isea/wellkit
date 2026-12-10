@@ -82,7 +82,7 @@
 
 ## PVT y modelos físicos
 
-- [ ] Correlaciones PVT de petróleo en los dominios cotejados.
+- [x] [Correlaciones PVT de petróleo en los dominios cotejados.](specs/pvt-oil-checked-state.md)
 - [x] [Correlaciones PVT de agua en los dominios cotejados.](specs/pvt-water-effective-state.md)
 - [x] [Propiedades de gas a partir de gravedad específica.](specs/pvt-gas-state.md)
 - [ ] Propiedades de gas por composición, con impurezas en los rangos cotejados.
