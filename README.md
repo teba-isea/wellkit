@@ -54,6 +54,6 @@ To assess a forecast for a real well, compare it with measured production. To [f
 - **Compare maps and explore injection.** Two aligned grids show where mapped values differ. For an isolated injector, a specified injection rate and rock properties give an idealized travel time between two distances from the well.
 - **Calculate fluid properties and explore pressure changes.** Estimate gas density at a specified pressure and temperature using a supplied gas correction factor and molar mass. A separate closed-reservoir model estimates pressure and production for a single fluid phase with fixed storage and productivity.
 
-The [guide to these workflows](docs/methods.md) explains their inputs and limits. The next proposed workflow connects a well’s history and forecast to a group you choose for comparison. Today you combine those steps in your own script.
+The [guide to these workflows](docs/methods.md) explains their inputs and limits. In your own script, you can compare a well’s history and forecast with a group you choose.
 
 The [Python API reference](docs/python-api/README.md) documents the public modules, operations and results.
