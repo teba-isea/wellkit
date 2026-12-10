@@ -85,7 +85,7 @@
 - [x] [Correlaciones PVT de petróleo en los dominios cotejados.](specs/pvt-oil-checked-state.md)
 - [x] [Correlaciones PVT de agua en los dominios cotejados.](specs/pvt-water-effective-state.md)
 - [x] [Propiedades de gas a partir de gravedad específica.](specs/pvt-gas-state.md)
-- [ ] Propiedades de gas por composición, con impurezas en los rangos cotejados.
+- [x] [Propiedades de gas por composición, con impurezas en los rangos cotejados.](specs/pvt-first-density-gas-viscosity.md)
 - [x] [Pronóstico físico para geometría vertical en los casos cotejados.](specs/pvt-vertical-coverage.md)
 - [x] [Pronóstico físico para geometría fracturada en los casos cotejados.](specs/pvt-fracture-coverage-contract.md)
 - [x] [Pronóstico físico para geometría horizontal en los casos cotejados.](specs/pvt-horizontal-coverage-contract.md)
