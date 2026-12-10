@@ -26,7 +26,7 @@ interacción a partir de mediciones.
 
 ## Contrato independiente de API
 
-`petro_methods.pvt.dilute_gas_mixture_viscosity.binary_dilute_viscosity` exige
+`wellkit._kernels.pvt.dilute_gas_mixture_viscosity.binary_dilute_viscosity` exige
 exactamente dos objetos `DiluteComponent(name, mole_fraction,
 molar_mass_kg_per_mol, viscosity_pa_s)`. Los nombres identifican entradas del
 consumidor; no consultan un registro de especies ni seleccionan una correlación.
@@ -138,7 +138,7 @@ No hay dependencias ni acceso a red en API o tests.
 ## Ejemplo público sintético
 
 ```python
-from petro_methods.pvt.dilute_gas_mixture_viscosity import (
+from wellkit._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent, binary_dilute_viscosity)
 
 result = binary_dilute_viscosity(

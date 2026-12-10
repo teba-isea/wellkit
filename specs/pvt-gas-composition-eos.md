@@ -1,6 +1,6 @@
 # Volumen de gas por composición: Peng–Robinson original (1976)
 
-Contrato independiente: `petro_methods.pvt.gas_composition_eos`. Calcula Z y
+Contrato independiente: `wellkit._kernels.pvt.gas_composition_eos`. Calcula Z y
 volumen molar de una composición suministrada, bajo el supuesto explícito del
 llamador de gas homogéneo. Solo acepta una raíz real separada numéricamente.
 No determina fase, estabilidad, equilibrio, punto de rocío ni flash. Una raíz
@@ -42,7 +42,7 @@ temperatura absolutas entregadas, sin usar Zsc=1.
 ## API y datos obligatorios
 
 ```python
-from petro_methods.pvt.gas_composition_eos import (
+from wellkit._kernels.pvt.gas_composition_eos import (
     PRComponent, PRInteraction, gas_volume_peng_robinson1976,
 )
 

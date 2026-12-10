@@ -4,9 +4,9 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.arps_schedule import Segment, Schedule, forecast
-from petro_methods.decline.arps_general import Model
-from petro_methods.decline.anchoring import reanchor
+from wellkit._kernels.decline.arps_schedule import Segment, Schedule, forecast
+from wellkit._kernels.decline.arps_general import Arps as Model
+from wellkit._kernels.decline.anchoring import reanchor
 
 
 class ArpsScheduleTests(unittest.TestCase):

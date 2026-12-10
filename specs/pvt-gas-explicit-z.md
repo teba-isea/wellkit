@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Implementado `petro_methods.pvt.gas_z.z_kareem`, contrato independiente de Z en
+Implementado `wellkit._kernels.pvt.gas_z.z_kareem`, contrato independiente de Z en
 coordenadas pseudorreducidas. Avanza parcialmente «Propiedades de gas a partir de
 gravedad específica»: permite una composición explícita de las API existentes de
 pseudocríticos, Z y Bg en sus dominios comunes. La casilla amplia permanece abierta:
@@ -58,7 +58,7 @@ modelo ni se recortan valores.
 ## API, dominio y unidades
 
 ```python
-from petro_methods.pvt.gas_z import z_kareem
+from wellkit._kernels.pvt.gas_z import z_kareem
 z = z_kareem(pressure_reduced=3, temperature_reduced=1.6,
              dry_hydrocarbon_gas=True)
 ```
@@ -83,7 +83,7 @@ esta fórmula, por lo que no se inventan porcentajes admisibles.
 ## Composición explícita con las API aceptadas
 
 ```python
-from petro_methods.pvt.gas_gravity import pseudoreduced_mccain, bg_from_z
+from wellkit._kernels.pvt.gas_gravity import pseudoreduced_mccain, bg_from_z
 state = pseudoreduced_mccain(gas_specific_gravity_air=0.75,
     pressure_psia=2500, temperature_rankine=640, dry_hydrocarbon_gas=True)
 z = z_kareem(pressure_reduced=state.pressure_reduced,

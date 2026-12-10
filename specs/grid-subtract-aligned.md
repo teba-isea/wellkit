@@ -71,7 +71,7 @@ La prueba de aceptación carga el JSON con un lector estricto, ejecuta la entrad
 ## API pública y ejecución
 
 ```python
-from petro_methods.grid import GridError, subtract_aligned
+from wellkit._kernels.grid.subtract_aligned import GridError, subtract_aligned
 
 try:
     result = subtract_aligned(a, b)  # dict de grilla, listas nuevas

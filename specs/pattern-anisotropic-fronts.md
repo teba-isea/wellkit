@@ -61,19 +61,20 @@ no presume igualdad exacta de ambas integrales sobre cada segmento de Euler.
 
 ```python
 from math import pi
-from petro_methods.patterns.streamlines import RadialWell
-from petro_methods.patterns.anisotropy import PermeabilityTensor
-from petro_methods.patterns.anisotropic_fronts import anisotropic_fronts
+from wellkit.sweep import (
+    Anisotropic, PermeabilityTensor, RadialWell, TimingControls, TraceControls, fronts,
+)
 
-result = anisotropic_fronts(
+result = fronts(
     [RadialWell("I", 0, 0, 10*pi), RadialWell("P", 20, 0, -10*pi)],
-    [0, 1, 5, 100], tensor=PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
-    origin=(0, 0), thickness=10, porosity=.25, coordinate_space="projected",
+    [0, 1, 5, 100],
+    Anisotropic(tensor=PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0)),
+    thickness=10, porosity=.25, coordinate_space="projected",
     length_unit="m", time_unit="day", rate_unit="m3/day", rate_basis="reservoir",
-    trace_settings=dict(metric_bounds=(-5, -5, 25, 5), seed_count=2,
+    trace_controls=TraceControls(metric_bounds=(-5, -5, 25, 5), seed_count=2,
                          metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
                          max_steps=30, cancellation_tolerance=1e-12),
-    integration_settings=dict(max_panel_length=.1, max_panels=100000,
+    timing_controls=TimingControls(max_panel_length=.1, max_panels=100000,
                                exclusion_radius=.25, minimum_speed=0,
                                stagnation_tolerance=1e-12, minimum_forward_cosine=.9),
 )
@@ -121,9 +122,9 @@ procedencia, misma revisión, proyección y base volumétrica.
    Una transformación afín conmuta con interpolación lineal, por lo que mapear
    una posición interpolada métrica da la misma posición física salvo redondeo.
 
-AnisotropicFrontResult contiene trace (ambas representaciones de líneas),
+SweepFronts contiene trace (ambas representaciones de líneas),
 metric_model (incluidos q/h/phi/unidades), timed_lines y fronts. Cada
-AnisotropicTimedLine conserva source_id, seed_index, metric_timing y physical_path.
+TimedLine conserva source_id, seed_index, metric_timing y physical_path.
 metric_timing entrega distancia métrica, paneles y reloj; physical_path tiene
 TimedPoint físicos, target_id y end_kind. No se etiqueta distancia métrica como
 longitud física. Identidades de paths se generan como

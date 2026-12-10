@@ -4,9 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid.overlay import OverlayError, overlay_polygons
-from petro_methods.grid.coverage import coverage_integral
-from petro_methods.grid.polygon_mask import polygon_area
+from wellkit._kernels.grid.overlay import overlay_polygons
+from wellkit._kernels.grid.subtract_aligned import GridError
+from wellkit._kernels.grid.coverage import coverage_integral
+from wellkit._kernels.grid.polygon_mask import polygon_area
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-overlay.json'
 OPS = ('intersection', 'union', 'difference', 'symmetric_difference')
@@ -165,7 +166,7 @@ class OverlayTests(unittest.TestCase):
             self.assertEqual(area(overlay_polygons(a,b,operation='union')), 2)
         self.assertEqual(len(overlay_polygons(a,box(1,1,2,2),operation='union')), 2)
         self.assertEqual(overlay_polygons(a,box(1,0,2,1),operation='union'), (box(0,0,2,1),))
-        with self.assertRaises(OverlayError) as caught:
+        with self.assertRaises(GridError) as caught:
             overlay_polygons(box(0,0,4,4),polygon([[[0,2],[1,1],[1,3],[0,2]]]),operation='difference')
         self.assertEqual(caught.exception.code,'UNSUPPORTED_TOPOLOGY')
 
@@ -192,7 +193,7 @@ class OverlayTests(unittest.TestCase):
         self.assertAlmostEqual(area(result),8/3,delta=1e-15)
         base = 2**52
         thin = polygon([[[base-4,-1],[base+4,1],[base+4,1+1e-12],[base-4,-1]]])
-        with self.assertRaises(OverlayError) as caught:
+        with self.assertRaises(GridError) as caught:
             overlay_polygons(box(base,0,base+4,1),thin,operation='intersection')
         self.assertEqual(caught.exception.code,'TOPOLOGY_ROUNDING')
         # Distinct adjacent-float rectangles remain distinct; no epsilon snapping.
@@ -214,13 +215,13 @@ class OverlayTests(unittest.TestCase):
     def test_input_validation_labels_and_limits(self):
         a=box(0,0,1,1)
         for op in ('xor',None,1,[]):
-            with self.assertRaises(OverlayError) as caught:
+            with self.assertRaises(GridError) as caught:
                 overlay_polygons(a,a,operation=op)
             self.assertEqual(caught.exception.code,'INVALID_OPERATION')
         for label in ('crs','coordinate_unit'):
             b=copy.deepcopy(a)
             b[label]='different'
-            with self.assertRaises(OverlayError) as caught:
+            with self.assertRaises(GridError) as caught:
                 overlay_polygons(a,b,operation='intersection')
             self.assertEqual(caught.exception.code,label.upper()+'_MISMATCH')
         bad = polygon([[[0,0],[1,1],[0,1],[1,0],[0,0]]])
@@ -242,10 +243,10 @@ class OverlayTests(unittest.TestCase):
             points = [[math.cos((i+phase)*2*math.pi/33),math.sin((i+phase)*2*math.pi/33)]
                       for i in range(33)]
             return polygon([points+points[:1]])
-        with self.assertRaises(OverlayError) as caught:
+        with self.assertRaises(GridError) as caught:
             overlay_polygons(regular(0),regular(.5),operation='union')
         self.assertEqual(caught.exception.code,'OUTPUT_LIMIT')
-        with self.assertRaises(OverlayError) as caught:
+        with self.assertRaises(GridError) as caught:
             overlay_polygons(box(-1e308,0,0,1),box(0,0,1e308,1),operation='union')
         self.assertEqual(caught.exception.code,'OUTPUT_AREA_RANGE')
 

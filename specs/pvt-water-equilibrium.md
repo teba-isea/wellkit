@@ -94,7 +94,7 @@ que exigen mg/L conservan su contrato, sin conversiones nuevas o cambios ocultos
 ## API y dominio conjunto
 
 ```python
-from petro_methods.pvt.water_equilibrium import equilibrium_mccain_osif
+from wellkit._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
 
 for pressure in (2000, 3000, 7000):
     state = equilibrium_mccain_osif(

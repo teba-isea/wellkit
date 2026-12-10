@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.oil_equilibrium import OilEquilibriumError,bubblepoint_pressure,oil_equilibrium
+from wellkit._kernels.pvt.oil_equilibrium import OilEquilibriumError,bubblepoint_pressure,oil_equilibrium
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-oil-equilibrium.json'
 

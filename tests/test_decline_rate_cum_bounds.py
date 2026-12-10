@@ -6,8 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.classic_rate_cumulative_bounds import RateCumulativeError,fit_rate_cumulative
-from petro_methods.decline.classic_rate_cumulative import fit_rate_cumulative as original_fit
+from wellkit._kernels.decline.classic_rate_cumulative_bounds import RateCumulativeError,fit_rate_cumulative
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/decline-rate-cum-bounds.json'
 
@@ -114,16 +113,32 @@ class RateCumFixedBTests(unittest.TestCase):
             self.assertEqual(result['decline_per_day'],0)
         self.assert_code('UNREPRESENTABLE_RESULT',pairs([0,1e308],[2e-300,1e-300]),1)
 
-    def test_original_api_preserved_and_objectives_not_interchanged(self):
+    def test_exponential_and_half_cases_of_the_retired_classic_fit(self):
+        # Cases ported from the retired b in {0, 1/2} module; the normalized
+        # objective is the old sqrt-rate SSE scaled by 4/q_ref.
+        exact=fit(pairs([0,2000,5000,7500],[100,64,25,6.25]),.5)
+        self.assertEqual((exact['q0_bbl_day'],exact['decline_per_day'],exact['rate_sse']),(100,.02,0))
+        self.assertEqual(exact['fitted_rates_bbl_day'],[100,64,25,6.25])
+        exponential=fit(pairs([0,5000,7500],[100,50,25]),0)
+        self.assertEqual((exponential['q0_bbl_day'],exponential['decline_per_day']),(100,.01))
         data=pairs([0,1,2],[100,64,49]);before=copy.deepcopy(data)
-        old=original_fit(data,cumulative_origin_bbl=0,rate_unit='bbl/d',cumulative_unit='bbl',fixed_b=.5)
         new=fit(data,.5)
-        self.close(new['q0_bbl_day'],old['q0_bbl_day'])
-        self.close(new['decline_per_day'],old['decline_per_day'])
-        self.close(new['objective_value'],old['objective_value']/25)
-        self.assertEqual(old['objective'],'unweighted_sqrt_rate_sse')
-        with self.assertRaises(RateCumulativeError):
-            original_fit(data,cumulative_origin_bbl=0,rate_unit='bbl/d',cumulative_unit='bbl',fixed_b=1)
+        self.close(new['q0_bbl_day'],3481/36)
+        self.close(new['decline_per_day'],29.5)
+        self.close(new['objective_value'],(1/6)/25)
+        for b in (0,.5):
+            original=fit(pairs([0,1,2],[10,8,6]),b);origin=2**50
+            shifted=fit(pairs([origin,origin+1,origin+2],[10,8,6]),b,origin)
+            self.assertEqual(shifted['decline_per_day'],original['decline_per_day'])
+            for scale in (1e-100,1e100):
+                self.close(fit(pairs([0,scale,2*scale],[10,8,6]),0)['decline_per_day']*scale,2)
+            constant=fit(pairs([0,1],[4,4]),b)
+            self.assertEqual((constant['q0_bbl_day'],constant['decline_per_day']),(4,0))
+            self.assert_code('NON_DECLINING_FIT',pairs([0,1],[1,4]),b)
+            self.assert_code('NON_POSITIVE_FIT',pairs([0,1,2,3],[100,1,1,1]),b)
+        tiny=fit(pairs([0,1],[5e-324,5e-324]),0)
+        self.assertEqual((tiny['q0_bbl_day'],tiny['decline_per_day']),(5e-324,0))
+        self.assert_code('NON_FINITE_RESULT',pairs([1e308,math.nextafter(1e308,math.inf)],[1e308,5e307]),0)
         new['fitted_rates_bbl_day'][0]=-1
         self.assertEqual(data,before)
         tiny=fit(pairs([0,1,2],[1e-300,9e-301,6e-301]),.8)

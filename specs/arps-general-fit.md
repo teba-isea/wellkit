@@ -2,8 +2,7 @@
 
 Esta especificación es autónoma. La API nueva ajusta q0 y D por mínimos
 cuadrados de volúmenes de meses calendario, para un b fijo elegido por el
-llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve el `Model` de
-`petro_methods.decline.arps_general`, directamente utilizable en su `forecast`.
+llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve un `MonthlyFit` cuyo modelo `Arps` se puede pasar a `wellkit.decline.forecast`.
 Solo usa la biblioteca estándar. No modifica la preparación, ajuste, import ni
 proyección exponenciales existentes. No selecciona familia ni estima b.
 
@@ -12,7 +11,7 @@ proyección exponenciales existentes. No selecciona familia ni estima b.
 | Casilla | Estado al combinar este cambio con #14 | Motivo |
 | --- | --- | --- |
 | Arps armónico. | Completa en el alcance mensual integrado | b=1 define la familia; se dispone de tasa, volumen, proyección y ajuste de sus dos parámetros q0 y D, con diagnóstico de fronteras y límites. |
-| Arps hiperbólico. | Parcial | Se proyecta cualquier b en (0,1) y se ajustan q0/D con b conocido. Falta la estimación de b libre y su identificación conjunta con q0/D; no se considera completa la casilla amplia. |
+| Arps hiperbólico. | Ajuste con b fijo en este contrato | Se proyecta cualquier b en (0,1) y se ajustan q0/D con b conocido. El ajuste acotado con b libre se describe en [Arps con b libre](arps-free-b.md). |
 
 Este diagnóstico no cambia TODO, índice ni otros archivos de coordinación.
 «Ajuste clásico tasa–tiempo» y «Ajuste clásico tasa–acumulado» son capacidades
@@ -23,18 +22,16 @@ transiciones terminales, incertidumbre o validación física de pozos reales.
 
 ```python
 from datetime import date
-from petro_methods.decline.arps_monthly import Observation, prepare
-from petro_methods.decline.arps_general_fit import fit
-from petro_methods.decline.arps_general import forecast
+from wellkit.decline import Hyperbolic, MonthlyVolume, fit_monthly, forecast
 
 # Sintético armónico; marzo y junio ausentes, no medidos como cero.
-data = prepare([
-    Observation(date(2024, 2, 1), 2364.0909322134125),
-    Observation(date(2024, 4, 1), 1504.5118561955974),
-    Observation(date(2024, 5, 1), 1302.5776511891786),
-    Observation(date(2024, 7, 1), 983.5848277669351),
-])
-result = fit(data, b=1, max_decline_per_day=0.1)
+history = [
+    MonthlyVolume(date(2024, 2, 1), 2364.0909322134125),
+    MonthlyVolume(date(2024, 4, 1), 1504.5118561955974),
+    MonthlyVolume(date(2024, 5, 1), 1302.5776511891786),
+    MonthlyVolume(date(2024, 7, 1), 983.5848277669351),
+]
+result = fit_monthly(history, Hyperbolic(b=1, max_decline_per_day=0.1))
 rows = forecast(result.model, as_of=date(2024, 7, 31), months=1)
 print(result.model, result.sse_bbl2, result.identification)
 print(rows[-1])
@@ -42,7 +39,7 @@ print(rows[-1])
 
 `fit(data: Prepared, *, b, start=None, stop=None, max_decline_per_day=1.0)`:
 
-- `Prepared`, `Observation` y `prepare` son las estructuras ya existentes en
+- `Prepared`, `MonthlyVolume` y `prepare` son las estructuras ya existentes en
   `arps_monthly`. Cada observación es el volumen en bbl de un mes completo,
   con fecha `datetime.date` de su primer día. No se aceptan horas, parciales,
   duplicados, negativos o no finitos. Se revalida incluso Prepared manual.
@@ -88,7 +85,7 @@ q0(D) = sum(A_i Y_i)/sum(A_i²)
 SSE(D) = sum((q0(D) A_i-Y_i)²)                 [bbl²]
 ```
 
-Las integrales se evalúan mediante `Model.volume`, que integra localmente
+Las integrales se evalúan mediante `Arps.volume`, que integra localmente
 con log1p/expm1 y evita restar acumulados cercanos. La función objetivo es SSE
 sin ponderar: no hay pesos por duración ni transformaciones de las observaciones.
 Para estabilidad se escalan Y por su máximo y A por su máximo. Se recuperan
@@ -182,7 +179,7 @@ Desde el checkout:
 PYTHONPATH=src python -m unittest discover -s tests -v
 python -m pip wheel --no-deps --wheel-dir /tmp/arps-fit-wheel .
 python -m venv /tmp/arps-fit-venv
-/tmp/arps-fit-venv/bin/python -m pip install --no-deps /tmp/arps-fit-wheel/petro_methods-0.1.0-py3-none-any.whl
+/tmp/arps-fit-venv/bin/python -m pip install --no-deps /tmp/arps-fit-wheel/wellkit-0.3.0-py3-none-any.whl
 ```
 
 Copiar tests y specs/cases fuera del checkout a `/tmp/arps-fit-installed`,
@@ -191,4 +188,4 @@ ejecutar desde allí con `/tmp/arps-fit-venv/bin/python -I -m unittest discover
 con Python -I, confirmar import desde site-packages y ausencia de Requires-Dist.
 El SHA exacto del código probado, hash de wheel y resultados reales se registran
 en el PR. Se verifica Linux y el Python disponible en Cloud. Otros sistemas,
-otras versiones, b libre y adecuación a datos reales quedan sin verificar.
+otras versiones y la adecuación a datos reales quedan sin verificar.

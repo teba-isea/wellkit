@@ -6,7 +6,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid import GridError, resample_bilinear, subtract_aligned
+from wellkit._kernels.grid.subtract_aligned import GridError, subtract_aligned
+from wellkit._kernels.grid.resample import resample_bilinear
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-bilinear-resample.json'
 

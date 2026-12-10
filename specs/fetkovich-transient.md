@@ -104,7 +104,9 @@ del límite de evaluaciones o profundidad, falla sin devolver una tasa parcial.
 
 ## API y tiempos
 
-Importar desde `petro_methods.pvt.fetkovich_transient`.
+La API pública es `wellkit.reservoir.radial_rate` y
+`wellkit.reservoir.radial_mean_rate`. El núcleo `fetkovich_transient`
+implementa el siguiente contrato para tiempos adimensionales a partir de 1.
 
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
   `RadialRate(t_d,q_d,quadrature_error_estimate,evaluations)` inmutable.
@@ -126,35 +128,32 @@ exactos y finitos; bool, subclases, textos, NaN y ausencia se rechazan.
 
 ### Escalado físico hacia delante
 
-`RadialScales` recibe exclusivamente parámetros **suministrados**:
-k en m², h/r_w en m, mu en Pa*s, phi fraccional, c_t en Pa^-1, presiones
-absolutas en Pa y B en volumen yacimiento/volumen superficie. Todos positivos,
-phi<=1, p_i>p_wf. Exige contexto
-`homogeneous_single_phase_constant_pwf_infinite`. La envolvente adicional
+`RadialScales` recibe todos sus parámetros por nombre. Las unidades son k en m²,
+h y r_w en m, mu en Pa*s, phi como fracción, c_t en Pa^-1, presiones absolutas
+en Pa y B en volumen de yacimiento por volumen de superficie. Todos los valores
+son positivos, phi<=1 y p_i>p_wf. El modelo supone medio infinito homogéneo,
+una fase y pwf constante. La envolvente adicional
 c_t*(p_i-p_wf)<=0.1 es una decisión conservadora de este contrato linealizado,
 no un dominio empírico universal atribuido al artículo.
 
-Expone `time_scale_s`, `surface_rate_scale_m3_s` y `rate(elapsed_s,...)`.
+Expone `time_scale_s` y `surface_rate_scale_m3_s`. Para la tasa física se usa
+`wellkit.reservoir.radial_surface_rate(elapsed_s, scales=scales)`.
 `PhysicalRate` conserva tiempo, resultado adimensional y tasa de superficie
-m³/s. La evaluación solo admite tiempos físicos que den t_D en [1,10^6].
+m³/s. La evaluación unificada admite tiempos físicos que den t_D en [0.01,10^6].
 No hay fecha de transición, ajuste, superposición de presión, conversión
-implícita de bbl/d o una inversión para obtener k o PVT. La elección del
-contexto no certifica que un campo real cumpla los supuestos.
+implícita de bbl/d o una inversión para obtener k o PVT.
 
 ```python
-from petro_methods.pvt.fetkovich_transient import (
-    RadialScales, radial_rate, interval_mean,
-)
+from wellkit.reservoir import RadialScales, radial_mean_rate, radial_rate, radial_surface_rate
 print(radial_rate(1).q_d)             # 0.98377094169...
-print(interval_mean(1, 2).mean_q_d)  # 0.87710695956...
+print(radial_mean_rate(1, 2).mean_q_d)  # 0.87710695956...
 scales = RadialScales(
     permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=.001,
     porosity=.2, total_compressibility_per_pa=1e-9, well_radius_m=.1,
     initial_pressure_pa=2e7, flowing_pressure_pa=1e7,
     formation_volume_factor=1.2,
-    context="homogeneous_single_phase_constant_pwf_infinite",
 )
-state = scales.rate(100*scales.time_scale_s)
+state = radial_surface_rate(100*scales.time_scale_s, scales=scales)
 assert abs(state.radial.q_d-.3455600042869674) < 1e-8
 print(scales.time_scale_s, state.surface_rate_m3_s)
 ```
@@ -187,7 +186,7 @@ uniforme demostrada ni validación experimental.
 `TransientError(ValueError).code`: `invalid_number`, `positive_required`,
 `outside_time_domain`, `numeric_range`, `invalid_tolerance`, `invalid_budget`,
 `quadrature_not_converged`, `bessel_not_converged`, `invalid_interval`,
-`invalid_context`, `invalid_porosity`, `positive_drawdown_required`,
+`invalid_porosity`, `positive_drawdown_required`,
 `outside_linearized_drawdown`. No hay resultados parciales en fallos.
 
 La casilla amplia permanece parcial: no se entregan 0<t_D<1, promedio inicial,

@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid.kriging import GridError, ordinary_kriging
+from wellkit._kernels.grid.kriging import GridError, ordinary_kriging
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/grid-ordinary-kriging.json'
 LINEAR=dict(kind='linear',nugget=0,slope=1)

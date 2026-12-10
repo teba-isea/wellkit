@@ -1,12 +1,27 @@
-# Choose a method by task
+# From a question to a result
 
 **English** · [Español](methods.es.md) · [Back to the README](../README.md)
 
-| What do you want to do? | What goes in and what comes out | Where to start |
-| --- | --- | --- |
-| How much oil might one well produce next month? | Fit an exponential Arps decline curve to monthly oil volumes. The forecast gives barrels per month and the rate at each month’s close. | [Forecast with your own data](arps-monthly.md) |
-| How does production vary across wells? | Supply production values in the same units, grouped by completion (the producing part of a well) and month since a chosen starting point. Set the minimum number of completions per month. The method returns monthly production percentiles for months with sufficient coverage. | [Monthly percentiles (Spanish)](../specs/typewell-statistics.md) |
-| Where do two maps differ? | Supply two regular grids with matching coordinates, coordinate reference system and units to get the difference at each comparable cell. | [Subtract aligned grids (Spanish)](../specs/grid-subtract-aligned.md) |
-| What area does a group of wells cover? | Supply well locations as projected x/y coordinates in a common coordinate system and compatible units. The method calculates the group’s outline, area and distances. Project latitude/longitude before using this planar method. | [Planar well geometry (Spanish)](../specs/pattern-geometry.md) |
-| How do I compare daily rates across months of different lengths? | Supply a monthly volume and its calendar period. Dividing by the actual number of days gives the average daily rate. | [Calendar calculations (Spanish)](../specs/series-calendar.md) |
-| How do pressure and production change in a closed reservoir? | For a single fluid phase, supply initial reservoir pressure, fixed flowing pressure, constant productivity and storage, and elapsed time. The model gives average reservoir pressure, rate and cumulative production. | [Closed-reservoir material balance (Spanish)](../specs/pvt-pss-material-balance.md) |
+## What might this well produce, and how does it compare with similar wells?
+
+Start with one well’s measured oil volumes. The [monthly Arps walkthrough](arps-monthly.md) fits the example history and forecasts barrels for each future month and the rate at its close. The fit needs at least three complete months with positive volumes. An unreported month stays a gap. A measured zero inside the fit window rules out this fit.
+
+For the **recommended next workflow**, take the well’s history, forecast its production, then compare its monthly barrels with those of a group you choose. In your script, choose a starting month for each completion (the producing part of a well). Align the records by months since that start and apply the same units and normalization to both sides. For each month with enough contributing records, compare the well’s monthly volume with the group median or percentiles. The group describes observed variation. Its percentiles do not give a confidence interval for the forecast. Group selection and the end-to-end comparison still belong in your script. [Aligning monthly records (Spanish)](../specs/typewell-alignment.md) · [Group percentiles (Spanish)](../specs/typewell-statistics.md)
+
+## Where do maps differ, and how far might injected fluid travel?
+
+Subtract two grids of the same quantity to locate changes cell by cell. Their coordinates, coordinate reference system and units must match. For distances between wells, use projected x/y coordinates in a common system with compatible units. Project latitude and longitude before calculating planar distances. [Grid differences (Spanish)](../specs/grid-subtract-aligned.md) · [Planar distances (Spanish)](../specs/pattern-geometry.md)
+
+For an isolated injector, take two positive radii from the well and supply layer thickness, porosity and a constant injection rate at reservoir conditions. The radial model estimates how long a fluid particle takes to travel outward between those radii. You can vary the rate to compare travel times for the same rock. This scenario assumes uniform rock and one incompressible fluid. Predicting water arrival at a producing well requires more information than this calculation provides. [Radial travel time (Spanish)](../specs/pattern-travel-time.md)
+
+## How dense is the gas, and how might reservoir pressure change?
+
+For gas density, supply absolute pressure, absolute temperature, molar mass and the gas compressibility factor Z at that state. To compare densities at two pressures, supply the appropriate Z for each. [Gas properties and units (Spanish)](../specs/pvt-gas-transport.md)
+
+For a pressure forecast, start separately with a closed reservoir containing a single fluid phase. Supply initial reservoir pressure, fixed flowing pressure at the well, storage, productivity and elapsed time. The model returns average reservoir pressure, production rate and cumulative volume. Storage and productivity remain constant in this model. A density calculation alone does not supply those inputs. [Closed-reservoir material balance (Spanish)](../specs/pvt-pss-material-balance.md)
+
+## Keep dates and units comparable
+
+Use actual calendar days to turn monthly barrels into an average daily rate. When normalizing records, choose and record a common basis. For a change of units by multiplication, supply the conversion factor explicitly. A change between surface and reservoir volumes also requires the fluid properties at the relevant conditions. [Calendar periods (Spanish)](../specs/series-calendar.md) · [Scaling and units (Spanish)](../specs/series-scaling.md)
+
+The [Python API reference](python-api/README.md) lists all eight public modules.

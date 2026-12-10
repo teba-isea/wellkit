@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.streamlines import RadialWell, StreamlineError, trace_streamlines
+from wellkit._kernels.patterns.streamlines import RadialWell, StreamlineError, trace_streamlines
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-streamlines.json"
 

@@ -5,14 +5,14 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods.series.discount import CashFlow, discount_flows
+from wellkit._kernels.series.discount import CashFlow, discount_flows
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/series-discount.json'
 
 
 class DiscountTests(unittest.TestCase):
     def call(self, flows, **kwargs):
-        return discount_flows(flows, **({'effective_rate': .1, 'period': 'month',
+        return discount_flows(flows, **({'effective_rate': .1, 'period_unit': 'month',
                                         'value_unit': 'synthetic-currency'} | kwargs))
 
     def test_portable_manual_fixture(self):
@@ -20,9 +20,9 @@ class DiscountTests(unittest.TestCase):
         for case in data['cases']:
             with self.subTest(case=case['id']):
                 result = discount_flows((CashFlow(*row) for row in case['flows']),
-                                        effective_rate=case['effective_rate'], period=case['period'],
+                                        effective_rate=case['effective_rate'], period_unit=case['period'],
                                         value_unit=data['value_unit'])
-                self.assertEqual(result.period, case['period'])
+                self.assertEqual(result.period_unit, case['period'])
                 self.assertEqual(result.effective_rate, case['effective_rate'])
                 self.assertEqual(result.value_unit, data['value_unit'])
                 self.assertEqual([r.time for r in result.flows], [r[0] for r in case['flows']])
@@ -44,8 +44,8 @@ class DiscountTests(unittest.TestCase):
         doubled = self.call([CashFlow(2, 242)]).flows[0].present_value
         self.assertAlmostEqual(doubled, 2*rows[0].present_value, delta=1e-12)
         # Equivalent effective rates and period counts, explicitly supplied.
-        annual = self.call([CashFlow(1, 100)], effective_rate=.21, period='year').flows[0]
-        halfyear = self.call([CashFlow(2, 100)], effective_rate=.1, period='half-year').flows[0]
+        annual = self.call([CashFlow(1, 100)], effective_rate=.21, period_unit='year').flows[0]
+        halfyear = self.call([CashFlow(2, 100)], effective_rate=.1, period_unit='half-year').flows[0]
         self.assertAlmostEqual(annual.present_value, halfyear.present_value, delta=1e-12)
         with self.assertRaises(FrozenInstanceError):
             rows[0].present_value = 0
@@ -53,8 +53,8 @@ class DiscountTests(unittest.TestCase):
     def test_rate_is_fraction_and_period_is_not_inferred(self):
         row = self.call([CashFlow(1, 110)], effective_rate=10).flows[0]
         self.assertAlmostEqual(row.present_value, 10, delta=1e-12)
-        self.assertEqual(self.call([CashFlow(1, 110)], period='month').flows,
-                         self.call([CashFlow(1, 110)], period='year').flows)
+        self.assertEqual(self.call([CashFlow(1, 110)], period_unit='month').flows,
+                         self.call([CashFlow(1, 110)], period_unit='year').flows)
         with self.assertRaises(TypeError):
             discount_flows([CashFlow(1, 1)], effective_rate=.1, value_unit='A')
 
@@ -69,8 +69,8 @@ class DiscountTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'invalid_amount'):
                 self.call([CashFlow(0, invalid)])
         for invalid in ('', ' ', None, 1):
-            with self.assertRaisesRegex(ValueError, 'invalid_period'):
-                self.call([], period=invalid)
+            with self.assertRaisesRegex(ValueError, 'invalid_period_unit'):
+                self.call([], period_unit=invalid)
             with self.assertRaisesRegex(ValueError, 'invalid_unit'):
                 self.call([], value_unit=invalid)
         with self.assertRaisesRegex(ValueError, 'invalid_flow'):

@@ -1,12 +1,27 @@
-# Elige un método por tarea
+# De una pregunta a un resultado
 
 [English](methods.md) · **Español** · [Volver al README](../README.es.md)
 
-| ¿Qué quieres hacer? | Qué datos necesitas y qué obtienes | Por dónde empezar |
-| --- | --- | --- |
-| ¿Cuánto petróleo podría producir un pozo el próximo mes? | Ajusta una curva de declinación exponencial de Arps a volúmenes mensuales de petróleo. El pronóstico da los barriles de cada mes y la tasa al cierre. | [Pronóstico con tus datos](arps-monthly.es.md) |
-| ¿Cómo varía la producción entre pozos? | Agrupa los valores de producción en las mismas unidades por completación (la parte productora de un pozo) y por mes desde un inicio elegido. Indica el mínimo de completaciones por mes. El método devuelve percentiles de producción para los meses con cobertura suficiente. | [Percentiles mensuales (español)](../specs/typewell-statistics.md) |
-| ¿Dónde difieren dos mapas? | Usa dos grillas regulares con las mismas coordenadas, sistema de referencia y unidades para obtener la diferencia en cada celda comparable. | [Resta de grillas alineadas (español)](../specs/grid-subtract-aligned.md) |
-| ¿Qué área abarca un grupo de pozos? | Indica las ubicaciones de los pozos con coordenadas x/y proyectadas en un sistema común y con unidades compatibles. El método calcula el contorno, el área y las distancias del grupo. Proyecta la latitud y la longitud antes de usar este método plano. | [Geometría plana de pozos (español)](../specs/pattern-geometry.md) |
-| ¿Cómo comparo tasas diarias entre meses de distinta duración? | Indica el volumen mensual y el período de calendario. Al dividir el volumen entre los días reales se obtiene la tasa media diaria. | [Cálculos de calendario (español)](../specs/series-calendar.md) |
-| ¿Cómo cambian la presión y la producción en un yacimiento cerrado? | Para una sola fase de fluido, indica la presión inicial del yacimiento, la presión de fondo fluyente fija, la productividad y el almacenamiento constantes y el tiempo transcurrido. El modelo devuelve la presión media del yacimiento, la tasa y la producción acumulada. | [Balance de materiales de un yacimiento cerrado (español)](../specs/pvt-pss-material-balance.md) |
+## ¿Cuánto podría producir este pozo y cómo se compara con pozos similares?
+
+Empieza con los volúmenes medidos de petróleo de un pozo. La [guía de Arps mensual](arps-monthly.es.md) ajusta la curva al histórico del ejemplo y pronostica los barriles de cada mes futuro y la tasa al cierre. El ajuste requiere al menos tres meses completos con volúmenes positivos. Un mes sin reporte queda como hueco. Un cero medido dentro de la ventana impide este ajuste.
+
+Para el **siguiente recorrido recomendado**, parte del histórico del pozo, pronostica su producción y compara los barriles mensuales con los de un grupo que elijas. En tu script, elige un mes de inicio para cada completación (la parte productora de un pozo). Alinea los registros por meses desde ese inicio y aplica las mismas unidades y la misma normalización a ambos lados. En cada mes con suficientes registros, compara el volumen mensual del pozo con la mediana o los percentiles del grupo. El grupo describe la variación observada. Sus percentiles no dan un intervalo de confianza del pronóstico. La selección del grupo y la comparación de principio a fin quedan a cargo de tu script. [Alineación de registros mensuales (español)](../specs/typewell-alignment.md) · [Percentiles del grupo (español)](../specs/typewell-statistics.md)
+
+## ¿Dónde difieren los mapas y hasta dónde podría llegar el fluido inyectado?
+
+Resta dos grillas de la misma magnitud para localizar los cambios celda a celda. Deben coincidir las coordenadas, el sistema de referencia y las unidades. Para medir distancias entre pozos, usa coordenadas x/y proyectadas en un sistema común con unidades compatibles. Proyecta la latitud y la longitud antes de calcular distancias en el plano. [Diferencias entre grillas (español)](../specs/grid-subtract-aligned.md) · [Distancias en el plano (español)](../specs/pattern-geometry.md)
+
+Para un inyector aislado, elige dos radios positivos desde el pozo e indica el espesor de la capa, la porosidad y un caudal de inyección constante en condiciones de yacimiento. El modelo radial estima cuánto tarda una partícula de fluido en desplazarse del radio menor al mayor. Puedes variar el caudal para comparar tiempos en la misma roca. Este escenario supone roca uniforme y un solo fluido incompresible. Predecir la llegada de agua a un pozo productor requiere más información de la que aporta este cálculo. [Tiempo de tránsito radial (español)](../specs/pattern-travel-time.md)
+
+## ¿Qué densidad tiene el gas y cómo podría cambiar la presión del yacimiento?
+
+Para calcular la densidad del gas, indica la presión y la temperatura absolutas, la masa molar y el factor de compresibilidad Z del gas en ese estado. Para comparar densidades a dos presiones, indica el Z correspondiente a cada una. [Propiedades del gas y unidades (español)](../specs/pvt-gas-transport.md)
+
+Para pronosticar la presión, parte por separado de un yacimiento cerrado que contiene una sola fase de fluido. Indica la presión inicial del yacimiento, la presión de fondo fluyente fija, el almacenamiento, la productividad y el tiempo transcurrido. El modelo devuelve la presión media del yacimiento, la tasa de producción y el volumen acumulado. El almacenamiento y la productividad permanecen constantes en este modelo. El cálculo de densidad por sí solo no proporciona esos datos. [Balance de materiales de un yacimiento cerrado (español)](../specs/pvt-pss-material-balance.md)
+
+## Compara fechas y unidades sobre la misma base
+
+Usa los días reales del calendario para convertir los barriles mensuales en tasa media diaria. Al normalizar registros, elige y documenta una base común. Para cambiar de unidades por multiplicación, indica el factor de conversión. Pasar de volúmenes de superficie a volúmenes de yacimiento requiere además las propiedades del fluido en las condiciones correspondientes. [Períodos de calendario (español)](../specs/series-calendar.md) · [Escalado y unidades (español)](../specs/series-scaling.md)
+
+La [referencia de la API de Python](python-api/README.md), en inglés, enumera los ocho módulos públicos.

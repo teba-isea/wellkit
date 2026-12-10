@@ -25,7 +25,7 @@ Esta API separada utiliza sus tipos públicos `RateObservation` y
 ## Modelo, unidades y parametrización
 
 `fit_productivity_storage` vive en
-`petro_methods.pvt.physical_typecurve_joint_fit`. Requiere etiquetas exactas:
+`wellkit._kernels.pvt.physical_typecurve_joint_fit`. Requiere etiquetas exactas:
 
 | Magnitud | Etiqueta | Interpretación |
 | --- | --- | --- |
@@ -173,9 +173,9 @@ diferencias centrales, cero, null, selección, extremos y errores numéricos.
 
 ```python
 from math import exp
-from petro_methods.pvt.vertical_pss import VerticalPSS
-from petro_methods.pvt.physical_typecurve_fit import RateObservation
-from petro_methods.pvt.physical_typecurve_joint_fit import fit_productivity_storage
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.physical_typecurve_fit import RateObservation
+from wellkit._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
 
 g = VerticalPSS(permeability_m2=1e-13, thickness_m=20, viscosity_pa_s=.002,
                 well_radius_m=.2, drainage_radius_m=200, skin=.5,

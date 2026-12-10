@@ -2,10 +2,10 @@
 import math
 import unittest
 
-from petro_methods.pvt.aquifer_rate_pressure import (
+from wellkit._kernels.pvt.aquifer_rate_pressure import (
     AquiferRatePressureError, constant_rate_pressure_dimensionless as pressure,
 )
-from petro_methods.pvt.wd_infinite_pressure import WdError, wd_infinite_pressure
+from wellkit._kernels.pvt.wd_infinite_pressure import WdError, wd_infinite_pressure
 
 
 def convolution_review(t, panels=128):

@@ -52,7 +52,7 @@ rigurosa universal. Si no converge, ValueError con prefijo integration_limit.
 
 El cálculo de volumen para n!=1 exige **n>=2e-6 y E(stop)<=700**; fuera devuelve
 ValueError con prefijo numeric_range. Son límites del evaluador, no restricciones
-físicas universales. Model acepta 0<n<=1 para evaluar tasas, aunque volume puede
+físicas universales. SEPD acepta 0<n<=1 para evaluar tasas, aunque volume puede
 rechazar una ventana fuera de esos límites. Las tasas se evalúan en logaritmos;
 exposiciones mayores de 2000 se tratan como infinito porque ni con el mayor q0
 binary64 queda una tasa representable. Subdesbordamientos de tasa/integral o de
@@ -63,14 +63,14 @@ finitos extremos no tienen garantía de precisión; volúmenes no finitos se rec
 
 ```python
 from datetime import date
-from petro_methods.decline.sepd import Model, forecast
+from wellkit.decline import SEPD, forecast
 
-model = Model(anchor=date(2024, 2, 1), q0_bbl_day=100, tau_days=29, n=0.5)
+model = SEPD(anchor=date(2024, 2, 1), q0_bbl_day=100, tau_days=29, n=0.5)
 rows = forecast(model, as_of=date(2024, 1, 31), months=2)
 print(rows[-1])
 ```
 
-Model inmutable; anchor datetime.date sin hora, parámetros int/float finitos
+SEPD inmutable; anchor datetime.date sin hora, parámetros int/float finitos
 positivos, excluidos bool/cadenas, con n<=1. `rate(at)` devuelve bbl/d al inicio
 de la fecha y `volume(start,stop)` bbl en [start,stop), stop>start. No se admiten
 fechas anteriores al ancla. Valores medidos, ajuste e identificación no forman

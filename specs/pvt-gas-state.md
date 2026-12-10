@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-`petro_methods.pvt.gas_state.gas_state_from_gravity` entrega de punta a punta un
+`wellkit.fluids.gas_from_gravity` entrega de punta a punta un
 único contrato de gas natural hidrocarburo seco/dulce: masa molar, pseudocríticos
 McCain, coordenadas pseudorreducidas, Z Kareem, Bg con referencia/Zsc explícitos,
 densidad, viscosidad Lee 1966 y compresibilidad isoterma Cg del mismo modelo Z.
@@ -39,12 +39,12 @@ El llamador debe usar una gravedad relativa coherente con su Mair suministrada.
 ## Entradas y dominio común
 
 ```python
-from petro_methods.pvt.gas_state import gas_state_from_gravity
-state = gas_state_from_gravity(
+from wellkit.fluids import gas_from_gravity
+state = gas_from_gravity(
     gas_specific_gravity_air=0.75, air_molar_mass_g_mol=29,
     pressure_psia=2500, temperature_rankine=640,
     standard_pressure_psia=14.65, standard_temperature_rankine=519.67,
-    standard_z_factor=0.99, dry_sweet_hydrocarbon_gas=True,
+    standard_z_factor=0.99,
 )
 ```
 
@@ -78,8 +78,8 @@ transporte, no un dominio empírico global publicado. Las condiciones estándar
 pueden quedar fuera del dominio Kareem: no se evalúa Z allí ni se supone Zsc=1.
 Se usa exactamente el Zsc declarado, y se conserva la referencia en la salida.
 
-`dry_sweet_hydrocarbon_gas` debe ser exactamente `True`. Es una afirmación del
-llamador sobre el gas natural hidrocarburo seco/dulce y una fase gas en el estado
+Al elegir `gas_from_gravity`, el llamador declara gas natural hidrocarburo
+seco y dulce y una fase gas en el estado
 y su referencia, con composición constante. No se infieren esos hechos a partir
 de gamma, masa molar, Z o densidad. No se implementan impurezas, flash, separación,
 condensado, gas disuelto, líquido ni mezcla multifásica.
@@ -126,7 +126,7 @@ resultado inválido en otro modelo por defecto.
 
 ## Salida y rechazos
 
-La dataclass inmutable `GasState` conserva p,T,gamma,Mair,M, Ppc/Tpc en psia/°R,
+La dataclass inmutable `GravityGasState` conserva p,T,gamma,Mair,M, Ppc/Tpc en psia/°R,
 Ppr/Tpr adimensionales, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`,
 `density_lbm_ft3`, `density_g_cm3`, `viscosity_cp`, `cg_per_psi`, y los tres
 parámetros de referencia estándar. Esos sufijos fijan las unidades sin ambigüedad;
@@ -135,14 +135,13 @@ las salidas son `float` sin redondeo añadido.
 `GasStateInputError` hereda de `ValueError` y expone `code` y `field`. El fallo es
 total: nunca se devuelve solo parte de un estado. Primero se comprueban tipos y
 finitud de todos los números en el orden de la firma, después sus positividades,
-afirmación de gas, Mair/p/T, masa calculada y las validaciones de cada componente.
+Mair/p/T, masa calculada y las validaciones de cada componente.
 Los rechazos originales se convierten conservando código y campo, con causa trazable.
 
 | Código | Condición |
 |---|---|
 | `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
 | `OUTSIDE_DOMAIN` | Entrada o cantidad calculada fuera del dominio compartido |
-| `UNSUPPORTED_GAS` | Afirmación de gas distinta de True |
 | `CORRELATION_UNDEFINED` | Intermedio de Kareem inválido |
 | `DERIVATIVE_MODEL_MISMATCH` | La expresión diferenciada no reproduce el Z aceptado |
 | `UNREPRESENTABLE_RESULT` | Propiedad/derivada no finita o salida positiva no representable |

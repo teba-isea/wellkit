@@ -59,19 +59,19 @@ radial continuo resulte aplicable. No hay radio de pozo ni corrección oculta.
 
 ## API y unidades coherentes
 
-Importar de `petro_methods.patterns.travel_time`:
+Importar de `wellkit.sweep`:
 
 ```python
 from math import pi
-from petro_methods.patterns.travel_time import (
-    RadialInjector, pore_velocity, radial_travel_time,
+from wellkit.sweep import (
+    RadialInjector, radial_travel_time,
 )
 model = RadialInjector(reservoir_rate=10*pi, thickness=10, porosity=.25,
                        length_unit="m", time_unit="day", rate_unit="m3/day",
                        rate_basis="reservoir")
-v = pore_velocity(model, 1)
+v = radial_travel_time(model, start_radius=1, end_radius=1)
 travel = radial_travel_time(model, start_radius=1, end_radius=3)
-assert abs(v.pore_speed - 2) < 1e-12
+assert abs(v.start_pore_speed - 2) < 1e-12
 assert abs(travel.elapsed_time - 2) < 1e-12
 assert travel.distance == 2
 ```
@@ -103,9 +103,9 @@ pies, el llamador convierte radios y espesor por `1/.3048` y el volumen por el
 cubo del mismo factor. Para pasar de día a segundo divide q por 86400: el tiempo
 numérico aumenta por 86400 y la velocidad numérica disminuye por 86400.
 
-`pore_velocity(model, radius)` valida radio positivo finito y devuelve
-`RadialVelocity(radius, pore_speed, length_unit, time_unit)`, con propiedad
-velocity_unit como `m/day`. La velocidad es la magnitud positiva hacia afuera;
+Para consultar la velocidad de poro en un radio, pasar ese radio como
+`start_radius` y `end_radius` y leer `start_pore_speed`. La unidad está en
+`velocity_unit`, por ejemplo `m/day`. La velocidad es la magnitud positiva hacia afuera;
 no se atribuye una dirección geográfica ni se calcula posición x/y.
 
 `radial_travel_time(model, *, start_radius, end_radius)` valida radios positivos
@@ -124,7 +124,7 @@ puede calcular tiempos acumulados desde un r0 fijo y construir TimedPoint de la
 API de frentes. No se modifica ninguna API previa:
 
 ```python
-from petro_methods.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
+from wellkit._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
 samples = [TimedPoint(radial_travel_time(model, start_radius=1, end_radius=r).elapsed_time,
                       r, 0) for r in (1, 2, 3)]
 path = TimedPath("radial", samples, "incomplete")
