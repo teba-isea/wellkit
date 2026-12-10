@@ -1,5 +1,5 @@
 """Exact least squares for explicitly chosen degree-one/two polynomial families."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isfinite
@@ -9,12 +9,12 @@ __all__ = ["PolynomialFit", "fit_polynomial"]
 
 def _number(value):
     if type(value) not in (int, float):
-        raise PetroMethodsError("invalid_number")
+        raise SeriesError("invalid_number")
     try:
         if not isfinite(float(value)):
-            raise PetroMethodsError("invalid_number")
+            raise SeriesError("invalid_number")
     except OverflowError as exc:
-        raise PetroMethodsError("invalid_number") from exc
+        raise SeriesError("invalid_number") from exc
     return Fraction(value)
 
 
@@ -22,9 +22,9 @@ def _float(value):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError("prediction_out_of_range") from exc
+        raise SeriesError("prediction_out_of_range") from exc
     if not isfinite(result):
-        raise PetroMethodsError("prediction_out_of_range")
+        raise SeriesError("prediction_out_of_range")
     return result
 
 
@@ -42,7 +42,7 @@ def _solve(matrix, rhs):
     for column in range(n):
         pivot = next((i for i in range(column, n) if rows[i][column] != 0), None)
         if pivot is None:
-            raise PetroMethodsError("rank_deficient")
+            raise SeriesError("rank_deficient")
         rows[column], rows[pivot] = rows[pivot], rows[column]
         divisor = rows[column][column]
         rows[column] = [value / divisor for value in rows[column]]
@@ -87,16 +87,16 @@ def fit_polynomial(points, *, degree, missing, selected=None):
     at least degree+1 distinct selected complete x values are required.
     """
     if type(degree) is not int or degree not in (1, 2):
-        raise PetroMethodsError("unsupported_degree")
+        raise SeriesError("unsupported_degree")
     if missing not in ("omit", "raise"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     points = tuple(points)
     if selected is None:
         selected = (True,) * len(points)
     else:
         selected = tuple(selected)
         if len(selected) != len(points) or any(type(flag) is not bool for flag in selected):
-            raise PetroMethodsError("invalid_selection")
+            raise SeriesError("invalid_selection")
     complete = []
     excluded = omitted = 0
     for (x, y), include in zip(points, selected):
@@ -106,15 +106,15 @@ def fit_polynomial(points, *, degree, missing, selected=None):
             excluded += 1
         elif x is None or y is None:
             if missing == "raise":
-                raise PetroMethodsError("incomplete_pair")
+                raise SeriesError("incomplete_pair")
             omitted += 1
         else:
             complete.append((x, y))
     if len(complete) < degree + 1:
-        raise PetroMethodsError("insufficient_points")
+        raise SeriesError("insufficient_points")
     xs = {x for x, _ in complete}
     if len(xs) < degree + 1:
-        raise PetroMethodsError("rank_deficient")
+        raise SeriesError("rank_deficient")
     center = (min(xs) + max(xs)) / 2
     scale = (max(xs) - min(xs)) / 2
     normalized = [((x - center) / scale, y) for x, y in complete]

@@ -37,7 +37,7 @@ def _number(value, *, positive=False):
 
 
 @dataclass(frozen=True)
-class Observation:
+class MonthlyValue:
     completion_id: str
     month: date
     value: float | None
@@ -54,7 +54,7 @@ class AlignedObservation:
     factor: float
 
 
-def align(observations: Iterable[Observation], *, mode: str = "first_valid",
+def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
           events: dict[str, date] | None = None,
           factors: dict[str, float] | None = None) -> tuple[AlignedObservation, ...]:
     """Align each completion, preserving null rows, zeros and calendar gaps.
@@ -68,8 +68,8 @@ def align(observations: Iterable[Observation], *, mode: str = "first_valid",
     grouped = {}
     seen = set()
     for obs in observations:
-        if not isinstance(obs, Observation):
-            _fail("invalid_observation", "expected Observation")
+        if not isinstance(obs, MonthlyValue):
+            _fail("invalid_observation", "expected MonthlyValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():
             _fail("invalid_completion", "expected nonblank completion identifier")
         _month(obs.month)

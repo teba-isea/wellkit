@@ -1,5 +1,5 @@
 """Explicit selection from one resolved, date-ordered numeric series."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from datetime import date
 
 from .comparison import _number
@@ -12,9 +12,9 @@ def _observations(observations):
     previous = date.min
     for at, value in observations:
         if type(at) is not date:
-            raise PetroMethodsError("date_required")
+            raise SeriesError("date_required")
         if at < previous:
-            raise PetroMethodsError("unordered_observations")
+            raise SeriesError("unordered_observations")
         _number(value)
         rows.append((at, value))
         previous = at
@@ -28,15 +28,15 @@ def select_positions(observations, *, positions, missing):
     position, distinct from an existing (date, None) observation.
     """
     if missing not in ("raise", "null"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     rows = _observations(observations)
     result = []
     for index in positions:
         if type(index) is not int or index < 0:
-            raise PetroMethodsError("invalid_position")
+            raise SeriesError("invalid_position")
         if index >= len(rows):
             if missing == "raise":
-                raise PetroMethodsError("position_absent")
+                raise SeriesError("position_absent")
             result.append(None)
         else:
             result.append(rows[index])
@@ -51,21 +51,21 @@ def select_dates(observations, *, dates, duplicates, missing):
     date, parsing, timezone conversion or observation filling is performed.
     """
     if duplicates not in ("all", "first", "last", "raise"):
-        raise PetroMethodsError("invalid_duplicates_policy")
+        raise SeriesError("invalid_duplicates_policy")
     if missing not in ("raise", "empty"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     grouped = {}
     for row in _observations(observations):
         grouped.setdefault(row[0], []).append(row)
     result = []
     for at in dates:
         if type(at) is not date:
-            raise PetroMethodsError("date_required")
+            raise SeriesError("date_required")
         matches = tuple(grouped.get(at, ()))
         if not matches and missing == "raise":
-            raise PetroMethodsError("date_absent")
+            raise SeriesError("date_absent")
         if len(matches) > 1 and duplicates == "raise":
-            raise PetroMethodsError("duplicate_date")
+            raise SeriesError("duplicate_date")
         if duplicates == "first":
             matches = matches[:1]
         elif duplicates == "last":

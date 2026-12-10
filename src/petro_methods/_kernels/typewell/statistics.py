@@ -55,23 +55,23 @@ def _query(value):
 
 
 @dataclass(frozen=True)
-class MonthlyObservation:
+class OffsetValue:
     completion_id: str
-    month: int
+    offset_months: int
     value: float | None
 
 
 @dataclass(frozen=True)
 class MonthlyPercentiles:
-    month: int
+    offset_months: int
     count: int
     p10: float | None
     p50: float | None
     p90: float | None
 
 
-def monthly_percentiles(observations: Iterable[MonthlyObservation], *,
-                        min_count: int = 1) -> tuple[MonthlyPercentiles, ...]:
+def monthly_percentiles(observations: Iterable[OffsetValue], *,
+                        min_count: int) -> tuple[MonthlyPercentiles, ...]:
     """Exceedance P10/P50/P90 by integer month offset, with minimum count.
 
     One row per completion/month. Null/nonfinite values do not count; zero does.
@@ -81,26 +81,26 @@ def monthly_percentiles(observations: Iterable[MonthlyObservation], *,
         _fail("invalid_min_count", "expected positive integer")
     grouped, seen = {}, set()
     for obs in observations:
-        if not isinstance(obs, MonthlyObservation):
-            _fail("invalid_observation", "expected MonthlyObservation")
+        if not isinstance(obs, OffsetValue):
+            _fail("invalid_observation", "expected OffsetValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():
             _fail("invalid_completion", "expected nonblank completion ID")
-        if type(obs.month) is not int:
+        if type(obs.offset_months) is not int:
             _fail("invalid_month", "expected integer month offset, excluding bool")
-        key = (obs.completion_id, obs.month)
+        key = (obs.completion_id, obs.offset_months)
         if key in seen:
             _fail("duplicate_month", "duplicate completion/month pair")
         seen.add(key)
         value = _value(obs.value)
         if value is not None and value < 0:
             _fail("invalid_value", "monthly values must be nonnegative")
-        values = grouped.setdefault(obs.month, [])
+        values = grouped.setdefault(obs.offset_months, [])
         if value is not None:
             values.append(value)
     if not grouped:
         _fail("empty_input", "at least one monthly row required")
     result = []
-    for month, values in sorted(grouped.items()):
+    for offset, values in sorted(grouped.items()):
         count = len(values)
         quantiles = (None, None, None)
         if count >= min_count:
@@ -114,7 +114,7 @@ def monthly_percentiles(observations: Iterable[MonthlyObservation], *,
                 # Convex combination avoids overflow in (upper - lower).
                 return (1 - weight) * values[left] + weight * values[left + 1]
             quantiles = tuple(quantile(p) for p in (0.9, 0.5, 0.1))
-        result.append(MonthlyPercentiles(month, count, *quantiles))
+        result.append(MonthlyPercentiles(offset, count, *quantiles))
     return tuple(result)
 
 

@@ -5,7 +5,7 @@ import unittest
 
 from petro_methods._kernels.series.calendar import (
     Period, difference_dates, elapsed_time, group_observations, shift_date,
-    volume_to_daily_rate,
+    average_daily_rate,
 )
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/series-calendar.json"
@@ -45,12 +45,12 @@ class CalendarTests(unittest.TestCase):
     def test_fixture_rates(self):
         for c in self.data["rates"]:
             with self.subTest(c["id"]):
-                result = volume_to_daily_rate(c["volume"],
+                result = average_daily_rate(c["volume"],
                     period=Period(D(c["start"]), D(c["stop"])), volume_unit=c["unit"])
                 self.assertEqual(result.calendar_days, c["days"])
                 self.assertEqual(result.rate_unit, c["unit"] + "/day")
                 self.assertEqual(result.volume, c["volume"])
-                self.assertAlmostEqual(result.rate, c["rate"], places=12)
+                self.assertAlmostEqual(result.average_rate, c["rate"], places=12)
 
     def test_difference_reconstructs_directed_dates(self):
         for a, b, expected in [
@@ -128,12 +128,12 @@ class CalendarTests(unittest.TestCase):
         p = Period(D("2024-01-01"), D("2024-02-01"))
         for volume in [-1, float("nan"), float("inf"), -float("inf"), True, "2", None, 10**1000]:
             with self.subTest(volume=str(volume)[:20]), self.assertRaisesRegex(ValueError, "invalid_volume"):
-                volume_to_daily_rate(volume, period=p, volume_unit="bbl")
+                average_daily_rate(volume, period=p, volume_unit="bbl")
         for unit in [None, "", " ", 1]:
             with self.assertRaisesRegex(ValueError, "volume_unit_required"):
-                volume_to_daily_rate(1, period=p, volume_unit=unit)
+                average_daily_rate(1, period=p, volume_unit=unit)
         with self.assertRaisesRegex(ValueError, "period_required"):
-            volume_to_daily_rate(1, period=None, volume_unit="bbl")
+            average_daily_rate(1, period=None, volume_unit="bbl")
 
 
 if __name__ == "__main__":

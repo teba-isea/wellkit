@@ -7,7 +7,7 @@ import unittest
 
 from petro_methods._kernels.decline.arps_monthly import FitError
 from petro_methods._kernels.typewell.forecast import ForecastError, forecast_p50
-from petro_methods._kernels.typewell.statistics import MonthlyObservation, StatisticsError
+from petro_methods._kernels.typewell.statistics import OffsetValue, StatisticsError
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/typewell-forecast.json'
 
@@ -15,7 +15,7 @@ FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/typewell-forecast.j
 class P50ForecastTests(unittest.TestCase):
     def setUp(self):
         self.case = json.loads(FIXTURE.read_text())
-        self.rows = [MonthlyObservation(*row) for row in self.case['observations']]
+        self.rows = [OffsetValue(*row) for row in self.case['observations']]
         self.options = {k: self.case[k] for k in ('value_unit', 'min_count', 'months')}
         self.options.update({k: date.fromisoformat(self.case[k]) for k in
                             ('base_month', 'fit_start', 'fit_stop', 'as_of')})
@@ -47,7 +47,7 @@ class P50ForecastTests(unittest.TestCase):
                 self.assertAlmostEqual(value, target, delta=1e-10)
         self.assertEqual(len(result.projection), 2)
         self.assertEqual(result, self.runForecast(reversed(self.rows)))
-        self.assertEqual(self.rows, [MonthlyObservation(*row) for row in self.case['observations']])
+        self.assertEqual(self.rows, [OffsetValue(*row) for row in self.case['observations']])
         with self.assertRaises(FrozenInstanceError):
             result.history = ()
 
@@ -61,7 +61,7 @@ class P50ForecastTests(unittest.TestCase):
                                     (4, date(2024, 5, 1), date(2024, 6, 1))]:
             volume = 128 / d * (2 ** (-(start-anchor).days / 29) -
                                2 ** (-(stop-anchor).days / 29))
-            rows.extend(MonthlyObservation(c, offset, factor * volume)
+            rows.extend(OffsetValue(c, offset, factor * volume)
                         for c, factor in [('A', .75), ('B', 1), ('C', 1.25)])
         result = self.runForecast(rows)
         self.assertAlmostEqual(result.fit_result.model.q0_bbl_day, 128, delta=1e-6)
@@ -71,8 +71,8 @@ class P50ForecastTests(unittest.TestCase):
 
     def test_undercoverage_is_a_gap_and_zero_is_preserved(self):
         # Within the fit window: one finite value, null and nonfinite do not count.
-        extra = [MonthlyObservation('A', 2, 999), MonthlyObservation('B', 2, None),
-                 MonthlyObservation('C', 2, math.inf), MonthlyObservation('D', 2, math.nan)]
+        extra = [OffsetValue('A', 2, 999), OffsetValue('B', 2, None),
+                 OffsetValue('C', 2, math.inf), OffsetValue('D', 2, math.nan)]
         result = self.runForecast(self.rows + extra)
         gap = next(r for r in result.history if r.offset_months == 2)
         self.assertEqual((gap.count, gap.volume_bbl), (1, None))
@@ -82,7 +82,7 @@ class P50ForecastTests(unittest.TestCase):
         # Zero in selected window must reach the engine; it cannot be dropped.
         with self.assertRaisesRegex(FitError, 'measured zero'):
             self.runForecast(fit_start=date(2023, 12, 1))
-        zeros = [MonthlyObservation(c, 2, 0) for c in 'ABC']
+        zeros = [OffsetValue(c, 2, 0) for c in 'ABC']
         with self.assertRaisesRegex(FitError, 'measured zero'):
             self.runForecast(self.rows + zeros)
 
@@ -92,7 +92,7 @@ class P50ForecastTests(unittest.TestCase):
         with self.assertRaisesRegex(FitError, 'at least three'):
             self.runForecast(fit_start=date(2024, 4, 1))
         # Stop is exclusive: a zero at June is retained but not selected.
-        rows = self.rows + [MonthlyObservation(c, 5, 0) for c in 'ABC']
+        rows = self.rows + [OffsetValue(c, 5, 0) for c in 'ABC']
         result = self.runForecast(rows, as_of=date(2024, 6, 30))
         self.assertEqual(result.history[-1].volume_bbl, 0)
         self.assertEqual(len(result.fit_data.observations), 3)
@@ -124,7 +124,7 @@ class P50ForecastTests(unittest.TestCase):
             self.assertCode('invalid_months', months=invalid)
         self.assertCode('projection_overlap', as_of=date(2024, 4, 30))
         self.assertCode('projection_overlap', fit_stop=date(2024, 7, 1))
-        extra = self.rows + [MonthlyObservation('A', 5, None)]
+        extra = self.rows + [OffsetValue('A', 5, None)]
         with self.assertRaisesRegex(ForecastError, 'historical month'):
             self.runForecast(extra)
         self.assertCode('calendar_domain', months=120000)

@@ -1,5 +1,5 @@
 """Explicit single-series reductions, without resampling or missing-value filling."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, localcontext
@@ -17,19 +17,19 @@ _OPERATIONS = ("sum", "mean", "min", "max", "first", "last", "variance",
 
 def _options(operation, min_points, null_policy, normalization, center):
     if operation not in _OPERATIONS:
-        raise PetroMethodsError("invalid_operation")
+        raise SeriesError("invalid_operation")
     if type(min_points) is not int or min_points < 1:
-        raise PetroMethodsError("invalid_min_points")
+        raise SeriesError("invalid_min_points")
     if null_policy not in ("omit", "propagate"):
-        raise PetroMethodsError("invalid_null_policy")
+        raise SeriesError("invalid_null_policy")
     if operation in ("variance", "stddev"):
         if normalization not in ("population", "sample") or center != "mean":
-            raise PetroMethodsError("dispersion_convention_required")
+            raise SeriesError("dispersion_convention_required")
     elif operation == "absolute_deviation":
         if normalization != "population" or center not in ("mean", "median"):
-            raise PetroMethodsError("dispersion_convention_required")
+            raise SeriesError("dispersion_convention_required")
     elif normalization is not None or center is not None:
-        raise PetroMethodsError("unexpected_dispersion_convention")
+        raise SeriesError("unexpected_dispersion_convention")
 
 
 def _values(values):
@@ -39,13 +39,13 @@ def _values(values):
             result.append(None)
             continue
         if type(value) not in (int, float):
-            raise PetroMethodsError("invalid_value")
+            raise SeriesError("invalid_value")
         try:
             finite = isfinite(float(value))
         except OverflowError as exc:
-            raise PetroMethodsError("invalid_value") from exc
+            raise SeriesError("invalid_value") from exc
         if not finite:
-            raise PetroMethodsError("invalid_value")
+            raise SeriesError("invalid_value")
         # Preserve integers and the exact supplied binary float, including zeros.
         result.append(Fraction(value))
     return tuple(result)
@@ -62,9 +62,9 @@ def _finish(value, *, root=False):
         else:
             result = float(value)
     except (OverflowError, ValueError) as exc:
-        raise PetroMethodsError("result_out_of_range") from exc
+        raise SeriesError("result_out_of_range") from exc
     if not isfinite(result):
-        raise PetroMethodsError("result_out_of_range")
+        raise SeriesError("result_out_of_range")
     return result
 
 
@@ -113,16 +113,16 @@ def moving_reduce(values, *, windows, operation, min_points, null_policy):
     """
     _options(operation, min_points, null_policy, None, None)
     if operation not in ("sum", "mean"):
-        raise PetroMethodsError("invalid_moving_operation")
+        raise SeriesError("invalid_moving_operation")
     values = _values(values)
     previous = (0, 0)
     result = []
     for start, stop in windows:
         if (type(start) is not int or type(stop) is not int
                 or not 0 <= start <= stop <= len(values)):
-            raise PetroMethodsError("invalid_window")
+            raise SeriesError("invalid_window")
         if start < previous[0] or stop < previous[1]:
-            raise PetroMethodsError("unordered_windows")
+            raise SeriesError("unordered_windows")
         previous = (start, stop)
         result.append(_reduce(values[start:stop], operation, min_points,
                               null_policy, None, None))
@@ -148,9 +148,9 @@ def reduce_periods(observations, *, periods, operation, min_points, null_policy,
     previous = date.min
     for at, value in rows:
         if type(at) is not date:
-            raise PetroMethodsError("date_required")
+            raise SeriesError("date_required")
         if at < previous:
-            raise PetroMethodsError("unordered_observations")
+            raise SeriesError("unordered_observations")
         previous = at
     values = _values(value for at, value in rows)
     groups = group_observations(zip((at for at, value in rows), values), periods=periods)
@@ -174,7 +174,7 @@ def cumulative_reduce(values, *, reset_before, operation, min_points, null_polic
     previous = -1
     for index in resets:
         if type(index) is not int or not 0 <= index < len(values) or index <= previous:
-            raise PetroMethodsError("invalid_reset_indices")
+            raise SeriesError("invalid_reset_indices")
         previous = index
     resets = set(resets)
     start = 0

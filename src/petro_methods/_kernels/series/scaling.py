@@ -1,5 +1,5 @@
 """Explicit series scaling and declared multiplicative unit conversions."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from dataclasses import dataclass
 from math import isfinite
 from typing import Iterable
@@ -7,19 +7,19 @@ from typing import Iterable
 
 def _label(value):
     if type(value) is not str or not value.strip():
-        raise PetroMethodsError("invalid_unit")
+        raise SeriesError("invalid_unit")
     return value
 
 
 def _number(value):
     if type(value) not in (int, float):
-        raise PetroMethodsError("invalid_number")
+        raise SeriesError("invalid_number")
     try:
         value = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError("invalid_number") from exc
+        raise SeriesError("invalid_number") from exc
     if not isfinite(value):
-        raise PetroMethodsError("invalid_number")
+        raise SeriesError("invalid_number")
     return value
 
 
@@ -35,7 +35,7 @@ class UnitConversion:
         _label(self.target_unit)
         factor = _number(self.factor)
         if factor <= 0:
-            raise PetroMethodsError("invalid_conversion_factor")
+            raise SeriesError("invalid_conversion_factor")
         object.__setattr__(self, "factor", factor)
 
 
@@ -54,7 +54,7 @@ def _transform(values, factor, unit):
         value = _number(value)
         scaled = value * factor
         if not isfinite(scaled) or (scaled == 0 and value != 0 and factor != 0):
-            raise PetroMethodsError("result_out_of_range")
+            raise SeriesError("result_out_of_range")
         result.append(scaled)
     return ScaledSeries(tuple(result), unit)
 
@@ -70,7 +70,7 @@ def convert_series(values: Iterable[float | None], *, source_unit: str,
     """Apply a positive declared source-to-target factor with exact label match."""
     _label(source_unit)
     if not isinstance(conversion, UnitConversion):
-        raise PetroMethodsError("invalid_conversion")
+        raise SeriesError("invalid_conversion")
     if source_unit != conversion.source_unit:
-        raise PetroMethodsError("source_unit_mismatch")
+        raise SeriesError("source_unit_mismatch")
     return _transform(values, conversion.factor, conversion.target_unit)

@@ -1,5 +1,5 @@
 """Piecewise linear/step evaluation and signed area on explicit XY support."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from bisect import bisect_left
 from dataclasses import dataclass
 from fractions import Fraction
@@ -13,12 +13,12 @@ def _number(value, *, nullable=False):
     if value is None and nullable:
         return None
     if type(value) not in (int, float):
-        raise PetroMethodsError("invalid_number")
+        raise SeriesError("invalid_number")
     try:
         if not isfinite(float(value)):
-            raise PetroMethodsError("invalid_number")
+            raise SeriesError("invalid_number")
     except OverflowError as exc:
-        raise PetroMethodsError("invalid_number") from exc
+        raise SeriesError("invalid_number") from exc
     return Fraction(value)
 
 
@@ -26,9 +26,9 @@ def _float(value):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError("result_out_of_range") from exc
+        raise SeriesError("result_out_of_range") from exc
     if not isfinite(result):
-        raise PetroMethodsError("result_out_of_range")
+        raise SeriesError("result_out_of_range")
     return result
 
 
@@ -37,17 +37,17 @@ def _points(points):
     for x, y in points:
         x, y = _number(x), _number(y, nullable=True)
         if xs and x <= xs[-1]:
-            raise PetroMethodsError("axis_not_strictly_increasing")
+            raise SeriesError("axis_not_strictly_increasing")
         xs.append(x)
         ys.append(y)
     if not xs:
-        raise PetroMethodsError("empty_points")
+        raise SeriesError("empty_points")
     return xs, ys
 
 
 def _method(method):
     if method not in _METHODS:
-        raise PetroMethodsError("invalid_method")
+        raise SeriesError("invalid_method")
 
 
 def _supported(ys, index, method):
@@ -72,9 +72,9 @@ def evaluate(points, *, queries, method, outside, missing):
     """
     _method(method)
     if outside not in ("raise", "null"):
-        raise PetroMethodsError("invalid_outside_policy")
+        raise SeriesError("invalid_outside_policy")
     if missing not in ("raise", "null"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     xs, ys = _points(points)
     result = []
     for query in queries:
@@ -84,7 +84,7 @@ def evaluate(points, *, queries, method, outside, missing):
             value = ys[index]
         elif index == 0 or index == len(xs):
             if outside == "raise":
-                raise PetroMethodsError("query_outside_domain")
+                raise SeriesError("query_outside_domain")
             result.append(None)
             continue
         elif not _supported(ys, index - 1, method):
@@ -94,7 +94,7 @@ def evaluate(points, *, queries, method, outside, missing):
         else:
             value = ys[index - 1 if method == "previous" else index]
         if value is None and missing == "raise":
-            raise PetroMethodsError("missing_support")
+            raise SeriesError("missing_support")
         result.append(None if value is None else _float(value))
     return tuple(result)
 
@@ -117,13 +117,13 @@ def integrate(points, *, start, stop, method, missing):
     """
     _method(method)
     if missing not in ("raise", "propagate", "omit"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     xs, ys = _points(points)
     start, stop = _number(start), _number(stop)
     if start > stop:
-        raise PetroMethodsError("reversed_interval")
+        raise SeriesError("reversed_interval")
     if start < xs[0] or stop > xs[-1]:
-        raise PetroMethodsError("interval_outside_domain")
+        raise SeriesError("interval_outside_domain")
     if start == stop:
         return AreaResult(0.0, True, (), ())
     area = Fraction(0)
@@ -134,7 +134,7 @@ def integrate(points, *, start, stop, method, missing):
             continue
         if not _supported(ys, index, method):
             if missing == "raise":
-                raise PetroMethodsError("missing_support")
+                raise SeriesError("missing_support")
             absent.append(index)
             continue
         supported.append(index)

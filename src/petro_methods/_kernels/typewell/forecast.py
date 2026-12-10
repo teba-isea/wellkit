@@ -7,9 +7,9 @@ from math import isfinite
 from typing import Iterable
 
 from petro_methods._kernels.decline.arps_monthly import (
-    FitResult, ForecastRow, Observation, Prepared, fit, forecast, prepare,
+    FitResult, ForecastRow, MonthlyVolume, Prepared, fit, forecast, prepare,
 )
-from petro_methods._kernels.typewell.statistics import MonthlyObservation, monthly_percentiles
+from petro_methods._kernels.typewell.statistics import OffsetValue, monthly_percentiles
 
 
 class ForecastError(PetroMethodsError):
@@ -55,7 +55,7 @@ class P50Forecast:
     projection: tuple[ForecastRow, ...]
 
 
-def forecast_p50(observations: Iterable[MonthlyObservation], *, value_unit: str,
+def forecast_p50(observations: Iterable[OffsetValue], *, value_unit: str,
                  base_month: date, min_count: int, fit_start: date, fit_stop: date,
                  as_of: date, months: int,
                  max_decline_per_day: float = 1.0) -> P50Forecast:
@@ -92,12 +92,12 @@ def forecast_p50(observations: Iterable[MonthlyObservation], *, value_unit: str,
     if as_of < fit_stop - timedelta(days=1):
         _fail("projection_overlap", "as_of must close the complete fit window")
     percentiles = monthly_percentiles(observations, min_count=min_count)
-    history = tuple(P50History(_calendar_month(base_month, row.month), row.month,
+    history = tuple(P50History(_calendar_month(base_month, row.offset_months), row.offset_months,
                                row.count, row.p50) for row in percentiles)
     if as_of < history[-1].month:
         _fail("projection_overlap", "as_of precedes a historical month")
     selected = prepare(
-        [Observation(row.month, row.volume_bbl) for row in history
+        [MonthlyVolume(row.month, row.volume_bbl) for row in history
          if row.volume_bbl is not None], start=fit_start, stop=fit_stop,
     )
     fitted = fit(selected, max_decline_per_day=max_decline_per_day)

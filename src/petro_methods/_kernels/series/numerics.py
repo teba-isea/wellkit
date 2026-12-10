@@ -1,5 +1,5 @@
 """Bracketed bisection and centered R² on explicitly paired observations."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isfinite
@@ -9,12 +9,12 @@ __all__ = ["RootResult", "R2Result", "bisect_root", "r_squared"]
 
 def _number(value, code="invalid_number"):
     if type(value) not in (int, float):
-        raise PetroMethodsError(code)
+        raise SeriesError(code)
     try:
         if not isfinite(float(value)):
-            raise PetroMethodsError(code)
+            raise SeriesError(code)
     except OverflowError as exc:
-        raise PetroMethodsError(code) from exc
+        raise SeriesError(code) from exc
     return Fraction(value)
 
 
@@ -22,9 +22,9 @@ def _float(value):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError("result_out_of_range") from exc
+        raise SeriesError("result_out_of_range") from exc
     if not isfinite(result):
-        raise PetroMethodsError("result_out_of_range")
+        raise SeriesError("result_out_of_range")
     return result
 
 
@@ -52,15 +52,15 @@ def bisect_root(function, *, lower, upper, x_atol, x_rtol, f_atol, max_iter):
     root/value=None and the remaining bracket, never an unqualified estimate.
     """
     if not callable(function):
-        raise PetroMethodsError("function_required")
+        raise SeriesError("function_required")
     lower, upper = float(_number(lower)), float(_number(upper))
     if lower >= upper:
-        raise PetroMethodsError("invalid_bracket")
+        raise SeriesError("invalid_bracket")
     atol, rtol, ftol = (_number(v, "invalid_tolerance") for v in (x_atol, x_rtol, f_atol))
     if min(atol, rtol, ftol) < 0 or atol + rtol == 0:
-        raise PetroMethodsError("invalid_tolerance")
+        raise SeriesError("invalid_tolerance")
     if type(max_iter) is not int or max_iter < 1:
-        raise PetroMethodsError("invalid_max_iter")
+        raise SeriesError("invalid_max_iter")
     evaluations = 0
     iterations = 0
 
@@ -70,7 +70,7 @@ def bisect_root(function, *, lower, upper, x_atol, x_rtol, f_atol, max_iter):
         try:
             value = function(x)
         except Exception as exc:
-            raise PetroMethodsError("function_evaluation_failed") from exc
+            raise SeriesError("function_evaluation_failed") from exc
         return float(_number(value, "invalid_function_value"))
 
     fl, fu = call(lower), call(upper)
@@ -84,7 +84,7 @@ def bisect_root(function, *, lower, upper, x_atol, x_rtol, f_atol, max_iter):
     if fu == 0:
         return result(upper, fu, "endpoint")
     if (fl > 0) == (fu > 0):
-        raise PetroMethodsError("not_bracketed")
+        raise SeriesError("not_bracketed")
     if abs(Fraction(fl)) <= ftol:
         return result(lower, fl, "residual")
     if abs(Fraction(fu)) <= ftol:
@@ -128,9 +128,9 @@ def r_squared(pairs, *, missing, min_pairs):
     A constant observed sample always has undefined score, including perfect fit.
     """
     if missing not in ("omit", "propagate", "raise"):
-        raise PetroMethodsError("invalid_missing_policy")
+        raise SeriesError("invalid_missing_policy")
     if type(min_pairs) is not int or min_pairs < 2:
-        raise PetroMethodsError("invalid_min_pairs")
+        raise SeriesError("invalid_min_pairs")
     complete, omitted = [], 0
     for observed, predicted in pairs:
         observed = None if observed is None else _number(observed)
@@ -142,7 +142,7 @@ def r_squared(pairs, *, missing, min_pairs):
     n = len(complete)
     if omitted:
         if missing == "raise":
-            raise PetroMethodsError("incomplete_pair")
+            raise SeriesError("incomplete_pair")
         if missing == "propagate":
             return R2Result(n, omitted, None, "missing_pairs")
     if n < min_pairs:

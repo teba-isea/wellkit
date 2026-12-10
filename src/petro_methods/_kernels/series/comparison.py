@@ -1,5 +1,5 @@
 """Explicit keyed comparisons and column reductions of resolved numeric series."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -15,12 +15,12 @@ def _number(value):
     if value is None:
         return None
     if type(value) not in (int, float):
-        raise PetroMethodsError("invalid_value")
+        raise SeriesError("invalid_value")
     try:
         if not isfinite(float(value)):
-            raise PetroMethodsError("invalid_value")
+            raise SeriesError("invalid_value")
     except OverflowError as exc:
-        raise PetroMethodsError("invalid_value") from exc
+        raise SeriesError("invalid_value") from exc
     return Fraction(value)
 
 
@@ -28,9 +28,9 @@ def _float(value):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise PetroMethodsError("result_out_of_range") from exc
+        raise SeriesError("result_out_of_range") from exc
     if not isfinite(result):
-        raise PetroMethodsError("result_out_of_range")
+        raise SeriesError("result_out_of_range")
     return result
 
 
@@ -39,9 +39,9 @@ def _keyed(rows):
     for key, value in rows:
         if (type(key) not in (str, int, date)
                 or (type(key) is str and not key.strip())):
-            raise PetroMethodsError("invalid_key")
+            raise SeriesError("invalid_key")
         if key in result:
-            raise PetroMethodsError("duplicate_key")
+            raise SeriesError("duplicate_key")
         result[key] = _number(value)
     return result
 
@@ -64,7 +64,7 @@ def pearson(left, right, *, min_pairs):
     null/unmatched rows are excluded, zero is measured. Output keys follow left.
     """
     if type(min_pairs) is not int or min_pairs < 2:
-        raise PetroMethodsError("invalid_min_pairs")
+        raise SeriesError("invalid_min_pairs")
     left, right = _keyed(left), _keyed(right)
     keys = tuple(k for k, v in left.items()
                  if v is not None and k in right and right[k] is not None)
@@ -97,23 +97,23 @@ def combine_columns(rows, *, columns, operation, null_policy, min_points):
     are unique, ordered names; rows and returned values retain their input order.
     """
     if isinstance(columns, (str, bytes)):
-        raise PetroMethodsError("invalid_columns")
+        raise SeriesError("invalid_columns")
     columns = tuple(columns)
     if (not columns or any(type(c) is not str or not c.strip() for c in columns)
             or len(set(columns)) != len(columns)):
-        raise PetroMethodsError("invalid_columns")
+        raise SeriesError("invalid_columns")
     if operation not in ("sum", "mean"):
-        raise PetroMethodsError("invalid_operation")
+        raise SeriesError("invalid_operation")
     if null_policy not in ("omit", "propagate"):
-        raise PetroMethodsError("invalid_null_policy")
+        raise SeriesError("invalid_null_policy")
     if type(min_points) is not int or min_points < 1:
-        raise PetroMethodsError("invalid_min_points")
+        raise SeriesError("invalid_min_points")
     result = []
     for row in rows:
         if not isinstance(row, Mapping):
-            raise PetroMethodsError("mapping_required")
+            raise SeriesError("mapping_required")
         if any(c not in row for c in columns):
-            raise PetroMethodsError("missing_column")
+            raise SeriesError("missing_column")
         values = tuple(_number(row[c]) for c in columns)
         valid = [v for v in values if v is not None]
         if len(valid) < min_points or (null_policy == "propagate" and None in values):

@@ -1,18 +1,18 @@
 """Explicit Gregorian date periods; no inferred observations or time zones."""
-from ..._errors import PetroMethodsError
+from ._error import SeriesError
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import isfinite
 
 __all__ = ["Period", "PeriodGroup", "CalendarDifference", "ElapsedTime",
-           "DailyRate", "group_observations", "shift_date", "difference_dates",
-           "elapsed_time", "volume_to_daily_rate"]
+           "AverageDailyRate", "group_observations", "shift_date", "difference_dates",
+           "elapsed_time", "average_daily_rate"]
 
 
 def _date(value):
     if type(value) is not date:
-        raise PetroMethodsError("date_required")
+        raise SeriesError("date_required")
     return value
 
 
@@ -26,7 +26,7 @@ class Period:
         _date(self.start)
         _date(self.stop)
         if self.stop <= self.start:
-            raise PetroMethodsError("invalid_period")
+            raise SeriesError("invalid_period")
 
     @property
     def days(self):
@@ -48,9 +48,9 @@ def group_observations(observations, *, periods):
     periods = tuple(periods)
     for i, period in enumerate(periods):
         if not isinstance(period, Period):
-            raise PetroMethodsError("period_required")
+            raise SeriesError("period_required")
         if i and periods[i - 1].stop > period.start:
-            raise PetroMethodsError("unordered_or_overlapping_periods")
+            raise SeriesError("unordered_or_overlapping_periods")
     rows = []
     for at, value in observations:
         rows.append((_date(at), value))
@@ -61,7 +61,7 @@ def group_observations(observations, *, periods):
         while index < len(periods) and at >= periods[index].stop:
             index += 1
         if index == len(periods) or at < periods[index].start:
-            raise PetroMethodsError("observation_outside_periods")
+            raise SeriesError("observation_outside_periods")
         grouped[index].append((at, value))
     return tuple(PeriodGroup(p, tuple(rows)) for p, rows in zip(periods, grouped))
 
@@ -75,20 +75,20 @@ def shift_date(at: date, *, months: int = 0, days: int = 0,
     """
     _date(at)
     if type(months) is not int or type(days) is not int:
-        raise PetroMethodsError("integer_offset_required")
+        raise SeriesError("integer_offset_required")
     if month_end not in ("clip", "raise"):
-        raise PetroMethodsError("invalid_month_end_policy")
+        raise SeriesError("invalid_month_end_policy")
     year, month0 = divmod((at.year - 1) * 12 + at.month - 1 + months, 12)
     year += 1
     if not 1 <= year <= 9999:
-        raise PetroMethodsError("date_out_of_range")
+        raise SeriesError("date_out_of_range")
     last = monthrange(year, month0 + 1)[1]
     if at.day > last and month_end == "raise":
-        raise PetroMethodsError("day_unavailable")
+        raise SeriesError("day_unavailable")
     try:
         return date(year, month0 + 1, min(at.day, last)) + timedelta(days=days)
     except OverflowError as exc:
-        raise PetroMethodsError("date_out_of_range") from exc
+        raise SeriesError("date_out_of_range") from exc
 
 
 @dataclass(frozen=True)
@@ -149,29 +149,29 @@ def elapsed_time(start: date, stop: date) -> ElapsedTime:
 
 
 @dataclass(frozen=True)
-class DailyRate:
+class AverageDailyRate:
     period: Period
     volume: float
     volume_unit: str
     calendar_days: int
-    rate: float
+    average_rate: float
     rate_unit: str
 
 
-def volume_to_daily_rate(volume: float, *, period: Period,
-                         volume_unit: str) -> DailyRate:
+def average_daily_rate(volume: float, *, period: Period,
+                       volume_unit: str) -> AverageDailyRate:
     """Average a nonnegative measured volume over all calendar days of period."""
     if not isinstance(period, Period):
-        raise PetroMethodsError("period_required")
+        raise SeriesError("period_required")
     if not isinstance(volume_unit, str) or not volume_unit.strip():
-        raise PetroMethodsError("volume_unit_required")
+        raise SeriesError("volume_unit_required")
     if type(volume) not in (int, float):
-        raise PetroMethodsError("invalid_volume")
+        raise SeriesError("invalid_volume")
     try:
         value = float(volume)
     except OverflowError as exc:
-        raise PetroMethodsError("invalid_volume") from exc
+        raise SeriesError("invalid_volume") from exc
     if not isfinite(value) or value < 0:
-        raise PetroMethodsError("invalid_volume")
-    return DailyRate(period, value, volume_unit, period.days,
-                     value / period.days, volume_unit + "/day")
+        raise SeriesError("invalid_volume")
+    return AverageDailyRate(period, value, volume_unit, period.days,
+                            value / period.days, volume_unit + "/day")
