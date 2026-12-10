@@ -52,7 +52,7 @@ class MemberDistance:
 
 
 @dataclass(frozen=True)
-class PatternGeometry:
+class PlanarGeometry:
     contour: tuple[tuple[float, float], ...]
     area: float
     center_id: str
@@ -86,17 +86,17 @@ def _hull(points):
     return hull + hull[:1] if len(hull) >= 3 else hull
 
 
-def pattern_geometry(members, *, coordinate_space, unit, center_role) -> PatternGeometry:
+def planar_geometry(members, *, coordinate_space, length_unit, center_role) -> PlanarGeometry:
     """Convex contour, area and distances from the unique explicit center role.
 
     ``coordinate_space='projected'`` asserts caller-supplied planar coordinates
-    in one common projection; ``unit`` is m, km or ft. No conversion is applied.
+    in one common projection; ``length_unit`` is m, km or ft. No conversion is applied.
     A polygon ring is closed, counterclockwise, starting at the smallest (x,y).
     One point or a collinear segment has an unclosed contour and zero area.
     """
     if coordinate_space != "projected":
         _fail("invalid_coordinate_space", "supply already projected coordinates")
-    if unit not in ("m", "km", "ft"):
+    if length_unit not in ("m", "km", "ft"):
         _fail("invalid_unit", "choose m, km or ft for every input coordinate")
     _label(center_role)
     try:
@@ -124,4 +124,4 @@ def pattern_geometry(members, *, coordinate_space, unit, center_role) -> Pattern
     distances = tuple(MemberDistance(row.member_id,
                                     _finite(hypot(row.x - center.x, row.y - center.y)))
                       for row in sorted(rows, key=lambda row: row.member_id))
-    return PatternGeometry(contour, area, center.member_id, distances, unit, f"{unit}2")
+    return PlanarGeometry(contour, area, center.member_id, distances, length_unit, f"{length_unit}2")

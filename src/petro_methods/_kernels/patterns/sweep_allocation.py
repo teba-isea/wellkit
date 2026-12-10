@@ -1,10 +1,10 @@
-"""Equal-seed allocation from explicit line outcomes and signed net rates.
+"""Well and seed-outcome records shared by sweep allocation and timing.
 
-No tracing or physical calibration; see specs/pattern-sweep-allocation.md.
+Contract: specs/pattern-sweep-allocation.md.
 """
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
-from math import fsum, isfinite
+from math import isfinite
 
 
 class SweepAllocationError(PetroMethodsError):
@@ -31,19 +31,6 @@ def _rate(value):
         return float(value)
     except OverflowError:
         _fail("invalid_rate", "rate exceeds float range")
-
-
-def _finite(value):
-    if not isfinite(value):
-        _fail("nonfinite_result", "allocation exceeds float range")
-    return value
-
-
-def _sum(values):
-    try:
-        return _finite(fsum(values))
-    except OverflowError:
-        _fail("nonfinite_result", "sum exceeds float range")
 
 
 @dataclass(frozen=True)
@@ -94,16 +81,6 @@ class SeedTermination:
 
 
 @dataclass(frozen=True)
-class PairAllocation:
-    injector_id: str
-    producer_id: str
-    arrivals: int
-    seed_fraction: float
-    assigned_rate: float
-    producer_factor: float | None
-
-
-@dataclass(frozen=True)
 class InjectorBalance:
     injector_id: str
     net_rate: float
@@ -123,91 +100,3 @@ class ProducerBalance:
     net_rate: float | None
     assigned_rate: float
     producer_factor: float | None
-
-
-@dataclass(frozen=True)
-class SweepAllocation:
-    pairs: tuple[PairAllocation, ...]
-    injectors: tuple[InjectorBalance, ...]
-    producers: tuple[ProducerBalance, ...]
-    rate_unit: str
-
-
-def _records(values, record_type):
-    try:
-        values = tuple(values)
-    except TypeError:
-        _fail("invalid_record", "expected iterable of records")
-    if any(type(value) is not record_type for value in values):
-        _fail("invalid_record", f"expected {record_type.__name__}")
-    return values
-
-
-def _factor(rate, producer):
-    if producer.net_rate is None or producer.net_rate == 0:
-        return None
-    return _finite(rate / -producer.net_rate)
-
-
-def allocate_sweep(injectors, producers, terminations, *, rate_unit) -> SweepAllocation:
-    """Allocate each injector equally over all declared seeds, including missing.
-
-    Signed net rates share m3/day or bbl/day. Injector rates are nonnegative;
-    producer rates are nonpositive or unknown (None). Factors are undefined for
-    zero/unknown production. Rates assigned to those producers remain reported.
-    """
-    if rate_unit not in ("m3/day", "bbl/day"):
-        _fail("invalid_unit", "use a common m3/day or bbl/day unit")
-    injectors = _records(injectors, Injector)
-    producers = _records(producers, Producer)
-    terminations = _records(terminations, SeedTermination)
-    by_injector = {row.injector_id: row for row in injectors}
-    by_producer = {row.producer_id: row for row in producers}
-    if len(by_injector) != len(injectors) or len(by_producer) != len(producers):
-        _fail("duplicate_well", "each well identity must appear once per role")
-    if by_injector.keys() & by_producer.keys():
-        _fail("ambiguous_role", "injector and producer identities must be disjoint")
-    seen, arrivals = set(), {}
-    counts = {key: {"arrived": 0, "terminated": 0, "incomplete": 0} for key in by_injector}
-    for row in terminations:
-        if row.injector_id not in by_injector:
-            _fail("unknown_injector", "termination refers to an undeclared injector")
-        if row.seed_index >= by_injector[row.injector_id].seed_count:
-            _fail("invalid_seed_index", "seed index exceeds declared population")
-        key = row.injector_id, row.seed_index
-        if key in seen:
-            _fail("duplicate_seed", "one outcome per injector/seed is required")
-        seen.add(key)
-        counts[row.injector_id][row.status] += 1
-        if row.status == "arrived":
-            if row.producer_id not in by_producer:
-                _fail("unknown_producer", "arrival refers to an undeclared producer")
-            pair = row.injector_id, row.producer_id
-            arrivals[pair] = arrivals.get(pair, 0) + 1
-    pairs, balances = [], []
-    for injector_id, injector in sorted(by_injector.items()):
-        assigned = []
-        for producer_id, producer in sorted(by_producer.items()):
-            count = arrivals.get((injector_id, producer_id), 0)
-            fraction = count / injector.seed_count
-            rate = _finite(injector.net_rate * fraction)
-            pairs.append(PairAllocation(injector_id, producer_id, count, fraction,
-                                        rate, _factor(rate, producer)))
-            assigned.append(rate)
-        stats = counts[injector_id]
-        reported = sum(stats.values())
-        unassigned = _finite(injector.net_rate *
-                             ((injector.seed_count - stats["arrived"]) / injector.seed_count))
-        balances.append(InjectorBalance(injector_id, injector.net_rate, injector.seed_count,
-                                        reported, stats["arrived"], stats["terminated"],
-                                        stats["incomplete"], injector.seed_count - reported,
-                                        _sum(assigned), unassigned))
-    producer_rates = {key: [] for key in by_producer}
-    for pair in pairs:
-        producer_rates[pair.producer_id].append(pair.assigned_rate)
-    produced = []
-    for producer_id, producer in sorted(by_producer.items()):
-        rate = _sum(producer_rates[producer_id])
-        produced.append(ProducerBalance(producer_id, producer.net_rate, rate,
-                                        _factor(rate, producer)))
-    return SweepAllocation(tuple(pairs), tuple(balances), tuple(produced), rate_unit)

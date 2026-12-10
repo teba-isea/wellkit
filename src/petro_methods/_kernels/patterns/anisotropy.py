@@ -151,7 +151,7 @@ def radial_field(wells, point, *, tensor) -> tuple[float, float]:
 
 
 @dataclass(frozen=True)
-class AnisotropicTrace:
+class StreamlineTrace:
     metric_result: StreamlineResult
     physical_lines: tuple[Streamline, ...]
     tensor: PermeabilityTensor
@@ -161,7 +161,7 @@ class AnisotropicTrace:
 def trace_anisotropic(wells, *, tensor, origin, coordinate_space, length_unit,
                       rate_unit, rate_basis, metric_bounds, seed_count,
                       metric_seed_radius, metric_step, metric_stop_radius,
-                      max_steps, cancellation_tolerance, cancel=None) -> AnisotropicTrace:
+                      max_steps, cancellation_tolerance, cancel=None) -> StreamlineTrace:
     """Trace in affine metric coordinates, then map every line to physical x/y.
 
     Metric circles map to physical ellipses; metric rectangles map to
@@ -184,4 +184,4 @@ def trace_anisotropic(wells, *, tensor, origin, coordinate_space, length_unit,
     physical = tuple(Streamline(line.source_id, line.seed_index,
                                 tuple(tensor.to_physical(p, origin=origin) for p in line.points),
                                 line.termination, line.target_id, line.steps) for line in result.lines)
-    return AnisotropicTrace(result, physical, tensor, origin)
+    return StreamlineTrace(result, physical, tensor, origin)

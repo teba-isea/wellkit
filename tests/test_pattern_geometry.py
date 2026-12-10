@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.patterns.geometry import GeometryError, ProjectedMember, pattern_geometry
+from petro_methods._kernels.patterns.geometry import GeometryError, ProjectedMember, planar_geometry
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-geometry.json"
 
@@ -13,8 +13,8 @@ class PatternGeometryTests(unittest.TestCase):
         self.members = [ProjectedMember(*row) for row in self.data["members"]]
 
     def geometry(self, members, **options):
-        return pattern_geometry(members, **dict(
-            {"coordinate_space": "projected", "unit": "m", "center_role": "injector"},
+        return planar_geometry(members, **dict(
+            {"coordinate_space": "projected", "length_unit": "m", "center_role": "injector"},
             **options))
 
     def assertCode(self, code, operation, *args, **kwargs):
@@ -62,13 +62,13 @@ class PatternGeometryTests(unittest.TestCase):
         self.assertEqual(shifted.contour, tuple((x + 1e12, y - 1e12) for x, y in base.contour))
         for unit, scale in (("km", .001), ("ft", 1 / .3048)):
             scaled = self.geometry([ProjectedMember(r.member_id, r.role, r.x * scale, r.y * scale)
-                                    for r in self.members], unit=unit)
+                                    for r in self.members], length_unit=unit)
             self.assertAlmostEqual(scaled.area, 12 * scale**2)
             for actual, original in zip(scaled.distances, base.distances):
                 self.assertAlmostEqual(actual.distance, original.distance * scale)
             self.assertEqual((scaled.length_unit, scaled.area_unit), (unit, unit + "2"))
         # Unit declaration does not silently convert supplied numbers.
-        self.assertEqual(self.geometry(self.members, unit="ft").area, 12)
+        self.assertEqual(self.geometry(self.members, length_unit="ft").area, 12)
 
     def test_center_is_explicit_and_never_inferred_from_symbols(self):
         self.assertCode("ambiguous_center", self.geometry, [])
@@ -78,7 +78,7 @@ class PatternGeometryTests(unittest.TestCase):
         self.assertEqual(self.geometry(other, center_role="producer").center_id, "p")
         self.assertEqual([r.distance for r in self.geometry(other).distances], [0, 5])
         with self.assertRaises(TypeError):
-            pattern_geometry(other, coordinate_space="projected", unit="m")
+            planar_geometry(other, coordinate_space="projected", length_unit="m")
 
     def test_invalid_inputs_and_nonfinite_results(self):
         for value in (True, None, "1", float("nan"), float("inf"), 10**1000):
@@ -89,7 +89,7 @@ class PatternGeometryTests(unittest.TestCase):
         for space in (None, "WGS84", "geographic", "EPSG:4326"):
             self.assertCode("invalid_coordinate_space", self.geometry, self.members, coordinate_space=space)
         for unit in (None, "degrees", "rad", "", "meters"):
-            self.assertCode("invalid_unit", self.geometry, self.members, unit=unit)
+            self.assertCode("invalid_unit", self.geometry, self.members, length_unit=unit)
         self.assertCode("invalid_member", self.geometry, [{}])
         self.assertCode("invalid_member", self.geometry, None)
         self.assertCode("duplicate_member", self.geometry, self.members + self.members[:1])

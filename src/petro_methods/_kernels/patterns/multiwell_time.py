@@ -252,38 +252,60 @@ def integrate_path(model, points, *, max_panel_length, max_panels,
     return PathTiming(tuple(samples), _sum(lengths), elapsed, panels, model.length_unit, model.time_unit)
 
 
-def time_streamline(model, line, *, path_id, **integration_settings) -> TimedSweepLine:
-    """Explicit adapter from a tracer line to front samples and seed outcome.
+_OUTCOMES = {"producer_reached": "arrived", "cancelled": "incomplete", "max_steps": "incomplete",
+             "stagnation": "incomplete", "no_progress": "incomplete", "boundary": "terminated",
+             "outside_bounds": "terminated", "source_encounter": "terminated"}
+
+
+def _outcome(line):
+    if type(line) is not Streamline:
+        _fail("invalid_line", "expected Streamline")
+    if type(line.seed_index) is not int or line.seed_index < 0:
+        _fail("invalid_line", "seed index must be a nonnegative integer")
+    if line.termination not in _OUTCOMES:
+        _fail("invalid_line", "unrecognized tracer termination")
+    if line.termination not in ("producer_reached", "source_encounter") and line.target_id is not None:
+        _fail("invalid_line", "termination without encounter must not declare a target")
+    if line.termination in ("producer_reached", "source_encounter") and (
+            not isinstance(line.target_id, str) or not line.target_id.strip()):
+        _fail("invalid_line", "an encounter must identify the reached well")
+    status = _OUTCOMES[line.termination]
+    return SeedTermination(line.source_id, line.seed_index, status,
+                           line.target_id if status == "arrived" else None)
+
+
+def seed_outcomes(lines) -> tuple[SeedTermination, ...]:
+    """Map tracer terminations to allocation outcomes, one per traced seed.
 
     producer_reached -> arrived; cancelled/max_steps/stagnation/no_progress ->
     incomplete; boundary/outside_bounds/source_encounter -> terminated.
     """
+    try:
+        lines = tuple(lines)
+    except TypeError:
+        _fail("invalid_line", "expected iterable of Streamline")
+    return tuple(_outcome(line) for line in lines)
+
+
+def time_streamline(model, line, *, path_id, **integration_settings) -> TimedSweepLine:
+    """Explicit adapter from a tracer line to front samples and seed outcome.
+
+    Outcomes follow seed_outcomes; arrival and encounter targets must match
+    declared well signs in the model.
+    """
     _prepare(model)
-    if type(line) is not Streamline:
-        _fail("invalid_line", "expected Streamline")
+    outcome = _outcome(line)
     if not isinstance(path_id, str) or not path_id.strip():
         _fail("invalid_identity", "path_id must be a nonblank identity")
     by_id = {well.well_id: well for well in model.wells}
     if line.source_id not in by_id or by_id[line.source_id].rate <= 0:
         _fail("invalid_line", "source must be a declared positive-rate well")
-    if type(line.seed_index) is not int or line.seed_index < 0:
-        _fail("invalid_line", "seed index must be a nonnegative integer")
-    if line.termination == "producer_reached":
-        if line.target_id not in by_id or by_id[line.target_id].rate >= 0:
-            _fail("invalid_line", "arrival target must be a declared negative-rate well")
-        status, target = "arrived", line.target_id
-    elif line.termination in ("cancelled", "max_steps", "stagnation", "no_progress"):
-        status, target = "incomplete", None
-    elif line.termination in ("boundary", "outside_bounds", "source_encounter"):
-        status, target = "terminated", None
-        if line.termination == "source_encounter" and (
-                line.target_id not in by_id or by_id[line.target_id].rate <= 0):
-            _fail("invalid_line", "source encounter must identify a positive-rate well")
-    else:
-        _fail("invalid_line", "unrecognized tracer termination")
-    if line.termination not in ("producer_reached", "source_encounter") and line.target_id is not None:
-        _fail("invalid_line", "termination without encounter must not declare a target")
+    if line.termination == "producer_reached" and (
+            line.target_id not in by_id or by_id[line.target_id].rate >= 0):
+        _fail("invalid_line", "arrival target must be a declared negative-rate well")
+    if line.termination == "source_encounter" and (
+            line.target_id not in by_id or by_id[line.target_id].rate <= 0):
+        _fail("invalid_line", "source encounter must identify a positive-rate well")
     timing = integrate_path(model, line.points, **integration_settings)
-    path = TimedPath(path_id, timing.samples, status, target)
-    outcome = SeedTermination(line.source_id, line.seed_index, status, target)
+    path = TimedPath(path_id, timing.samples, outcome.status, outcome.producer_id)
     return TimedSweepLine(path, outcome, timing)

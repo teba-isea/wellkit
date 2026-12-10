@@ -53,18 +53,6 @@ class RadialInjector:
 
 
 @dataclass(frozen=True)
-class RadialVelocity:
-    radius: float
-    pore_speed: float
-    length_unit: str
-    time_unit: str
-
-    @property
-    def velocity_unit(self):
-        return f"{self.length_unit}/{self.time_unit}"
-
-
-@dataclass(frozen=True)
 class RadialTravel:
     start_radius: float
     end_radius: float
@@ -109,13 +97,6 @@ def _ratio(numerators, denominators):
 
 def _speed(model, radius):
     return _ratio((model.reservoir_rate,), (tau, radius, model.thickness, model.porosity))
-
-
-def pore_velocity(model, radius) -> RadialVelocity:
-    """Positive outward pore speed q/(2*pi*r*h*phi), not Darcy flux."""
-    _model(model)
-    radius = _positive(radius, "invalid_radius")
-    return RadialVelocity(radius, _speed(model, radius), model.length_unit, model.time_unit)
 
 
 def radial_travel_time(model, *, start_radius, end_radius) -> RadialTravel:

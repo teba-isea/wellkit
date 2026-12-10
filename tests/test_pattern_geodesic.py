@@ -10,7 +10,7 @@ import unittest
 import petro_methods._kernels.patterns.geodesic as module
 from petro_methods._kernels.patterns.geodesic import (
     GeographicMember, GeographicLibBackend, InverseGeodesic, GeodesicError,
-    geodesic_pattern, WGS84_A, WGS84_F, HEMISPHERE_M2,
+    geodesic_geometry, WGS84_A, WGS84_F, HEMISPHERE_M2,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-geodesic.json"
@@ -39,7 +39,7 @@ class GeodesicContractTests(unittest.TestCase):
         self.members = tuple(GeographicMember(*row) for row in self.data["members"])
 
     def pattern(self, members=None, backend=None, **options):
-        return geodesic_pattern(self.members if members is None else members,
+        return geodesic_geometry(self.members if members is None else members,
                                  backend=ProtocolBackend() if backend is None else backend,
                                  **dict({"center_role": "injector", "datum": "WGS84", "angular_unit": "degree"}, **options))
 
@@ -120,7 +120,7 @@ class GeodesicContractTests(unittest.TestCase):
         backend.inverse = broken
         self.assertCode("backend_failure", self.pattern, backend=backend)
         with self.assertRaises(TypeError):
-            geodesic_pattern(self.members, center_role="injector", datum="WGS84", angular_unit="degree")
+            geodesic_geometry(self.members, center_role="injector", datum="WGS84", angular_unit="degree")
 
     def test_import_and_explicit_missing_optional_dependency_in_isolated_process(self):
         script = '''
@@ -152,7 +152,7 @@ class GeographicLibIntegrationTests(unittest.TestCase):
         self.backend = GeographicLibBackend()
 
     def pattern(self, members=None):
-        return geodesic_pattern(self.members if members is None else members, backend=self.backend,
+        return geodesic_geometry(self.members if members is None else members, backend=self.backend,
                                  center_role="injector", datum="WGS84", angular_unit="degree")
 
     def test_real_fixture_analytic_equator_and_area_reference(self):

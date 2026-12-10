@@ -103,7 +103,7 @@ class GeodesicDistance:
 
 
 @dataclass(frozen=True)
-class GeodesicPattern:
+class GeodesicGeometry:
     contour: tuple[tuple[float, float], ...]
     area_m2: float
     center_id: str
@@ -180,7 +180,7 @@ def _hull(points, backend):
     return tuple(lower[:-1]+upper[:-1])
 
 
-def geodesic_pattern(members, *, backend, center_role, datum, angular_unit) -> GeodesicPattern:
+def geodesic_geometry(members, *, backend, center_role, datum, angular_unit) -> GeodesicGeometry:
     """Local WGS84 geodesic hull/area and distances to a unique explicit role.
 
     Input and output pairs use (latitude, longitude) in degrees. Contour longitudes
@@ -221,4 +221,4 @@ def geodesic_pattern(members, *, backend, center_role, datum, angular_unit) -> G
     distances = tuple(GeodesicDistance(row.member_id, _inverse(backend, origin,
                                                                (row.longitude, row.latitude)).distance_m)
                       for row in sorted(rows, key=lambda row: row.member_id))
-    return GeodesicPattern(contour, area, center.member_id, distances, start, backend.name)
+    return GeodesicGeometry(contour, area, center.member_id, distances, start, backend.name)

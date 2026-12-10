@@ -1,7 +1,8 @@
-"""Conservative allocation from explicit rational flow shares per seed/tube.
+"""Conservative allocation from rational flow shares per seed/tube.
 
-No weights inferred from tracing. The isolated-source helper has a separate
-analytic contract; see specs/pattern-weighted-allocation.md.
+Shares are explicit or the declared equal-seed convention; none are inferred
+from tracing. The isolated-source helper has a separate analytic contract;
+see specs/pattern-weighted-allocation.md and specs/pattern-sweep-allocation.md.
 """
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
@@ -119,7 +120,7 @@ def allocate_weighted(injectors, producers, weights, terminations, *, rate_unit,
 
     Every reported outcome needs a declared weight. Undeclared flow, missing
     outcomes, incomplete lines and nonarrivals remain unassigned. Injector and
-    producer records retain the signed-rate contract of allocate_sweep.
+    producer records keep their signed net-rate contract.
     """
     _units(rate_unit, rate_basis)
     injectors, producers = _records(injectors, Injector), _records(producers, Producer)
@@ -197,6 +198,23 @@ def allocate_weighted(injectors, producers, weights, terminations, *, rate_unit,
         rate = _sum(producer_rates[producer_id])
         totals.append(ProducerBalance(producer_id, producer.net_rate, rate, _factor(rate, producer)))
     return WeightedAllocation(tuple(rows), tuple(balances), tuple(totals), rate_unit, rate_basis)
+
+
+MAX_EQUAL_SEEDS = 1000000
+
+
+def allocate_equal_seeds(injectors, producers, terminations, *, rate_unit, rate_basis) -> WeightedAllocation:
+    """Allocate with share 1/seed_count on every declared seed of each injector.
+
+    Equal seed shares are a convention, not physical tube shares under interference.
+    """
+    injectors = _records(injectors, Injector)
+    if sum(row.seed_count for row in injectors) > MAX_EQUAL_SEEDS:
+        _fail("invalid_limit", "equal-seed allocation supports at most 1000000 declared seeds")
+    weights = tuple(SeedWeight(row.injector_id, index, 1, row.seed_count)
+                    for row in injectors for index in range(row.seed_count))
+    return allocate_weighted(injectors, producers, weights, terminations,
+                             rate_unit=rate_unit, rate_basis=rate_basis)
 
 
 @dataclass(frozen=True)

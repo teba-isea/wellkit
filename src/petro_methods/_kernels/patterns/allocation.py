@@ -74,7 +74,7 @@ class Assignment:
 
 
 @dataclass(frozen=True)
-class MonthlyVolume:
+class CompletionVolume:
     month: date
     completion_id: str
     production: float | None
@@ -148,8 +148,8 @@ def allocate_monthly(observations, memberships, *, volume_unit: str) -> tuple[Al
     memberships = _memberships(memberships)
     seen = set()
     for observation in observations:
-        if type(observation) is not MonthlyVolume:
-            _fail("invalid_record", "expected MonthlyVolume")
+        if type(observation) is not CompletionVolume:
+            _fail("invalid_record", "expected CompletionVolume")
         key = observation.month, observation.completion_id
         if key in seen:
             _fail("duplicate_observation", "one observation per month/completion required")

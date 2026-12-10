@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from petro_methods._kernels.patterns.allocation import (
-    AllocationError, Membership, MonthlyVolume, allocate_monthly, assign_monthly,
+    AllocationError, Membership, CompletionVolume, allocate_monthly, assign_monthly,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-allocation.json"
@@ -23,7 +23,7 @@ class PatternAllocationTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads(FIXTURE.read_text())
         self.memberships = [record(Membership, r) for r in self.data["memberships"]]
-        self.observations = [record(MonthlyVolume, r) for r in self.data["observations"]]
+        self.observations = [record(CompletionVolume, r) for r in self.data["observations"]]
 
     def assertCode(self, code, function, *args, **kwargs):
         with self.assertRaises(AllocationError) as context:
@@ -48,7 +48,7 @@ class PatternAllocationTests(unittest.TestCase):
 
     def test_fixture_rejections(self):
         for case in self.data["rejections"]:
-            cls = Membership if case["record"] == "membership" else MonthlyVolume
+            cls = Membership if case["record"] == "membership" else CompletionVolume
             base = self.data["memberships" if cls is Membership else "observations"][0]
             with self.subTest(case=case["id"]):
                 self.assertCode(case["code"], record, cls, base | case["patch"])
@@ -71,7 +71,7 @@ class PatternAllocationTests(unittest.TestCase):
             self.assertCode("overlapping_membership", assign_monthly, [], members)
         # Multiple explicit patterns are independent, with no normalization.
         c = Membership("C", "Q", a.start, None, 1, 0)
-        rows = allocate_monthly([MonthlyVolume(a.start, "C", 100, 100)], [a, c], volume_unit="bbl")
+        rows = allocate_monthly([CompletionVolume(a.start, "C", 100, 100)], [a, c], volume_unit="bbl")
         self.assertEqual([r.production for r in rows], [50, 100])
 
     def test_missing_duplicate_and_invalid_records(self):
@@ -87,7 +87,7 @@ class PatternAllocationTests(unittest.TestCase):
     def test_nonfinite_and_type_rejections(self):
         for value in (float("nan"), float("inf"), -float("inf"), True, "1", 10**1000):
             with self.subTest(value=str(value)[:30]):
-                self.assertCode("invalid_number", MonthlyVolume, date(2024, 1, 1), "C", value, 0)
+                self.assertCode("invalid_number", CompletionVolume, date(2024, 1, 1), "C", value, 0)
                 self.assertCode("invalid_number", Membership, "C", "P", date(2024, 1, 1),
                                 None, .5, value)
         self.assertCode("invalid_date", Membership, "C", "P", "2024-01-01", None, 1, 0)
@@ -100,7 +100,7 @@ class PatternAllocationTests(unittest.TestCase):
             (0, 0, None, 0, (None, None)),
             (100, 100, 1, 1, (100, 0)),
         ]:
-            row, = allocate_monthly([MonthlyVolume(month, "C", production, injection)],
+            row, = allocate_monthly([CompletionVolume(month, "C", production, injection)],
                                     [Membership("C", "P", month, None, factor, loss)],
                                     volume_unit="m3")
             self.assertEqual((row.production, row.injection), expected)

@@ -7,7 +7,7 @@ from ..._errors import PetroMethodsError
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .anisotropy import PermeabilityTensor, AnisotropicTrace, trace_anisotropic
+from .anisotropy import PermeabilityTensor, StreamlineTrace, trace_anisotropic
 from .streamlines import RadialWell
 from .multiwell_time import MultiwellModel, PathTiming, time_streamline
 from .fronts import TimedPoint, TimedPath, FrontResult, fronts_at_times
@@ -59,7 +59,7 @@ def map_timed_paths(metric_paths, *, tensor, origin) -> tuple[TimedPath, ...]:
 
 
 @dataclass(frozen=True)
-class AnisotropicTimedLine:
+class TimedLine:
     source_id: str
     seed_index: int
     metric_timing: PathTiming
@@ -67,16 +67,16 @@ class AnisotropicTimedLine:
 
 
 @dataclass(frozen=True)
-class AnisotropicFrontResult:
-    trace: AnisotropicTrace
+class SweepFronts:
+    trace: StreamlineTrace
     metric_model: MultiwellModel
-    timed_lines: tuple[AnisotropicTimedLine, ...]
+    timed_lines: tuple[TimedLine, ...]
     fronts: FrontResult
 
 
 def anisotropic_fronts(wells, requested_times, *, tensor, origin, thickness, porosity,
                        coordinate_space, length_unit, time_unit, rate_unit, rate_basis,
-                       trace_settings, integration_settings, cancel=None) -> AnisotropicFrontResult:
+                       trace_settings, integration_settings, cancel=None) -> SweepFronts:
     """Compose existing APIs with one frame and one reservoir-volume clock.
 
     The current shared unit domain is m, day, m3/day; incompatible configurations
@@ -116,7 +116,7 @@ def anisotropic_fronts(wells, requested_times, *, tensor, origin, thickness, por
         identity = f"{len(line.source_id)}:{line.source_id}:{line.seed_index}"
         metric = time_streamline(model, line, path_id=identity, **integration_controls)
         physical, = map_timed_paths((metric.path,), tensor=tensor, origin=origin)
-        timed.append(AnisotropicTimedLine(line.source_id, line.seed_index, metric.timing, physical))
+        timed.append(TimedLine(line.source_id, line.seed_index, metric.timing, physical))
     fronts = fronts_at_times((line.physical_path for line in timed), (f.time for f in requested.fronts),
                               coordinate_space=coordinate_space, length_unit=length_unit, time_unit=time_unit)
-    return AnisotropicFrontResult(trace, model, tuple(timed), fronts)
+    return SweepFronts(trace, model, tuple(timed), fronts)

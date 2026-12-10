@@ -6,10 +6,11 @@ from pathlib import Path
 import unittest
 
 from petro_methods._kernels.patterns.weighted_allocation import (
-    SeedWeight, WeightedAllocationError, allocate_weighted, isolated_radial_partition,
+    SeedWeight, WeightedAllocationError, allocate_equal_seeds, allocate_weighted,
+    isolated_radial_partition,
 )
 from petro_methods._kernels.patterns.sweep_allocation import (
-    Injector, Producer, SeedTermination, SweepAllocationError, allocate_sweep,
+    Injector, Producer, SeedTermination, SweepAllocationError,
 )
 from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
 from petro_methods._kernels.patterns.multiwell_time import MultiwellModel, time_streamline
@@ -63,7 +64,7 @@ class WeightedAllocationTests(unittest.TestCase):
         self.assertEqual(result, self.allocate(reversed(self.injectors), reversed(self.producers),
                                                reversed(self.weights), reversed(self.outcomes)))
 
-    def test_uniform_weights_exactly_preserve_existing_numeric_api_results(self):
+    def test_uniform_weights_equal_the_equal_seed_convention(self):
         for count in (3, 7, 10, 13):
             with self.subTest(count=count):
                 injectors = [Injector("I", 100, count), Injector("J", 13, count)]
@@ -75,11 +76,10 @@ class WeightedAllocationTests(unittest.TestCase):
                         status = ("arrived", "arrived", "terminated", "incomplete")[n % 4]
                         outcomes.append(SeedTermination(i.injector_id, n, status,
                                                         ("A" if n % 2 == 0 else "B") if status == "arrived" else None))
-                old = allocate_sweep(injectors, producers, outcomes, rate_unit="m3/day")
+                equal = allocate_equal_seeds(injectors, producers, outcomes,
+                                             rate_unit="m3/day", rate_basis="reservoir")
                 new = self.allocate(injectors, producers, weights, outcomes)
-                self.assertEqual([astuple(r)[:-1] for r in new.pairs], [astuple(r) for r in old.pairs])
-                self.assertEqual(tuple(r.balance for r in new.injectors), old.injectors)
-                self.assertEqual(new.producers, old.producers)
+                self.assertEqual(new, equal)
                 self.assertTrue(all(r.declared_fraction == 1 for r in new.injectors))
 
     def test_absent_and_incomplete_flow_is_not_renormalized(self):

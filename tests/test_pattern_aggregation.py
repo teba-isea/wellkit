@@ -8,7 +8,7 @@ from petro_methods._kernels.patterns.aggregation import (
     AggregationError, PatternKey, Selection, MonthlyContribution,
     select_pattern, union, intersect, filter_completions, monthly_sum, monthly_average,
 )
-from petro_methods._kernels.patterns.allocation import Membership, MonthlyVolume, allocate_monthly
+from petro_methods._kernels.patterns.allocation import Membership, CompletionVolume, allocate_monthly
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-aggregation.json"
 JAN = date(2024, 1, 1)
@@ -80,7 +80,7 @@ class PatternAggregationTests(unittest.TestCase):
         self.assertEqual(len(monthly_sum(self.rows, overlap, unit="m3")), 6)
 
     def test_allocation_entry_point_integration(self):
-        allocated = allocate_monthly([MonthlyVolume(JAN, "C1", 100, 200)],
+        allocated = allocate_monthly([CompletionVolume(JAN, "C1", 100, 200)],
                                      [Membership("C1", "A", JAN, None, .25, .2)], volume_unit="m3")
         for variable, expected in [("production", 25), ("injection", 40)]:
             contributions = [MonthlyContribution(r.month, A, r.completion_id, "monthly",
