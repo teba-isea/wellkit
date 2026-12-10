@@ -12,12 +12,10 @@ rama Bw/densidad subsaturada **derivada por integración de Osif** y compuesta c
 Rsw, en 200–250 °F y su dominio declarado. No altera las API de esta ficha ni
 completa el estado conjunto con viscosidad: sus dominios térmicos no coinciden.
 
-La delimitación previa consultó solo el [README](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/README.md)
-(blob `0859f71b6599d834479edaed02b9e6a1815b584b`) y el
-[contrato de API](https://github.com/teba-isea/ofm-recovery/blob/main/pvt-oil-water/docs/imported-oil-water-api.md)
-(blob `5328f596050c0ee22afddc90ba2bdfc5a0fc6c2c`). Identifican Rsw, Bw, densidad,
-viscosidad y Cw, sin atribuir los selectores a publicaciones. Esta API adopta una
-referencia pública independiente por autorización explícita del nuevo alcance.
+Las propiedades Rsw, Bw, densidad, viscosidad y Cw se definen mediante las
+referencias científicas públicas y los dominios explícitos de esta ficha.
+Los contratos de API y los casos sintéticos son independientes de formatos,
+selectores o ejecutables externos.
 
 ## Fuente y ecuaciones
 

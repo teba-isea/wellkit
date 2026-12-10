@@ -1,6 +1,6 @@
 # Vertical centrado en rectángulo cerrado: shape factor y cierre PSS
 
-## Alcance y contraste recuperado
+## Alcance independiente
 
 Base `1e7126bc6be02ee2530120d74a40c12117b1c10f`. Amplía el caso vertical de
 TODO.md L89, `Pronóstico físico para geometría vertical en los casos cotejados.`
@@ -10,24 +10,11 @@ monofásico, espesor y propiedades constantes. El caso declarado queda cubierto;
 la casilla vertical general sigue parcial para otros dominios/transitorios o
 restricciones recuperadas sin contrato independiente. No cambia TODO ni #63.
 
-Se contrastó evidencia descriptiva de ofm-recovery en
-`47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef`:
-
-- [physical-pvt-recovery/README.md](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/physical-pvt-recovery/README.md)
-  distingue radial rectangular asistida de otras rutas y no acredita por ello
-  un contrato completo de PVT variable radial rectangular.
-- [physical-scale-audit.md](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/physical-pvt-recovery/docs/physical-scale-audit.md)
-  identifica X/Y como dimensiones totales de la radial rectangular.
-- [pss-geometry-validation/README.md](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/pss-geometry-validation/README.md)
-  trata fractura/horizontal y su reducción PSS a área equivalente; esa invariancia
-  **no** establece un shape factor de vertical rectangular centrado.
-
-No se encontró en esas descripciones un CA de Dietz ni una ubicación centrada
-que permitan afirmar paridad numérica de este nuevo modelo con el recuperado.
-Se aporta una geometría publicada **independiente**, sin copiar código,
-selectores, datos/resultados por caso o peculiaridades del evaluador antiguo.
-El anillo finito circular de #63 no se transforma en un rectángulo cambiando su
-radio; su implementación permanece intacta.
+La geometría y el factor de forma se toman de la publicación científica citada
+abajo, con derivación y oráculos independientes. X e Y representan dimensiones
+totales del rectángulo y el pozo está en su centro. No se presupone equivalencia
+con otro evaluador. El anillo finito circular de #63 no se transforma en un
+rectángulo cambiando su radio; su implementación permanece intacta.
 
 ## Fuente primaria legible y convención
 
