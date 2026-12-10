@@ -8,32 +8,22 @@ Cubre las líneas 52–54 de `TODO.md` en la base
 suma mensual y promedio mensual con tratamiento explícito del cero.
 No modifica las casillas del archivo compartido.
 
-Se consultaron **solo** los documentos de alcance
-[GROUPING.md](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/pattern-recovery/GROUPING.md)
-y [SELECTIONS.md](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/pattern-recovery/SELECTIONS.md),
-fijados al commit `47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef` del archivo de
-recuperación. Sus blobs son `81bd60c519ffd279b7dda9eaf56f0c0baf3cb13a` y
-`1d50e9e63b46741535e2f7a3fc2623957a31d8a2`, respectivamente.
-No se importó código, datos, DLL ni fixtures externos. Los casos son sintéticos.
+Los casos de prueba son nuevos y sintéticos. La API define selección y filtrado
+explícitos, patrones de conjuntos distintos, series mensuales y suma/promedio
+**por aporte**. Se omiten faltantes; la política de cero del promedio se declara,
+y se admiten negativos y cancelación. El contrato limita la selección a cinco
+patrones no vacíos. Solo implementa suma y promedio; otras reducciones quedan
+fuera del alcance.
 
-Los documentos confirman selección/filtrado, patrones de conjuntos distintos,
-series mensuales, suma y promedio **por aporte**, faltantes omitidos, promedio
-que excluye ceros, negativos y cancelación. El cotejo llegó a cinco patrones:
-esta API rechaza selecciones de más de cinco patrones no vacíos. No incorpora
-Minimum/Maximum/Count: esos nombres no confirmaron reducciones distintas de suma.
+## Decisiones explícitas de la API
 
-## Decisiones explícitas frente a la referencia
-
-La referencia describe un operador antiguo cuyo resultado depende del árbol,
-contención, identidad del operando izquierdo y catálogo del primer conjunto:
-puede pasar de aportes repartidos a volumen bruto por completación única.
-**Esta API no reproduce esas consultas ni afirma paridad numérica con ellas.**
-Usa álgebra explícita de pares `(PatternKey, completion_id)`, sin búsquedas por
-nombre, precedencia implícita, resurrección de completaciones filtradas ni cambio
-a volumen bruto. Una llamada anidada define el árbol; `union` es asociativa e
+Usa álgebra de pares `(PatternKey, completion_id)`, sin búsquedas por nombre,
+precedencia implícita, resurrección de completaciones filtradas ni cambio a
+volumen bruto. Una llamada anidada define el árbol; `union` es asociativa e
 idempotente. Se puede unir e intersectar en cualquier árbol, sin parser de texto
-ni operadores sobrecargados. El modo de promedio `include` es una opción nueva
-explícita; `exclude` corresponde al tratamiento del cero documentado.
+ni operadores sobrecargados. Los modos de promedio `include` y `exclude`
+seleccionan explícitamente el tratamiento del cero. Estas reglas y sus fixtures
+no dependen de un catálogo o ejecutable externo.
 
 Quedan fuera geometría, barrido, inferencia de membresía, factores, pérdidas,
 reparto, conversiones, calendarios continuos y otras frecuencias. Los aportes

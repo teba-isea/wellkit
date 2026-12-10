@@ -184,6 +184,7 @@ BDF, punto de cotejo inconsistente, datos constantes y rangos de float.
 Entrega: wheel sin dependencias de ejecución nuevas, venv limpio fuera del
 checkout, tests/fixtures copiados sin fuentes, Python -I, imports en
 site-packages, suite completa y ejemplo público. SHA, versiones, wheel/hash,
-comandos y resultados en el PR; evidencia local `/workspace/evidence-fetkovich-late/`.
+comandos, resultados y artefactos de validación en el PR de entrega, sin una
+ruta de workspace requerida.
 No se verifican campo, transitorios radiales, transición, inversión física,
 selección libre de b o paridad con otro evaluador. La casilla amplia queda parcial.

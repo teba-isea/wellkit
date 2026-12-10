@@ -196,4 +196,4 @@ radios variables, ajuste de datos, transición ni unión al tardío. El límite
 radial infinito no produce BDF por sí mismo. No se verifica campo o paridad
 con otro evaluador. La entrega usa wheel instalada sin dependencias, tests y
 fixtures copiados fuera del checkout y Python -I; SHA/hash y resultados en el
-PR, evidencia local `/workspace/evidence-fetkovich-transient/`.
+PR de entrega, sin una ruta de workspace requerida.

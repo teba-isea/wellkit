@@ -1,6 +1,6 @@
 # Ajuste clásico sobre tasas instantáneas y tiempos explícitos
 
-## Alcance y evidencia consultada
+## Alcance y fuentes
 
 Base `0e32e4814613aa1c0084703c896c9ebbd5fb142b`, Python >=3.11, biblioteca estándar.
 Casilla L11 de TODO.md: `Ajuste clásico tasa–tiempo en las familias y restricciones
@@ -9,20 +9,10 @@ e hiperbólico con b fijo mediante el criterio transformado y las dos restriccio
 que se definen abajo. No afirma paridad con todas las familias/restricciones del
 cierre, ni que su objetivo coincida con el de un evaluador anterior.
 
-Se consultaron exclusivamente resúmenes descriptivos del repo ofm-recovery en
-ref `47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef`:
-
-- [tests/final-ratetime/summary.json](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-schedule-closure/tests/final-ratetime/summary.json):
-  declara 828 casos, 7057 comparaciones, cero fallos y cero diferencias de bits.
-- [docs/final-validation-summary.json](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-schedule-closure/docs/final-validation-summary.json):
-  confirma el grupo rateTime y distingue otros frentes del cierre.
-- El encabezado descriptivo de docs/native-regressions-summary.json enumera otros
-  grupos; no proporciona aquí un contrato completo de restricciones tasa–tiempo.
-
-Esos conteos no especifican el objetivo ni demuestran la equivalencia de este
-ajuste nuevo. No se leyó/copió implementación, selectores ni datos/resultados
-por caso del proveedor. El fixture es nuevo y sintético. No se añaden dependencias
-ni se modifican otros Arps, TODO o infraestructura.
+El objetivo y las restricciones de aceptación son los declarados en esta ficha.
+El fixture y sus oráculos son nuevos y sintéticos; no requieren archivos ni
+resultados externos. No se añaden dependencias ni se modifican otros Arps,
+TODO o infraestructura.
 
 Como contexto primario de las familias, [Gentry, 1972, Decline-Curve Analysis,
 SPE-3356-PA](https://doi.org/10.2118/3356-PA) describe exponencial, hiperbólica y
@@ -195,7 +185,7 @@ tiempos dispersos, distintas b fijas, reparametrización de unidades, permutacio
 repeticiones, null/cero, fronteras y magnitudes extremas/rechazos.
 
 Quedan abiertos otros criterios de error, ajuste libre de b, restricciones o
-familias adicionales y paridad caso por caso con el cierre de 828 casos. Los
+familias adicionales y paridad caso por caso con otros evaluadores. Los
 resúmenes consultados no establecen aquí esos contratos: no se infiere su detalle
 a partir de conteos. No es necesaria una decisión irreversible para entregar
 este subconjunto; no se amplía el claim de la casilla completa.

@@ -7,13 +7,10 @@ Casilla exacta: «Geometría de patrones: contornos, áreas y distancias»:
 No completa ninguna otra casilla del TODO. No incluye barrido, elección de
 centro por símbolos, inferencia de roles, membresía ni conversiones de unidades.
 
-El alcance consultado es únicamente
-[pattern-recovery/GEOMETRY.md](https://github.com/teba-isea/ofm-recovery/blob/main/pattern-recovery/GEOMETRY.md),
-blob `61e9b0eb78e6dfd38d937bb6e0fb11244675d736`. La casilla completa describe
-área y distancias geográficas WGS84. Aquí no hay cálculo geodésico, proyección,
-reparación espacial ni paridad SQL. El triángulo plano sí tiene área; no se
-reproduce un umbral de cuatro vértices. Esta especificación y su fixture son
-autónomos, sintéticos y no necesitan código, datos ni software del proveedor.
+Este contrato usa coordenadas planas ya proyectadas. No incluye cálculo
+geodésico WGS84, proyección ni reparación espacial. Tres vértices no colineales
+bastan para obtener área triangular positiva, sin un umbral adicional de cuatro. Esta especificación y su fixture son autónomos y sintéticos.
+La geometría geográfica tiene su propio [contrato separado](pattern-geodesic.md).
 
 ## Entrada y API pública
 

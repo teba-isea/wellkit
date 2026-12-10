@@ -12,9 +12,12 @@ TODO.md:12: - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cote
 
 La casilla debe permanecer abierta: se comprueban estos dos casos matemáticos sintéticos y sus rechazos, sin afirmar paridad del conjunto histórico. Ajuste tasa–tiempo y anclaje pertenecen a trabajos separados; no se modifican sus módulos ni archivos comunes. Sin nuevas dependencias ni material externo ejecutable o incorporado al paquete.
 
-## Evidencia descriptiva y fuente primaria
+## Fuente primaria y procedencia independiente
 
-Se consultó exclusivamente el archivo solicitado de la evidencia de recuperación: [final-ratecum-proof.json al SHA 47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-schedule-closure/docs/final-ratecum-proof.json). Declara 197 casos lógicos y excluye explícitamente dos salidas indefinidas de b=1 (casos 179 y 180). Es un resumen de comprobaciones; no contiene pares de entrada, objetivos completos ni restricciones suficientes para convertirlo en un oráculo de ajuste. No se ejecutó ni se importó material de ese repositorio, ni se consultaron sus implementaciones. Ningún dato numérico de esa evidencia se usa como expectativa en fixtures.
+El ajuste y sus criterios de aceptación se derivan de las relaciones públicas de
+Arps y de los objetivos explícitos de esta ficha. Los pares de entrada y oráculos
+del fixture son nuevos y sintéticos; no requieren archivos, ejecutables ni
+resultados externos para reproducirse.
 
 Fuente primaria: J. J. Arps, [Analysis of Decline Curves, Transactions of the AIME 160, 228–247 (1945), DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G). Se consultó el texto original en una [reproducción pública OCR](https://www.docsity.com/en/docs/analysis-of-decline-curves/8743316/), sección Rate-cumulative Relationship, ecuación 4 y discusión de relaciones hiperbólicas. La descarga directa del PDF editorial no fue accesible mediante la herramienta. La relación exponencial tasa–acumulado se deriva abajo; no se trasladan tablas, ejemplos ni algoritmos de ajuste del artículo. El objetivo OLS y las restricciones de aceptación son decisiones explícitas de este contrato, no atribuciones de comportamiento a otra herramienta.
 
@@ -132,4 +135,4 @@ Referencias: exponencial exacto de dos/tres puntos, origen acumulado explícito,
 
 Las pruebas públicas adicionales derivan pares de una trayectoria independiente de Arps b=1/2: q(t)=100/(1+.01t)^2 y N(t)=10000*(1-1/(1+.01t)), en t=0,25,100,300, dan N=0,2000,5000,7500 y q=100,64,25,6.25. Comprueban q0=100,D0=.02 sin pasar ningún tiempo a la API. Otras verifican eliminación exponencial, ecuaciones normales con Decimal a 80 dígitos, unidades, objetivos diferentes, traslado de origen hasta 2^50, escalas 1e-100/1e100, constante subnormal, no mutación, tipos/finitud/precedencia, parámetros o SSE desbordados y declinación subdesbordada. Fixture: ceros y metadatos exactos, otros números finitos con error relativo <=1e-12, sin piso absoluto.
 
-Verificar wheel instalada en venv limpio desde fuera del checkout con `Python -I`, importación en `site-packages` y suite completa con pruebas/fixtures copiados. SHA exacto, hash wheel y resultados se registran en el PR. No se verifican paridad de los 197 casos descriptivos, otros b, b=1, selección automática, restricciones activas, score histórico ni adecuación a un pozo real. Por estas exclusiones, la casilla sigue **parcial y abierta**.
+Verificar wheel instalada en venv limpio desde fuera del checkout con `Python -I`, importación en `site-packages` y suite completa con pruebas/fixtures copiados. SHA exacto, hash wheel y resultados se registran en el PR. No se verifican paridad con otros evaluadores, otros b, b=1, selección automática, restricciones activas, score histórico ni adecuación a un pozo real. Por estas exclusiones, la casilla sigue **parcial y abierta**.

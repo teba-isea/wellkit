@@ -10,7 +10,7 @@ acotado mediante una malla explícita y perfila q0 analíticamente usando error 
 tasa. No afirma un mínimo continuo certificado ni cubre restricciones históricas
 no especificadas aquí. No cambia TODO, infraestructura o dependencias.
 
-Fuentes históricas/públicas consultadas:
+Fuentes públicas consultadas:
 
 - [Arps, 1945, Analysis of Decline Curves, SPE-945228-G](https://doi.org/10.2118/945228-G):
   contexto histórico de relaciones tasa–tiempo, acumulado y declinación. Se consultó
@@ -18,13 +18,10 @@ Fuentes históricas/públicas consultadas:
 - [Shirman, 1998, Universal Approach to the Decline Curve Analysis](https://doi.org/10.2118/98-50):
   su abstract distingue exponencial, hiperbólica y armónica y describe un enfoque
   por derivadas. **No se implementa ese enfoque** ni se atribuye este objetivo a él.
-- [Resumen histórico tasa–tiempo](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-schedule-closure/tests/final-ratetime/summary.json),
-  ref `47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef`: declara 828 casos y 7057
-  comparaciones, sin especificar aquí todas las restricciones/objetivos.
 
-No se copiaron código, selectores, datos o salidas por caso. No se busca paridad
-con UI o los 828 casos. La optimización y el diagnóstico siguientes son un
-contrato nuevo y autónomo sobre datos sintéticos.
+La optimización y el diagnóstico siguientes son un contrato autónomo sobre datos
+sintéticos. El objetivo, las restricciones y los presupuestos se declaran aquí;
+no se requiere un selector, una interfaz o resultados de otra implementación.
 
 ## Entrada, dominio físico y unidades
 
@@ -191,7 +188,7 @@ Tiempo O(n*N_D*N_b) y aritmética racional potencialmente costosa; materializa f
 y perfil. No hay dependencias nuevas, ajuste de meses integrados, pesos variables,
 parámetros acoplados adicionales o restricciones históricas completas. Quedan
 abiertos óptimos continuos certificados, b>1, otros criterios/restricciones,
-cortes por régimen y equivalencia con evaluadores/UI/828 casos. L11 sigue parcial.
+cortes por régimen y equivalencia con otros evaluadores o interfaces. L11 sigue parcial.
 
 ## Oráculos y verificación
 

@@ -123,9 +123,10 @@ Validación de entrega: construir wheel e instalarlo con `pip --no-deps` en un
 venv nuevo; desde un directorio externo ejecutar `python -I` para confirmar que
 `petro_methods.decline.conventions.__file__` pertenece al venv y llamar ambas
 funciones; ejecutar la suite completa y propia contra esa instalación, más
-el ejemplo Arps existente y `git diff --check`. Evidencia local en
-`/workspace/evidence-decline`. Se verificó Linux/Python 3.12; no se verificaron
-macOS, Windows, Python 3.11/3.14 ni Actions hosted (facturación bloqueada).
+el ejemplo Arps existente y `git diff --check`. Los comandos, resultados y
+artefactos de validación se registran en el PR de entrega, sin una ruta de
+workspace requerida. Se verificó Linux/Python 3.12; no se verificaron
+macOS, Windows, Python 3.11/3.14 ni Actions hospedadas.
 
 ## Fuentes y decisiones
 

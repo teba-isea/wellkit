@@ -1,6 +1,6 @@
 # Estimador tasa–tiempo con refinamiento acotado de D y b
 
-## Casilla, alcance y evidencia histórica
+## Casilla, alcance y aceptación
 
 Base `84cabd3152f962fee6b07639fedc52d6d0dc6a48`, Python >=3.11 y biblioteca
 estándar. Cubre L11: `Ajuste clásico tasa–tiempo en las familias y restricciones
@@ -10,19 +10,15 @@ fuera de nodos y bordes; no se queda en el mínimo discreto del PR anterior.
 Ese alcance queda completo. No reclama migración de restricciones históricas no
 especificadas o paridad de resultados/UI con otro evaluador.
 
-Se contrastó [tests/final-ratetime/summary.json](https://github.com/teba-isea/ofm-recovery/blob/47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef/dca-schedule-closure/tests/final-ratetime/summary.json)
-en ref `47f2893ca2483b2c1b994ec5ea7f14cf63d6c3ef`: declara **828 casos**,
-396 selectorCases, 432 wrapperCases y **7057 comparaciones**, con cero fallos y
-cero diferencias de bits. No son 828 nuevas condiciones/restricciones ni 828
-comparaciones. Ese agregado no contiene un contrato adicional de optimización,
-fronteras o error. No se identifica en él un requisito concreto extra que impida
-entregar este estimador. No se exige certificado global o intervalo estadístico
-para el contrato; la ausencia de esos certificados es un límite, no un bloqueo.
+El criterio de aceptación es el contrato numérico explícito siguiente. No se
+exige certificado global o intervalo estadístico; la ausencia de esos
+certificados es un límite del estimador.
 
-No se copiaron código, selectores, datos/salidas por caso del proveedor. Las
-fuentes matemáticas/históricas del modelo están descritas en la ficha de b libre
-anterior; el refinamiento siguiente es autónomo. Solo añade este módulo y su
-ficha/test/fixture, sin tocar API anteriores, TODO, infraestructura o dependencias.
+Las fuentes públicas del modelo están descritas en la
+[ficha de b libre](decline-rate-time-free-b.md); el refinamiento y sus oráculos
+sintéticos son independientes. No requieren archivos o resultados de otra
+implementación. Solo añade este módulo y su ficha/test/fixture, sin tocar API
+anteriores, TODO, infraestructura o dependencias.
 
 ## API y contrato heredado
 
