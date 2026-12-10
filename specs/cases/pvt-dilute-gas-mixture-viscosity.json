@@ -1,0 +1,36 @@
+{
+  "provenance": "Hypothetical components, exact rational kinetic matrices and independently solved 2x2 linear systems. No measured properties or species calibration.",
+  "temperature_k": 350,
+  "viscosity_scale_pa_s": 0.00001,
+  "cases": [
+    {
+      "name": "equal_mass_different_viscosities",
+      "fractions": [0.5, 0.5],
+      "molar_masses_kg_per_mol": [0.02, 0.02],
+      "pure_viscosity_multipliers": [1, 4],
+      "interaction_viscosity_multiplier": 2,
+      "cross_section_ratio": 1.6666666666666667,
+      "oracle_matrix_in_inverse_scale": [[0.375, 0], [0, 0.1875]],
+      "expected_viscosity_multiplier": 2
+    },
+    {
+      "name": "unequal_mass_coupled",
+      "fractions": [0.25, 0.75],
+      "molar_masses_kg_per_mol": [0.02, 0.04],
+      "pure_viscosity_multipliers": [1, 2],
+      "interaction_viscosity_multiplier": 1.5,
+      "cross_section_ratio": 1,
+      "oracle_matrix_rationals_in_inverse_scale": [["115/432", "-1/27"], ["-1/27", "347/864"]],
+      "expected_viscosity_rational_multiplier": "2609/1459"
+    },
+    {
+      "name": "identical_species_split",
+      "fractions": [0.125, 0.875],
+      "molar_masses_kg_per_mol": [0.03, 0.03],
+      "pure_viscosity_multipliers": [3, 3],
+      "interaction_viscosity_multiplier": 3,
+      "cross_section_ratio": 1.2,
+      "expected_viscosity_multiplier": 3
+    }
+  ]
+}
