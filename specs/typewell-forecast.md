@@ -22,8 +22,8 @@ verificada con herramientas de terceros, dependencias nuevas ni datos de proveed
 
 ```python
 from datetime import date
-from petro_methods.typewell.statistics import MonthlyObservation
-from petro_methods.typewell.forecast import forecast_p50
+from petro_methods._kernels.typewell.statistics import MonthlyObservation
+from petro_methods._kernels.typewell.forecast import forecast_p50
 
 # 10 bbl/d constantes; febrero bisiesto=290, abril=300 y mayo=310 bbl.
 rows = [MonthlyObservation(c, offset, factor * volume)

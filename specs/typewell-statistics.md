@@ -19,7 +19,7 @@ no porcentaje de una población inferida.
 ## API pública y unidades
 
 ```python
-from petro_methods.typewell.statistics import (
+from petro_methods._kernels.typewell.statistics import (
     MonthlyObservation, monthly_percentiles, empirical_cdf, fit_normal_cdf,
 )
 
@@ -46,7 +46,7 @@ del factor. Ejemplo de integración con #6 únicamente mediante su API pública:
 
 ```python
 from datetime import date
-from petro_methods.typewell.alignment import Observation, align
+from petro_methods._kernels.typewell.alignment import Observation, align
 
 aligned = align([Observation('A', date(2024, 1, 1), 20)], factors={'A': 2})
 rows = [MonthlyObservation(r.completion_id, r.offset_months, r.normalized_value)

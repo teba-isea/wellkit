@@ -68,7 +68,7 @@ contrato, no un relleno automático.
 ## Evaluación pública
 
 ```python
-from petro_methods.series.interpolation import evaluate
+from petro_methods._kernels.series.interpolation import evaluate
 points = [(0, -2), (2, 2), (5, 2)]
 assert evaluate(points, queries=[0, 1, 2, 6], method="linear",
                 outside="null", missing="raise") == (-2, 0, 2, None)
@@ -96,7 +96,7 @@ sola observación, solo su x pertenece al dominio.
 ## Integración pública y cobertura explícita
 
 ```python
-from petro_methods.series.interpolation import integrate
+from petro_methods._kernels.series.interpolation import integrate
 r = integrate([(0, 0), (1, 2), (2, None), (3, 4), (4, 0)],
               start=0, stop=4, method="linear", missing="omit")
 assert (r.area, r.complete) == (3, False)

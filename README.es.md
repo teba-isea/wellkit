@@ -8,7 +8,7 @@ Petro Methods es una biblioteca de Python para pronosticar la producción de pet
 
 Necesitas Python 3.11 o posterior, Git y acceso a este repositorio privado. Antes de clonar, configura tu gestor de credenciales de Git para HTTPS. Evita incluir credenciales en la URL. El paquete base no requiere dependencias de ejecución.
 
-Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.1.0` desde la etiqueta fija `v0.1.0` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
+Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.2.0` desde la etiqueta fija `v0.2.0` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
 
 ```sh
 mkdir mi-pronostico
@@ -16,7 +16,7 @@ cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
 git clone https://github.com/teba-isea/petro-methods.git petro-methods-src
-git -C petro-methods-src checkout --detach v0.1.0
+git -C petro-methods-src checkout --detach v0.2.0
 python -m pip install --no-deps ./petro-methods-src
 cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
@@ -36,7 +36,7 @@ El [script de ejemplo](examples/arps_monthly.py) parte de tres volúmenes mensua
 | Abril | 653,236 |
 | Mayo | 326,088 |
 
-`prepare` ordena las observaciones. `fit` busca la curva que mejor reproduce sus volúmenes mensuales. La tasa ajustada comienza en 128 bbl/d el 1 de febrero y se reduce a la mitad cada 29 días. `forecast` parte del cierre del 31 de mayo y suma la producción de los 30 días de junio. Las tres últimas líneas muestran ambas fechas.
+`decline.fit_monthly` con `decline.Exponential()` busca la curva que mejor reproduce los volúmenes mensuales. La tasa ajustada comienza en 128 bbl/d el 1 de febrero y se reduce a la mitad cada 29 días. `decline.forecast` parte del cierre del 31 de mayo y suma la producción de los 30 días de junio. Las tres últimas líneas muestran ambas fechas.
 
 ```text
 month_end,volume_bbl,cumulative_bbl,rate_bbl_day
@@ -50,7 +50,7 @@ Para evaluar el pronóstico de un pozo real, compáralo con la producción medid
 
 ## Otros métodos
 
-La guía de [métodos por tarea](docs/methods.es.md) explica qué datos necesita cada cálculo y qué devuelve. Las referencias técnicas de la tabla están en español.
+La guía de [métodos por tarea](docs/methods.es.md) explica qué datos necesita cada cálculo y qué devuelve. La [referencia de la API de Python](docs/python-api/README.md), en inglés, documenta cada módulo, operación y resultado públicos. Las referencias técnicas de la tabla están en español.
 
 | Para trabajar con… | Empieza por aquí |
 | --- | --- |

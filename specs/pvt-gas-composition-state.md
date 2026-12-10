@@ -1,6 +1,6 @@
 # Estado de gas por composición con Peng–Robinson original
 
-API: `petro_methods.pvt.gas_composition_state.gas_state_peng_robinson1976`.
+API: `petro_methods._kernels.pvt.gas_composition_state.gas_state_peng_robinson1976`.
 Compone la EOS aceptada de [Peng–Robinson 1976](pvt-gas-composition-eos.md) con
 masas molares de componente y un estado de referencia explícitos. Devuelve Z,
 densidad, factor volumétrico Bg, dZ/dp y compresibilidad isotérmica Cg.
@@ -71,8 +71,8 @@ cada raíz. Bg expresa m³ en el estado de yacimiento por m³ en la referencia;
 Cg y dZ/dp están en kPa⁻¹. No se convierten automáticamente a psi, scf o bbl.
 
 ```python
-from petro_methods.pvt.gas_composition_eos import PRComponent
-from petro_methods.pvt.gas_composition_state import (
+from petro_methods._kernels.pvt.gas_composition_eos import PRComponent
+from petro_methods._kernels.pvt.gas_composition_state import (
     ComponentMolarMass, gas_state_peng_robinson1976,
 )
 

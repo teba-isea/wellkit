@@ -16,7 +16,7 @@ El alcance es superficie escalonada con bordes explícitos y topología poligona
 ## API y entradas
 
 ```python
-from petro_methods.grid.coverage import GridError, coverage_integral
+from petro_methods._kernels.grid.coverage import GridError, coverage_integral
 
 result = coverage_integral(grid, polygon, x_edges=[0, 1, 2], y_edges=[0, 1])
 ```

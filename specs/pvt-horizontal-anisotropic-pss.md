@@ -2,7 +2,7 @@
 
 Ampliación independiente de [#69](pvt-horizontal-pss.md), sin modificarlo:
 `CenteredAnisotropicHorizontalPSS` en
-`petro_methods.pvt.horizontal_anisotropic_pss`. Solo añade anisotropía diagonal
+`petro_methods._kernels.pvt.horizontal_anisotropic_pss`. Solo añade anisotropía diagonal
 X/Z a la geometría centrada, paralela a Y, L=b, caja sellada homogénea y cierre
 PSS monofásico ligeramente compresible. No añade penetración parcial ni
 posición excéntrica. La casilla `Pronóstico físico para geometría horizontal
@@ -60,7 +60,7 @@ R=1, se recuperan exactamente la resistencia, J y forecast de #69.
 ## API y sobre de aceptación
 
 ```python
-from petro_methods.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
+from petro_methods._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
 
 model = CenteredAnisotropicHorizontalPSS(
     permeability_x_m2=4e-13, permeability_z_m2=1e-13,

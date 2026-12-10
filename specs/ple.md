@@ -65,7 +65,7 @@ el origen. Las entradas n>1 no forman parte de este contrato.
 
 ```python
 from datetime import date
-from petro_methods.decline.ple import Model, forecast
+from petro_methods._kernels.decline.ple import Model, forecast
 
 model = Model(anchor=date(2024, 2, 1), q0_bbl_day=120,
               d_hat_per_day_n=0.13, d_infinity_per_day=0.004, n=0.5)

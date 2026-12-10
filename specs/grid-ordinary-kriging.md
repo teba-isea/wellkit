@@ -65,7 +65,7 @@ Para triángulo `(-1,0),(1,0),(0,1)`, valores `(0,0,10)` y consulta `(0,0)`, el 
 ## API, datos y selección de vecinos
 
 ```python
-from petro_methods.grid.kriging import GridError, ordinary_kriging
+from petro_methods._kernels.grid.kriging import GridError, ordinary_kriging
 
 result = ordinary_kriging(source, destination,
     {"kind": "spherical", "nugget": 0, "partial_sill": 1, "range": 2},
@@ -121,7 +121,7 @@ Orden: fuente completa (estructura/etiquetas, todas las muestras X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Condición, pivote pequeño, residuo o pesos no fiables. |
 | `NON_FINITE_RESULT` | Semivarianza, distancia, meseta total, cálculo interno o salida no finitos. |
 
-Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. Ningún módulo previo ni exportación común se modifica; entrada pública `petro_methods.grid.kriging.ordinary_kriging`.
+Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. Ningún módulo previo ni exportación común se modifica; entrada pública `petro_methods._kernels.grid.kriging.ordinary_kriging`.
 
 ## Aceptación
 

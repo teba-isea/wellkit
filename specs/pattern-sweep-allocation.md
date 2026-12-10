@@ -58,7 +58,7 @@ None permite auditar la entrada, pero no demuestra compatibilidad física.
 ## API pública
 
 ```python
-from petro_methods.patterns.sweep_allocation import (
+from petro_methods._kernels.patterns.sweep_allocation import (
     Injector, Producer, SeedTermination, allocate_sweep,
 )
 

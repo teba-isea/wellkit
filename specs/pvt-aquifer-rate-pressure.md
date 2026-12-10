@@ -33,7 +33,7 @@ Homogéneo, isotrópico, monofásico y lineal; radio interior finito constante, 
 ## API y dominio numérico
 
 ```python
-from petro_methods.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
+from petro_methods._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
 
 initial = constant_rate_pressure_dimensionless(0)  # 0.0
 pressure_d = constant_rate_pressure_dimensionless(1)  # aproximadamente 0.8021451666033

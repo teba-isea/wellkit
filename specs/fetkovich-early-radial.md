@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Interfaz separada `petro_methods.pvt.fetkovich_early_radial` para la tasa
+Interfaz separada `petro_methods._kernels.pvt.fetkovich_early_radial` para la tasa
 instantánea en **0.01 <= t_D <= 1**. No cambia #83, su API, rechazos ni dominio
 1<=t_D<=1e6. Las dos interfaces se cotejan en t_D=1; no hay selector automático.
 No se afirma cobertura de todos los tiempos positivos: **0<t_D<0.01 queda abierto**.
@@ -99,7 +99,7 @@ quadrature_not_converged, bessel_not_converged, positive_required, numeric_range
 se añade invalid_scales para un objeto físico incompatible.
 
 ```python
-from petro_methods.pvt.fetkovich_early_radial import early_radial_rate
+from petro_methods._kernels.pvt.fetkovich_early_radial import early_radial_rate
 assert abs(early_radial_rate(.01).q_d - 6.12891178495) < 1e-8
 ```
 

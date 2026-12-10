@@ -61,9 +61,9 @@ no presume igualdad exacta de ambas integrales sobre cada segmento de Euler.
 
 ```python
 from math import pi
-from petro_methods.patterns.streamlines import RadialWell
-from petro_methods.patterns.anisotropy import PermeabilityTensor
-from petro_methods.patterns.anisotropic_fronts import anisotropic_fronts
+from petro_methods._kernels.patterns.streamlines import RadialWell
+from petro_methods._kernels.patterns.anisotropy import PermeabilityTensor
+from petro_methods._kernels.patterns.anisotropic_fronts import anisotropic_fronts
 
 result = anisotropic_fronts(
     [RadialWell("I", 0, 0, 10*pi), RadialWell("P", 20, 0, -10*pi)],

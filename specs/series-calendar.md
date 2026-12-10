@@ -13,7 +13,7 @@ producto ni altera Arps. La ficha no modifica el estado del inventario TODO.
 
 ## Entradas y API
 
-Importación pública: `from petro_methods.series.calendar import ...`.
+Importación pública: `from petro_methods._kernels.series.calendar import ...`.
 Todas las fechas Python deben ser exactamente `datetime.date`: se rechazan
 `datetime`, textos y valores nulos; no se infiere hora ni zona local. Calendario
 gregoriano proléptico, años 1..9999. En JSON las fechas son ISO `YYYY-MM-DD` y

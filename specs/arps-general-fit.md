@@ -3,7 +3,7 @@
 Esta especificación es autónoma. La API nueva ajusta q0 y D por mínimos
 cuadrados de volúmenes de meses calendario, para un b fijo elegido por el
 llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve el `Model` de
-`petro_methods.decline.arps_general`, directamente utilizable en su `forecast`.
+`petro_methods._kernels.decline.arps_general`, directamente utilizable en su `forecast`.
 Solo usa la biblioteca estándar. No modifica la preparación, ajuste, import ni
 proyección exponenciales existentes. No selecciona familia ni estima b.
 
@@ -23,9 +23,9 @@ transiciones terminales, incertidumbre o validación física de pozos reales.
 
 ```python
 from datetime import date
-from petro_methods.decline.arps_monthly import Observation, prepare
-from petro_methods.decline.arps_general_fit import fit
-from petro_methods.decline.arps_general import forecast
+from petro_methods._kernels.decline.arps_monthly import Observation, prepare
+from petro_methods._kernels.decline.arps_general_fit import fit
+from petro_methods._kernels.decline.arps_general import forecast
 
 # Sintético armónico; marzo y junio ausentes, no medidos como cero.
 data = prepare([

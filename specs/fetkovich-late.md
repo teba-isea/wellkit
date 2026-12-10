@@ -31,7 +31,7 @@ No se estima `r_e/r_w`, tiempo de transición o régimen a partir de los datos.
 
 ## Escalas, origen y dominio
 
-API nueva: `petro_methods.pvt.fetkovich_late` (solo biblioteca estándar).
+API nueva: `petro_methods._kernels.pvt.fetkovich_late` (solo biblioteca estándar).
 
 `LateModel(origin, bdf_since, rate_scale_bbl_day, decline_scale_per_day, b, basis)`:
 
@@ -141,7 +141,7 @@ presentar una escala condicional como identificación libre de la familia.
 ```python
 from datetime import date
 from math import exp
-from petro_methods.pvt.fetkovich_late import from_match, fit_late
+from petro_methods._kernels.pvt.fetkovich_late import from_match, fit_late
 
 # Entradas físicas declaradas, no resultados del ajuste:
 pi, pwf = 3000.0, 1000.0       # psia absolutas

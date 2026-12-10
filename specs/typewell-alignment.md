@@ -13,7 +13,7 @@ promedios entre completaciones. Una ficha no cambia el estado de TODO.md.
 
 ```python
 from datetime import date
-from petro_methods.typewell.alignment import Observation, align
+from petro_methods._kernels.typewell.alignment import Observation, align
 
 rows = align(
     [Observation("C1", date(2024, 1, 1), 0),

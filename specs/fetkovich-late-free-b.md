@@ -2,7 +2,7 @@
 
 ## Alcance estable
 
-API nueva e independiente `petro_methods.pvt.fetkovich_late_free_b`; no modifica
+API nueva e independiente `petro_methods._kernels.pvt.fetkovich_late_free_b`; no modifica
 fetkovich_late, Arps, sus exportaciones, TODO o el transitorio. Reutiliza solo
 APIs públicas: refine_rate_time y sus resultados de refinamiento Arps para
 ajustar; LateModel para representar, evaluar e integrar la rama tardía.
@@ -57,7 +57,7 @@ radiales ni se convierten las escalas ajustadas en propiedades físicas.
 
 ```python
 from datetime import date
-from petro_methods.pvt.fetkovich_late_free_b import fit_late_free_b
+from petro_methods._kernels.pvt.fetkovich_late_free_b import fit_late_free_b
 
 observations = [(date(2024,1,11), 900), (date(2024,2,1), 700),
                 (date(2024,4,1), 450), (date(2024,8,1), 250)]

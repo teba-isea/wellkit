@@ -49,7 +49,7 @@ El inicio del intervalo queda en [-180,180) y es independiente del orden de entr
 ## Entrada y API
 
 ```python
-from petro_methods.patterns.geodesic import (
+from petro_methods._kernels.patterns.geodesic import (
     GeographicMember, GeographicLibBackend, geodesic_pattern,
 )
 

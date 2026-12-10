@@ -104,7 +104,7 @@ del límite de evaluaciones o profundidad, falla sin devolver una tasa parcial.
 
 ## API y tiempos
 
-Importar desde `petro_methods.pvt.fetkovich_transient`.
+Importar desde `petro_methods._kernels.pvt.fetkovich_transient`.
 
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
   `RadialRate(t_d,q_d,quadrature_error_estimate,evaluations)` inmutable.
@@ -142,7 +142,7 @@ implícita de bbl/d o una inversión para obtener k o PVT. La elección del
 contexto no certifica que un campo real cumpla los supuestos.
 
 ```python
-from petro_methods.pvt.fetkovich_transient import (
+from petro_methods._kernels.pvt.fetkovich_transient import (
     RadialScales, radial_rate, interval_mean,
 )
 print(radial_rate(1).q_d)             # 0.98377094169...

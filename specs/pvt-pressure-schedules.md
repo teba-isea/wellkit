@@ -11,7 +11,7 @@ Completa en este dominio las casillas de TODO.md en la base solicitada
 Se actualizó la rama, sin recrearla, a la base descendiente
 `f306cc6888f10a4ae7cda7e921151e4c34dd2e0c`, que contiene #59 ya fusionado como
 `3142a6e6ee82a8bf539d99a2cd49bbc26c5f6651`. El cotejo constante usa su API pública
-`petro_methods.pvt.pss_material_balance.pss_material_balance`. No se modifica ni
+`petro_methods._kernels.pvt.pss_material_balance.pss_material_balance`. No se modifica ni
 se importa ese módulo desde la implementación: el propagador es autónomo.
 
 Ambas capacidades quedan completas para el contrato **S/J constantes, presión
@@ -53,7 +53,7 @@ calendario. La aplicabilidad de S y J constantes la resuelve el cliente.
 ## API, intervalos y presión absoluta
 
 ```python
-from petro_methods.pvt.pressure_schedule import (
+from petro_methods._kernels.pvt.pressure_schedule import (
     ScheduleUnits, PressureInterval, evaluate_pressure_schedule,
 )
 r = evaluate_pressure_schedule(initial_pressure=200, storage=10, productivity=2,

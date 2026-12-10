@@ -31,7 +31,7 @@ llegan ya resueltos por el llamador, por ejemplo desde `allocate_monthly`.
 
 ## API pública
 
-Importar de `petro_methods.patterns.aggregation`:
+Importar de `petro_methods._kernels.patterns.aggregation`:
 
 - `PatternKey(set_id, pattern_id)` identifica un patrón sin confundir nombres
   iguales de conjuntos distintos. Identidades y unidades son cadenas no vacías
@@ -63,7 +63,7 @@ Ejemplo con precedencia explícita:
 
 ```python
 from datetime import date
-from petro_methods.patterns.aggregation import (
+from petro_methods._kernels.patterns.aggregation import (
     PatternKey, MonthlyContribution, select_pattern, union, intersect, monthly_average,
 )
 a = select_pattern(PatternKey("S", "A"), ["C1", "C2"])
@@ -144,7 +144,7 @@ Para verificar instalación, crear un venv fuera del checkout, instalar la wheel
 copiar `tests/` y `specs/cases/` a un directorio externo y ejecutar desde allí:
 
 ```sh
-/tmp/pattern-venv/bin/python -I -c 'import petro_methods.patterns.aggregation as a; print(a.__file__)'
+/tmp/pattern-venv/bin/python -I -c 'import petro_methods._kernels.patterns.aggregation as a; print(a.__file__)'
 /tmp/pattern-venv/bin/python -I -m unittest discover -s tests -v
 ```
 

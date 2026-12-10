@@ -109,7 +109,7 @@ fractura, geometría inclinada o corrección no Darciana.
 ## API y validación explícita
 
 ```python
-from petro_methods.pvt.vertical_rectangle_pss import CenteredRectanglePSS
+from petro_methods._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 m = CenteredRectanglePSS(permeability_m2=1e-12, thickness_m=10,
     viscosity_pa_s=0.001, well_radius_m=0.1, side_x_m=1000, side_y_m=2000,
     skin=1, context="closed_rectangle_centered_line_source_single_phase_pss",

@@ -47,7 +47,7 @@ En el centro el valor es 1/4. La referencia se calcula con `Decimal` a 80 dígit
 ## API y entradas
 
 ```python
-from petro_methods.grid.thin_plate import GridError, interpolate_thin_plate
+from petro_methods._kernels.grid.thin_plate import GridError, interpolate_thin_plate
 
 result = interpolate_thin_plate(source, destination,
                                 radius=None, max_neighbors=12)
@@ -106,7 +106,7 @@ Validar fuente completa (estructura/etiquetas, muestras en orden X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Fallo de pivote, condición, residuos o cancelación. |
 | `NON_FINITE_RESULT` | Desbordamiento o aritmética interna no finita. |
 
-Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La API pública de este núcleo está únicamente en `petro_methods.grid.thin_plate`; no modifica exportaciones comunes.
+Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La API pública de este núcleo está únicamente en `petro_methods._kernels.grid.thin_plate`; no modifica exportaciones comunes.
 
 ## Casos y aceptación
 

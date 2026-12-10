@@ -108,7 +108,7 @@ inyección, presión de fondo variable, límites económicos o factores ajustado
 
 ```python
 from math import log
-from petro_methods.pvt.fractured_linear_pss import FracturedLinearPSS
+from petro_methods._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
 
 geometry = FracturedLinearPSS(
     permeability_m2=1e-13, area_per_side_m2=1000, half_spacing_m=100,

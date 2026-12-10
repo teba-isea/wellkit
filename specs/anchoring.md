@@ -89,9 +89,9 @@ el contrato exige que declare correctamente qué ha observado. No se escoge
 
 ```python
 from datetime import date
-from petro_methods.decline.arps_general import Model, forecast
-from petro_methods.decline.arps_monthly import Observation
-from petro_methods.decline.anchoring import reanchor, scale_to_rate, scale_to_monthly_volume
+from petro_methods._kernels.decline.arps_general import Model, forecast
+from petro_methods._kernels.decline.arps_monthly import Observation
+from petro_methods._kernels.decline.anchoring import reanchor, scale_to_rate, scale_to_monthly_volume
 
 original = Model(date(2024, 2, 1), 128, 2/29, 0.5)
 shifted = reanchor(original, at=date(2024, 3, 1))

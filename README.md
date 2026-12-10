@@ -8,7 +8,7 @@ Petro Methods is a Python library for forecasting oil production. Give it a well
 
 You need Python 3.11 or later, Git and access to this private repository. Configure your Git credential manager for HTTPS before cloning. Keep credentials out of the URL. The base package has no required runtime dependencies.
 
-In a POSIX shell, start in an empty directory. These commands install version `0.1.0` from the fixed tag `v0.1.0` into a virtual environment. They copy the example into your own project so it imports the installed package.
+In a POSIX shell, start in an empty directory. These commands install version `0.2.0` from the fixed tag `v0.2.0` into a virtual environment. They copy the example into your own project so it imports the installed package.
 
 ```sh
 mkdir mi-pronostico
@@ -16,7 +16,7 @@ cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
 git clone https://github.com/teba-isea/petro-methods.git petro-methods-src
-git -C petro-methods-src checkout --detach v0.1.0
+git -C petro-methods-src checkout --detach v0.2.0
 python -m pip install --no-deps ./petro-methods-src
 cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
@@ -36,7 +36,7 @@ The [example script](examples/arps_monthly.py) starts with three synthetic month
 | April | 653.236 |
 | May | 326.088 |
 
-`prepare` orders the observations. `fit` finds the curve that best matches their monthly volumes. Here the fitted rate starts at 128 bbl/d on February 1 and halves every 29 days. `forecast` starts at the close of May 31 and adds up production over the 30 days of June. The last three lines show both dates.
+`decline.fit_monthly` with `decline.Exponential()` finds the curve that best matches the monthly volumes. Here the fitted rate starts at 128 bbl/d on February 1 and halves every 29 days. `decline.forecast` starts at the close of May 31 and adds up production over the 30 days of June. The last three lines show both dates.
 
 ```text
 month_end,volume_bbl,cumulative_bbl,rate_bbl_day
@@ -50,7 +50,7 @@ To assess a forecast for a real well, compare it with measured production. To [f
 
 ## Other methods
 
-The [methods by task](docs/methods.md) guide explains what data each calculation needs and what it returns. The technical references below are in Spanish.
+The [methods by task](docs/methods.md) guide explains what data each calculation needs and what it returns. The [Python API reference](docs/python-api/README.md) documents every public module, operation and result. The technical references below are in Spanish.
 
 | To work with… | Start here |
 | --- | --- |

@@ -54,7 +54,7 @@ de tasas, volúmenes y filas. La derivada de F es q y la integral es aditiva.
 
 ```python
 from datetime import date
-from petro_methods.decline.arps_general import Model, forecast
+from petro_methods._kernels.decline.arps_general import Model, forecast
 
 model = Model(anchor=date(2024, 2, 1), q0_bbl_day=100,
               decline_per_day=2/29, b=0.5)

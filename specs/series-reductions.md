@@ -18,7 +18,7 @@ No implementa otras casillas de series, ni paridad con software de terceros.
 ## Entrada y API pública
 
 ```python
-from petro_methods.series.reductions import (
+from petro_methods._kernels.series.reductions import (
     reduce_values, moving_reduce, reduce_periods, cumulative_reduce,
 )
 
@@ -89,7 +89,7 @@ construye las ventanas; no se infiere una longitud ni un calendario.
 
 `reduce_periods(observations, *, periods, operation, min_points, null_policy,
 normalization=None, center=None)` recibe pares `(datetime.date, value)` y objetos
-`petro_methods.series.calendar.Period`. Reutiliza `group_observations` para validar
+`petro_methods._kernels.series.calendar.Period`. Reutiliza `group_observations` para validar
 y agrupar períodos ordenados, disjuntos y semiabiertos `[start, stop)`. Todas las
 observaciones deben estar cubiertas: rechaza huecos que contengan observaciones
 y la fecha del stop final. Exige fechas en orden no decreciente antes de agrupar;

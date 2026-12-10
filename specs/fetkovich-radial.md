@@ -1,6 +1,6 @@
 # Contrato público radial transitorio verificado
 
-`petro_methods.pvt.fetkovich_radial` ofrece un único acceso a la tasa instantánea
+`petro_methods._kernels.pvt.fetkovich_radial` ofrece un único acceso a la tasa instantánea
 para **0.01 <= t_D <= 1e6**, conservando las dos API anteriores sin cambios.
 La selección en t_D=1 es exclusivamente numérica: ambas bandas resuelven el mismo
 problema de presión de fondo impuesta, pozo de radio finito y exterior infinito.
@@ -9,8 +9,8 @@ No clasifica un régimen físico ni detecta cuándo un campo satisface sus supue
 ## API
 
 ```python
-from petro_methods.pvt.fetkovich_radial import radial_rate, physical_rate
-from petro_methods.pvt.fetkovich_transient import RadialScales
+from petro_methods._kernels.pvt.fetkovich_radial import radial_rate, physical_rate
+from petro_methods._kernels.pvt.fetkovich_transient import RadialScales
 
 assert abs(radial_rate(.01).q_d - 6.12891178495204) < 1e-8
 assert abs(radial_rate(1).q_d - .98377094169422) < 1e-8

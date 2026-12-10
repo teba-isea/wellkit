@@ -52,8 +52,8 @@ del cliente; las etiquetas no certifican adecuación física.
 ## API y selección histórica
 
 ```python
-from petro_methods.pvt.vertical_pss import VerticalPSS
-from petro_methods.pvt.physical_typecurve_fit import RateObservation, fit_storage
+from petro_methods._kernels.pvt.vertical_pss import VerticalPSS
+from petro_methods._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
 
 geometry = VerticalPSS(
     permeability_m2=1e-13, thickness_m=20, viscosity_pa_s=.002,

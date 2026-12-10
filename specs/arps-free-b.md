@@ -1,6 +1,6 @@
 # Arps hiperbólico mensual: ajuste acotado de q0, D y b
 
-API experimental mínima: `petro_methods.decline.arps_free_b.fit`. Ajusta tres
+API experimental mínima: `petro_methods._kernels.decline.arps_free_b.fit`. Ajusta tres
 parámetros por volúmenes mensuales integrados, sin elegir familia. Reutiliza
 `arps_general.Model.volume` y devuelve ese mismo Model para `forecast`. Solo
 biblioteca estándar. Este cambio completa «Arps hiperbólico.» en el alcance
@@ -13,9 +13,9 @@ anteriores. «Arps armónico.» ya estaba completo con b=1 en #20.
 
 ```python
 from datetime import date
-from petro_methods.decline.arps_monthly import Observation, prepare
-from petro_methods.decline.arps_free_b import fit
-from petro_methods.decline.arps_general import forecast
+from petro_methods._kernels.decline.arps_monthly import Observation, prepare
+from petro_methods._kernels.decline.arps_free_b import fit
+from petro_methods._kernels.decline.arps_general import forecast
 
 # Sintético: meses naturales ausentes, nunca sustituidos por cero.
 data = prepare([

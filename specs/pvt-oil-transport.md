@@ -108,8 +108,8 @@ En Pb, la API usa y etiqueta **el límite derecho undersaturated** para co. El l
 ## API y salida
 
 ```python
-from petro_methods.pvt.oil_transport import oil_transport
-from petro_methods.pvt.oil_equilibrium import bubblepoint_pressure
+from petro_methods._kernels.pvt.oil_transport import oil_transport
+from petro_methods._kernels.pvt.oil_equilibrium import bubblepoint_pressure
 
 # fluid es el diccionario explícito de #68, dentro de T100..175.
 below = oil_transport(fluid, pressure_psia=1000, phase="saturated_oil_with_free_gas",

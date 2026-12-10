@@ -13,8 +13,8 @@ infraestructura o dependencia.
 ```python
 from datetime import date
 from math import log
-from petro_methods.decline.arps_schedule import Segment, Schedule
-from petro_methods.decline.forecast_limits import forecast
+from petro_methods._kernels.decline.arps_schedule import Segment, Schedule
+from petro_methods._kernels.decline.forecast_limits import forecast
 
 schedule = Schedule([
     Segment(date(2024, 2, 1), date(2024, 2, 15), log(2)/14, 0, 'reset', 120),

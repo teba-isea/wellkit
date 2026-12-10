@@ -15,7 +15,7 @@ La casilla y todos los módulos previos se conservan sin cambios. Las demás cap
 ## API, coordenadas y metadatos
 
 ```python
-from petro_methods.grid.idw import interpolate_idw, GridError
+from petro_methods._kernels.grid.idw import interpolate_idw, GridError
 
 result = interpolate_idw(source, destination, exponent=2.0,
                          radius=None, min_neighbors=1, max_neighbors=None)
@@ -27,7 +27,7 @@ result = interpolate_idw(source, destination, exponent=2.0,
 
 Todas las coordenadas deben estar **ya resueltas en el mismo marco cartesiano**, con X e Y en unidades homogéneas. Las etiquetas CRS y unidades se comparan literalmente; no se interpretan para validar la proyección. El llamador debe garantizar esa precondición. La API no convierte longitud/latitud en distancia métrica, ni considera grados como metros. El radio usa la misma unidad de coordenadas.
 
-La salida conserva exactamente los metadatos y geometría destino después de la interpretación binary64 definida por el contrato de grilla. También se exige coincidencia de `value_unit` para no etiquetar resultados con otra unidad. Los valores destino no influyen en la interpolación. No se modifican entradas ni se comparten listas de salida con ellas. No se altera `grid/__init__.py`: la entrada pública está en `petro_methods.grid.idw`.
+La salida conserva exactamente los metadatos y geometría destino después de la interpretación binary64 definida por el contrato de grilla. También se exige coincidencia de `value_unit` para no etiquetar resultados con otra unidad. Los valores destino no influyen en la interpolación. No se modifican entradas ni se comparten listas de salida con ellas. No se altera `grid/__init__.py`: la entrada pública está en `petro_methods._kernels.grid.idw`.
 
 ## Opciones y soporte
 

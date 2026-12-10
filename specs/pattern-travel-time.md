@@ -59,11 +59,11 @@ radial continuo resulte aplicable. No hay radio de pozo ni corrección oculta.
 
 ## API y unidades coherentes
 
-Importar de `petro_methods.patterns.travel_time`:
+Importar de `petro_methods._kernels.patterns.travel_time`:
 
 ```python
 from math import pi
-from petro_methods.patterns.travel_time import (
+from petro_methods._kernels.patterns.travel_time import (
     RadialInjector, pore_velocity, radial_travel_time,
 )
 model = RadialInjector(reservoir_rate=10*pi, thickness=10, porosity=.25,
@@ -124,7 +124,7 @@ puede calcular tiempos acumulados desde un r0 fijo y construir TimedPoint de la
 API de frentes. No se modifica ninguna API previa:
 
 ```python
-from petro_methods.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
+from petro_methods._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
 samples = [TimedPoint(radial_travel_time(model, start_radius=1, end_radius=r).elapsed_time,
                       r, 0) for r in (1, 2, 3)]
 path = TimedPath("radial", samples, "incomplete")

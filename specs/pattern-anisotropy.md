@@ -76,8 +76,8 @@ s_metric en tiempo ni en longitud de arco físico.
 ## API pública
 
 ```python
-from petro_methods.patterns.anisotropy import PermeabilityTensor, trace_anisotropic
-from petro_methods.patterns.streamlines import RadialWell
+from petro_methods._kernels.patterns.anisotropy import PermeabilityTensor, trace_anisotropic
+from petro_methods._kernels.patterns.streamlines import RadialWell
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
 result = trace_anisotropic(
