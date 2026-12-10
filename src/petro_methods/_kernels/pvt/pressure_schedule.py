@@ -66,7 +66,7 @@ class PressureInterval:
 
 @dataclass(frozen=True)
 class PressureState:
-    time: Fraction
+    time: float
     side: str
     flowing_pressure: float
     reservoir_pressure: float
@@ -195,6 +195,6 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
                 p0, d0, v0 = cached[index][0]
                 pressure, delta, local_drop, flowing = _advance(p0, d0, segment, time-segment[0], k)
                 drop = v0+local_drop
-            states.append(PressureState(time, side, _out(flowing), _out(pressure),
+            states.append(PressureState(float(time), side, _out(flowing), _out(pressure),
                           _out(_decimal(j)*delta), _out(_decimal(s)*drop), _out(drop)))
     return ScheduleEvaluation(units, tuple(states))

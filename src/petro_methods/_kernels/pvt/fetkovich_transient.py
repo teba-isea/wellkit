@@ -175,7 +175,7 @@ class PhysicalRate:
     surface_rate_m3_s: float
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class RadialScales:
     permeability_m2: float
     thickness_m: float
@@ -186,14 +186,10 @@ class RadialScales:
     initial_pressure_pa: float
     flowing_pressure_pa: float
     formation_volume_factor: float
-    context: str
 
     def __post_init__(self):
         for name in self.__dataclass_fields__:
-            if name != "context":
-                object.__setattr__(self, name, _positive(getattr(self, name)))
-        if self.context != "homogeneous_single_phase_constant_pwf_infinite":
-            raise TransientError("invalid_context")
+            object.__setattr__(self, name, _positive(getattr(self, name)))
         if self.porosity > 1:
             raise TransientError("invalid_porosity")
         if self.initial_pressure_pa <= self.flowing_pressure_pa:
@@ -218,12 +214,3 @@ class RadialScales:
         return _result(f(2*pi)*f(self.permeability_m2)*f(self.thickness_m)
                        *(f(self.initial_pressure_pa)-f(self.flowing_pressure_pa))
                        /(f(self.viscosity_pa_s)*f(self.formation_volume_factor)))
-
-    def rate(self, elapsed_s, *, relative_tolerance=1e-8, max_evaluations=20000):
-        """Forward SI scaling with all physical inputs supplied, no inverse fit."""
-        elapsed = _positive(elapsed_s)
-        td = _result(Fraction(elapsed)/Fraction(self.time_scale_s))
-        radial = radial_rate(td, relative_tolerance=relative_tolerance,
-                             max_evaluations=max_evaluations)
-        return PhysicalRate(elapsed, radial,
-                            _result(Fraction(radial.q_d)*Fraction(self.surface_rate_scale_m3_s)))

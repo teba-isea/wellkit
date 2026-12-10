@@ -4,12 +4,11 @@ Only 0.01 <= t_D <= 1; no initial accumulation, Wd, finite outer boundary or
 regime selection. See specs/fetkovich-early-radial.md for numerical limits.
 """
 from decimal import Context, Decimal, localcontext
-from fractions import Fraction
 from math import atan, exp, fsum, isfinite, log, pi
 
-from .fetkovich_transient import TransientError, RadialRate, PhysicalRate, RadialScales
+from .fetkovich_transient import TransientError, RadialRate
 
-__all__ = ['early_radial_rate', 'early_physical_rate']
+__all__ = ['early_radial_rate']
 
 _PI = Decimal('3.1415926535897932384626433832795028841971693993751058209749445923078164')
 _GAMMA = Decimal('0.5772156649015328606065120900824024310421593359399235988057672348848677')
@@ -104,23 +103,3 @@ def early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000):
     if not isfinite(value) or value <= 0:
         raise TransientError('numeric_range')
     return RadialRate(t, value, factor*fsum(errors), len(cache))
-
-
-def early_physical_rate(scales, elapsed_s, *, relative_tolerance=1e-8,
-                        max_evaluations=20000):
-    """Reuse explicit SI scales, with the separate early-time contract."""
-    if not isinstance(scales, RadialScales):
-        raise TransientError('invalid_scales')
-    elapsed = _number(elapsed_s)
-    if elapsed <= 0:
-        raise TransientError('positive_required')
-    try:
-        td = float(Fraction(elapsed)/Fraction(scales.time_scale_s))
-        radial = early_radial_rate(td, relative_tolerance=relative_tolerance,
-                                   max_evaluations=max_evaluations)
-        rate = float(Fraction(radial.q_d)*Fraction(scales.surface_rate_scale_m3_s))
-    except OverflowError:
-        raise TransientError('numeric_range') from None
-    if not isfinite(rate) or rate <= 0:
-        raise TransientError('numeric_range')
-    return PhysicalRate(elapsed, radial, rate)
