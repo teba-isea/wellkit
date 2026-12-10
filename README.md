@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md)
 
-Wellkit is a Python library for forecasting oil production. Give it a well’s monthly totals in barrels to estimate production for the next month. Other methods compare production across wells, work with maps and calculate fluid properties.
+Use Wellkit in Python to estimate how much oil a well might produce, compare maps and explore fluid travel around an injector, or explore how reservoir pressure changes as fluid is produced. Start with one well and its monthly oil totals.
 
 ## Install and run a first forecast
 
@@ -48,15 +48,12 @@ The forecast total starts at zero at the close of May. June is the first forecas
 
 To assess a forecast for a real well, compare it with measured production. To [forecast with your own data](docs/arps-monthly.md), use at least three complete months with positive volumes in the fit window. Unreported months stay as gaps. A measured zero in the window rules out this fit.
 
-## Other methods
+## What can you do with Wellkit?
 
-The [methods by task](docs/methods.md) guide explains what data each calculation needs and what it returns. The [Python API reference](docs/python-api/README.md) documents every public module, operation and result. The technical references below are in Spanish.
+- **Forecast and compare production.** The example above turns one well’s monthly volumes into forecast barrels and closing rates. To compare that forecast with other wells, choose the group and align its monthly records yourself.
+- **Compare maps and explore injection.** Two aligned grids show where mapped values differ. For an isolated injector, a specified injection rate and rock properties give an idealized travel time between two distances from the well.
+- **Calculate fluid properties and explore pressure changes.** Estimate gas density at a specified pressure and temperature using a supplied gas correction factor and molar mass. A separate closed-reservoir model estimates pressure and production for a single fluid phase with fixed storage and productivity.
 
-| To work with… | Start here |
-| --- | --- |
-| Production forecasts | [Monthly Arps](specs/arps-monthly.md) |
-| Production across wells | [Monthly percentiles](specs/typewell-statistics.md) |
-| Maps on matching grids | [Cell-by-cell subtraction](specs/grid-subtract-aligned.md) |
-| Locations of groups of wells | [Areas and distances from projected coordinates](specs/pattern-geometry.md) |
-| Dated production records | [Calendar periods and average rates](specs/series-calendar.md) |
-| Reservoir pressure and production | [Material balance for a closed, single-phase reservoir](specs/pvt-pss-material-balance.md) |
+The [guide to these workflows](docs/methods.md) explains their inputs and limits. The next proposed workflow connects a well’s history and forecast to a group you choose for comparison. Today you combine those steps in your own script.
+
+The [Python API reference](docs/python-api/README.md) documents the public modules, operations and results.
