@@ -9,6 +9,9 @@ description = "Public-source petroleum engineering methods with synthetic exampl
 requires-python = ">=3.11"
 dependencies = []
 
+[dependency-groups]
+dev = ["pytest", "geographiclib"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["wellkit", "wellkit.*"]
