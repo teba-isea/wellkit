@@ -21,7 +21,7 @@ class GasStateInputError(PetroMethodsError):
 
 
 @dataclass(frozen=True)
-class GasState:
+class GravityGasState:
     pressure_psia: float
     temperature_rankine: float
     gas_specific_gravity_air: float
@@ -97,7 +97,7 @@ def _kareem_slope(pr, tr, ppc, expected_z):
 def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         air_molar_mass_g_mol: float, pressure_psia: float, temperature_rankine: float,
         standard_pressure_psia: float, standard_temperature_rankine: float,
-        standard_z_factor: float, dry_sweet_hydrocarbon_gas: bool) -> GasState:
+        standard_z_factor: float, dry_sweet_hydrocarbon_gas: bool) -> GravityGasState:
     """Compose McCain pseudocriticals, Kareem Z, explicit-reference Bg and transport.
 
     All inputs are explicit. The state must satisfy every component's domain:
@@ -141,6 +141,6 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
                      standard_z_factor=zs,dry_hydrocarbon_gas=True)
     except (GasGravityInputError,GasZInputError,GasTransportInputError) as error:
         raise GasStateInputError(error.code,error.field) from error
-    return GasState(p,t,gamma,air,mass,critical.pressure_psia,critical.temperature_rankine,
+    return GravityGasState(p,t,gamma,air,mass,critical.pressure_psia,critical.temperature_rankine,
                     reduced.pressure_reduced,reduced.temperature_reduced,z,slope,
                     bg.bg_rcf_scf,bg.bg_rb_scf,rho,rho_metric,mu,cg,ps,ts,zs)

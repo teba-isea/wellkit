@@ -25,7 +25,7 @@ class ComponentMolarMass:
 
 
 @dataclass(frozen=True)
-class PRGasState:
+class CompositionGasState:
     reservoir: PRGasVolume
     reference: PRGasVolume
     molar_masses: tuple[ComponentMolarMass, ...]
@@ -76,7 +76,7 @@ def _volume(components, interactions, pressure, temperature, assumed, prefix):
 def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
                                pressure_kpa, temperature_k,
                                reference_pressure_kpa, reference_temperature_k,
-                               gas_phase_assumed, reference_gas_phase_assumed) -> PRGasState:
+                               gas_phase_assumed, reference_gas_phase_assumed) -> CompositionGasState:
     """Return Z, density, Bg and fixed-T/composition Cg for two unique PR roots.
 
     Every component needs an explicit molar mass and source. Both states use
@@ -138,5 +138,5 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
     for field, value in (("molar_mass_g_mol", mass), ("density_kg_m3", density), ("bg_m3_m3", bg)):
         if not math.isfinite(value) or value <= 0.0:
             raise GasCompositionStateError("UNREPRESENTABLE_RESULT", field)
-    return PRGasState(state, reference, tuple(by_name[n] for n in sorted(by_name)),
+    return CompositionGasState(state, reference, tuple(by_name[n] for n in sorted(by_name)),
                       mass, density, bg, dz_dp, cg)

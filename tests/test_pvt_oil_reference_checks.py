@@ -10,17 +10,6 @@ from petro_methods._kernels.pvt.oil_transport import oil_transport
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-oil-reference-checks.json'
 
 
-def checked_bg(record, fluid, pressure):
-    """Test procedure only: existing public API cannot check Bg provenance."""
-    expected = dict(pressure_psia=pressure, temperature_f=fluid['temperature_f'],
-                    standard_pressure_psia=fluid['standard_pressure_psia'],
-                    standard_temperature_f=fluid['standard_temperature_f'], unit='RB/scf')
-    for key, value in expected.items():
-        if record[key] != value:
-            raise ValueError('Bg state/basis mismatch: ' + key)
-    return record['value']
-
-
 def audit():
     fixture = json.loads(FIXTURE.read_text())
     errors = {key: [] for key in ('pb', 'rs', 'bo', 'co', 'mu_dead', 'mu_live', 'equilibrium_rs', 'equilibrium_bo')}
@@ -48,9 +37,7 @@ def audit():
             if below:
                 # Exact barrel conversion: 42 US gallons = 9702 cubic inches.
                 bg = (t+D('459.67'))/D('519.67')*D('14.65')/p/(D(9702)/D(1728))
-                record = dict(value=float(bg), pressure_psia=p_float, temperature_f=float(t),
-                              standard_pressure_psia=14.65, standard_temperature_f=60, unit='RB/scf')
-                supplied = checked_bg(record, fluid, p_float)
+                supplied = float(bg)
                 kwargs = dict(gas_formation_volume_factor_rb_scf=supplied, gas_fvf_unit='RB/scf')
                 # Evaluate against supplied rounded Bg, rather than an unpassed value.
                 co = (D.from_float(supplied)-D('.000144')*(rs*ratio+D('1.25')*t)**D('.2')*ratio)*rs/(D('.83')*(p+D('25.48')))/bo
@@ -80,13 +67,3 @@ class OilReferenceChecks(unittest.TestCase):
             with self.subTest(property=key):
                 self.assertEqual(len(values), 12)
                 self.assertLess(max(values), 3e-12)
-
-    def test_bg_procedure_rejects_mismatched_state_and_basis(self):
-        fluid = dict(temperature_f=150, standard_pressure_psia=14.65, standard_temperature_f=60)
-        record = dict(value=.003, pressure_psia=1000, temperature_f=150,
-                      standard_pressure_psia=14.65, standard_temperature_f=60, unit='RB/scf')
-        self.assertEqual(checked_bg(record, fluid, 1000), .003)
-        for key, wrong in [('pressure_psia',1001), ('temperature_f',151), ('standard_pressure_psia',14.7),
-                           ('standard_temperature_f',59), ('unit','ft3/scf')]:
-            with self.subTest(field=key), self.assertRaisesRegex(ValueError, key):
-                checked_bg(dict(record, **{key: wrong}), fluid, 1000)

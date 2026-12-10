@@ -1,29 +1,11 @@
 """Documented oil correlations with caller-declared external gas-volume basis."""
-from dataclasses import asdict, dataclass
 import math
 
+from .gas_gravity import FreeGasVolumeFactor
 from .oil_equilibrium import OilEquilibriumError, bubblepoint_pressure
 from .oil_transport import oil_transport
 
-__all__ = ['OilGasVolumeFactor', 'checked_oil_state']
-
-
-@dataclass(frozen=True)
-class OilGasVolumeFactor:
-    """External Bg for the same dry gas at state and standard conditions.
-
-    Units apply to both state and standard metadata; no conversion or EOS is
-    inferred. This declaration checks compatibility, not physical provenance.
-    """
-    value: float
-    unit: str
-    pressure_psia: float
-    temperature_f: float
-    standard_pressure_psia: float
-    standard_temperature_f: float
-    pressure_unit: str
-    temperature_unit: str
-    volume_basis: str
+__all__ = ['checked_oil_state']
 
 
 def _number(value, field):
@@ -39,29 +21,24 @@ def _number(value, field):
 
 
 def _gas_record(bg, fluid, p):
-    if not isinstance(bg, OilGasVolumeFactor):
+    if not isinstance(bg, FreeGasVolumeFactor):
         raise OilEquilibriumError('INVALID_GAS_VOLUME_FACTOR', 'gas_volume_factor')
-    for key, expected in (('unit', 'RB/scf'), ('pressure_unit', 'psia'), ('temperature_unit', 'degF')):
-        if getattr(bg, key) != expected:
-            raise OilEquilibriumError('UNIT_MISMATCH', 'gas_volume_factor.' + key)
-    if bg.volume_basis != 'dry_gas_at_state_over_same_dry_gas_at_standard':
-        raise OilEquilibriumError('VOLUME_BASIS_MISMATCH', 'gas_volume_factor.volume_basis')
-    record = asdict(bg)
-    for key in ('value', 'pressure_psia', 'temperature_f', 'standard_pressure_psia', 'standard_temperature_f'):
-        record[key] = _number(record[key], 'gas_volume_factor.' + key)
-    if not 0 < record['value'] <= 1:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'gas_volume_factor.value')
+    record = {key: _number(getattr(bg, key), 'gas_volume_factor.' + key)
+              for key in ('bg_rb_scf', 'pressure_psia', 'temperature_f',
+                          'standard_pressure_psia', 'standard_temperature_f')}
+    if not 0 < record['bg_rb_scf'] <= 1:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'gas_volume_factor.bg_rb_scf')
     for key in ('standard_pressure_psia', 'standard_temperature_f'):
         if record[key] != fluid[key]:
             raise OilEquilibriumError('STANDARD_CONDITION_MISMATCH', 'gas_volume_factor.' + key)
     for key, expected in (('pressure_psia', p), ('temperature_f', fluid['temperature_f'])):
         if record[key] != expected:
             raise OilEquilibriumError('GAS_STATE_MISMATCH', 'gas_volume_factor.' + key)
-    return record
+    return FreeGasVolumeFactor(**record)
 
 
 def checked_oil_state(fluid: dict, *, pressure_psia, phase: str,
-                      gas_volume_factor: OilGasVolumeFactor | None = None) -> dict:
+                      gas_volume_factor: FreeGasVolumeFactor | None = None) -> dict:
     """Compose #68/#73 through public APIs; check Bg before the lower branch.
 
     Exact state/basis equality, psia/degF/RB/scf, standard 14.65 psia/60 F.
@@ -87,7 +64,7 @@ def checked_oil_state(fluid: dict, *, pressure_psia, phase: str,
         if gas_volume_factor is None:
             raise OilEquilibriumError('MISSING_GAS_VOLUME_FACTOR', 'gas_volume_factor')
         record = _gas_record(gas_volume_factor, fluid, p)
-        kwargs = dict(gas_formation_volume_factor_rb_scf=record['value'], gas_fvf_unit=record['unit'])
+        kwargs = dict(gas_formation_volume_factor_rb_scf=record.bg_rb_scf, gas_fvf_unit='RB/scf')
     elif gas_volume_factor is not None:
         raise OilEquilibriumError('UNUSED_GAS_VOLUME_FACTOR', 'gas_volume_factor')
     result = oil_transport(fluid, pressure_psia=p, phase=phase, **kwargs)

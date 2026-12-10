@@ -84,6 +84,20 @@ def pseudoreduced_mccain(*, gas_specific_gravity_air: float,
     return PseudoreducedState(pr, tr)
 
 
+@dataclass(frozen=True, kw_only=True)
+class FreeGasVolumeFactor:
+    """External dry-gas Bg at a liquid row's pressure and temperature.
+
+    Reservoir bbl of the dry gas at (pressure_psia, temperature_f) per scf of the
+    same gas at the standard state. Oil and water states check the row and standard.
+    """
+    bg_rb_scf: float
+    pressure_psia: float
+    temperature_f: float
+    standard_pressure_psia: float
+    standard_temperature_f: float
+
+
 @dataclass(frozen=True)
 class GasFormationVolumeFactor:
     """Volume ratios with the explicit standard state carried in the result."""

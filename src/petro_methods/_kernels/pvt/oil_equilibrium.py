@@ -1,6 +1,7 @@
 """Partial black-oil equilibrium: McCain (1991), Standing equations 2–6."""
 from ..._errors import PetroMethodsError
 
+from dataclasses import dataclass
 import math
 
 
@@ -73,6 +74,33 @@ def _bo(rs,fluid):
     oil_gravity = 141.5/(131.5+fluid['stock_tank_api'])
     c = rs*math.sqrt(fluid['gas_specific_gravity']/oil_gravity)+1.25*fluid['temperature_f']
     return _positive(.9759+.000120*c**1.2,'formation_volume_factor_rb_stb')
+
+
+@dataclass(frozen=True, kw_only=True)
+class BlackOil:
+    """Standing black-oil inputs; standard state 14.65 psia and 60 degF."""
+    temperature_f: float
+    stock_tank_api: float
+    gas_specific_gravity: float
+    solution_gor_at_bubblepoint_scf_stb: float
+
+
+def black_oil_fluid(oil: BlackOil) -> dict:
+    """Return the fluid mapping the oil kernels validate."""
+    if not isinstance(oil, BlackOil):
+        raise OilEquilibriumError('INVALID_FLUID', 'fluid')
+    return dict(fluid_kind='black_oil', temperature_f=oil.temperature_f,
+                stock_tank_api=oil.stock_tank_api, gas_specific_gravity=oil.gas_specific_gravity,
+                solution_gor_at_bubblepoint_scf_stb=oil.solution_gor_at_bubblepoint_scf_stb,
+                standard_pressure_psia=14.65, standard_temperature_f=60.0, units=_UNITS.copy())
+
+
+def oil_phase(fluid: dict, pressure_psia) -> str:
+    """Return the phase label of pressure_psia relative to the correlated Pb."""
+    p = _number(pressure_psia, 'pressure_psia')
+    pb = _pb(_fluid(fluid))
+    return ('saturated_oil_with_free_gas' if p < pb else
+            'bubblepoint' if p == pb else 'undersaturated_oil')
 
 
 def bubblepoint_pressure(fluid: dict) -> float:

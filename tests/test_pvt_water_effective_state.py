@@ -5,7 +5,8 @@ from pathlib import Path
 import unittest
 from petro_methods._kernels.pvt.water import WaterInputError, solution_gas_mccain
 from petro_methods._kernels.pvt.water_state import liquid_state
-from petro_methods._kernels.pvt.water_effective_state import GasVolumeFactor, effective_state
+from petro_methods._kernels.pvt.gas_gravity import FreeGasVolumeFactor
+from petro_methods._kernels.pvt.water_effective_state import effective_state
 
 
 class WaterEffectiveTests(unittest.TestCase):
@@ -16,14 +17,14 @@ class WaterEffectiveTests(unittest.TestCase):
                     gas_volume_factor=self.bg(p) if p<3000 else None)
 
     def bg(self, p):
-        return GasVolumeFactor(.0012,'RB/scf',220,p,60,14.65,
-                               'dry_gas_at_row_over_standard_dry_gas')
+        return FreeGasVolumeFactor(bg_rb_scf=.0012,pressure_psia=p,temperature_f=220,
+                               standard_pressure_psia=14.65,standard_temperature_f=60)
 
     def test_independent_fixture_both_sides_and_boundary(self):
         data=json.loads((Path(__file__).resolve().parents[1]/'specs/cases/pvt-water-effective-state.json').read_text())
         for case in data['cases']:
             args=dict(case['inputs'],salinity_basis='wt_percent_mccain_stock_density',viscosity_basis='methane_free_nacl_surrogate')
-            bg=None if case['bg_rb_scf'] is None else replace(self.bg(args['pressure_psia']),value=case['bg_rb_scf'],temperature_f=args['temperature_f'])
+            bg=None if case['bg_rb_scf'] is None else replace(self.bg(args['pressure_psia']),bg_rb_scf=case['bg_rb_scf'],temperature_f=args['temperature_f'])
             result=effective_state(**args,gas_volume_factor=bg)
             for field,expected in case['expected'].items():
                 actual=getattr(result,field) if hasattr(result,field) else getattr(result.equilibrium,field)
@@ -39,8 +40,8 @@ class WaterEffectiveTests(unittest.TestCase):
         slope=(solution_gas_mccain(**dict(gasargs,pressure_psia=2000+h))-
                solution_gas_mccain(**dict(gasargs,pressure_psia=2000-h)))/(2*h)
         term=r.compressibility_per_psi-r.liquid_compressibility_per_psi
-        self.assertTrue(math.isclose(term,args['gas_volume_factor'].value/r.equilibrium.bw_rb_stb*slope,rel_tol=1e-10))
-        double=effective_state(**dict(args,gas_volume_factor=replace(args['gas_volume_factor'],value=.0024)))
+        self.assertTrue(math.isclose(term,args['gas_volume_factor'].bg_rb_scf/r.equilibrium.bw_rb_stb*slope,rel_tol=1e-10))
+        double=effective_state(**dict(args,gas_volume_factor=replace(args['gas_volume_factor'],bg_rb_scf=.0024)))
         self.assertTrue(math.isclose(double.compressibility_per_psi-double.liquid_compressibility_per_psi,2*term,rel_tol=1e-14))
         # RB/scf / (RB/STB) * scf/STB/psi = 1/psi; SI conversion cancels
         # both barrel/ft3 volumes and the psi derivative scaling.
@@ -85,13 +86,12 @@ class WaterEffectiveTests(unittest.TestCase):
 
     def test_reject_missing_wrong_base_units_state_and_nonfinite(self):
         args=self.inputs();bg=args['gas_volume_factor']
-        bad=[None,.0012,replace(bg,unit='ft3/scf'),replace(bg,unit='m3/m3'),
-             replace(bg,volume_basis='wet_gas'),replace(bg,standard_temperature_f=59),
+        bad=[None,.0012,replace(bg,standard_temperature_f=59),
              replace(bg,standard_pressure_psia=14.7),replace(bg,pressure_psia=2001),
              replace(bg,temperature_f=221)]
-        for field in ['value','temperature_f','pressure_psia','standard_temperature_f','standard_pressure_psia']:
+        for field in ['bg_rb_scf','temperature_f','pressure_psia','standard_temperature_f','standard_pressure_psia']:
             for value in [True,None,'1',float('nan'),float('inf'),10**1000]: bad.append(replace(bg,**{field:value}))
-        for value in [0,-1]: bad.append(replace(bg,value=value))
+        for value in [0,-1]: bad.append(replace(bg,bg_rb_scf=value))
         for value in bad:
             with self.assertRaises(WaterInputError): effective_state(**dict(args,gas_volume_factor=value))
         for change in [dict(viscosity_basis=None),dict(salinity_basis='ppm'),dict(temperature_f=199),
