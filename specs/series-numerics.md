@@ -30,7 +30,7 @@ adimensional. No hay análisis dimensional ni conversiones implícitas de unidad
 ## Bisección con función e intervalo explícitos
 
 ```python
-from petro_methods.series.numerics import bisect_root
+from petro_methods._kernels.series.numerics import bisect_root
 r = bisect_root(lambda x: x*x - 2, lower=1, upper=2,
                 x_atol=1e-12, x_rtol=1e-12, f_atol=0, max_iter=100)
 assert r.converged
@@ -107,7 +107,7 @@ stagnated **no se presenta una estimación como raíz**. El diagnóstico permite
 cliente decidir si cambia tolerancias o presupuesto, sin reintentos implícitos.
 
 Una función inválida, no finita, no callable, una excepción durante su evaluación
-o un intervalo sin bracket producen ValueError, no un resultado numérico
+o un intervalo sin bracket producen SeriesError, no un resultado numérico
 inventado. `function_evaluation_failed` conserva la excepción original como
 `__cause__`. No intercepta KeyboardInterrupt/SystemExit. Ningún error devuelve
 un resultado parcial ni intenta explorar fuera del intervalo.
@@ -115,7 +115,7 @@ un resultado parcial ni intenta explorar fuera del intervalo.
 ## R² sobre pares explícitos
 
 ```python
-from petro_methods.series.numerics import r_squared
+from petro_methods._kernels.series.numerics import r_squared
 r = r_squared([(0, 0), (None, 8), (2, 1)], missing="omit", min_pairs=2)
 assert (r.score, r.count, r.omitted, r.status) == (0.5, 2, 1, "ok")
 assert r_squared([(1, 0), (2, 0), (3, 0)], missing="raise", min_pairs=2).score == -6
@@ -169,7 +169,7 @@ float finito, falla con `result_out_of_range`; no devuelve −infinito. Admite
 redondeo/subdesbordamiento normal de la salida. La bisección no puede recuperar
 información perdida por el propio callback al evaluar f.
 
-ValueError con texto estable: `invalid_number`, `function_required`,
+SeriesError con texto estable: `invalid_number`, `function_required`,
 `invalid_bracket`, `invalid_tolerance`, `invalid_max_iter`,
 `function_evaluation_failed`, `invalid_function_value`, `not_bracketed`,
 `invalid_missing_policy`, `invalid_min_pairs`, `incomplete_pair`,

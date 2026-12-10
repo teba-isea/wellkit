@@ -4,16 +4,17 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fetkovich_radial import radial_rate, physical_rate
-from petro_methods.pvt.fetkovich_early_radial import early_radial_rate, early_physical_rate
-from petro_methods.pvt.fetkovich_transient import (radial_rate as later_rate,
+from petro_methods._kernels.pvt.fetkovich_radial import radial_rate, physical_rate
+from petro_methods._kernels.pvt.fetkovich_early_radial import early_radial_rate
+from petro_methods._kernels.pvt.fetkovich_transient import (radial_rate as later_rate,
     interval_mean, RadialScales, TransientError)
 
 
 class UnifiedRadialTests(unittest.TestCase):
     def scales(self):
-        return RadialScales(1e-13,10,.001,.2,1e-9,.1,2e7,1e7,1.2,
-                            'homogeneous_single_phase_constant_pwf_infinite')
+        return RadialScales(permeability_m2=1e-13,thickness_m=10,viscosity_pa_s=.001,porosity=.2,
+                            total_compressibility_per_pa=1e-9,well_radius_m=.1,initial_pressure_pa=2e7,
+                            flowing_pressure_pa=1e7,formation_volume_factor=1.2)
 
     def test_public_contract_against_independent_existing_oracles(self):
         root=Path(__file__).resolve().parents[1]/'specs/cases'
@@ -66,8 +67,8 @@ class UnifiedRadialTests(unittest.TestCase):
         for td in [.01,.25,1,10,1e6]:
             elapsed=td*scales.time_scale_s
             actual=physical_rate(scales,elapsed)
-            old=early_physical_rate(scales,elapsed) if td<1 else scales.rate(elapsed)
-            self.assertEqual(actual,old)
+            evaluator=early_radial_rate if actual.radial.t_d<1 else later_rate
+            self.assertEqual(actual.radial,evaluator(actual.radial.t_d))
             q=radial_rate(actual.radial.t_d).q_d
             expected=q*2*math.pi*1e-13*10*1e7/(.001*1.2)
             self.assertTrue(math.isclose(actual.surface_rate_m3_s,expected,rel_tol=1e-14))

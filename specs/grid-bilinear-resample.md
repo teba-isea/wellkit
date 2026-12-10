@@ -15,7 +15,8 @@ TODO se conserva sin cambios. Las demás capacidades y cualquier equivalencia co
 ## API y entradas
 
 ```python
-from petro_methods.grid import GridError, resample_bilinear
+from petro_methods._kernels.grid.subtract_aligned import GridError
+from petro_methods._kernels.grid.resample import resample_bilinear
 
 result = resample_bilinear(source, destination)
 ```

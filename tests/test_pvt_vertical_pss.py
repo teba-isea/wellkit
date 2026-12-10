@@ -5,8 +5,8 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
-from petro_methods.pvt.vertical_pss import VerticalPSS, VerticalPSSError
+from petro_methods._kernels.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
+from petro_methods._kernels.pvt.vertical_pss import VerticalPSS, VerticalPSSError
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-vertical-pss.json'
 

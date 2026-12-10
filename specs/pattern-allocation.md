@@ -15,7 +15,7 @@ Un factor suministrado no demuestra conectividad física.
 
 ## API y entradas
 
-Importar desde `petro_methods.patterns.allocation`:
+Importar desde `petro_methods._kernels.patterns.allocation`:
 
 - `Membership(completion_id, pattern_id, start, stop, factor, injection_loss)`.
   Identidades explícitas de completación y patrón como cadenas no vacías
@@ -24,7 +24,7 @@ Importar desde `petro_methods.patterns.allocation`:
   `None` (sin fin). Se permite cualquier día calendario. `stop > start`.
   `factor` e `injection_loss` son fracciones adimensionales en `[0, 1]` o `None`.
   No hay valores implícitos: incluso cero y pérdida desconocida se suministran.
-- `MonthlyVolume(month, completion_id, production, injection)`: mes como
+- `CompletionVolume(month, completion_id, production, injection)`: mes como
   `datetime.date` del primer día; completación explícita; dos volúmenes de mes
   completo, finitos y no negativos o `None`. No son tasas. No hay prorrateo ni
   validación de completitud física de la medición; el llamador debe suministrar
@@ -32,7 +32,7 @@ Importar desde `petro_methods.patterns.allocation`:
 - `assign_monthly(months, memberships)` recibe iterables de meses únicos y
   `Membership`. Devuelve todas las membresías vigentes en esos meses.
 - `allocate_monthly(observations, memberships, *, volume_unit)` recibe iterables
-  de `MonthlyVolume` y `Membership`; `volume_unit` es una cadena explícita no
+  de `CompletionVolume` y `Membership`; `volume_unit` es una cadena explícita no
   vacía ni solo espacios, común a ambas columnas y todas las observaciones.
   La unidad se conserva sin convertirla ni interpretarla. El llamador garantiza
   la coherencia dimensional.
@@ -140,7 +140,7 @@ Para probar un wheel instalado, instalar en un venv nuevo, copiar `tests` y
 `specs/cases` fuera del checkout y desde allí ejecutar:
 
 ```sh
-/path/to/venv/bin/python -I -c 'import petro_methods.patterns.allocation as a; print(a.__file__)'
+/path/to/venv/bin/python -I -c 'import petro_methods._kernels.patterns.allocation as a; print(a.__file__)'
 /path/to/venv/bin/python -I -m unittest discover -s tests -v
 ```
 

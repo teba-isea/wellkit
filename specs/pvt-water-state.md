@@ -2,7 +2,7 @@
 
 ## Scope and sources
 
-`petro_methods.pvt.water_state` adds two keyword-only entry points; it changes
+`petro_methods._kernels.pvt.water_state` adds two keyword-only entry points; it changes
 none of the existing water APIs. No dependencies, fit, EOS, field calibration,
 vendor code or recovered data are used.
 

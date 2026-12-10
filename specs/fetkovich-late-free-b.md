@@ -2,10 +2,10 @@
 
 ## Alcance estable
 
-API nueva e independiente `petro_methods.pvt.fetkovich_late_free_b`; no modifica
+El núcleo `petro_methods._kernels.pvt.fetkovich_late_free_b` no modifica
 fetkovich_late, Arps, sus exportaciones, TODO o el transitorio. Reutiliza solo
 APIs públicas: refine_rate_time y sus resultados de refinamiento Arps para
-ajustar; LateModel para representar, evaluar e integrar la rama tardía.
+ajustar; LateBDF para representar, evaluar e integrar la rama tardía.
 
 Extiende el contrato de b fijado de [fetkovich-late](fetkovich-late.md) con
 estimación opcional de b dentro de límites explícitos en [0,1]. Es un estimador
@@ -50,31 +50,35 @@ son los del refinador público, no un solver nuevo o una garantía global.
 
 q_i es tasa matemática al origen, que puede preceder al BDF; D_i sigue siendo
 su declinación nominal inicial, no la declinación local al inicio de la ventana.
-Se conservan t_Dd=D_i*t y q_Dd=q/q_i de LateModel. No se interpretan como t_D/q_D
+Se conservan t_Dd=D_i*t y q_Dd=q/q_i de LateBDF. No se interpretan como t_D/q_D
 radiales ni se convierten las escalas ajustadas en propiedades físicas.
 
 ## API y controles obligatorios
 
 ```python
 from datetime import date
-from petro_methods.pvt.fetkovich_late_free_b import fit_late_free_b
+from petro_methods.decline import LateFreeB, RatePoint, RefinementControls, fit_late
 
 observations = [(date(2024,1,11), 900), (date(2024,2,1), 700),
                 (date(2024,4,1), 450), (date(2024,8,1), 250)]
-result = fit_late_free_b(
-    observations, origin=date(2024,1,1), bdf_since=date(2024,1,11),
-    bdf_until=date(2024,8,1), basis="empirical_arps_bdf",
-    reference_rate_bbl_day=1000, rate_bounds_bbl_day=(500,2000),
+settings = LateFreeB(
+    reference_rate_bbl_day=1000, rate_bounds_bbl_day=(500, 2000),
     decline_bounds_per_day=(0,.04), b_bounds=(0,1),
-    controls=dict(decline_steps=4, b_steps=4, profile_atol=1e-12, profile_rtol=0,
+    controls=RefinementControls(decline_steps=4, b_steps=4, profile_atol=1e-12, profile_rtol=0,
                   starts=3, parameter_atol=1e-6, loss_atol=1e-20, loss_rtol=1e-12,
                   ambiguity_distance=.02, max_iter=3000, max_evaluations=50000),
     b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8,
 )
+result = fit_late(
+    [RatePoint(at, rate) for at, rate in observations], settings,
+    origin=date(2024, 1, 1), bdf_since=date(2024, 1, 11),
+    bdf_until=date(2024, 8, 1), basis="empirical_arps_bdf",
+)
 # Consultar status, identification y diagnostics antes de usar result.model.
 ```
 
-Todos los argumentos nombrados son obligatorios. Fechas exactamente datetime.date,
+La entrada pública `petro_methods.decline.fit_late` con `LateFreeB` devuelve
+`LateFit`. En el núcleo, todos los argumentos nombrados son obligatorios. Fechas exactamente datetime.date,
 sin datetime, unidades implícitas o parser. origin<=bdf_since<=bdf_until.
 Se copian y ordenan observaciones sin mutarlas; cada par es (date,tasa positiva).
 Al menos cuatro fechas distintas, sin duplicados, ausencias, cero/negativos,
@@ -150,19 +154,19 @@ corridas, evaluaciones y criterio de parada auditable.
   not_evaluated, model/SSE/sensitivity=None. Se conserva la malla diagnóstica.
 - Solución con D_i=0: status converged numéricamente, identification
   undefined_time_scale y model/SSE/sensitivity=None. Un candidato constante no
-  define t_Dd y no se fabrica una pequeña declinación positiva para crear LateModel.
-- D_i>0: model es LateModel con el origen fijo y la base empírica. Identification
+  define t_Dd y no se fabrica una pequeña declinación positiva para crear LateBDF.
+- D_i>0: model es LateBDF con el origen fijo y la base empírica. Identification
   weak si hay flags; permite inspección del candidato condicional, no aceptación
   silenciosa de una familia identificada. Si no hay flags es not_flagged.
 
-La SSE de tasa original se recalcula mediante las predicciones de LateModel,
+La SSE de tasa original se recalcula mediante las predicciones de LateBDF,
 en (bbl/day)². Debe coincidir con q_reference²*loss salvo redondeo de parámetros
 Fraction a float y evaluación pública del modelo. El solver retiene su pérdida
 Fraction original; no se sustituye por SSE transformada. Restricciones activas y
 avisos del solver se preservan. Si el origen precede al BDF se etiqueta la escala
 de tasa como extrapolada a ese origen matemático.
 
-bdf_until limita los datos del ajuste, no modifica LateModel ni prueba que BDF
+bdf_until limita los datos del ajuste, no modifica LateBDF ni prueba que BDF
 continúe fuera de la ventana. Evaluar/proyectar con ese modelo fuera del tramo
 ajustado es extrapolación condicional bajo su contrato existente; no es una
 predicción de cambio de régimen. No se ajustan origen o ventana junto con b.
@@ -179,7 +183,7 @@ se genera mediante el nuevo ajuste ni por datos de campo/proveedor.
 Tests de API comprueban parámetros (q_i hasta .003 bbl/day, D_i hasta 2e-7/day,
 b hasta 3e-5), SSE <1e-5 (bbl/day)², extremos b=0/1 exactos, residuos en todo el
 perfil con el mismo objetivo, composición con Arps y ajuste anterior b fijo,
-integrales de LateModel y sensibilidades contra diferencias Decimal (2e-9 absoluta).
+integrales de LateBDF y sensibilidades contra diferencias Decimal (2e-9 absoluta).
 
 Casos de mala identificación: tasas constantes con candidato D=0 y sin modelo;
 cuatro fechas en ventana muy corta con poca curvatura, flag de sensibilidad débil;

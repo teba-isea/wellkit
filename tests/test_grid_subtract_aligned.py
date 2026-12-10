@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid import GridError, subtract_aligned
+from petro_methods._kernels.grid.subtract_aligned import GridError, subtract_aligned
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-subtract-aligned.json'
 

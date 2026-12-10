@@ -3,8 +3,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.gas_z import GasZInputError, z_kareem
-from petro_methods.pvt.gas_gravity import (
+from petro_methods._kernels.pvt.gas_z import GasZInputError, z_kareem
+from petro_methods._kernels.pvt.gas_gravity import (
     pseudoreduced_mccain, bg_from_z,
 )
 

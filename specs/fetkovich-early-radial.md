@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Interfaz separada `petro_methods.pvt.fetkovich_early_radial` para la tasa
+Interfaz separada `petro_methods._kernels.pvt.fetkovich_early_radial` para la tasa
 instantánea en **0.01 <= t_D <= 1**. No cambia #83, su API, rechazos ni dominio
 1<=t_D<=1e6. Las dos interfaces se cotejan en t_D=1; no hay selector automático.
 No se afirma cobertura de todos los tiempos positivos: **0<t_D<0.01 queda abierto**.
@@ -72,8 +72,8 @@ Si se agota el presupuesto, falla sin tasa parcial.
 
 ```
 early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)
-early_physical_rate(scales, elapsed_s, *, relative_tolerance=1e-8,
-                    max_evaluations=20000)
+reservoir.radial_surface_rate(elapsed_s, *, scales, relative_tolerance=1e-8,
+                              max_evaluations=20000)
 ```
 
 La primera devuelve el `RadialRate` inmutable de #83: t_D, q_D adimensional,
@@ -86,8 +86,8 @@ t_D = elapsed_s/tau_s
 q_surface_m3_s = 2*pi*k*h*(p_i-p_wf)/(mu*B) * q_D
 ```
 
-No cambia el significado de rate(), que sigue rechazando t_D<1. Los parámetros
-físicos, contexto y dominio de presión son los de #83; no se infiere PVT ni una
+La entrada pública `petro_methods.reservoir.radial_surface_rate` elige este núcleo
+para t_D<1. Los parámetros físicos y el dominio de presión son los de #83; no se infiere PVT ni una
 fecha de transición. Se verifica por separado escala de permeabilidad, espesor,
 drawdown, B y radio manteniendo el mismo tiempo adimensional. No hay conversión
 implícita de bbl/d, presión manométrica o unidades de campo.
@@ -99,7 +99,7 @@ quadrature_not_converged, bessel_not_converged, positive_required, numeric_range
 se añade invalid_scales para un objeto físico incompatible.
 
 ```python
-from petro_methods.pvt.fetkovich_early_radial import early_radial_rate
+from petro_methods._kernels.pvt.fetkovich_early_radial import early_radial_rate
 assert abs(early_radial_rate(.01).q_d - 6.12891178495) < 1e-8
 ```
 

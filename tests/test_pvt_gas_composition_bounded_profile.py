@@ -5,9 +5,9 @@ from fractions import Fraction
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.gas_composition_eos import PRComponent,PRInteraction
-from petro_methods.pvt.gas_composition_state import ComponentMolarMass,GasCompositionStateError,gas_state_peng_robinson1976
-from petro_methods.pvt.dilute_gas_mixture_viscosity import DiluteComponent,DiluteViscosityError,binary_dilute_viscosity
+from petro_methods._kernels.pvt.gas_composition_eos import PRComponent,PRInteraction
+from petro_methods._kernels.pvt.gas_composition_state import ComponentMolarMass,GasCompositionStateError,gas_state_peng_robinson1976
+from petro_methods._kernels.pvt.dilute_gas_mixture_viscosity import DiluteComponent,DiluteViscosityError,binary_dilute_viscosity
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-gas-composition-bounded-profile.json'
 

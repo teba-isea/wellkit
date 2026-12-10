@@ -58,11 +58,9 @@ None permite auditar la entrada, pero no demuestra compatibilidad física.
 ## API pública
 
 ```python
-from petro_methods.patterns.sweep_allocation import (
-    Injector, Producer, SeedTermination, allocate_sweep,
-)
+from petro_methods.sweep import EqualSeeds, Injector, Producer, SeedTermination, allocate
 
-result = allocate_sweep(
+result = allocate(
     [Injector("I", 100, 10)],
     [Producer("P1", -60), Producer("P2", -25)],
     [SeedTermination("I", 0, "arrived", "P1"),
@@ -73,13 +71,13 @@ result = allocate_sweep(
      SeedTermination("I", 5, "terminated"),
      SeedTermination("I", 6, "incomplete"),
      SeedTermination("I", 7, "incomplete")],
-    rate_unit="m3/day",
+    EqualSeeds(), rate_unit="m3/day", rate_basis="reservoir",
 )
 p1, p2 = result.pairs
-assert (p1.seed_fraction, p1.assigned_rate, p1.producer_factor) == (.3, 30, .5)
-assert (p2.seed_fraction, p2.assigned_rate, p2.producer_factor) == (.2, 20, .8)
-assert result.injectors[0].unassigned_rate == 50
-assert result.injectors[0].missing_seeds == 2
+assert (p1.flow_fraction, p1.assigned_rate, p1.producer_factor) == (.3, 30, .5)
+assert (p2.flow_fraction, p2.assigned_rate, p2.producer_factor) == (.2, 20, .8)
+assert result.injectors[0].balance.unassigned_rate == 50
+assert result.injectors[0].balance.missing_seeds == 2
 ```
 
 Todos los registros de entrada/salida son dataclasses inmutables:
@@ -103,7 +101,7 @@ No se unen revisiones: se debe proporcionar una instantánea coherente.
 
 Los números son int o float finitos de Python, sin bool, convertidos a float.
 Las cantidades/índices de semillas son int de Python sin bool. No hay semillas
-ponderadas, intervalos temporales ni series. `allocate_sweep` toma copias de los
+ponderadas, intervalos temporales ni series. `allocate(..., EqualSeeds(), rate_unit=..., rate_basis=...)` toma copias de los
 tres iterables. Cada llegada debe referir un inyector y productor declarados.
 No se modifica ninguna entrada ni se mantiene estado.
 
@@ -115,15 +113,16 @@ No se mezclan barriles/día y metros cúbicos/día dentro de una llamada.
 
 ## Salida y composición
 
-`SweepAllocation(pairs, injectors, producers, rate_unit)` contiene tuplas:
+`WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)` contiene tuplas:
 
-- `PairAllocation(injector_id, producer_id, arrivals, seed_fraction, assigned_rate,
-  producer_factor)`: todos los pares del producto cartesiano, incluso sin llegada,
+- `WeightedPair(injector_id, producer_id, arrivals, flow_fraction, assigned_rate,
+  producer_factor, exact_fraction)`: todos los pares del producto cartesiano, incluso sin llegada,
   ordenados por inyector y productor. Cero llegadas da tasa/fracción cero; factor
   cero si la producción es conocida no nula, y None si es cero o desconocida.
-- `InjectorBalance(injector_id, net_rate, seed_count, reported_seeds, arrived_seeds,
+- Cada `WeightedInjectorBalance` contiene `balance` de tipo `InjectorBalance(injector_id, net_rate, seed_count, reported_seeds, arrived_seeds,
   terminated_seeds, incomplete_seeds, missing_seeds, assigned_rate,
-  unassigned_rate)`: ordenado por identidad. arrived+terminated+incomplete es
+  unassigned_rate)` y fracciones exactas por estado, como en el
+  [reparto ponderado](pattern-weighted-allocation.md). Los balances se ordenan por identidad. arrived+terminated+incomplete es
   reported; reported+missing es seed_count. assigned_rate suma las filas de pares.
 - `ProducerBalance(producer_id, net_rate, assigned_rate, producer_factor)`:
   ordenado por identidad. Mantiene la tasa declarada para identificar el caso
@@ -144,7 +143,8 @@ clasificaciones silenciosas para todas las aplicaciones.
 
 ## Errores, límites y evidencia
 
-`SweepAllocationError(ValueError)` expone `.code`, sin salida parcial:
+La asignación usa `WeightedAllocationError` y los constructores de entrada usan
+`SweepAllocationError`. Ambos exponen `.code`.
 
 | code | Condición |
 | --- | --- |
@@ -155,6 +155,7 @@ clasificaciones silenciosas para todas las aplicaciones.
 | invalid_seed_index | Índice no entero no negativo o fuera de la población |
 | invalid_termination | Estado no admitido o destino en estado sin llegada |
 | invalid_unit | Unidad diferente de m3/day o bbl/day |
+| invalid_rate_basis | Base distinta de reservoir |
 | invalid_record | Entrada no iterable o de tipo de registro incorrecto |
 | duplicate_well | Identidad repetida dentro de un rol |
 | ambiguous_role | Misma identidad como inyector y productor |
@@ -163,8 +164,7 @@ clasificaciones silenciosas para todas las aplicaciones.
 | duplicate_seed | Más de una fila para una semilla de un inyector |
 | nonfinite_result | Suma o factor no representable |
 
-Una llegada sin identidad de destino produce invalid_identity. Omitir rate_unit
-produce TypeError. Se rechazan errores incluso en filas de tasa cero, sin omitir
+Una llegada sin identidad de destino produce invalid_identity. Omitir `rate_unit` o `rate_basis` produce `TypeError`. Se rechazan errores incluso en filas de tasa cero, sin omitir
 silenciosamente duplicados o destinos desconocidos.
 
 Fixture sintético: `specs/cases/pattern-sweep-allocation.json`. Inyector I con

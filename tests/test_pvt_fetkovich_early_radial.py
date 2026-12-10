@@ -5,8 +5,9 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fetkovich_early_radial import early_radial_rate, early_physical_rate
-from petro_methods.pvt.fetkovich_transient import TransientError, RadialScales, radial_rate
+from petro_methods._kernels.pvt.fetkovich_early_radial import early_radial_rate
+from petro_methods._kernels.pvt.fetkovich_radial import physical_rate
+from petro_methods._kernels.pvt.fetkovich_transient import TransientError, RadialScales, radial_rate
 
 
 class EarlyRadialTests(unittest.TestCase):
@@ -14,8 +15,9 @@ class EarlyRadialTests(unittest.TestCase):
         return json.loads((Path(__file__).resolve().parents[1]/'specs/cases/fetkovich-early-radial.json').read_text())
 
     def scales(self):
-        return RadialScales(1e-13,10,.001,.2,1e-9,.1,2e7,1e7,1.2,
-                            'homogeneous_single_phase_constant_pwf_infinite')
+        return RadialScales(permeability_m2=1e-13,thickness_m=10,viscosity_pa_s=.001,porosity=.2,
+                            total_compressibility_per_pa=1e-9,well_radius_m=.1,initial_pressure_pa=2e7,
+                            flowing_pressure_pa=1e7,formation_volume_factor=1.2)
 
     def test_independent_laplace_inversion_grid(self):
         previous=math.inf
@@ -63,7 +65,7 @@ class EarlyRadialTests(unittest.TestCase):
 
     def test_physical_pressure_and_scale(self):
         scales=self.scales();td=.25
-        result=early_physical_rate(scales,td*scales.time_scale_s)
+        result=physical_rate(scales,td*scales.time_scale_s)
         q=early_radial_rate(td).q_d
         expected=q*2*math.pi*1e-13*10*1e7/(.001*1.2)
         self.assertTrue(math.isclose(result.surface_rate_m3_s,expected,rel_tol=1e-14))
@@ -73,15 +75,14 @@ class EarlyRadialTests(unittest.TestCase):
                              (replace(scales,formation_volume_factor=2.4),.5),
                              (replace(scales,flowing_pressure_pa=1.5e7),.5),
                              (replace(scales,well_radius_m=.2),1)]:
-            changed=early_physical_rate(other,td*other.time_scale_s)
+            changed=physical_rate(other,td*other.time_scale_s)
             self.assertTrue(math.isclose(changed.surface_rate_m3_s,factor*expected,rel_tol=1e-14))
         for edge in [.01,1]:
-            edge_result=early_physical_rate(scales,edge*scales.time_scale_s)
+            edge_result=physical_rate(scales,edge*scales.time_scale_s)
             self.assertTrue(math.isclose(edge_result.radial.t_d,edge,rel_tol=1e-15))
-        with self.assertRaises(TransientError): scales.rate(td*scales.time_scale_s)
-        with self.assertRaises(TransientError): early_physical_rate(scales,1e-300)
-        with self.assertRaises(TransientError): early_physical_rate(scales,1e300)
-        with self.assertRaises(TransientError): early_physical_rate(None,1)
+        with self.assertRaises(TransientError): physical_rate(scales,1e-300)
+        with self.assertRaises(TransientError): physical_rate(scales,1e300)
+        with self.assertRaises(TransientError): physical_rate(None,1)
 
     def test_invalid_input_and_budget(self):
         for x in [True,None,'1',float('nan'),float('inf'),10**1000]:
@@ -92,7 +93,7 @@ class EarlyRadialTests(unittest.TestCase):
         with self.assertRaises(TransientError) as cm: early_radial_rate(.01,max_evaluations=64)
         self.assertEqual(cm.exception.code,'quadrature_not_converged')
         for elapsed in [0,-1,True,float('inf')]:
-            with self.assertRaises(TransientError): early_physical_rate(self.scales(),elapsed)
+            with self.assertRaises(TransientError): physical_rate(self.scales(),elapsed)
 
 
 if __name__ == '__main__': unittest.main()

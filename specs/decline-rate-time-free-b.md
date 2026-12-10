@@ -26,7 +26,7 @@ no se requiere un selector, una interfaz o resultados de otra implementación.
 ## Entrada, dominio físico y unidades
 
 ```python
-from petro_methods.decline.classic_rate_time_free_b import fit_rate_time_free_b
+from petro_methods._kernels.decline.classic_rate_time_free_b import fit_rate_time_free_b
 model = fit_rate_time_free_b([(0,12.3), (1,9.2), (4,5.6), (8,2.8)],
     anchor=0, reference_rate=12, rate_bounds=(1,20), decline_bounds=(0,0.5),
     b_bounds=(0,1), decline_steps=8, b_steps=8,

@@ -13,22 +13,21 @@ infraestructura o dependencia.
 ```python
 from datetime import date
 from math import log
-from petro_methods.decline.arps_schedule import Segment, Schedule
-from petro_methods.decline.forecast_limits import forecast
+from petro_methods.decline import Schedule, Segment, forecast_to_limits
 
 schedule = Schedule([
     Segment(date(2024, 2, 1), date(2024, 2, 15), log(2)/14, 0, 'reset', 120),
     Segment(date(2024, 2, 15), date(2024, 3, 1), 1/15, 1, 'continuous'),
     Segment(date(2024, 3, 1), date(2024, 5, 1), 0, 0.5, 'reset', 90),
 ])
-result = forecast(schedule, start=date(2024, 2, 1), horizon=date(2024, 5, 1),
+result = forecast_to_limits(schedule, start=date(2024, 2, 1), horizon=date(2024, 5, 1),
                   minimum_rate_bbl_day=40)
 print(result.stop, result.causes, result.volume_bbl)
 print(result.rows[-1])
 ```
 
-Acepta los tipos concretos Model exponencial, Model general Arps (0<=b<=1) y
-Schedule. No acepta otros modelos/objetos parecidos. start y horizon son date
+Devuelve un `LimitedForecast`. La entrada pública acepta `Arps` (0<=b<=1) y
+`Schedule`. `start` y `horizon` son `date`
 sin hora, start<horizon, dentro del dominio fuente. Para Schedule se exige toda
 la cobertura [start,horizon]; sus huecos/solapamientos ya están rechazados por
 #53. Fechas de entrada son instantes al **inicio del día**. Para cortar al cierre
@@ -120,8 +119,8 @@ exprel(x)=expm1(x)/x, exprel(0)=1
 
 ln(q/r) se evalúa con log1p de la diferencia relativa para tasas casi iguales.
 Para D=0 no hay cruce futuro de tasa menor. Umbrales iguales/superiores cortan
-al inicio. Los volúmenes de días completos se evalúan con Model.volume público;
-se derivan únicamente los extremos fraccionarios (<1 día) a partir del Model
+al inicio. Los volúmenes de días completos se evalúan con el método público `volume`;
+se derivan únicamente los extremos fraccionarios (<1 día) a partir del modelo
 reanclado al día anterior, usando las mismas identidades analíticas Arps:
 expm1 para exponencial, log1p/expm1 para 0<b<=1. Se suman intersecciones de tramos,
 sin prorrateo. Los extremos de un corte pueden ser fraccionarios y los tramos

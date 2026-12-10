@@ -47,11 +47,18 @@ En el centro el valor es 1/4. La referencia se calcula con `Decimal` a 80 dígit
 ## API y entradas
 
 ```python
-from petro_methods.grid.thin_plate import GridError, interpolate_thin_plate
+from petro_methods.spatial import ThinPlate, GridGeometry, Sample, SampleSet, interpolate
 
-result = interpolate_thin_plate(source, destination,
-                                radius=None, max_neighbors=12)
+source = SampleSet(
+    samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),
+    crs="LOCAL", coordinate_unit="m", value_unit="u",
+)
+destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
+result = interpolate(source, destination, ThinPlate(radius=None, max_neighbors=12))
 ```
+
+La API pública devuelve un `Grid` con el `value_unit` de `SampleSet`.
+El núcleo valida el formato de los fixtures que se describe a continuación.
 
 `source` tiene exactamente `samples`, `crs`, `coordinate_unit`, `value_unit`. Las etiquetas son cadenas no vacías sin espacios exteriores. `samples` es una lista de hasta 256 diccionarios con exactamente `x`, `y`, `value`. Cada cantidad debe ser un número Python `int` o `float` finito interpretado como binary64; no acepta booleanos, cadenas numéricas ni `None`. Una muestra ausente debe omitirse explícitamente antes de llamar; el cero y `-99999` son valores válidos. Una lista vacía es válida. Los tipos y la finitud de todas las muestras se revisan antes de detectar duplicados.
 
@@ -106,7 +113,7 @@ Validar fuente completa (estructura/etiquetas, muestras en orden X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Fallo de pivote, condición, residuos o cancelación. |
 | `NON_FINITE_RESULT` | Desbordamiento o aritmética interna no finita. |
 
-Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La API pública de este núcleo está únicamente en `petro_methods.grid.thin_plate`; no modifica exportaciones comunes.
+Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La entrada pública es `petro_methods.spatial.interpolate` con `ThinPlate`.
 
 ## Casos y aceptación
 

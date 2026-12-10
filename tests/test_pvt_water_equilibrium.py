@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.water_equilibrium import equilibrium_mccain_osif
-from petro_methods.pvt.water import (WaterInputError, volumetrics_mccain,
+from petro_methods._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
+from petro_methods._kernels.pvt.water import (WaterInputError, volumetrics_mccain,
     solution_gas_mccain, compressibility_above_bubble_point_osif, viscosity_mccain)
 
 

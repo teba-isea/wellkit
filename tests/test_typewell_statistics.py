@@ -5,9 +5,9 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods.typewell.alignment import Observation, align
-from petro_methods.typewell.statistics import (
-    MonthlyObservation, StatisticsError, empirical_cdf, fit_normal_cdf,
+from petro_methods._kernels.typewell.alignment import MonthlyValue, align
+from petro_methods._kernels.typewell.statistics import (
+    OffsetValue, StatisticsError, empirical_cdf, fit_normal_cdf,
     monthly_percentiles,
 )
 
@@ -23,11 +23,11 @@ class StatisticsTests(unittest.TestCase):
     def test_synthetic_fixture(self):
         fixture = json.loads(FIXTURE.read_text())
         case = fixture['monthly']
-        rows = [MonthlyObservation(*r) for r in case['rows']]
+        rows = [OffsetValue(*r) for r in case['rows']]
         result = monthly_percentiles(rows, min_count=case['min_count'])
-        self.assertEqual([[r.month, r.count, r.p10, r.p50, r.p90] for r in result], case['expected'])
+        self.assertEqual([[r.offset_months, r.count, r.p10, r.p50, r.p90] for r in result], case['expected'])
         self.assertEqual(result, monthly_percentiles(reversed(rows), min_count=3))
-        self.assertEqual(rows, [MonthlyObservation(*r) for r in case['rows']])
+        self.assertEqual(rows, [OffsetValue(*r) for r in case['rows']])
         case = fixture['empirical']
         model = empirical_cdf(iter(case['sample']))
         self.assertEqual([model.cdf(x) for x in case['queries']], case['expected'])
@@ -38,40 +38,40 @@ class StatisticsTests(unittest.TestCase):
             self.assertAlmostEqual(model.cdf(x), expected, delta=2e-15)
 
     def test_public_alignment_integration(self):
-        aligned = align([Observation('A', date(2024, 1, 1), 20),
-                         Observation('B', date(2024, 3, 1), 40),
-                         Observation('C', date(2024, 2, 1), 60)],
+        aligned = align([MonthlyValue('A', date(2024, 1, 1), 20),
+                         MonthlyValue('B', date(2024, 3, 1), 40),
+                         MonthlyValue('C', date(2024, 2, 1), 60)],
                         factors={'A': 2, 'B': 2, 'C': 2})
-        rows = [MonthlyObservation(r.completion_id, r.offset_months, r.normalized_value)
+        rows = [OffsetValue(r.completion_id, r.offset_months, r.normalized_value)
                 for r in aligned]
         result, = monthly_percentiles(rows, min_count=3)
-        self.assertEqual((result.month, result.count, result.p10, result.p50, result.p90),
+        self.assertEqual((result.offset_months, result.count, result.p10, result.p50, result.p90),
                          (0, 3, 28, 20, 12))
 
     def test_coverage_excludes_nonfinite_and_includes_zero(self):
-        rows = [MonthlyObservation(str(i), -1, value) for i, value in
+        rows = [OffsetValue(str(i), -1, value) for i, value in
                 enumerate([0, 10, None, math.nan, math.inf, -math.inf])]
         result, = monthly_percentiles(rows, min_count=2)
         self.assertEqual((result.count, result.p10, result.p50, result.p90), (2, 9, 5, 1))
         result, = monthly_percentiles(rows, min_count=3)
         self.assertEqual((result.count, result.p10, result.p50, result.p90), (2, None, None, None))
         for value in (0, 12):
-            row, = monthly_percentiles([MonthlyObservation('A', 0, value)])
+            row, = monthly_percentiles([OffsetValue('A', 0, value)], min_count=1)
             self.assertEqual((row.p10, row.p50, row.p90), (value,) * 3)
 
     def test_monthly_errors(self):
-        row = MonthlyObservation('A', 0, None)
+        row = OffsetValue('A', 0, None)
         for minimum in (0, -1, True, 1.5, None):
             self.assertCode('invalid_min_count', monthly_percentiles, [row], min_count=minimum)
-        self.assertCode('empty_input', monthly_percentiles, [])
-        self.assertCode('invalid_observation', monthly_percentiles, [None])
+        self.assertCode('empty_input', monthly_percentiles, [], min_count=1)
+        self.assertCode('invalid_observation', monthly_percentiles, [None], min_count=1)
         for identity in ('', ' ', None, 1):
-            self.assertCode('invalid_completion', monthly_percentiles, [MonthlyObservation(identity, 0, 1)])
+            self.assertCode('invalid_completion', monthly_percentiles, [OffsetValue(identity, 0, 1)], min_count=1)
         for month in (True, None, '0', 1.0, date(2024, 1, 1)):
-            self.assertCode('invalid_month', monthly_percentiles, [MonthlyObservation('A', month, 1)])
-        self.assertCode('duplicate_month', monthly_percentiles, [row, row])
-        self.assertCode('duplicate_month', monthly_percentiles, [row, MonthlyObservation('A', 0, 2)])
-        self.assertCode('invalid_value', monthly_percentiles, [MonthlyObservation('A', 0, -1)])
+            self.assertCode('invalid_month', monthly_percentiles, [OffsetValue('A', month, 1)], min_count=1)
+        self.assertCode('duplicate_month', monthly_percentiles, [row, row], min_count=1)
+        self.assertCode('duplicate_month', monthly_percentiles, [row, OffsetValue('A', 0, 2)], min_count=1)
+        self.assertCode('invalid_value', monthly_percentiles, [OffsetValue('A', 0, -1)], min_count=1)
 
     def test_sample_and_type_domains(self):
         for function in (empirical_cdf, fit_normal_cdf):
@@ -85,7 +85,7 @@ class StatisticsTests(unittest.TestCase):
             for query in (True, None, '0', math.nan, 10**1000):
                 self.assertCode('invalid_query', model.cdf, query)
         for value in (True, '2', 10**1000):
-            self.assertCode('invalid_value', monthly_percentiles, [MonthlyObservation('A', 0, value)])
+            self.assertCode('invalid_value', monthly_percentiles, [OffsetValue('A', 0, value)], min_count=1)
 
     def test_empirical_ties_right_continuity(self):
         model = empirical_cdf([2, 2, 2])
@@ -109,7 +109,7 @@ class StatisticsTests(unittest.TestCase):
             self.assertAlmostEqual(model.cdf(scale), 0.8413447460685429, delta=2e-15)
         model = fit_normal_cdf([-1e308, 0])
         self.assertAlmostEqual(model.cdf(1e308), 0.9986501019683699, delta=2e-15)
-        result, = monthly_percentiles([MonthlyObservation('A', 0, 1e308), MonthlyObservation('B', 0, 1e308)])
+        result, = monthly_percentiles([OffsetValue('A', 0, 1e308), OffsetValue('B', 0, 1e308)], min_count=1)
         self.assertTrue(math.isfinite(result.p10))
         with self.assertRaises(FrozenInstanceError):
             result.count = 99

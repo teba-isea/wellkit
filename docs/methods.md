@@ -10,3 +10,5 @@
 | What area does a group of wells cover? | Supply well locations as projected x/y coordinates in a common coordinate system and compatible units. The method calculates the group’s outline, area and distances. Project latitude/longitude before using this planar method. | [Planar well geometry (Spanish)](../specs/pattern-geometry.md) |
 | How do I compare daily rates across months of different lengths? | Supply a monthly volume and its calendar period. Dividing by the actual number of days gives the average daily rate. | [Calendar calculations (Spanish)](../specs/series-calendar.md) |
 | How do pressure and production change in a closed reservoir? | For a single fluid phase, supply initial reservoir pressure, fixed flowing pressure, constant productivity and storage, and elapsed time. The model gives average reservoir pressure, rate and cumulative production. | [Closed-reservoir material balance (Spanish)](../specs/pvt-pss-material-balance.md) |
+
+Each task above has a public Python route. The [Python API reference](python-api/README.md) lists all eight modules.

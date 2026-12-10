@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.grid.idw import GridError, interpolate_idw
+from petro_methods._kernels.grid.idw import GridError, interpolate_idw
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-idw.json'
 

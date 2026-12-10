@@ -48,7 +48,7 @@ Dominio físico: q0>0 y D0>=0. Para b<1 y D0>0, tasas positivas en `N0 <= N < N0
 ## API, datos y compatibilidad
 
 ```python
-from petro_methods.decline.classic_rate_cumulative_bounds import fit_rate_cumulative
+from petro_methods._kernels.decline.classic_rate_cumulative_bounds import fit_rate_cumulative
 
 result = fit_rate_cumulative(
     [

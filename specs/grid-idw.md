@@ -15,11 +15,18 @@ La casilla y todos los módulos previos se conservan sin cambios. Las demás cap
 ## API, coordenadas y metadatos
 
 ```python
-from petro_methods.grid.idw import interpolate_idw, GridError
+from petro_methods.spatial import IDW, GridGeometry, Sample, SampleSet, interpolate
 
-result = interpolate_idw(source, destination, exponent=2.0,
-                         radius=None, min_neighbors=1, max_neighbors=None)
+source = SampleSet(
+    samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),
+    crs="LOCAL", coordinate_unit="m", value_unit="u",
+)
+destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
+result = interpolate(source, destination, IDW(power=2.0, radius=None, min_neighbors=1, max_neighbors=None))
 ```
+
+La API pública devuelve un `Grid` con el `value_unit` de `SampleSet`.
+El núcleo valida el formato de los fixtures que se describe a continuación.
 
 `source` tiene exactamente `crs`, `coordinate_unit`, `value_unit` y `samples`. Las etiquetas son cadenas no vacías, sin espacios exteriores. `samples` es una lista, posiblemente vacía, de diccionarios con exactamente `x`, `y`, `value`: números Python `int` o `float` finitos, sin booleanos. No se aceptan muestras con valor ausente: deben omitirse explícitamente antes de llamar a la API. `null`, cadenas numéricas, campos extra y tipos incorrectos son errores. La API no descarta muestras inválidas.
 
@@ -27,13 +34,13 @@ result = interpolate_idw(source, destination, exponent=2.0,
 
 Todas las coordenadas deben estar **ya resueltas en el mismo marco cartesiano**, con X e Y en unidades homogéneas. Las etiquetas CRS y unidades se comparan literalmente; no se interpretan para validar la proyección. El llamador debe garantizar esa precondición. La API no convierte longitud/latitud en distancia métrica, ni considera grados como metros. El radio usa la misma unidad de coordenadas.
 
-La salida conserva exactamente los metadatos y geometría destino después de la interpretación binary64 definida por el contrato de grilla. También se exige coincidencia de `value_unit` para no etiquetar resultados con otra unidad. Los valores destino no influyen en la interpolación. No se modifican entradas ni se comparten listas de salida con ellas. No se altera `grid/__init__.py`: la entrada pública está en `petro_methods.grid.idw`.
+La salida conserva exactamente los metadatos y geometría destino después de la interpretación binary64 definida por el contrato de grilla. También se exige coincidencia de `value_unit` para no etiquetar resultados con otra unidad. Los valores destino no influyen en la interpolación. No se modifican entradas ni se comparten listas de salida con ellas.
 
 ## Opciones y soporte
 
 | Opción | Regla |
 | --- | --- |
-| `exponent` | Número finito estrictamente positivo; por defecto 2. |
+| `power` | Número finito estrictamente positivo, obligatorio en `IDW`. El núcleo lo recibe como `exponent`. |
 | `radius` | `None` (sin límite) o número finito >= 0; **límite inclusivo** `distance <= radius`. Cero solo admite coincidencia exacta. |
 | `min_neighbors` | Entero estricto >= 1; por defecto 1. |
 | `max_neighbors` | `None` (sin límite) o entero estricto >= `min_neighbors`. |

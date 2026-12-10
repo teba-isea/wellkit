@@ -4,9 +4,10 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fetkovich_transient import (
+from petro_methods._kernels.pvt.fetkovich_transient import (
     TransientError, RadialScales, radial_rate, interval_mean,
 )
+from petro_methods._kernels.pvt.fetkovich_radial import physical_rate
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/fetkovich-transient.json'
 
@@ -19,8 +20,7 @@ class FetkovichTransientTests(unittest.TestCase):
         inputs=dict(permeability_m2=1e-13,thickness_m=10,viscosity_pa_s=.001,
                     porosity=.2,total_compressibility_per_pa=1e-9,well_radius_m=.1,
                     initial_pressure_pa=2e7,flowing_pressure_pa=1e7,
-                    formation_volume_factor=1.2,
-                    context='homogeneous_single_phase_constant_pwf_infinite')
+                    formation_volume_factor=1.2)
         return RadialScales(**(inputs|updates))
 
     def test_instantaneous_flux_against_independent_laplace_inversion(self):
@@ -61,7 +61,7 @@ class FetkovichTransientTests(unittest.TestCase):
         self.assertAlmostEqual(scales.time_scale_s/tau,1,delta=1e-14)
         self.assertAlmostEqual(scales.surface_rate_scale_m3_s/qscale,1,delta=1e-14)
         for td in (1,10,100,1000):
-            result=scales.rate(td*scales.time_scale_s)
+            result=physical_rate(scales,td*scales.time_scale_s)
             self.assertAlmostEqual(result.radial.t_d,td,delta=1e-10)
             self.assertAlmostEqual(result.surface_rate_m3_s/(qscale*radial_rate(td).q_d),1,delta=1e-14)
         # Forward physical scalings: rw changes tau, h changes rate, B only surface rate.
@@ -122,14 +122,13 @@ class FetkovichTransientTests(unittest.TestCase):
             with self.subTest(name=name),self.assertRaisesRegex(TransientError,'invalid_number'):
                 self.scales(**{name:float('nan')})
         for update,code in [({'porosity':1.1},'invalid_porosity'),
-                             ({'context':'finite_outer_reservoir'},'invalid_context'),
                              ({'flowing_pressure_pa':2e7},'positive_drawdown_required'),
                              ({'total_compressibility_per_pa':1e-6},'outside_linearized_drawdown'),
                              ({'well_radius_m':1e308},'numeric_range')]:
             with self.subTest(update=update),self.assertRaisesRegex(TransientError,code): self.scales(**update)
         scales=self.scales()
-        with self.assertRaisesRegex(TransientError,'outside_time_domain'): scales.rate(scales.time_scale_s/2)
-        with self.assertRaisesRegex(TransientError,'positive_required'): scales.rate(0)
+        with self.assertRaisesRegex(TransientError,'outside_time_domain'): physical_rate(scales,scales.time_scale_s/200)
+        with self.assertRaisesRegex(TransientError,'positive_required'): physical_rate(scales,0)
 
 
 if __name__=='__main__':

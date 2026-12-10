@@ -19,20 +19,20 @@ no porcentaje de una población inferida.
 ## API pública y unidades
 
 ```python
-from petro_methods.typewell.statistics import (
-    MonthlyObservation, monthly_percentiles, empirical_cdf, fit_normal_cdf,
+from petro_methods.typewell import (
+    OffsetValue, monthly_percentiles, empirical_cdf, fit_normal_cdf,
 )
 
-rows = [MonthlyObservation(c, 0, v) for c, v in zip('ABC', [10, 20, 30])]
+rows = [OffsetValue(c, 0, v) for c, v in zip('ABC', [10, 20, 30])]
 result, = monthly_percentiles(rows, min_count=3)
 assert (result.p10, result.p50, result.p90) == (28, 20, 12)
 assert empirical_cdf([10, 20, 20, 30]).cdf(20) == 0.75
 assert fit_normal_cdf([-1, 1]).cdf(0) == 0.5
 ```
 
-`MonthlyObservation(completion_id, month, value)` representa una única observación
+`OffsetValue(completion_id, offset_months, value)` representa una única observación
 por completación y mes. ID: cadena no vacía ni de solo espacios, preservada
-exactamente y sensible a mayúsculas. `month`: entero Python (no bool), índice
+exactamente y sensible a mayúsculas. `offset_months`: entero Python (no bool), índice
 mensual relativo a un ancla explícita resuelta por el cliente; se admiten índices
 negativos y huecos. No representa días ni una fecha calendario sin resolver.
 `value`: int/float Python (no bool ni subtipos) o None. Valores finitos mensuales
@@ -46,12 +46,12 @@ del factor. Ejemplo de integración con #6 únicamente mediante su API pública:
 
 ```python
 from datetime import date
-from petro_methods.typewell.alignment import Observation, align
+from petro_methods.typewell import FirstValid, MonthlyValue, OffsetValue, align, monthly_percentiles
 
-aligned = align([Observation('A', date(2024, 1, 1), 20)], factors={'A': 2})
-rows = [MonthlyObservation(r.completion_id, r.offset_months, r.normalized_value)
+aligned = align([MonthlyValue('A', date(2024, 1, 1), 20)], FirstValid(), factors={'A': 2})
+rows = [OffsetValue(r.completion_id, r.offset_months, r.normalized_value)
         for r in aligned]
-assert monthly_percentiles(rows)[0].p50 == 10
+assert monthly_percentiles(rows, min_count=1)[0].p50 == 10
 ```
 
 Los modelos de muestra aceptan también valores finitos negativos. El cliente
@@ -63,10 +63,10 @@ aceptan int/float, incluidos ±infinito (CDF 0/1); rechazan NaN, bool y otros ti
 
 ## Reglas matemáticas y salidas
 
-`monthly_percentiles(observations, *, min_count=1)` consume un iterable finito
-no vacío de MonthlyObservation. `min_count` es entero positivo, no bool.
+`monthly_percentiles(observations, *, min_count)` consume un iterable finito
+no vacío de OffsetValue. `min_count` es entero positivo, no bool.
 Rechaza todos los pares ID/mes duplicados, incluso null, para evitar sobrepeso.
-Devuelve tupla ordenada por mes de `MonthlyPercentiles(month, count, p10, p50,
+Devuelve tupla ordenada por mes de `MonthlyPercentiles(offset_months, count, p10, p50,
 p90)`, inmutables. `count` cuenta solo valores finitos de completaciones distintas.
 Un mes presente solo con filas excluidas tiene count=0. Si count < min_count,
 los tres percentiles son None. No se omite ese mes ni se sustituye por cero.
@@ -114,7 +114,7 @@ Python original; no hay coerción de cadenas ni recuperación silenciosa de tipo
 | Código | Condición |
 | --- | --- |
 | invalid_min_count | Umbral distinto de entero positivo |
-| invalid_observation | Fila no es MonthlyObservation |
+| invalid_observation | Fila no es OffsetValue |
 | invalid_completion | ID inválido |
 | invalid_month | Índice mensual no entero o bool |
 | duplicate_month | ID/mes repetido, incluso si falta valor |

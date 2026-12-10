@@ -52,7 +52,7 @@ una declinación inicial finita. n=0 se rechaza: ese límite no es uniforme en
 el origen. Las entradas n>1 no forman parte de este contrato.
 
 - D_inf=0, C>0: exactamente SEPD con `tau_days=C^(-1/n)`; la conversión debe
-  ser representable para construir un Model SEPD. PLE no necesita convertir tau.
+  ser representable para construir un modelo SEPD. PLE no necesita convertir tau.
 - n=1: exponencial con declinación **D_inf+C**. En este borde D_inf por sí solo
   no es el límite de D(t); para 0<n<1 sí lo es.
 - C=0: exponencial con D=D_inf, para cualquier n admitido; si ambos son cero,
@@ -65,15 +65,15 @@ el origen. Las entradas n>1 no forman parte de este contrato.
 
 ```python
 from datetime import date
-from petro_methods.decline.ple import Model, forecast
+from petro_methods.decline import PLE, forecast
 
-model = Model(anchor=date(2024, 2, 1), q0_bbl_day=120,
+model = PLE(anchor=date(2024, 2, 1), q0_bbl_day=120,
               d_hat_per_day_n=0.13, d_infinity_per_day=0.004, n=0.5)
 rows = forecast(model, as_of=date(2024, 1, 31), months=2)
 print(rows[-1])
 ```
 
-Model inmutable; parámetros int/float Python, sin bool/cadenas. Fechas date sin
+PLE inmutable; parámetros int/float Python, sin bool/cadenas. Fechas date sin
 hora. `rate(at)` retorna bbl/d al inicio de la fecha y `volume(start,stop)` bbl
 en [start,stop), stop>start. No se aceptan fechas anteriores al origen.
 

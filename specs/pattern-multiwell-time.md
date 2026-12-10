@@ -54,12 +54,12 @@ pero no sustituye estudiar convergencia del trazado.
 
 ## API pública y contrato de unidades
 
-Importar de `petro_methods.patterns.multiwell_time`:
+Importar de `petro_methods._kernels.patterns.multiwell_time`:
 
 ```python
 from math import pi
-from petro_methods.patterns.streamlines import RadialWell
-from petro_methods.patterns.multiwell_time import MultiwellModel, integrate_path
+from petro_methods._kernels.patterns.streamlines import RadialWell
+from petro_methods._kernels.patterns.multiwell_time import MultiwellModel, integrate_path
 
 model = MultiwellModel(
     wells=[RadialWell("I", 0, 0, 10*pi), RadialWell("P", 10, 0, -10*pi)],
@@ -163,7 +163,7 @@ como magnitudes separadas. No se devuelve resultado parcial ante error.
 de la API pública y una identidad de trayectoria explícita no vacía. Valida
 fuente positiva declarada, índice no negativo y destino con signo correcto.
 Devuelve TimedSweepLine(path,outcome,timing): path es TimedPath para fronts;
-outcome es SeedTermination para allocate_sweep. Política explícita del adaptador:
+outcome es SeedTermination para `sweep.allocate`. Política explícita del adaptador:
 
 | Terminación del trazador | end_kind/status |
 | --- | --- |
@@ -188,7 +188,7 @@ Se pasa path a `fronts_at_times` con unidades coherentes y tiempos pedidos. Esa
 API interpola linealmente en tiempo entre muestras, no integra una nueva curva;
 conserva ausencia antes/después de su intervalo. Para extremos exactos se usan
 los tiempos float devueltos, no versiones redondeadas. Se pasan los outcome a
-`allocate_sweep` junto a tasas netas y población **total** de semillas declaradas.
+``sweep.allocate`` junto a tasas netas y población **total** de semillas declaradas.
 Una integración fallida no se omite silenciosamente ni se vuelve llegada.
 Semillas no trazadas por cancelación permanecen ausentes para el denominador.
 El reloj no altera el conteo, los factores o el cierre contable de reparto.

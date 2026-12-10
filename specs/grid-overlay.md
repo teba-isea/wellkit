@@ -28,21 +28,21 @@ la implementación de máscara/área #36 ni otros módulos, infraestructura o ca
 ## API, unidades y entrada
 
 ```python
-from petro_methods.grid.overlay import overlay_polygons
-from petro_methods.grid.polygon_mask import polygon_area
+from petro_methods.spatial import Polygon, overlay, polygon_area
 
-left = {'rings': [[[0,0],[2,0],[2,2],[0,2],[0,0]]],
-        'crs': 'synthetic-cartesian', 'coordinate_unit': 'm'}
-right = {'rings': [[[1,1],[3,1],[3,3],[1,3],[1,1]]],
-         'crs': 'synthetic-cartesian', 'coordinate_unit': 'm'}
-parts = overlay_polygons(left, right, operation='intersection')
+left = Polygon(exterior=((0, 0), (2, 0), (2, 2), (0, 2), (0, 0)),
+               crs="synthetic-cartesian", coordinate_unit="m")
+right = Polygon(exterior=((1, 1), (3, 1), (3, 3), (1, 3), (1, 1)),
+                crs="synthetic-cartesian", coordinate_unit="m")
+parts = overlay(left, right, operation="intersection")
 assert len(parts) == 1
-assert parts[0]['rings'] == [[[1,1],[2,1],[2,2],[1,2],[1,1]]]
+assert parts[0].exterior == ((1, 1), (2, 1), (2, 2), (1, 2), (1, 1))
 assert polygon_area(parts[0]) == 1
 ```
 
-`overlay_polygons(left, right, *, operation)` admite exactamente dos polígonos
-individuales en el formato público de
+`overlay(left, right, *, operation)` devuelve una tupla de `Polygon`.
+El núcleo `overlay_polygons` admite exactamente dos polígonos
+individuales en el formato del núcleo de
 [polygon_mask.polygon_area](grid-polygon-mask-area.md): dict con exactamente
 rings, crs, coordinate_unit. El primer anillo es exterior y los siguientes huecos
 estrictamente interiores, disjuntos entre sí, sin tocarse ni anidarse. Cierre
@@ -125,7 +125,7 @@ No se importa CGAL ni se copia su implementación; tampoco se afirma su alcance 
 
 ## Salida, precisión y límites de recursos
 
-Se devuelve `tuple[dict, ...]` de polígonos reales en formato #36. Vacío es ().
+El núcleo devuelve `tuple[dict, ...]` de polígonos reales en formato #36. Vacío es ().
 Cada exterior es antihorario y cada hueco horario, con el primer vértice repetido
 al final. Los anillos empiezan en su punto racional lexicográficamente mínimo;
 se ordenan exteriores y huecos por esa secuencia antes de redondear a float.
@@ -161,7 +161,7 @@ rechazo explícito y no añade una dependencia para ese alcance.
 ## Errores
 
 Errores de entrada de polygon_area se propagan como GridError público de #36.
-`OverlayError(ValueError)` expone .code estable para el nuevo adaptador:
+`GridError` expone .code estable para el nuevo adaptador:
 
 | Código | Condición |
 | --- | --- |
@@ -200,7 +200,7 @@ comparan igualdad, sin usar librerías geométricas externas.
 ## Composición por partes con cobertura e integral públicas
 
 El ensayo instalado reutiliza exclusivamente
-`petro_methods.grid.coverage.coverage_integral` de
+`petro_methods.spatial.coverage_integral` de
 [grid-coverage-integral](grid-coverage-integral.md), sin modificar #44. Dado que
 las partes de overlay tienen interiores disjuntos, sus áreas cubiertas e
 integrales se suman sin duplicar área. Se conserva has_coverage por OR lógico;

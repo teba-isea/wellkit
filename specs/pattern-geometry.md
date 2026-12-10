@@ -15,12 +15,12 @@ La geometría geográfica tiene su propio [contrato separado](pattern-geodesic.m
 ## Entrada y API pública
 
 ```python
-from petro_methods.patterns.geometry import ProjectedMember, pattern_geometry
+from petro_methods.patterns import ProjectedMember, planar_geometry
 
 members = [ProjectedMember("I", "injector", 0, 0),
            ProjectedMember("E", "producer", 4, 0),
            ProjectedMember("N", "producer", 0, 3)]
-result = pattern_geometry(members, coordinate_space="projected", unit="m",
+result = planar_geometry(members, coordinate_space="projected", length_unit="m",
                           center_role="injector")
 assert result.area == 6
 assert result.contour == ((0, 0), (4, 0), (0, 3), (0, 0))
@@ -34,7 +34,7 @@ son int o float finitos de Python (sin bool), convertidos a float. No admite
 campos latitud/longitud. Coordenadas negativas y miembros distintos coincidentes
 son válidos. La identidad debe ser única dentro de la llamada.
 
-`pattern_geometry(members, *, coordinate_space, unit, center_role)` toma una
+`planar_geometry(members, *, coordinate_space, length_unit, center_role)` toma una
 copia del iterable de miembros, sin modificarlo. Los tres argumentos nombrados
 son obligatorios. `coordinate_space="projected"` declara que el llamador ya
 proyectó las coordenadas a un mismo sistema cartesiano apropiado para el área.
@@ -43,7 +43,7 @@ numéricamente una longitud de una coordenada proyectada mal etiquetada**: no
 hay detección por rangos ni transformación implícita. El llamador garantiza
 proyección, procedencia y unidad coherentes de todos los miembros.
 
-`unit` acepta exactamente `m`, `km` o `ft` (pie internacional); no admite grados.
+`length_unit` acepta exactamente `m`, `km` o `ft` (pie internacional); no admite grados.
 Los valores se usan literalmente: cambiar solo la etiqueta no convierte nada.
 `center_role` es un rol explícito cualquiera y debe seleccionar exactamente un
 miembro. No hay prioridad productor/inyector ni elección por identidad, posición,
@@ -58,7 +58,7 @@ cadena monótona. Se ordenan pares (x,y) lexicográficamente. Un giro no positiv
 elimina vértices intermedios, incluidos colineales de aristas. No hay tolerancia
 espacial ni redondeo previo. Los puntos interiores no aparecen en el contorno.
 
-La salida `PatternGeometry` es inmutable y contiene:
+La salida `PlanarGeometry` es inmutable y contiene:
 
 - `contour`: tupla de pares (x,y). Para tres o más vértices no colineales es un
   anillo cerrado, antihorario, empezando en el menor par lexicográfico; se repite

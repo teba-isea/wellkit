@@ -64,14 +64,13 @@ presuntamente cero. Cero conocido se declara con un peso explícito cero.
 ## API pública
 
 ```python
-from petro_methods.patterns.sweep_allocation import Injector, Producer, SeedTermination
-from petro_methods.patterns.weighted_allocation import SeedWeight, allocate_weighted
+from petro_methods.sweep import ExplicitWeights, Injector, Producer, SeedTermination, SeedWeight, allocate
 
-result = allocate_weighted(
+result = allocate(
     [Injector("I", 100, 3)], [Producer("A", -50), Producer("B", -25)],
-    [SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5)],
     [SeedTermination("I", 0, "arrived", "A"),
      SeedTermination("I", 1, "arrived", "B")],
+    ExplicitWeights(weights=(SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5))),
     rate_unit="m3/day", rate_basis="reservoir",
 )
 a, b = result.pairs
@@ -93,7 +92,7 @@ Se reducen a forma canónica exacta; `.fraction` devuelve Fraction. Un índice
 puede representar un tubo en lugar de una línea, pero debe conservar el vínculo
 con su resultado y no duplicar el mismo flujo físico bajo otra identidad.
 
-`allocate_weighted(injectors,producers,weights,terminations,*,rate_unit,rate_basis)`
+`allocate(injectors, producers, terminations, ExplicitWeights(weights=...), *, rate_unit, rate_basis)`
 copia iterables y valida todas las filas, incluso a tasa cero. rate_unit admite
 m3/day o bbl/day; rate_basis exige reservoir. Todos los caudales deben estar en
 la misma unidad y condiciones de yacimiento; no se convierten ni se infieren
@@ -126,12 +125,10 @@ y tolerancia numérica al comprobar balances. No se fuerza igualdad con producci
 observada. Sin pesos/resultados, toda inyección queda unrepresented y sin asignar.
 Con roles vacíos se devuelven tuplas vacías o balances cero según corresponda.
 
-Para reproducir la API anterior, declarar **todas** las semillas con peso racional
-exacto 1/N_i. Entonces la suma por par es n_ij/N_i antes de convertir a float:
-flow_fraction es exactamente el float de seed_fraction anterior, y assigned_rate,
-producer_factor, todos los InjectorBalance y ProducerBalance coinciden **exactamente**
-con allocate_sweep. Los tipos de salida nuevos conservan además las fracciones
-racionales y cobertura de pesos. La prueba compara sin tolerancia los campos
+Asignar a **todas** las semillas de cada inyector el peso racional exacto 1/N_i
+produce el mismo resultado que usar `EqualSeeds()`. La suma por par es n_ij/N_i
+antes de convertir `flow_fraction` a float. La salida conserva las fracciones
+racionales y la cobertura de pesos. La prueba compara sin tolerancia los campos
 numéricos comunes para N=3,7,10,13, dos inyectores y dos productores, con resultados
 incompletos/ausentes. No se suman N flotantes 1/N para luego normalizarlos.
 

@@ -1,5 +1,7 @@
 # decline-classic-rate-cumulative
 
+> **Retired in 0.2.0.** `decline.fit_rate_cumulative` covers every case below through the bounded kernel ([decline-rate-cum-bounds](decline-rate-cum-bounds.md)). This document remains as a historical reference.
+
 ## Estado: casilla parcial
 
 Núcleo independiente para ajustar pares explícitos **tasa instantánea bbl/d frente a acumulado bbl**, con origen acumulado suministrado. Contrato `decline-classic-rate-cumulative/v1`: exponencial `b=0` y un único hiperbólico fijo `b=1/2`, mediante objetivos linealizados explícitos. Sin selección automática de familia, ajuste libre de b, restricciones activas de usuario, score heredado, armónico b=1 ni salida indefinida. No ajusta tiempo, tasa mensual media ni volúmenes mensuales.
@@ -51,7 +53,7 @@ Dominio de parámetros aceptados: q0>0, D0>=0, b exactamente 0 o 1/2, todos fini
 ## API, pares, origen y unidades
 
 ```python
-from petro_methods.decline.classic_rate_cumulative import (
+from petro_methods._kernels.decline.classic_rate_cumulative import (
     RateCumulativeError, fit_rate_cumulative,
 )
 
@@ -125,7 +127,7 @@ Primero etiquetas de unidades; tipo/finitud de origen y b; rango de origen y b s
 | `NON_FINITE_RESULT` | Parámetro/diagnóstico/salida fuera del rango finito. |
 | `UNREPRESENTABLE_RESULT` | Salida exacta no cero que redondearía a cero. |
 
-Errores de clase propia `RateCumulativeError(ValueError)` con atributo estable `code`. La entrada pública está solo en `petro_methods.decline.classic_rate_cumulative`; no modifica módulos o exportaciones anteriores.
+Errores de clase propia `RateCumulativeError(ValueError)` con atributo estable `code`. La entrada pública está solo en `petro_methods._kernels.decline.classic_rate_cumulative`; no modifica módulos o exportaciones anteriores.
 
 ## Casos sintéticos independientes y aceptación
 

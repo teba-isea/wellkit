@@ -1,0 +1,272 @@
+# `petro_methods.decline`
+
+Fit decline curves to monthly volumes, dated rates or rate–cumulative pairs, project any curve onto calendar month ends, and cut a projection at rate, time or volume limits.
+
+```python
+from petro_methods import decline
+```
+
+All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `petro_methods.PetroMethodsError`; many set `error.code`.
+
+The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
+
+## Records
+
+**Inputs**
+
+| Record | Fields | Meaning |
+| --- | --- | --- |
+| `MonthlyVolume` | `month: date`, `volume_bbl: float`, `complete: bool = True` | Volume produced in one calendar month. `month` is the first day. `complete=False` marks a partial month and is rejected by every fit. A measured zero is kept, not dropped. |
+| `RatePoint` | `at: date`, `rate_bbl_day: float` | Instantaneous rate at the start of `at`. Not a monthly average. |
+| `CumulativePoint` | `cumulative_bbl: float`, `rate_bbl_day: float` | Instantaneous rate when cumulative production reached `cumulative_bbl`. |
+
+**Curves.** Every curve has `rate(at) -> bbl/day` and `volume(start, stop) -> bbl` over the half-open day interval `[start, stop)`. Any curve can go to `forecast`.
+
+| Curve | Fields | Domain |
+| --- | --- | --- |
+| `Arps` | `anchor`, `q0_bbl_day`, `decline_per_day`, `b` | `q0 > 0`, `D >= 0`, `0 <= b <= 1`. `b = 0` is exponential, `b = 1` harmonic. Evaluates on or after `anchor`. [Spec](../../specs/arps-general.md) |
+| `Duong` | `origin`, `anchor`, `q_anchor_bbl_day`, `a`, `m` | Age counts days from `origin`. `anchor > origin`, `a > 0`, `m > 1`. [Spec](../../specs/duong.md) |
+| `SEPD` | `anchor`, `q0_bbl_day`, `tau_days`, `n` | Stretched exponential, `tau > 0`, `0 < n <= 1`. [Spec](../../specs/sepd.md) |
+| `PLE` | `anchor`, `q0_bbl_day`, `d_hat_per_day_n`, `d_infinity_per_day`, `n` | Power-law exponential, coefficients `>= 0`, `0 < n <= 1`. [Spec](../../specs/ple.md) |
+| `Schedule` | `segments: tuple[Segment, ...]` | Adjacent calendar segments of Arps. [Spec](../../specs/arps-schedule.md) |
+| `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
+| `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
+
+The Duong, SEPD and PLE curves are declared, not fitted. SEPD and PLE integrate numerically and reject a request whose exponent exceeds 700 instead of returning an unresolved volume.
+
+```python
+from datetime import date
+from petro_methods import decline
+
+schedule = decline.Schedule((
+    decline.Segment(date(2024, 2, 1), date(2024, 3, 1), 0.02, 0.0, "reset", 120.0),
+    decline.Segment(date(2024, 3, 1), date(2024, 5, 1), 0.01, 0.5, "continuous"),
+))
+rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
+rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
+rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
+```
+
+## `fit_monthly`
+
+```python
+fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | FreeBMonthlyFit
+```
+
+Fits an Arps curve to complete calendar-month volumes by unweighted least squares on the monthly integrals, never on volume divided by days. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
+
+| Spec | Controls | Fits |
+| --- | --- | --- |
+| `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
+| `Hyperbolic(b, max_decline_per_day=1.0)` | Declared `0 < b <= 1`, no default. `b=1` is harmonic. | q0 and D at that b. [Spec](../../specs/arps-general-fit.md) |
+| `FreeB(b_bounds, decline_bounds_per_day)` | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
+
+`MonthlyFit` (Exponential and Hyperbolic):
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `model` | | `Arps` anchored at the window start. |
+| `sse_bbl2` | bbl² | Sum of squared monthly-volume residuals. |
+| `max_decline_per_day` | 1/day | Search bound used. |
+| `at_zero_boundary` | | True when the best D is 0. |
+| `identification` | | `"zero_boundary"` or `"interior_bounded_profile"`. |
+
+`FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
+
+Rejections: fewer than three positive months (five for `FreeB`), a measured zero inside the window, a partial or duplicate month, a month that is not a first day, D at the upper search bound (`code="upper_boundary"` for `Hyperbolic`), a flat profile, and for `FreeB` a best b or D at a bound (`code="boundary"`), weak curvature (`"weak_curvature"`) or separated competitive minima (`"ambiguous"`).
+
+```python
+history = [
+    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164),
+    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.2356053642561),
+    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.08803467783173),
+]
+fit = decline.fit_monthly(history, decline.Exponential())
+fit.model           # Arps(anchor=date(2024, 2, 1), q0_bbl_day=128.0, decline_per_day=0.02390162691586018, b=0.0)
+fit.identification  # 'interior_bounded_profile'
+```
+
+## `forecast`
+
+```python
+forecast(curve, *, as_of, months) -> tuple[ForecastRow, ...]
+```
+
+Projects any curve onto calendar months after `as_of`, which must be a month end. The first row is `as_of` with zero volume and the rate at the start of the next day. Each following row integrates one full calendar month.
+
+`ForecastRow`: `month_end` (date), `volume_bbl` (month integral), `cumulative_bbl` (since `as_of`), `rate_bbl_day` (instantaneous rate at the start of the day after `month_end`).
+
+Rejections: `as_of` not a month end, `months` negative or not an int, a month outside the curve's domain.
+
+```python
+rows = decline.forecast(curve=fit.model, as_of=date(2024, 5, 31), months=2)
+rows[1]  # ForecastRow(month_end=date(2024, 6, 30), volume_bbl=152.00883237283335,
+         #             cumulative_bbl=152.00883237283335, rate_bbl_day=3.4655959168331627)
+```
+
+## `forecast_to_limits`
+
+```python
+forecast_to_limits(curve, *, start, horizon, minimum_rate_bbl_day=None, time_limit=None,
+                   cumulative_limit_bbl=None, cumulative_basis=None, historical_bbl=None) -> LimitedForecast
+```
+
+Integrates an `Arps` curve or a `Schedule` from `start` until the first instant where the rate falls to `minimum_rate_bbl_day`, the date reaches `time_limit`, or the cumulative reaches `cumulative_limit_bbl`, whichever comes first, and never past `horizon`. Crossings are solved in continuous time, including fractional days. Production never restarts after the cut. [Spec](../../specs/forecast-limits.md)
+
+`cumulative_basis` is required with a cumulative limit: `"incremental"` counts from `start`, `"total"` also requires `historical_bbl` and counts history plus the forecast.
+
+`LimitedForecast`: `start`, `horizon`, `stop` (datetime of the cut), `elapsed_days`, `causes` (tied limits that ended it, or `"horizon"`), `not_reached`, `volume_bbl`, `rate_before_bbl_day`, `rate_after_bbl_day`, `historical_bbl`, `total_bbl`, and `rows`. Each `LimitedRow` covers one calendar month or the partial month cut by the stop: `start`, `stop` (datetimes), `duration_days`, `volume_bbl`, `cumulative_bbl`, `rate_bbl_day` (left-side rate at the row end), `partial_month`.
+
+Rejections: `horizon <= start`, a curve other than `Arps` or `Schedule`, a window outside the schedule, `"total"` without `historical_bbl`, a basis without a cumulative limit.
+
+```python
+cut = decline.forecast_to_limits(curve=decline.Arps(date(2024, 2, 1), 80.0, 0.06601401719618527, 0.0),
+                                 start=date(2024, 2, 1), horizon=date(2024, 5, 1),
+                                 minimum_rate_bbl_day=40.0)
+cut.stop, cut.causes, cut.volume_bbl  # datetime(2024, 2, 11, 12, 0), ('rate',), 605.9319171733647
+```
+
+## `fit_rate_time`
+
+```python
+fit_rate_time(points, spec, *, origin) -> RateTimeFit
+```
+
+Fits Arps to dated instantaneous rates. Time counts calendar days from `origin`, and the returned curve is anchored at `origin`. Points may be sparse or out of order. Points before `origin` are rejected.
+
+| Spec | Objective | Controls |
+| --- | --- | --- |
+| `RateTimeFixedB(b, reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` | Least squares in `log(q/q_ref)` for b = 0, or in `(q/q_ref)^-b` for `1e-6 <= b <= 1`, solved exactly inside the bounds. Needs two distinct dates and positive rates. [Spec](../../specs/decline-classic-rate-time.md) | All required. |
+| `RateTimeFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls())` | Normalized rate error `sum(((q - q_fit)/q_ref)^2)` for every b, profiled on a grid then refined by bounded multistart pattern search. Needs three distinct dates. Zero rates are allowed. [Spec](../../specs/decline-rate-time-refinement.md) | Bounds required, controls defaulted. |
+
+The two objectives are not comparable: never compare a fixed-b loss with a free-b loss to choose a family.
+
+`RefinementControls` defaults, verified against both refinement and Fetkovich oracles: `decline_steps=4`, `b_steps=4`, `profile_atol=1e-12`, `profile_rtol=0.0`, `starts=3`, `parameter_atol=1e-6`, `loss_atol=1e-20`, `loss_rtol=1e-12`, `ambiguity_distance=0.02`, `max_iter=3000`, `max_evaluations=50000`.
+
+`RateTimeFit`:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `"solved"` (fixed b), `"converged"`, `"evaluation_limit"` or `"iteration_limit"` (free b). |
+| `model` | `Arps` at `origin`, or None when refinement did not converge or the best q0 is 0. |
+| `objective` | `"transformed_fixed_b_sse"` or `"normalized_rate_sse"`. Dimensionless. |
+| `loss` | Objective value, None without a solution. |
+| `active_constraints` | Bounds the solution sits on, such as `"rate_upper"` or `"b_lower"`. |
+| `diagnostics` | Free-b flags such as `"constraint_limited"`, `"ambiguous_refined_solutions"`, `"zero_rate_unidentified"`. |
+
+Rejections: fewer points than required, a single distinct date, a nonpositive rate (fixed b), a negative rate (free b), invalid bounds, unsupported b, a non-`date` value.
+
+```python
+origin = date(2024, 1, 1)
+points = [decline.RatePoint(at=date(2024, 1, 1), rate_bbl_day=12.0),
+          decline.RatePoint(at=date(2024, 1, 2), rate_bbl_day=6.0),
+          decline.RatePoint(at=date(2024, 1, 4), rate_bbl_day=2.4)]
+fit = decline.fit_rate_time(points, decline.RateTimeFixedB(
+    b=1.0, reference_rate_bbl_day=12.0, rate_bounds_bbl_day=(1.0, 30.0),
+    decline_bounds_per_day=(0.0, 3.0)), origin=origin)
+fit.model  # Arps(anchor=date(2024, 1, 1), q0_bbl_day=14.000000000000004, decline_per_day=1.583333333333334, b=1.0)
+```
+
+## `fit_late`
+
+```python
+fit_late(points, spec, *, origin, bdf_since, bdf_until, basis) -> LateFit
+late_from_match(*, origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b, basis) -> LateBDF
+```
+
+Fits the late boundary-dominated branch of Fetkovich (1980) to dated surface oil rates in bbl/day. The caller declares the decline `origin`, the boundary-dominated window `[bdf_since, bdf_until]` and the `basis`. Every point must lie inside the window. Nothing detects the regime, fits the origin or inverts reservoir properties. [Spec](../../specs/fetkovich-late.md), [free b](../../specs/fetkovich-late-free-b.md)
+
+`basis` is `"single_phase_constant_pwf"` (requires b = 0) or `"empirical_arps_bdf"` (0 <= b <= 1).
+
+| Spec | Behavior |
+| --- | --- |
+| `RateTimeFixedB(...)` | Same fixed-b objective as `fit_rate_time`. At least three distinct dates. |
+| `LateFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls(), b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8)` | Same refinement as `RateTimeFreeB`, `empirical_arps_bdf` only, at least four distinct dates. The two floors flag weak b sensitivity and correlated parameters. |
+
+`LateFit`:
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `status` | | `"solved"` (fixed b) or the refinement status. |
+| `identification` | | `"b_fixed"`, `"not_flagged"`, `"weak"`, `"not_evaluated"` or `"undefined_time_scale"`. |
+| `model` | | `LateBDF`, or None without a usable solution. |
+| `rate_sse_bbl2_day2` | (bbl/day)² | Rate residual sum of squares. |
+| `active_constraints`, `diagnostics` | | As in `fit_rate_time`. |
+| `b_sensitivity_rms`, `sensitivity_determinant` | | Free-b identification evidence, None for fixed b. |
+
+`late_from_match` scales a declared curve through one type-curve match point: `q_i = rate/q_Dd` and `D_i = t_Dd/(at - origin)`. `q_dd` must agree with the curve at `t_dd` within relative 1e-10, or it raises `code="inconsistent_match"`.
+
+Rejections: a point outside the window (`"outside_declared_bdf_window"`), `bdf_until < bdf_since`, b ≠ 0 with the single-phase basis, a fitted D of zero (`"zero_decline_no_time_scale"`), duplicate dates.
+
+```python
+points = [decline.RatePoint(at=date(2024, 2, 11), rate_bbl_day=99.17355371900827),
+          decline.RatePoint(at=date(2024, 2, 21), rate_bbl_day=83.33333333333333),
+          decline.RatePoint(at=date(2024, 3, 12), rate_bbl_day=61.224489795918366),
+          decline.RatePoint(at=date(2024, 4, 1), rate_bbl_day=46.875)]
+late = decline.fit_late(points, decline.RateTimeFixedB(
+    b=0.5, reference_rate_bbl_day=128.0, rate_bounds_bbl_day=(1.0, 1000.0),
+    decline_bounds_per_day=(0.0, 0.1)),
+    origin=date(2024, 2, 1), bdf_since=date(2024, 2, 11), bdf_until=date(2024, 4, 1),
+    basis="empirical_arps_bdf")
+late.model.rate_scale_bbl_day, late.model.decline_scale_per_day  # 119.99999999999997, 0.019999999999999987
+```
+
+## `fit_rate_cumulative`
+
+```python
+fit_rate_cumulative(points, *, cumulative_origin_bbl, b, bounds=None) -> RateCumulativeFit
+```
+
+Fits q0 and nominal D for a declared `0 <= b <= 1` to instantaneous rates against cumulative production, by least squares on the normalized transform `((q/q_ref)^(1-b) - 1)/(1-b)` (`log(q/q_ref)` at b = 1), with `q_ref` the largest observed rate. `cumulative_origin_bbl` is declared, not fitted. Cumulatives must increase strictly. [Spec](../../specs/decline-rate-cum-bounds.md)
+
+`bounds=None` fits without constraints and rejects a rising or nonpositive fit. `RateCumulativeBounds(q0_bounds_bbl_day, minimum_fitted_rate_bbl_day, decline_bounds_per_day=(0.0, None))` solves the constrained problem exactly inside the objective. A `None` upper D bound means unbounded. For b > 0 with a free q0, only `D >= 0` is supported; fix q0 with equal bounds to bound D. [Spec](../../specs/decline-rate-cum-active.md)
+
+`RateCumulativeFit`: `q0_bbl_day`, `decline_per_day`, `b`, `cumulative_origin_bbl`, `transform_reference_rate_bbl_day`, `transform_sse` (dimensionless), `rate_sse_bbl2_day2`, `fitted_rates_bbl_day`, `residuals_bbl_day`, `active_constraints` (empty without bounds), `underflowed` (names of diagnostics that rounded to zero).
+
+Rejections, by `code`: `INVALID_PAIRS` (fewer than 2 or more than 1024 points), `INVALID_DOMAIN`, `INVALID_CUMULATIVE_ORDER`, `DEGENERATE_FIT`, `NON_DECLINING_FIT`, `NON_POSITIVE_FIT`, `UNSUPPORTED_CONSTRAINTS`, `INFEASIBLE_CONSTRAINTS`.
+
+```python
+points = [decline.CumulativePoint(cumulative_bbl=n, rate_bbl_day=q)
+          for n, q in ((0.0, 10.0), (1.0, 9.0), (2.0, 6.0))]
+fit = decline.fit_rate_cumulative(points, cumulative_origin_bbl=0.0, b=0.0,
+                                  bounds=decline.RateCumulativeBounds(
+                                      q0_bounds_bbl_day=(1.0, 9.0), minimum_fitted_rate_bbl_day=0.1,
+                                      decline_bounds_per_day=(0.0, 3.0)))
+fit.q0_bbl_day, fit.decline_per_day, fit.active_constraints  # 9.0, 1.2, ('q0_upper',)
+```
+
+## Re-anchoring and scaling
+
+```python
+reanchor(curve, *, at) -> Arps
+scale_to_rate(curve, *, at, rate_bbl_day) -> Arps
+scale_to_monthly_volume(curve, *, observation) -> Arps
+```
+
+`reanchor` moves an `Arps` origin forward without changing any rate or integral after `at`: `q0` becomes `rate(at)` and `D` becomes `D/(1 + b*D*days)`. `scale_to_rate` also moves the origin to `at` and then sets the amplitude to an observed instantaneous rate. `scale_to_monthly_volume` moves the origin to `observation.month` and sets the amplitude so that month integrates to the observed volume. Scaling changes the forecast. None of them edits history or fits. [Spec](../../specs/anchoring.md)
+
+Rejections: `at` before the anchor (`code="before_anchor"`), a curve other than `Arps`, a partial or nonpositive monthly volume.
+
+```python
+arps = decline.Arps(date(2024, 2, 1), 128.0, 0.06896551724137931, 0.5)
+decline.reanchor(curve=arps, at=date(2024, 3, 1))
+# Arps(anchor=date(2024, 3, 1), q0_bbl_day=32.0, decline_per_day=0.034482758620689655, b=0.5)
+decline.scale_to_monthly_volume(curve=arps, observation=decline.MonthlyVolume(month=date(2024, 3, 1), volume_bbl=1500.0))
+# Arps(anchor=date(2024, 3, 1), q0_bbl_day=74.24916573971078, decline_per_day=0.034482758620689655, b=0.5)
+```
+
+## Nominal and effective decline
+
+```python
+nominal_to_effective(nominal, *, interval, b, convention, effective_unit) -> float
+effective_to_nominal(effective, *, interval, b, convention, effective_unit) -> float
+```
+
+Converts between a nominal rate at the start of a window and the loss over that window. Supply all four options explicitly. `interval` uses the time unit reciprocal to the nominal rate. `convention="secant"` uses Arps `b`. `"tangent"` uses the exponential equivalent for any valid `b`. `effective_unit` is `"fraction"` or `"percent"`. [Spec](../../specs/decline-conventions.md)
+
+Rejections, by `code`: `invalid_interval`, `invalid_b`, `invalid_convention`, `invalid_unit`, `invalid_nominal`, `invalid_effective` (a full or larger loss), `numeric_range`.
+
+```python
+decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effective_unit="fraction")  # 0.75
+decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
+```

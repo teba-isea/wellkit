@@ -12,7 +12,7 @@ modelo previo, anclaje de #50, TODO ni archivos comunes. Sin nuevas dependencias
 ```python
 from datetime import date
 from math import log
-from petro_methods.decline.arps_schedule import Segment, Schedule, forecast
+from petro_methods.decline import Schedule, Segment, forecast
 
 schedule = Schedule([
     Segment(date(2024, 2, 1), date(2024, 2, 15), log(2)/14, 0, 'reset', 120),
@@ -46,7 +46,7 @@ puede cambiar la forma desde la frontera. Los valores D/b no se toman del tramo
 anterior por omisión ni se declaran respecto a un origen global desconocido.
 
 `Schedule(segments)` toma una copia tuple de un iterable no vacío de Segment
-concretos, ya ordenado. Es inmutable, igual que sus Model internos. Cada stop
+concretos, ya ordenado. Es inmutable, igual que sus modelos `Arps` internos. Cada stop
 debe coincidir exactamente con el siguiente start. Huecos, solapamientos,
 duplicados y entradas fuera de orden se rechazan: no se ordenan, rellenan ni
 resuelven por precedencia. Los intervalos nunca son abiertos al infinito.
@@ -54,12 +54,12 @@ resuelven por precedencia. Los intervalos nunca son abiertos al infinito.
 
 ## Curva local, integral y partición de la misma curva
 
-La tasa de un tramo con edad u=(fecha-start).days es la de `arps_general.Model`:
+La tasa de un tramo con edad u=(fecha-start).days es la de `Arps`:
 
 ```
 q(u) = q0 (1+b D u)^(-1/b)           b>0, [bbl/d]
 q(u) = q0 exp(-D u)                 b=0, [bbl/d]
-V(a,z) = sum_tramos Model.volume(max(a,start), min(z,stop))   [bbl]
+V(a,z) = sum_tramos Arps.volume(max(a,start), min(z,stop))   [bbl]
 ```
 
 Solo se suman intersecciones no vacías. Se llama a la integral pública, no se

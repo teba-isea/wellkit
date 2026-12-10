@@ -131,7 +131,7 @@ el número de dígitos del resultado.
 
 ```python
 from math import log
-from petro_methods.pvt.fractured_rectangle_pss import FracturedRectanglePSS
+from petro_methods._kernels.pvt.fractured_rectangle_pss import FracturedRectanglePSS
 
 g = FracturedRectanglePSS(
     permeability_m2=1e-13, fracture_conductivity_m3=1e-11,

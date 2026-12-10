@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Implementadas tres API independientes en `petro_methods.pvt.gas_transport`:
+Implementadas tres API independientes en `petro_methods._kernels.pvt.gas_transport`:
 densidad por gas real con Z impuesto, viscosidad de Lee–Gonzalez–Eakin (variante
 original 1966, ecuaciones 6–9) y Cg con derivada impuesta a T y composición fijas.
 No se modifican `gas_gravity.py`, `gas_z.py`, agua ni sus fixtures aceptadas.
@@ -39,7 +39,7 @@ no se incorporan código, datos o binarios de un proveedor de software.
 ## Densidad y gravedad relativa
 
 ```python
-from petro_methods.pvt.gas_transport import density_from_z
+from petro_methods._kernels.pvt.gas_transport import density_from_z
 rho = density_from_z(pressure_psia=2500, temperature_rankine=640,
     z_factor=0.85, molar_mass_g_mol=21.75, dry_sweet_hydrocarbon_gas=True)
 ```
@@ -68,7 +68,7 @@ mantisas para evitar productos intermedios desbordados que se cancelan.
 ## Viscosidad original Lee 1966
 
 ```python
-from petro_methods.pvt.gas_transport import viscosity_lee1966
+from petro_methods._kernels.pvt.gas_transport import viscosity_lee1966
 mu_cp = viscosity_lee1966(pressure_psia=2000, temperature_rankine=650,
     molar_mass_g_mol=22, density_g_cm3=0.08, dry_sweet_hydrocarbon_gas=True)
 ```
@@ -102,7 +102,7 @@ No se promete la precisión publicada de mezclas específicas para una muestra n
 ## Cg con derivada explícita suministrada
 
 ```python
-from petro_methods.pvt.gas_transport import cg_from_z_derivative
+from petro_methods._kernels.pvt.gas_transport import cg_from_z_derivative
 cg = cg_from_z_derivative(pressure_psia=2500, z_factor=1.25,
     dz_dp_per_psi=0.0001, dry_sweet_hydrocarbon_gas=True)
 ```

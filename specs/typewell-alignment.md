@@ -13,18 +13,18 @@ promedios entre completaciones. Una ficha no cambia el estado de TODO.md.
 
 ```python
 from datetime import date
-from petro_methods.typewell.alignment import Observation, align
+from petro_methods.typewell import EventMonth, MonthlyValue, align
 
 rows = align(
-    [Observation("C1", date(2024, 1, 1), 0),
-     Observation("C1", date(2024, 3, 1), 12)],
-    mode="event", events={"C1": date(2024, 2, 1)}, factors={"C1": 2},
+    [MonthlyValue("C1", date(2024, 1, 1), 0),
+     MonthlyValue("C1", date(2024, 3, 1), 12)],
+    EventMonth(months={"C1": date(2024, 2, 1)}), factors={"C1": 2},
 )
 assert [(r.offset_months, r.normalized_value) for r in rows] == [(-1, 0), (1, 6)]
 ```
 
-`align(observations, *, mode="first_valid", events=None, factors=None)` recibe
-un iterable finito no vacío de `Observation(completion_id, month, value)`.
+`align(observations, anchor, *, factors)` recibe
+un iterable finito no vacío de `MonthlyValue(completion_id, month, value)`.
 El identificador es un `str` no vacío ni de solo espacios. Se conserva exacto,
 sensible a mayúsculas; no se recortan espacios ni se resuelven alias. `month`
 es estrictamente `datetime.date` en día 1, sin hora. Representa el mes calendario
@@ -39,23 +39,23 @@ calcula sobre esos valores mensuales, sin dividir por días calendario. Un cero
 es medido y válido; `None` es un dato explícitamente desconocido. Un mes sin fila
 permanece ausente. No se inventan filas para completar un rango.
 
-`events` es un `dict` con exactamente una fecha de inicio de mes por cada ID
-presente, solo en modo `event`. Se admite un evento antes, después o dentro de
+`EventMonth(months=...)` recibe un `dict` con exactamente una fecha de inicio de mes por cada ID
+presente. Se admite un evento antes, después o dentro de
 un hueco del historial; no necesita una observación coincidente. Fechas de evento
 intramensuales se rechazan: el cliente debe resolver explícitamente su mes.
-`factors`, si se suministra, es un `dict` que cubre exactamente los IDs presentes,
+`factors` es `None` o un `dict` que cubre exactamente los IDs presentes,
 con un número `int`/`float` finito estrictamente positivo por ID (no booleano).
-Sin ese argumento, cada factor es 1. No se aceptan claves adicionales ni faltantes.
+Con `factors=None`, cada factor es 1. No se aceptan claves adicionales ni faltantes.
 
 ## Reglas y salidas
 
-- `first_valid`: ancla en el primer mes cronológico con valor distinto de `None`,
+- `FirstValid()`: ancla en el primer mes cronológico con valor distinto de `None`,
   incluido cero. Conserva filas null anteriores con offsets negativos.
-- `peak`: máximo valor mensual medido; empate exacto se resuelve por el mes
+- `Peak()`: máximo valor mensual medido; empate exacto se resuelve por el mes
   cronológicamente más antiguo. No hay tolerancia de empate ni suavizado.
-- `event`: ancla en la fecha suministrada. Conserva todos los meses anteriores
+- `EventMonth(months=...)`: ancla en la fecha suministrada. Conserva todos los meses anteriores
   y posteriores, aunque ninguno tenga valor medido.
-- Si una completación solo tiene null, los dos primeros modos fallan; `event`
+- Si una completación solo tiene null, las dos primeras anclas fallan y `EventMonth`
   permite conservarla. El fallo es total, sin devolver resultados parciales.
 - `offset_months = 12 * (año_mes - año_ancla) + mes_mes - mes_ancla`.
   El calendario no comprime huecos. No es una duración en días ni meses de 30 días.
@@ -83,17 +83,16 @@ producidos por el propio iterador se propagan.
 | Código | Condición |
 | --- | --- |
 | `invalid_mode` | Modo distinto de los tres admitidos |
-| `invalid_observation` | Elemento no es Observation |
+| `invalid_observation` | Elemento no es MonthlyValue |
 | `invalid_completion` | ID inválido |
 | `invalid_month` | Fecha de fila/evento no es date de inicio de mes |
 | `duplicate_month` | Par ID/mes repetido, incluso si ambas filas son null o cero |
 | `invalid_value` | Valor negativo, no finito, no numérico o fuera del dominio finito |
 | `empty_input` | Ninguna fila |
 | `event_keys` | Eventos ausentes, tipo incorrecto o claves no exactas en modo event |
-| `unexpected_events` | Se suministran eventos fuera de modo event |
 | `factor_keys` | Factores con tipo o claves incorrectos |
 | `invalid_factor` | Factor no numérico, no finito o no positivo |
-| `no_valid_observation` | Completación sin valor medido para first_valid/peak |
+| `no_valid_observation` | Completación sin valor medido para FirstValid o Peak |
 | `normalization_overflow` | División produce resultado no finito |
 
 ## Casos sintéticos y aceptación

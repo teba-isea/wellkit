@@ -2,7 +2,7 @@
 
 ## Alcance y fuente
 
-`petro_methods.pvt.water_effective_state` articula las API de #21, #79 y #84 sin
+`petro_methods.fluids.water` articula las API de #21, #79 y #84 sin
 modificarlas. Usa [McCain1991, SPE18571](https://doi.org/10.2118/18571-PA),
 [original público TAMU, p270, Eqs59–61](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
 Se verificó visualmente: el texto permite estimar el primer término de Eq60 con
@@ -17,23 +17,20 @@ No se añade correlación, ajuste, dependencia, dato de campo ni código de prov
 ## API y datos declarados
 
 ```python
-from petro_methods.pvt.water_effective_state import GasVolumeFactor, effective_state
+from petro_methods.fluids import FreeGasVolumeFactor, water
 
-bg = GasVolumeFactor(
-    value=0.0012, unit='RB/scf', temperature_f=220, pressure_psia=2000,
+bg = FreeGasVolumeFactor(
+    bg_rb_scf=0.0012, temperature_f=220, pressure_psia=2000,
     standard_temperature_f=60, standard_pressure_psia=14.65,
-    volume_basis='dry_gas_at_row_over_standard_dry_gas',
 )
-state = effective_state(
+state = water(
     temperature_f=220, pressure_psia=2000, bubble_point_psia=3000,
-    salinity_weight_percent=10,
-    salinity_basis='wt_percent_mccain_stock_density',
-    viscosity_basis='methane_free_nacl_surrogate', gas_volume_factor=bg,
+    salinity_weight_percent=10, gas_volume_factor=bg,
 )
 ```
 
-Todos los argumentos de `effective_state` son obligatorios y solo por nombre.
-`GasVolumeFactor` es un registro inmutable validado al entrar a esa función:
+Los argumentos de `water` se pasan por nombre. `gas_volume_factor` tiene valor por defecto `None`. La base de salinidad es `wt_percent_mccain_stock_density` y la de viscosidad es `methane_free_nacl_surrogate`.
+`FreeGasVolumeFactor` es un registro inmutable validado al entrar a esa función:
 
 - Valor finito positivo, unidad exactamente `RB/scf`: barriles de **gas** a p/T
   de la fila por pie cúbico estándar de gas seco. No volumen de agua o mezcla,
@@ -86,7 +83,7 @@ En Pb se devuelve el valor líquido **por la derecha**. No se aplica Eq60 en la
 igualdad ni se fuerza continuidad de compresibilidades. Los valores Bw/rho/Rsw
 sí conservan la frontera de #79.
 
-La salida inmutable `WaterEffectiveState` contiene `equilibrium` (#79), Cl y Cw
+La salida inmutable `WaterState` contiene `equilibrium` (#79), Cl y Cw
 (ambos psi^-1), `compressibility_kind` (`effective_below_pb`,
 `liquid_right_at_pb` o `liquid_above_pb`), viscosidad cP, molalidad, Pb físico y
 el registro Bg suministrado (None sobre/en Pb). Conserva etiqueta explícita de
@@ -119,7 +116,7 @@ no finitos y consentimiento de viscosidad. No son validación de campo.
 
 Rechazos públicos `WaterInputError` con code/field: `INVALID_NUMBER`,
 `OUTSIDE_DOMAIN` y errores heredados; además `MISSING_GAS_VOLUME_FACTOR`,
-`INCOMPATIBLE_UNIT`, `INCOMPATIBLE_VOLUME_BASIS`, `INCOMPATIBLE_STANDARD_BASE`,
+`INCOMPATIBLE_STANDARD_BASE`,
 `GAS_STATE_MISMATCH`, `UNUSED_GAS_VOLUME_FACTOR`, `NONFINITE_RESULT`.
 No hay resultados parciales; argumentos ausentes/desconocidos dan TypeError.
 

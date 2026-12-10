@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods.decline import FitError, Model, Observation, fit, forecast, prepare
+from petro_methods._kernels.decline.arps_monthly import FitError, Model, MonthlyVolume, fit, forecast, prepare
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -14,7 +14,7 @@ def case(name):
 
 
 def observations(data):
-    return [Observation(date.fromisoformat(o["month"]), o["volume_bbl"])
+    return [MonthlyVolume(date.fromisoformat(o["month"]), o["volume_bbl"])
             for o in data["observations"]]
 
 
@@ -64,11 +64,11 @@ class MonthlyArpsTests(unittest.TestCase):
 
     def test_invalid_observations(self):
         valid = observations(case("constant"))
-        for extra in [valid[0], Observation(date(2024, 3, 1), -1),
-                      Observation(date(2024, 3, 1), float("nan")),
-                      Observation(date(2024, 3, 1), float("inf")),
-                      Observation(date(2024, 3, 1), 10, complete=False),
-                      Observation(date(2024, 3, 15), 10)]:
+        for extra in [valid[0], MonthlyVolume(date(2024, 3, 1), -1),
+                      MonthlyVolume(date(2024, 3, 1), float("nan")),
+                      MonthlyVolume(date(2024, 3, 1), float("inf")),
+                      MonthlyVolume(date(2024, 3, 1), 10, complete=False),
+                      MonthlyVolume(date(2024, 3, 15), 10)]:
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 prepare(valid + [extra])
         prepared = prepare(valid[:2])
@@ -78,12 +78,12 @@ class MonthlyArpsTests(unittest.TestCase):
 
     def test_window_excludes_measured_zero(self):
         valid = observations(case("constant"))
-        prepared = prepare(valid + [Observation(date(2024, 1, 1), 0)],
+        prepared = prepare(valid + [MonthlyVolume(date(2024, 1, 1), 0)],
                            start=date(2024, 2, 1), stop=date(2024, 6, 1))
         self.assertEqual(len(prepared.observations), 3)
         fit(prepared)
-        all_months = prepare(valid + [Observation(date(2024, 1, 1), 0),
-                                     Observation(date(2024, 6, 1), 0)])
+        all_months = prepare(valid + [MonthlyVolume(date(2024, 1, 1), 0),
+                                     MonthlyVolume(date(2024, 6, 1), 0)])
         result = fit(all_months, start=date(2024, 2, 1), stop=date(2024, 6, 1))
         self.assertAlmostEqual(result.model.q0_bbl_day, 10)
         with self.assertRaisesRegex(FitError, "measured zero"):
@@ -114,7 +114,7 @@ class MonthlyArpsTests(unittest.TestCase):
 
     def test_noisy_fit_uses_unweighted_volume_residuals(self):
         obs = observations(case("fit"))
-        obs[1] = Observation(obs[1].month, obs[1].volume_bbl + 50)
+        obs[1] = MonthlyVolume(obs[1].month, obs[1].volume_bbl + 50)
         data = prepare(obs)
         result = fit(data)
         def sse(model):

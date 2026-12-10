@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fractured_linear_pss import FracturedLinearPSS, FracturedLinearPSSError
-from petro_methods.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
+from petro_methods._kernels.pvt.fractured_linear_pss import FracturedLinearPSS, FracturedLinearPSSError
+from petro_methods._kernels.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
 
 
 class FracturedLinearPSSTests(unittest.TestCase):

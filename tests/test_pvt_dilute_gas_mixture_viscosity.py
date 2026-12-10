@@ -5,7 +5,7 @@ from fractions import Fraction as F
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.dilute_gas_mixture_viscosity import (
+from petro_methods._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent,DiluteViscosityError,binary_dilute_viscosity)
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-dilute-gas-mixture-viscosity.json'

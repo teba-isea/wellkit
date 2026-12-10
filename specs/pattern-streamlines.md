@@ -39,10 +39,10 @@ No hay corte de vecinos por radio.
 
 ## API y unidades
 
-Importar de `petro_methods.patterns.streamlines`:
+Importar de `petro_methods._kernels.patterns.streamlines`:
 
 ```python
-from petro_methods.patterns.streamlines import RadialWell, trace_streamlines
+from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
 
 result = trace_streamlines(
     [RadialWell("I", 0, 0, 100), RadialWell("P", 10, 0, -100)],

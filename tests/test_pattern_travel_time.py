@@ -4,12 +4,16 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.travel_time import (
-    RadialInjector, TravelTimeError, pore_velocity, radial_travel_time,
+from petro_methods._kernels.patterns.travel_time import (
+    RadialInjector, TravelTimeError, radial_travel_time,
 )
-from petro_methods.patterns.fronts import TimedPath, TimedPoint, fronts_at_times
+from petro_methods._kernels.patterns.fronts import TimedPath, TimedPoint, fronts_at_times
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-travel-time.json"
+
+
+def pore_speed(model, radius):
+    return radial_travel_time(model, start_radius=radius, end_radius=radius).start_pore_speed
 
 
 class RadialTravelTimeTests(unittest.TestCase):
@@ -29,9 +33,9 @@ class RadialTravelTimeTests(unittest.TestCase):
             self.assertAlmostEqual(getattr(result, name), expected, delta=1e-12)
         self.assertEqual((result.length_unit, result.time_unit, result.velocity_unit), ("m", "day", "m/day"))
         for radius, time in self.data["timeline"]:
-            velocity = pore_velocity(self.model, radius)
-            self.assertAlmostEqual(velocity.pore_speed, 2/radius, delta=1e-12)
-            self.assertAlmostEqual(2*math.pi*radius*10*.25*velocity.pore_speed,
+            speed = pore_speed(self.model, radius)
+            self.assertAlmostEqual(speed, 2/radius, delta=1e-12)
+            self.assertAlmostEqual(2*math.pi*radius*10*.25*speed,
                                    self.model.reservoir_rate, delta=1e-12)
             transit = radial_travel_time(self.model, start_radius=1, end_radius=radius)
             self.assertAlmostEqual(transit.elapsed_time, time, delta=1e-12)
@@ -54,7 +58,7 @@ class RadialTravelTimeTests(unittest.TestCase):
         self.assertEqual(same.start_pore_speed, same.end_pore_speed)
         # Darcy flux differs by phi; average transit speed differs from endpoints.
         darcy_flux = self.model.reservoir_rate/(2*math.pi*2*self.model.thickness)
-        self.assertAlmostEqual(pore_velocity(self.model, 2).pore_speed, darcy_flux/.25, delta=1e-12)
+        self.assertAlmostEqual(pore_speed(self.model, 2), darcy_flux/.25, delta=1e-12)
         self.assertNotEqual(full.distance/full.elapsed_time, full.start_pore_speed)
         with self.assertRaises(FrozenInstanceError):
             full.elapsed_time = 0
@@ -118,13 +122,13 @@ class RadialTravelTimeTests(unittest.TestCase):
             delta = 1e-5
             before = radial_travel_time(self.model, start_radius=1, end_radius=radius).elapsed_time
             after = radial_travel_time(self.model, start_radius=1, end_radius=radius+delta).elapsed_time
-            self.assertAlmostEqual(delta/(after-before), pore_velocity(self.model, radius+delta/2).pore_speed,
+            self.assertAlmostEqual(delta/(after-before), pore_speed(self.model, radius+delta/2),
                                    delta=1e-10)
         # Integral of inverse pore speed is linear in r here; trapezoidal
         # quadrature is independently exact (up to floating-point rounding).
         for count in (1, 8, 64):
             dr = 2/count
-            inverse = [1/pore_velocity(self.model, 1+i*dr).pore_speed for i in range(count+1)]
+            inverse = [1/pore_speed(self.model, 1+i*dr) for i in range(count+1)]
             integral = dr*(.5*inverse[0]+math.fsum(inverse[1:-1])+.5*inverse[-1])
             self.assertAlmostEqual(integral, 2, delta=1e-12)
 
@@ -139,9 +143,9 @@ class RadialTravelTimeTests(unittest.TestCase):
         self.assertCode("unrepresentable_result", radial_travel_time, RadialInjector(**settings),
                         start_radius=1, end_radius=3)
         settings = dict(self.data["model"], reservoir_rate=1e308, thickness=5e-324, porosity=5e-324)
-        self.assertCode("unrepresentable_result", pore_velocity, RadialInjector(**settings), 1)
+        self.assertCode("unrepresentable_result", pore_speed, RadialInjector(**settings), 1)
         settings = dict(self.data["model"], reservoir_rate=5e-324, thickness=1e308)
-        self.assertCode("unrepresentable_result", pore_velocity, RadialInjector(**settings), 1e308)
+        self.assertCode("unrepresentable_result", pore_speed, RadialInjector(**settings), 1e308)
 
     def test_invalid_parameters_radii_basis_and_unit_compatibility(self):
         for name in ("reservoir_rate", "thickness", "porosity"):
@@ -156,9 +160,9 @@ class RadialTravelTimeTests(unittest.TestCase):
         for rate_unit in ("bbl/day", "m3/s", "ft3/day", None):
             self.assertCode("incompatible_units", RadialInjector, **dict(self.data["model"], rate_unit=rate_unit))
         for radius in (True, None, "1", 0, -1, math.nan, math.inf, 10**1000):
-            self.assertCode("invalid_radius", pore_velocity, self.model, radius)
+            self.assertCode("invalid_radius", pore_speed, self.model, radius)
             self.assertCode("invalid_radius", radial_travel_time, self.model, start_radius=1, end_radius=radius)
         self.assertCode("inward_interval", radial_travel_time, self.model, start_radius=3, end_radius=1)
-        self.assertCode("invalid_model", pore_velocity, {}, 1)
+        self.assertCode("invalid_model", pore_speed, {}, 1)
         with self.assertRaises(TypeError):
             RadialInjector(reservoir_rate=1, thickness=1, porosity=.2)
