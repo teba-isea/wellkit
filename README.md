@@ -1,16 +1,14 @@
-# petro-methods
+# Petro Methods
 
-Biblioteca Python de métodos petroleros reproducibles, con contratos explícitos y casos sintéticos. Requiere Python 3.11 o posterior. Incluye Arps exponencial mensual para petróleo: preparación de la serie, ajuste por volumen mensual y pronóstico. La [resta de grillas alineadas](specs/grid-subtract-aligned.md) está implementada para grillas regulares con coordenadas, CRS y unidades coincidentes, sin alineación automática ni reproyección.
+**English** · [Español](README.es.md)
 
-## Consumir la versión privada desde tu proyecto
+Petro Methods is a Python library for working with oil production data. If you know how many barrels a well produced in each of several months, you can fit a curve to those totals and estimate how much oil it will produce next month. Other methods compare production across wells, work with maps and calculate fluid properties.
 
-Requiere Python 3.11 o posterior, Git y acceso autorizado al repositorio privado.
-Configura la autenticación HTTPS de Git con tu gestor de credenciales habitual;
-no pongas tokens en la URL, el código o archivos del proyecto. La receta fija
-la versión mediante la etiqueta `v0.1.0` (metadatos del paquete: `0.1.0`).
-No uses una rama móvil como referencia de versión.
+## Install and run a first forecast
 
-Desde un directorio vacío, en una terminal POSIX:
+You need Python 3.11 or later, Git and access to this private repository. Configure your Git credential manager for HTTPS before cloning. Keep credentials out of the URL. The base package has no required runtime dependencies.
+
+In a POSIX shell, start in an empty directory. These commands install version `0.1.0` from the fixed tag `v0.1.0` into a virtual environment. They copy the example into your own project so it imports the installed package.
 
 ```sh
 mkdir mi-pronostico
@@ -24,57 +22,41 @@ cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
 ```
 
-Es una instalación **no editable**: el paquete se instala en la venv y el script
-se ejecuta desde tu proyecto, fuera del checkout, sin `PYTHONPATH`. No instala
-nada desde PyPI llamado `petro-methods`. El paquete base no tiene dependencias
-de ejecución obligatorias; las variantes opcionales se describen en sus fichas.
-En PowerShell, activa con `.venv\Scripts\Activate.ps1` y copia el script con
-`Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py`; el resto
-de las operaciones usa los mismos argumentos. La receta se ha cotejado en Linux;
-no se afirma una prueba en Windows o macOS.
+In PowerShell, use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
 
-## Leer el pronóstico Arps sintético
+## What the numbers mean
 
-El [script autocontenido](examples/arps_monthly.py) usa únicamente la API pública
-`Observation`, `prepare`, `fit` y `forecast`. Sus tres volúmenes son sintéticos:
-febrero de 2024, 2677.6419958899164 bbl; abril, 653.2356053642561 bbl; mayo,
-326.08803467783173 bbl. Marzo está ausente y no se convierte en cero ni se comprime
-el calendario. No se descargan datos ni se leen fixtures para ejecutarlo.
+The example uses **exponential Arps**, a model in which a well's production rate falls by the same fraction over equal time intervals. A *rate* is how fast oil flows, in barrels per day (`bbl/d`). A *volume* is the amount produced over an interval, in barrels (`bbl`).
 
-La salida esperada, salvo redondeo de los últimos dígitos y de SSE, es:
+The [example script](examples/arps_monthly.py) starts with three synthetic monthly volumes for 2024. Each date is the first day of the month. February has 29 days. March has no observation, so the fit skips its volume and keeps the elapsed time.
+
+| Month | Oil produced (bbl, rounded) |
+| --- | ---: |
+| February | 2677.642 |
+| April | 653.236 |
+| May | 326.088 |
+
+`prepare` orders the observations. `fit` finds the curve that best matches their monthly volumes. Here the fitted rate starts at 128 bbl/d on February 1 and halves every 29 days. `forecast` starts at the close of May 31 and adds up production over the 30 days of June. The last three lines show both dates.
 
 ```text
-q0=128.000000000000 bbl/d; D=0.023901626915860 /d
-SSE=1.38085e-27 bbl^2; bounded numerical profile; no confidence interval or uniqueness guarantee
 month_end,volume_bbl,cumulative_bbl,rate_bbl_day
 2024-05-31,0.000000000000,0.000000000000,7.098854316124
 2024-06-30,152.008832372833,152.008832372833,3.465595916833
 ```
 
-El ajuste recupera q0=128 bbl/d en el ancla 2024-02-01 y declinación nominal
-D=ln(2)/29 por día. Integra cada volumen mensual con sus días reales: febrero
-es bisiesto. La primera fila es el cierre de referencia, sin volumen futuro;
-la segunda pronostica junio completo. `rate_bbl_day` es la tasa instantánea al
-cierre, **no** la media mensual. Los 152.008832372833 bbl son la integral de junio;
-la tasa media de ese mes es ese volumen dividido por 30 días. El acumulado
-comienza en cero el 31 de mayo y suma solo incrementos pronosticados, no histórico.
-Por eso coincide con el volumen de junio en este ejemplo de un mes.
+The May row marks the start of the forecast, when the running total is zero. June contributes **152.01 barrels**, so the forecast total reaches 152.01 barrels. The average rate for June is about 5.07 bbl/d (152.01 ÷ 30). By the close of June 30 the rate has fallen to **3.47 bbl/d**.
 
-SSE casi nula comprueba este caso sintético, sin acreditar identificación única,
-incertidumbre o aplicabilidad de campo. Consulta la [ficha de Arps](specs/arps-monthly.md)
-para unidades, anclas, ventanas, ceros, rechazos y límites del ajuste. Esta receta
-muestra Arps **exponencial**; las otras familias tienen contratos separados en el
-[catálogo de capacidades y límites](specs/index.md).
+These numbers come from data generated for the example. They show how to read the output. Forecast accuracy for a real well needs to be checked against its measured production. The [monthly Arps guide](specs/arps-monthly.md) covers complete months, measured zeros, fit limits and units.
 
-Para explorar los grupos, estas fichas contienen ejemplos de API y enlazan sus casos sintéticos:
+## Other methods
 
-| Grupo | Ejemplo y contrato |
+The [method catalog](specs/index.md) links to the inputs, units and limits for each calculation. Most detailed guides are in Spanish.
+
+| To work with… | Start here |
 | --- | --- |
-| Declinación y pronóstico empírico | [Arps mensual](specs/arps-monthly.md), con [script ejecutable](examples/arps_monthly.py) |
-| Pozo tipo y estadística | [Percentiles y CDF](specs/typewell-statistics.md) |
-| GIS y grillas | [Resta de grillas alineadas](specs/grid-subtract-aligned.md) |
-| Patrones y barrido | [Geometría plana de patrones](specs/pattern-geometry.md) |
-| Series, fórmulas, calendario y unidades | [Bisección y R²](specs/series-numerics.md) |
-| PVT y modelos físicos | [Balance PSS con coeficientes constantes](specs/pvt-pss-material-balance.md) |
-
-El [catálogo](specs/index.md) reúne los contratos, casos y alcances de las demás capacidades. El [inventario de capacidades](TODO.md) registra el alcance y el estado de cada capacidad.
+| Production forecasts | [Monthly Arps](specs/arps-monthly.md) |
+| Production across wells | [Monthly percentiles](specs/typewell-statistics.md) |
+| Maps on matching grids | [Cell-by-cell subtraction](specs/grid-subtract-aligned.md) |
+| Locations of groups of wells | [Areas and distances from map coordinates](specs/pattern-geometry.md) |
+| Dated production records | [Calendar periods and average rates](specs/series-calendar.md) |
+| Reservoir pressure and production | [Material balance for a closed, single-phase reservoir](specs/pvt-pss-material-balance.md) |
