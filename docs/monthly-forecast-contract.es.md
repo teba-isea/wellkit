@@ -8,20 +8,20 @@ Un cliente puede pedir volúmenes mensuales de petróleo a partir de un históri
 
 El adaptador selecciona un pozo y una corriente, resuelve identidades, permisos, revisiones y conversiones, y fija una versión inmutable de los datos. Entrega registros tipados, una referencia de origen y la fecha hasta la que se conocían los insumos. La biblioteca valida las declaraciones, ajusta o evalúa la familia solicitada y devuelve entradas utilizadas, diagnósticos y filas. Para la biblioteca, la referencia de origen es opaca. El adaptador conserva la auditoría de lo disponible al cierre, incluidos hora de publicación y huso horario. Una fecha de conocimiento en estos ejemplos representa el cierre del día en ese calendario declarado.
 
-**Base de volumen.** En el caso de aceptación GC003 un mes completo de 31 días contiene 2000 bbl de petróleo y 20 días operados. La tasa media por día operado es 100 bbl/d. El ajuste mensual recibe los 2000 bbl informados. Si se pide la media calendario, es 2000/31 bbl/d. Rechazar una entrada que solo tenga una tasa media para este ajuste. Multiplicar 100 por 31 fabricaría 3100 bbl. Un reporte completo puede incluir días parados. Ausencia, cero medido y reporte parcial son estados distintos. Exigir la misma base de volumen de petróleo declarada en entradas y salidas.
+**Base de volumen.** En este ejemplo sintético, un mes completo de 31 días contiene 2000 bbl de petróleo y 20 días operados. La tasa media por día operado es 100 bbl/d. El ajuste mensual recibe los 2000 bbl informados. Si se pide la media calendario, es 2000/31 bbl/d. Rechazar una entrada que solo tenga una tasa media para este ajuste. Multiplicar 100 por 31 fabricaría 3100 bbl. Un reporte completo puede incluir días parados. Ausencia, cero medido y reporte parcial son estados distintos. Exigir la misma base de volumen de petróleo declarada en entradas y salidas.
 
 ## Solicitudes y respuestas
 
 Módulo propuesto: `petro_methods.decline.monthly`. Los tipos con nombre describen registros Python inmutables. El contexto compartido identifica corriente y unidad. Las fechas son `datetime.date` (aquí con alias `d`). Los meses empiezan el día uno. La ventana de ajuste incluye el inicio y excluye el fin. Las filas llevan el cierre de mes calendario. La fila cero contiene volumen futuro cero y la tasa al inicio del día siguiente. Las filas posteriores integran días reales, incluidos los bisiestos. El acumulado comienza en el cierre de referencia. Los meses relativos requieren un origen calendario explícito antes de entrar en esta interfaz.
 
-### 1 Ajustar y pronosticar desde volumen medido
+### 1 Ajustar un modelo reutilizable a volúmenes medidos
 
 ```python
 from datetime import date as d
 
 oil = OilSeries(well_id="well-a", volume_unit="bbl", volume_basis="stock_tank_oil")
 close = d(2024, 5, 31)
-a = fit_monthly_oil(
+fitted = fit_monthly_oil(
     series=oil, source=Snapshot("history-v1", known_at=close),
     observations=(
         MonthVolume(d(2024, 2, 1), 2677.6419958899164, complete=True),
@@ -30,7 +30,7 @@ a = fit_monthly_oil(
     ),
     options=ExponentialArpsFit(max_decline_per_day=0.1),
     choices_known_at=close,
-    fit_start=d(2024, 2, 1), fit_stop=d(2024, 6, 1), as_of=close, months=2,
+    fit_start=d(2024, 2, 1), fit_stop=d(2024, 6, 1), as_of=close,
 )
 ```
 
@@ -38,13 +38,14 @@ Esta opción fija b=0 y el ancla temporal en fit_start. Estima q0>0 y D en [0, m
 
 Para validación temporal, devolver también `choices_known_at`: fecha en que se fijaron familia, controles y ventana. La fecha efectiva de conocimiento del ajuste es la posterior entre esa fecha y la del snapshot. La ejecución retrospectiva puede ocurrir después; el adaptador acredita que ambas decisiones estaban disponibles al cierre.
 
-**Respuesta del ajuste.** Devolver corriente, cierre, horizonte, snapshot, ventana y opciones resueltas. Registrar familia, operación, versión instalada de la distribución, revisión del contrato y referencia de compilación cuando la aporte el cliente. Conservar parámetros a precisión completa, unidades, condición fija/libre y ancla. Aquí q0≈128 bbl/d y D≈0,0239016269158602/día. Se usaron febrero, abril y mayo, con marzo ausente. SSE≈0 bbl², frontera inferior falsa, cota superior 0,1/día. Conservar el diagnóstico del núcleo (perfil numérico acotado sin intervalo de confianza ni garantía de unicidad). Las filas proyectadas aparecen abajo.
+**Respuesta del ajuste.** Devolver un resultado inmutable con el modelo ajustado, el diagnóstico y su evidencia. Registrar corriente, corte de datos (as_of), snapshot, ventana y opciones resueltas. Registrar familia, operación, versión instalada de la distribución, revisión del contrato y referencia de compilación cuando la aporte el cliente. Conservar parámetros a precisión completa, unidades, condición fija/libre y ancla. Aquí q0≈128 bbl/d y D≈0,0239016269158602/día. Se usaron febrero, abril y mayo, con marzo ausente. SSE≈0 bbl², frontera inferior falsa, cota superior 0,1/día. Conservar el diagnóstico del núcleo (perfil numérico acotado sin intervalo de confianza ni garantía de unicidad).
 
-### 2 Proyectar una curva SEPD suministrada
+### 2 Proyectar el modelo Arps ajustado y una curva SEPD suministrada
 
 ```python
 from petro_methods.decline.sepd import Model as SEPD
 
+a = project_monthly_oil(series=oil, model=fitted, as_of=close, months=2)
 s = project_monthly_oil(
     series=oil, source=ParameterSet("scenario-v1", known_at=d(2024, 5, 15)),
     model=SEPD(anchor=d(2024, 2, 1), q0_bbl_day=100, tau_days=29, n=0.5),
@@ -52,7 +53,7 @@ s = project_monthly_oil(
 )
 ```
 
-**Respuesta de proyección.** Devolver la misma corriente, horizonte, trazabilidad de versión y campos de fila que en el ajuste. Registrar operación=project, familia=SEPD, los cuatro campos del modelo, fuente y fecha de conocimiento. El ancla define la edad de la curva y puede diferir de la fecha de conocimiento. Todos los parámetros fueron suministrados, por lo que no hay diagnósticos de ajuste. Ambos ejemplos devuelven las filas siguientes.
+**Respuesta de proyección.** Ambas proyecciones devuelven corriente, cierre de proyección, horizonte, versión del modelo y filas mensuales. Para Arps se pasa el resultado completo del ajuste. Si el cliente lo persiste, al cargarlo debe reconstruir juntos el modelo a precisión completa y su evidencia, incluidos snapshot original, corte del ajuste, fechas de elección, fecha efectiva de conocimiento y diagnóstico. La proyección hereda esa evidencia y rechaza una corriente incompatible o una fuente de reemplazo. Cambiar los meses reutiliza el mismo ajuste. Para SEPD el cliente entrega la curva y la fuente de parámetros con fecha de conocimiento. Devolver los cuatro campos del modelo. El ancla define la edad de la curva. Cada proyección registra su familia y operación=project. Estas son sus filas.
 
 | family | month_end | volume_bbl | cumulative_bbl | rate_bbl_day |
 | --- | --- | ---: | ---: | ---: |
@@ -79,7 +80,7 @@ score = compare_monthly_oil(
 
 Exigir la misma corriente, unidad, base de volumen, cierre y meses ordenados de proyección. Excluir la fila cero. Devolver referencias de trazabilidad de ambas entradas y la definición de la métrica. ScenarioDifference devuelve derecha menos izquierda en bbl por mes: junio +193,248283, julio +207,270693. No requiere observaciones ni calcula exactitud. Se permiten parámetros posteriores en un escenario retrospectivo y se deben etiquetar así.
 
-HeldOutVolumes exige que ambas proyecciones y la elección de parámetros usen solo evidencia disponible al cierre. La aplicación reconstruye esa versión, fija las revisiones de entrada y por separado fija la revisión de las mediciones usada para evaluar. Las mediciones deben corresponder a meses completos posteriores y estar disponibles en el snapshot de evaluación. Devolver junio observado=150 bbl, errores con signo (proyectado−observado) +2,008832 y +195,257115 bbl. Julio observado=None y ambos errores=None. Cada error absoluto medio es el error absoluto de junio. Cada suma con signo coincide con su error de junio y describe únicamente los meses cubiertos. Cobertura=1/2 con julio listado como ausente. Un cero cuenta como medido. Con cobertura cero, devolver métricas indefinidas y conteos. Admitir también missing="raise". Rechazar ventanas distintas y conservar ausencias.
+Para un modelo ajustado, HeldOutVolumes rechaza evidencia ausente o un cierre de proyección anterior al corte original del ajuste o a su fecha efectiva de conocimiento. Recargar el ajuste o cambiar el horizonte conserva ambas fechas. HeldOutVolumes exige que ambas proyecciones y la elección de parámetros usen solo evidencia disponible al cierre. La aplicación reconstruye esa versión, fija las revisiones de entrada y por separado fija la revisión de las mediciones usada para evaluar. Las mediciones deben corresponder a meses completos posteriores y estar disponibles en el snapshot de evaluación. Devolver junio observado=150 bbl, errores con signo (proyectado−observado) +2,008832 y +195,257115 bbl. Julio observado=None y ambos errores=None. Cada error absoluto medio es el error absoluto de junio. Cada suma con signo coincide con su error de junio y describe únicamente los meses cubiertos. Cobertura=1/2 con julio listado como ausente. Un cero cuenta como medido. Con cobertura cero, devolver métricas indefinidas y conteos. Admitir también missing="raise". Rechazar ventanas distintas y conservar ausencias.
 
 ## Capacidades y controles actuales por familia
 
@@ -97,12 +98,12 @@ El cliente elige operación y opciones tipadas. La aplicación puede precargar u
 
 Los errores propuestos contienen código, ruta de campo, período afectado cuando aplique y causa del núcleo. Ejemplos: `wrong_quantity / observations[0].volume_bbl`, `measured_zero / observations[2].volume_bbl`, `insufficient_months / fit_start`, `invalid_bound / options.max_decline_per_day`, `invalid_shape / model.n`, `cutoff_overlap / fit_stop`, `future_evidence / right.source.known_at` (solo validación), `basis_mismatch / right.series.volume_basis`. Distinguir entradas inadmisibles de fallo numérico; una integral fallida o un ajuste no identificado no devuelve proyección parcial. Nunca sustituir la familia.
 
-Usar la tabla de familias como inventario revisable. Diferir un catálogo en tiempo de ejecución hasta que un cliente necesite negociar versiones. Entonces exponer solo combinaciones probadas de familia, operación, observable y unidades. El cliente controla textos y visibilidad en la interfaz. Otros dominios pueden adoptar solicitudes tipadas con resultados propios: una resta de grillas conserva coordenadas y CRS; las propiedades de fluidos conservan presión, temperatura y base de volumen. No hace falta un objeto de cálculo común. Los nombres públicos pueden evolucionar independientemente de las importaciones v0.1.0. Preservar entradas históricas, unidades, resultados numéricos y rechazos con casos de regresión; documentar una migración explícita si cambia el significado de un dato.
+Usar la tabla de familias para revisar las operaciones admitidas. Diferir un catálogo en tiempo de ejecución hasta que un cliente necesite negociar versiones. Entonces exponer solo combinaciones probadas de familia, operación, observable y unidades. El cliente controla textos y visibilidad en la interfaz. Otros dominios pueden adoptar solicitudes tipadas con resultados propios: una resta de grillas conserva coordenadas y CRS; las propiedades de fluidos conservan presión, temperatura y base de volumen. No hace falta un objeto de cálculo común. Los nombres públicos pueden evolucionar independientemente de las importaciones v0.1.0. Preservar entradas históricas, unidades, resultados numéricos y rechazos con casos de regresión; documentar una migración explícita si cambia el significado de un dato.
 
 ## Evidencia de aceptación para implementar
 
 1. Instalar la wheel sin dependencias en un entorno limpio. Fuera del checkout, ejecutar núcleos y llamadas propuestas con Python -I. Comparar cada fila, parámetros y diagnósticos antes de redondear (tolerancias para filas ordinarias del ejemplo: relativa 2e-12 y absoluta 1e-10). Probar febrero bisiesto, horizonte cero y frontera de fin de mes. Registrar versión instalada y de compilación, digest de wheel y resultados.
 
-2. Añadir junio a la misma entrada sintética y repetir el ajuste de mayo. Deben coincidir meses seleccionados, parámetros, SSE y todas las filas. Rechazar una ventana explícita posterior al cierre. En la validación retrospectiva del adaptador, una corrección posterior de mayo no reemplaza el snapshot original. Un juego de parámetros conocido en junio puede compararse como escenario retrospectivo, pero debe fallar al evaluar fuera de muestra al cierre de mayo.
+2. Añadir junio a la misma entrada sintética y repetir el ajuste de mayo. Deben coincidir meses seleccionados, parámetros y SSE. Recargar el ajuste de mayo y proyectar primero un mes y luego dos: junio debe coincidir en ambos, incluida la referencia a la evidencia. Puntuar una proyección al cierre de abril con el ajuste de mayo debe fallar incluso tras recargarlo. Rechazar una ventana explícita posterior al cierre. En la validación retrospectiva del adaptador, una corrección posterior de mayo no reemplaza el snapshot original. Un juego de parámetros conocido en junio puede compararse como escenario retrospectivo, pero debe fallar al evaluar fuera de muestra al cierre de mayo.
 
-3. Reproducir GC003 y verificar el total exacto del período junto con la duración operada y la semántica de tasa. Probar mes ausente, cero medido, reporte parcial, duplicado, series/bases distintas, cobertura nula y un mes con cero medido al puntuar. Los ejemplos en ambos idiomas deben producir resultados numéricos idénticos.
+3. Reproducir el ejemplo sintético de 31 días y verificar el total exacto del período junto con la duración operada y la semántica de tasa. Probar mes ausente, cero medido, reporte parcial, duplicado, series/bases distintas, cobertura nula y un mes con cero medido al puntuar. Los ejemplos en ambos idiomas deben producir resultados numéricos idénticos.
