@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-Petro Methods es una biblioteca de Python para trabajar con datos de producción de petróleo. Si sabes cuántos barriles produjo un pozo en varios meses, puedes ajustar una curva a esos totales y estimar cuánto producirá el mes siguiente. También puedes comparar la producción de varios pozos, trabajar con mapas y calcular propiedades de los fluidos.
+Petro Methods es una biblioteca de Python para pronosticar la producción de petróleo. Con los volúmenes mensuales de un pozo en barriles puedes estimar cuánto producirá el mes siguiente. También puedes comparar la producción de varios pozos, trabajar con mapas y calcular propiedades de los fluidos.
 
 ## Instala la biblioteca y ejecuta tu primer pronóstico
 
@@ -22,7 +22,7 @@ cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
 ```
 
-En PowerShell, usa `.\.venv\Scripts\Activate.ps1` para activar el entorno y `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` para copiar el ejemplo.
+Probamos los comandos anteriores en Linux. La siguiente variante para PowerShell está pendiente de prueba. Usa `.\.venv\Scripts\Activate.ps1` para activar el entorno y `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` para copiar el ejemplo.
 
 ## Cómo leer el resultado
 
@@ -44,9 +44,9 @@ month_end,volume_bbl,cumulative_bbl,rate_bbl_day
 2024-06-30,152.008832372833,152.008832372833,3.465595916833
 ```
 
-La fila de mayo marca el inicio del pronóstico, cuando el acumulado vale cero. Junio aporta **152,01 barriles** y el acumulado del pronóstico llega a 152,01 barriles. La tasa media de junio es de unos 5,07 bbl/d (152,01 ÷ 30). Al cierre del 30 de junio la tasa ha bajado a **3,47 bbl/d**.
+El acumulado del pronóstico parte de cero al cierre de mayo. Junio es el primer mes pronosticado, así que sus **152,01 barriles** son también el volumen acumulado. Al dividir ese volumen entre 30 días se obtiene una tasa media de unos 5,07 bbl/d. Al cierre del 30 de junio la tasa ha bajado a **3,47 bbl/d**.
 
-Estas cifras provienen de datos generados para el ejemplo. Sirven para aprender a leer la salida. Para evaluar la precisión de un pronóstico en un pozo real hay que compararlo con su producción medida. La [guía de Arps mensual](specs/arps-monthly.md) explica cómo se tratan los meses completos, los ceros medidos, los límites del ajuste y las unidades.
+Para evaluar el pronóstico de un pozo real, compáralo con la producción medida. La [guía de Arps mensual](specs/arps-monthly.md) explica cómo se tratan los meses completos, los ceros medidos, los límites del ajuste y las unidades.
 
 ## Otros métodos
 

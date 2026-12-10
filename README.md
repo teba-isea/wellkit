@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md)
 
-Petro Methods is a Python library for working with oil production data. If you know how many barrels a well produced in each of several months, you can fit a curve to those totals and estimate how much oil it will produce next month. Other methods compare production across wells, work with maps and calculate fluid properties.
+Petro Methods is a Python library for forecasting oil production. Give it a well’s monthly totals in barrels to estimate production for the next month. Other methods compare production across wells, work with maps and calculate fluid properties.
 
 ## Install and run a first forecast
 
@@ -22,7 +22,7 @@ cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
 ```
 
-In PowerShell, use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
+We tested the commands above on Linux. For PowerShell, the following substitutions are untested. Use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
 
 ## What the numbers mean
 
@@ -44,9 +44,9 @@ month_end,volume_bbl,cumulative_bbl,rate_bbl_day
 2024-06-30,152.008832372833,152.008832372833,3.465595916833
 ```
 
-The May row marks the start of the forecast, when the running total is zero. June contributes **152.01 barrels**, so the forecast total reaches 152.01 barrels. The average rate for June is about 5.07 bbl/d (152.01 ÷ 30). By the close of June 30 the rate has fallen to **3.47 bbl/d**.
+The forecast total starts at zero at the close of May. June is the first forecast month, so its **152.01 barrels** are also the cumulative volume. Dividing that volume by 30 days gives an average rate of about 5.07 bbl/d. By the close of June 30 the rate has fallen to **3.47 bbl/d**.
 
-These numbers come from data generated for the example. They show how to read the output. Forecast accuracy for a real well needs to be checked against its measured production. The [monthly Arps guide](specs/arps-monthly.md) covers complete months, measured zeros, fit limits and units.
+To assess a forecast for a real well, compare it with measured production. The [monthly Arps guide](specs/arps-monthly.md) covers complete months, measured zeros, fit limits and units.
 
 ## Other methods
 
