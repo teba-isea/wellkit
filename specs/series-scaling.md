@@ -69,7 +69,7 @@ result_out_of_range: no se convierte silenciosamente en una observación cero.
 Un factor explícitamente cero sí puede producir cero. Ningún resultado parcial
 se devuelve al fallar una fila. Iteradores que fallen conservan su excepción.
 
-| ValueError (mensaje estable) | Condición |
+| SeriesError (mensaje estable) | Condición |
 | --- | --- |
 | invalid_unit | Etiqueta inválida |
 | invalid_number | Tipo numérico inválido, no finito o entero fuera de float |

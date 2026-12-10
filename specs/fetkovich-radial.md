@@ -1,6 +1,6 @@
 # Contrato público radial transitorio verificado
 
-`petro_methods._kernels.pvt.fetkovich_radial` ofrece un único acceso a la tasa instantánea
+`petro_methods.reservoir` ofrece acceso a la tasa instantánea
 para **0.01 <= t_D <= 1e6**, conservando las dos API anteriores sin cambios.
 La selección en t_D=1 es exclusivamente numérica: ambas bandas resuelven el mismo
 problema de presión de fondo impuesta, pozo de radio finito y exterior infinito.
@@ -9,8 +9,7 @@ No clasifica un régimen físico ni detecta cuándo un campo satisface sus supue
 ## API
 
 ```python
-from petro_methods._kernels.pvt.fetkovich_radial import radial_rate, physical_rate
-from petro_methods._kernels.pvt.fetkovich_transient import RadialScales
+from petro_methods.reservoir import RadialScales, radial_rate, radial_surface_rate
 
 assert abs(radial_rate(.01).q_d - 6.12891178495204) < 1e-8
 assert abs(radial_rate(1).q_d - .98377094169422) < 1e-8
@@ -19,9 +18,8 @@ scales = RadialScales(
     porosity=.2, total_compressibility_per_pa=1e-9, well_radius_m=.1,
     initial_pressure_pa=2e7, flowing_pressure_pa=1e7,
     formation_volume_factor=1.2,
-    context='homogeneous_single_phase_constant_pwf_infinite',
 )
-state = physical_rate(scales, .25*scales.time_scale_s)
+state = radial_surface_rate(.25*scales.time_scale_s, scales=scales)
 ```
 
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
@@ -56,7 +54,7 @@ q_surface_m3_s = 2*pi*k*h*(p_i-p_wf)/(mu*B) * q_D
 ```
 
 Se reutilizan exactamente las escalas SI y los requisitos de presión absoluta,
-contexto y drawdown linealizado de la interfaz previa. No se infieren PVT,
+supuestos físicos y drawdown linealizado de la interfaz previa. No se infieren PVT,
 radios o presiones. El cambio de evaluador no cambia esta normalización radial.
 
 Las derivaciones, fuentes primarias públicas (SPE4629, Van Everdingen–Hurst y

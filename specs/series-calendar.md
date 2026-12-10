@@ -13,7 +13,7 @@ producto ni altera Arps. La ficha no modifica el estado del inventario TODO.
 
 ## Entradas y API
 
-Importación pública: `from petro_methods._kernels.series.calendar import ...`.
+Los registros y las operaciones de calendario se importan de `petro_methods.series`.
 Todas las fechas Python deben ser exactamente `datetime.date`: se rechazan
 `datetime`, textos y valores nulos; no se infiere hora ni zona local. Calendario
 gregoriano proléptico, años 1..9999. En JSON las fechas son ISO `YYYY-MM-DD` y
@@ -61,10 +61,10 @@ directos desde la primera con ajuste `clip`, y se añade
 2024-03-15 = 44 días y `1 + 15/31` meses. No se usa 30, 30.4375 ni un año de
 365 días como denominador fijo; ningún mes ausente comprime el eje temporal.
 
-`volume_to_daily_rate(volume, *, period, volume_unit)` recibe un volumen
+`average_daily_rate(volume, *, period, volume_unit)` recibe un volumen
 medido no negativo `int` o `float` finito (no booleano) y una etiqueta de unidad
-de volumen no vacía. Devuelve `DailyRate(period, volume, volume_unit,
-calendar_days, rate, rate_unit)`, con `rate = volume / period.days` y etiqueta
+de volumen no vacía. Devuelve `AverageDailyRate(period, volume, volume_unit,
+calendar_days, average_rate, rate_unit)`, con `average_rate = volume / period.days` y etiqueta
 `volume_unit + "/day"`. Unidades como `bbl` y `m3` las declara el llamador;
 no se valida dimensionalmente la etiqueta ni se convierten unidades. El volumen
 debe cubrir el intervalo completo declarado. No se infieren días operativos,
@@ -74,7 +74,7 @@ incluyen todos sus días, aunque no existan filas históricas en meses interiore
 
 ## Rechazos y precisión
 
-Fallos totales mediante `ValueError`, sin resultados parciales ni estado de sesión.
+Fallos totales mediante `SeriesError`, sin resultados parciales ni estado de sesión.
 Los siguientes mensajes son códigos estables para entradas de forma documentada:
 
 | Código | Condición |

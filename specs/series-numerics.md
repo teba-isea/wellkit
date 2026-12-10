@@ -107,7 +107,7 @@ stagnated **no se presenta una estimación como raíz**. El diagnóstico permite
 cliente decidir si cambia tolerancias o presupuesto, sin reintentos implícitos.
 
 Una función inválida, no finita, no callable, una excepción durante su evaluación
-o un intervalo sin bracket producen ValueError, no un resultado numérico
+o un intervalo sin bracket producen SeriesError, no un resultado numérico
 inventado. `function_evaluation_failed` conserva la excepción original como
 `__cause__`. No intercepta KeyboardInterrupt/SystemExit. Ningún error devuelve
 un resultado parcial ni intenta explorar fuera del intervalo.
@@ -169,7 +169,7 @@ float finito, falla con `result_out_of_range`; no devuelve −infinito. Admite
 redondeo/subdesbordamiento normal de la salida. La bisección no puede recuperar
 información perdida por el propio callback al evaluar f.
 
-ValueError con texto estable: `invalid_number`, `function_required`,
+SeriesError con texto estable: `invalid_number`, `function_required`,
 `invalid_bracket`, `invalid_tolerance`, `invalid_max_iter`,
 `function_evaluation_failed`, `invalid_function_value`, `not_bracketed`,
 `invalid_missing_policy`, `invalid_min_pairs`, `incomplete_pair`,

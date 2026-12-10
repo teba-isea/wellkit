@@ -1,6 +1,6 @@
 # Estado de gas por composición con Peng–Robinson original
 
-API: `petro_methods._kernels.pvt.gas_composition_state.gas_state_peng_robinson1976`.
+API: `petro_methods.fluids.gas_from_composition`.
 Compone la EOS aceptada de [Peng–Robinson 1976](pvt-gas-composition-eos.md) con
 masas molares de componente y un estado de referencia explícitos. Devuelve Z,
 densidad, factor volumétrico Bg, dZ/dp y compresibilidad isotérmica Cg.
@@ -56,14 +56,14 @@ gravedad. Las referencias se conservan, sin autenticar su validez física.
 El cambio de masa modifica M y rho, no la EOS, Bg ni Cg.
 
 Se exige `pressure_kpa`, `temperature_k`, `reference_pressure_kpa`,
-`reference_temperature_k`, `gas_phase_assumed=True` y
-`reference_gas_phase_assumed=True`. Ambas presiones son **absolutas** y las
+`reference_temperature_k`. La API aplica la hipótesis de fase gaseosa
+en ambos estados. Ambas presiones son **absolutas** y las
 temperaturas están en K. No hay estado estándar predeterminado. El llamador
 elige y declara el estado que utilizará como estándar o referencia; la API
 resuelve allí otra raíz con la misma composición y los mismos datos.
 No supone Z de referencia igual a uno, ni pérdida de componentes o condensado.
 
-`PRGasState` es inmutable y contiene `reservoir` y `reference` (resultados
+`CompositionGasState` es inmutable y contiene `reservoir` y `reference` (resultados
 `PRGasVolume` con sus entradas y raíces), masas ordenadas por nombre,
 `molar_mass_g_mol`, `density_kg_m3`, `bg_m3_m3`, `dz_dp_per_kpa` y
 `cg_per_kpa`. Las propiedades `z_factor` y `reference_z_factor` acceden a
@@ -71,20 +71,16 @@ cada raíz. Bg expresa m³ en el estado de yacimiento por m³ en la referencia;
 Cg y dZ/dp están en kPa⁻¹. No se convierten automáticamente a psi, scf o bbl.
 
 ```python
-from petro_methods._kernels.pvt.gas_composition_eos import PRComponent
-from petro_methods._kernels.pvt.gas_composition_state import (
-    ComponentMolarMass, gas_state_peng_robinson1976,
-)
+from petro_methods.fluids import ComponentMolarMass, PRComponent, gas_from_composition
 
 # Valores sintéticos; HC-A no designa un componente físico de catálogo.
 rows = [PRComponent("HC-A", "hydrocarbon", 1.0, 200.0, 4500.0, 0.01,
                     "Synthetic EOS parameters")]
-state = gas_state_peng_robinson1976(
+state = gas_from_composition(
     rows, interactions=[],
     molar_masses=[ComponentMolarMass("HC-A", 16.0, "Synthetic mass")],
     pressure_kpa=1000.0, temperature_k=400.0,
     reference_pressure_kpa=100.0, reference_temperature_k=400.0,
-    gas_phase_assumed=True, reference_gas_phase_assumed=True,
 )
 assert abs(state.z_factor - 0.9910885702814650) < 2e-13
 assert abs(state.reference_z_factor - 0.9990816953472512) < 2e-13

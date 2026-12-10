@@ -24,7 +24,7 @@ Importar desde `petro_methods._kernels.patterns.allocation`:
   `None` (sin fin). Se permite cualquier día calendario. `stop > start`.
   `factor` e `injection_loss` son fracciones adimensionales en `[0, 1]` o `None`.
   No hay valores implícitos: incluso cero y pérdida desconocida se suministran.
-- `MonthlyVolume(month, completion_id, production, injection)`: mes como
+- `CompletionVolume(month, completion_id, production, injection)`: mes como
   `datetime.date` del primer día; completación explícita; dos volúmenes de mes
   completo, finitos y no negativos o `None`. No son tasas. No hay prorrateo ni
   validación de completitud física de la medición; el llamador debe suministrar
@@ -32,7 +32,7 @@ Importar desde `petro_methods._kernels.patterns.allocation`:
 - `assign_monthly(months, memberships)` recibe iterables de meses únicos y
   `Membership`. Devuelve todas las membresías vigentes en esos meses.
 - `allocate_monthly(observations, memberships, *, volume_unit)` recibe iterables
-  de `MonthlyVolume` y `Membership`; `volume_unit` es una cadena explícita no
+  de `CompletionVolume` y `Membership`; `volume_unit` es una cadena explícita no
   vacía ni solo espacios, común a ambas columnas y todas las observaciones.
   La unidad se conserva sin convertirla ni interpretarla. El llamador garantiza
   la coherencia dimensional.

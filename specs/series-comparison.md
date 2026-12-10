@@ -170,7 +170,7 @@ ni satura a infinito. Ejemplos: suma de dos 1e308 o cambio −1e308→1e308.
 Pearson sí admite escalas ±1e308 y ±1e−300 sin desbordar intermediarios.
 El coste de aritmética racional puede ser alto; no se ofrece API streaming.
 
-ValueError con texto estable para dominio numérico y opciones:
+SeriesError con texto estable para dominio numérico y opciones:
 `invalid_value`, `result_out_of_range`, `invalid_key`, `duplicate_key`,
 `invalid_min_pairs`, `invalid_columns`, `invalid_operation`, `invalid_null_policy`,
 `invalid_min_points`, `mapping_required`, `missing_column`, `date_required`,

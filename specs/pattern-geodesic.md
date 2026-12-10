@@ -49,15 +49,15 @@ El inicio del intervalo queda en [-180,180) y es independiente del orden de entr
 ## Entrada y API
 
 ```python
-from petro_methods._kernels.patterns.geodesic import (
-    GeographicMember, GeographicLibBackend, geodesic_pattern,
+from petro_methods.patterns import (
+    GeographicMember, GeographicLibBackend, geodesic_geometry,
 )
 
 backend = GeographicLibBackend()  # requiere instalar GeographicLib por separado
 members = [GeographicMember("I", "injector", 0, 179.5),
            GeographicMember("E", "producer", 0, -179.5),
            GeographicMember("N", "producer", 1, 179.5)]
-result = geodesic_pattern(members, backend=backend, center_role="injector",
+result = geodesic_geometry(members, backend=backend, center_role="injector",
                            datum="WGS84", angular_unit="degree")
 assert result.area_m2 > 0
 assert result.length_unit == "m"
@@ -70,7 +70,7 @@ infinitos o coordenadas fuera de [-90,90]/[-180,180]. Se convierten a float.
 No hay x/y ni conversión de metros, radianes o una proyección. El orden de todos
 los pares públicos, incluidos vértices, es **(latitude,longitude)**.
 
-geodesic_pattern exige backend, center_role, datum y angular_unit nombrados,
+geodesic_geometry exige backend, center_role, datum y angular_unit nombrados,
 sin valores por defecto. datum debe ser WGS84 y angular_unit degree. Copia el
 iterable de miembros, exige identidades únicas y exactamente un miembro del rol
 de centro. Entrada vacía o rol ausente/múltiple falla. No infiere centro por
@@ -108,7 +108,7 @@ analítica del área del elipsoide y se coteja con area0 del motor; no sustituye
 los límites locales previos. Distancias son geodésicas inversas directas centro–
 miembro, no cuatro tramos de lat/lon ni distancias euclídeas.
 
-GeodesicPattern entrega contour, area_m2, center_id, distances ordenadas por
+GeodesicGeometry entrega contour, area_m2, center_id, distances ordenadas por
 member_id (GeodesicDistance con distance_m), unwrap_start, backend_name y unidades
 explícitas. Contour conserva longitudes **desenvueltas**, que pueden superar 180.
 No deben normalizarse por separado al dibujar sin respetar el corte. No hay estado
@@ -140,7 +140,7 @@ Una instalación rota por falta de otro módulo no se oculta como ausencia opcio
 La API inversa del adaptador puede resolver una pareja global del motor, y se
 contrasta con el ejemplo casi antipodal oficial (-41.32,174.81)/(40.96,-5.50),
 distancia 19959679.26735382 m. Eso verifica el adaptador; **no** amplía el dominio
-de geodesic_pattern, que rechaza esa misma pareja como patrón no local.
+de geodesic_geometry, que rechaza esa misma pareja como patrón no local.
 
 ## Evidencia reproducible y precisión
 

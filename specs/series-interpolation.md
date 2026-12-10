@@ -129,7 +129,7 @@ Políticas obligatorias de segmentos faltantes:
 
 | missing | Falta al menos una porción de ancho positivo |
 | --- | --- |
-| raise | ValueError missing_support, sin devolver área parcial |
+| raise | SeriesError missing_support, sin devolver área parcial |
 | propagate | area=None y complete=False; conserva diagnóstico de todos los segmentos |
 | omit | Suma solo porciones soportadas; complete=False y diagnóstico explícito |
 
@@ -163,7 +163,7 @@ tres modelos. La evaluación es convexa entre valores finitos, pero conserva la
 comprobación de rango final. Bajo propagate sin área identificable no convierte
 un subtotal a float ni exige que ese subtotal sea representable.
 
-ValueError con texto estable: `invalid_number`, `empty_points`,
+SeriesError con texto estable: `invalid_number`, `empty_points`,
 `axis_not_strictly_increasing`, `invalid_method`, `invalid_outside_policy`,
 `invalid_missing_policy`, `query_outside_domain`, `missing_support`,
 `reversed_interval`, `interval_outside_domain`, `result_out_of_range`.

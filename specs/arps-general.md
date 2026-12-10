@@ -54,18 +54,16 @@ de tasas, volúmenes y filas. La derivada de F es q y la integral es aditiva.
 
 ```python
 from datetime import date
-from petro_methods._kernels.decline.arps_general import Model, forecast
+from petro_methods.decline import Arps, forecast
 
-model = Model(anchor=date(2024, 2, 1), q0_bbl_day=100,
+model = Arps(anchor=date(2024, 2, 1), q0_bbl_day=100,
               decline_per_day=2/29, b=0.5)
 rows = forecast(model, as_of=date(2024, 1, 31), months=2)
 for row in rows:
     print(row.month_end, row.volume_bbl, row.cumulative_bbl, row.rate_bbl_day)
 ```
 
-Se importa el submódulo explícitamente. El import anterior
-`from petro_methods.decline import Model, fit, forecast` sigue siendo exponencial.
-`Model` es inmutable, exige fecha `datetime.date` sin hora, q0 finito positivo,
+`Arps` es inmutable, exige fecha `datetime.date` sin hora, q0 finito positivo,
 D finito no negativo y b finito en `[0,1]`. Entradas numéricas: números reales
 Python compatibles con la API exponencial; no se convierten cadenas ni unidades.
 D es fracción nominal por día en el ancla, nunca porcentaje, pérdida efectiva

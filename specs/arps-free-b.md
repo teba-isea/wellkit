@@ -1,8 +1,8 @@
 # Arps hiperbólico mensual: ajuste acotado de q0, D y b
 
-API experimental mínima: `petro_methods._kernels.decline.arps_free_b.fit`. Ajusta tres
+La entrada pública es `petro_methods.decline.fit_monthly` con `FreeB`. Ajusta tres
 parámetros por volúmenes mensuales integrados, sin elegir familia. Reutiliza
-`arps_general.Model.volume` y devuelve ese mismo Model para `forecast`. Solo
+`arps_general.Arps.volume` y devuelve ese mismo Arps para `forecast`. Solo
 biblioteca estándar. Este cambio completa «Arps hiperbólico.» en el alcance
 mensual definido junto con #14 y #20: proyección y ajuste q0/D/b con dominio
 explícito y rechazo de casos no resueltos. No completa ajuste clásico tasa–tiempo,
@@ -13,22 +13,20 @@ anteriores. «Arps armónico.» ya estaba completo con b=1 en #20.
 
 ```python
 from datetime import date
-from petro_methods._kernels.decline.arps_monthly import Observation, prepare
-from petro_methods._kernels.decline.arps_free_b import fit
-from petro_methods._kernels.decline.arps_general import forecast
+from petro_methods.decline import FreeB, MonthlyVolume, fit_monthly, forecast
 
 # Sintético: meses naturales ausentes, nunca sustituidos por cero.
-data = prepare([
-    Observation(date(2024, 2, 1), 3043.086694516491),
-    Observation(date(2024, 4, 1), 1536.7541243515234),
-    Observation(date(2024, 5, 1), 1184.733963792346),
-    Observation(date(2024, 8, 1), 580.4862815679066),
-    Observation(date(2024, 11, 1), 325.61714185513426),
-    Observation(date(2025, 2, 1), 195.50686607368837),
-    Observation(date(2025, 5, 1), 149.5403800094184),
-    Observation(date(2025, 9, 1), 94.72443449734643),
-])
-result = fit(data, b_bounds=(0.05, 0.95), decline_bounds_per_day=(0, 0.1))
+history = [
+    MonthlyVolume(date(2024, 2, 1), 3043.086694516491),
+    MonthlyVolume(date(2024, 4, 1), 1536.7541243515234),
+    MonthlyVolume(date(2024, 5, 1), 1184.733963792346),
+    MonthlyVolume(date(2024, 8, 1), 580.4862815679066),
+    MonthlyVolume(date(2024, 11, 1), 325.61714185513426),
+    MonthlyVolume(date(2025, 2, 1), 195.50686607368837),
+    MonthlyVolume(date(2025, 5, 1), 149.5403800094184),
+    MonthlyVolume(date(2025, 9, 1), 94.72443449734643),
+]
+result = fit_monthly(history, FreeB(b_bounds=(0.05, 0.95), decline_bounds_per_day=(0, 0.1)))
 print(result.model, result.sse_bbl2, result.quality, result.profile_interval_b)
 print(forecast(result.model, as_of=date(2025, 9, 30), months=1)[-1])
 ```
@@ -51,11 +49,11 @@ se selecciona antes de invocarlo, sin una API adicional de ventanas.
 
 q0 es bbl/d al inicio del ancla; D es nominal diario en esa misma fecha, b es
 adimensional. Se usan días naturales reales y no tasas promedio de cada mes.
-El Model devuelto entra directamente en forecast: filas iniciales de volumen y
+El Arps devuelto entra directamente en forecast: filas iniciales de volumen y
 acumulado cero, luego integrales de meses completos con bbl/bbl/d y cierre del
 último día entendido como inicio del siguiente. No se incluye volumen histórico.
 
-FitResult inmutable declara modelo, SSE bbl², ambos dominios, número de meses,
+FreeBMonthlyFit inmutable declara modelo, SSE bbl², ambos dominios, número de meses,
 escala de volumen, SSE normalizado, intervalo competitivo de b, incremento de
 SSE que define ese intervalo, `quality` y `context`. La calidad aceptada es
 `resolved_interior_profile`: resolución según el criterio siguiente, sin declarar

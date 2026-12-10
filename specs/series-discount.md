@@ -13,14 +13,14 @@ compartidos. No presupone moneda, fechas ni tasa anual.
 ## API y ejemplo
 
 ```python
-from petro_methods._kernels.series.discount import CashFlow, discount_flows
+from petro_methods.series import CashFlow, discount_flows
 
 result = discount_flows(
     [CashFlow(0, -100), CashFlow(1, 110), CashFlow(2, 121),
      CashFlow(3, None), CashFlow(4, 0)],
-    effective_rate=0.1, period='synthetic-period', value_unit='synthetic-currency',
+    effective_rate=0.1, period_unit='synthetic-period', value_unit='synthetic-currency',
 )
-assert result.period == 'synthetic-period'
+assert result.period_unit == 'synthetic-period'
 assert abs(result.flows[1].present_value - 100) < 1e-12
 assert abs(result.flows[2].present_value - 100) < 1e-12
 assert result.flows[0].present_value == -100
@@ -28,7 +28,7 @@ assert result.flows[3].present_value is None
 assert result.flows[4].present_value == 0
 ```
 
-`discount_flows(flows, *, effective_rate, period, value_unit)` recibe un iterable
+`discount_flows(flows, *, effective_rate, period_unit, value_unit)` recibe un iterable
 finito de `CashFlow(time, amount)` y devuelve `DiscountedSeries` inmutable.
 Todos los argumentos de tasa, período y unidad son explícitos, sin valores por
 defecto. No se aceptan pares sin tipo CashFlow como sustitutos implícitos.
@@ -38,7 +38,7 @@ defecto. No se aceptan pares sin tipo CashFlow como sustitutos implícitos.
   0.1 significa 10% por período; 10 significa 1000%, y es válido. No se divide
   silenciosamente por 100 ni se convierte una tasa anual a mensual. Se permiten
   tasas negativas en (-1,0), además de cero y positivas; r=-1 queda fuera.
-- `period`: etiqueta str Python no vacía ni solo espacios, conservada exactamente.
+- `period_unit`: etiqueta str Python no vacía ni solo espacios, conservada exactamente.
   Identifica el período de la tasa y de time. No hay calendario ni interpretación
   especial de month/year: cambiar solo la etiqueta no cambia los números.
 - `value_unit`: etiqueta str Python no vacía ni solo espacios, conservada exacta.
@@ -72,7 +72,7 @@ No se ordena ni agrupa: `flows` de salida es una tupla en el orden de entrada de
 `DiscountedFlow(time, amount, present_value)`. Tiempos repetidos son flujos
 separados válidos, no duplicados ambiguos que deban eliminarse. Un hueco temporal
 no crea una fila. Entrada vacía devuelve flows=(), con metadatos validados.
-`DiscountedSeries` conserva effective_rate (float), period y value_unit. Los
+`DiscountedSeries` conserva effective_rate (float), period_unit y value_unit. Los
 constructores dataclass son contenedores; discount_flows valida la entrada.
 
 No se modifica la lista ni los flujos de entrada. Un fallo impide devolver salida
@@ -96,7 +96,7 @@ un factor potencialmente desbordado, aunque la tasa y el tiempo deben ser válid
 
 ## Rechazos
 
-| ValueError (mensaje estable) | Condición |
+| SeriesError (mensaje estable) | Condición |
 | --- | --- |
 | invalid_period | Etiqueta de período inválida |
 | invalid_unit | Etiqueta de unidad inválida |
@@ -106,7 +106,7 @@ un factor potencialmente desbordado, aunque la tasa y el tiempo deben ser válid
 | invalid_amount | Cantidad no finita o tipo inválido |
 | result_out_of_range | Valor presente no finito o no nulo que se redondea a cero |
 
-Validación en orden: period, value_unit, effective_rate; luego cada fila por
+Validación en orden: period_unit, value_unit, effective_rate; luego cada fila por
 orden de entrada: tipo, tiempo, cantidad, resultado. NaN e infinitos no equivalen
 a null. No hay coerción de porcentajes/cadenas numéricas ni fechas.
 

@@ -31,9 +31,10 @@ No se estima `r_e/r_w`, tiempo de transición o régimen a partir de los datos.
 
 ## Escalas, origen y dominio
 
-API nueva: `petro_methods._kernels.pvt.fetkovich_late` (solo biblioteca estándar).
+Las entradas públicas son `petro_methods.decline.late_from_match` y
+`petro_methods.decline.fit_late` con `RateTimeFixedB`.
 
-`LateModel(origin, bdf_since, rate_scale_bbl_day, decline_scale_per_day, b, basis)`:
+`LateBDF(origin, bdf_since, rate_scale_bbl_day, decline_scale_per_day, b, basis)`:
 
 - Fechas exactamente `datetime.date`, sin datetime ni conversión implícita.
 - `origin` es el origen matemático de la curva de declinación; no es un origen
@@ -57,7 +58,7 @@ q(at) = q_i * q_Dd
 
 `dimensionless(at)` devuelve `(t_Dd,q_Dd)`. Se usa log1p y el límite continuo
 en cero. `rate(at)` y `volume(start,stop)` delegan en la API pública
-`decline.arps_general.Model`, sin reimplementar su integración de calendario.
+`Arps`, sin reimplementar su integración de calendario.
 La integral cubre [start,stop) y devuelve bbl; stop debe ser posterior a start.
 No se ajusta un volumen mensual como si fuese una tasa instantánea.
 El contrato rechaza escalas no representables y producción positiva que
@@ -65,7 +66,7 @@ subdesborde a cero; no interpreta esos fallos como un corte físico.
 
 ### Punto de cotejo explícito
 
-`from_match` exige origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b y basis.
+`petro_methods.decline.late_from_match` exige origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b y basis.
 El punto debe estar en BDF y después del origen, con tasa, t_dd y q_dd positivos.
 Comprueba q_dd contra la familia elegida (tolerancia relativa 1e-10, absoluta 0).
 No elige un punto ni estima b. Devuelve las dos escalas:
@@ -106,6 +107,7 @@ fuera del módulo. Tampoco se extrapola este tanque a gas/PVT variables o multif
 
 ## Ajuste tardío de b fijado
 
+El núcleo `petro_methods._kernels.pvt.fetkovich_late` recibe
 `fit_late(observations, *, origin, bdf_since, b, basis,
 reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` consume
 pares `(date, tasa instantánea positiva en bbl/day)`. Exige al menos tres fechas
@@ -141,22 +143,25 @@ presentar una escala condicional como identificación libre de la familia.
 ```python
 from datetime import date
 from math import exp
-from petro_methods._kernels.pvt.fetkovich_late import from_match, fit_late
+from petro_methods.decline import RatePoint, RateTimeFixedB, fit_late, late_from_match
 
 # Entradas físicas declaradas, no resultados del ajuste:
 pi, pwf = 3000.0, 1000.0       # psia absolutas
 J, S = 2.0, 200.0             # bbl/day/psi y bbl/psi
 origin, since = date(2024, 2, 1), date(2024, 2, 11)
-model = from_match(origin=origin, bdf_since=since,
+model = late_from_match(origin=origin, bdf_since=since,
     at=date(2024, 5, 11), rate_bbl_day=J*(pi-pwf)*exp(-1),
     t_dd=1, q_dd=exp(-1), b=0, basis="single_phase_constant_pwf")
 assert abs(model.rate_scale_bbl_day-4000) < 1e-9
 assert abs(model.decline_scale_per_day-.01) < 1e-14
-observations = [(day, model.rate(day)) for day in
+observations = [RatePoint(day, model.rate(day)) for day in
     [since, date(2024, 3, 12), date(2024, 4, 11), date(2024, 5, 11)]]
-result = fit_late(observations, origin=origin, bdf_since=since, b=0,
-    basis="single_phase_constant_pwf", reference_rate_bbl_day=4000,
-    rate_bounds_bbl_day=(1000, 10000), decline_bounds_per_day=(0, .1))
+settings = RateTimeFixedB(
+    b=0, reference_rate_bbl_day=4000, rate_bounds_bbl_day=(1000, 10000),
+    decline_bounds_per_day=(0, .1),
+)
+result = fit_late(observations, settings, origin=origin, bdf_since=since,
+                  bdf_until=date(2024, 5, 11), basis="single_phase_constant_pwf")
 print(result.model.rate_scale_bbl_day, result.model.decline_scale_per_day)
 print(result.model.rate(date(2024, 5, 11)))
 print(result.model.volume(since, date(2024, 5, 11)))

@@ -31,7 +31,7 @@ llegan ya resueltos por el llamador, por ejemplo desde `allocate_monthly`.
 
 ## API pública
 
-Importar de `petro_methods._kernels.patterns.aggregation`:
+Importar de `petro_methods.patterns`:
 
 - `PatternKey(set_id, pattern_id)` identifica un patrón sin confundir nombres
   iguales de conjuntos distintos. Identidades y unidades son cadenas no vacías
@@ -53,8 +53,8 @@ Importar de `petro_methods._kernels.patterns.aggregation`:
   deben ser coherentes en toda llamada; el llamador garantiza esa procedencia.
   `value` admite `int` o `float` finitos de Python, positivos, cero y negativos,
   o `None` (desconocido). Excluye bool, cadenas numéricas, Decimal y no finitos.
-- `monthly_sum(contributions, selection, *, unit)` suma valores conocidos.
-- `monthly_average(contributions, selection, *, unit, zero_policy)` requiere
+- `aggregate_monthly(contributions, selection, Sum(), *, unit)` suma valores conocidos.
+- `aggregate_monthly(contributions, selection, Mean(zero_policy=...), *, unit)` requiere
   `zero_policy="include"` o `"exclude"`, sin valor por defecto. Ambos omiten
   `None`; `exclude` también omite ceros del numerador y denominador. Los negativos
   cuentan; la cancelación de aportes no nulos puede producir cero válido.
@@ -63,15 +63,15 @@ Ejemplo con precedencia explícita:
 
 ```python
 from datetime import date
-from petro_methods._kernels.patterns.aggregation import (
-    PatternKey, MonthlyContribution, select_pattern, union, intersect, monthly_average,
+from petro_methods.patterns import (
+    Mean, MonthlyContribution, PatternKey, aggregate_monthly, intersect, select_pattern, union,
 )
 a = select_pattern(PatternKey("S", "A"), ["C1", "C2"])
 b = select_pattern(PatternKey("S", "B"), ["C1"])
 selection = intersect(union(a, b), a)
 rows = [MonthlyContribution(date(2024, 1, 1), PatternKey("S", "A"), "C1", "r1", 10),
         MonthlyContribution(date(2024, 1, 1), PatternKey("S", "A"), "C2", "r1", 0)]
-result = monthly_average(rows, selection, unit="m3", zero_policy="exclude")
+result = aggregate_monthly(rows, selection, Mean(zero_policy="exclude"), unit="m3")
 assert result[0].value == 10
 ```
 

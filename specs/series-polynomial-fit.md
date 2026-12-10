@@ -150,7 +150,7 @@ float. Esto no implica resultados idénticos para datos que el cliente haya
 redondeado de forma distinta antes de llamar. No convierte fechas ni infiere una
 unidad o condición. El resultado no depende de llamadas anteriores.
 
-ValueError con texto estable: `unsupported_degree`, `invalid_missing_policy`,
+SeriesError con texto estable: `unsupported_degree`, `invalid_missing_policy`,
 `invalid_selection`, `invalid_number`, `incomplete_pair`, `insufficient_points`,
 `rank_deficient`, `prediction_out_of_range`. Iterables no válidos/rotos y pares
 mal formados conservan su error Python original. El solver verifica pivotes

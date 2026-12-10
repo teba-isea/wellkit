@@ -54,15 +54,15 @@ solo representa producción futura desde la referencia.
 
 ```python
 from datetime import date
-from petro_methods._kernels.decline.duong import Model, forecast
+from petro_methods.decline import Duong, forecast
 
-model = Model(origin=date(2024, 1, 2), anchor=date(2024, 2, 1),
+model = Duong(origin=date(2024, 1, 2), anchor=date(2024, 2, 1),
               q_anchor_bbl_day=100, a=60, m=2)
 rows = forecast(model, as_of=date(2024, 1, 31), months=2)
 print(rows[-1])
 ```
 
-Model es inmutable. Fechas datetime.date sin hora; parámetros numéricos int/float
+Duong es inmutable. Fechas datetime.date sin hora; parámetros numéricos int/float
 finitos, sin bool/cadenas; qA>0, a>0 y m>1. `rate(at)` devuelve bbl/d al inicio
 de la fecha, `volume(start,stop)` devuelve bbl en el intervalo semiabierto con
 stop>start. Ambos rechazan fechas anteriores al ancla. La elección de origen
