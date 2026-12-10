@@ -23,15 +23,18 @@ def _first(month: date) -> date:
 
 
 @dataclass(frozen=True)
-class Observation:
+class MonthlyVolume:
     month: date
     volume_bbl: float
     complete: bool = True
 
 
+Observation = MonthlyVolume
+
+
 @dataclass(frozen=True)
 class Prepared:
-    observations: tuple[Observation, ...]
+    observations: tuple[MonthlyVolume, ...]
     anchor: date
 
 

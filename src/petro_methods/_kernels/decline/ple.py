@@ -6,7 +6,7 @@ from math import exp, expm1, fsum, isfinite, log, log1p
 
 from .arps_monthly import ForecastRow, forecast
 
-__all__ = ["Model", "ForecastRow", "forecast"]
+__all__ = ["PLE", "ForecastRow", "forecast"]
 
 
 def _number(value, name, *, zero=False):
@@ -51,7 +51,7 @@ def _integrate(f, a, b):
 
 
 @dataclass(frozen=True)
-class Model:
+class PLE:
     anchor: date
     q0_bbl_day: float
     d_hat_per_day_n: float

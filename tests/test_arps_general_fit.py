@@ -4,10 +4,10 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.arps_general import Model, forecast
+from petro_methods._kernels.decline.arps_general import Arps as Model, forecast
 from petro_methods._kernels.decline.arps_general_fit import FitError, fit
 from petro_methods._kernels.decline.arps_monthly import (
-    Model as ExponentialModel, Observation, Prepared, fit as exponential_fit, prepare,
+    Model as ExponentialModel, MonthlyVolume, Prepared, fit as exponential_fit, prepare,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/arps-general-fit.json'
@@ -18,7 +18,7 @@ class GeneralArpsFitTests(unittest.TestCase):
         return json.loads(FIXTURE.read_text())['cases']
 
     def prepared(self, case, noisy=False):
-        return prepare([Observation(date.fromisoformat(o['month']),
+        return prepare([MonthlyVolume(date.fromisoformat(o['month']),
                         case['noisy']['volume_bbl'][i] if noisy else o['volume_bbl'])
                         for i, o in enumerate(case['observations'])])
 
@@ -70,7 +70,7 @@ class GeneralArpsFitTests(unittest.TestCase):
     def test_exponential_limit_with_independent_exponential_observations(self):
         anchor = date(2024, 2, 1)
         model = ExponentialModel(anchor, 128, 0.02)
-        data = prepare([Observation(date(2024, m, 1),
+        data = prepare([MonthlyVolume(date(2024, m, 1),
                         model.volume(date(2024, m, 1), date(2024, m+1, 1)))
                         for m in [2, 4, 5, 7]])
         old = exponential_fit(data)
@@ -82,8 +82,8 @@ class GeneralArpsFitTests(unittest.TestCase):
     def test_windows_change_anchor_and_exclude_zeros(self):
         case = self.cases()[0]
         data = self.prepared(case)
-        with_zeros = prepare([Observation(date(2024, 1, 1), 0), *data.observations,
-                              Observation(date(2024, 8, 1), 0)])
+        with_zeros = prepare([MonthlyVolume(date(2024, 1, 1), 0), *data.observations,
+                              MonthlyVolume(date(2024, 8, 1), 0)])
         result = fit(with_zeros, b=0.5, start=date(2024, 4, 1), stop=date(2024, 8, 1))
         # Reanchoring is a fit-window convention, not a new reanchor API.
         t = (date(2024, 4, 1)-date(2024, 2, 1)).days
@@ -98,7 +98,7 @@ class GeneralArpsFitTests(unittest.TestCase):
     def test_lower_boundary_constant_and_growing_rates(self):
         for b in [0.5, 1]:
             for rates in [[10, 10, 10], [10, 12, 15]]:
-                data = prepare([Observation(date(2024, m, 1), q*days)
+                data = prepare([MonthlyVolume(date(2024, m, 1), q*days)
                                 for m, days, q in zip([2, 4, 5], [29, 30, 31], rates)])
                 result = fit(data, b=b)
                 self.assertEqual(result.model.decline_per_day, 0)
@@ -142,9 +142,9 @@ class GeneralArpsFitTests(unittest.TestCase):
                         {'start': date(2024, 7, 1), 'stop': date(2024, 4, 1)}]:
             with self.assertRaises(ValueError):
                 fit(data, b=0.5, **options)
-        for obs in [[Observation(date(2024, 2, 1), -1)],
-                    [Observation(date(2024, 2, 1), float('nan'))],
-                    [Observation(date(2024, 2, 1), 1, complete=False)],
+        for obs in [[MonthlyVolume(date(2024, 2, 1), -1)],
+                    [MonthlyVolume(date(2024, 2, 1), float('nan'))],
+                    [MonthlyVolume(date(2024, 2, 1), 1, complete=False)],
                     [data.observations[0], data.observations[0]]]:
             with self.assertRaises(ValueError):
                 fit(Prepared(tuple(obs), data.anchor), b=0.5)
@@ -155,12 +155,12 @@ class GeneralArpsFitTests(unittest.TestCase):
             fit(data, b=1, max_decline_per_day=1e308)
         self.assertEqual(caught.exception.code, 'numeric_range')
         noisy = self.prepared(self.cases()[0], noisy=True)
-        enormous = prepare([Observation(o.month, o.volume_bbl*1e200)
+        enormous = prepare([MonthlyVolume(o.month, o.volume_bbl*1e200)
                             for o in noisy.observations])
         with self.assertRaises(FitError) as caught:
             fit(enormous, b=0.5)
         self.assertEqual(caught.exception.code, 'numeric_range')
-        far = prepare([Observation(date(2024, m, 1), 100) for m in [2, 4, 5]],
+        far = prepare([MonthlyVolume(date(2024, m, 1), 100) for m in [2, 4, 5]],
                       start=date(1, 1, 1))
         with self.assertRaises(FitError) as caught:
             fit(far, b=1e-12)

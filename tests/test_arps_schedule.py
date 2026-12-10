@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from petro_methods._kernels.decline.arps_schedule import Segment, Schedule, forecast
-from petro_methods._kernels.decline.arps_general import Model
+from petro_methods._kernels.decline.arps_general import Arps as Model
 from petro_methods._kernels.decline.anchoring import reanchor
 
 

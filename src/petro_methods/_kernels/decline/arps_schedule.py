@@ -5,7 +5,7 @@ from datetime import date
 from math import fsum, isfinite
 
 from .anchoring import reanchor
-from .arps_general import Model
+from .arps_general import Arps
 from .arps_monthly import ForecastRow, forecast
 
 __all__ = ["Segment", "Schedule", "ForecastRow", "forecast"]
@@ -59,7 +59,7 @@ class Segment:
 @dataclass(frozen=True)
 class Schedule:
     segments: tuple[Segment, ...]
-    _models: tuple[Model, ...] = field(init=False, repr=False, compare=False)
+    _models: tuple[Arps, ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         try:
@@ -79,7 +79,7 @@ class Schedule:
             else:
                 # Use #50's public forward translation, including its range checks.
                 q = reanchor(models[-1], at=segment.start).q0_bbl_day
-            models.append(Model(segment.start, q, segment.decline_per_day, segment.b))
+            models.append(Arps(segment.start, q, segment.decline_per_day, segment.b))
         object.__setattr__(self, "segments", segments)
         object.__setattr__(self, "_models", tuple(models))
 

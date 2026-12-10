@@ -8,7 +8,7 @@ import unittest
 
 from petro_methods._kernels.pvt.fetkovich_late_free_b import fit_late_free_b, LateFreeBError
 from petro_methods._kernels.pvt.fetkovich_late import FetkovichError, fit_late
-from petro_methods._kernels.decline.arps_general import Model as ArpsModel
+from petro_methods._kernels.decline.arps_general import Arps as ArpsModel
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/fetkovich-late-free-b.json"
 

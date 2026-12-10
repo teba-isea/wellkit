@@ -3,8 +3,8 @@ from ..._errors import PetroMethodsError
 from datetime import date
 from math import isfinite
 
-from .arps_general import Model as GeneralModel
-from .arps_monthly import Model as ExponentialModel, Observation
+from .arps_general import Arps as GeneralModel
+from .arps_monthly import Model as ExponentialModel, MonthlyVolume
 
 __all__ = ["AnchoringError", "reanchor", "scale_to_rate", "scale_to_monthly_volume"]
 
@@ -85,14 +85,14 @@ def scale_to_rate(model, *, at: date, rate_bbl_day: float):
     return _build(shifted, at, observed, shifted.decline_per_day)
 
 
-def scale_to_monthly_volume(model, *, observation: Observation):
+def scale_to_monthly_volume(model, *, observation: MonthlyVolume):
     """Explicit amplitude scaling to one positive full-calendar-month integral.
 
     New origin is observation.month. q0 = volume / integral(unit-rate curve),
     never volume/days. Missing/zero/partial observations are rejected.
     """
-    if type(observation) is not Observation:
-        raise AnchoringError("invalid_observation", "expected an explicit monthly Observation")
+    if type(observation) is not MonthlyVolume:
+        raise AnchoringError("invalid_observation", "expected an explicit MonthlyVolume")
     if observation.complete is not True:
         raise AnchoringError("invalid_observation", "observation must declare a complete month")
     month = observation.month

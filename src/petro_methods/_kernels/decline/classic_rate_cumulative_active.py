@@ -4,8 +4,7 @@ from decimal import Context, Decimal, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
 import math
 
-from .classic_rate_cumulative import RateCumulativeError, _number
-from .classic_rate_cumulative_bounds import _decimal, _exp_float, _float
+from .classic_rate_cumulative_bounds import RateCumulativeError, _decimal, _exp_float, _float, _number
 
 
 def _interval(bounds, positive=False, upper_optional=False):

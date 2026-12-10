@@ -6,9 +6,9 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.arps_general import Model as ArpsModel
+from petro_methods._kernels.decline.arps_general import Arps as ArpsModel
 from petro_methods._kernels.pvt.fetkovich_late import (
-    FetkovichError, LateModel, fit_late, from_match,
+    FetkovichError, LateBDF, fit_late, late_from_match,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/fetkovich-late.json"
@@ -19,7 +19,7 @@ class FetkovichLateTests(unittest.TestCase):
         self.fixture = json.loads(FIXTURE.read_text())
 
     def model(self, case):
-        return LateModel(date.fromisoformat(case['origin']), date.fromisoformat(case['bdf_since']),
+        return LateBDF(date.fromisoformat(case['origin']), date.fromisoformat(case['bdf_since']),
                          case['rate_scale_bbl_day'], case['decline_scale_per_day'], case['b'], case['basis'])
 
     def fit(self, case, **kwargs):
@@ -52,7 +52,7 @@ class FetkovichLateTests(unittest.TestCase):
     def test_physical_bdf_oracle_with_declared_inputs_and_match_scales(self):
         p = self.fixture['physical_bdf']
         origin, since, at = map(date.fromisoformat, (p['origin'], p['bdf_since'], p['at']))
-        model = from_match(origin=origin, bdf_since=since, at=at, rate_bbl_day=p['rate_bbl_day'],
+        model = late_from_match(origin=origin, bdf_since=since, at=at, rate_bbl_day=p['rate_bbl_day'],
                            t_dd=p['t_dd'], q_dd=p['q_dd'], b=0, basis='single_phase_constant_pwf')
         # Independent linear storage + constant productivity balance, not Arps.
         storage, productivity = p['storage_bbl_psi'], p['productivity_bbl_day_psi']
@@ -77,7 +77,7 @@ class FetkovichLateTests(unittest.TestCase):
         for days in (10, 40, 80):
             at = model.origin+timedelta(days=days)
             td, qd = model.dimensionless(at)
-            matched = from_match(origin=model.origin, bdf_since=model.bdf_since, at=at,
+            matched = late_from_match(origin=model.origin, bdf_since=model.bdf_since, at=at,
                                  rate_bbl_day=model.rate(at), t_dd=td, q_dd=qd, b=model.b, basis=model.basis)
             self.assertAlmostEqual(matched.rate_scale_bbl_day/model.rate_scale_bbl_day, 1, delta=1e-14)
             self.assertAlmostEqual(matched.decline_scale_per_day/model.decline_scale_per_day, 1, delta=1e-14)
@@ -87,7 +87,7 @@ class FetkovichLateTests(unittest.TestCase):
                              ({'t_dd':0},'positive_required'),({'q_dd':0},'positive_required'),
                              ({'at':model.origin,'bdf_since':model.origin},'positive_match_elapsed_required')]:
             with self.subTest(update=update), self.assertRaisesRegex(FetkovichError, code):
-                from_match(**(options|update))
+                late_from_match(**(options|update))
 
     def test_fit_noisy_exponential_against_independent_decimal_regression(self):
         case = self.fixture['cases'][0]
@@ -105,13 +105,13 @@ class FetkovichLateTests(unittest.TestCase):
     def test_public_arps_composition_limits_and_calendar_additivity(self):
         origin=date(2024,2,1)
         for b in (0,1e-12,.5,1):
-            model=LateModel(origin,origin,120,.02,b,'empirical_arps_bdf')
+            model=LateBDF(origin,origin,120,.02,b,'empirical_arps_bdf')
             direct=ArpsModel(origin,120,.02,b)
             self.assertEqual(model.rate(origin+timedelta(days=29)),direct.rate(date(2024,3,1)))
             self.assertEqual(model.volume(origin,date(2024,3,1)),direct.volume(origin,date(2024,3,1)))
             split=model.volume(origin,date(2024,3,1))+model.volume(date(2024,3,1),date(2024,4,1))
             self.assertAlmostEqual(split/model.volume(origin,date(2024,4,1)),1,delta=1e-14)
-        exp_model=LateModel(origin,origin,120,.02,0,'empirical_arps_bdf')
+        exp_model=LateBDF(origin,origin,120,.02,0,'empirical_arps_bdf')
         tiny=replace(exp_model,b=1e-12)
         self.assertAlmostEqual(tiny.rate(date(2024,4,1))/exp_model.rate(date(2024,4,1)),1,delta=1e-11)
         self.assertEqual(exp_model.dimensionless(origin),(0,1))
@@ -153,13 +153,13 @@ class FetkovichLateTests(unittest.TestCase):
 
     def test_numeric_range_failures_are_not_zero_production(self):
         at=date(2024,1,1)
-        huge=LateModel(at,at,1,1e308,0,'empirical_arps_bdf')
+        huge=LateBDF(at,at,1,1e308,0,'empirical_arps_bdf')
         for call in [lambda:huge.rate(at+timedelta(days=1)),lambda:huge.dimensionless(at+timedelta(days=2)),
                      lambda:huge.volume(at+timedelta(days=1),at+timedelta(days=2))]:
             with self.assertRaisesRegex(FetkovichError,'numeric_range'): call()
-        tiny=LateModel(at,at,5e-324,1,0,'empirical_arps_bdf')
+        tiny=LateBDF(at,at,5e-324,1,0,'empirical_arps_bdf')
         with self.assertRaisesRegex(FetkovichError,'numeric_range'): tiny.rate(at+timedelta(days=10))
-        huge_q=LateModel(at,at,1e308,.01,0,'empirical_arps_bdf')
+        huge_q=LateBDF(at,at,1e308,.01,0,'empirical_arps_bdf')
         with self.assertRaisesRegex(FetkovichError,'numeric_range'): huge_q.volume(at,at+timedelta(days=10))
 
 

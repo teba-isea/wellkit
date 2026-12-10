@@ -7,7 +7,7 @@ from pathlib import Path
 import unittest
 
 from petro_methods._kernels.decline.arps_monthly import Model as ExponentialModel, forecast as exponential_forecast
-from petro_methods._kernels.decline.arps_general import Model, ForecastRow, forecast
+from petro_methods._kernels.decline.arps_general import Arps as Model, ForecastRow, forecast
 from petro_methods._kernels.decline.conventions import nominal_to_effective
 
 

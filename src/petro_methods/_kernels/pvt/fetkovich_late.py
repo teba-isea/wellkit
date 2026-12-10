@@ -9,10 +9,10 @@ from datetime import date
 from fractions import Fraction
 from math import exp, isclose, isfinite, log1p
 
-from ..decline.arps_general import Model as ArpsModel
+from ..decline.arps_general import Arps
 from ..decline.classic_rate_time import RateTimeFit, fit_rate_time
 
-__all__ = ["FetkovichError", "LateModel", "LateFit", "from_match", "fit_late"]
+__all__ = ["FetkovichError", "LateBDF", "LateFit", "late_from_match", "fit_late"]
 
 
 class FetkovichError(PetroMethodsError):
@@ -69,7 +69,7 @@ def _curve(t_dd, b):
 
 
 @dataclass(frozen=True)
-class LateModel:
+class LateBDF:
     origin: date
     bdf_since: date
     rate_scale_bbl_day: float
@@ -99,7 +99,7 @@ class LateModel:
             raise FetkovichError("outside_declared_bdf")
 
     def _arps(self):
-        return ArpsModel(self.origin, self.rate_scale_bbl_day, self.decline_scale_per_day, self.b)
+        return Arps(self.origin, self.rate_scale_bbl_day, self.decline_scale_per_day, self.b)
 
     def rate(self, at):
         """Instantaneous surface bbl/day, only in the caller-declared BDF window."""
@@ -134,13 +134,13 @@ class LateModel:
         return t_dd, _curve(t_dd, self.b)
 
 
-def from_match(*, origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b, basis):
+def late_from_match(*, origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b, basis):
     """Scale a caller-selected point on a declared late curve, not a regime fit.
 
     q_i=q_match/q_Dd and D_i=t_Dd/(at-origin). No physical property inversion.
     Supplied q_Dd must agree with the selected curve to relative 1e-10.
     """
-    checked = LateModel(origin, bdf_since, 1, 1, b, basis)
+    checked = LateBDF(origin, bdf_since, 1, 1, b, basis)
     checked._check(at)
     days = (at-origin).days
     if days <= 0:
@@ -150,12 +150,12 @@ def from_match(*, origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b, basis):
         raise FetkovichError("inconsistent_match")
     qi = _finite_result(Fraction(rate)/Fraction(q_dd))
     decline = _finite_result(Fraction(t_dd)/days)
-    return LateModel(origin, bdf_since, qi, decline, checked.b, basis)
+    return LateBDF(origin, bdf_since, qi, decline, checked.b, basis)
 
 
 @dataclass(frozen=True)
 class LateFit:
-    model: LateModel
+    model: LateBDF
     transformed_fit: RateTimeFit
     rate_sse_bbl2_day2: float
     diagnostics: tuple[str, ...]
@@ -169,7 +169,7 @@ def fit_late(observations, *, origin, bdf_since, b, basis,
     At least three distinct dates; missing/zero/negative rates are rejected.
     Bounds are mandatory; a fitted D=0 cannot define t_Dd and is rejected.
     """
-    checked = LateModel(origin, bdf_since, 1, 1, b, basis)
+    checked = LateBDF(origin, bdf_since, 1, 1, b, basis)
     reference = _positive(reference_rate_bbl_day)
     if checked.b != 0 and checked.b < 1e-6:
         raise FetkovichError("unsupported_fit_b")
@@ -188,7 +188,7 @@ def fit_late(observations, *, origin, bdf_since, b, basis,
                           missing="raise")
     if result.decline <= 0:
         raise FetkovichError("zero_decline_no_time_scale")
-    model = LateModel(origin, bdf_since, result.initial_rate, result.decline, checked.b, basis)
+    model = LateBDF(origin, bdf_since, result.initial_rate, result.decline, checked.b, basis)
     residuals = [(Fraction(model.rate(at))-Fraction(rate))**2 for at, rate in rows]
     sse = _finite_result(sum(residuals, Fraction(0)))
     diagnostics = ("b_fixed_not_identified", "bdf_and_origin_declared_not_detected",

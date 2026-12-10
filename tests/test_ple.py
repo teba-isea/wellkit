@@ -4,9 +4,9 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.ple import Model, forecast
+from petro_methods._kernels.decline.ple import PLE as Model, forecast
 from petro_methods._kernels.decline.arps_monthly import Model as Exponential, forecast as exp_forecast
-from petro_methods._kernels.decline.sepd import Model as SEPD, forecast as sepd_forecast
+from petro_methods._kernels.decline.sepd import SEPD, forecast as sepd_forecast
 
 
 class PLETests(unittest.TestCase):

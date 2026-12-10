@@ -6,8 +6,8 @@ import unittest
 from unittest.mock import patch
 
 from petro_methods._kernels.decline.arps_free_b import FitError, fit
-from petro_methods._kernels.decline.arps_general import Model, forecast
-from petro_methods._kernels.decline.arps_monthly import Observation, Prepared, prepare
+from petro_methods._kernels.decline.arps_general import Arps as Model, forecast
+from petro_methods._kernels.decline.arps_monthly import MonthlyVolume, Prepared, prepare
 
 CASES = Path(__file__).resolve().parents[1] / 'specs/cases/arps-free-b.json'
 
@@ -26,7 +26,7 @@ class FreeBTests(unittest.TestCase):
 
     @staticmethod
     def data(case, noisy=False):
-        return prepare([Observation(date.fromisoformat(o['month']),
+        return prepare([MonthlyVolume(date.fromisoformat(o['month']),
                         case['noisy']['volume_bbl'][i] if noisy else o['volume_bbl'])
                         for i, o in enumerate(case['observations'])])
 
@@ -100,7 +100,7 @@ class FreeBTests(unittest.TestCase):
     def test_volume_scaling_preserves_solution_and_resolution(self):
         case = self.cases[0]
         data = self.data(case, True)
-        scaled = prepare([Observation(o.month, o.volume_bbl*1e-6) for o in data.observations])
+        scaled = prepare([MonthlyVolume(o.month, o.volume_bbl*1e-6) for o in data.observations])
         result = fit(scaled, b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
         original = self.results[case['name'], True]
         self.close(result.model.q0_bbl_day, original.model.q0_bbl_day*1e-6)
@@ -113,7 +113,7 @@ class FreeBTests(unittest.TestCase):
     def test_rejects_absent_curvature_constant_and_nearly_constant(self):
         for d in [0, 1e-6]:
             model = Model(date(2024, 2, 1), 100, d, .5)
-            data = prepare([Observation(date(2024, m, 1),
+            data = prepare([MonthlyVolume(date(2024, m, 1),
                             model.volume(date(2024, m, 1), date(2024, m+1, 1)))
                             for m in [2, 3, 4, 5, 6]])
             with self.assertRaises(FitError) as caught:
@@ -133,7 +133,7 @@ class FreeBTests(unittest.TestCase):
     def test_no_automatic_exponential_or_harmonic_selection(self):
         for b in [0, 1]:
             model = Model(date(2024, 2, 1), 100, .02, b)
-            data = prepare([Observation(date(2024, m, 1),
+            data = prepare([MonthlyVolume(date(2024, m, 1),
                             model.volume(date(2024, m, 1), date(2024, m+1, 1)))
                             for m in [2, 3, 4, 5, 6]])
             with self.assertRaises(FitError) as caught:
@@ -147,7 +147,7 @@ class FreeBTests(unittest.TestCase):
                 fit(prepare(data.observations[:n]), b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
             self.assertEqual(caught.exception.code, 'insufficient_data')
         with self.assertRaises(FitError) as caught:
-            fit(prepare([*data.observations, Observation(date(2025, 10, 1), 0)]),
+            fit(prepare([*data.observations, MonthlyVolume(date(2025, 10, 1), 0)]),
                 b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
         self.assertEqual(caught.exception.code, 'measured_zero')
         with self.assertRaises(FitError) as caught:
@@ -166,8 +166,8 @@ class FreeBTests(unittest.TestCase):
             def volume(self, start, stop):
                 cd, cb = coefficients[start]
                 return 10+cd*(self.d-.02)+cb*(self.b-.3)*(self.b-.7)
-        data = prepare([Observation(month, 10) for month in months])
-        with patch('petro_methods._kernels.decline.arps_free_b.Model', DoubleBasin):
+        data = prepare([MonthlyVolume(month, 10) for month in months])
+        with patch('petro_methods._kernels.decline.arps_free_b.Arps', DoubleBasin):
             with self.assertRaises(FitError) as caught:
                 fit(data, b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
         self.assertEqual(caught.exception.code, 'ambiguous')

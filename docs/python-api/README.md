@@ -36,9 +36,9 @@ from datetime import date
 from petro_methods import decline
 
 history = [
-    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
-    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
-    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
+    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164),
+    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.2356053642561),
+    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.08803467783173),
 ]
 fit = decline.fit_monthly(history, decline.Exponential())
 rows = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)

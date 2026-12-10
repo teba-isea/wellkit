@@ -6,7 +6,7 @@ from math import exp, fsum, isfinite, log, log1p, expm1, sqrt
 
 from .arps_monthly import ForecastRow, forecast
 
-__all__ = ["Model", "ForecastRow", "forecast"]
+__all__ = ["SEPD", "ForecastRow", "forecast"]
 
 
 def _positive(value, name):
@@ -53,7 +53,7 @@ def _integrate(function, left, right):
 
 
 @dataclass(frozen=True)
-class Model:
+class SEPD:
     anchor: date
     q0_bbl_day: float
     tau_days: float

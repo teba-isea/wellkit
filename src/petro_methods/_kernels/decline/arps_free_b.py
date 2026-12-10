@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from datetime import date
 from math import expm1, fsum, isfinite, log1p, sqrt
 
-from .arps_general import Model
+from .arps_general import Arps
 from .arps_monthly import Prepared, prepare
 
-__all__ = ["FitError", "FitResult", "fit"]
+__all__ = ["FitError", "FreeBMonthlyFit", "fit"]
 
 
 class FitError(PetroMethodsError):
@@ -20,8 +20,8 @@ class FitError(PetroMethodsError):
 
 
 @dataclass(frozen=True)
-class FitResult:
-    model: Model
+class FreeBMonthlyFit:
+    model: Arps
     sse_bbl2: float
     b_bounds: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
@@ -79,7 +79,7 @@ def _minima(grid, objective):
     return sorted(candidates), values
 
 
-def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FitResult:
+def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     """Fit positive q0, D and b to unweighted integrated-volume SSE.
 
     Both parameter bounds are required. Reject boundaries, weak curvature and
@@ -106,7 +106,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FitResult:
 
     def objective(d, b):
         try:
-            unit = Model(data.anchor, 1, d, b)
+            unit = Arps(data.anchor, 1, d, b)
             a = [unit.volume(start, stop) for start, stop in intervals]
             a_scale = max(a)
             if not isfinite(a_scale) or a_scale <= 0:
@@ -195,9 +195,9 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FitResult:
         total, increase = (final_sse*scale)*scale, (delta*scale)*scale
         if not all(isfinite(v) for v in (q0, total, increase)) or q0 <= 0:
             raise PetroMethodsError("nonfinite q0/SSE/quality delta")
-        model = Model(data.anchor, q0, d, b)
+        model = Arps(data.anchor, q0, d, b)
     except (ValueError, OverflowError) as exc:
         raise FitError("numeric_range", "final fit/quality not representable") from exc
-    return FitResult(model, total, (blo, bhi), (dlo, dhi), n, scale, final_sse, (left, right), increase,
+    return FreeBMonthlyFit(model, total, (blo, bhi), (dlo, dhi), n, scale, final_sse, (left, right), increase,
                      "resolved_interior_profile",
                      "bounded nested profile; heuristic competitive interval, not confidence; no global guarantee")

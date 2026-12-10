@@ -4,7 +4,27 @@ from decimal import Context, Decimal, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
 import math
 
-from .classic_rate_cumulative import RateCumulativeError, _number
+from ..._errors import PetroMethodsError
+
+
+class RateCumulativeError(PetroMethodsError):
+    """Rejected fit with a stable ``code``; never an undefined result."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+def _number(value):
+    if type(value) not in (int, float):
+        raise RateCumulativeError('INVALID_INPUT')
+    try:
+        value = float(value)
+    except OverflowError:
+        raise RateCumulativeError('NON_FINITE_INPUT') from None
+    if not math.isfinite(value):
+        raise RateCumulativeError('NON_FINITE_INPUT')
+    return value
 
 
 def _decimal(value):
@@ -40,8 +60,8 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl,
     OLS in z=((q/q_ref)**(1-b)-1)/(1-b), or log(q/q_ref) at b=1;
     q_ref=max observed rate. Uses adaptive Decimal transforms and exact centered
     rational regression. Returns dimensionless transformed SSE and rate SSE.
-    Unphysical free optima are rejected; active q0/D bounds are not implemented.
-    Previous classic_rate_cumulative API remains unchanged. See the spec.
+    Unphysical free optima are rejected; active q0/D bounds live in
+    classic_rate_cumulative_active. See the spec.
     """
     if rate_unit != 'bbl/d' or cumulative_unit != 'bbl':
         raise RateCumulativeError('UNIT_MISMATCH')

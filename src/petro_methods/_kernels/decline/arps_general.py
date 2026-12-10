@@ -10,7 +10,7 @@ from math import exp, expm1, isfinite, log1p
 from .arps_monthly import Model as _ExponentialModel
 from .arps_monthly import ForecastRow, forecast
 
-__all__ = ["Model", "ForecastRow", "forecast"]
+__all__ = ["Arps", "ForecastRow", "forecast"]
 
 
 def _log_ratio(x: float) -> float:
@@ -19,7 +19,7 @@ def _log_ratio(x: float) -> float:
 
 
 @dataclass(frozen=True)
-class Model:
+class Arps:
     anchor: date
     q0_bbl_day: float
     decline_per_day: float

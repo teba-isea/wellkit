@@ -5,11 +5,11 @@ from datetime import date, datetime, time, timedelta
 from math import exp, expm1, floor, fsum, isfinite, log, log1p
 
 from .anchoring import reanchor
-from .arps_general import Model as GeneralModel
+from .arps_general import Arps as GeneralModel
 from .arps_monthly import Model as ExponentialModel
 from .arps_schedule import Schedule
 
-__all__ = ["LimitedRow", "Result", "forecast"]
+__all__ = ["LimitedRow", "LimitedForecast", "forecast_to_limits"]
 _TIE_DAYS = 1e-9
 
 
@@ -101,7 +101,7 @@ class LimitedRow:
 
 
 @dataclass(frozen=True)
-class Result:
+class LimitedForecast:
     start: date
     horizon: date
     stop: datetime
@@ -116,12 +116,12 @@ class Result:
     rows: tuple[LimitedRow, ...]
 
 
-def forecast(model, *, start: date, horizon: date,
+def forecast_to_limits(model, *, start: date, horizon: date,
              minimum_rate_bbl_day: float | None = None,
              time_limit: date | None = None,
              cumulative_limit_bbl: float | None = None,
              cumulative_basis: str | None = None,
-             historical_bbl: float | None = None) -> Result:
+             historical_bbl: float | None = None) -> LimitedForecast:
     """First inclusive q<=minimum, time>=limit or cumulative>=target; no restart.
 
     Rates are tested on individual curves, not monthly forecast rows. Both sides
@@ -280,5 +280,5 @@ def forecast(model, *, start: date, horizon: date,
     if total is not None and not isfinite(total):
         raise PetroMethodsError("numeric_range: total volume overflows")
     before, after = sides(end)
-    return Result(start, horizon, stop, end, causes, tuple(k for k in configured if k not in causes),
+    return LimitedForecast(start, horizon, stop, end, causes, tuple(k for k in configured if k not in causes),
                   volume, before, after, history, total, tuple(rows))

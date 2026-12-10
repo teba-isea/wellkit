@@ -6,7 +6,7 @@ from math import exp, expm1, isfinite, log1p
 
 from .arps_monthly import ForecastRow, forecast
 
-__all__ = ["Model", "ForecastRow", "forecast"]
+__all__ = ["Duong", "ForecastRow", "forecast"]
 
 
 def _number(value, name):
@@ -26,7 +26,7 @@ def _exprel(x):
 
 
 @dataclass(frozen=True)
-class Model:
+class Duong:
     origin: date
     anchor: date
     q_anchor_bbl_day: float

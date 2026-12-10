@@ -1,6 +1,6 @@
 """Optional free-b fit of the explicitly declared empirical late BDF branch.
 
-Fixed origin/window; public Arps refinement and LateModel, no regime/physical
+Fixed origin/window; public Arps refinement and LateBDF, no regime/physical
 inversion. Contract: specs/fetkovich-late-free-b.md.
 """
 from collections.abc import Mapping
@@ -9,7 +9,7 @@ from datetime import date
 from fractions import Fraction
 from math import fsum, hypot, isfinite, log1p, sqrt
 
-from .fetkovich_late import FetkovichError, LateModel
+from .fetkovich_late import FetkovichError, LateBDF
 from ..decline.classic_rate_time_refinement import RefinementResult, refine_rate_time
 
 
@@ -55,7 +55,7 @@ class SensitivityDiagnostic:
 class LateFreeBFit:
     status: str
     identification: str
-    model: LateModel | None
+    model: LateBDF | None
     refinement: RefinementResult
     bdf_until: date
     rate_sse_bbl2_day2: float | None
@@ -108,7 +108,7 @@ def fit_late_free_b(observations, *, origin, bdf_since, bdf_until, basis,
     rate must lie inside the explicit inclusive calendar BDF window. No omission,
     time-origin fit, regime detection, permeability or reserve inversion.
     """
-    LateModel(origin, bdf_since, 1, 1, 0, basis)  # public date/BDF/basis contract
+    LateBDF(origin, bdf_since, 1, 1, 0, basis)  # public date/BDF/basis contract
     if basis != "empirical_arps_bdf":
         raise LateFreeBError("free_b_requires_empirical_bdf")
     if type(bdf_until) is not date:
@@ -172,7 +172,7 @@ def fit_late_free_b(observations, *, origin, bdf_since, bdf_until, basis,
         diagnostics.append("undefined_decline_time_scale")
         return LateFreeBFit(refined.status, "undefined_time_scale", None, refined, bdf_until,
                              None, None, tuple(diagnostics))
-    model = LateModel(origin, bdf_since, float(candidate.initial_rate), float(candidate.decline),
+    model = LateBDF(origin, bdf_since, float(candidate.initial_rate), float(candidate.decline),
                        float(candidate.b), basis)
     try:
         sse = float(sum(((Fraction(model.rate(at))-Fraction(rate))**2 for at, rate in rows), Fraction(0)))

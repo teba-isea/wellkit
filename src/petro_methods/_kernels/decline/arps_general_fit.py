@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from datetime import date
 from math import fsum, isfinite, sqrt
 
-from .arps_general import Model
+from .arps_general import Arps
 from .arps_monthly import Prepared, prepare
 
-__all__ = ["FitError", "FitResult", "fit"]
+__all__ = ["FitError", "MonthlyFit", "fit"]
 
 
 class FitError(PetroMethodsError):
@@ -19,8 +19,8 @@ class FitError(PetroMethodsError):
 
 
 @dataclass(frozen=True)
-class FitResult:
-    model: Model
+class MonthlyFit:
+    model: Arps
     sse_bbl2: float
     max_decline_per_day: float
     at_zero_boundary: bool
@@ -40,7 +40,7 @@ def _positive_number(value, name):
 
 
 def fit(data: Prepared, *, b: float, start: date | None = None,
-        stop: date | None = None, max_decline_per_day: float = 1.0) -> FitResult:
+        stop: date | None = None, max_decline_per_day: float = 1.0) -> MonthlyFit:
     """Fit q0 and nominal daily D to full-month integrals, holding b fixed.
 
     Search 0 <= D <= max_decline_per_day. D=0 is returned with a boundary
@@ -74,7 +74,7 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
 
     def profile(d):
         try:
-            unit = Model(data.anchor, 1.0, d, b)
+            unit = Arps(data.anchor, 1.0, d, b)
             a = [unit.volume(begin, end) for begin, end in intervals]
             a_scale = max(a)
             if not isfinite(a_scale) or a_scale <= 0:
@@ -124,8 +124,8 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
         total = (sse*scale)*scale
         if not isfinite(q0) or q0 <= 0 or not isfinite(total):
             raise PetroMethodsError("q0/SSE not representable")
-        model = Model(data.anchor, q0, d, b)
+        model = Arps(data.anchor, q0, d, b)
     except (ValueError, OverflowError) as exc:
         raise FitError("numeric_range", "finite q0/SSE cannot be identified at requested anchor") from exc
-    return FitResult(model, total, upper, d == 0,
+    return MonthlyFit(model, total, upper, d == 0,
                      "zero_boundary" if d == 0 else "interior_bounded_profile")

@@ -7,9 +7,9 @@ import unittest
 from petro_methods._kernels.decline.anchoring import (
     AnchoringError, reanchor, scale_to_rate, scale_to_monthly_volume,
 )
-from petro_methods._kernels.decline.arps_monthly import Model as Exponential, Observation, forecast
-from petro_methods._kernels.decline.arps_general import Model as General
-from petro_methods._kernels.decline.duong import Model as Duong
+from petro_methods._kernels.decline.arps_monthly import Model as Exponential, MonthlyVolume, forecast
+from petro_methods._kernels.decline.arps_general import Arps as General
+from petro_methods._kernels.decline.duong import Duong
 
 
 class AnchoringTests(unittest.TestCase):
@@ -70,7 +70,7 @@ class AnchoringTests(unittest.TestCase):
     def test_monthly_observation_is_integral_not_instantaneous_rate(self):
         for case in self.fixture()['cases']:
             source=self.source(case)
-            observed=Observation(date(2024,3,1),1500)
+            observed=MonthlyVolume(date(2024,3,1),1500)
             original=(repr(source),repr(observed))
             result=scale_to_monthly_volume(source,observation=observed)
             self.close(result.q0_bbl_day,case['volume_scaled_q0_bbl_day'])
@@ -87,19 +87,19 @@ class AnchoringTests(unittest.TestCase):
             self.assertEqual(shifted.q0_bbl_day,10)
             self.assertEqual(shifted.decline_per_day,0)
             self.assertEqual(reanchor(model,at=model.anchor),model)
-            observed=Observation(date(2024,2,1),290)
+            observed=MonthlyVolume(date(2024,2,1),290)
             self.close(scale_to_monthly_volume(model,observation=observed).q0_bbl_day,10)
             for value in [0,-1,None,True,float('nan'),float('inf'),'10']:
                 with self.assertRaises(AnchoringError):scale_to_rate(model,at=model.anchor,rate_bbl_day=value)
-                with self.assertRaises(AnchoringError):scale_to_monthly_volume(model,observation=Observation(date(2024,2,1),value))
+                with self.assertRaises(AnchoringError):scale_to_monthly_volume(model,observation=MonthlyVolume(date(2024,2,1),value))
             with self.assertRaises(AnchoringError):scale_to_monthly_volume(model,observation=None)
 
     def test_dates_completeness_and_unsupported_models(self):
         model=Exponential(date(2024,2,1),100,.01)
         for at in [date(2024,1,31),datetime(2024,2,1),'2024-02-01']:
             with self.assertRaises(AnchoringError):reanchor(model,at=at)
-        for obs in [Observation(date(2024,2,2),1),Observation(datetime(2024,2,1),1),
-                    Observation(date(2024,2,1),1,False),Observation(date(9999,12,1),1)]:
+        for obs in [MonthlyVolume(date(2024,2,2),1),MonthlyVolume(datetime(2024,2,1),1),
+                    MonthlyVolume(date(2024,2,1),1,False),MonthlyVolume(date(9999,12,1),1)]:
             with self.assertRaises(AnchoringError):scale_to_monthly_volume(model,observation=obs)
         with self.assertRaises(AnchoringError):reanchor(Duong(date(2024,1,1),date(2024,2,1),100,2,1.4),at=date(2024,3,1))
         # Month-end labels remain forecast labels, not rate timestamps.
@@ -114,7 +114,7 @@ class AnchoringTests(unittest.TestCase):
         self.assertEqual(caught.exception.code,'numeric_range')
         with self.assertRaises(AnchoringError) as caught:
             scale_to_monthly_volume(Exponential(date(2024,2,1),100,1e308),
-                                    observation=Observation(date(2024,2,1),1e308))
+                                    observation=MonthlyVolume(date(2024,2,1),1e308))
         self.assertEqual(caught.exception.code,'numeric_range')
 
 
