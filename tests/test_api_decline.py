@@ -1,4 +1,4 @@
-"""Public decline API: every operation through `from petro_methods import decline`."""
+"""Public decline API: every operation through `from wellkit import decline`."""
 from dataclasses import asdict
 from datetime import date, datetime
 import json
@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError, decline
+from wellkit import WellkitError, decline
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -64,17 +64,17 @@ class MonthlyFitTests(unittest.TestCase):
     def test_rejections(self):
         three = [decline.MonthlyVolume(month=date(2024, m, 1), volume_bbl=100.0 / m) for m in (1, 2, 3)]
         for spec in (decline.Exponential(), decline.Hyperbolic(b=0.5)):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 decline.fit_monthly(three[:2], spec)
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.fit_monthly(three, decline.Hyperbolic(b=0.0))
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.fit_monthly(three, decline.FreeB(b_bounds=(0.1, 0.9),
                                                      decline_bounds_per_day=(0, 1)))
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.fit_monthly(three, "exponential")
         partial = [*three, decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=1, complete=False)]
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.fit_monthly(partial, decline.Exponential())
 
 
@@ -123,9 +123,9 @@ class RateTimeTests(unittest.TestCase):
                                       decline_bounds_per_day=(0, 3))
         for points in (self.points([(0, 12)]), [(self.origin, 12), (self.origin, 6)],
                        [decline.RatePoint(at=datetime(2024, 1, 2), rate_bbl_day=6)]):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 decline.fit_rate_time(points, spec, origin=self.origin)
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.fit_rate_time(self.points([(0, 12), (1, 6)]), spec, origin=date(2024, 1, 2))
 
 
@@ -183,10 +183,10 @@ class LateTests(unittest.TestCase):
                                       decline_bounds_per_day=(0, .1))
         for until, basis in ((date(2024, 2, 10), "empirical_arps_bdf"),
                              (date(2024, 3, 1), "single_phase_constant_pwf")):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 decline.fit_late(rows, spec, origin=origin, bdf_since=origin, bdf_until=until,
                                  basis=basis)
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             decline.late_from_match(origin=origin, bdf_since=origin, at=date(2024, 3, 2),
                                     rate_bbl_day=50, t_dd=0.6, q_dd=0.5, b=0,
                                     basis="single_phase_constant_pwf")
@@ -214,12 +214,12 @@ class RateCumulativeTests(unittest.TestCase):
         self.assertEqual(fit.active_constraints, ("q0_upper",))
 
     def test_rejections(self):
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             decline.fit_rate_cumulative([decline.CumulativePoint(cumulative_bbl=0, rate_bbl_day=1),
                                          decline.CumulativePoint(cumulative_bbl=1, rate_bbl_day=4)],
                                         cumulative_origin_bbl=0, b=0)
         self.assertEqual(caught.exception.code, "NON_DECLINING_FIT")
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             decline.fit_rate_cumulative(self.points, cumulative_origin_bbl=0, b=0.5,
                                         bounds=decline.RateCumulativeBounds(
                                             q0_bounds_bbl_day=(1, 9), minimum_fitted_rate_bbl_day=0.1,
@@ -258,9 +258,9 @@ class ProjectionTests(unittest.TestCase):
 
     def test_forecast_rejections(self):
         arps = decline.Arps(date(2024, 2, 1), 100, 0.01, 0.5)
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.forecast(arps, as_of=date(2024, 5, 30), months=1)
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.Duong(date(2024, 1, 2), date(2024, 2, 1), 100, 60, 1)
 
     def test_limits_cut_at_the_first_crossing(self):
@@ -274,10 +274,10 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(result.causes, tuple(case["causes"]))
         self.assertEqual(result.stop, datetime.fromisoformat(case["stop"]))
         self.assertTrue(math.isclose(result.volume_bbl, case["volume_bbl"], rel_tol=1e-10))
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.forecast_to_limits(decline.Arps(start, 80, 0.01, 0), start=start, horizon=horizon,
                                        cumulative_limit_bbl=100, cumulative_basis="total")
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.forecast_to_limits(decline.SEPD(start, 80, 30, 0.5), start=start, horizon=horizon,
                                        minimum_rate_bbl_day=10)
 
@@ -313,9 +313,9 @@ class AnchoringAndConventionTests(unittest.TestCase):
         observed = decline.MonthlyVolume(month=new, volume_bbl=case["volume_observation_bbl"])
         scaled = decline.scale_to_monthly_volume(arps, observation=observed)
         self.assertTrue(math.isclose(scaled.q0_bbl_day, case["volume_scaled_q0_bbl_day"], rel_tol=1e-12))
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.reanchor(arps, at=date(2024, 1, 1))
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             decline.scale_to_monthly_volume(arps, observation=decline.MonthlyVolume(
                 month=new, volume_bbl=1, complete=False))
 
@@ -327,7 +327,7 @@ class AnchoringAndConventionTests(unittest.TestCase):
                                              case["effective"], rel_tol=1e-12))
                 self.assertTrue(math.isclose(decline.effective_to_nominal(case["effective"], **options),
                                              case["nominal"], rel_tol=1e-12))
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             decline.effective_to_nominal(1.0, interval=1, b=0, convention="secant",
                                          effective_unit="fraction")
         self.assertEqual(caught.exception.code, "invalid_effective")
@@ -343,7 +343,7 @@ class AnchoringAndConventionTests(unittest.TestCase):
 
 
 class NamespaceTests(unittest.TestCase):
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         day = date(2024, 1, 1)
         wrong_record = decline.CumulativePoint(0, 100)
         rate_spec = decline.RateTimeFixedB(b=0, reference_rate_bbl_day=100,
@@ -359,7 +359,7 @@ class NamespaceTests(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_all_names_resolve(self):

@@ -1,8 +1,8 @@
-# `petro_methods.reservoir`
+# `wellkit.reservoir`
 
 Single-phase closed-tank physics. A well spec gives a pseudo-steady-state (PSS) productivity J. A tank with storage S and constant J turns a bottomhole pressure into average pressure, rate and cumulative volume. The module also covers pressure schedules, tabulated S(p) and J(p), physical type-curve fits, the Fetkovich radial transient rate and dimensionless aquifer responses.
 
-Every rate and volume is at reservoir conditions. No operation converts to stock-tank volume, infers a fluid model or picks a geometry for you. Rejections raise `petro_methods.PetroMethodsError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
+Every rate and volume is at reservoir conditions. No operation converts to stock-tank volume, infers a fluid model or picks a geometry for you. Rejections raise `wellkit.WellkitError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
 
 | Operation | Computes | Spec (Spanish) |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Solves `S dp/dt = -J (p - pwf)` analytically. `times_s` is elapsed seconds, each
 Rejections: `0 ≤ pwf ≤ initial pressure` fails (`invalid_pressure`), `storage_m3_per_pa ≤ 0`, a negative time, or any invalid well spec.
 
 ```python
-from petro_methods import reservoir
+from wellkit import reservoir
 
 well = reservoir.VerticalDisk(permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,
                               well_radius_m=1, drainage_radius_m=10, skin=1)

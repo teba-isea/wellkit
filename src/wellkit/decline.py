@@ -1,0 +1,339 @@
+"""Decline curves: fit monthly volumes or rates, project on calendar months, cut at limits.
+
+See docs/python-api/decline.md for the contract of each operation.
+"""
+from dataclasses import asdict, dataclass, field
+from datetime import date
+
+from ._errors import WellkitError
+from ._validation import _iterable
+from ._kernels.decline import anchoring as _anchoring
+from ._kernels.decline import arps_free_b as _free_b
+from ._kernels.decline import arps_general_fit as _fixed_b
+from ._kernels.decline import arps_monthly as _exponential
+from ._kernels.decline import classic_rate_cumulative_active as _cumulative_active
+from ._kernels.decline import classic_rate_cumulative_bounds as _cumulative
+from ._kernels.decline import classic_rate_time as _rate_time
+from ._kernels.decline import classic_rate_time_refinement as _refinement
+from ._kernels.decline import conventions as _conventions
+from ._kernels.decline import forecast_limits as _limits
+from ._kernels.decline.arps_free_b import FreeBMonthlyFit
+from ._kernels.decline.arps_general import Arps
+from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
+from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
+from ._kernels.decline.arps_schedule import Schedule, Segment
+from ._kernels.decline.duong import Duong
+from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
+from ._kernels.decline.ple import PLE
+from ._kernels.decline.sepd import SEPD
+from ._kernels.pvt import fetkovich_late as _late
+from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
+from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
+
+__all__ = [
+    "MonthlyVolume", "RatePoint", "CumulativePoint",
+    "Arps", "Duong", "SEPD", "PLE", "Segment", "Schedule", "LateBDF",
+    "Exponential", "Hyperbolic", "FreeB", "MonthlyFit", "FreeBMonthlyFit", "fit_monthly",
+    "RefinementControls", "RateTimeFixedB", "RateTimeFreeB", "RateTimeFit", "fit_rate_time",
+    "LateFreeB", "LateFit", "fit_late", "late_from_match",
+    "RateCumulativeBounds", "RateCumulativeFit", "fit_rate_cumulative",
+    "ForecastRow", "forecast", "LimitedRow", "LimitedForecast", "forecast_to_limits",
+    "reanchor", "scale_to_rate", "scale_to_monthly_volume",
+    "nominal_to_effective", "effective_to_nominal",
+]
+
+
+# The kernels share these classes with the public API. Stored specs use public names.
+for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF):
+    _record.__module__ = __name__
+
+
+def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF, *, as_of: date,
+             months: int) -> tuple[ForecastRow, ...]:
+    """Project a decline curve onto calendar months after as_of."""
+    return _exponential.forecast(curve, as_of=as_of, months=months)
+
+
+def forecast_to_limits(curve: Arps | Schedule, *, start: date, horizon: date,
+                       minimum_rate_bbl_day: float | None = None,
+                       time_limit: date | None = None,
+                       cumulative_limit_bbl: float | None = None,
+                       cumulative_basis: str | None = None,
+                       historical_bbl: float | None = None) -> LimitedForecast:
+    """Project an Arps curve or schedule until the first declared limit or horizon."""
+    return _limits.forecast_to_limits(
+        curve, start=start, horizon=horizon, minimum_rate_bbl_day=minimum_rate_bbl_day,
+        time_limit=time_limit, cumulative_limit_bbl=cumulative_limit_bbl,
+        cumulative_basis=cumulative_basis, historical_bbl=historical_bbl)
+
+
+def reanchor(curve: Arps, *, at: date) -> Arps:
+    """Move an Arps curve's anchor forward while preserving its forecasts."""
+    return _anchoring.reanchor(curve, at=at)
+
+
+def scale_to_rate(curve: Arps, *, at: date, rate_bbl_day: float) -> Arps:
+    """Reanchor an Arps curve and set its rate at the new anchor."""
+    return _anchoring.scale_to_rate(curve, at=at, rate_bbl_day=rate_bbl_day)
+
+
+def scale_to_monthly_volume(curve: Arps, *, observation: MonthlyVolume) -> Arps:
+    """Reanchor and scale an Arps curve to match an observed monthly volume."""
+    return _anchoring.scale_to_monthly_volume(curve, observation=observation)
+
+
+def nominal_to_effective(nominal: float, *, interval: float, b: float,
+                         convention: str, effective_unit: str) -> float:
+    """Convert nominal decline to effective decline over an explicit interval."""
+    return _conventions.nominal_to_effective(nominal, interval=interval, b=b,
+                                             convention=convention, effective_unit=effective_unit)
+
+
+def effective_to_nominal(effective: float, *, interval: float, b: float,
+                         convention: str, effective_unit: str) -> float:
+    """Convert effective decline over an explicit interval to nominal decline."""
+    return _conventions.effective_to_nominal(effective, interval=interval, b=b,
+                                             convention=convention, effective_unit=effective_unit)
+
+
+@dataclass(frozen=True)
+class RatePoint:
+    """Instantaneous surface rate at the start of a calendar day."""
+    at: date
+    rate_bbl_day: float
+
+
+@dataclass(frozen=True)
+class CumulativePoint:
+    """Instantaneous rate observed when cumulative production reached cumulative_bbl."""
+    cumulative_bbl: float
+    rate_bbl_day: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class Exponential:
+    max_decline_per_day: float = 1.0
+
+
+@dataclass(frozen=True, kw_only=True)
+class Hyperbolic:
+    b: float
+    max_decline_per_day: float = 1.0
+
+
+@dataclass(frozen=True, kw_only=True)
+class FreeB:
+    b_bounds: tuple[float, float]
+    decline_bounds_per_day: tuple[float, float]
+
+
+def fit_monthly(history, spec, *, start: date | None = None, stop: date | None = None):
+    """Fit an Arps curve to complete calendar-month volumes in [start, stop).
+
+    The curve is anchored at ``start``, or at the first selected month when ``start`` is None.
+    """
+    data = _exponential.prepare(history, start=start, stop=stop)
+    kind = type(spec)
+    if kind is Exponential:
+        return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day))
+    if kind is Hyperbolic:
+        return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day)
+    if kind is FreeB:
+        return _free_b.fit(data, b_bounds=spec.b_bounds,
+                           decline_bounds_per_day=spec.decline_bounds_per_day)
+    raise WellkitError("spec must be Exponential, Hyperbolic or FreeB")
+
+
+@dataclass(frozen=True, kw_only=True)
+class RefinementControls:
+    decline_steps: int = 4
+    b_steps: int = 4
+    profile_atol: float = 1e-12
+    profile_rtol: float = 0.0
+    starts: int = 3
+    parameter_atol: float = 1e-6
+    loss_atol: float = 1e-20
+    loss_rtol: float = 1e-12
+    ambiguity_distance: float = 0.02
+    max_iter: int = 3000
+    max_evaluations: int = 50000
+
+
+@dataclass(frozen=True, kw_only=True)
+class RateTimeFixedB:
+    b: float
+    reference_rate_bbl_day: float
+    rate_bounds_bbl_day: tuple[float, float]
+    decline_bounds_per_day: tuple[float, float]
+
+
+@dataclass(frozen=True, kw_only=True)
+class RateTimeFreeB:
+    reference_rate_bbl_day: float
+    rate_bounds_bbl_day: tuple[float, float]
+    decline_bounds_per_day: tuple[float, float]
+    b_bounds: tuple[float, float]
+    controls: RefinementControls = field(default_factory=RefinementControls)
+
+
+@dataclass(frozen=True)
+class RateTimeFit:
+    status: str
+    model: Arps | None
+    objective: str
+    loss: float | None
+    active_constraints: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+
+
+def _day_offsets(points, origin):
+    if type(origin) is not date:
+        raise WellkitError("origin must be datetime.date without time")
+    pairs = []
+    for point in _iterable(points, "points"):
+        if type(point) is not RatePoint or type(point.at) is not date:
+            raise WellkitError("points must be RatePoint records with datetime.date values")
+        pairs.append(((point.at - origin).days, point.rate_bbl_day))
+    return tuple(pairs)
+
+
+def fit_rate_time(points, spec, *, origin: date) -> RateTimeFit:
+    """Fit Arps q0, D and b to dated instantaneous rates; the curve is anchored at origin."""
+    pairs = _day_offsets(points, origin)
+    kind = type(spec)
+    if kind is RateTimeFixedB:
+        fitted = _rate_time.fit_rate_time(
+            pairs, anchor=0, b=spec.b, reference_rate=spec.reference_rate_bbl_day,
+            rate_bounds=spec.rate_bounds_bbl_day, decline_bounds=spec.decline_bounds_per_day,
+            missing="raise")
+        return RateTimeFit("solved", Arps(origin, fitted.initial_rate, fitted.decline, fitted.b),
+                           "transformed_fixed_b_sse", float(fitted.transformed_sse),
+                           fitted.active_constraints, ())
+    if kind is RateTimeFreeB:
+        refined = _refinement.refine_rate_time(
+            pairs, anchor=0, reference_rate=spec.reference_rate_bbl_day,
+            rate_bounds=spec.rate_bounds_bbl_day, decline_bounds=spec.decline_bounds_per_day,
+            b_bounds=spec.b_bounds, missing="raise", **asdict(spec.controls))
+        solution = refined.solution
+        if solution is None:
+            return RateTimeFit(refined.status, None, "normalized_rate_sse", None, (),
+                               refined.diagnostics)
+        model = (Arps(origin, float(solution.initial_rate), float(solution.decline),
+                      float(solution.b)) if solution.initial_rate > 0 else None)
+        return RateTimeFit(refined.status, model, "normalized_rate_sse", float(solution.loss),
+                           solution.active_constraints, refined.diagnostics)
+    raise WellkitError("spec must be RateTimeFixedB or RateTimeFreeB")
+
+
+@dataclass(frozen=True, kw_only=True)
+class LateFreeB:
+    reference_rate_bbl_day: float
+    rate_bounds_bbl_day: tuple[float, float]
+    decline_bounds_per_day: tuple[float, float]
+    b_bounds: tuple[float, float]
+    controls: RefinementControls = field(default_factory=RefinementControls)
+    b_sensitivity_floor: float = 1e-6
+    sensitivity_det_floor: float = 1e-8
+
+
+@dataclass(frozen=True)
+class LateFit:
+    status: str
+    identification: str
+    model: LateBDF | None
+    rate_sse_bbl2_day2: float | None
+    active_constraints: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+    b_sensitivity_rms: float | None
+    sensitivity_determinant: float | None
+
+
+def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
+             basis: str) -> LateFit:
+    """Fit the declared late boundary-dominated Fetkovich branch to dated rates in [bdf_since, bdf_until]."""
+    rows = []
+    for point in _iterable(points, "points"):
+        if type(point) is not RatePoint:
+            raise WellkitError("points must be RatePoint records")
+        rows.append((point.at, point.rate_bbl_day))
+    kind = type(spec)
+    if kind is RateTimeFixedB:
+        if type(bdf_until) is not date:
+            raise _late.FetkovichError("date_required")
+        if type(bdf_since) is date and bdf_until < bdf_since:
+            raise _late.FetkovichError("invalid_bdf_window")
+        if any(type(at) is date and at > bdf_until for at, _ in rows):
+            raise _late.FetkovichError("outside_declared_bdf_window")
+        fitted = _late.fit_late(
+            rows, origin=origin, bdf_since=bdf_since, b=spec.b, basis=basis,
+            reference_rate_bbl_day=spec.reference_rate_bbl_day,
+            rate_bounds_bbl_day=spec.rate_bounds_bbl_day,
+            decline_bounds_per_day=spec.decline_bounds_per_day)
+        return LateFit("solved", "b_fixed", fitted.model, fitted.rate_sse_bbl2_day2,
+                       fitted.transformed_fit.active_constraints, fitted.diagnostics, None, None)
+    if kind is LateFreeB:
+        fitted = _late_free_b.fit_late_free_b(
+            rows, origin=origin, bdf_since=bdf_since, bdf_until=bdf_until, basis=basis,
+            reference_rate_bbl_day=spec.reference_rate_bbl_day,
+            rate_bounds_bbl_day=spec.rate_bounds_bbl_day,
+            decline_bounds_per_day=spec.decline_bounds_per_day, b_bounds=spec.b_bounds,
+            controls=asdict(spec.controls), b_sensitivity_floor=spec.b_sensitivity_floor,
+            sensitivity_det_floor=spec.sensitivity_det_floor)
+        solution = fitted.refinement.solution
+        sensitivity = fitted.sensitivity
+        return LateFit(fitted.status, fitted.identification, fitted.model,
+                       fitted.rate_sse_bbl2_day2,
+                       () if solution is None else solution.active_constraints,
+                       fitted.diagnostics,
+                       None if sensitivity is None else sensitivity.column_rms[2],
+                       None if sensitivity is None else sensitivity.normalized_gram_determinant)
+    raise WellkitError("spec must be RateTimeFixedB or LateFreeB")
+
+
+@dataclass(frozen=True, kw_only=True)
+class RateCumulativeBounds:
+    q0_bounds_bbl_day: tuple[float, float]
+    minimum_fitted_rate_bbl_day: float
+    decline_bounds_per_day: tuple[float, float | None] = (0.0, None)
+
+
+@dataclass(frozen=True)
+class RateCumulativeFit:
+    q0_bbl_day: float
+    decline_per_day: float
+    b: float
+    cumulative_origin_bbl: float
+    transform_reference_rate_bbl_day: float
+    transform_sse: float
+    rate_sse_bbl2_day2: float
+    fitted_rates_bbl_day: tuple[float, ...]
+    residuals_bbl_day: tuple[float, ...]
+    active_constraints: tuple[str, ...]
+    underflowed: tuple[str, ...]
+
+
+def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
+                        bounds: RateCumulativeBounds | None = None) -> RateCumulativeFit:
+    """Fit Arps q0 and D for a declared b to instantaneous rates against cumulative production."""
+    pairs = []
+    for point in _iterable(points, "points"):
+        if type(point) is not CumulativePoint:
+            raise WellkitError("points must be CumulativePoint records")
+        pairs.append({"cumulative_bbl": point.cumulative_bbl, "rate_bbl_day": point.rate_bbl_day})
+    common = dict(cumulative_origin_bbl=cumulative_origin_bbl, rate_unit="bbl/d",
+                  cumulative_unit="bbl", fixed_b=b)
+    if bounds is None:
+        result = _cumulative.fit_rate_cumulative(pairs, **common)
+    elif type(bounds) is RateCumulativeBounds:
+        result = _cumulative_active.fit_rate_cumulative(
+            pairs, **common, q0_bounds_bbl_day=list(bounds.q0_bounds_bbl_day),
+            minimum_fitted_rate_bbl_day=bounds.minimum_fitted_rate_bbl_day,
+            decline_bounds_per_day=list(bounds.decline_bounds_per_day))
+    else:
+        raise WellkitError("bounds must be None or RateCumulativeBounds")
+    return RateCumulativeFit(
+        result["q0_bbl_day"], result["decline_per_day"], result["b"],
+        result["cumulative_origin_bbl"], result["transform_reference_rate_bbl_day"],
+        result["objective_value"], result["rate_sse"], tuple(result["fitted_rates_bbl_day"]),
+        tuple(result["residuals_bbl_day"]), tuple(result.get("active_constraints", ())),
+        tuple(name for name, flag in result["diagnostic_underflow"].items() if flag))

@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.wd_infinite_pressure import WdError, wd_infinite_pressure
-from petro_methods._kernels.pvt.fetkovich_transient import interval_mean
+from wellkit._kernels.pvt.wd_infinite_pressure import WdError, wd_infinite_pressure
+from wellkit._kernels.pvt.fetkovich_transient import interval_mean
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/wd-infinite-pressure.json'
 

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.aquifer_rate_pressure import (
+from wellkit._kernels.pvt.aquifer_rate_pressure import (
     AquiferRatePressureError, constant_rate_pressure_dimensionless,
     _bessel_square_sum, _integral,
 )

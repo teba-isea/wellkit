@@ -5,10 +5,10 @@ from decimal import Decimal,localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.physical_typecurve_fit import PhysicalFitError,RateObservation,fit_storage
-from petro_methods._kernels.pvt.vertical_pss import VerticalPSS
-from petro_methods._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
-from petro_methods._kernels.pvt.pss_material_balance import MaterialBalanceError
+from wellkit._kernels.pvt.physical_typecurve_fit import PhysicalFitError,RateObservation,fit_storage
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
+from wellkit._kernels.pvt.pss_material_balance import MaterialBalanceError
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-physical-typecurve-fit.json'
 

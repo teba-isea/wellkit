@@ -1,6 +1,6 @@
 # Estado de gas por composición con Peng–Robinson original
 
-API: `petro_methods.fluids.gas_from_composition`.
+API: `wellkit.fluids.gas_from_composition`.
 Compone la EOS aceptada de [Peng–Robinson 1976](pvt-gas-composition-eos.md) con
 masas molares de componente y un estado de referencia explícitos. Devuelve Z,
 densidad, factor volumétrico Bg, dZ/dp y compresibilidad isotérmica Cg.
@@ -71,7 +71,7 @@ cada raíz. Bg expresa m³ en el estado de yacimiento por m³ en la referencia;
 Cg y dZ/dp están en kPa⁻¹. No se convierten automáticamente a psi, scf o bbl.
 
 ```python
-from petro_methods.fluids import ComponentMolarMass, PRComponent, gas_from_composition
+from wellkit.fluids import ComponentMolarMass, PRComponent, gas_from_composition
 
 # Valores sintéticos; HC-A no designa un componente físico de catálogo.
 rows = [PRComponent("HC-A", "hydrocarbon", 1.0, 200.0, 4500.0, 0.01,

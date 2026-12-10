@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.gas_composition_eos import (
+from wellkit._kernels.pvt.gas_composition_eos import (
     GasCompositionEOSError, PRComponent, PRInteraction, gas_volume_peng_robinson1976,
 )
 

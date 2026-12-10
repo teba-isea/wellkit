@@ -13,7 +13,7 @@ compartidos. No presupone moneda, fechas ni tasa anual.
 ## API y ejemplo
 
 ```python
-from petro_methods.series import CashFlow, discount_flows
+from wellkit.series import CashFlow, discount_flows
 
 result = discount_flows(
     [CashFlow(0, -100), CashFlow(1, 110), CashFlow(2, 121),

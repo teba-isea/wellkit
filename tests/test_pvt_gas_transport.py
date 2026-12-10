@@ -3,11 +3,11 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.gas_transport import (
+from wellkit._kernels.pvt.gas_transport import (
     GasTransportInputError, density_from_z, viscosity_lee1966, cg_from_z_derivative,
 )
-from petro_methods._kernels.pvt.gas_gravity import pseudoreduced_mccain
-from petro_methods._kernels.pvt.gas_z import z_kareem
+from wellkit._kernels.pvt.gas_gravity import pseudoreduced_mccain
+from wellkit._kernels.pvt.gas_z import z_kareem
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-gas-transport.json'
 METHODS={'density':density_from_z,'viscosity':viscosity_lee1966,'cg':cg_from_z_derivative}

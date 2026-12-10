@@ -1,10 +1,10 @@
-# `petro_methods.series`
+# `wellkit.series`
 
 General tools for time series: calendar periods and date arithmetic, average daily rates from period volumes, scaling and unit conversion, reductions, comparisons, selection, piecewise interpolation and area, polynomial trend fits, R² and discounting.
 
 ```python
 from datetime import date
-from petro_methods import series
+from wellkit import series
 ```
 
 ## Shared rules
@@ -13,7 +13,7 @@ from petro_methods import series
 - Numbers are Python `int` or `float`. `bool`, NaN and infinities are rejected. `None` is a missing value. A measured zero is a value.
 - Nothing is resampled or filled. A policy argument such as `missing`, `outside` or `null_policy` states what happens to a missing value. None of them has a default.
 - Unit labels are strings the caller declares. They are compared literally and never parsed.
-- Every rejection raises `petro_methods.PetroMethodsError`. `error.code` holds a stable reason, such as `invalid_period` or `duplicate_key`. The specs list each code.
+- Every rejection raises `wellkit.WellkitError`. `error.code` holds a stable reason, such as `invalid_period` or `duplicate_key`. The specs list each code.
 - Results are frozen dataclasses or tuples. `dataclasses.asdict` turns a record into plain data.
 
 ## Calendar

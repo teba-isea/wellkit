@@ -6,11 +6,11 @@ import json
 import math
 import unittest
 
-from petro_methods._kernels.pvt.horizontal_anisotropic_pss import (
+from wellkit._kernels.pvt.horizontal_anisotropic_pss import (
     CenteredAnisotropicHorizontalPSS, AnisotropicHorizontalPSSError,
 )
-from petro_methods._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
-from petro_methods._kernels.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
+from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
+from wellkit._kernels.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-horizontal-anisotropic-pss.json'
 CONTEXT='babu_odeh_1989_centered_anisotropic_full_penetration_pss_mean_extrema'

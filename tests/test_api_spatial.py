@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError, spatial
+from wellkit import WellkitError, spatial
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -58,7 +58,7 @@ TARGET = spatial.GridGeometry(x=(0.5,), y=(0,), crs="SYNTHETIC:CARTESIAN", coord
 
 
 class SpatialApiTests(unittest.TestCase):
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = spatial.Sample(x=0, y=0, value=1)
         calls = (
             (spatial.subtract, (CELL,), {}),
@@ -68,7 +68,7 @@ class SpatialApiTests(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def assert_close(self, actual, expected):
@@ -80,7 +80,7 @@ class SpatialApiTests(unittest.TestCase):
                 self.assertTrue(math.isclose(a, e, rel_tol=1e-12, abs_tol=1e-12), (a, e))
 
     def assert_rejects(self, code, call, *args, **kwargs):
-        with self.assertRaises(PetroMethodsError) as raised:
+        with self.assertRaises(WellkitError) as raised:
             call(*args, **kwargs)
         self.assertEqual(raised.exception.code, code)
 

@@ -2,7 +2,7 @@
 
 ## Alcance y fuente
 
-`petro_methods.fluids.water` articula las API de #21, #79 y #84 sin
+`wellkit.fluids.water` articula las API de #21, #79 y #84 sin
 modificarlas. Usa [McCain1991, SPE18571](https://doi.org/10.2118/18571-PA),
 [original público TAMU, p270, Eqs59–61](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
 Se verificó visualmente: el texto permite estimar el primer término de Eq60 con
@@ -17,7 +17,7 @@ No se añade correlación, ajuste, dependencia, dato de campo ni código de prov
 ## API y datos declarados
 
 ```python
-from petro_methods.fluids import FreeGasVolumeFactor, water
+from wellkit.fluids import FreeGasVolumeFactor, water
 
 bg = FreeGasVolumeFactor(
     bg_rb_scf=0.0012, temperature_f=220, pressure_psia=2000,

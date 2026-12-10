@@ -5,7 +5,7 @@ from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
 
-from petro_methods import PetroMethodsError, typewell
+from wellkit import WellkitError, typewell
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -17,7 +17,7 @@ def load(name):
 class Case(unittest.TestCase):
     @contextmanager
     def rejects(self, code):
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             yield
         self.assertEqual(caught.exception.code, code)
 
@@ -88,7 +88,7 @@ class DistributionTests(Case):
         for x, expected in zip(case["queries"], case["expected"]):
             self.assertAlmostEqual(cdf.cdf(x), expected, places=15)
 
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         month = date(2024, 1, 1)
         wrong_record = typewell.Exact()
         calls = (
@@ -103,7 +103,7 @@ class DistributionTests(Case):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_empty_and_constant_samples_are_rejected(self):

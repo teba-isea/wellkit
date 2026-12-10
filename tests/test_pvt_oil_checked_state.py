@@ -7,10 +7,10 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from petro_methods._kernels.pvt.gas_gravity import FreeGasVolumeFactor
-from petro_methods._kernels.pvt.oil_checked_state import checked_oil_state
-from petro_methods._kernels.pvt.oil_equilibrium import OilEquilibriumError, bubblepoint_pressure
-from petro_methods._kernels.pvt.oil_transport import oil_transport
+from wellkit._kernels.pvt.gas_gravity import FreeGasVolumeFactor
+from wellkit._kernels.pvt.oil_checked_state import checked_oil_state
+from wellkit._kernels.pvt.oil_equilibrium import OilEquilibriumError, bubblepoint_pressure
+from wellkit._kernels.pvt.oil_transport import oil_transport
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-oil-checked-state.json'
 
@@ -74,7 +74,7 @@ class CheckedOilStateTests(unittest.TestCase):
                    ('standard_pressure_psia', 14.7, 'STANDARD_CONDITION_MISMATCH'),
                    ('standard_temperature_f', 59, 'STANDARD_CONDITION_MISMATCH')]
         for field, value, code in changes:
-            with self.subTest(field=field, value=value), patch('petro_methods._kernels.pvt.oil_checked_state.oil_transport') as backend:
+            with self.subTest(field=field, value=value), patch('wellkit._kernels.pvt.oil_checked_state.oil_transport') as backend:
                 with self.assertRaises(OilEquilibriumError) as caught:
                     checked_oil_state(f, pressure_psia=1000, phase='saturated_oil_with_free_gas', gas_volume_factor=replace(gas(1000), **{field: value}))
                 self.assertEqual(caught.exception.code, code)

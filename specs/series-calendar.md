@@ -13,7 +13,7 @@ producto ni altera Arps. La ficha no modifica el estado del inventario TODO.
 
 ## Entradas y API
 
-Los registros y las operaciones de calendario se importan de `petro_methods.series`.
+Los registros y las operaciones de calendario se importan de `wellkit.series`.
 Todas las fechas Python deben ser exactamente `datetime.date`: se rechazan
 `datetime`, textos y valores nulos; no se infiere hora ni zona local. Calendario
 gregoriano proléptico, años 1..9999. En JSON las fechas son ISO `YYYY-MM-DD` y

@@ -5,7 +5,7 @@ Contrato `pvt-oil-checked-state/v1`. Compone las APIs públicas de [equilibrio #
 ## API pública y metadatos
 
 ```python
-from petro_methods.fluids import BlackOil, FreeGasVolumeFactor, oil, oil_bubblepoint
+from wellkit.fluids import BlackOil, FreeGasVolumeFactor, oil, oil_bubblepoint
 
 fluid = BlackOil(
     temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,

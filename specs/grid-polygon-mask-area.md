@@ -16,7 +16,7 @@ No calcula fracciones de cobertura de celdas, área de cobertura válida de una 
 ## API, unidades y grilla
 
 ```python
-from petro_methods._kernels.grid.polygon_mask import GridError, mask_polygon, polygon_area
+from wellkit._kernels.grid.polygon_mask import GridError, mask_polygon, polygon_area
 
 area = polygon_area(polygon)      # float, unidad de coordenadas al cuadrado
 masked = mask_polygon(grid, polygon)
@@ -97,7 +97,7 @@ Solo al devolver el área se redondea el racional final a binary64. Si desborda,
 | `NON_FINITE_RESULT` | Área no representable como float finito, o aritmética geométrica heredada de grilla no finita. |
 | `UNREPRESENTABLE_AREA` | Área exacta positiva que redondearía a cero. |
 
-Se usa la clase existente `GridError(ValueError)` con atributo estable `code`. No hay reparación silenciosa ni normalización de etiquetas. Las entradas públicas son `petro_methods.spatial.mask_centers` y `petro_methods.spatial.polygon_area`. El ejemplo de arriba usa los diccionarios que recibe el núcleo.
+Se usa la clase existente `GridError(ValueError)` con atributo estable `code`. No hay reparación silenciosa ni normalización de etiquetas. Las entradas públicas son `wellkit.spatial.mask_centers` y `wellkit.spatial.polygon_area`. El ejemplo de arriba usa los diccionarios que recibe el núcleo.
 
 ## Casos y aceptación
 

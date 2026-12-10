@@ -5,8 +5,8 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from petro_methods._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
-from petro_methods._kernels.pvt.gas_gravity import bg_from_z
+from wellkit._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
+from wellkit._kernels.pvt.gas_gravity import bg_from_z
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-gas-state.json'
 
@@ -110,7 +110,7 @@ class GasStateTests(unittest.TestCase):
 
     def test_derivative_model_drift_fails_closed(self):
         state=gas_state_from_gravity(**self.inputs)
-        with patch('petro_methods._kernels.pvt.gas_state.z_kareem',return_value=state.z_factor*1.001):
+        with patch('wellkit._kernels.pvt.gas_state.z_kareem',return_value=state.z_factor*1.001):
             with self.assertRaises(GasStateInputError) as error:
                 gas_state_from_gravity(**self.inputs)
         self.assertEqual(error.exception.code,'DERIVATIVE_MODEL_MISMATCH')

@@ -4,11 +4,11 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError
-from petro_methods._kernels.patterns.sweep_allocation import Injector, Producer, SeedTermination
-from petro_methods._kernels.patterns.weighted_allocation import allocate_equal_seeds
-from petro_methods._kernels.patterns.multiwell_time import seed_outcomes
-from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
+from wellkit import WellkitError
+from wellkit._kernels.patterns.sweep_allocation import Injector, Producer, SeedTermination
+from wellkit._kernels.patterns.weighted_allocation import allocate_equal_seeds
+from wellkit._kernels.patterns.multiwell_time import seed_outcomes
+from wellkit._kernels.patterns.streamlines import RadialWell, trace_streamlines
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-sweep-allocation.json"
 
@@ -27,7 +27,7 @@ class SweepAllocationTests(unittest.TestCase):
                               **dict({"rate_unit": self.data["rate_unit"], "rate_basis": "reservoir"}, **kwargs))
 
     def assertCode(self, code, operation, *args, **kwargs):
-        with self.assertRaises(PetroMethodsError) as error:
+        with self.assertRaises(WellkitError) as error:
             operation(*args, **kwargs)
         self.assertEqual(error.exception.code, code)
 

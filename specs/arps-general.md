@@ -54,7 +54,7 @@ de tasas, volúmenes y filas. La derivada de F es q y la integral es aditiva.
 
 ```python
 from datetime import date
-from petro_methods.decline import Arps, forecast
+from wellkit.decline import Arps, forecast
 
 model = Arps(anchor=date(2024, 2, 1), q0_bbl_day=100,
               decline_per_day=2/29, b=0.5)
@@ -116,7 +116,7 @@ D=0 también. Ningún ensayo sintético prueba idoneidad física en un pozo real
 PYTHONPATH=src python -m unittest discover -s tests -v
 python -m pip wheel --no-deps --wheel-dir /tmp/arps-general-wheel .
 python -m venv /tmp/arps-general-venv
-/tmp/arps-general-venv/bin/python -m pip install --no-deps /tmp/arps-general-wheel/petro_methods-0.1.0-py3-none-any.whl
+/tmp/arps-general-venv/bin/python -m pip install --no-deps /tmp/arps-general-wheel/wellkit-0.3.0-py3-none-any.whl
 ```
 
 Copiar tests y specs/cases a una carpeta fuera del checkout y ejecutar desde

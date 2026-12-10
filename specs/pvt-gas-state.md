@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-`petro_methods.fluids.gas_from_gravity` entrega de punta a punta un
+`wellkit.fluids.gas_from_gravity` entrega de punta a punta un
 único contrato de gas natural hidrocarburo seco/dulce: masa molar, pseudocríticos
 McCain, coordenadas pseudorreducidas, Z Kareem, Bg con referencia/Zsc explícitos,
 densidad, viscosidad Lee 1966 y compresibilidad isoterma Cg del mismo modelo Z.
@@ -39,7 +39,7 @@ El llamador debe usar una gravedad relativa coherente con su Mair suministrada.
 ## Entradas y dominio común
 
 ```python
-from petro_methods.fluids import gas_from_gravity
+from wellkit.fluids import gas_from_gravity
 state = gas_from_gravity(
     gas_specific_gravity_air=0.75, air_molar_mass_g_mol=29,
     pressure_psia=2500, temperature_rankine=640,

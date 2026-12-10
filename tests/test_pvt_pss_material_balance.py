@@ -6,7 +6,7 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
+from wellkit._kernels.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-pss-material-balance.json'
 

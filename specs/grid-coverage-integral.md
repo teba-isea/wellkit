@@ -16,7 +16,7 @@ El alcance es superficie escalonada con bordes explícitos y topología poligona
 ## API y entradas
 
 ```python
-from petro_methods.spatial import Grid, Polygon, coverage_integral
+from wellkit.spatial import Grid, Polygon, coverage_integral
 
 grid = Grid(x=(0.5, 1.5), y=(0.5,), values=(0, None),
             crs="LOCAL", coordinate_unit="m", value_unit="u")

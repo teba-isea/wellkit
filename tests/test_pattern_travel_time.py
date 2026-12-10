@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.patterns.travel_time import (
+from wellkit._kernels.patterns.travel_time import (
     RadialInjector, TravelTimeError, radial_travel_time,
 )
-from petro_methods._kernels.patterns.fronts import TimedPath, TimedPoint, fronts_at_times
+from wellkit._kernels.patterns.fronts import TimedPath, TimedPoint, fronts_at_times
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-travel-time.json"
 

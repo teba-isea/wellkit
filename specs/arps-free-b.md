@@ -1,6 +1,6 @@
 # Arps hiperbólico mensual: ajuste acotado de q0, D y b
 
-La entrada pública es `petro_methods.decline.fit_monthly` con `FreeB`. Ajusta tres
+La entrada pública es `wellkit.decline.fit_monthly` con `FreeB`. Ajusta tres
 parámetros por volúmenes mensuales integrados, sin elegir familia. Reutiliza
 `arps_general.Arps.volume` y devuelve ese mismo Arps para `forecast`. Solo
 biblioteca estándar. Este cambio completa «Arps hiperbólico.» en el alcance
@@ -13,7 +13,7 @@ anteriores. «Arps armónico.» ya estaba completo con b=1 en #20.
 
 ```python
 from datetime import date
-from petro_methods.decline import FreeB, MonthlyVolume, fit_monthly, forecast
+from wellkit.decline import FreeB, MonthlyVolume, fit_monthly, forecast
 
 # Sintético: meses naturales ausentes, nunca sustituidos por cero.
 history = [

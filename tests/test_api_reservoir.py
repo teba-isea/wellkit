@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError, reservoir
+from wellkit import WellkitError, reservoir
 
 CASES = Path(__file__).resolve().parents[1]/"specs/cases"
 
@@ -105,7 +105,7 @@ class WellTests(unittest.TestCase):
             lambda: reservoir.forecast(reservoir.ConstantProductivity(productivity_m3_per_pa_s=1), [0],
                                        initial_pressure_pa=1, bottomhole_pressure_pa=2, storage_m3_per_pa=1),
         ):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 call()
 
 
@@ -125,7 +125,7 @@ class TabulatedAndScheduleTests(unittest.TestCase):
         serializable(result)
 
     def test_tabulated_rejects_pressure_outside_table(self):
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             reservoir.forecast_tabulated(
                 [1], table=[reservoir.ConstitutivePoint(100, .02, .001), reservoir.ConstitutivePoint(200, .03, .002)],
                 initial_pressure_pa=350, bottomhole_pressure_pa=50, inventory_reference_pressure_pa=100)
@@ -146,7 +146,7 @@ class TabulatedAndScheduleTests(unittest.TestCase):
                 serializable(result)
 
     def test_schedule_rejects_reverse_flow_in_production_only(self):
-        with self.assertRaises(PetroMethodsError):
+        with self.assertRaises(WellkitError):
             reservoir.schedule([(1, "left")], intervals=[reservoir.PressureInterval(0, 1, 100, 300)],
                                initial_pressure=200, storage=1, productivity=1,
                                flow_mode="production_only",
@@ -218,7 +218,7 @@ class FitTests(unittest.TestCase):
             (rates, horizontal, self.both),
             (rates, reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9), storage),
         ):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 reservoir.fit(observations, well=well, parameters=parameters, **self.pressures, **self.window)
 
 
@@ -250,12 +250,12 @@ class RadialTests(unittest.TestCase):
         for call in (lambda: reservoir.radial_rate(.001), lambda: reservoir.radial_mean_rate(.5, 2),
                      lambda: reservoir.radial_surface_rate(0, scales=self.scales),
                      lambda: reservoir.RadialScales(**(asdict(self.scales) | {"porosity": 1.5}))):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 call()
 
 
 class AquiferTests(unittest.TestCase):
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = reservoir.InfiniteAquifer()
         pressures = dict(initial_pressure_pa=200, bottomhole_pressure_pa=100)
         calls = (
@@ -273,13 +273,13 @@ class AquiferTests(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_infinite_pressure_step_validates_controls_with_no_times(self):
         for spec, code in ((reservoir.InfiniteAquifer(relative_tolerance=-1), "invalid_tolerance"),
                            (reservoir.InfiniteAquifer(max_cells=10), "invalid_budget")):
-            with self.subTest(spec=spec), self.assertRaises(PetroMethodsError) as caught:
+            with self.subTest(spec=spec), self.assertRaises(WellkitError) as caught:
                 reservoir.aquifer_response([], inner_boundary="pressure_step", exterior=spec)
             self.assertEqual(caught.exception.code, code)
 
@@ -319,7 +319,7 @@ class AquiferTests(unittest.TestCase):
             ([1], "pressure_step", reservoir.SealedAquifer(radius_ratio=5)),
             ([1], "pressure_step", None),
         ):
-            with self.assertRaises(PetroMethodsError):
+            with self.assertRaises(WellkitError):
                 reservoir.aquifer_response(times, inner_boundary=boundary, exterior=exterior)
 
 

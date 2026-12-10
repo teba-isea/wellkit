@@ -1,6 +1,6 @@
-"""After installing petro-methods: python -I arps_monthly.py."""
+"""After installing wellkit: python -I arps_monthly.py."""
 from datetime import date
-from petro_methods import decline
+from wellkit import decline
 
 
 def main():

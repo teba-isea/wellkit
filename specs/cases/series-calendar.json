@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.series-calendar.v1",
+  "schema": "wellkit.series-calendar.v1",
   "synthetic": true,
   "calendar": "proleptic Gregorian",
   "date_format": "YYYY-MM-DD",

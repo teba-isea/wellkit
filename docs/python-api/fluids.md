@@ -1,8 +1,8 @@
 # fluids
 
-`petro_methods.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Each operation keeps the unit system of its source. Oil, water and gravity gas use field units (psia, °F or °R, bbl, scf). Gas by composition uses SI (kPa, K, m³).
+`wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Each operation keeps the unit system of its source. Oil, water and gravity gas use field units (psia, °F or °R, bbl, scf). Gas by composition uses SI (kPa, K, m³).
 
-Every operation checks its whole applicability window and raises `PetroMethodsError` outside it. No operation extrapolates, switches correlation or fills a missing input. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
+Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation extrapolates, switches correlation or fills a missing input. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
 
 The Spanish specifications in [`specs/`](../../specs/index.md) hold the sources, derivations and validation cases.
 
@@ -83,7 +83,7 @@ Window: 100–175 °F, 130–5000 psia, and Pb ≤ 5000 psia.
 Main rejections: `MISSING_GAS_VOLUME_FACTOR` below Pb, `UNUSED_GAS_VOLUME_FACTOR` at or above Pb, `GAS_STATE_MISMATCH` and `STANDARD_CONDITION_MISMATCH` on the Bg record, `OUTSIDE_DOMAIN`, and `NON_POSITIVE_COMPRESSIBILITY`.
 
 ```python
-from petro_methods import PetroMethodsError, fluids
+from wellkit import WellkitError, fluids
 
 oil = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
                       solution_gor_at_bubblepoint_scf_stb=600)
@@ -105,7 +105,7 @@ below.compressibility_per_psi                  # 5.138e-04
 
 try:
     fluids.oil(oil, pressure_psia=1000)
-except PetroMethodsError as error:
+except WellkitError as error:
     error.code                                 # 'MISSING_GAS_VOLUME_FACTOR'
 ```
 

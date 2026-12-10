@@ -1,4 +1,4 @@
-"""Public fluids API: fixture oracles through `petro_methods.fluids` and typed rejections."""
+"""Public fluids API: fixture oracles through `wellkit.fluids` and typed rejections."""
 from dataclasses import FrozenInstanceError, asdict
 from fractions import Fraction
 import json
@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError, fluids
+from wellkit import WellkitError, fluids
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -36,12 +36,12 @@ class FluidsApiTest(unittest.TestCase):
         self.assertTrue(math.isclose(actual, float(expected), rel_tol=rel), (actual, expected))
 
     def rejects(self, call, code=None):
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             call()
         if code is not None:
             self.assertEqual(caught.exception.code, code)
 
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = fluids.DiluteLimit()
         calls = (
             (fluids.oil_bubblepoint, (), {}),
@@ -54,7 +54,7 @@ class FluidsApiTest(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_public_names_resolve(self):

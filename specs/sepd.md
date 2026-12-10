@@ -63,7 +63,7 @@ finitos extremos no tienen garantía de precisión; volúmenes no finitos se rec
 
 ```python
 from datetime import date
-from petro_methods.decline import SEPD, forecast
+from wellkit.decline import SEPD, forecast
 
 model = SEPD(anchor=date(2024, 2, 1), q0_bbl_day=100, tau_days=29, n=0.5)
 rows = forecast(model, as_of=date(2024, 1, 31), months=2)

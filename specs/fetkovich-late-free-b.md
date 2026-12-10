@@ -2,7 +2,7 @@
 
 ## Alcance estable
 
-El núcleo `petro_methods._kernels.pvt.fetkovich_late_free_b` no modifica
+El núcleo `wellkit._kernels.pvt.fetkovich_late_free_b` no modifica
 fetkovich_late, Arps, sus exportaciones, TODO o el transitorio. Reutiliza solo
 APIs públicas: refine_rate_time y sus resultados de refinamiento Arps para
 ajustar; LateBDF para representar, evaluar e integrar la rama tardía.
@@ -57,7 +57,7 @@ radiales ni se convierten las escalas ajustadas en propiedades físicas.
 
 ```python
 from datetime import date
-from petro_methods.decline import LateFreeB, RatePoint, RefinementControls, fit_late
+from wellkit.decline import LateFreeB, RatePoint, RefinementControls, fit_late
 
 observations = [(date(2024,1,11), 900), (date(2024,2,1), 700),
                 (date(2024,4,1), 450), (date(2024,8,1), 250)]
@@ -77,7 +77,7 @@ result = fit_late(
 # Consultar status, identification y diagnostics antes de usar result.model.
 ```
 
-La entrada pública `petro_methods.decline.fit_late` con `LateFreeB` devuelve
+La entrada pública `wellkit.decline.fit_late` con `LateFreeB` devuelve
 `LateFit`. En el núcleo, todos los argumentos nombrados son obligatorios. Fechas exactamente datetime.date,
 sin datetime, unidades implícitas o parser. origin<=bdf_since<=bdf_until.
 Se copian y ordenan observaciones sin mutarlas; cada par es (date,tasa positiva).

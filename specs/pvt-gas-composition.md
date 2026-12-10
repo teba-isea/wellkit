@@ -2,7 +2,7 @@
 
 ## Estado y alcance
 
-Implementado `petro_methods._kernels.pvt.gas_composition.mix_kay`: valida composición,
+Implementado `wellkit._kernels.pvt.gas_composition.mix_kay`: valida composición,
 propiedades de cada componente y una política explícita de fracciones; entrega
 masa molar media y pseudocríticos molares sin corregir. Conserva la composición
 utilizada y separa CO2, H2S y N2. No incluye un catálogo oculto de propiedades.
@@ -39,7 +39,7 @@ de un modelo de estados correspondientes para una composición concreta.
 ## Entradas y unidades
 
 ```python
-from petro_methods._kernels.pvt.gas_composition import GasComponent, mix_kay
+from wellkit._kernels.pvt.gas_composition import GasComponent, mix_kay
 # Propiedades deliberadamente sintéticas; no son datos de una base física.
 rows = [
     GasComponent('HC-A', 'hydrocarbon', .8, 16, 600, 350),

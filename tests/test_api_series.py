@@ -6,7 +6,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
-from petro_methods import PetroMethodsError, series
+from wellkit import WellkitError, series
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -26,7 +26,7 @@ def dated(rows):
 class Case(unittest.TestCase):
     @contextmanager
     def rejects(self, code):
-        with self.assertRaises(PetroMethodsError) as caught:
+        with self.assertRaises(WellkitError) as caught:
             yield
         self.assertEqual(caught.exception.code, code)
 
@@ -298,7 +298,7 @@ class FitTests(Case):
                 json.dumps(asdict(fit))
                 self.assertEqual(fit.predict(case["queries"]), tuple(case["predictions"]))
 
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         month = date(2024, 1, 1)
         periods = (series.Period(month, date(2024, 2, 1)),)
         wrong_record = series.Sum()
@@ -325,7 +325,7 @@ class FitTests(Case):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_prediction_retains_a_center_between_adjacent_floats(self):

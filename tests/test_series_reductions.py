@@ -5,8 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.series.calendar import Period
-from petro_methods._kernels.series.reductions import (
+from wellkit._kernels.series.calendar import Period
+from wellkit._kernels.series.reductions import (
     cumulative_reduce, moving_reduce, reduce_periods, reduce_values,
 )
 

@@ -4,10 +4,10 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.fetkovich_transient import (
+from wellkit._kernels.pvt.fetkovich_transient import (
     TransientError, RadialScales, radial_rate, interval_mean,
 )
-from petro_methods._kernels.pvt.fetkovich_radial import physical_rate
+from wellkit._kernels.pvt.fetkovich_radial import physical_rate
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/fetkovich-transient.json'
 

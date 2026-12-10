@@ -89,7 +89,7 @@ el contrato exige que declare correctamente qué ha observado. No se escoge
 
 ```python
 from datetime import date
-from petro_methods.decline import (
+from wellkit.decline import (
     Arps, MonthlyVolume, forecast, reanchor, scale_to_monthly_volume, scale_to_rate,
 )
 

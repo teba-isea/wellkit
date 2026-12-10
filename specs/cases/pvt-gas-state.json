@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-gas-state.v1",
+  "schema": "wellkit.pvt-gas-state.v1",
   "synthetic": true,
   "oracle": "90-digit Decimal scalar models, finite-difference pressure derivative at two steps, no analytic derivative reused",
   "relative_tolerance": 1e-10,

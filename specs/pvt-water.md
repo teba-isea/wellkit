@@ -44,7 +44,7 @@ del contrato. No extrapola al resto del rango térmico de la ecuación atmosfér
 ## API, entradas y salidas
 
 ```python
-from petro_methods._kernels.pvt.water import viscosity_mccain
+from wellkit._kernels.pvt.water import viscosity_mccain
 mu_cp = viscosity_mccain(
     temperature_f=140, pressure_psia=3000,
     salinity_weight_percent=5, bubble_point_psia=1000,
@@ -136,7 +136,7 @@ base másica de sólidos que la viscosidad. Aunque Bw no depende numéricamente 
 se exige S y se valida para no ocultar el dominio de la aproximación.
 
 ```python
-from petro_methods._kernels.pvt.water import volumetrics_mccain
+from wellkit._kernels.pvt.water import volumetrics_mccain
 result = volumetrics_mccain(
     temperature_f=150, pressure_psia=2500,
     salinity_weight_percent=5, gas_saturated=True,
@@ -232,7 +232,7 @@ Cw = Cl + (Bg / Bw) (dRsw/dp)
 ```
 
 ```python
-from petro_methods._kernels.pvt.water import compressibility_below_bubble_point_mccain
+from wellkit._kernels.pvt.water import compressibility_below_bubble_point_mccain
 cw = compressibility_below_bubble_point_mccain(
     temperature_f=220, pressure_psia=3000, salinity_weight_percent=10,
     bubble_point_psia=5000, bw_rb_stb=1.04, bg_rb_scf=0.001,

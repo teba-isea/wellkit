@@ -19,7 +19,7 @@ no porcentaje de una población inferida.
 ## API pública y unidades
 
 ```python
-from petro_methods.typewell import (
+from wellkit.typewell import (
     OffsetValue, monthly_percentiles, empirical_cdf, fit_normal_cdf,
 )
 
@@ -46,7 +46,7 @@ del factor. Ejemplo de integración con #6 únicamente mediante su API pública:
 
 ```python
 from datetime import date
-from petro_methods.typewell import FirstValid, MonthlyValue, OffsetValue, align, monthly_percentiles
+from wellkit.typewell import FirstValid, MonthlyValue, OffsetValue, align, monthly_percentiles
 
 aligned = align([MonthlyValue('A', date(2024, 1, 1), 20)], FirstValid(), factors={'A': 2})
 rows = [OffsetValue(r.completion_id, r.offset_months, r.normalized_value)

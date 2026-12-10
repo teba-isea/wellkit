@@ -1,9 +1,9 @@
-# `petro_methods.typewell`
+# `wellkit.typewell`
 
 Builds a type well from monthly well histories. It aligns each completion on an anchor month, computes P10/P50/P90 by relative month, fits sample distributions, reads event values on explicit dates and forecasts the P50 well with the monthly exponential decline.
 
 ```python
-from petro_methods import typewell
+from wellkit import typewell
 ```
 
 ## Shared rules
@@ -12,7 +12,7 @@ from petro_methods import typewell
 - Calendar months are `datetime.date` values on day 1. Relative months are signed integers named `offset_months`.
 - `None` is a missing value. A measured zero is a value and is never treated as missing.
 - Nothing is imputed. A month without rows stays absent and a percentile without enough wells stays `None`.
-- Every rejection raises `petro_methods.PetroMethodsError`. Rejections from this module carry a stable `code`, such as `duplicate_month` or `invalid_mode`, listed in each spec. Decline-fit failures that `forecast_p50` passes through may have `code=None`.
+- Every rejection raises `wellkit.WellkitError`. Rejections from this module carry a stable `code`, such as `duplicate_month` or `invalid_mode`, listed in each spec. Decline-fit failures that `forecast_p50` passes through may have `code=None`.
 - Results are frozen dataclasses. `dataclasses.asdict` turns them into plain data.
 
 The usual pipeline is `align`, then `monthly_percentiles` or `forecast_p50` on the aligned rows.

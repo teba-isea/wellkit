@@ -4,9 +4,9 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.arps_general import Arps as Model, forecast
-from petro_methods._kernels.decline.arps_general_fit import FitError, fit
-from petro_methods._kernels.decline.arps_monthly import (
+from wellkit._kernels.decline.arps_general import Arps as Model, forecast
+from wellkit._kernels.decline.arps_general_fit import FitError, fit
+from wellkit._kernels.decline.arps_monthly import (
     Model as ExponentialModel, MonthlyVolume, Prepared, fit as exponential_fit, prepare,
 )
 

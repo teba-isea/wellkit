@@ -128,7 +128,7 @@ Si las tolerancias o presupuestos no se satisfacen, toda la llamada falla.
 ## API y dominio numérico propio
 
 ```python
-from petro_methods._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
+from wellkit._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 
 wd = sealed_annulus_response([0, .1, 1, 10], radius_ratio=2,
                              mode='pressure_step')

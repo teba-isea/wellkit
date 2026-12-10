@@ -1,6 +1,6 @@
-# `petro_methods.sweep`
+# `wellkit.sweep`
 
-Streamlines, pore travel times, particle fronts and injector-producer allocation in a planar field of radial wells. The field is a superposition of signed point sources in a homogeneous layer: positive rate injects, negative produces, zero is inactive. Rates are net volume rates at reservoir conditions (`rate_basis="reservoir"`). Every rejection raises `petro_methods.PetroMethodsError` with a stable `error.code`.
+Streamlines, pore travel times, particle fronts and injector-producer allocation in a planar field of radial wells. The field is a superposition of signed point sources in a homogeneous layer: positive rate injects, negative produces, zero is inactive. Rates are net volume rates at reservoir conditions (`rate_basis="reservoir"`). Every rejection raises `wellkit.WellkitError` with a stable `error.code`.
 
 ## Shared records
 
@@ -25,7 +25,7 @@ Seeds `seed_count` points uniformly on a circle around every positive-rate well,
 - Rejections: `invalid_field`, `invalid_controls`, `invalid_rate_basis`, `invalid_unit`, `invalid_bounds`, `invalid_limit`, `invalid_setting`, `duplicate_well`, `not_spd`.
 
 ```python
-from petro_methods import sweep
+from wellkit import sweep
 
 wells = [sweep.RadialWell("I", 0, 0, 31.41592653589793), sweep.RadialWell("P", 10, 0, -31.41592653589793)]
 controls = sweep.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=4, metric_seed_radius=1,

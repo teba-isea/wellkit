@@ -5,9 +5,9 @@ from decimal import Decimal as D, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.physical_typecurve_fit import PhysicalFitError, RateObservation, fit_storage
-from petro_methods._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
-from petro_methods._kernels.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.physical_typecurve_fit import PhysicalFitError, RateObservation, fit_storage
+from wellkit._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
 
 FIXTURE = Path(__file__).resolve().parents[1]/'specs/cases/pvt-physical-typecurve-joint-fit.json'
 

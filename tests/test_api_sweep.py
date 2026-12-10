@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods import PetroMethodsError, sweep
+from wellkit import WellkitError, sweep
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 UNITS = dict(coordinate_space="projected", length_unit="m", rate_unit="m3/day", rate_basis="reservoir")
@@ -22,11 +22,11 @@ def trace_controls(settings):
 
 class SweepApiTests(unittest.TestCase):
     def assertRejected(self, code, operation, *args, **kwargs):
-        with self.assertRaises(PetroMethodsError) as error:
+        with self.assertRaises(WellkitError) as error:
             operation(*args, **kwargs)
         self.assertEqual(error.exception.code, code)
 
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = sweep.EqualSeeds()
         rates = dict(rate_unit="m3/day", rate_basis="reservoir")
         controls = sweep.TraceControls(metric_bounds=(-5, -5, 5, 5), seed_count=1,
@@ -41,7 +41,7 @@ class SweepApiTests(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
 
     def test_public_names(self):

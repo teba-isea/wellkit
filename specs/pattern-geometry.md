@@ -15,7 +15,7 @@ La geometría geográfica tiene su propio [contrato separado](pattern-geodesic.m
 ## Entrada y API pública
 
 ```python
-from petro_methods.patterns import ProjectedMember, planar_geometry
+from wellkit.patterns import ProjectedMember, planar_geometry
 
 members = [ProjectedMember("I", "injector", 0, 0),
            ProjectedMember("E", "producer", 4, 0),

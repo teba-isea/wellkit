@@ -15,7 +15,7 @@ Un factor suministrado no demuestra conectividad física.
 
 ## API y entradas
 
-Importar desde `petro_methods._kernels.patterns.allocation`:
+Importar desde `wellkit._kernels.patterns.allocation`:
 
 - `Membership(completion_id, pattern_id, start, stop, factor, injection_loss)`.
   Identidades explícitas de completación y patrón como cadenas no vacías
@@ -140,7 +140,7 @@ Para probar un wheel instalado, instalar en un venv nuevo, copiar `tests` y
 `specs/cases` fuera del checkout y desde allí ejecutar:
 
 ```sh
-/path/to/venv/bin/python -I -c 'import petro_methods._kernels.patterns.allocation as a; print(a.__file__)'
+/path/to/venv/bin/python -I -c 'import wellkit._kernels.patterns.allocation as a; print(a.__file__)'
 /path/to/venv/bin/python -I -m unittest discover -s tests -v
 ```
 

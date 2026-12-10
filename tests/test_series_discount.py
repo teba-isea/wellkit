@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.series.discount import CashFlow, discount_flows
+from wellkit._kernels.series.discount import CashFlow, discount_flows
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/series-discount.json'
 

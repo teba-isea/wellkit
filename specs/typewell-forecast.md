@@ -22,7 +22,7 @@ verificada con herramientas de terceros, dependencias nuevas ni datos de proveed
 
 ```python
 from datetime import date
-from petro_methods.typewell import OffsetValue, forecast_p50
+from wellkit.typewell import OffsetValue, forecast_p50
 
 # 10 bbl/d constantes; febrero bisiesto=290, abril=300 y mayo=310 bbl.
 rows = [OffsetValue(c, offset, factor * volume)
