@@ -15,14 +15,14 @@ mkdir mi-pronostico
 cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
-git clone https://github.com/teba-isea/petro-methods.git petro-methods-src
-git -C petro-methods-src checkout --detach v0.3.0
-python -m pip install --no-deps ./petro-methods-src
-cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
+git clone https://github.com/teba-isea/wellkit.git wellkit-src
+git -C wellkit-src checkout --detach v0.3.0
+python -m pip install --no-deps ./wellkit-src
+cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
 ```
 
-Probamos los comandos anteriores en Linux. La siguiente variante para PowerShell está pendiente de prueba. Usa `.\.venv\Scripts\Activate.ps1` para activar el entorno y `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` para copiar el ejemplo.
+Probamos los comandos anteriores en Linux. La siguiente variante para PowerShell está pendiente de prueba. Usa `.\.venv\Scripts\Activate.ps1` para activar el entorno y `Copy-Item wellkit-src/examples/arps_monthly.py arps_monthly.py` para copiar el ejemplo.
 
 ## Cómo leer el resultado
 

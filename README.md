@@ -15,14 +15,14 @@ mkdir mi-pronostico
 cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
-git clone https://github.com/teba-isea/petro-methods.git petro-methods-src
-git -C petro-methods-src checkout --detach v0.3.0
-python -m pip install --no-deps ./petro-methods-src
-cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
+git clone https://github.com/teba-isea/wellkit.git wellkit-src
+git -C wellkit-src checkout --detach v0.3.0
+python -m pip install --no-deps ./wellkit-src
+cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
 ```
 
-We tested the commands above on Linux. For PowerShell, the following substitutions are untested. Use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item petro-methods-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
+We tested the commands above on Linux. For PowerShell, the following substitutions are untested. Use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item wellkit-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
 
 ## What the numbers mean
 
