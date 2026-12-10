@@ -23,7 +23,7 @@ anteriores, TODO, infraestructura o dependencias.
 ## API y contrato heredado
 
 ```python
-from petro_methods._kernels.decline.classic_rate_time_refinement import refine_rate_time
+from wellkit._kernels.decline.classic_rate_time_refinement import refine_rate_time
 pairs = [(t,12/(1+0.33*0.22*t)**(1/0.33)) for t in [0,1,4,8,15]]
 r = refine_rate_time(pairs, anchor=0, reference_rate=12,
     rate_bounds=(1,20), decline_bounds=(0,0.5), b_bounds=(0,1),

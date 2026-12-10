@@ -104,8 +104,8 @@ del límite de evaluaciones o profundidad, falla sin devolver una tasa parcial.
 
 ## API y tiempos
 
-La API pública es `petro_methods.reservoir.radial_rate` y
-`petro_methods.reservoir.radial_mean_rate`. El núcleo `fetkovich_transient`
+La API pública es `wellkit.reservoir.radial_rate` y
+`wellkit.reservoir.radial_mean_rate`. El núcleo `fetkovich_transient`
 implementa el siguiente contrato para tiempos adimensionales a partir de 1.
 
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
@@ -137,14 +137,14 @@ c_t*(p_i-p_wf)<=0.1 es una decisión conservadora de este contrato linealizado,
 no un dominio empírico universal atribuido al artículo.
 
 Expone `time_scale_s` y `surface_rate_scale_m3_s`. Para la tasa física se usa
-`petro_methods.reservoir.radial_surface_rate(elapsed_s, scales=scales)`.
+`wellkit.reservoir.radial_surface_rate(elapsed_s, scales=scales)`.
 `PhysicalRate` conserva tiempo, resultado adimensional y tasa de superficie
 m³/s. La evaluación unificada admite tiempos físicos que den t_D en [0.01,10^6].
 No hay fecha de transición, ajuste, superposición de presión, conversión
 implícita de bbl/d o una inversión para obtener k o PVT.
 
 ```python
-from petro_methods.reservoir import RadialScales, radial_mean_rate, radial_rate, radial_surface_rate
+from wellkit.reservoir import RadialScales, radial_mean_rate, radial_rate, radial_surface_rate
 print(radial_rate(1).q_d)             # 0.98377094169...
 print(radial_mean_rate(1, 2).mean_q_d)  # 0.87710695956...
 scales = RadialScales(

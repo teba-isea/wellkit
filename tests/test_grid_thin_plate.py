@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.grid.thin_plate import GridError, interpolate_thin_plate
+from wellkit._kernels.grid.thin_plate import GridError, interpolate_thin_plate
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-thin-plate.json'
 

@@ -22,7 +22,7 @@ de alias ni un catálogo de unidades de temperatura.
 ## API y ejemplo
 
 ```python
-from petro_methods._kernels.series.scaling import UnitConversion, convert_series, scale_series
+from wellkit._kernels.series.scaling import UnitConversion, convert_series, scale_series
 
 conversion = UnitConversion(source_unit='L', target_unit='m3', factor=0.001)
 converted = convert_series([1000, None, 0, -2500], source_unit='L', conversion=conversion)

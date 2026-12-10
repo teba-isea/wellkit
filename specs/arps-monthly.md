@@ -33,7 +33,7 @@ régimen ni producción creciente mediante un D negativo.
 
 ## Ajuste e identificación
 
-La entrada pública es `petro_methods.decline.fit_monthly(history, Exponential(max_decline_per_day=...),
+La entrada pública es `wellkit.decline.fit_monthly(history, Exponential(max_decline_per_day=...),
 start=..., stop=...)`. Devuelve `MonthlyFit` con un modelo `Arps` de `b=0`.
 Los contratos de preparación y ajuste del núcleo `arps_monthly` se detallan a continuación.
 

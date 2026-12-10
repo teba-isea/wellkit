@@ -65,7 +65,7 @@ Para triángulo `(-1,0),(1,0),(0,1)`, valores `(0,0,10)` y consulta `(0,0)`, el 
 ## API, datos y selección de vecinos
 
 ```python
-from petro_methods.spatial import Kriging, SphericalVariogram, GridGeometry, Sample, SampleSet, interpolate
+from wellkit.spatial import Kriging, SphericalVariogram, GridGeometry, Sample, SampleSet, interpolate
 
 source = SampleSet(
     samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),
@@ -130,7 +130,7 @@ Orden: fuente completa (estructura/etiquetas, todas las muestras X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Condición, pivote pequeño, residuo o pesos no fiables. |
 | `NON_FINITE_RESULT` | Semivarianza, distancia, meseta total, cálculo interno o salida no finitos. |
 
-Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. La entrada pública es `petro_methods.spatial.interpolate` con `Kriging`.
+Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. La entrada pública es `wellkit.spatial.interpolate` con `Kriging`.
 
 ## Aceptación
 

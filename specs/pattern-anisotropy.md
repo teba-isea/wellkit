@@ -76,7 +76,7 @@ s_metric en tiempo ni en longitud de arco físico.
 ## API pública
 
 ```python
-from petro_methods.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
+from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
 result = trace(

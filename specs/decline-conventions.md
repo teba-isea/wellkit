@@ -13,10 +13,10 @@ no restricciones universales de los métodos de declinación.
 
 ## API y entradas
 
-Importar desde `petro_methods._kernels.decline.conventions`:
+Importar desde `wellkit._kernels.decline.conventions`:
 
 ```python
-from petro_methods._kernels.decline.conventions import (
+from wellkit._kernels.decline.conventions import (
     nominal_to_effective, effective_to_nominal,
 )
 
@@ -121,7 +121,7 @@ PYTHONPATH=src python -m unittest discover -s tests -v
 
 Validación de entrega: construir wheel e instalarlo con `pip --no-deps` en un
 venv nuevo; desde un directorio externo ejecutar `python -I` para confirmar que
-`petro_methods._kernels.decline.conventions.__file__` pertenece al venv y llamar ambas
+`wellkit._kernels.decline.conventions.__file__` pertenece al venv y llamar ambas
 funciones; ejecutar la suite completa y propia contra esa instalación, más
 el ejemplo Arps existente y `git diff --check`. Los comandos, resultados y
 artefactos de validación se registran en el PR de entrega, sin una ruta de

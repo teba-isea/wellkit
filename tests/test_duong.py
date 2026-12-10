@@ -4,7 +4,7 @@ from datetime import date, datetime
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.duong import Duong as Model, forecast
+from wellkit._kernels.decline.duong import Duong as Model, forecast
 
 
 class DuongTests(unittest.TestCase):

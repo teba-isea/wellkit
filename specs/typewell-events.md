@@ -28,7 +28,7 @@ no admite expresiones condicionales ni infiere sus resultados.
 
 ```python
 from datetime import date, datetime
-from petro_methods._kernels.typewell.events import NumericEvent, fill_events
+from wellkit._kernels.typewell.events import NumericEvent, fill_events
 
 rows = fill_events(
     [NumericEvent('A', datetime(2024, 1, 2, 12), 0),

@@ -1,12 +1,12 @@
-# `petro_methods.decline`
+# `wellkit.decline`
 
 Fit decline curves to monthly volumes, dated rates or rate–cumulative pairs, project any curve onto calendar month ends, and cut a projection at rate, time or volume limits.
 
 ```python
-from petro_methods import decline
+from wellkit import decline
 ```
 
-All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `petro_methods.PetroMethodsError`; many set `error.code`.
+All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; many set `error.code`.
 
 The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
 
@@ -36,7 +36,7 @@ The Duong, SEPD and PLE curves are declared, not fitted. SEPD and PLE integrate 
 
 ```python
 from datetime import date
-from petro_methods import decline
+from wellkit import decline
 
 schedule = decline.Schedule((
     decline.Segment(date(2024, 2, 1), date(2024, 3, 1), 0.02, 0.0, "reset", 120.0),

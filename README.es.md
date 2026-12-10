@@ -1,14 +1,14 @@
-# Petro Methods
+# Wellkit
 
 [English](README.md) · **Español**
 
-Petro Methods es una biblioteca de Python para pronosticar la producción de petróleo. Con los volúmenes mensuales de un pozo en barriles puedes estimar cuánto producirá el mes siguiente. También puedes comparar la producción de varios pozos, trabajar con mapas y calcular propiedades de los fluidos.
+Wellkit es una biblioteca de Python para pronosticar la producción de petróleo. Con los volúmenes mensuales de un pozo en barriles puedes estimar cuánto producirá el mes siguiente. También puedes comparar la producción de varios pozos, trabajar con mapas y calcular propiedades de los fluidos.
 
 ## Instala la biblioteca y ejecuta tu primer pronóstico
 
 Necesitas Python 3.11 o posterior, Git y acceso a este repositorio privado. Antes de clonar, configura tu gestor de credenciales de Git para HTTPS. Evita incluir credenciales en la URL. El paquete base no requiere dependencias de ejecución.
 
-Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.2.0` desde la etiqueta fija `v0.2.0` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
+Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.3.0` desde la etiqueta fija `v0.3.0` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
 
 ```sh
 mkdir mi-pronostico
@@ -16,7 +16,7 @@ cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
 git clone https://github.com/teba-isea/petro-methods.git petro-methods-src
-git -C petro-methods-src checkout --detach v0.2.0
+git -C petro-methods-src checkout --detach v0.3.0
 python -m pip install --no-deps ./petro-methods-src
 cp petro-methods-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py

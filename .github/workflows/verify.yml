@@ -49,11 +49,11 @@ jobs:
           import sys
           from importlib.metadata import distribution
           from pathlib import Path
-          import petro_methods
+          import wellkit
 
-          module = Path(petro_methods.__file__).resolve()
+          module = Path(wellkit.__file__).resolve()
           assert module.is_relative_to(Path(sys.prefix).resolve()), module
-          package = distribution("petro-methods")
+          package = distribution("wellkit")
           assert not package.requires, package.requires
           print(f"Imported {package.metadata['Name']} {package.version} from {module}")
           PY

@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.pressure_schedule import (
+from wellkit._kernels.pvt.pressure_schedule import (
     PressureInterval, ScheduleUnits, evaluate_pressure_schedule,
 )
-from petro_methods._kernels.pvt.pss_material_balance import pss_material_balance
+from wellkit._kernels.pvt.pss_material_balance import pss_material_balance
 
 CASES=Path(__file__).resolve().parents[1]/"specs/cases/pvt-pressure-schedules.json"
 SI=ScheduleUnits("m3","s","Pa")

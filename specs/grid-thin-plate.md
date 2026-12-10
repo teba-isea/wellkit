@@ -47,7 +47,7 @@ En el centro el valor es 1/4. La referencia se calcula con `Decimal` a 80 dígit
 ## API y entradas
 
 ```python
-from petro_methods.spatial import ThinPlate, GridGeometry, Sample, SampleSet, interpolate
+from wellkit.spatial import ThinPlate, GridGeometry, Sample, SampleSet, interpolate
 
 source = SampleSet(
     samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),
@@ -113,7 +113,7 @@ Validar fuente completa (estructura/etiquetas, muestras en orden X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Fallo de pivote, condición, residuos o cancelación. |
 | `NON_FINITE_RESULT` | Desbordamiento o aritmética interna no finita. |
 
-Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La entrada pública es `petro_methods.spatial.interpolate` con `ThinPlate`.
+Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La entrada pública es `wellkit.spatial.interpolate` con `ThinPlate`.
 
 ## Casos y aceptación
 

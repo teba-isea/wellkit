@@ -61,7 +61,7 @@ no presume igualdad exacta de ambas integrales sobre cada segmento de Euler.
 
 ```python
 from math import pi
-from petro_methods.sweep import (
+from wellkit.sweep import (
     Anisotropic, PermeabilityTensor, RadialWell, TimingControls, TraceControls, fronts,
 )
 

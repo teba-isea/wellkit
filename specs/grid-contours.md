@@ -17,7 +17,7 @@ ni certifica que las líneas sean polígonos simples aptos para operaciones GIS.
 ## API y ejemplo ejecutable
 
 ```python
-from petro_methods._kernels.grid.contours import contours
+from wellkit._kernels.grid.contours import contours
 
 lines = contours(
     [[0, 0, 0], [0, 2, 0], [0, 0, 0]],

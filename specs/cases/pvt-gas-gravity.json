@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-gas-gravity.v1",
+  "schema": "wellkit.pvt-gas-gravity.v1",
   "synthetic": true,
   "correlation": "McCain 1991 equations 23-25 (printed pressure coefficient 131.0)",
   "relative_tolerance": 1e-12,

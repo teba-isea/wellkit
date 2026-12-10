@@ -15,7 +15,7 @@ La casilla y todos los módulos previos se conservan sin cambios. Las demás cap
 ## API, coordenadas y metadatos
 
 ```python
-from petro_methods.spatial import IDW, GridGeometry, Sample, SampleSet, interpolate
+from wellkit.spatial import IDW, GridGeometry, Sample, SampleSet, interpolate
 
 source = SampleSet(
     samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),

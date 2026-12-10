@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.conventions import (
+from wellkit._kernels.decline.conventions import (
     DeclineConventionError, effective_to_nominal, nominal_to_effective,
 )
 

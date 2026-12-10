@@ -5,8 +5,8 @@ from dataclasses import asdict
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.vertical_pss import VerticalPSS
-from petro_methods._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS,RectanglePSSError
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS,RectanglePSSError
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-vertical-coverage.json'
 

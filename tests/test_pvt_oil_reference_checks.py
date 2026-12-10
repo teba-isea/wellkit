@@ -4,8 +4,8 @@ from decimal import Decimal as D, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.oil_equilibrium import bubblepoint_pressure, oil_equilibrium
-from petro_methods._kernels.pvt.oil_transport import oil_transport
+from wellkit._kernels.pvt.oil_equilibrium import bubblepoint_pressure, oil_equilibrium
+from wellkit._kernels.pvt.oil_transport import oil_transport
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/pvt-oil-reference-checks.json'
 

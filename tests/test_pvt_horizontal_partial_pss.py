@@ -6,9 +6,9 @@ import json
 import math
 import unittest
 
-from petro_methods._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS, PartialHorizontalPSSError
-from petro_methods._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
-from petro_methods._kernels.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
+from wellkit._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS, PartialHorizontalPSSError
+from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
+from wellkit._kernels.pvt.pss_material_balance import pss_material_balance, MaterialBalanceError
 
 CONTEXT='babu_odeh_1989_case1_centered_isotropic_longitudinal_partial_pss_midpoint'
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-horizontal-partial-pss.json'

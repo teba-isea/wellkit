@@ -4,8 +4,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.patterns.fronts import FrontError, TimedPoint, TimedPath, fronts_at_times
-from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
+from wellkit._kernels.patterns.fronts import FrontError, TimedPoint, TimedPath, fronts_at_times
+from wellkit._kernels.patterns.streamlines import RadialWell, trace_streamlines
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-fronts.json"
 

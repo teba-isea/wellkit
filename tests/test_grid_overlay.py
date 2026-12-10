@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.grid.overlay import overlay_polygons
-from petro_methods._kernels.grid.subtract_aligned import GridError
-from petro_methods._kernels.grid.coverage import coverage_integral
-from petro_methods._kernels.grid.polygon_mask import polygon_area
+from wellkit._kernels.grid.overlay import overlay_polygons
+from wellkit._kernels.grid.subtract_aligned import GridError
+from wellkit._kernels.grid.coverage import coverage_integral
+from wellkit._kernels.grid.polygon_mask import polygon_area
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-overlay.json'
 OPS = ('intersection', 'union', 'difference', 'symmetric_difference')

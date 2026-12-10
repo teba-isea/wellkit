@@ -54,7 +54,7 @@ solo representa producción futura desde la referencia.
 
 ```python
 from datetime import date
-from petro_methods.decline import Duong, forecast
+from wellkit.decline import Duong, forecast
 
 model = Duong(origin=date(2024, 1, 2), anchor=date(2024, 2, 1),
               q_anchor_bbl_day=100, a=60, m=2)

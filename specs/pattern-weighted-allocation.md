@@ -64,7 +64,7 @@ presuntamente cero. Cero conocido se declara con un peso explícito cero.
 ## API pública
 
 ```python
-from petro_methods.sweep import ExplicitWeights, Injector, Producer, SeedTermination, SeedWeight, allocate
+from wellkit.sweep import ExplicitWeights, Injector, Producer, SeedTermination, SeedWeight, allocate
 
 result = allocate(
     [Injector("I", 100, 3)], [Producer("A", -50), Producer("B", -25)],

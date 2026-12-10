@@ -58,7 +58,7 @@ None permite auditar la entrada, pero no demuestra compatibilidad física.
 ## API pública
 
 ```python
-from petro_methods.sweep import EqualSeeds, Injector, Producer, SeedTermination, allocate
+from wellkit.sweep import EqualSeeds, Injector, Producer, SeedTermination, allocate
 
 result = allocate(
     [Injector("I", 100, 10)],

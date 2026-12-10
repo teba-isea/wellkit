@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-gas-transport.v1",
+  "schema": "wellkit.pvt-gas-transport.v1",
   "synthetic": true,
   "relative_tolerance": 1e-12,
   "oracle": "80-digit Decimal: molar volume, log-viscosity evaluation and rational Cg form",

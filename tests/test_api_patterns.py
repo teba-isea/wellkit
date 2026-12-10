@@ -8,7 +8,7 @@ import subprocess
 import sys
 import unittest
 
-from petro_methods import PetroMethodsError, patterns
+from wellkit import WellkitError, patterns
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 
@@ -23,11 +23,11 @@ def day(value):
 
 class PatternsApiTests(unittest.TestCase):
     def assertRejected(self, code, operation, *args, **kwargs):
-        with self.assertRaises(PetroMethodsError) as error:
+        with self.assertRaises(WellkitError) as error:
             operation(*args, **kwargs)
         self.assertEqual(error.exception.code, code)
 
-    def test_invalid_first_arguments_raise_petro_methods_error(self):
+    def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = patterns.PatternKey("S", "A")
         selection = patterns.select_pattern(wrong_record, ("C",))
         calls = (
@@ -38,14 +38,14 @@ class PatternsApiTests(unittest.TestCase):
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
                 with self.subTest(operation=operation.__name__, value=value):
-                    with self.assertRaises(PetroMethodsError):
+                    with self.assertRaises(WellkitError):
                         operation(value, *args, **kwargs)
         if find_spec("geographiclib") is not None:
             backend = patterns.GeographicLibBackend()
             for value in (None, wrong_record, [wrong_record]):
                 for operation, args in ((backend.inverse, (0, 1, 1)), (backend.polygon_area, ())):
                     with self.subTest(operation=operation.__name__, value=value):
-                        with self.assertRaises(PetroMethodsError):
+                        with self.assertRaises(WellkitError):
                             operation(value, *args)
 
     def test_public_names(self):
@@ -203,11 +203,11 @@ class Blocker(importlib.abc.MetaPathFinder):
         if fullname == "geographiclib" or fullname.startswith("geographiclib."):
             raise ModuleNotFoundError("optional library deliberately unavailable", name=fullname)
 sys.meta_path.insert(0, Blocker())
-from petro_methods import PetroMethodsError, patterns
+from wellkit import WellkitError, patterns
 assert not any(k == "geographiclib" or k.startswith("geographiclib.") for k in sys.modules)
 try:
     patterns.GeographicLibBackend()
-except PetroMethodsError as error:
+except WellkitError as error:
     assert error.code == "optional_backend_missing", error.code
 else:
     raise AssertionError("backend construction must require the optional dependency")

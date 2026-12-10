@@ -5,16 +5,16 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.patterns.weighted_allocation import (
+from wellkit._kernels.patterns.weighted_allocation import (
     SeedWeight, WeightedAllocationError, allocate_equal_seeds, allocate_weighted,
     isolated_radial_partition,
 )
-from petro_methods._kernels.patterns.sweep_allocation import (
+from wellkit._kernels.patterns.sweep_allocation import (
     Injector, Producer, SeedTermination, SweepAllocationError,
 )
-from petro_methods._kernels.patterns.streamlines import RadialWell, trace_streamlines
-from petro_methods._kernels.patterns.multiwell_time import MultiwellModel, time_streamline
-from petro_methods._kernels.patterns.anisotropy import PermeabilityTensor, trace_anisotropic
+from wellkit._kernels.patterns.streamlines import RadialWell, trace_streamlines
+from wellkit._kernels.patterns.multiwell_time import MultiwellModel, time_streamline
+from wellkit._kernels.patterns.anisotropy import PermeabilityTensor, trace_anisotropic
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-weighted-allocation.json"
 

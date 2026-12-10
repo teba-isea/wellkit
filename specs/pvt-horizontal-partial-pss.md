@@ -1,6 +1,6 @@
 # Horizontal centrado isótropo: penetración longitudinal parcial, Caso 1
 
-`petro_methods._kernels.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` añade
+`wellkit._kernels.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` añade
 una sola variante: segmento horizontal paralelo a Y, centrado en X, Y y Z,
 longitud L<=b en una caja sellada isótropa homogénea. **Penetración significa
 L/b a lo largo de Y**, no altura perforada ni penetración vertical de una capa.
@@ -71,7 +71,7 @@ redondearse en float; la diferencia para el skin conserva la razón racional.
 ## API, presión y dominio
 
 ```python
-from petro_methods._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
+from wellkit._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
 
 m = CenteredPartialHorizontalPSS(
     permeability_m2=1e-13, viscosity_pa_s=0.001,

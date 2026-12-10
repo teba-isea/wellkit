@@ -6,10 +6,10 @@ import re
 import unittest
 from pathlib import Path
 
-import petro_methods
+import wellkit
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "src/petro_methods"
+PACKAGE = ROOT / "src/wellkit"
 PUBLIC = ("decline", "typewell", "series", "spatial", "patterns", "sweep", "fluids", "reservoir")
 
 # TODO.md capability text -> public routes that provide it.
@@ -176,17 +176,17 @@ ROUTES = {
 
 # Kernel functions no public module calls, with the reason they remain.
 INTERNAL = {
-    "petro_methods._kernels.series.numerics.bisect_root":
+    "wellkit._kernels.series.numerics.bisect_root":
         "Generic callback root finder; a callable cannot travel in a client job payload.",
-    "petro_methods._kernels.pvt.gas_composition.mix_kay":
+    "wellkit._kernels.pvt.gas_composition.mix_kay":
         "Uncorrected Kay mixing feeds no checked Z route; first candidate to promote with Kareem Z.",
-    "petro_methods._kernels.patterns.anisotropy.radial_field":
+    "wellkit._kernels.patterns.anisotropy.radial_field":
         "Unscaled anisotropic field kept as the oracle that verifies the affine transform.",
-    "petro_methods._kernels.patterns.anisotropic_fronts.map_timed_paths":
+    "wellkit._kernels.patterns.anisotropic_fronts.map_timed_paths":
         "Internal step of sweep.fronts, tested on its own.",
-    "petro_methods._kernels.patterns.multiwell_time.integrate_path":
+    "wellkit._kernels.patterns.multiwell_time.integrate_path":
         "Internal step of sweep.fronts; timing a hand-drawn path has no client use.",
-    "petro_methods._kernels.patterns.multiwell_time.velocity_at":
+    "wellkit._kernels.patterns.multiwell_time.velocity_at":
         "Pore velocity at a point, kept as an oracle for the timing tests.",
 }
 
@@ -232,7 +232,7 @@ def _imported(path, package):
 class PublicSurfaceTests(unittest.TestCase):
     def test_public_modules_export_only_resolvable_public_names(self):
         for name in PUBLIC:
-            module = importlib.import_module(f"petro_methods.{name}")
+            module = importlib.import_module(f"wellkit.{name}")
             with self.subTest(module=name):
                 self.assertTrue(module.__all__)
                 for symbol in module.__all__:
@@ -261,7 +261,7 @@ class PublicSurfaceTests(unittest.TestCase):
         }
         names = set()
         for name, symbols in specs.items():
-            module = importlib.import_module(f"petro_methods.{name}")
+            module = importlib.import_module(f"wellkit.{name}")
             for symbol in symbols:
                 with self.subTest(module=name, symbol=symbol):
                     self.assertIn(symbol, module.__all__)
@@ -272,13 +272,13 @@ class PublicSurfaceTests(unittest.TestCase):
                     names.add(name_for_storage)
 
     def test_one_exception_type(self):
-        self.assertTrue(issubclass(petro_methods.PetroMethodsError, ValueError))
+        self.assertTrue(issubclass(wellkit.WellkitError, ValueError))
         for name in PUBLIC:
-            module = importlib.import_module(f"petro_methods.{name}")
+            module = importlib.import_module(f"wellkit.{name}")
             for symbol in module.__all__:
                 value = getattr(module, symbol)
                 if isinstance(value, type) and issubclass(value, Exception):
-                    self.assertTrue(issubclass(value, petro_methods.PetroMethodsError), symbol)
+                    self.assertTrue(issubclass(value, wellkit.WellkitError), symbol)
 
     def test_every_capability_has_a_public_route(self):
         capabilities = re.findall(r"^- \[x\] \[(.+?)\]\(", (ROOT / "TODO.md").read_text(), re.M)
@@ -290,13 +290,13 @@ class PublicSurfaceTests(unittest.TestCase):
                 module, symbol = route.rsplit(".", 1)
                 with self.subTest(capability=capability, route=route):
                     self.assertIn(module, PUBLIC)
-                    self.assertIn(symbol, importlib.import_module(f"petro_methods.{module}").__all__)
+                    self.assertIn(symbol, importlib.import_module(f"wellkit.{module}").__all__)
 
     def test_every_kernel_function_is_reachable_or_documented_internal(self):
         functions = _kernel_functions()
         public_uses = set()
         for name in PUBLIC:
-            public_uses |= _imported(PACKAGE / f"{name}.py", "petro_methods")
+            public_uses |= _imported(PACKAGE / f"{name}.py", "wellkit")
         kernel_uses = set()
         for path in (PACKAGE / "_kernels").rglob("*.py"):
             package = ".".join(path.relative_to(PACKAGE.parent).with_suffix("").parts[:-1])

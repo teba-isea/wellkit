@@ -3,10 +3,10 @@ import json
 import math
 from pathlib import Path
 import unittest
-from petro_methods._kernels.pvt.water import WaterInputError, solution_gas_mccain
-from petro_methods._kernels.pvt.water_state import liquid_state
-from petro_methods._kernels.pvt.gas_gravity import FreeGasVolumeFactor
-from petro_methods._kernels.pvt.water_effective_state import effective_state
+from wellkit._kernels.pvt.water import WaterInputError, solution_gas_mccain
+from wellkit._kernels.pvt.water_state import liquid_state
+from wellkit._kernels.pvt.gas_gravity import FreeGasVolumeFactor
+from wellkit._kernels.pvt.water_effective_state import effective_state
 
 
 class WaterEffectiveTests(unittest.TestCase):

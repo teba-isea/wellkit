@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.grid.contours import contours
+from wellkit._kernels.grid.contours import contours
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/grid-contours.json'
 

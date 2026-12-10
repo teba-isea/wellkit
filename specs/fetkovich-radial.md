@@ -1,6 +1,6 @@
 # Contrato público radial transitorio verificado
 
-`petro_methods.reservoir` ofrece acceso a la tasa instantánea
+`wellkit.reservoir` ofrece acceso a la tasa instantánea
 para **0.01 <= t_D <= 1e6**, conservando las dos API anteriores sin cambios.
 La selección en t_D=1 es exclusivamente numérica: ambas bandas resuelven el mismo
 problema de presión de fondo impuesta, pozo de radio finito y exterior infinito.
@@ -9,7 +9,7 @@ No clasifica un régimen físico ni detecta cuándo un campo satisface sus supue
 ## API
 
 ```python
-from petro_methods.reservoir import RadialScales, radial_rate, radial_surface_rate
+from wellkit.reservoir import RadialScales, radial_rate, radial_surface_rate
 
 assert abs(radial_rate(.01).q_d - 6.12891178495204) < 1e-8
 assert abs(radial_rate(1).q_d - .98377094169422) < 1e-8

@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.decline.arps_monthly import FitError, Model, MonthlyVolume, fit, forecast, prepare
+from wellkit._kernels.decline.arps_monthly import FitError, Model, MonthlyVolume, fit, forecast, prepare
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 

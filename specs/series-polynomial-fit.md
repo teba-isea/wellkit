@@ -20,7 +20,7 @@ series/fit.py, esta ficha, su fixture y sus pruebas.
 ## API mínima y entrada
 
 ```python
-from petro_methods._kernels.series.fit import fit_polynomial
+from wellkit._kernels.series.fit import fit_polynomial
 model = fit_polynomial([(0, 1), (1, 2), (2, 2), (3, 1000)],
                        degree=1, missing="raise", selected=[True, True, True, False])
 assert model.count == 3 and model.excluded == 1
@@ -128,7 +128,7 @@ de confianza, errores estándar, predicción probabilística o evaluación causa
 R² se compone mediante la API pública existente, sin implementarlo de nuevo:
 
 ```python
-from petro_methods._kernels.series.numerics import r_squared
+from wellkit._kernels.series.numerics import r_squared
 xs, ys = [0, 1, 2], [1, 2, 2]
 model = fit_polynomial(zip(xs, ys), degree=1, missing="raise")
 r = r_squared(zip(ys, model.predict(xs)), missing="raise", min_pairs=2)

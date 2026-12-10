@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods._kernels.pvt.gas_composition import GasComponent, GasCompositionInputError, mix_kay
+from wellkit._kernels.pvt.gas_composition import GasComponent, GasCompositionInputError, mix_kay
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-gas-composition.json'
 

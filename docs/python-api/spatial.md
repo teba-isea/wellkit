@@ -1,9 +1,9 @@
-# `petro_methods.spatial`
+# `wellkit.spatial`
 
 Grid arithmetic, interpolation from scattered points, center masks, contours, polygon overlay and area integrals on planar Cartesian coordinates.
 
 ```python
-from petro_methods import spatial
+from wellkit import spatial
 ```
 
 ## Shared rules
@@ -11,7 +11,7 @@ from petro_methods import spatial
 - Coordinates are planar and already projected. No operation reprojects, interprets longitude and latitude, or converts units.
 - `crs`, `coordinate_unit` and `value_unit` are labels the caller declares. Operations compare them literally and reject a mismatch with `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH` or `VALUE_UNIT_MISMATCH`. Labels must be non-empty strings without surrounding spaces.
 - Numbers are Python `int` or `float`. `bool`, `NaN`, infinities and other numeric types are rejected, except that `contours` reads `NaN` as a missing value. Results are `float`.
-- Every rejection raises `petro_methods.PetroMethodsError` with a stable `code`. Contour codes are lowercase, as in their spec. All other codes are uppercase.
+- Every rejection raises `wellkit.WellkitError` with a stable `code`. Contour codes are lowercase, as in their spec. All other codes are uppercase.
 - Results are frozen dataclasses. `dataclasses.asdict` gives JSON-ready data.
 
 ## Records

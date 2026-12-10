@@ -54,12 +54,12 @@ pero no sustituye estudiar convergencia del trazado.
 
 ## API pública y contrato de unidades
 
-Importar de `petro_methods._kernels.patterns.multiwell_time`:
+Importar de `wellkit._kernels.patterns.multiwell_time`:
 
 ```python
 from math import pi
-from petro_methods._kernels.patterns.streamlines import RadialWell
-from petro_methods._kernels.patterns.multiwell_time import MultiwellModel, integrate_path
+from wellkit._kernels.patterns.streamlines import RadialWell
+from wellkit._kernels.patterns.multiwell_time import MultiwellModel, integrate_path
 
 model = MultiwellModel(
     wells=[RadialWell("I", 0, 0, 10*pi), RadialWell("P", 10, 0, -10*pi)],

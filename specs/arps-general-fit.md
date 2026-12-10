@@ -2,7 +2,7 @@
 
 Esta especificación es autónoma. La API nueva ajusta q0 y D por mínimos
 cuadrados de volúmenes de meses calendario, para un b fijo elegido por el
-llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve un `MonthlyFit` cuyo modelo `Arps` se puede pasar a `petro_methods.decline.forecast`.
+llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve un `MonthlyFit` cuyo modelo `Arps` se puede pasar a `wellkit.decline.forecast`.
 Solo usa la biblioteca estándar. No modifica la preparación, ajuste, import ni
 proyección exponenciales existentes. No selecciona familia ni estima b.
 
@@ -22,7 +22,7 @@ transiciones terminales, incertidumbre o validación física de pozos reales.
 
 ```python
 from datetime import date
-from petro_methods.decline import Hyperbolic, MonthlyVolume, fit_monthly, forecast
+from wellkit.decline import Hyperbolic, MonthlyVolume, fit_monthly, forecast
 
 # Sintético armónico; marzo y junio ausentes, no medidos como cero.
 history = [
@@ -179,7 +179,7 @@ Desde el checkout:
 PYTHONPATH=src python -m unittest discover -s tests -v
 python -m pip wheel --no-deps --wheel-dir /tmp/arps-fit-wheel .
 python -m venv /tmp/arps-fit-venv
-/tmp/arps-fit-venv/bin/python -m pip install --no-deps /tmp/arps-fit-wheel/petro_methods-0.1.0-py3-none-any.whl
+/tmp/arps-fit-venv/bin/python -m pip install --no-deps /tmp/arps-fit-wheel/wellkit-0.3.0-py3-none-any.whl
 ```
 
 Copiar tests y specs/cases fuera del checkout a `/tmp/arps-fit-installed`,

@@ -13,7 +13,7 @@ infraestructura o dependencia.
 ```python
 from datetime import date
 from math import log
-from petro_methods.decline import Schedule, Segment, forecast_to_limits
+from wellkit.decline import Schedule, Segment, forecast_to_limits
 
 schedule = Schedule([
     Segment(date(2024, 2, 1), date(2024, 2, 15), log(2)/14, 0, 'reset', 120),

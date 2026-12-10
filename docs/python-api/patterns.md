@@ -1,6 +1,6 @@
-# `petro_methods.patterns`
+# `wellkit.patterns`
 
-Pattern membership by month, allocation of completion volumes to patterns, explicit pattern selections with monthly sums and means, and pattern geometry. Every rejection raises `petro_methods.PetroMethodsError` with a stable `error.code`.
+Pattern membership by month, allocation of completion volumes to patterns, explicit pattern selections with monthly sums and means, and pattern geometry. Every rejection raises `wellkit.WellkitError` with a stable `error.code`.
 
 ## Monthly membership
 
@@ -24,7 +24,7 @@ Allocates production as `production * factor` and injection as `injection * fact
 
 ```python
 from datetime import date
-from petro_methods import patterns
+from wellkit import patterns
 
 memberships = [
     patterns.Membership("C1", "A", date(2024, 1, 1), None, factor=0.6, injection_loss=0.25),

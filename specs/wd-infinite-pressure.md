@@ -124,7 +124,7 @@ ni se ajusta a una referencia. Presupuesto insuficiente falla sin devolver la
 ## API, dominio y rechazos
 
 ```python
-from petro_methods._kernels.pvt.wd_infinite_pressure import wd_infinite_pressure
+from wellkit._kernels.pvt.wd_infinite_pressure import wd_infinite_pressure
 
 assert wd_infinite_pressure(0).wd == 0
 state = wd_infinite_pressure(3.7)

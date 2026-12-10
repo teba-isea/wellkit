@@ -28,7 +28,7 @@ la implementación de máscara/área #36 ni otros módulos, infraestructura o ca
 ## API, unidades y entrada
 
 ```python
-from petro_methods.spatial import Polygon, overlay, polygon_area
+from wellkit.spatial import Polygon, overlay, polygon_area
 
 left = Polygon(exterior=((0, 0), (2, 0), (2, 2), (0, 2), (0, 0)),
                crs="synthetic-cartesian", coordinate_unit="m")
@@ -200,7 +200,7 @@ comparan igualdad, sin usar librerías geométricas externas.
 ## Composición por partes con cobertura e integral públicas
 
 El ensayo instalado reutiliza exclusivamente
-`petro_methods.spatial.coverage_integral` de
+`wellkit.spatial.coverage_integral` de
 [grid-coverage-integral](grid-coverage-integral.md), sin modificar #44. Dado que
 las partes de overlay tienen interiores disjuntos, sus áreas cubiertas e
 integrales se suman sin duplicar área. Se conserva has_coverage por OR lógico;

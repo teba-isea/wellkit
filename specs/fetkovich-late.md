@@ -31,8 +31,8 @@ No se estima `r_e/r_w`, tiempo de transición o régimen a partir de los datos.
 
 ## Escalas, origen y dominio
 
-Las entradas públicas son `petro_methods.decline.late_from_match` y
-`petro_methods.decline.fit_late` con `RateTimeFixedB`.
+Las entradas públicas son `wellkit.decline.late_from_match` y
+`wellkit.decline.fit_late` con `RateTimeFixedB`.
 
 `LateBDF(origin, bdf_since, rate_scale_bbl_day, decline_scale_per_day, b, basis)`:
 
@@ -66,7 +66,7 @@ subdesborde a cero; no interpreta esos fallos como un corte físico.
 
 ### Punto de cotejo explícito
 
-`petro_methods.decline.late_from_match` exige origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b y basis.
+`wellkit.decline.late_from_match` exige origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b y basis.
 El punto debe estar en BDF y después del origen, con tasa, t_dd y q_dd positivos.
 Comprueba q_dd contra la familia elegida (tolerancia relativa 1e-10, absoluta 0).
 No elige un punto ni estima b. Devuelve las dos escalas:
@@ -107,7 +107,7 @@ fuera del módulo. Tampoco se extrapola este tanque a gas/PVT variables o multif
 
 ## Ajuste tardío de b fijado
 
-El núcleo `petro_methods._kernels.pvt.fetkovich_late` recibe
+El núcleo `wellkit._kernels.pvt.fetkovich_late` recibe
 `fit_late(observations, *, origin, bdf_since, b, basis,
 reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` consume
 pares `(date, tasa instantánea positiva en bbl/day)`. Exige al menos tres fechas
@@ -143,7 +143,7 @@ presentar una escala condicional como identificación libre de la familia.
 ```python
 from datetime import date
 from math import exp
-from petro_methods.decline import RatePoint, RateTimeFixedB, fit_late, late_from_match
+from wellkit.decline import RatePoint, RateTimeFixedB, fit_late, late_from_match
 
 # Entradas físicas declaradas, no resultados del ajuste:
 pi, pwf = 3000.0, 1000.0       # psia absolutas

@@ -7,8 +7,8 @@ import subprocess
 import sys
 import unittest
 
-import petro_methods._kernels.patterns.geodesic as module
-from petro_methods._kernels.patterns.geodesic import (
+import wellkit._kernels.patterns.geodesic as module
+from wellkit._kernels.patterns.geodesic import (
     GeographicMember, GeographicLibBackend, InverseGeodesic, GeodesicError,
     geodesic_geometry, WGS84_A, WGS84_F, HEMISPHERE_M2,
 )
