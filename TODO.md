@@ -95,4 +95,4 @@
 - [x] [Ajuste de curvas tipo físicas con parámetros y geometría explícitos.](specs/pvt-physical-typecurve-observables.md)
 - [x] [Fetkovich en régimen tardío.](specs/fetkovich-late-free-b.md)
 - [x] [Fetkovich en régimen transitorio.](specs/fetkovich-radial.md)
-- [ ] Respuesta adimensional del acuífero (Wd) en los casos cotejados.
+- [x] [Respuesta adimensional del acuífero (Wd) en los casos cotejados.](specs/pvt-aquifer-coverage-contract.md)
