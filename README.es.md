@@ -54,6 +54,6 @@ Para evaluar el pronóstico de un pozo real, compáralo con la producción medid
 - **Comparar mapas y explorar la inyección.** Dos grillas alineadas permiten ver dónde difieren los valores de los mapas. Para un inyector aislado, el caudal de inyección y las propiedades de la roca permiten estimar un tiempo de tránsito idealizado entre dos distancias al pozo.
 - **Calcular propiedades de fluidos y explorar cambios de presión.** Estima la densidad de un gas a una presión y temperatura dadas con su factor de corrección y su masa molar. Un modelo separado de yacimiento cerrado estima presión y producción para una sola fase con almacenamiento y productividad fijos.
 
-La [guía de recorridos](docs/methods.es.md) explica los datos y límites de cada cálculo. El siguiente recorrido propuesto conecta el histórico de un pozo y su pronóstico con un grupo que eliges para compararlos. Hoy puedes combinar esos pasos en tu propio script.
+La [guía de recorridos](docs/methods.es.md) explica los datos y límites de cada cálculo. En tu propio script, puedes comparar el histórico de un pozo y su pronóstico con un grupo que elijas.
 
 La [referencia de la API de Python](docs/python-api/README.md), en inglés, documenta los módulos, las operaciones y los resultados públicos.
