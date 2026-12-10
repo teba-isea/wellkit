@@ -12,7 +12,7 @@ El adaptador selecciona un pozo y una corriente, resuelve identidades, permisos,
 
 ## Solicitudes y respuestas
 
-Módulo propuesto: `petro_methods.decline.monthly`. Los tipos con nombre describen registros Python inmutables. El contexto compartido identifica corriente y unidad. Las fechas son `datetime.date` (aquí con alias `d`). Los meses empiezan el día uno. La ventana de ajuste incluye el inicio y excluye el fin. Las filas llevan el cierre de mes calendario. La fila cero contiene volumen futuro cero y la tasa al inicio del día siguiente. Las filas posteriores integran días reales, incluidos los bisiestos. El acumulado comienza en el cierre de referencia. Los meses relativos requieren un origen calendario explícito antes de entrar en esta interfaz.
+El módulo propuesto es `wellkit.decline.monthly`. Define las llamadas mensuales y sus registros de entrada inmutables. La curva SEPD usa un tipo existente de Wellkit. El contexto compartido identifica corriente y unidad. Las fechas son `datetime.date` (aquí con alias `d`). Los meses empiezan el día uno. La ventana de ajuste incluye el inicio y excluye el fin. Las filas llevan el cierre de mes calendario. La fila cero contiene volumen futuro cero y la tasa al inicio del día siguiente. Las filas posteriores integran días reales, incluidos los bisiestos. El acumulado comienza en el cierre de referencia. Los meses relativos requieren un origen calendario explícito antes de entrar en esta interfaz.
 
 ### 1 Ajustar un modelo reutilizable a volúmenes medidos
 
@@ -43,7 +43,7 @@ Para validación temporal, devolver también `choices_known_at`: fecha en que se
 ### 2 Proyectar el modelo Arps ajustado y una curva SEPD suministrada
 
 ```python
-from petro_methods.decline.sepd import Model as SEPD
+from wellkit.decline import SEPD
 
 a = project_monthly_oil(series=oil, model=fitted, as_of=close, months=2)
 s = project_monthly_oil(

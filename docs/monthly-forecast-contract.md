@@ -12,7 +12,7 @@ The application adapter selects one well and stream, resolves source identities,
 
 ## Requests and responses
 
-Proposed module: `petro_methods.decline.monthly`. Named input types below describe immutable Python records. Shared context identifies the stream and unit. Dates are `datetime.date` (here aliased as `d`). Months start on day one. Fit windows include start and exclude stop. Forecast labels are calendar month ends. Row zero carries zero future volume and the rate at the start of the following day. Subsequent rows integrate real calendar days, including leap days. Cumulative volume starts at the forecast close. Relative month offsets require an explicit calendar origin before reaching this interface.
+The proposed module is `wellkit.decline.monthly`. It defines the monthly calls and their immutable input records. The SEPD curve uses an existing Wellkit type. Shared context identifies the stream and unit. Dates are `datetime.date` (here aliased as `d`). Months start on day one. Fit windows include start and exclude stop. Forecast labels are calendar month ends. Row zero carries zero future volume and the rate at the start of the following day. Subsequent rows integrate real calendar days, including leap days. Cumulative volume starts at the forecast close. Relative month offsets require an explicit calendar origin before reaching this interface.
 
 ### 1 Fit a reusable model from measured volume
 
@@ -43,7 +43,7 @@ For temporal validation also echo `choices_known_at`, when the family, controls 
 ### 2 Project the fitted Arps model and a supplied SEPD curve
 
 ```python
-from petro_methods.decline.sepd import Model as SEPD
+from wellkit.decline import SEPD
 
 a = project_monthly_oil(series=oil, model=fitted, as_of=close, months=2)
 s = project_monthly_oil(
