@@ -46,17 +46,17 @@ month_end,volume_bbl,cumulative_bbl,rate_bbl_day
 
 El acumulado del pronóstico parte de cero al cierre de mayo. Junio es el primer mes pronosticado, así que sus **152,01 barriles** son también el volumen acumulado. Al dividir ese volumen entre 30 días se obtiene una tasa media de unos 5,07 bbl/d. Al cierre del 30 de junio la tasa ha bajado a **3,47 bbl/d**.
 
-Para evaluar el pronóstico de un pozo real, compáralo con la producción medida. La [guía de Arps mensual](specs/arps-monthly.md) explica cómo se tratan los meses completos, los ceros medidos, los límites del ajuste y las unidades.
+Para evaluar el pronóstico de un pozo real, compáralo con la producción medida. Para [pronosticar con tus datos](docs/arps-monthly.es.md), usa al menos tres meses completos con volúmenes positivos en la ventana de ajuste. Los meses no reportados quedan como huecos. Un cero medido en la ventana impide este ajuste.
 
 ## Otros métodos
 
-El [catálogo de métodos](specs/index.md) enlaza las entradas, unidades y límites de cada cálculo. La mayoría de las guías detalladas están en español.
+La guía de [métodos por tarea](docs/methods.es.md) explica qué datos necesita cada cálculo y qué devuelve. Las referencias técnicas de la tabla están en español.
 
 | Para trabajar con… | Empieza por aquí |
 | --- | --- |
 | Pronósticos de producción | [Arps mensual](specs/arps-monthly.md) |
 | Producción de varios pozos | [Percentiles mensuales](specs/typewell-statistics.md) |
 | Mapas con grillas coincidentes | [Resta celda a celda](specs/grid-subtract-aligned.md) |
-| Ubicaciones de grupos de pozos | [Áreas y distancias a partir de coordenadas del mapa](specs/pattern-geometry.md) |
+| Ubicaciones de grupos de pozos | [Áreas y distancias a partir de coordenadas proyectadas](specs/pattern-geometry.md) |
 | Registros de producción con fechas | [Períodos de calendario y tasas medias](specs/series-calendar.md) |
 | Presión y producción del yacimiento | [Balance de materiales de un yacimiento cerrado monofásico](specs/pvt-pss-material-balance.md) |

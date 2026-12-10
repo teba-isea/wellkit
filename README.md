@@ -46,17 +46,17 @@ month_end,volume_bbl,cumulative_bbl,rate_bbl_day
 
 The forecast total starts at zero at the close of May. June is the first forecast month, so its **152.01 barrels** are also the cumulative volume. Dividing that volume by 30 days gives an average rate of about 5.07 bbl/d. By the close of June 30 the rate has fallen to **3.47 bbl/d**.
 
-To assess a forecast for a real well, compare it with measured production. The [monthly Arps guide](specs/arps-monthly.md) covers complete months, measured zeros, fit limits and units.
+To assess a forecast for a real well, compare it with measured production. To [forecast with your own data](docs/arps-monthly.md), use at least three complete months with positive volumes in the fit window. Unreported months stay as gaps. A measured zero in the window rules out this fit.
 
 ## Other methods
 
-The [method catalog](specs/index.md) links to the inputs, units and limits for each calculation. Most detailed guides are in Spanish.
+The [methods by task](docs/methods.md) guide explains what data each calculation needs and what it returns. The technical references below are in Spanish.
 
 | To work with… | Start here |
 | --- | --- |
 | Production forecasts | [Monthly Arps](specs/arps-monthly.md) |
 | Production across wells | [Monthly percentiles](specs/typewell-statistics.md) |
 | Maps on matching grids | [Cell-by-cell subtraction](specs/grid-subtract-aligned.md) |
-| Locations of groups of wells | [Areas and distances from map coordinates](specs/pattern-geometry.md) |
+| Locations of groups of wells | [Areas and distances from projected coordinates](specs/pattern-geometry.md) |
 | Dated production records | [Calendar periods and average rates](specs/series-calendar.md) |
 | Reservoir pressure and production | [Material balance for a closed, single-phase reservoir](specs/pvt-pss-material-balance.md) |
