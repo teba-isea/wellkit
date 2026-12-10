@@ -19,23 +19,36 @@ a caudal terminal constante y **no** se intercambia con Q(t).
 
 ### Discrepancias de la tabla, sin calibración forzada
 
-El PDF permite leer las filas y la normalización. Sus valores impresos no
-coinciden siempre con la evaluación independiente de su transformada VI-27:
+El PDF permite leer las filas y la normalización. Para reproducir el cotejo,
+abrir PDF p. 10 (impresa 314), Table I, bloque superior izquierdo de tres
+columnas t/Q(t)/P(t); seleccionar Q(t), no P(t), en los tiempos adimensionales
+{0.01, 0.1, 1, 10}. Resolver las comillas de repetición y potencias de diez
+contra la columna t. Comparar las lecturas visuales con la inversión de VI-27
+mediante mpmath, 60 dígitos y Stehfest de grado 80, con
+`F(s)=K1(sqrt(s))/(s**1.5*K0(sqrt(s)))`. Así se identifica el cotejo sin
+distribuir una transcripción de sus filas.
 
-| t | Q(t) leído en Table I | Inversión de VI-27 | Diferencia ecuación − tabla |
-| --- | --- | --- | --- |
-| 0.01 | 0.112 | 0.117749607269276 | +0.005749607269276 |
-| 0.1 | 0.404 | 0.404338585035385 | +0.000338585035385 |
-| 1 | 1.570 | 1.568292053938145 | −0.001707946061855 |
-| 10 | 7.417 | 7.401521693746878 | −0.015478306253122 |
+Sobre esos cuatro selectores, la desviación absoluta media es
+0.00581861115491 y la raíz de la desviación cuadrática media es
+0.00830162134454. El máximo absoluto es 0.01547830625312, en t=10, con signo
+negativo para ecuación menos tabla. La mayor desviación relativa al valor
+impreso es aproximadamente 5.13358%, en t=0.01. Estos son resúmenes del cotejo
+documental, **no tolerancias de aceptación ni gold**. Las diferencias mayores
+no se explican por el último dígito impreso y **no se atribuyen solo a redondeo**.
 
-Son lecturas visuales, no OCR aceptado a ciegas. Las diferencias mayores no se
-explican por el último dígito impreso; **no se atribuyen solo a redondeo** ni se
-ha establecido aquí su causa histórica. No se corrigen con factores, offsets o
-tolerancias ajustadas para hacer pasar la tabla. La tabla anterior es un cotejo
-documental, no un oráculo de aceptación. Las filas primarias no se copian a
-fixtures o pruebas. La implementación representa la ecuación y el problema
-físico verificados, **no reproducción exacta de la tabla impresa**.
+Se revisó además «Computation of P(t) and Q(t)», PDF pp. 12–13 (impresas
+316–317), Ecs. VI-33–39 y párrafo anterior a «Limited Reservoirs». Los autores
+describen Simpson para la integración, la aproximación
+`1-exp(-u²*t) ≈ u²*t` cuando u²*t<=0.02, simplificaciones de Bessel/logaritmo
+cerca del origen y el uso de tablas de Bessel; indican tres cifras
+significativas para Table I. Son aproximaciones explícitas del cálculo, pero
+no una errata o una explicación cuantitativa del truncamiento que establezca
+la causa de las discrepancias de este cotejo. La búsqueda adicional de errata
+o corrección no la localizó; esto no prueba su inexistencia. **La causa sigue
+sin establecerse.** No se corrige el modelo con factores, offsets o tolerancias
+ajustadas para hacer pasar la tabla. Las filas primarias no se distribuyen en
+esta ficha, fixtures o pruebas. La implementación representa la ecuación y el
+problema físico verificados, **no reproducción exacta de la tabla impresa**.
 
 ## Convención exacta y vínculo con el gradiente de #83
 
@@ -140,6 +153,25 @@ print(volume_m3)
 `invalid_tolerance`, `invalid_budget`, `numerical_failure`,
 `mesh_not_converged`. Controles inválidos fallan también al consultar t=0.
 No hay estado persistente, archivos requeridos o resultados parciales.
+
+Comprobación explícita de extremos con el presupuesto por defecto
+`max_cells=2048`: t=0 devuelve el acumulado exacto cero; t=1e-8 y t=1e6
+convergen con los controles por defecto y con ambos extremos permitidos de
+tolerancia. Las celdas consumidas fueron:
+
+| relative_tolerance | t=1e-8 | t=1e6 |
+| --- | --- | --- |
+| 1e-4 (defecto) | 1024 | 256 |
+| 2e-5 | 2048 | 512 |
+| 1e-3 | 256 | 128 |
+
+No se necesita aumentar el presupuesto por defecto en estos extremos.
+Reducirlo a 128 falla con `mesh_not_converged` en ambos extremos a tolerancia
+por defecto; para t=1e-8, también falla a 1e-3. A tolerancia 2e-5, t=1e-8
+requiere 2048 y t=1e6 requiere 512. Un presupuesto admitido no garantiza
+convergencia para todo tiempo/control; el fallo explícito sigue siendo parte
+del contrato. La comprobación de extremos no prueba convergencia uniforme
+en todos los reales intermedios.
 
 ## Oráculos sintéticos y aceptación
 
