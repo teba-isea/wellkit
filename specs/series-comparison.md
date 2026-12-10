@@ -33,7 +33,7 @@ insuficientes y observaciones no seleccionadas. No hay estado compartido.
 ## Correlación por clave explícita
 
 ```python
-from petro_methods.series.comparison import pearson
+from wellkit._kernels.series.comparison import pearson
 r = pearson([("a", 0), ("b", 2), ("c", 4)],
             [("c", 10), ("a", 2), ("b", 6)], min_pairs=3)
 assert (r.count, r.coefficient, r.status) == (3, 1.0, "ok")
@@ -75,7 +75,7 @@ Salida adimensional; cada serie debe tener internamente unidades comparables.
 ## Suma y promedio entre columnas resueltas
 
 ```python
-from petro_methods.series.comparison import combine_columns
+from wellkit._kernels.series.comparison import combine_columns
 rows = [{"oil": 0, "water": 6}, {"oil": None, "water": 4}]
 assert combine_columns(rows, columns=["oil", "water"], operation="mean",
                        null_policy="omit", min_points=1) == (3, 4)
@@ -103,7 +103,7 @@ representar la misma magnitud/unidad; resultado conserva esa unidad.
 
 ```python
 from datetime import date
-from petro_methods.series.selection import select_positions, select_dates
+from wellkit._kernels.series.selection import select_positions, select_dates
 at = date(2024, 1, 1)
 rows = [(at, 0), (at, None)]
 assert select_positions(rows, positions=[1, 0, 7], missing="null") == (
@@ -170,7 +170,7 @@ ni satura a infinito. Ejemplos: suma de dos 1e308 o cambio −1e308→1e308.
 Pearson sí admite escalas ±1e308 y ±1e−300 sin desbordar intermediarios.
 El coste de aritmética racional puede ser alto; no se ofrece API streaming.
 
-ValueError con texto estable para dominio numérico y opciones:
+SeriesError con texto estable para dominio numérico y opciones:
 `invalid_value`, `result_out_of_range`, `invalid_key`, `duplicate_key`,
 `invalid_min_pairs`, `invalid_columns`, `invalid_operation`, `invalid_null_policy`,
 `invalid_min_points`, `mapping_required`, `missing_column`, `date_required`,

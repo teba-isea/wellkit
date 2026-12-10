@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-gas-explicit-z.v1",
+  "schema": "wellkit.pvt-gas-explicit-z.v1",
   "synthetic": true,
   "source": "Kareem et al. (2016), equations 14-15, Table 3",
   "oracle": "80-digit Decimal, Horner polynomials, common-denominator Eq 15 and exp(G ln(y))",

@@ -15,7 +15,8 @@ TODO se conserva sin cambios. Las demás capacidades y cualquier equivalencia co
 ## API y entradas
 
 ```python
-from petro_methods.grid import GridError, resample_bilinear
+from wellkit._kernels.grid.subtract_aligned import GridError
+from wellkit._kernels.grid.resample import resample_bilinear
 
 result = resample_bilinear(source, destination)
 ```
@@ -56,4 +57,4 @@ La salida conserva exactamente la forma, centros, CRS y ambas etiquetas de unida
 
 `tests/test_grid_bilinear_resample.py` ejecuta la API pública, compara todos los metadatos y longitudes, comprueba propiedad de listas y ausencia de mutación, y añade regresiones de un ULP, pesos subdesbordados, intervalos reales dentro de la tolerancia heredada y validaciones compartidas. Metadatos, `null` y ceros se comparan exactamente. Valores no cero: finitud y error relativo <= `1e-12`, sin piso absoluto. La prueba de intervalos usa `Fraction` como referencia independiente sobre las coordenadas binary64 reales.
 
-Ejecutar `python -m unittest discover -s tests -v` con paquete instalado. Para verificar distribución, construir wheel sin dependencias nuevas, instalar en un entorno virtual limpio y ejecutar con `python -I` desde fuera del checkout, copiando pruebas y fixtures a ese directorio. Comprobar que `petro_methods.__file__` procede del `site-packages` del entorno limpio. Esta aceptación verifica el contrato sintético y el paquete instalado; no comprueba datos reales, software del proveedor ni capacidades fuera del alcance.
+Ejecutar `python -m unittest discover -s tests -v` con paquete instalado. Para verificar distribución, construir wheel sin dependencias nuevas, instalar en un entorno virtual limpio y ejecutar con `python -I` desde fuera del checkout, copiando pruebas y fixtures a ese directorio. Comprobar que `wellkit.__file__` procede del `site-packages` del entorno limpio. Esta aceptación verifica el contrato sintético y el paquete instalado; no comprueba datos reales, software del proveedor ni capacidades fuera del alcance.

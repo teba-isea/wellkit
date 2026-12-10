@@ -7,10 +7,10 @@ import subprocess
 import sys
 import unittest
 
-import petro_methods.patterns.geodesic as module
-from petro_methods.patterns.geodesic import (
+import wellkit._kernels.patterns.geodesic as module
+from wellkit._kernels.patterns.geodesic import (
     GeographicMember, GeographicLibBackend, InverseGeodesic, GeodesicError,
-    geodesic_pattern, WGS84_A, WGS84_F, HEMISPHERE_M2,
+    geodesic_geometry, WGS84_A, WGS84_F, HEMISPHERE_M2,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-geodesic.json"
@@ -39,7 +39,7 @@ class GeodesicContractTests(unittest.TestCase):
         self.members = tuple(GeographicMember(*row) for row in self.data["members"])
 
     def pattern(self, members=None, backend=None, **options):
-        return geodesic_pattern(self.members if members is None else members,
+        return geodesic_geometry(self.members if members is None else members,
                                  backend=ProtocolBackend() if backend is None else backend,
                                  **dict({"center_role": "injector", "datum": "WGS84", "angular_unit": "degree"}, **options))
 
@@ -120,7 +120,7 @@ class GeodesicContractTests(unittest.TestCase):
         backend.inverse = broken
         self.assertCode("backend_failure", self.pattern, backend=backend)
         with self.assertRaises(TypeError):
-            geodesic_pattern(self.members, center_role="injector", datum="WGS84", angular_unit="degree")
+            geodesic_geometry(self.members, center_role="injector", datum="WGS84", angular_unit="degree")
 
     def test_import_and_explicit_missing_optional_dependency_in_isolated_process(self):
         script = '''
@@ -130,10 +130,8 @@ class Blocker(importlib.abc.MetaPathFinder):
         if fullname == "geographiclib" or fullname.startswith("geographiclib."):
             raise ModuleNotFoundError("optional library deliberately unavailable", name=fullname)
 sys.meta_path.insert(0, Blocker())
-spec = importlib.util.spec_from_file_location("isolated_geodesic", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module
-spec.loader.exec_module(module)
+import importlib
+module = importlib.import_module(sys.argv[1])
 assert not any(k == "geographiclib" or k.startswith("geographiclib.") for k in sys.modules)
 try:
     module.GeographicLibBackend()
@@ -142,7 +140,7 @@ except module.GeodesicError as error:
 else:
     raise AssertionError("backend construction must require the optional dependency")
 '''
-        subprocess.run([sys.executable, "-I", "-c", script, module.__file__], check=True,
+        subprocess.run([sys.executable, "-I", "-c", script, module.__name__], check=True,
                         capture_output=True, text=True)
 
 
@@ -154,7 +152,7 @@ class GeographicLibIntegrationTests(unittest.TestCase):
         self.backend = GeographicLibBackend()
 
     def pattern(self, members=None):
-        return geodesic_pattern(self.members if members is None else members, backend=self.backend,
+        return geodesic_geometry(self.members if members is None else members, backend=self.backend,
                                  center_role="injector", datum="WGS84", angular_unit="degree")
 
     def test_real_fixture_analytic_equator_and_area_reference(self):

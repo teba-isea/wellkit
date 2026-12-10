@@ -38,7 +38,7 @@ esférico: t=h/range
 
 El nugget es un salto a la derecha del origen, no un término añadido a la diagonal. El núcleo interpola valores observados del campo que incluye ese salto; no es un estimador de un campo latente suavizado por errores de medición. Con nugget positivo, aproximarse a una muestra puede producir un límite distinto del valor exacto en ella. Muestras coincidentes se rechazan, incluso con igual valor.
 
-El lineal crece sin límite si `slope > 0`, sin alcance ni meseta inventados. Es una elección de semivariograma intrínseco; no se afirma una varianza estacionaria finita. Se admite nugget puro con pendiente cero. El esférico separa explícitamente **alcance** `range`, **meseta parcial** `partial_sill` y **meseta total** `nugget+partial_sill`. En t=1 el polinomio vale 1 y su derivada es cero: empalma continuamente, también en derivada, con la meseta. El alcance del modelo no es el radio de búsqueda. Se permite nugget puro con meseta parcial cero y alcance positivo.
+El lineal crece sin límite si `slope > 0`, sin alcance ni meseta inventados. Es una elección de semivariograma intrínseco; no se afirma una varianza estacionaria finita. Se admite nugget puro con pendiente cero. El esférico separa explícitamente **alcance** `range`, **meseta parcial** `partial_sill` y **meseta total** `nugget+partial_sill`. En t=1 el polinomio vale 1 y su derivada es cero: empalma continuamente, también en derivada, con la meseta. En `SphericalVariogram`, el alcance se pasa como `correlation_range`. El alcance del modelo no es el radio de búsqueda. Se permite nugget puro con meseta parcial cero y alcance positivo.
 
 Los parámetros no se infieren de datos ni acreditan validez física de un dominio. Se asume homogeneidad intrínseca local y media desconocida constante dentro de cada vecindad; se conserva la misma elección de modelo para todos los centros. Las etiquetas no verifican esas hipótesis.
 
@@ -65,12 +65,21 @@ Para triángulo `(-1,0),(1,0),(0,1)`, valores `(0,0,10)` y consulta `(0,0)`, el 
 ## API, datos y selección de vecinos
 
 ```python
-from petro_methods.grid.kriging import GridError, ordinary_kriging
+from wellkit.spatial import Kriging, SphericalVariogram, GridGeometry, Sample, SampleSet, interpolate
 
-result = ordinary_kriging(source, destination,
-    {"kind": "spherical", "nugget": 0, "partial_sill": 1, "range": 2},
-    radius=None, min_neighbors=2, max_neighbors=12)
+source = SampleSet(
+    samples=(Sample(x=0, y=0, value=0), Sample(x=2, y=0, value=2), Sample(x=0, y=2, value=2)),
+    crs="LOCAL", coordinate_unit="m", value_unit="u",
+)
+destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
+result = interpolate(source, destination, Kriging(
+    variogram=SphericalVariogram(nugget=0, partial_sill=1, correlation_range=2),
+    radius=None, min_neighbors=2, max_neighbors=12,
+))
 ```
+
+La API pública devuelve un `Grid` con el `value_unit` de `SampleSet`.
+El núcleo valida el formato de los fixtures que se describe a continuación.
 
 `source` tiene exactamente `samples`, `crs`, `coordinate_unit`, `value_unit`. Etiquetas no vacías sin espacios exteriores. `samples` es una lista de hasta 256 diccionarios con exactamente `x`, `y`, `value`, todos números Python `int`/`float` finitos, sin booleanos ni cadenas numéricas. No acepta valores fuente `null`: una muestra ausente debe omitirse explícitamente. El cero y `-99999` son datos válidos; la lista vacía es válida. Tras convertir todos los números a binary64 se rechazan coordenadas duplicadas, incluido `0` frente a `-0.0`, incluso fuera del radio o con valores iguales.
 
@@ -121,7 +130,7 @@ Orden: fuente completa (estructura/etiquetas, todas las muestras X/Y/valor, dupl
 | `UNRELIABLE_SYSTEM` | Condición, pivote pequeño, residuo o pesos no fiables. |
 | `NON_FINITE_RESULT` | Semivarianza, distancia, meseta total, cálculo interno o salida no finitos. |
 
-Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. Ningún módulo previo ni exportación común se modifica; entrada pública `petro_methods.grid.kriging.ordinary_kriging`.
+Todos los rechazos usan la clase previa `GridError(ValueError)` y su atributo `code`. La entrada pública es `wellkit.spatial.interpolate` con `Kriging`.
 
 ## Aceptación
 

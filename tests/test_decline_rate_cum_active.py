@@ -6,8 +6,8 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.decline.classic_rate_cumulative_active import RateCumulativeError,fit_rate_cumulative
-from petro_methods.decline.classic_rate_cumulative_bounds import fit_rate_cumulative as free_fit
+from wellkit._kernels.decline.classic_rate_cumulative_active import RateCumulativeError,fit_rate_cumulative
+from wellkit._kernels.decline.classic_rate_cumulative_bounds import fit_rate_cumulative as free_fit
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/decline-rate-cum-active.json'
 

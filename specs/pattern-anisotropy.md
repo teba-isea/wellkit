@@ -76,17 +76,18 @@ s_metric en tiempo ni en longitud de arco físico.
 ## API pública
 
 ```python
-from petro_methods.patterns.anisotropy import PermeabilityTensor, trace_anisotropic
-from petro_methods.patterns.streamlines import RadialWell
+from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
-result = trace_anisotropic(
+result = trace(
     [RadialWell("I", 0, 0, 100), RadialWell("P", 20, 0, -100)],
-    tensor=tensor, origin=(0, 0), coordinate_space="projected",
+    Anisotropic(tensor=tensor, origin=(0, 0)), coordinate_space="projected",
     length_unit="m", rate_unit="m3/day", rate_basis="reservoir",
-    metric_bounds=(-5, -5, 25, 5), seed_count=1,
-    metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
-    max_steps=20, cancellation_tolerance=1e-12,
+    controls=TraceControls(
+        metric_bounds=(-5, -5, 25, 5), seed_count=1,
+        metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
+        max_steps=20, cancellation_tolerance=1e-12,
+    ),
 )
 line, = result.physical_lines
 assert (line.termination, line.target_id) == ("producer_reached", "P")
@@ -150,7 +151,7 @@ intersecciones se mapean después. Se preservan source_id, seed_index,
 termination, target_id y steps, incluso en un prefijo cancelado. No se introducen
 líneas extra, ni reparto a partir de ellas, ni un campo de tiempos.
 
-`AnisotropicTrace(metric_result,physical_lines,tensor,origin)` es inmutable:
+`StreamlineTrace(metric_result,physical_lines,tensor,origin)` es inmutable:
 metric_result es StreamlineResult en xi, con metadatos de unidad/cancelación;
 physical_lines es tupla de Streamline con puntos físicos. steps cuenta pasos
 métricos, no distancia física. Ambas representaciones se entregan juntas para

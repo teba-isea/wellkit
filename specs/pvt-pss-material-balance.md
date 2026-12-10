@@ -63,7 +63,7 @@ cliente; la solución no acredita por sí sola estado monofásico en todo el ran
 
 ```python
 from math import log
-from petro_methods.pvt.pss_material_balance import pss_material_balance
+from wellkit._kernels.pvt.pss_material_balance import pss_material_balance
 
 rows = pss_material_balance(
     [0, log(2), log(4)],

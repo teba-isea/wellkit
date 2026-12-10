@@ -5,11 +5,11 @@ from fractions import Fraction
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.fractured_rectangle_pss import (
+from wellkit._kernels.pvt.fractured_rectangle_pss import (
     FracturedRectanglePSS, FracturedRectanglePSSError,
 )
-from petro_methods.pvt.fractured_linear_pss import FracturedLinearPSS
-from petro_methods.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
+from wellkit._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
+from wellkit._kernels.pvt.pss_material_balance import MaterialBalanceError, pss_material_balance
 
 from math import fsum, sqrt
 

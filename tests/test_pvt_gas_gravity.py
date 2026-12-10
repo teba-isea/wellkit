@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from dataclasses import FrozenInstanceError
 
-from petro_methods.pvt.gas_gravity import (
+from wellkit._kernels.pvt.gas_gravity import (
     GasGravityInputError, pseudocritical_mccain, pseudoreduced_mccain, bg_from_z,
 )
 

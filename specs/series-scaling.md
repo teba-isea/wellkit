@@ -22,7 +22,7 @@ de alias ni un catálogo de unidades de temperatura.
 ## API y ejemplo
 
 ```python
-from petro_methods.series.scaling import UnitConversion, convert_series, scale_series
+from wellkit._kernels.series.scaling import UnitConversion, convert_series, scale_series
 
 conversion = UnitConversion(source_unit='L', target_unit='m3', factor=0.001)
 converted = convert_series([1000, None, 0, -2500], source_unit='L', conversion=conversion)
@@ -69,7 +69,7 @@ result_out_of_range: no se convierte silenciosamente en una observación cero.
 Un factor explícitamente cero sí puede producir cero. Ningún resultado parcial
 se devuelve al fallar una fila. Iteradores que fallen conservan su excepción.
 
-| ValueError (mensaje estable) | Condición |
+| SeriesError (mensaje estable) | Condición |
 | --- | --- |
 | invalid_unit | Etiqueta inválida |
 | invalid_number | Tipo numérico inválido, no finito o entero fuera de float |

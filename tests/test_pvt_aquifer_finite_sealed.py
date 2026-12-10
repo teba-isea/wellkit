@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.aquifer_finite_sealed import (
+from wellkit._kernels.pvt.aquifer_finite_sealed import (
     SealedAnnulusError, sealed_annulus_response,
 )
 

@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods/typewell-alignment/v1",
+  "schema": "wellkit/typewell-alignment/v1",
   "synthetic": true,
   "units": {"value": "bbl/month", "factor": "dimensionless", "normalized_value": "bbl/month"},
   "observations": [

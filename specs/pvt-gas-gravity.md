@@ -40,7 +40,7 @@ atribuyen a esta API, que no calcula Z.
 ## Entradas y reglas
 
 ```python
-from petro_methods.pvt.gas_gravity import pseudocritical_mccain, pseudoreduced_mccain
+from wellkit._kernels.pvt.gas_gravity import pseudocritical_mccain, pseudoreduced_mccain
 critical = pseudocritical_mccain(
     gas_specific_gravity_air=0.75, dry_hydrocarbon_gas=True,
 )
@@ -139,7 +139,7 @@ No se emplean los coeficientes redondeados 0.0282 o 0.00504, que incorporan una
 referencia particular. La conversión es geométrica, sin dependencia del fluido.
 
 ```python
-from petro_methods.pvt.gas_gravity import bg_from_z
+from wellkit._kernels.pvt.gas_gravity import bg_from_z
 result = bg_from_z(
     pressure_psia=2400, temperature_rankine=600, z_factor=0.8,
     standard_pressure_psia=15, standard_temperature_rankine=500,

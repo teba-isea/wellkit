@@ -45,7 +45,7 @@ convierte condiciones de superficie a yacimiento.
 ## API y tablas explícitas
 
 ```python
-from petro_methods.pvt.pss_variable import ConstitutivePoint, variable_pss
+from wellkit._kernels.pvt.pss_variable import ConstitutivePoint, variable_pss
 r = variable_pss([0,1,2], table=[ConstitutivePoint(0,1,0.5),
     ConstitutivePoint(2,3,1.5), ConstitutivePoint(4,5,2.5)],
     initial_pressure_pa=4, bottomhole_pressure_pa=0,

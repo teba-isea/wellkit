@@ -81,7 +81,7 @@ acumulado de yacimiento como volumen de superficie ni reserva económica.
 ## API y dominio acotado
 
 ```python
-from petro_methods.pvt.horizontal_pss import CenteredHorizontalPSS
+from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
 
 model = CenteredHorizontalPSS(
     permeability_m2=1e-13, viscosity_pa_s=0.001,

@@ -18,7 +18,7 @@ sintéticos; no se necesita código, datos ni comportamiento de un motor externo
 ## API pública
 
 ```python
-from petro_methods.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
+from wellkit._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
 
 path = TimedPath("I/0", [TimedPoint(2, 0, 0), TimedPoint(5, 6, 0),
                          TimedPoint(9, 6, 8)], "arrived", "P")

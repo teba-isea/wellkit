@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-water.v1",
+  "schema": "wellkit.pvt-water.v1",
   "synthetic": true,
   "oracle": "60-digit Decimal Horner polynomials and exp(-B*ln(T)); McCain 1991 equations 62-65",
   "relative_tolerance": 1e-12,

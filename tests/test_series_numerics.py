@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.series.numerics import bisect_root, r_squared
+from wellkit._kernels.series.numerics import bisect_root, r_squared
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/series-numerics.json"
 ROOT_OPTIONS = dict(x_atol=1e-12, x_rtol=1e-12, f_atol=0, max_iter=100)

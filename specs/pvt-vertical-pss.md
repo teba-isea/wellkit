@@ -95,7 +95,7 @@ de yacimiento**, sin conversión oculta a superficie ni factor B asumido.
 ## API y unidades explícitas
 
 ```python
-from petro_methods.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
 
 model = VerticalPSS(
     permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,

@@ -6,9 +6,9 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 import unittest
 
-from petro_methods.decline import Model as ExponentialModel, forecast as exponential_forecast
-from petro_methods.decline.arps_general import Model, ForecastRow, forecast
-from petro_methods.decline.conventions import nominal_to_effective
+from wellkit._kernels.decline.arps_monthly import Model as ExponentialModel, forecast as exponential_forecast
+from wellkit._kernels.decline.arps_general import Arps as Model, ForecastRow, forecast
+from wellkit._kernels.decline.conventions import nominal_to_effective
 
 
 class GeneralArpsTests(unittest.TestCase):

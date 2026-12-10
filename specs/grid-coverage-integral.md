@@ -16,22 +16,29 @@ El alcance es superficie escalonada con bordes explícitos y topología poligona
 ## API y entradas
 
 ```python
-from petro_methods.grid.coverage import GridError, coverage_integral
+from wellkit.spatial import Grid, Polygon, coverage_integral
 
-result = coverage_integral(grid, polygon, x_edges=[0, 1, 2], y_edges=[0, 1])
+grid = Grid(x=(0.5, 1.5), y=(0.5,), values=(0, None),
+            crs="LOCAL", coordinate_unit="m", value_unit="u")
+polygon = Polygon(exterior=((0, 0), (2, 0), (2, 1), (0, 1), (0, 0)),
+                  crs="LOCAL", coordinate_unit="m")
+result = coverage_integral(grid, polygon, x_edges=(0, 1, 2), y_edges=(0, 1))
+assert result.covered_area == 1 and result.integral == 0
 ```
 
+La entrada pública usa `Grid` y `Polygon`. En el formato de los fixtures,
 `grid` usa exactamente las validaciones heredadas de [grid-subtract-aligned](grid-subtract-aligned.md): forma `[ny,nx]`, centros X/Y crecientes regulares, etiquetas CRS/unidades y valores por filas `row*nx+column`. Se valida toda la grilla, incluidos valores fuera del polígono. Solo `None` representa ausencia; cero, valores negativos y `-99999` son datos válidos. Límite adicional de 1024 celdas.
 
 `polygon` usa exactamente el dominio de #36: primer anillo exterior, siguientes huecos, cierre explícito, orientación libre; 3..64 vértices por anillo, hasta 8 huecos y 256 vértices totales. Todos los anillos deben ser simples; los huecos deben ser estrictamente interiores, disjuntos, sin contactos ni anidamientos. Polígonos cóncavos son válidos. No se acepta solapamiento silencioso de huecos. Se reutiliza el validador y los predicados exactos de ese módulo, sin cambiarlos.
 
 CRS y unidad de coordenadas de grilla y polígono deben coincidir literalmente. El llamador debe suministrar coordenadas **ya proyectadas en un mismo marco cartesiano**, X e Y en unidades homogéneas. No se resuelven proyecciones, no se interpretan grados como longitud métrica ni se infieren equivalencias entre etiquetas. Las cantidades se interpretan como binary64 antes de operar exactamente sobre esos racionales; no se recupera precisión ya perdida en la entrada.
 
-No se modifican entradas ni se comparten con ellas diccionarios de salida.
+La salida pública es un `CoverageIntegral` inmutable con `covered_area`,
+`integral`, `has_coverage`, `crs`, `coordinate_unit` y `value_unit`.
 
 ## Bordes y regularidad de celdas
 
-`x_edges` e `y_edges` son argumentos obligatorios, también para ejes singleton; no se deduce tamaño de celda a partir de un centro aislado. Son listas de `nx+1` y `ny+1` números finitos estrictamente crecientes, sin booleanos, cadenas o null. Una celda ocupa el rectángulo exacto `[x_edges[i],x_edges[i+1]] × [y_edges[j],y_edges[j+1]]`.
+`x_edges` e `y_edges` son argumentos obligatorios, también para ejes singleton; no se deduce tamaño de celda a partir de un centro aislado. Son secuencias de `nx+1` y `ny+1` números finitos estrictamente crecientes, sin booleanos, cadenas o null. Una celda ocupa el rectángulo exacto `[x_edges[i],x_edges[i+1]] × [y_edges[j],y_edges[j+1]]`.
 
 Cada centro debe estar estrictamente dentro de sus dos bordes y ser **exactamente el binary64 redondeado del punto medio racional de esos bordes**. No se aplica tolerancia para mover centros ni bordes; un dato incompatible se rechaza. Los bordes explícitos son la geometría autoritativa para recorte e integración, nunca un paso reconstruido desde centros.
 
@@ -63,7 +70,7 @@ Sin cobertura válida positiva, devolver `covered_area=0.0`, `integral=None`, `h
 
 ## Salida y unidades
 
-La salida tiene exactamente:
+El núcleo guarda el resultado en este formato de fixture:
 
 ```python
 {

@@ -1,5 +1,5 @@
 {
-  "schema": "petro-methods.pvt-gas-composition.v1",
+  "schema": "wellkit.pvt-gas-composition.v1",
   "synthetic": true,
   "component_properties": "Synthetic numbers solely for arithmetic acceptance; not a physical component database.",
   "oracle": "80-digit Decimal direct mole-weighted sums and explicit normalization",

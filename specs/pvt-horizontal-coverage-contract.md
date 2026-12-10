@@ -38,9 +38,9 @@ no hace físicamente intercambiables sus condiciones de contorno.
 
 | Dominio | Entrada pública | Longitud y permeabilidad | Presión representativa |
 |---|---|---|---|
-| Isótropo completo | `petro_methods.pvt.horizontal_pss.CenteredHorizontalPSS` | L=b; un k | Pwf del subcaso completo isótropo |
-| Anisotropía transversal completa | `petro_methods.pvt.horizontal_anisotropic_pss.CenteredAnisotropicHorizontalPSS` | L=b; kx y kz diagonales, ejes X/Z | Media aritmética del máximo y mínimo alrededor del perímetro |
-| Parcial longitudinal isótropo Caso 1 | `petro_methods.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` | 0.5<=L/b<=1; un k; a>=0.75b | Presión representativa en el punto medio del tramo, según Ec.7 |
+| Isótropo completo | `wellkit._kernels.pvt.horizontal_pss.CenteredHorizontalPSS` | L=b; un k | Pwf del subcaso completo isótropo |
+| Anisotropía transversal completa | `wellkit._kernels.pvt.horizontal_anisotropic_pss.CenteredAnisotropicHorizontalPSS` | L=b; kx y kz diagonales, ejes X/Z | Media aritmética del máximo y mínimo alrededor del perímetro |
+| Parcial longitudinal isótropo Caso 1 | `wellkit._kernels.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` | 0.5<=L/b<=1; un k; a>=0.75b | Presión representativa en el punto medio del tramo, según Ec.7 |
 
 Contextos obligatorios, respectivamente:
 
@@ -122,7 +122,7 @@ forecast(times_s, *, initial_pressure_pa, bottomhole_pressure_pa,
 ```
 
 Las etiquetas deben suministrarse explícitamente como Pa, m3 y s. Se devuelve una tupla de
-`PSSState` de `petro_methods.pvt.pss_material_balance`, conservando orden,
+`PSSState` de `wellkit._kernels.pvt.pss_material_balance`, conservando orden,
 tiempos repetidos y secuencia vacía. Presiones absolutas, pi>=pwf>=0; S>0
 aportado por el llamador en m³/Pa; tiempo t>=0 en s. Para cada t:
 
@@ -140,7 +140,7 @@ No se calculan PVT variable, cambio de fase, cronogramas o fricción de pozo.
 Ejemplo sintético mínimo mediante una API existente:
 
 ```python
-from petro_methods.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
+from wellkit._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
 m = CenteredPartialHorizontalPSS(
     permeability_m2=1e-13, viscosity_pa_s=0.001,
     box_x_m=200, box_y_m=200, thickness_m=10,

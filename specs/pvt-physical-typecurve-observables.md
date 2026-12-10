@@ -17,7 +17,7 @@ geometría, propiedades PVT ni origen de tiempos.
 | Volumen acumulado desde t=0 | J y S | `fit_cumulative_productivity_storage` |
 
 Las dos últimas entradas se importan de
-`petro_methods.pvt.physical_typecurve_observables`. La exclusión de objetivo
+`wellkit._kernels.pvt.physical_typecurve_observables`. La exclusión de objetivo
 acumulado en las fichas anteriores se supera **para esta nueva API vertical**;
 no se amplía la física ni la API de aquellas implementaciones. Se reutilizan
 `PhysicalFitError`, la [geometría vertical](pvt-vertical-pss.md) y el
@@ -199,8 +199,8 @@ representables, métricas rechazadas y compatibilidad de las APIs de tasa.
 
 ```python
 from math import exp, expm1
-from petro_methods.pvt.vertical_pss import VerticalPSS
-from petro_methods.pvt.physical_typecurve_observables import (
+from wellkit._kernels.pvt.vertical_pss import VerticalPSS
+from wellkit._kernels.pvt.physical_typecurve_observables import (
     PressureObservation, CumulativeObservation, fit_pressure_storage,
     fit_cumulative_productivity_storage)
 

@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 import unittest
 
-from petro_methods.series.scaling import UnitConversion, convert_series, scale_series
+from wellkit._kernels.series.scaling import UnitConversion, convert_series, scale_series
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/series-scaling.json'
 

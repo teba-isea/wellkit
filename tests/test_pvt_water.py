@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.pvt.water import (WaterInputError, viscosity_mccain, volumetrics_mccain,
+from wellkit._kernels.pvt.water import (WaterInputError, viscosity_mccain, volumetrics_mccain,
     solution_gas_mccain, compressibility_above_bubble_point_osif,
     compressibility_below_bubble_point_mccain)
 

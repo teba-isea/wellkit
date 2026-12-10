@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 import unittest
 
-from petro_methods.typewell.events import EventError, NumericEvent, fill_events
+from wellkit._kernels.typewell.events import EventError, NumericEvent, fill_events
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'specs/cases/typewell-events.json'
 MODES = ('none', 'forward', 'backward', 'next_then_previous', 'linear')

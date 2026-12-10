@@ -18,7 +18,7 @@ No implementa otras casillas de series, ni paridad con software de terceros.
 ## Entrada y API pública
 
 ```python
-from petro_methods.series.reductions import (
+from wellkit._kernels.series.reductions import (
     reduce_values, moving_reduce, reduce_periods, cumulative_reduce,
 )
 
@@ -89,7 +89,7 @@ construye las ventanas; no se infiere una longitud ni un calendario.
 
 `reduce_periods(observations, *, periods, operation, min_points, null_policy,
 normalization=None, center=None)` recibe pares `(datetime.date, value)` y objetos
-`petro_methods.series.calendar.Period`. Reutiliza `group_observations` para validar
+`wellkit._kernels.series.calendar.Period`. Reutiliza `group_observations` para validar
 y agrupar períodos ordenados, disjuntos y semiabiertos `[start, stop)`. Todas las
 observaciones deben estar cubiertas: rechaza huecos que contengan observaciones
 y la fecha del stop final. Exige fechas en orden no decreciente antes de agrupar;
@@ -118,14 +118,14 @@ Se redondea el resultado final a float. Para stddev, raíz decimal con 80 dígit
 antes de convertir a float evita exigir que la varianza sea un float finito.
 Se permite redondeo/subdesbordamiento normales; no se garantiza redondeo correcto
 en todos los casos límite de raíz. Una salida fuera del rango float finito falla
-con ValueError `result_out_of_range`, sin saturar ni devolver infinito.
+con SeriesError `result_out_of_range`, sin saturar ni devolver infinito.
 
 La implementación prioriza claridad y exactitud sobre rendimiento: materializa
 entradas y recalcula cada ventana/prefijo. Acumulados pueden requerir trabajo
 cuadrático y aritmética racional costosa; no es una API streaming o para volúmenes
 masivos. No hay estado global ni acumulador compartido entre llamadas.
 
-Errores ValueError con texto estable: `invalid_operation`, `invalid_min_points`,
+Errores SeriesError con texto estable: `invalid_operation`, `invalid_min_points`,
 `invalid_null_policy`, `dispersion_convention_required`,
 `unexpected_dispersion_convention`, `invalid_value`, `result_out_of_range`,
 `invalid_moving_operation`, `invalid_window`, `unordered_windows`,

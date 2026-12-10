@@ -23,3 +23,5 @@ For a pressure forecast, start separately with a closed reservoir containing a s
 ## Keep dates and units comparable
 
 Use actual calendar days to turn monthly barrels into an average daily rate. When normalizing records, choose and record a common basis. For a change of units by multiplication, supply the conversion factor explicitly. A change between surface and reservoir volumes also requires the fluid properties at the relevant conditions. [Calendar periods (Spanish)](../specs/series-calendar.md) · [Scaling and units (Spanish)](../specs/series-scaling.md)
+
+The [Python API reference](python-api/README.md) lists all eight public modules.

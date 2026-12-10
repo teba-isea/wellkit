@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.series.interpolation import evaluate, integrate
+from wellkit._kernels.series.interpolation import evaluate, integrate
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/series-interpolation.json"
 METHODS = ("linear", "previous", "next")

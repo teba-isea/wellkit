@@ -22,11 +22,10 @@ verificada con herramientas de terceros, dependencias nuevas ni datos de proveed
 
 ```python
 from datetime import date
-from petro_methods.typewell.statistics import MonthlyObservation
-from petro_methods.typewell.forecast import forecast_p50
+from wellkit.typewell import OffsetValue, forecast_p50
 
 # 10 bbl/d constantes; febrero bisiesto=290, abril=300 y mayo=310 bbl.
-rows = [MonthlyObservation(c, offset, factor * volume)
+rows = [OffsetValue(c, offset, factor * volume)
         for offset, volume in [(1, 290), (3, 300), (4, 310)]
         for c, factor in [('A', 0.8), ('B', 1), ('C', 1.2)]]
 result = forecast_p50(
@@ -41,7 +40,7 @@ assert abs(result.projection[-1].volume_bbl - 300) < 1e-10
 
 `forecast_p50(observations, *, value_unit, base_month, min_count, fit_start,
 fit_stop, as_of, months, max_decline_per_day=1.0)` recibe un iterable finito de
-`MonthlyObservation` de la API pública de estadísticas. Se mantienen sus reglas
+`OffsetValue` de la API pública de estadísticas. Se mantienen sus reglas
 de ID/mes único, tipos, finitud, no negatividad y cobertura absoluta `min_count`.
 El cliente certifica que los valores representan volúmenes de meses completos
 comparables. La etiqueta no puede detectar datos diarios incorrectamente rotulados.
@@ -96,7 +95,7 @@ Devuelve `P50Forecast(history, fit_data, fit_result, projection)` inmutable:
   observación de volumen. Retiene también los meses fuera de la ventana.
 - `fit_data`: `Prepared` público de Arps con observaciones seleccionadas
   completas y ancla fit_start. No comprime el calendario.
-- `fit_result`: `FitResult` público, con parámetros, SSE en bbl² y advertencias
+- `fit_result`: `FitResult` del núcleo exponencial, con parámetros, SSE en bbl² y advertencias
   de identificación del motor, sin reinterpretarlas.
 - `projection`: tupla de `ForecastRow` públicos: cierre month_end, volumen
   incremental en bbl, acumulado desde as_of en bbl y tasa instantánea en bbl/d.

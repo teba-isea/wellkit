@@ -5,7 +5,7 @@ Arps exponencial; los casos son sintéticos. No requiere datos externos.
 
 ## Contrato y convenciones
 
-`prepare(observations, start=None, stop=None)` recibe `Observation(month,
+`prepare(observations, *, start=None, stop=None)` recibe `MonthlyVolume(month,
 volume_bbl, complete=True)`. `month` es un `datetime.date` del primer día del
 mes. Cada volumen medido cubre exactamente `[month, siguiente_inicio)`.
 La ventana opcional `[start, stop)` también usa inicios de mes. Se ordenan las
@@ -33,7 +33,11 @@ régimen ni producción creciente mediante un D negativo.
 
 ## Ajuste e identificación
 
-`fit(prepared, start=None, stop=None, max_decline_per_day=1.0)` selecciona
+La entrada pública es `wellkit.decline.fit_monthly(history, Exponential(max_decline_per_day=...),
+start=..., stop=...)`. Devuelve `MonthlyFit` con un modelo `Arps` de `b=0`.
+Los contratos de preparación y ajuste del núcleo `arps_monthly` se detallan a continuación.
+
+`fit(prepared, *, start=None, stop=None, max_decline_per_day=1.0)` selecciona
 su propia ventana opcional `[start, stop)` de inicios de mes sobre los datos
 preparados. Si se especifica `start`, pasa a ser el ancla del ajuste; en otro
 caso se conserva el ancla preparada. No se pueden recuperar observaciones

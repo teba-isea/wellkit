@@ -5,13 +5,15 @@ import math
 from pathlib import Path
 import unittest
 
-from petro_methods.patterns.multiwell_time import (
-    MultiwellModel, MultiwellTimeError, integrate_path, time_streamline, velocity_at,
+from wellkit._kernels.patterns.multiwell_time import (
+    MultiwellModel, MultiwellTimeError, integrate_path, seed_outcomes, time_streamline,
+    velocity_at,
 )
-from petro_methods.patterns.streamlines import RadialWell, Streamline, trace_streamlines
-from petro_methods.patterns.fronts import fronts_at_times
-from petro_methods.patterns.sweep_allocation import Injector, Producer, allocate_sweep
-from petro_methods.patterns.travel_time import RadialInjector, radial_travel_time
+from wellkit._kernels.patterns.streamlines import RadialWell, Streamline, trace_streamlines
+from wellkit._kernels.patterns.fronts import fronts_at_times
+from wellkit._kernels.patterns.sweep_allocation import Injector, Producer
+from wellkit._kernels.patterns.weighted_allocation import allocate_equal_seeds
+from wellkit._kernels.patterns.travel_time import RadialInjector, radial_travel_time
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-multiwell-time.json"
 
@@ -140,12 +142,14 @@ class MultiwellTimeTests(unittest.TestCase):
         self.assertIsNone(fronts.fronts[-1].positions[1].point)
         self.assertIsNone(fronts.fronts[-1].positions[0].point)
         self.assertEqual(fronts.fronts[-1].positions[0].status, "after_arrival")
-        allocation = allocate_sweep([Injector("I", self.wells[0].rate, 2)],
-                                    [Producer("P", self.wells[1].rate)],
-                                    [line.outcome for line in converted], rate_unit="m3/day")
+        allocation = allocate_equal_seeds([Injector("I", self.wells[0].rate, 2)],
+                                          [Producer("P", self.wells[1].rate)],
+                                          [line.outcome for line in converted],
+                                          rate_unit="m3/day", rate_basis="reservoir")
         pair, = allocation.pairs
-        self.assertEqual((pair.arrivals, pair.seed_fraction, pair.producer_factor), (1, .5, .5))
-        self.assertAlmostEqual(allocation.injectors[0].assigned_rate+allocation.injectors[0].unassigned_rate,
+        balance = allocation.injectors[0].balance
+        self.assertEqual((pair.arrivals, pair.flow_fraction, pair.producer_factor), (1, .5, .5))
+        self.assertAlmostEqual(balance.assigned_rate+balance.unassigned_rate,
                                self.wells[0].rate, delta=1e-12)
         stopped = replace(traced.lines[0], termination="max_steps", target_id=None)
         self.assertEqual(time_streamline(self.model, stopped, path_id="partial", **self.settings).path.end_kind,
@@ -222,3 +226,22 @@ class MultiwellTimeTests(unittest.TestCase):
         self.assertCode("invalid_line", time_streamline, self.model, replace(line, termination="unknown"),
                         path_id="p", **self.settings)
         self.assertCode("invalid_identity", time_streamline, self.model, line, path_id=" ", **self.settings)
+
+    def test_seed_outcomes_map_every_tracer_termination(self):
+        expected = {"producer_reached": ("arrived", "P"), "source_encounter": ("terminated", None),
+                    "boundary": ("terminated", None), "outside_bounds": ("terminated", None),
+                    "cancelled": ("incomplete", None), "max_steps": ("incomplete", None),
+                    "stagnation": ("incomplete", None), "no_progress": ("incomplete", None)}
+        lines = [Streamline("I", index, ((1, 0),), termination,
+                            {"producer_reached": "P", "source_encounter": "J"}.get(termination), 0)
+                 for index, termination in enumerate(expected)]
+        outcomes = seed_outcomes(iter(lines))
+        self.assertEqual([(row.injector_id, row.seed_index) for row in outcomes],
+                         [("I", index) for index in range(len(expected))])
+        self.assertEqual([(row.status, row.producer_id) for row in outcomes], list(expected.values()))
+        line = lines[0]
+        for changed in (replace(line, termination="unknown"), replace(line, target_id=None),
+                        replace(line, termination="boundary"), replace(line, seed_index=-1)):
+            self.assertCode("invalid_line", seed_outcomes, [changed])
+        self.assertCode("invalid_line", seed_outcomes, [{}])
+        self.assertCode("invalid_line", seed_outcomes, None)

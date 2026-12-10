@@ -2,7 +2,7 @@
 
 ## Capacidad y fuente
 
-`petro_methods.pvt.first_density_gas_viscosity.binary_first_density_viscosity`
+`wellkit._kernels.pvt.first_density_gas_viscosity.binary_first_density_viscosity`
 evalúa μ=μ0+μ1·ρm con transporte externo explícito, y permite una cadena con
 la densidad molar del [estado PR](pvt-gas-composition-state.md). Es un modelo
 condicional de baja densidad, con una comparación posterior CO2/N2. No es la

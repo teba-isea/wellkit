@@ -23,7 +23,7 @@ son un contrato autónomo derivado algebraicamente.
 ## API, pares y unidades
 
 ```python
-from petro_methods.decline.classic_rate_time import fit_rate_time
+from wellkit._kernels.decline.classic_rate_time import fit_rate_time
 model = fit_rate_time([(0, 12), (1, 6), (3, 2.4)], anchor=0, b=1,
                       reference_rate=12, rate_bounds=(1, 30),
                       decline_bounds=(0, 3), missing="raise")

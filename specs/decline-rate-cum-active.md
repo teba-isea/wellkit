@@ -21,7 +21,7 @@ No cambia otros módulos, exportaciones, TODO, CI, infraestructura o dependencia
 ## API y restricciones inequívocas
 
 ```python
-from petro_methods.decline.classic_rate_cumulative_active import fit_rate_cumulative
+from wellkit._kernels.decline.classic_rate_cumulative_active import fit_rate_cumulative
 
 result = fit_rate_cumulative(
     [

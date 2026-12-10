@@ -23,3 +23,5 @@ Para pronosticar la presión, parte por separado de un yacimiento cerrado que co
 ## Compara fechas y unidades sobre la misma base
 
 Usa los días reales del calendario para convertir los barriles mensuales en tasa media diaria. Al normalizar registros, elige y documenta una base común. Para cambiar de unidades por multiplicación, indica el factor de conversión. Pasar de volúmenes de superficie a volúmenes de yacimiento requiere además las propiedades del fluido en las condiciones correspondientes. [Períodos de calendario (español)](../specs/series-calendar.md) · [Escalado y unidades (español)](../specs/series-scaling.md)
+
+La [referencia de la API de Python](python-api/README.md), en inglés, enumera los ocho módulos públicos.

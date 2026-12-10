@@ -67,7 +67,7 @@ No se extrapola fuera de esta ventana ni se estima automáticamente una propieda
 ## API y declaración de estado
 
 ```python
-from petro_methods.pvt.oil_equilibrium import bubblepoint_pressure, oil_equilibrium
+from wellkit._kernels.pvt.oil_equilibrium import bubblepoint_pressure, oil_equilibrium
 
 fluid = {
     "fluid_kind": "black_oil",
