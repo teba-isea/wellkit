@@ -282,6 +282,21 @@ class ProjectionTests(unittest.TestCase):
                                        minimum_rate_bbl_day=10)
 
 
+    def test_curve_keyword(self):
+        start, stop = date(2024, 2, 1), date(2024, 3, 1)
+        curve = decline.Arps(start, 100, 0, 0)
+        calls = (
+            (decline.forecast, dict(as_of=date(2024, 2, 29), months=1)),
+            (decline.forecast_to_limits, dict(start=start, horizon=stop)),
+            (decline.reanchor, dict(at=stop)),
+            (decline.scale_to_rate, dict(at=stop, rate_bbl_day=50)),
+            (decline.scale_to_monthly_volume, dict(observation=decline.MonthlyVolume(start, 2900))),
+        )
+        for operation, options in calls:
+            with self.subTest(operation=operation.__name__):
+                self.assertEqual(operation(curve=curve, **options), operation(curve, **options))
+
+
 class AnchoringAndConventionTests(unittest.TestCase):
     def test_reanchor_and_scale_match_fixture(self):
         data = load("anchoring")
@@ -313,11 +328,40 @@ class AnchoringAndConventionTests(unittest.TestCase):
                 self.assertTrue(math.isclose(decline.effective_to_nominal(case["effective"], **options),
                                              case["nominal"], rel_tol=1e-12))
         with self.assertRaises(PetroMethodsError) as caught:
-            decline.effective_to_nominal(1.0, interval=1)
+            decline.effective_to_nominal(1.0, interval=1, b=0, convention="secant",
+                                         effective_unit="fraction")
         self.assertEqual(caught.exception.code, "invalid_effective")
 
 
+    def test_conventions_require_every_semantic_option(self):
+        options = dict(interval=1, b=0, convention="secant", effective_unit="fraction")
+        for convert in (decline.nominal_to_effective, decline.effective_to_nominal):
+            for omitted in options:
+                with self.subTest(convert=convert.__name__, omitted=omitted):
+                    with self.assertRaises(TypeError):
+                        convert(0.2, **{key: value for key, value in options.items() if key != omitted})
+
+
 class NamespaceTests(unittest.TestCase):
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        day = date(2024, 1, 1)
+        wrong_record = decline.CumulativePoint(0, 100)
+        rate_spec = decline.RateTimeFixedB(b=0, reference_rate_bbl_day=100,
+                                           rate_bounds_bbl_day=(1, 1000),
+                                           decline_bounds_per_day=(0, 1))
+        calls = (
+            (decline.fit_monthly, (decline.Exponential(),), {}),
+            (decline.fit_rate_time, (rate_spec,), dict(origin=day)),
+            (decline.fit_late, (rate_spec,), dict(origin=day, bdf_since=day, bdf_until=day,
+                                                 basis="empirical_arps_bdf")),
+            (decline.fit_rate_cumulative, (), dict(cumulative_origin_bbl=0, b=0)),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
     def test_all_names_resolve(self):
         for name in decline.__all__:
             self.assertTrue(hasattr(decline, name), name)

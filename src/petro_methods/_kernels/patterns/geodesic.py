@@ -4,6 +4,7 @@ No optional package is imported until GeographicLibBackend is constructed.
 Contract and sources: specs/pattern-geodesic.md.
 """
 from ..._errors import PetroMethodsError
+from ..._validation import _pairs
 from dataclasses import dataclass
 from importlib import import_module
 from math import atanh, isfinite, pi, radians, sin, sqrt
@@ -86,13 +87,14 @@ class GeographicLibBackend:
             _fail("invalid_backend", "adapter requires the WGS84 ellipsoid")
 
     def inverse(self, lat1, lon1, lat2, lon2):
-        result = self._geodesic.Inverse(lat1, lon1, lat2, lon2)
+        coordinates = (_number(value, "invalid_coordinate") for value in (lat1, lon1, lat2, lon2))
+        result = self._geodesic.Inverse(*coordinates)
         return InverseGeodesic(result["s12"], result["azi1"])
 
     def polygon_area(self, vertices):
         polygon = self._geodesic.Polygon()
-        for lat, lon in vertices:
-            polygon.AddPoint(lat, lon)
+        for lat, lon in _pairs(vertices, "vertices"):
+            polygon.AddPoint(_number(lat, "invalid_coordinate"), _number(lon, "invalid_coordinate"))
         return polygon.Compute(reverse=False, sign=True)[2]
 
 

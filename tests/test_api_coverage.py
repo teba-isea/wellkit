@@ -239,6 +239,38 @@ class PublicSurfaceTests(unittest.TestCase):
                     self.assertFalse(symbol.startswith("_"), symbol)
                     self.assertTrue(hasattr(module, symbol), symbol)
 
+    def test_specs_have_public_module_names_for_storage(self):
+        specs = {
+            "decline": ("Arps", "Duong", "SEPD", "PLE", "Segment", "Schedule", "LateBDF",
+                        "Exponential", "Hyperbolic", "FreeB", "RateTimeFixedB", "RateTimeFreeB",
+                        "LateFreeB", "RefinementControls", "RateCumulativeBounds"),
+            "typewell": ("FirstValid", "Peak", "EventMonth", "Exact", "Previous", "Next",
+                         "NextThenPrevious", "Linear"),
+            "series": ("Sum", "Mean", "Min", "Max", "First", "Last", "Variance",
+                       "StandardDeviation", "AbsoluteDeviation", "Linear", "Hold", "UnitConversion"),
+            "spatial": ("IDW", "ThinPlate", "Kriging", "LinearVariogram", "SphericalVariogram"),
+            "patterns": ("Sum", "Mean"),
+            "sweep": ("Isotropic", "Anisotropic", "TraceControls", "TimingControls",
+                      "EqualSeeds", "ExplicitWeights", "PermeabilityTensor", "RadialInjector"),
+            "fluids": ("BlackOil", "DiluteLimit", "FirstDensity"),
+            "reservoir": ("VerticalDisk", "VerticalRectangle", "HorizontalIsotropic",
+                          "HorizontalAnisotropic", "HorizontalPartial", "FracturedSlabs",
+                          "FracturedRectangle", "ConstantProductivity", "FitStorage",
+                          "FitProductivityAndStorage", "InfiniteAquifer", "SealedAquifer",
+                          "RadialScales", "ScheduleUnits"),
+        }
+        names = set()
+        for name, symbols in specs.items():
+            module = importlib.import_module(f"petro_methods.{name}")
+            for symbol in symbols:
+                with self.subTest(module=name, symbol=symbol):
+                    self.assertIn(symbol, module.__all__)
+                    cls = getattr(module, symbol)
+                    self.assertEqual(cls.__module__, module.__name__)
+                    name_for_storage = f"{cls.__module__}.{cls.__qualname__}"
+                    self.assertNotIn(name_for_storage, names)
+                    names.add(name_for_storage)
+
     def test_one_exception_type(self):
         self.assertTrue(issubclass(petro_methods.PetroMethodsError, ValueError))
         for name in PUBLIC:

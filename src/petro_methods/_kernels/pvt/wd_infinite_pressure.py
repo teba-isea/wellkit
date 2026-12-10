@@ -96,6 +96,15 @@ class WdResponse:
         return self.absolute_mesh_change/self.wd if self.wd else 0.0
 
 
+def _pressure_step_tolerance(relative_tolerance, max_cells):
+    tolerance = _number(relative_tolerance)
+    if not 2e-5 <= tolerance <= 1e-3:
+        raise WdError("invalid_tolerance")
+    if type(max_cells) is not int or max_cells not in (128, 256, 512, 1024, 2048):
+        raise WdError("invalid_budget")
+    return tolerance
+
+
 def wd_infinite_pressure(t_d, *, relative_tolerance=1e-4, max_cells=2048):
     """Return cumulative Wd for t_D=0 or 1e-8<=t_D<=1e6.
 
@@ -104,13 +113,10 @@ def wd_infinite_pressure(t_d, *, relative_tolerance=1e-4, max_cells=2048):
     The mesh-change control is not a rigorous bound on total numerical error.
     The production implementation uses no special-function or transient module.
     """
-    time, tolerance = _number(t_d), _number(relative_tolerance)
+    time = _number(t_d)
     if time != 0 and not 1e-8 <= time <= 1e6:
         raise WdError("outside_time_domain")
-    if not 2e-5 <= tolerance <= 1e-3:
-        raise WdError("invalid_tolerance")
-    if type(max_cells) is not int or max_cells not in (128, 256, 512, 1024, 2048):
-        raise WdError("invalid_budget")
+    tolerance = _pressure_step_tolerance(relative_tolerance, max_cells)
     if time == 0:
         return WdResponse(0.0, 0.0, 0.0, 0, 0, 1.0)
     previous = _mass_solution(time, 64)

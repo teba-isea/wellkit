@@ -1,4 +1,5 @@
 """Explicit Gregorian date periods; no inferred observations or time zones."""
+from ..._validation import _iterable, _pairs
 from ._error import SeriesError
 from calendar import monthrange
 from dataclasses import dataclass
@@ -45,14 +46,14 @@ def group_observations(observations, *, periods):
     Empty periods remain empty. Values are opaque and never summed. Repeated
     dates retain input order. Every supplied observation must belong to a period.
     """
-    periods = tuple(periods)
+    periods = tuple(_iterable(periods, "periods"))
     for i, period in enumerate(periods):
         if not isinstance(period, Period):
             raise SeriesError("period_required")
         if i and periods[i - 1].stop > period.start:
             raise SeriesError("unordered_or_overlapping_periods")
     rows = []
-    for at, value in observations:
+    for at, value in _pairs(observations, "observations"):
         rows.append((_date(at), value))
     rows.sort(key=lambda row: row[0])
     grouped = [[] for _ in periods]

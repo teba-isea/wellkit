@@ -5,6 +5,7 @@ from tracing. The isolated-source helper has a separate analytic contract;
 see specs/pattern-weighted-allocation.md and specs/pattern-sweep-allocation.md.
 """
 from ..._errors import PetroMethodsError
+from ..._fractions import _fraction_text
 from dataclasses import dataclass
 from fractions import Fraction
 from math import fsum, isfinite
@@ -90,7 +91,17 @@ class WeightedPair:
     flow_fraction: float
     assigned_rate: float
     producer_factor: float | None
-    exact_fraction: Fraction
+    exact_fraction: str
+
+
+@dataclass(frozen=True)
+class _ExactInjectorShares:
+    declared_fraction: str
+    assigned_fraction: str
+    terminated_fraction: str
+    incomplete_fraction: str
+    missing_outcome_fraction: str
+    unrepresented_fraction: str
 
 
 @dataclass(frozen=True)
@@ -98,12 +109,13 @@ class WeightedInjectorBalance:
     balance: InjectorBalance
     weighted_seeds: int
     unweighted_seeds: int
-    declared_fraction: Fraction
-    assigned_fraction: Fraction
-    terminated_fraction: Fraction
-    incomplete_fraction: Fraction
-    missing_outcome_fraction: Fraction
-    unrepresented_fraction: Fraction
+    declared_fraction: float
+    assigned_fraction: float
+    terminated_fraction: float
+    incomplete_fraction: float
+    missing_outcome_fraction: float
+    unrepresented_fraction: float
+    exact: _ExactInjectorShares
 
 
 @dataclass(frozen=True)
@@ -178,7 +190,7 @@ def allocate_weighted(injectors, producers, weights, terminations, *, rate_unit,
             count, fraction = pairs.get((injector_id, producer_id), (0, Fraction(0)))
             rate = _finite(injector.net_rate*float(fraction))
             rows.append(WeightedPair(injector_id, producer_id, count, float(fraction), rate,
-                                     _factor(rate, producer), fraction))
+                                     _factor(rate, producer), _fraction_text(fraction)))
             rates.append(rate)
             producer_rates[producer_id].append(rate)
         stats, portions = counts[injector_id], shares[injector_id]
@@ -187,12 +199,13 @@ def allocate_weighted(injectors, producers, weights, terminations, *, rate_unit,
                                   stats["arrived"], stats["terminated"], stats["incomplete"],
                                   injector.seed_count-reported, _sum(rates),
                                   _finite(injector.net_rate*float(1-portions["arrived"])))
-        balances.append(WeightedInjectorBalance(balance, weight_count[injector_id],
-                                                injector.seed_count-weight_count[injector_id],
-                                                declared[injector_id], portions["arrived"],
-                                                portions["terminated"], portions["incomplete"],
-                                                declared[injector_id]-sum(portions.values()),
-                                                1-declared[injector_id]))
+        declared_share = declared[injector_id]
+        fractions = (declared_share, portions["arrived"], portions["terminated"],
+                     portions["incomplete"], declared_share-sum(portions.values()),
+                     1-declared_share)
+        balances.append(WeightedInjectorBalance(
+            balance, weight_count[injector_id], injector.seed_count-weight_count[injector_id],
+            *map(float, fractions), exact=_ExactInjectorShares(*map(_fraction_text, fractions))))
     totals = []
     for producer_id, producer in sorted(by_p.items()):
         rate = _sum(producer_rates[producer_id])
@@ -221,7 +234,8 @@ def allocate_equal_seeds(injectors, producers, terminations, *, rate_unit, rate_
 class IsolatedRadialPartition:
     weights: tuple[SeedWeight, ...]
     arc_rates: tuple[float, ...]
-    boundaries_in_turns: tuple[Fraction, ...]
+    boundaries_in_turns: tuple[float, ...]
+    exact_boundaries_in_turns: tuple[str, ...]
     rate_unit: str
     rate_basis: str
 
@@ -249,5 +263,6 @@ def isolated_radial_partition(injector, boundaries_in_turns, *, rate_unit, rate_
         _fail("invalid_partition", "require strictly increasing boundaries from 0 to 1 turn")
     weights = tuple(SeedWeight(injector.injector_id, index, (b-a).numerator, (b-a).denominator)
                     for index, (a, b) in enumerate(zip(boundaries, boundaries[1:])))
-    return IsolatedRadialPartition(weights, tuple(injector.net_rate*float(w.fraction) for w in weights),
-                                   boundaries, rate_unit, rate_basis)
+    return IsolatedRadialPartition(
+        weights, tuple(injector.net_rate*float(w.fraction) for w in weights),
+        tuple(map(float, boundaries)), tuple(map(_fraction_text, boundaries)), rate_unit, rate_basis)

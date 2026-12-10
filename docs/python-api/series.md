@@ -272,18 +272,19 @@ Spec: [series-interpolation](../../specs/series-interpolation.md).
 
 ### `fit_polynomial(points, *, degree, missing, selected=None) -> PolynomialFit`
 
-Unweighted least squares of `(x, y)` pairs for a straight line (`degree=1`) or a parabola (`degree=2`), solved in exact rational arithmetic and reported as floats. `missing` is `"omit"` or `"raise"` for selected pairs with a `None`. `selected` is `None` (all rows) or one `bool` per row.
+Unweighted least squares of `(x, y)` pairs for a straight line (`degree=1`) or a parabola (`degree=2`), solved in exact rational arithmetic. `missing` is `"omit"` or `"raise"` for selected pairs with a `None`. `selected` is `None` (all rows) or one `bool` per row.
 
 `PolynomialFit` fields:
 
 | Field | Meaning |
 | --- | --- |
-| `center`, `scale` | The fit uses `z = (x - center) / scale`, with `center` and `scale` the midpoint and half-range of the fitted x. |
-| `coefficients` | Ascending powers of `z`, not of `x`. |
+| `center`, `scale` | Float representations of the midpoint and half-range of fitted x. The fit uses `z = (x - center) / scale`. |
+| `coefficients` | Float coefficients in ascending powers of `z`. |
 | `count`, `excluded`, `omitted` | Rows fitted, rows deselected, selected rows dropped for a `None`. |
-| `residual_sum_squares` | In y-unit squared. |
+| `residual_sum_squares` | Float sum of squared residuals in y-unit squared. |
+| `exact_center`, `exact_scale`, `exact_coefficients`, `exact_residual_sum_squares` | Exact values as `"numerator/denominator"` strings. `exact_coefficients` is a tuple of strings. |
 
-`degree` is derived from the coefficients. `predict(xs)` returns `float` values at any x, including outside the fitted range.
+`degree` is derived from the coefficients. `predict(xs)` evaluates the exact polynomial and rounds each result to a float. It accepts x values outside the fitted range.
 
 Rejections: `unsupported_degree`, `insufficient_points`, `rank_deficient` (fewer than `degree + 1` distinct x), `incomplete_pair`, `invalid_selection`, `prediction_out_of_range`.
 

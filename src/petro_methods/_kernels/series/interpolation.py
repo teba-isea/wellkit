@@ -1,4 +1,5 @@
 """Piecewise linear/step evaluation and signed area on explicit XY support."""
+from ..._validation import _iterable, _pairs
 from ._error import SeriesError
 from bisect import bisect_left
 from dataclasses import dataclass
@@ -34,7 +35,7 @@ def _float(value):
 
 def _points(points):
     xs, ys = [], []
-    for x, y in points:
+    for x, y in _pairs(points, "points"):
         x, y = _number(x), _number(y, nullable=True)
         if xs and x <= xs[-1]:
             raise SeriesError("axis_not_strictly_increasing")
@@ -77,7 +78,7 @@ def evaluate(points, *, queries, method, outside, missing):
         raise SeriesError("invalid_missing_policy")
     xs, ys = _points(points)
     result = []
-    for query in queries:
+    for query in _iterable(queries, "queries"):
         query = _number(query)
         index = bisect_left(xs, query)
         if index < len(xs) and xs[index] == query:

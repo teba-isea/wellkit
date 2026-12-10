@@ -88,6 +88,24 @@ class DistributionTests(Case):
         for x, expected in zip(case["queries"], case["expected"]):
             self.assertAlmostEqual(cdf.cdf(x), expected, places=15)
 
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        month = date(2024, 1, 1)
+        wrong_record = typewell.Exact()
+        calls = (
+            (typewell.align, (typewell.FirstValid(),), dict(factors=None)),
+            (typewell.monthly_percentiles, (), dict(min_count=1)),
+            (typewell.empirical_cdf, (), {}),
+            (typewell.fit_normal_cdf, (), {}),
+            (typewell.fill_events, (typewell.Exact(),), dict(queries=(month,), completion_ids=("C",))),
+            (typewell.forecast_p50, (), dict(value_unit="bbl", base_month=month, min_count=1,
+                fit_start=month, fit_stop=date(2024, 2, 1), as_of=date(2024, 1, 31), months=1)),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
     def test_empty_and_constant_samples_are_rejected(self):
         with self.rejects("empty_sample"):
             typewell.empirical_cdf([None])

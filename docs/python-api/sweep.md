@@ -106,8 +106,8 @@ Equal seed shares are a convention. Under interference, seed counts are not phys
 - `Injector(injector_id, net_rate, seed_count)` with `net_rate >= 0`; `Producer(producer_id, net_rate)` with `net_rate <= 0` or `None`; `SeedTermination(injector_id, seed_index, status, producer_id=None)`.
 - `rate_unit` in `m3/day`, `bbl/day`; `rate_basis="reservoir"`.
 - `WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)`:
-  - `WeightedPair(injector_id, producer_id, arrivals, flow_fraction, assigned_rate, producer_factor, exact_fraction)` for every injector and producer pair.
-  - `WeightedInjectorBalance(balance, weighted_seeds, unweighted_seeds, declared_fraction, assigned_fraction, terminated_fraction, incomplete_fraction, missing_outcome_fraction, unrepresented_fraction)`, where `balance` is `InjectorBalance(..., assigned_rate, unassigned_rate)` with seed counts per status.
+  - `WeightedPair(injector_id, producer_id, arrivals, flow_fraction, assigned_rate, producer_factor, exact_fraction)` for every injector and producer pair. `flow_fraction` is a float and `exact_fraction` is a `"numerator/denominator"` string.
+  - `WeightedInjectorBalance(balance, weighted_seeds, unweighted_seeds, declared_fraction, assigned_fraction, terminated_fraction, incomplete_fraction, missing_outcome_fraction, unrepresented_fraction, exact)`. The six fraction fields are floats. `exact` has the same fraction fields as `"numerator/denominator"` strings. `balance` is an `InjectorBalance` with seed counts per status and assigned and unassigned rates.
   - `ProducerBalance(producer_id, net_rate, assigned_rate, producer_factor)`. `producer_factor` is assigned rate over produced rate, `None` for zero or unknown production, and is not clamped at 1.
 - Rejections: `invalid_weighting`, `missing_weight`, `overallocated_weights`, `duplicate_seed`, `unknown_injector`, `unknown_producer`, `ambiguous_role`, `invalid_limit`, `invalid_rate_basis`.
 
@@ -121,7 +121,7 @@ allocation = sweep.allocate([sweep.Injector("I", 31.41592653589793, 4)],
 
 `isolated_radial_partition(injector, boundaries_in_turns, *, rate_unit, rate_basis) -> IsolatedRadialPartition`
 
-Exact arc shares of one isolated isotropic radial source. `boundaries_in_turns` are `int` or `Fraction` values from 0 to 1, strictly increasing, one more than `seed_count`. The result's `weights` feed `ExplicitWeights`. Rejections: `invalid_partition`, `invalid_isolated_source`.
+Exact arc shares of one isolated isotropic radial source. Supply strictly increasing `int` or `Fraction` boundaries from 0 to 1, one more than `seed_count`. The result stores float `boundaries_in_turns` and `exact_boundaries_in_turns` as `"numerator/denominator"` strings. Its `weights` feed `ExplicitWeights`. Rejections include `invalid_partition` and `invalid_isolated_source`.
 
 ```python
 from fractions import Fraction

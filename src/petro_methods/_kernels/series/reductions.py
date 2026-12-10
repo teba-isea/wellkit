@@ -1,4 +1,5 @@
 """Explicit single-series reductions, without resampling or missing-value filling."""
+from ..._validation import _iterable, _pairs
 from ._error import SeriesError
 from dataclasses import dataclass
 from datetime import date
@@ -34,7 +35,7 @@ def _options(operation, min_points, null_policy, normalization, center):
 
 def _values(values):
     result = []
-    for value in values:
+    for value in _iterable(values, "values"):
         if value is None:
             result.append(None)
             continue
@@ -117,7 +118,7 @@ def moving_reduce(values, *, windows, operation, min_points, null_policy):
     values = _values(values)
     previous = (0, 0)
     result = []
-    for start, stop in windows:
+    for start, stop in _pairs(windows, "windows"):
         if (type(start) is not int or type(stop) is not int
                 or not 0 <= start <= stop <= len(values)):
             raise SeriesError("invalid_window")
@@ -144,7 +145,7 @@ def reduce_periods(observations, *, periods, operation, min_points, null_policy,
     All rows must be covered; count is the number of non-null observations.
     """
     _options(operation, min_points, null_policy, normalization, center)
-    rows = tuple(observations)
+    rows = tuple(_pairs(observations, "observations"))
     previous = date.min
     for at, value in rows:
         if type(at) is not date:
@@ -170,7 +171,7 @@ def cumulative_reduce(values, *, reset_before, operation, min_points, null_polic
     """
     _options(operation, min_points, null_policy, normalization, center)
     values = _values(values)
-    resets = tuple(reset_before)
+    resets = tuple(_iterable(reset_before, "reset_before"))
     previous = -1
     for index in resets:
         if type(index) is not int or not 0 <= index < len(values) or index <= previous:

@@ -1,4 +1,5 @@
 """Binary first-order kinetic viscosity at zero density, explicit pair inputs."""
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
 from fractions import Fraction
@@ -59,7 +60,7 @@ def binary_dilute_viscosity(components, *, interaction_viscosity_pa_s,
     temperature = _number(temperature_k,'invalid_temperature')
     interaction = _number(interaction_viscosity_pa_s,'invalid_interaction_viscosity')
     ratio = _number(cross_section_ratio,'invalid_cross_section_ratio')
-    rows = tuple(components)
+    rows = tuple(_iterable(components, "components"))
     if len(rows) != 2:
         raise DiluteViscosityError('binary_required')
     clean = []

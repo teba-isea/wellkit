@@ -1,4 +1,5 @@
 """Discount numeric flows at explicit times using one effective rate per period."""
+from ..._validation import _iterable
 from ._error import SeriesError
 from dataclasses import dataclass
 from math import copysign, exp, isfinite, log, log1p
@@ -60,7 +61,7 @@ def discount_flows(flows: Iterable[CashFlow], *, effective_rate: float,
         raise SeriesError("invalid_rate")
     log_rate = log1p(rate)
     result = []
-    for flow in flows:
+    for flow in _iterable(flows, "flows"):
         if not isinstance(flow, CashFlow):
             raise SeriesError("invalid_flow")
         time = _number(flow.time, "invalid_time")

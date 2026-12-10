@@ -1,4 +1,5 @@
 """Analytic constant-S/J closed single-phase pressure-schedule propagation."""
+from ..._validation import _iterable, _pairs
 from ..._errors import PetroMethodsError
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
@@ -138,7 +139,7 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
     if min(s, j) <= 0:
         raise PetroMethodsError("positive_storage_productivity_required")
     segments = []
-    for interval in intervals:
+    for interval in _iterable(intervals, "intervals"):
         if not isinstance(interval, PressureInterval):
             raise PetroMethodsError("pressure_interval_required")
         row = tuple(map(_number, (interval.start, interval.stop,
@@ -151,7 +152,7 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
     if not segments:
         raise PetroMethodsError("empty_schedule")
     requests = []
-    for time, side in queries:
+    for time, side in _pairs(queries, "queries"):
         time = _number(time)
         if side not in ("left", "right"):
             raise PetroMethodsError("invalid_side")

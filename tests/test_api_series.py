@@ -273,6 +273,15 @@ class InterpolationTests(Case):
                              missing="raise")
 
 
+    def test_hold_cannot_select_linear_interpolation(self):
+        method = series.Hold(side="linear")
+        with self.rejects("invalid_method"):
+            series.interpolate([(0, 0), (2, 4)], method, queries=[1], outside="raise",
+                               missing="raise")
+        with self.rejects("invalid_method"):
+            series.integrate([(0, 0), (2, 4)], method, start=0, stop=2, missing="raise")
+
+
 class FitTests(Case):
     def setUp(self):
         self.case = load("polynomial-fit")
@@ -287,9 +296,44 @@ class FitTests(Case):
                 self.assertEqual(fit.coefficients, tuple(float(Fraction(c)) for c in case["coefficients"]))
                 self.assertEqual(fit.residual_sum_squares, float(Fraction(case["sse"])))
                 json.dumps(asdict(fit))
-                for got, want in zip(fit.predict(case["queries"]), case["predictions"],
-                                     strict=True):
-                    self.assertAlmostEqual(got, want, delta=4e-16 * max(1.0, abs(want)))
+                self.assertEqual(fit.predict(case["queries"]), tuple(case["predictions"]))
+
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        month = date(2024, 1, 1)
+        periods = (series.Period(month, date(2024, 2, 1)),)
+        wrong_record = series.Sum()
+        reducer = (series.Sum(),)
+        options = dict(min_points=1, null_policy="omit")
+        calls = (
+            (series.group_observations, (), dict(periods=periods)),
+            (series.scale_series, (), dict(factor=2, unit="m")),
+            (series.convert_series, (), dict(source_unit="m", conversion=series.UnitConversion("m", "cm", 100))),
+            (series.reduce_values, reducer, options),
+            (series.moving_reduce, reducer, dict(windows=((0, 1),), **options)),
+            (series.reduce_periods, reducer, dict(periods=periods, **options)),
+            (series.cumulative_reduce, reducer, dict(reset_before=(), **options)),
+            (series.pearson, ([("C", 1)],), dict(min_pairs=2)),
+            (series.combine_columns, reducer, dict(columns=("C",), **options)),
+            (series.select_positions, (), dict(positions=(0,), missing="raise")),
+            (series.select_dates, (), dict(dates=(month,), duplicates="raise", missing="raise")),
+            (series.interpolate, (series.Linear(),), dict(queries=(0,), outside="raise", missing="raise")),
+            (series.integrate, (series.Linear(),), dict(start=0, stop=1, missing="raise")),
+            (series.fit_polynomial, (), dict(degree=1, missing="raise")),
+            (series.r_squared, (), dict(missing="raise", min_pairs=2)),
+            (series.discount_flows, (), dict(effective_rate=0.1, period_unit="month", value_unit="USD")),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
+    def test_prediction_retains_a_center_between_adjacent_floats(self):
+        x = 1 + 2**-52
+        fit = series.fit_polynomial([(1, 0), (x, 1)], degree=1, missing="raise")
+        self.assertEqual(fit.predict([1, x]), (0.0, 1.0))
+        restored = series.PolynomialFit(**json.loads(json.dumps(asdict(fit))))
+        self.assertEqual(restored.predict([1, x]), (0.0, 1.0))
 
     def test_selection_and_omission(self):
         case = self.case["conditional"]

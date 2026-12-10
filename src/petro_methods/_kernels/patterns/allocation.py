@@ -2,6 +2,7 @@
 
 See specs/pattern-allocation.md for the independent contract and limits.
 """
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
 from datetime import date
@@ -101,7 +102,7 @@ class AllocatedVolume:
 
 def _memberships(memberships):
     groups = {}
-    for membership in memberships:
+    for membership in _iterable(memberships, "memberships"):
         if type(membership) is not Membership:
             _fail("invalid_record", "expected Membership")
         key = membership.completion_id, membership.pattern_id
@@ -126,7 +127,7 @@ def assign_monthly(months, memberships) -> tuple[Assignment, ...]:
 
     Months must be unique; absent membership produces no assignment.
     """
-    months = tuple(months)
+    months = tuple(_iterable(months, "months"))
     for month in months:
         _date(month, month=True)
     if len(set(months)) != len(months):
@@ -144,7 +145,7 @@ def allocate_monthly(observations, memberships, *, volume_unit: str) -> tuple[Al
     when another operand is zero. Fractions are not normalized across patterns.
     """
     _identifier(volume_unit)
-    observations = tuple(observations)
+    observations = tuple(_iterable(observations, "observations"))
     memberships = _memberships(memberships)
     seen = set()
     for observation in observations:

@@ -4,6 +4,7 @@ from math import isfinite
 from typing import Union
 
 from ._errors import PetroMethodsError
+from ._validation import _iterable
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
 from ._kernels.pvt.fetkovich_radial import physical_rate as _physical_rate
@@ -27,7 +28,7 @@ from ._kernels.pvt.pss_variable import (ConstitutivePoint, VariablePSSResult, Va
                                         variable_pss)
 from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
-from ._kernels.pvt.wd_infinite_pressure import wd_infinite_pressure
+from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
 __all__ = [
     "VerticalDisk", "VerticalRectangle", "HorizontalIsotropic", "HorizontalAnisotropic",
@@ -41,6 +42,9 @@ __all__ = [
     "radial_rate", "radial_surface_rate", "radial_mean_rate",
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
 ]
+
+for _record in (RadialScales, ScheduleUnits):
+    _record.__module__ = __name__
 
 _SI = dict(permeability_unit="m2", length_unit="m", viscosity_unit="Pa*s")
 _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
@@ -265,7 +269,7 @@ def fit(observations, *, well: Well, parameters: FitStorage | FitProductivityAnd
         initial_pressure_pa: float, bottomhole_pressure_pa: float,
         fit_start_s: float, fit_stop_s: float) -> PhysicalFit:
     """Bounded physical type-curve fit; the observation type picks rate, pressure or cumulative."""
-    rows = tuple(observations)
+    rows = tuple(_iterable(observations, "observations"))
     if not rows:
         raise PetroMethodsError("insufficient_observations")
     observed, fitted = type(rows[0]), type(parameters)
@@ -384,9 +388,11 @@ _QUANTITY = {"pressure_step": "cumulative_influx_d", "constant_rate": "pressure_
 def aquifer_response(times_d, *, inner_boundary: str,
                      exterior: InfiniteAquifer | SealedAquifer) -> AquiferResponse:
     """Dimensionless aquifer response: Wd for a pressure step, pD for a constant rate."""
-    if inner_boundary not in _QUANTITY:
+    if not isinstance(inner_boundary, str) or inner_boundary not in _QUANTITY:
         raise PetroMethodsError("unsupported_inner_boundary")
-    times = tuple(times_d)
+    if type(exterior) is InfiniteAquifer and inner_boundary == "pressure_step":
+        _pressure_step_tolerance(exterior.relative_tolerance, exterior.max_cells)
+    times = tuple(_iterable(times_d, "times_d"))
     if type(exterior) is SealedAquifer:
         r = sealed_annulus_response(times, radius_ratio=exterior.radius_ratio, mode=inner_boundary,
                                     atol=exterior.atol, rtol=exterior.rtol,

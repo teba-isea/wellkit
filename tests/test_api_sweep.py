@@ -26,6 +26,24 @@ class SweepApiTests(unittest.TestCase):
             operation(*args, **kwargs)
         self.assertEqual(error.exception.code, code)
 
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        wrong_record = sweep.EqualSeeds()
+        rates = dict(rate_unit="m3/day", rate_basis="reservoir")
+        controls = sweep.TraceControls(metric_bounds=(-5, -5, 5, 5), seed_count=1,
+                                       metric_seed_radius=1, metric_step=1, metric_stop_radius=.5,
+                                       max_steps=10, cancellation_tolerance=1e-12)
+        calls = (
+            (sweep.trace, (sweep.Isotropic(),), dict(controls=controls, **UNITS)),
+            (sweep.allocate, ((), (), sweep.EqualSeeds()), rates),
+            (sweep.seed_outcomes, (), {}),
+            (sweep.radial_travel_time, (), dict(start_radius=1, end_radius=2)),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
     def test_public_names(self):
         for name in sweep.__all__:
             self.assertTrue(hasattr(sweep, name), name)
@@ -155,7 +173,7 @@ class SweepApiTests(unittest.TestCase):
                                 [sweep.SeedTermination(*row) for row in data["terminations"]],
                                 weighting, rate_unit="m3/day", rate_basis="reservoir")
         self.assertEqual([(p.injector_id, p.producer_id, p.arrivals, p.flow_fraction, p.assigned_rate,
-                           p.exact_fraction) for p in result.pairs],
+                           Fraction(p.exact_fraction)) for p in result.pairs],
                          [(*row[:5], Fraction(*row[6])) for row in data["expected_pairs"]])
         self.assertEqual(sum(row.balance.assigned_rate for row in result.injectors), data["expected_assigned"])
         self.assertEqual(sum(row.balance.unassigned_rate for row in result.injectors), data["expected_unassigned"])
@@ -166,6 +184,27 @@ class SweepApiTests(unittest.TestCase):
                                                            sweep.SeedWeight("I", 1, 1, 2)]),
                             rate_unit="m3/day", rate_basis="reservoir")
         self.assertRejected("invalid_record", sweep.ExplicitWeights, weights=None)
+
+    def test_weighted_allocation_json_preserves_exact_shares(self):
+        result = sweep.allocate(
+            [sweep.Injector("I", 90, 3)], [sweep.Producer("P", -90)],
+            [sweep.SeedTermination("I", 0, "arrived", "P")], sweep.EqualSeeds(),
+            rate_unit="m3/day", rate_basis="reservoir")
+        decoded = json.loads(json.dumps(asdict(result)))
+        pair, = decoded["pairs"]
+        self.assertEqual((pair["flow_fraction"], pair["exact_fraction"]), (1 / 3, "1/3"))
+        balance, = decoded["injectors"]
+        self.assertEqual(balance["missing_outcome_fraction"], 2 / 3)
+        self.assertEqual(balance["exact"]["missing_outcome_fraction"], "2/3")
+
+    def test_isolated_radial_partition_json_preserves_exact_boundaries(self):
+        result = sweep.isolated_radial_partition(sweep.Injector("I", 90, 2),
+                                                 (0, Fraction(1, 3), 1),
+                                                 rate_unit="m3/day", rate_basis="reservoir")
+        decoded = json.loads(json.dumps(asdict(result)))
+        self.assertEqual(decoded["boundaries_in_turns"], [0, 1 / 3, 1])
+        self.assertEqual(decoded["exact_boundaries_in_turns"], ["0/1", "1/3", "1/1"])
+        self.assertEqual(decoded["weights"][0]["denominator"], 3)
 
     def test_trace_outcomes_feed_allocation(self):
         wells = [sweep.RadialWell("I", 0, 0, 100), sweep.RadialWell("P", 10, 0, -100)]

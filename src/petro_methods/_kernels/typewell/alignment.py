@@ -1,4 +1,5 @@
 """Explicit calendar-month alignment and fixed-factor scaling; no imputation."""
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
 from datetime import date
@@ -67,7 +68,7 @@ def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
         _fail("invalid_mode", "expected first_valid, peak or event")
     grouped = {}
     seen = set()
-    for obs in observations:
+    for obs in _iterable(observations, "observations"):
         if not isinstance(obs, MonthlyValue):
             _fail("invalid_observation", "expected MonthlyValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():

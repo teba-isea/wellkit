@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 
 from ._errors import PetroMethodsError
+from ._validation import _iterable
+from ._kernels.decline import anchoring as _anchoring
 from ._kernels.decline import arps_free_b as _free_b
 from ._kernels.decline import arps_general_fit as _fixed_b
 from ._kernels.decline import arps_monthly as _exponential
@@ -13,15 +15,15 @@ from ._kernels.decline import classic_rate_cumulative_active as _cumulative_acti
 from ._kernels.decline import classic_rate_cumulative_bounds as _cumulative
 from ._kernels.decline import classic_rate_time as _rate_time
 from ._kernels.decline import classic_rate_time_refinement as _refinement
-from ._kernels.decline.anchoring import reanchor, scale_to_monthly_volume, scale_to_rate
+from ._kernels.decline import conventions as _conventions
+from ._kernels.decline import forecast_limits as _limits
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
-from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume, forecast
+from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
 from ._kernels.decline.arps_schedule import Schedule, Segment
-from ._kernels.decline.conventions import effective_to_nominal, nominal_to_effective
 from ._kernels.decline.duong import Duong
-from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow, forecast_to_limits
+from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.sepd import SEPD
 from ._kernels.pvt import fetkovich_late as _late
@@ -39,6 +41,59 @@ __all__ = [
     "reanchor", "scale_to_rate", "scale_to_monthly_volume",
     "nominal_to_effective", "effective_to_nominal",
 ]
+
+
+# The kernels share these classes with the public API. Stored specs use public names.
+for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF):
+    _record.__module__ = __name__
+
+
+def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF, *, as_of: date,
+             months: int) -> tuple[ForecastRow, ...]:
+    """Project a decline curve onto calendar months after as_of."""
+    return _exponential.forecast(curve, as_of=as_of, months=months)
+
+
+def forecast_to_limits(curve: Arps | Schedule, *, start: date, horizon: date,
+                       minimum_rate_bbl_day: float | None = None,
+                       time_limit: date | None = None,
+                       cumulative_limit_bbl: float | None = None,
+                       cumulative_basis: str | None = None,
+                       historical_bbl: float | None = None) -> LimitedForecast:
+    """Project an Arps curve or schedule until the first declared limit or horizon."""
+    return _limits.forecast_to_limits(
+        curve, start=start, horizon=horizon, minimum_rate_bbl_day=minimum_rate_bbl_day,
+        time_limit=time_limit, cumulative_limit_bbl=cumulative_limit_bbl,
+        cumulative_basis=cumulative_basis, historical_bbl=historical_bbl)
+
+
+def reanchor(curve: Arps, *, at: date) -> Arps:
+    """Move an Arps curve's anchor forward while preserving its forecasts."""
+    return _anchoring.reanchor(curve, at=at)
+
+
+def scale_to_rate(curve: Arps, *, at: date, rate_bbl_day: float) -> Arps:
+    """Reanchor an Arps curve and set its rate at the new anchor."""
+    return _anchoring.scale_to_rate(curve, at=at, rate_bbl_day=rate_bbl_day)
+
+
+def scale_to_monthly_volume(curve: Arps, *, observation: MonthlyVolume) -> Arps:
+    """Reanchor and scale an Arps curve to match an observed monthly volume."""
+    return _anchoring.scale_to_monthly_volume(curve, observation=observation)
+
+
+def nominal_to_effective(nominal: float, *, interval: float, b: float,
+                         convention: str, effective_unit: str) -> float:
+    """Convert nominal decline to effective decline over an explicit interval."""
+    return _conventions.nominal_to_effective(nominal, interval=interval, b=b,
+                                             convention=convention, effective_unit=effective_unit)
+
+
+def effective_to_nominal(effective: float, *, interval: float, b: float,
+                         convention: str, effective_unit: str) -> float:
+    """Convert effective decline over an explicit interval to nominal decline."""
+    return _conventions.effective_to_nominal(effective, interval=interval, b=b,
+                                             convention=convention, effective_unit=effective_unit)
 
 
 @dataclass(frozen=True)
@@ -135,7 +190,7 @@ def _day_offsets(points, origin):
     if type(origin) is not date:
         raise PetroMethodsError("origin must be datetime.date without time")
     pairs = []
-    for point in points:
+    for point in _iterable(points, "points"):
         if type(point) is not RatePoint or type(point.at) is not date:
             raise PetroMethodsError("points must be RatePoint records with datetime.date values")
         pairs.append(((point.at - origin).days, point.rate_bbl_day))
@@ -197,7 +252,7 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
              basis: str) -> LateFit:
     """Fit the declared late boundary-dominated Fetkovich branch to dated rates in [bdf_since, bdf_until]."""
     rows = []
-    for point in points:
+    for point in _iterable(points, "points"):
         if type(point) is not RatePoint:
             raise PetroMethodsError("points must be RatePoint records")
         rows.append((point.at, point.rate_bbl_day))
@@ -261,7 +316,7 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
                         bounds: RateCumulativeBounds | None = None) -> RateCumulativeFit:
     """Fit Arps q0 and D for a declared b to instantaneous rates against cumulative production."""
     pairs = []
-    for point in points:
+    for point in _iterable(points, "points"):
         if type(point) is not CumulativePoint:
             raise PetroMethodsError("points must be CumulativePoint records")
         pairs.append({"cumulative_bbl": point.cumulative_bbl, "rate_bbl_day": point.rate_bbl_day})

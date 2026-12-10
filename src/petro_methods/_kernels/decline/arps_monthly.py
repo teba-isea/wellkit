@@ -1,4 +1,5 @@
 """Calendar-month exponential Arps, using only Python's standard library."""
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -48,7 +49,9 @@ def prepare(observations, *, start: date | None = None,
         raise PetroMethodsError("empty or reversed window")
     selected = []
     seen = set()
-    for obs in observations:
+    for obs in _iterable(observations, "observations"):
+        if not isinstance(obs, MonthlyVolume):
+            raise PetroMethodsError("observations must contain MonthlyVolume records")
         _first(obs.month)
         if (start is not None and obs.month < start) or (stop is not None and obs.month >= stop):
             continue

@@ -39,7 +39,7 @@ Spec: [pattern-allocation.md](../../specs/pattern-allocation.md).
 
 ## Selections
 
-A `Selection` is a canonical set of (`PatternKey(set_id, pattern_id)`, completion IDs) pairs. It holds at most five nonempty patterns (`selection_scope`). Display names are never joined.
+A `Selection` stores a sorted tuple of (`PatternKey(set_id, pattern_id)`, completion IDs) pairs in `members`. Each pair contains a sorted tuple of unique completion IDs. A selection holds at most five nonempty patterns (`selection_scope`). Display names are never joined.
 
 - `select_pattern(key, completion_ids)`: explicit completions of one pattern.
 - `union(left, right)`: a pair present in both appears once.

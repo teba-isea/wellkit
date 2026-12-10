@@ -1,4 +1,5 @@
 """Explicit series scaling and declared multiplicative unit conversions."""
+from ..._validation import _iterable
 from ._error import SeriesError
 from dataclasses import dataclass
 from math import isfinite
@@ -47,7 +48,7 @@ class ScaledSeries:
 
 def _transform(values, factor, unit):
     result = []
-    for value in values:
+    for value in _iterable(values, "values"):
         if value is None:
             result.append(None)
             continue

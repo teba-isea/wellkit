@@ -42,6 +42,8 @@ __all__ = [
     "binary_gas_viscosity",
 ]
 
+BlackOil.__module__ = __name__
+
 
 @dataclass(frozen=True, kw_only=True)
 class OilState:

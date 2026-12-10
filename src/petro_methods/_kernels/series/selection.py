@@ -1,4 +1,5 @@
 """Explicit selection from one resolved, date-ordered numeric series."""
+from ..._validation import _iterable, _pairs
 from ._error import SeriesError
 from datetime import date
 
@@ -10,7 +11,7 @@ __all__ = ["select_positions", "select_dates"]
 def _observations(observations):
     rows = []
     previous = date.min
-    for at, value in observations:
+    for at, value in _pairs(observations, "observations"):
         if type(at) is not date:
             raise SeriesError("date_required")
         if at < previous:
@@ -31,7 +32,7 @@ def select_positions(observations, *, positions, missing):
         raise SeriesError("invalid_missing_policy")
     rows = _observations(observations)
     result = []
-    for index in positions:
+    for index in _iterable(positions, "positions"):
         if type(index) is not int or index < 0:
             raise SeriesError("invalid_position")
         if index >= len(rows):
@@ -58,7 +59,7 @@ def select_dates(observations, *, dates, duplicates, missing):
     for row in _observations(observations):
         grouped.setdefault(row[0], []).append(row)
     result = []
-    for at in dates:
+    for at in _iterable(dates, "dates"):
         if type(at) is not date:
             raise SeriesError("date_required")
         matches = tuple(grouped.get(at, ()))

@@ -255,6 +255,34 @@ class RadialTests(unittest.TestCase):
 
 
 class AquiferTests(unittest.TestCase):
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        wrong_record = reservoir.InfiniteAquifer()
+        pressures = dict(initial_pressure_pa=200, bottomhole_pressure_pa=100)
+        calls = (
+            (reservoir.aquifer_response, (), dict(inner_boundary="constant_rate", exterior=wrong_record)),
+            (reservoir.forecast_tabulated, (), dict(inventory_reference_pressure_pa=50,
+                table=(reservoir.ConstitutivePoint(50, 10, 2), reservoir.ConstitutivePoint(200, 10, 2)),
+                **pressures)),
+            (reservoir.schedule, (), dict(intervals=(reservoir.PressureInterval(0, 5, 100, 100),),
+                initial_pressure=200, storage=10, productivity=2, flow_mode="production_only",
+                units=reservoir.ScheduleUnits("m3", "s", "Pa"))),
+            (reservoir.fit, (), dict(well=reservoir.ConstantProductivity(productivity_m3_per_pa_s=1),
+                parameters=reservoir.FitStorage(storage_bounds_m3_per_pa=(1, 10)),
+                fit_start_s=0, fit_stop_s=10, **pressures)),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
+    def test_infinite_pressure_step_validates_controls_with_no_times(self):
+        for spec, code in ((reservoir.InfiniteAquifer(relative_tolerance=-1), "invalid_tolerance"),
+                           (reservoir.InfiniteAquifer(max_cells=10), "invalid_budget")):
+            with self.subTest(spec=spec), self.assertRaises(PetroMethodsError) as caught:
+                reservoir.aquifer_response([], inner_boundary="pressure_step", exterior=spec)
+            self.assertEqual(caught.exception.code, code)
+
     def test_infinite_pressure_step_wd(self):
         rows = load("wd-infinite-pressure.json")["cases"][:3]
         result = reservoir.aquifer_response([0]+[r["t_d"] for r in rows], inner_boundary="pressure_step",

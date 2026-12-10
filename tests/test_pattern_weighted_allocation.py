@@ -45,19 +45,23 @@ class WeightedAllocationTests(unittest.TestCase):
         self.assertEqual(len(result.pairs), len(self.data["expected_pairs"]))
         for actual, expected in zip(result.pairs, self.data["expected_pairs"]):
             self.assertEqual(astuple(actual)[:-1], tuple(expected[:-1]))
-            self.assertEqual(actual.exact_fraction, Fraction(*expected[-1]))
+            self.assertEqual(Fraction(actual.exact_fraction), Fraction(*expected[-1]))
         self.assertEqual([astuple(r) for r in result.producers], list(map(tuple, self.data["expected_producers"])))
         self.assertEqual(sum(i.balance.assigned_rate for i in result.injectors), self.data["expected_assigned"])
         self.assertEqual(sum(i.balance.unassigned_rate for i in result.injectors), self.data["expected_unassigned"])
         self.assertEqual(sum(p.assigned_rate for p in result.producers), 70)
         for row in result.injectors:
-            self.assertEqual(row.assigned_fraction+row.terminated_fraction+row.incomplete_fraction+
-                             row.missing_outcome_fraction+row.unrepresented_fraction, 1)
+            exact = row.exact
+            self.assertEqual(sum(map(Fraction, (exact.assigned_fraction, exact.terminated_fraction,
+                                                exact.incomplete_fraction, exact.missing_outcome_fraction,
+                                                exact.unrepresented_fraction))), 1)
             self.assertEqual(row.balance.assigned_rate+row.balance.unassigned_rate, row.balance.net_rate)
             self.assertEqual(row.weighted_seeds+row.unweighted_seeds, row.balance.seed_count)
             self.assertEqual(row.balance.reported_seeds+row.balance.missing_seeds, row.balance.seed_count)
         i, j = result.injectors
-        self.assertEqual((i.missing_outcome_fraction, i.incomplete_fraction, i.terminated_fraction),
+        self.assertEqual(tuple(map(Fraction, (i.exact.missing_outcome_fraction,
+                                              i.exact.incomplete_fraction,
+                                              i.exact.terminated_fraction))),
                          (Fraction(1, 5), Fraction(1, 10), Fraction(1, 10)))
         self.assertEqual((j.declared_fraction, j.unrepresented_fraction, j.unweighted_seeds),
                          (Fraction(3, 4), Fraction(1, 4), 1))

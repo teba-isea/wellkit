@@ -41,6 +41,22 @@ class FluidsApiTest(unittest.TestCase):
         if code is not None:
             self.assertEqual(caught.exception.code, code)
 
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        wrong_record = fluids.DiluteLimit()
+        calls = (
+            (fluids.oil_bubblepoint, (), {}),
+            (fluids.binary_gas_viscosity, (), dict(interaction_viscosity_pa_s=1e-5,
+                cross_section_ratio=1, temperature_k=300, model=fluids.DiluteLimit())),
+            (fluids.gas_from_composition, (), dict(interactions=(), molar_masses=(),
+                pressure_kpa=100, temperature_k=300, reference_pressure_kpa=100,
+                reference_temperature_k=300)),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
     def test_public_names_resolve(self):
         for name in fluids.__all__:
             self.assertTrue(hasattr(fluids, name), name)

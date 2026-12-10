@@ -1,5 +1,6 @@
 """Explicit pattern selections and monthly reductions; see pattern-aggregation.md."""
 from ..._errors import PetroMethodsError
+from ..._validation import _iterable, _pairs
 from dataclasses import dataclass
 from datetime import date
 from math import fsum, isfinite
@@ -25,10 +26,11 @@ def _identity(value):
 def _ids(values):
     if isinstance(values, str):
         _fail("invalid_selection", "expected an iterable of identities, not a string")
-    values = frozenset(values)
-    for value in values:
+    ids = set()
+    for value in _iterable(values, "completion_ids"):
         _identity(value)
-    return values
+        ids.add(value)
+    return ids
 
 
 @dataclass(frozen=True, order=True)
@@ -44,29 +46,29 @@ class PatternKey:
 @dataclass(frozen=True)
 class Selection:
     # Canonical, immutable pairs of pattern and selected completion identities.
-    members: tuple[tuple[PatternKey, frozenset[str]], ...]
+    members: tuple[tuple[PatternKey, tuple[str, ...]], ...]
 
     def __post_init__(self):
         merged = {}
-        for key, completions in self.members:
+        for key, completions in _pairs(self.members, "members"):
             if type(key) is not PatternKey:
                 _fail("invalid_selection", "expected PatternKey")
             merged.setdefault(key, set()).update(_ids(completions))
-        merged = {key: frozenset(ids) for key, ids in merged.items() if ids}
-        if len(merged) > 5:
+        members = tuple((key, tuple(sorted(ids))) for key, ids in sorted(merged.items()) if ids)
+        if len(members) > 5:
             _fail("selection_scope", "at most five distinct patterns are supported")
-        object.__setattr__(self, "members", tuple(sorted(merged.items())))
+        object.__setattr__(self, "members", members)
 
 
 def select_pattern(key, completion_ids) -> Selection:
     """Select explicit completions of one fully qualified pattern."""
-    return Selection(((key, _ids(completion_ids)),))
+    return Selection(((key, completion_ids),))
 
 
 def _selection(value):
     if type(value) is not Selection:
         _fail("invalid_selection", "expected Selection")
-    return dict(value.members)
+    return {key: set(ids) for key, ids in value.members}
 
 
 def union(left, right) -> Selection:
@@ -129,7 +131,7 @@ def _reduce(contributions, selection, unit, zero_policy, average):
     if zero_policy not in ("include", "exclude"):
         _fail("invalid_zero_policy", "choose include or exclude explicitly")
     groups, seen = {}, set()
-    for row in contributions:
+    for row in _iterable(contributions, "contributions"):
         if type(row) is not MonthlyContribution:
             _fail("invalid_record", "expected MonthlyContribution")
         identity = row.month, row.pattern, row.completion_id, row.record_id

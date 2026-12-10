@@ -1,4 +1,5 @@
 """Exact least squares for explicitly chosen degree-one/two polynomial families."""
+from ..._validation import _iterable, _pairs
 from ._error import SeriesError
 from dataclasses import dataclass
 from fractions import Fraction
@@ -75,7 +76,7 @@ class PolynomialFit:
     def predict(self, queries):
         """Evaluate finite int/float x values in supplied order, returning floats."""
         return tuple(_float(_evaluate(self.coefficients, (_number(x) - self.center) / self.scale))
-                     for x in queries)
+                     for x in _iterable(queries, "queries"))
 
 
 def fit_polynomial(points, *, degree, missing, selected=None):
@@ -90,11 +91,11 @@ def fit_polynomial(points, *, degree, missing, selected=None):
         raise SeriesError("unsupported_degree")
     if missing not in ("omit", "raise"):
         raise SeriesError("invalid_missing_policy")
-    points = tuple(points)
+    points = tuple(_pairs(points, "points"))
     if selected is None:
         selected = (True,) * len(points)
     else:
-        selected = tuple(selected)
+        selected = tuple(_iterable(selected, "selected"))
         if len(selected) != len(points) or any(type(flag) is not bool for flag in selected):
             raise SeriesError("invalid_selection")
     complete = []

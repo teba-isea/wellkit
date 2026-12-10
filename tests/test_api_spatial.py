@@ -58,6 +58,19 @@ TARGET = spatial.GridGeometry(x=(0.5,), y=(0,), crs="SYNTHETIC:CARTESIAN", coord
 
 
 class SpatialApiTests(unittest.TestCase):
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        wrong_record = spatial.Sample(x=0, y=0, value=1)
+        calls = (
+            (spatial.subtract, (CELL,), {}),
+            (spatial.polygon_area, (), {}),
+            (spatial.interpolate, (TARGET, spatial.IDW(power=2)), {}),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+
     def assert_close(self, actual, expected):
         self.assertEqual(len(actual), len(expected))
         for a, e in zip(actual, expected):

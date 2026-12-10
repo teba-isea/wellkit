@@ -1,4 +1,5 @@
 """Bounded single-phase conservation with explicit linear S(p)/J(p) tables."""
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -99,7 +100,7 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
     if max_depth > 40:
         raise PetroMethodsError("invalid_budget")
     rows = []
-    for point in table:
+    for point in _iterable(table, "table"):
         if type(point) is not ConstitutivePoint:
             raise PetroMethodsError("constitutive_point_required")
         row = tuple(map(_number, (point.pressure_pa, point.storage_m3_per_pa,
@@ -111,7 +112,7 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
         raise PetroMethodsError("insufficient_table")
     if not rows[0][0] <= p0 <= rows[-1][0] or not rows[0][0] <= reference <= rows[-1][0]:
         raise PetroMethodsError("pressure_outside_table")
-    times = tuple(map(_number, times_s))
+    times = tuple(map(_number, _iterable(times_s, "times_s")))
     if any(t < 0 for t in times):
         raise PetroMethodsError("invalid_time")
     evaluations = iterations = 0

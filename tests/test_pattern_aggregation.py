@@ -116,7 +116,7 @@ class PatternAggregationTests(unittest.TestCase):
                 for i in range(5)]
         self.assertEqual([r.value for r in monthly_sum(rows, selection, unit="bbl")],
                          list(range(5)))
-        self.assertTrue(all(ids == frozenset({"C1"}) for _, ids in selection.members))
+        self.assertTrue(all(ids == ("C1",) for _, ids in selection.members))
 
     def test_overflow_and_finite_large_average(self):
         rows = [MonthlyContribution(JAN, A, "C1", str(i), 1e308) for i in range(2)]

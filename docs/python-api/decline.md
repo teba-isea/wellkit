@@ -42,7 +42,7 @@ schedule = decline.Schedule((
     decline.Segment(date(2024, 2, 1), date(2024, 3, 1), 0.02, 0.0, "reset", 120.0),
     decline.Segment(date(2024, 3, 1), date(2024, 5, 1), 0.01, 0.5, "continuous"),
 ))
-rows = decline.forecast(schedule, as_of=date(2024, 1, 31), months=3)
+rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
 rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
 rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
 ```
@@ -99,7 +99,7 @@ Projects any curve onto calendar months after `as_of`, which must be a month end
 Rejections: `as_of` not a month end, `months` negative or not an int, a month outside the curve's domain.
 
 ```python
-rows = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=2)
+rows = decline.forecast(curve=fit.model, as_of=date(2024, 5, 31), months=2)
 rows[1]  # ForecastRow(month_end=date(2024, 6, 30), volume_bbl=152.00883237283335,
          #             cumulative_bbl=152.00883237283335, rate_bbl_day=3.4655959168331627)
 ```
@@ -120,7 +120,7 @@ Integrates an `Arps` curve or a `Schedule` from `start` until the first instant 
 Rejections: `horizon <= start`, a curve other than `Arps` or `Schedule`, a window outside the schedule, `"total"` without `historical_bbl`, a basis without a cumulative limit.
 
 ```python
-cut = decline.forecast_to_limits(decline.Arps(date(2024, 2, 1), 80.0, 0.06601401719618527, 0.0),
+cut = decline.forecast_to_limits(curve=decline.Arps(date(2024, 2, 1), 80.0, 0.06601401719618527, 0.0),
                                  start=date(2024, 2, 1), horizon=date(2024, 5, 1),
                                  minimum_rate_bbl_day=40.0)
 cut.stop, cut.causes, cut.volume_bbl  # datetime(2024, 2, 11, 12, 0), ('rate',), 605.9319171733647
@@ -249,24 +249,24 @@ Rejections: `at` before the anchor (`code="before_anchor"`), a curve other than 
 
 ```python
 arps = decline.Arps(date(2024, 2, 1), 128.0, 0.06896551724137931, 0.5)
-decline.reanchor(arps, at=date(2024, 3, 1))
+decline.reanchor(curve=arps, at=date(2024, 3, 1))
 # Arps(anchor=date(2024, 3, 1), q0_bbl_day=32.0, decline_per_day=0.034482758620689655, b=0.5)
-decline.scale_to_monthly_volume(arps, observation=decline.MonthlyVolume(month=date(2024, 3, 1), volume_bbl=1500.0))
+decline.scale_to_monthly_volume(curve=arps, observation=decline.MonthlyVolume(month=date(2024, 3, 1), volume_bbl=1500.0))
 # Arps(anchor=date(2024, 3, 1), q0_bbl_day=74.24916573971078, decline_per_day=0.034482758620689655, b=0.5)
 ```
 
 ## Nominal and effective decline
 
 ```python
-nominal_to_effective(nominal, *, interval, b=0.0, convention="secant", effective_unit="fraction") -> float
-effective_to_nominal(effective, *, interval, b=0.0, convention="secant", effective_unit="fraction") -> float
+nominal_to_effective(nominal, *, interval, b, convention, effective_unit) -> float
+effective_to_nominal(effective, *, interval, b, convention, effective_unit) -> float
 ```
 
-Converts between a nominal rate at the start of a window and the fractional loss over that window. `interval` uses the time unit reciprocal to the nominal rate. `convention="secant"` uses Arps b; `"tangent"` uses the exponential equivalent and ignores b. `effective_unit` is `"fraction"` or `"percent"`. [Spec](../../specs/decline-conventions.md)
+Converts between a nominal rate at the start of a window and the loss over that window. Supply all four options explicitly. `interval` uses the time unit reciprocal to the nominal rate. `convention="secant"` uses Arps `b`. `"tangent"` uses the exponential equivalent for any valid `b`. `effective_unit` is `"fraction"` or `"percent"`. [Spec](../../specs/decline-conventions.md)
 
 Rejections, by `code`: `invalid_interval`, `invalid_b`, `invalid_convention`, `invalid_unit`, `invalid_nominal`, `invalid_effective` (a full or larger loss), `numeric_range`.
 
 ```python
-decline.nominal_to_effective(0.5, interval=4, b=0.5)                          # 0.75
-decline.effective_to_nominal(50, interval=4, b=1, effective_unit="percent")   # 0.25
+decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effective_unit="fraction")  # 0.75
+decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```

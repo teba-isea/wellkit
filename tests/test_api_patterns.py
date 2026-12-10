@@ -27,6 +27,27 @@ class PatternsApiTests(unittest.TestCase):
             operation(*args, **kwargs)
         self.assertEqual(error.exception.code, code)
 
+    def test_invalid_first_arguments_raise_petro_methods_error(self):
+        wrong_record = patterns.PatternKey("S", "A")
+        selection = patterns.select_pattern(wrong_record, ("C",))
+        calls = (
+            (patterns.assign_monthly, ((),), {}),
+            (patterns.allocate_monthly, ((),), dict(volume_unit="bbl")),
+            (patterns.aggregate_monthly, (selection, patterns.Sum()), dict(unit="bbl")),
+        )
+        for operation, args, kwargs in calls:
+            for value in (None, wrong_record, 17, [None], [wrong_record]):
+                with self.subTest(operation=operation.__name__, value=value):
+                    with self.assertRaises(PetroMethodsError):
+                        operation(value, *args, **kwargs)
+        if find_spec("geographiclib") is not None:
+            backend = patterns.GeographicLibBackend()
+            for value in (None, wrong_record, [wrong_record]):
+                for operation, args in ((backend.inverse, (0, 1, 1)), (backend.polygon_area, ())):
+                    with self.subTest(operation=operation.__name__, value=value):
+                        with self.assertRaises(PetroMethodsError):
+                            operation(value, *args)
+
     def test_public_names(self):
         for name in patterns.__all__:
             self.assertTrue(hasattr(patterns, name), name)
@@ -78,14 +99,20 @@ class PatternsApiTests(unittest.TestCase):
         left = patterns.select_pattern(a, ["C1", "C2"])
         right = patterns.union(patterns.select_pattern(a, ["C2", "C3"]), patterns.select_pattern(b, ["C1"]))
         self.assertEqual(patterns.union(left, right).members,
-                         ((a, frozenset({"C1", "C2", "C3"})), (b, frozenset({"C1"}))))
-        self.assertEqual(patterns.intersect(left, right).members, ((a, frozenset({"C2"})),))
-        self.assertEqual(patterns.filter_completions(right, ["C1"]).members, ((b, frozenset({"C1"})),))
+                         ((a, ("C1", "C2", "C3")), (b, ("C1",))))
+        self.assertEqual(patterns.intersect(left, right).members, ((a, ("C2",)),))
+        self.assertEqual(patterns.filter_completions(right, ["C1"]).members, ((b, ("C1",)),))
         many = [patterns.select_pattern(patterns.PatternKey("S", str(n)), ["C"]) for n in range(6)]
         result = many[0]
         for other in many[1:5]:
             result = patterns.union(result, other)
         self.assertRejected("selection_scope", patterns.union, result, many[5])
+
+    def test_selection_json_preserves_canonical_members(self):
+        key = patterns.PatternKey("S", "A")
+        selection = patterns.select_pattern(key, ["C2", "C1", "C1"])
+        decoded = json.loads(json.dumps(asdict(selection)))
+        self.assertEqual(decoded, {"members": [[{"set_id": "S", "pattern_id": "A"}, ["C1", "C2"]]]})
 
     def test_aggregate_monthly_sum_and_mean_match_spec_case(self):
         data = case("aggregation")

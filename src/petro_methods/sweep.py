@@ -28,6 +28,9 @@ __all__ = [
     "IsolatedRadialPartition", "isolated_radial_partition",
 ]
 
+for _record in (PermeabilityTensor, RadialInjector):
+    _record.__module__ = __name__
+
 
 def _reject(code, message):
     error = PetroMethodsError(f"{code}: {message}")

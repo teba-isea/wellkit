@@ -19,7 +19,7 @@ The technical specification of each method, with sources, derivations and valida
 
 **Plain Python in, frozen records out.** Inputs are numbers, `datetime.date` values, tuples and frozen dataclasses. Results are frozen dataclasses. `dataclasses.asdict` turns any result into plain data that a caller can store. For JSON, convert `date` fields to ISO strings. The library does no I/O, keeps no state between calls and has no required runtime dependency.
 
-**A model choice is a record.** When an operation supports several models or methods, the caller passes a frozen spec record that names the variant and carries its controls, for example `decline.Exponential(...)` or `spatial.Kriging(...)`. The spec is the recipe: store `type(spec).__name__` with `dataclasses.asdict(spec)`, since a spec without fields such as `series.Sum()` gives an empty dict, and the pair is enough to rerun the calculation. Operations never pick a model, a regime or a fallback for you.
+**A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. Store `f"{type(spec).__module__}.{type(spec).__qualname__}"` alongside `dataclasses.asdict(spec)`. The qualified name distinguishes `petro_methods.patterns.Sum` from `petro_methods.series.Sum` even though both have empty fields. Operations never pick a model, a regime or a fallback for you.
 
 **Units are in the names.** Field and argument names carry their unit (`volume_bbl`, `pressure_psia`, `permeability_m2`). Each method keeps the unit system of its source correlation. Where a method accepts a declared unit, the unit is an explicit argument, never inferred from a label.
 

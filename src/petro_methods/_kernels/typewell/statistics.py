@@ -1,4 +1,5 @@
 """Monthly exceedance quantiles and sample CDFs; no filling or forecasting."""
+from ..._validation import _iterable
 from ..._errors import PetroMethodsError
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -33,7 +34,7 @@ def _value(value):
 
 def _sample(values):
     sample = []
-    for value in values:
+    for value in _iterable(values, "values"):
         finite = _value(value)
         if finite is not None:
             sample.append(finite)
@@ -80,7 +81,7 @@ def monthly_percentiles(observations: Iterable[OffsetValue], *,
     if type(min_count) is not int or min_count < 1:
         _fail("invalid_min_count", "expected positive integer")
     grouped, seen = {}, set()
-    for obs in observations:
+    for obs in _iterable(observations, "observations"):
         if not isinstance(obs, OffsetValue):
             _fail("invalid_observation", "expected OffsetValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():
