@@ -8,7 +8,7 @@ Use Wellkit in Python to estimate how much oil a well might produce, compare map
 
 You need Python 3.11 or later, Git and access to this private repository. Configure your Git credential manager for HTTPS before cloning. Keep credentials out of the URL. The base package has no required runtime dependencies.
 
-In a POSIX shell, start in an empty directory. These commands install version `0.3.0` from the fixed tag `v0.3.0` into a virtual environment. They copy the example into your own project so it imports the installed package.
+In a POSIX shell, start in an empty directory. These commands install version `0.3.1` from the fixed tag `v0.3.1` into a virtual environment. They copy the example into your own project so it imports the installed package.
 
 ```sh
 mkdir mi-pronostico
@@ -16,7 +16,7 @@ cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
 git clone https://github.com/teba-isea/wellkit.git wellkit-src
-git -C wellkit-src checkout --detach v0.3.0
+git -C wellkit-src checkout --detach v0.3.1
 python -m pip install --no-deps ./wellkit-src
 cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
