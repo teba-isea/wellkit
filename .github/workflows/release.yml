@@ -20,7 +20,7 @@ jobs:
           python-version: "3.11"
       - name: Check the release tag
         run: |
-          python - <<'PY'
+          uv run --no-project python - <<'PY'
           import os
           import tomllib
 
