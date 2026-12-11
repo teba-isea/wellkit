@@ -1,0 +1,87 @@
+# Cómo contribuir a Wellkit
+
+[English](CONTRIBUTING.md) · **Español**
+
+Wellkit es una biblioteca de Python con métodos de ingeniería de petróleo construidos solo a partir de fuentes públicas. Cada método tiene un contrato escrito, casos sintéticos y pruebas. Esta guía explica cómo proponer un cambio que encaje en ese modelo. Al participar, aceptas seguir el [código de conducta](CODE_OF_CONDUCT.md) (en inglés). Para informar de un problema de seguridad, sigue la [política de seguridad](SECURITY.md) (en inglés), no abras un issue público.
+
+## Qué puedes aportar
+
+- Informes de errores con una entrada sintética pequeña, el resultado obtenido y el resultado esperado.
+- Correcciones de métodos existentes, con una prueba que falle antes de la corrección.
+- Métodos nuevos o ampliaciones del dominio de un método, según la regla de especificación previa descrita más abajo.
+- Correcciones y aclaraciones en las guías, la referencia de la API y las especificaciones.
+
+Para un método nuevo o un cambio grande, abre primero un issue. Indica el método y la fuente pública que piensas usar.
+
+## Prepara el entorno y ejecuta las pruebas
+
+Necesitas [uv](https://docs.astral.sh/uv/) y Git. Si no tienes Python, uv instala una versión adecuada (3.11 o posterior). Haz un fork del repositorio en GitHub, clona tu fork y trabaja en una rama. Desde la raíz del repositorio:
+
+```sh
+uv sync --locked
+uv run pytest
+```
+
+`uv sync --locked` crea `.venv` a partir de `uv.lock` e instala Wellkit en modo editable con las herramientas de desarrollo. `uv run pytest` ejecuta todas las pruebas. Para ejecutar un solo archivo, pasa su ruta:
+
+```sh
+uv run pytest tests/test_sepd.py
+```
+
+La integración continua construye una wheel, la instala en un entorno limpio fuera del checkout y ejecuta las mismas pruebas en Ubuntu y macOS con Python 3.11 y 3.14. El paquete no tiene dependencias de ejecución, y la integración continua comprueba que la wheel no declare ninguna. No añadas ninguna.
+
+## Primero la especificación
+
+Cada método nuevo o modificado llega con cuatro elementos en el mismo pull request.
+
+1. **Una especificación en [`specs/`](specs/index.md).** Parte de [`specs/template.md`](specs/template.md). Define entradas, unidades, reglas, salidas y rechazos. Cita una fuente pública y verificable para cada fórmula: un DOI, un artículo público, una tesis o un libro de texto con edición y página. Registra cualquier decisión que la fuente no tome. Añade una fila a [`specs/index.md`](specs/index.md).
+2. **Casos sintéticos en [`specs/cases/`](specs/cases/).** Un archivo JSON autocontenido con entradas explícitas y resultados esperados o códigos de rechazo. Cubre casos nominales, límites y rechazos. Calcula los números esperados con un oráculo independiente, como una forma cerrada, una serie o aritmética `Decimal` de alta precisión. Nunca los tomes del código que se prueba. [`specs/cases/sepd.json`](specs/cases/sepd.json) nombra su oráculo dentro del archivo.
+3. **Pruebas que reproduzcan los números de la especificación.** Añade `tests/test_<nombre>.py`. Carga el JSON desde `specs/cases/` y compara con la tolerancia que declara la especificación. Prueba también la validación y los límites documentados.
+4. **Una ruta por la API pública.** Expón el método desde uno de los ocho módulos públicos y documéntalo en la página correspondiente de [`docs/python-api/`](docs/python-api/README.md). El código bajo `wellkit._kernels` es privado. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) falla si una función del núcleo no tiene ruta pública y no figura en `INTERNAL`. Una nueva línea de capacidad en [`TODO.md`](TODO.md) también necesita su ruta en `ROUTES` dentro de ese archivo.
+
+Sigue las convenciones de la [referencia de la API de Python](docs/python-api/README.md) (en inglés). Las entradas son valores simples de Python y los resultados son registros inmutables. Las unidades van en los nombres. Un argumento que cambia el significado de un resultado no tiene valor por defecto. Todo rechazo lanza `wellkit.WellkitError`.
+
+## Qué no aceptamos
+
+- Datos reales de campo o cualquier dato que no tengas libertad de publicar. Los casos y ejemplos usan solo datos sintéticos.
+- Fórmulas, coeficientes o tablas de fuentes que otras personas no puedan citar ni comprobar, como informes internos, software propietario o correspondencia privada.
+- Copias literales extensas de textos, tablas o figuras con derechos de autor. Cita la fuente y describe el método con tus propias palabras. Reescribir una fórmula en una especificación está bien.
+- Código copiado de proyectos con licencias incompatibles con Apache-2.0.
+
+## Idiomas de la documentación
+
+El README, las guías de [`docs/`](docs/methods.es.md) y esta guía existen en inglés (`.md`) y en español (`.es.md`). Si cambias una versión, cambia la otra en el mismo pull request, con el selector de idioma al principio de cada una. Las especificaciones están en español y la referencia de la API en [`docs/python-api/`](docs/python-api/README.md) está en inglés. Edítalas en su idioma actual. Si no puedes escribir en uno de los dos idiomas, dilo en el pull request y pide ayuda.
+
+## Pull requests
+
+- Un cambio por pull request. Separa refactorizaciones, cambios de formato y métodos nuevos en pull requests distintos.
+- Título con la forma `type(scope): subject`, en inglés, por ejemplo `fix(api): preserve exact results and validate public inputs` o `docs(decline): align monthly forecast contract with Wellkit`. Los tipos habituales son `feat`, `fix`, `docs`, `test`, `refactor`, `build` y `chore`. El ámbito es el módulo público o el área que cambias.
+- Explica por qué hace falta el cambio y cómo lo comprobaste. Enlaza el issue si existe.
+- La integración continua debe pasar antes de la revisión.
+
+## Firma tus commits (DCO)
+
+Wellkit usa el [Developer Certificate of Origin](https://developercertificate.org) (DCO). Al firmar, declaras que escribiste el cambio o que tienes derecho a enviarlo bajo la licencia del proyecto. Cada commit necesita una línea como esta al final del mensaje, con tu nombre real y el correo de tu identidad de Git:
+
+```text
+Signed-off-by: Tu Nombre <tu@example.com>
+```
+
+`git commit -s` añade la línea por ti:
+
+```sh
+git commit -s -m "docs(fluids): state the units of gas density"
+```
+
+Para firmar el último commit, corrígelo con amend. Para firmar los tres últimos, aplica un rebase:
+
+```sh
+git commit --amend --no-edit -s
+git rebase --signoff HEAD~3
+```
+
+No se fusionan pull requests con commits sin firmar.
+
+## Licencia
+
+Wellkit se distribuye bajo la [Licencia Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Tu contribución queda bajo los mismos términos (inbound = outbound), como indica la sección 5 de la licencia. Conservas los derechos de autor de tu trabajo.
