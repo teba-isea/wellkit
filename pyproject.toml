@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,27 @@ name = "wellkit"
 version = "0.3.1"
 description = "Public-source petroleum engineering methods with synthetic examples."
 requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Esteban Isea"}]
+keywords = ["petroleum engineering", "reservoir engineering", "decline curve analysis", "production forecasting"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/teba-isea/wellkit"
+Source = "https://github.com/teba-isea/wellkit"
+Issues = "https://github.com/teba-isea/wellkit/issues"
+Changelog = "https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest", "geographiclib"]

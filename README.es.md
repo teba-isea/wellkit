@@ -6,23 +6,23 @@ Con Wellkit puedes usar Python para estimar cuánto petróleo producirá un pozo
 
 ## Instala la biblioteca y ejecuta tu primer pronóstico
 
-Necesitas Python 3.11 o posterior, Git y acceso a este repositorio privado. Antes de clonar, configura tu gestor de credenciales de Git para HTTPS. Evita incluir credenciales en la URL. El paquete base no requiere dependencias de ejecución.
+Necesitas Python 3.11 o posterior. Wellkit no requiere dependencias de ejecución.
 
-Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.3.1` desde la etiqueta fija `v0.3.1` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
+Cuando Wellkit esté disponible en PyPI, instálalo en un entorno virtual y ejecuta el ejemplo sintético de Arps mensual.
 
 ```sh
-mkdir mi-pronostico
-cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
-git clone https://github.com/teba-isea/wellkit.git wellkit-src
-git -C wellkit-src checkout --detach v0.3.1
-python -m pip install --no-deps ./wellkit-src
-cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
+pip install wellkit
+curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.1/examples/arps_monthly.py
 python -I arps_monthly.py
 ```
 
-Probamos los comandos anteriores en Linux. La siguiente variante para PowerShell está pendiente de prueba. Usa `.\.venv\Scripts\Activate.ps1` para activar el entorno y `Copy-Item wellkit-src/examples/arps_monthly.py arps_monthly.py` para copiar el ejemplo.
+En PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1` y descarga el ejemplo con `curl.exe`.
+
+En un proyecto con uv, instala con `uv add wellkit` y ejecuta el ejemplo descargado con `uv run python -I arps_monthly.py`.
+
+Para instalar desde el repositorio público con la etiqueta fija `v0.3.1`, usa `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.1"`. Esta opción requiere Git.
 
 ## Cómo leer el resultado
 
@@ -57,3 +57,11 @@ Para evaluar el pronóstico de un pozo real, compáralo con la producción medid
 La [guía de recorridos](docs/methods.es.md) explica los datos y límites de cada cálculo. En tu propio script, puedes comparar el histórico de un pozo y su pronóstico con un grupo que elijas.
 
 La [referencia de la API de Python](docs/python-api/README.md), en inglés, documenta los módulos, las operaciones y los resultados públicos.
+
+## Contribuciones
+
+Consulta la [guía de contribución](CONTRIBUTING.es.md) para conocer los requisitos y cómo añadir el visto bueno a los commits. Consulta el [código de conducta](CODE_OF_CONDUCT.md) y reporta vulnerabilidades según la [política de seguridad](SECURITY.md).
+
+## Licencia
+
+Wellkit se distribuye bajo la [licencia Apache 2.0](LICENSE).
