@@ -1,6 +1,6 @@
 # Catálogo de contratos portables
 
-El [inventario de capacidades](../TODO.md) conserva 79 capacidades en seis grupos: **79 completas y 0 pendientes**. Se conservan las 78 casillas aceptadas y se cierra gas por composición exclusivamente en el alcance aprobado de #113: perfil CO2/N2 CN10 a presión finita, transporte externo y diez casos puntuales con los límites publicados en su ficha. No se acredita un intervalo continuo ni validación de hidrocarburos. Declinación conserva **12/12**, GIS y grillas **15/15** y patrones y barrido **9/9**; PVT y modelos físicos queda en **14/14**. El cierre de la migración se refiere a estos contratos acotados; no elimina las ampliaciones futuras documentadas ni acredita paridad con productos.
+La migración cerró con 79 capacidades en seis grupos: **79 completas y 0 pendientes**. Se conservan las 78 casillas aceptadas y se cierra gas por composición exclusivamente en el alcance aprobado de #113: perfil CO2/N2 CN10 a presión finita, transporte externo y diez casos puntuales con los límites publicados en su ficha. No se acredita un intervalo continuo ni validación de hidrocarburos. Declinación conserva **12/12**, GIS y grillas **15/15** y patrones y barrido **9/9**; PVT y modelos físicos queda en **14/14**. El cierre de la migración se refiere a estos contratos acotados; no elimina las ampliaciones futuras documentadas ni acredita paridad con productos.
 
 | Capacidad | Estado | Ficha | Casos |
 | --- | --- | --- | --- |

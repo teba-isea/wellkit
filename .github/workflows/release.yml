@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.10.12"
+          python-version: "3.11"
+      - name: Check the release tag
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+
+          with open("pyproject.toml", "rb") as config:
+              expected_tag = "v" + tomllib.load(config)["project"]["version"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          if tag != expected_tag:
+              raise SystemExit(f"Release tag {tag!r} must match {expected_tag!r}")
+          PY
+      - name: Build distributions
+        run: uv build
+      - name: Test the installed wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_dir=$(mktemp -d "${RUNNER_TEMP}/wellkit-release.XXXXXX")
+          export UV_PROJECT_ENVIRONMENT="$test_dir/venv"
+          uv sync --locked --only-dev
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          uv pip install --python "$test_dir/venv/bin/python" --no-deps "${wheels[0]}"
+          cd "$test_dir"
+          "$test_dir/venv/bin/python" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@v1.13.0

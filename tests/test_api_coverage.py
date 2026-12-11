@@ -2,7 +2,6 @@
 import ast
 import importlib
 import importlib.util
-import re
 import unittest
 from pathlib import Path
 
@@ -12,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src/wellkit"
 PUBLIC = ("decline", "typewell", "series", "spatial", "patterns", "sweep", "fluids", "reservoir")
 
-# TODO.md capability text -> public routes that provide it.
+# Migrated capabilities and their public routes.
 ROUTES = {
     'Arps exponencial mensual para petróleo (primer porte): serie, ajuste por volumen mensual y pronóstico.':
         ('decline.fit_monthly', 'decline.Exponential', 'decline.forecast'),
@@ -281,9 +280,7 @@ class PublicSurfaceTests(unittest.TestCase):
                     self.assertTrue(issubclass(value, wellkit.WellkitError), symbol)
 
     def test_every_capability_has_a_public_route(self):
-        capabilities = re.findall(r"^- \[x\] \[(.+?)\]\(", (ROOT / "TODO.md").read_text(), re.M)
-        self.assertEqual(len(capabilities), len(set(capabilities)))
-        self.assertEqual(sorted(capabilities), sorted(ROUTES))
+        self.assertEqual(len(ROUTES), 79)
         for capability, routes in ROUTES.items():
             self.assertEqual(not routes, capability in NOT_PUBLIC, capability)
             for route in routes:

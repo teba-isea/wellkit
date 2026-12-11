@@ -6,23 +6,23 @@ Use Wellkit in Python to estimate how much oil a well might produce, compare map
 
 ## Install and run a first forecast
 
-You need Python 3.11 or later, Git and access to this private repository. Configure your Git credential manager for HTTPS before cloning. Keep credentials out of the URL. The base package has no required runtime dependencies.
+You need Python 3.11 or later. Wellkit has no runtime dependencies.
 
-In a POSIX shell, start in an empty directory. These commands install version `0.3.1` from the fixed tag `v0.3.1` into a virtual environment. They copy the example into your own project so it imports the installed package.
+Once Wellkit is available on PyPI, install it in a virtual environment and run the synthetic monthly Arps example.
 
 ```sh
-mkdir mi-pronostico
-cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
-git clone https://github.com/teba-isea/wellkit.git wellkit-src
-git -C wellkit-src checkout --detach v0.3.1
-python -m pip install --no-deps ./wellkit-src
-cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
+pip install wellkit
+curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.1/examples/arps_monthly.py
 python -I arps_monthly.py
 ```
 
-We tested the commands above on Linux. For PowerShell, the following substitutions are untested. Use `.\.venv\Scripts\Activate.ps1` to activate the environment and `Copy-Item wellkit-src/examples/arps_monthly.py arps_monthly.py` to copy the example.
+In PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1` and download the example with `curl.exe`.
+
+In a uv project, install with `uv add wellkit` and run the downloaded example with `uv run python -I arps_monthly.py`.
+
+To install from the public repository at the pinned tag `v0.3.1`, use `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.1"`. This option requires Git.
 
 ## What the numbers mean
 
@@ -57,3 +57,11 @@ To assess a forecast for a real well, compare it with measured production. To [f
 The [guide to these workflows](docs/methods.md) explains their inputs and limits. In your own script, you can compare a well’s history and forecast with a group you choose.
 
 The [Python API reference](docs/python-api/README.md) documents the public modules, operations and results.
+
+## Contributing
+
+Read the [contribution guide](CONTRIBUTING.md) for contribution requirements and commit sign-off. See the [code of conduct](CODE_OF_CONDUCT.md) and report vulnerabilities through the [security policy](SECURITY.md).
+
+## License
+
+Wellkit is licensed under the [Apache License 2.0](LICENSE).
