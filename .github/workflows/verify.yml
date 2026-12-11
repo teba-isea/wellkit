@@ -37,11 +37,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          verify_dir=$(mktemp -d "${RUNNER_TEMP}/petro-verify.XXXXXX")
-          UV_PROJECT_ENVIRONMENT="$verify_dir/venv" uv sync --locked --only-dev
+          verify_dir=$(mktemp -d "${RUNNER_TEMP}/wellkit-verify.XXXXXX")
+          UV_PROJECT_ENVIRONMENT="$verify_dir/venv" uv sync --locked --no-install-project
           wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
           test "${#wheels[@]}" -eq 1
-          uv pip install --python "$verify_dir/venv/bin/python" --no-deps "${wheels[0]}"
+          uv pip install --python "$verify_dir/venv/bin/python" "${wheels[0]}"
           echo "VERIFY_DIR=$verify_dir" >> "$GITHUB_ENV"
           cd "$verify_dir"
           "$verify_dir/venv/bin/python" -I - <<'PY'
@@ -53,53 +53,27 @@ jobs:
           module = Path(wellkit.__file__).resolve()
           assert module.is_relative_to(Path(sys.prefix).resolve()), module
           package = distribution("wellkit")
-          assert not package.requires, package.requires
           print(f"Imported {package.metadata['Name']} {package.version} from {module}")
           PY
-      - name: Run tests and Arps examples when available
-        shell: bash
+      - name: Test the installed package and public examples
+        working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          export UV_PROJECT_ENVIRONMENT="$VERIFY_DIR/venv"
-          "$VERIFY_DIR/venv/bin/python" - <<'PY'
-          import os
-          from pathlib import Path
-          import subprocess
-          import sys
-
-          root = Path(os.environ["GITHUB_WORKSPACE"])
-          outside = Path(os.environ["VERIFY_DIR"])
-          tracked = subprocess.check_output(
-              ["git", "ls-files", "-z"], cwd=root
-          ).decode().split("\0")
-          tests = sorted(
-              path for path in tracked
-              if path.endswith(".py")
-              and (Path(path).name.startswith("test_")
-                   or Path(path).name.endswith("_test.py"))
-          )
-          if tests or (root / "tests").is_dir():
-              targets = [str(root / path) for path in tests] or [str(root / "tests")]
-              subprocess.run(
-                  ["uv", "run", "--no-sync", "--project", str(root),
-                   "python", "-I", "-m", "pytest", "--import-mode=importlib", *targets],
-                  cwd=outside, check=True,
-              )
-          else:
-              print("No test suite exists on this branch yet.", flush=True)
-
-          example = root / "examples/arps_monthly.py"
-          history = subprocess.check_output(
-              ["git", "log", "--format=", "--name-only", "--",
-               "examples/arps_monthly.py"], cwd=root,
-          ).strip()
-          if example.is_file():
-              print(f"Running {example} against the installed wheel", flush=True)
-              subprocess.run(
-                  [sys.executable, "-I", str(example)], cwd=outside, check=True,
-              )
-          elif history:
-              raise SystemExit("examples/arps_monthly.py previously existed but is missing.")
-          else:
-              print("No Arps example exists on this branch yet.", flush=True)
-          PY
+          python_bin="$VERIFY_DIR/venv/bin/python"
+          uv pip check --python "$python_bin"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          for example in "$GITHUB_WORKSPACE"/examples/*.py; do
+            "$python_bin" -I "$example"
+          done
+      - name: Run the base revision's scientific checks on the candidate
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "$BASE_SHA:evaluation/evaluate.py"; then
+            git show "$BASE_SHA:evaluation/evaluate.py" > "$VERIFY_DIR/approved.py"
+            "$VERIFY_DIR/venv/bin/python" -I "$VERIFY_DIR/approved.py"
+          else
+            echo "First adoption: the base revision has no evaluator. Review the protocol in this PR."
+          fi

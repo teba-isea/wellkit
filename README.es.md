@@ -2,33 +2,35 @@
 
 [English](README.md) · **Español**
 
-Herramientas de Python para construir software de pozos y yacimientos. Úsalas para pronosticar producción, trabajar con mapas o calcular propiedades de fluidos y yacimientos. Tu aplicación elige los datos, el modelo y los supuestos; Wellkit hace el cálculo.
+Biblioteca de Python para pronosticar producción, calcular propiedades de fluidos y estudiar yacimientos. Cada ejemplo declara sus supuestos y usa datos sintéticos.
 
 ## Primer pronóstico: ¿cuánto petróleo podría producir este pozo el próximo mes?
 
-Necesitas Python 3.11 o posterior. Wellkit no requiere dependencias de ejecución.
+Necesitas Python 3.11 o posterior. Desde la raíz de este repositorio instala la versión en desarrollo.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install wellkit
+python -m pip install .
 ```
 
-En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. En un proyecto con uv, usa `uv add wellkit`. Para instalar desde Git, usa `python -m pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`.
+En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. Para geometría WGS84 usa `python -m pip install ".[geodesy]"`. La última publicación en PyPI puede tener una API anterior.
 
 Guarda esto como `forecast.py` y ejecuta `python forecast.py`:
 
 ```python
 from datetime import date
-from wellkit import decline
+from wellkit import decline, production
 
 history = [
     decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
     decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
     decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
 ]
-fit = decline.fit_monthly(history, decline.Exponential(), stop=date(2024, 6, 1))
-june = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)[-1]
+result = production.forecast_monthly(
+    history, decline.Exponential(), as_of=date(2024, 5, 31), months=1
+)
+june = result.forecast[-1]
 print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 ```
 
@@ -53,3 +55,5 @@ Consulta la [guía de contribución](CONTRIBUTING.es.md) para conocer los requis
 ## Licencia
 
 Wellkit se distribuye bajo la [licencia Apache 2.0](LICENSE).
+
+Para comparar dos versiones, sigue la [guía de Wellkit Lab](research/README.es.md). Consulta el [balance de un tanque cerrado](examples/closed_tank.py) y el [catálogo de flujos](specs/catalog.toml).

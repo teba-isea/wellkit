@@ -1,32 +1,80 @@
 """Pattern membership, monthly allocation and aggregation, and pattern geometry."""
 from dataclasses import dataclass
-from typing import Literal
+from itertools import groupby
+from math import fsum, isfinite
+from typing import Literal, Never
 
 from ._errors import WellkitError
 from ._kernels.patterns.aggregation import (
-    MonthlyAggregate, MonthlyContribution, PatternKey, Selection, filter_completions, intersect,
-    monthly_average, monthly_sum, select_pattern, union,
+    MonthlyAggregate,
+    MonthlyContribution,
+    PatternKey,
+    Selection,
+    filter_completions,
+    intersect,
+    monthly_average,
+    monthly_sum,
+    select_pattern,
+    union,
 )
 from ._kernels.patterns.allocation import (
-    AllocatedVolume, Assignment, CompletionVolume, Membership, allocate_monthly, assign_monthly,
+    AllocatedVolume,
+    Assignment,
+    CompletionVolume,
+    Membership,
+    allocate_monthly,
+    assign_monthly,
 )
 from ._kernels.patterns.geodesic import (
-    GeodesicDistance, GeodesicGeometry, GeographicLibBackend, GeographicMember, InverseGeodesic,
+    GeodesicDistance,
+    GeodesicGeometry,
+    GeographicLibBackend,
+    GeographicMember,
+    InverseGeodesic,
     geodesic_geometry,
 )
-from ._kernels.patterns.geometry import MemberDistance, PlanarGeometry, ProjectedMember, planar_geometry
+from ._kernels.patterns.geometry import (
+    MemberDistance,
+    PlanarGeometry,
+    ProjectedMember,
+    planar_geometry,
+)
+from ._validation import _iterable
 
 __all__ = [
-    "Membership", "Assignment", "CompletionVolume", "AllocatedVolume", "assign_monthly", "allocate_monthly",
-    "PatternKey", "Selection", "select_pattern", "union", "intersect", "filter_completions",
-    "MonthlyContribution", "MonthlyAggregate", "Sum", "Mean", "aggregate_monthly",
-    "ProjectedMember", "MemberDistance", "PlanarGeometry", "planar_geometry",
-    "GeographicMember", "GeodesicDistance", "GeodesicGeometry", "InverseGeodesic",
-    "GeographicLibBackend", "geodesic_geometry",
+    "AllocatedVolume",
+    "AllocationBalance",
+    "Assignment",
+    "CompletionVolume",
+    "GeodesicDistance",
+    "GeodesicGeometry",
+    "GeographicLibBackend",
+    "GeographicMember",
+    "InverseGeodesic",
+    "Mean",
+    "MemberDistance",
+    "Membership",
+    "MonthlyAggregate",
+    "MonthlyContribution",
+    "PatternKey",
+    "PlanarGeometry",
+    "ProjectedMember",
+    "Selection",
+    "Sum",
+    "aggregate_monthly",
+    "allocate_monthly",
+    "assign_monthly",
+    "filter_completions",
+    "geodesic_geometry",
+    "intersect",
+    "planar_geometry",
+    "reconcile_monthly",
+    "select_pattern",
+    "union",
 ]
 
 
-def _reject(code, message):
+def _reject(code, message) -> Never:
     error = WellkitError(f"{code}: {message}")
     error.code = code
     raise error
@@ -55,3 +103,45 @@ def aggregate_monthly(contributions, selection, reducer, *, unit) -> tuple[Month
     if type(reducer) is Mean:
         return monthly_average(contributions, selection, unit=unit, zero_policy=reducer.zero_policy)
     _reject("invalid_reducer", "choose Sum() or Mean(zero_policy=...)")
+
+
+@dataclass(frozen=True)
+class AllocationBalance:
+    """Residuals before losses, in the input volume unit. Negative means overallocated."""
+
+    source: CompletionVolume
+    allocations: tuple[AllocatedVolume, ...]
+    factor_sum: float | None
+    production_residual: float | None
+    injection_residual: float | None
+    injection_loss: float | None
+    volume_unit: str
+
+
+def reconcile_monthly(volumes, memberships, *, volume_unit: str) -> tuple[AllocationBalance, ...]:
+    """Reconcile gross inputs against all active memberships, retaining unknowns."""
+    volumes = tuple(_iterable(volumes, "volumes"))
+    allocated = allocate_monthly(volumes, memberships, volume_unit=volume_unit)
+    sources = {(row.month, row.completion_id): row for row in volumes}
+    balances = []
+    for key, group in groupby(allocated, key=lambda row: (row.month, row.completion_id)):
+        source = sources[key]
+        rows = tuple(group)
+        factors = production = injection = loss = None
+        known = [row.factor for row in rows if row.factor is not None]
+        if len(known) == len(rows):
+            try:
+                factors = fsum(known)
+                if source.production is not None:
+                    production = source.production * (1 - factors)
+                if source.injection is not None:
+                    injection = source.injection * (1 - factors)
+                    if all(row.injection_loss is not None for row in rows):
+                        loss = fsum(source.injection * row.factor * row.injection_loss for row in rows)
+                if any(v is not None and not isfinite(v) for v in (production, injection)):
+                    _reject("nonfinite_result", "residual exceeds float range")
+            except OverflowError:
+                _reject("nonfinite_result", "allocated total exceeds float range")
+        balances.append(AllocationBalance(source, rows, factors, production, injection,
+                                          loss, volume_unit))
+    return tuple(balances)

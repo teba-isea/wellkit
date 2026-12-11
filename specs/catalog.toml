@@ -1,0 +1,278 @@
+# Each section owns its contracts. Shared methods can be used by several workflows.
+# Example paths start at the repository root. Contract names resolve to specs/<name>.md.
+schema = 1
+
+[superseded]
+decline-classic-rate-cumulative = "decline-rate-cum-bounds"
+
+[workflows.production]
+purpose = "Forecast monthly oil production"
+example = "examples/production_forecast.py"
+routes = [
+    "production.forecast_monthly",
+    "decline.fit_monthly",
+    "decline.Exponential",
+    "decline.forecast",
+    "decline.Hyperbolic",
+    "decline.FreeB",
+    "decline.Duong",
+    "decline.SEPD",
+    "decline.PLE",
+    "decline.fit_rate_time",
+    "decline.fit_rate_cumulative",
+    "decline.nominal_to_effective",
+    "decline.effective_to_nominal",
+    "decline.reanchor",
+    "decline.scale_to_rate",
+    "decline.scale_to_monthly_volume",
+    "decline.Schedule",
+    "decline.Segment",
+    "decline.forecast_to_limits",
+]
+contracts = [
+    "workflow-controls",
+    "arps-monthly",
+    "arps-general",
+    "arps-general-fit",
+    "arps-free-b",
+    "duong",
+    "sepd",
+    "ple",
+    "decline-classic-rate-time",
+    "decline-rate-time-free-b",
+    "decline-rate-time-refinement",
+    "decline-rate-cum-active",
+    "decline-rate-cum-bounds",
+    "decline-conventions",
+    "anchoring",
+    "arps-schedule",
+    "forecast-limits",
+]
+
+[workflows.typewell]
+purpose = "Compare a cohort on a common calendar"
+example = "examples/typewell_calendar.py"
+routes = [
+    "typewell.cohort_volumes",
+    "typewell.align",
+    "typewell.monthly_percentiles",
+    "typewell.empirical_cdf",
+    "typewell.fit_normal_cdf",
+    "typewell.fill_events",
+    "typewell.forecast_p50",
+]
+contracts = [
+    "workflow-controls",
+    "typewell-alignment",
+    "typewell-statistics",
+    "typewell-events",
+    "typewell-forecast",
+]
+
+[workflows.depletion]
+purpose = "Forecast closed-tank pressure, rate and withdrawal"
+example = "examples/closed_tank.py"
+routes = [
+    "reservoir.productivity",
+    "reservoir.forecast",
+    "reservoir.VerticalDisk",
+    "reservoir.VerticalRectangle",
+    "reservoir.FracturedSlabs",
+    "reservoir.FracturedRectangle",
+    "reservoir.HorizontalIsotropic",
+    "reservoir.HorizontalAnisotropic",
+    "reservoir.HorizontalPartial",
+    "reservoir.schedule",
+    "reservoir.ConstantProductivity",
+    "reservoir.forecast_tabulated",
+    "reservoir.fit",
+    "decline.fit_late",
+    "decline.late_from_match",
+    "decline.LateBDF",
+    "reservoir.radial_rate",
+    "reservoir.radial_surface_rate",
+    "reservoir.radial_mean_rate",
+    "reservoir.aquifer_response",
+]
+contracts = [
+    "pvt-vertical-pss",
+    "pvt-vertical-rectangle",
+    "pvt-vertical-coverage",
+    "pvt-fractured-linear-pss",
+    "pvt-fractured-rectangle-pss",
+    "pvt-fracture-coverage-contract",
+    "pvt-horizontal-pss",
+    "pvt-horizontal-partial-pss",
+    "pvt-horizontal-anisotropic-pss",
+    "pvt-horizontal-coverage-contract",
+    "pvt-pressure-schedules",
+    "pvt-pss-material-balance",
+    "pvt-pss-variable",
+    "pvt-physical-typecurve-fit",
+    "pvt-physical-typecurve-joint-fit",
+    "pvt-physical-typecurve-observables",
+    "fetkovich-late",
+    "fetkovich-late-free-b",
+    "fetkovich-transient",
+    "fetkovich-radial",
+    "fetkovich-early-radial",
+    "pvt-aquifer-coverage-contract",
+    "pvt-aquifer-finite-sealed",
+    "pvt-aquifer-infinite-crosscheck",
+    "pvt-aquifer-rate-pressure",
+    "wd-infinite-pressure",
+]
+
+[workflows.fluids]
+purpose = "Evaluate fluid properties at stated conditions"
+example = "examples/gas_state.py"
+routes = [
+    "fluids.oil",
+    "fluids.oil_bubblepoint",
+    "fluids.oil_equilibrium",
+    "fluids.water",
+    "fluids.water_viscosity_mccain",
+    "fluids.water_viscosity_kestin",
+    "fluids.water_saturated_volumetrics_mccain",
+    "fluids.water_solution_gas_mccain",
+    "fluids.gas_pseudocritical_mccain",
+    "fluids.gas_z_kareem",
+    "fluids.gas_volume_factor_from_z",
+    "fluids.gas_from_gravity",
+    "fluids.gas_from_composition",
+    "fluids.binary_gas_viscosity",
+]
+contracts = [
+    "pvt-oil-equilibrium",
+    "pvt-oil-transport",
+    "pvt-oil-reference-checks",
+    "pvt-oil-checked-state",
+    "pvt-water",
+    "pvt-water-equilibrium",
+    "pvt-water-effective-state",
+    "pvt-water-state",
+    "pvt-gas-gravity",
+    "pvt-gas-state",
+    "pvt-gas-transport",
+    "pvt-gas-explicit-z",
+    "pvt-gas-composition",
+    "pvt-gas-composition-eos",
+    "pvt-gas-composition-state",
+    "pvt-gas-composition-evidence",
+    "pvt-gas-composition-bounded-profile",
+    "pvt-dilute-gas-mixture-viscosity",
+    "pvt-first-density-gas-viscosity",
+]
+
+[workflows.mapping]
+purpose = "Integrate mapped thickness over known coverage"
+example = "examples/mapped_volume.py"
+routes = [
+    "spatial.subtract",
+    "spatial.resample_bilinear",
+    "spatial.interpolate",
+    "spatial.IDW",
+    "spatial.ThinPlate",
+    "spatial.Kriging",
+    "spatial.LinearVariogram",
+    "spatial.SphericalVariogram",
+    "spatial.mask_centers",
+    "spatial.contours",
+    "spatial.overlay",
+    "spatial.polygon_area",
+    "spatial.coverage_integral",
+]
+contracts = [
+    "grid-subtract-aligned",
+    "grid-bilinear-resample",
+    "grid-idw",
+    "grid-thin-plate",
+    "grid-ordinary-kriging",
+    "grid-polygon-mask-area",
+    "grid-contours",
+    "grid-overlay",
+    "grid-coverage-integral",
+]
+
+[workflows.allocation]
+purpose = "Reconcile monthly volumes across patterns"
+example = "examples/pattern_balance.py"
+routes = [
+    "patterns.reconcile_monthly",
+    "patterns.assign_monthly",
+    "patterns.allocate_monthly",
+    "patterns.select_pattern",
+    "patterns.union",
+    "patterns.intersect",
+    "patterns.filter_completions",
+    "patterns.aggregate_monthly",
+    "patterns.Sum",
+    "patterns.Mean",
+    "patterns.planar_geometry",
+    "patterns.geodesic_geometry",
+]
+contracts = [
+    "workflow-controls",
+    "pattern-allocation",
+    "pattern-aggregation",
+    "pattern-geometry",
+    "pattern-geodesic",
+]
+
+[workflows.transport]
+purpose = "Estimate ideal radial transit time"
+example = "examples/radial_transit.py"
+routes = [
+    "sweep.radial_travel_time",
+    "sweep.trace",
+    "sweep.fronts",
+    "sweep.seed_outcomes",
+    "sweep.allocate",
+    "sweep.isolated_radial_partition",
+]
+contracts = [
+    "pattern-streamlines",
+    "pattern-anisotropy",
+    "pattern-multiwell-time",
+    "pattern-fronts",
+    "pattern-anisotropic-fronts",
+    "pattern-travel-time",
+    "pattern-sweep-allocation",
+    "pattern-weighted-allocation",
+]
+
+[workflows.series]
+purpose = "Prepare observations and diagnostics"
+routes = [
+    "series.group_observations",
+    "series.shift_date",
+    "series.difference_dates",
+    "series.elapsed_time",
+    "series.average_daily_rate",
+    "series.scale_series",
+    "series.convert_series",
+    "series.moving_reduce",
+    "series.reduce_periods",
+    "series.cumulative_reduce",
+    "series.reduce_values",
+    "series.pearson",
+    "series.combine_columns",
+    "series.select_positions",
+    "series.select_dates",
+    "series.observation_change",
+    "series.interpolate",
+    "series.integrate",
+    "series.fit_polynomial",
+    "series.r_squared",
+    "series.discount_flows",
+]
+contracts = [
+    "series-calendar",
+    "series-scaling",
+    "series-reductions",
+    "series-comparison",
+    "series-interpolation",
+    "series-numerics",
+    "series-polynomial-fit",
+    "series-discount",
+]

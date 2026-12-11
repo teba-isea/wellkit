@@ -4,6 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Forecast monthly oil production at an explicit cutoff, transfer cohorts to a common calendar and reconcile gross pattern allocations.
+- Added a workflow catalog, runnable engineering examples and Wellkit Lab for comparing installations with a fixed synthetic protocol.
+- Added the optional `geodesy` extra for the WGS84 backend.
+
+### Changed
+
+- Reject boolean monthly volumes in the selected fit window. Previously Python could treat a boolean as a measured number of barrels.
+
+- Catalog checks follow active scientific contracts and their successors. CI runs the base revision's evaluator when available.
+- Clarified the surface basis of the radial transient rate and the limits of calendar-based P50 comparisons.
+
 ## [0.3.2] - 2026-12-11
 
 ### Added

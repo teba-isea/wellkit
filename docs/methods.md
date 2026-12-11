@@ -2,6 +2,8 @@
 
 **English** · [Español](methods.es.md) · [Back to the README](../README.md)
 
+[Monthly forecast](../examples/production_forecast.py) · [Cohort calendar](../examples/typewell_calendar.py) · [Closed tank](../examples/closed_tank.py) · [Gas state](../examples/gas_state.py) · [Covered volume](../examples/mapped_volume.py) · [Pattern reconciliation](../examples/pattern_balance.py) · [Radial travel](../examples/radial_transit.py)
+
 ## What might this well produce, and how does it compare with similar wells?
 
 Start with one well’s measured oil volumes. The [monthly Arps walkthrough](arps-monthly.md) fits the example history and forecasts barrels for each future month and the rate at its close. The fit needs at least three complete months with positive volumes. An unreported month stays a gap. A measured zero inside the fit window rules out this fit.
@@ -24,4 +26,4 @@ For a pressure forecast, start separately with a closed reservoir containing a s
 
 Use actual calendar days to turn monthly barrels into an average daily rate. When normalizing records, choose and record a common basis. For a change of units by multiplication, supply the conversion factor explicitly. A change between surface and reservoir volumes also requires the fluid properties at the relevant conditions. [Calendar periods (Spanish)](../specs/series-calendar.md) · [Scaling and units (Spanish)](../specs/series-scaling.md)
 
-The [Python API reference](python-api/README.md) lists all eight public modules.
+The [Python API reference](python-api/README.md) lists the public modules.

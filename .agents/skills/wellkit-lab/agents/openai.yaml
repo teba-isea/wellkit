@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wellkit Lab"
+  short_description: "Compare reservoir engineering builds on fixed cases"
+  default_prompt: "Use $wellkit-lab to reproduce a scientific comparison with two installed Wellkit builds."

@@ -1,6 +1,6 @@
 # decline-classic-rate-cumulative
 
-> **Retired in 0.2.0.** `decline.fit_rate_cumulative` covers every case below through the bounded kernel ([decline-rate-cum-bounds](decline-rate-cum-bounds.md)). This document remains as a historical reference.
+> **Histórico desde 0.2.0.** Para evaluar la API actual, usa [el contrato vigente](decline-rate-cum-bounds.md). El rechazo histórico de b=1 dejó de aplicar al incorporarse el límite logarítmico armónico.
 
 ## Estado: casilla parcial
 

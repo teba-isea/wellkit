@@ -19,3 +19,8 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+# Derived research and analysis files
+/graphify-out/
+/.wellkit/
+.ruff_cache/

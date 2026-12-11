@@ -1,6 +1,12 @@
-# Catálogo de contratos portables
+# Contratos científicos por tarea
 
-La migración cerró con 79 capacidades en seis grupos: **79 completas y 0 pendientes**. Se conservan las 78 casillas aceptadas y se cierra gas por composición exclusivamente en el alcance aprobado de #113: perfil CO2/N2 CN10 a presión finita, transporte externo y diez casos puntuales con los límites publicados en su ficha. No se acredita un intervalo continuo ni validación de hidrocarburos. Declinación conserva **12/12**, GIS y grillas **15/15** y patrones y barrido **9/9**; PVT y modelos físicos queda en **14/14**. El cierre de la migración se refiere a estos contratos acotados; no elimina las ampliaciones futuras documentadas ni acredita paridad con productos.
+El [catálogo de trabajo](catalog.toml) enlaza cada pregunta con un ejemplo, rutas públicas y fichas vigentes. Los auxiliares compartidos figuran en `series`. La sección `superseded` identifica fichas históricas excluidas de la evaluación. La revisión de Git fija la versión del conjunto. Los resultados sintéticos verifican cálculos dentro de su alcance. La validación en campo exige evidencia adicional.
+
+- [Pronóstico de petróleo](../examples/production_forecast.py) y [comparación de cohortes](../examples/typewell_calendar.py).
+- [Agotamiento de un tanque cerrado](../examples/closed_tank.py) y [propiedades del gas](../examples/gas_state.py).
+- [Volumen con cobertura parcial](../examples/mapped_volume.py), [reparto por patrones](../examples/pattern_balance.py) y [tiempo de tránsito](../examples/radial_transit.py).
+
+## Evidencia y límites de los métodos
 
 | Capacidad | Estado | Ficha | Casos |
 | --- | --- | --- | --- |
@@ -94,6 +100,6 @@ El cierre aprobado de gas por composición se limita al perfil CO2/N2 CN10 de #1
 
 Existe ahora cotejo finito en diez puntos CO2/N2 CN10 (xCO2=0.89980, xN2=0.10020) de una campaña posterior del mismo laboratorio. Los rangos marginales cotejados son T=323.14–473.15 K y p=0.100–0.996 MPa; no acreditan todo el rectángulo ni un intervalo continuo de composiciones. Con densidad PR, la desviación media absoluta es 0.026148 %, con extremos −0.021002/+0.052291 % y 10/10 dentro del criterio de ingeniería del 1 %. La [ficha de primera densidad](pvt-first-density-gas-viscosity.md) conserva el protocolo, límites, métricas frente a U(k=2) y comparación con μ0: ambas opciones pasan ese umbral de ingeniería, por lo que este no demuestra por sí solo que la corrección sea necesaria. Las mediciones posteriores no entraron en los ajustes previos, pero comparten laboratorio/método/calibración; no se afirma independencia de errores sistemáticos ni validación de campo. El [fixture enlazado](cases/pvt-first-density-gas-viscosity.json) es sintético, sin filas medidas.
 
-Como ampliación futura fuera del TODO, sigue sin validación de viscosidad a presión finita para mezclas que contienen metano: 0/137 puntos en el dominio de densidad <=300 mol/m³, desglosados en 0/18 de Locke 2014 y 0/119 de Locke 2015. Estos conteos no son ensayos fallidos del modelo: indican ausencia de puntos admisibles de esas campañas para ese cotejo. La evidencia CN10 no se presenta como implementación validada de CH4 ni cierra gas ácido denso, CH4/H2S o todas las mezclas. La aceptación expresa del perfil CN10 permite cerrar TODO en 79/79 sin ampliar la API o esos diez puntos a otros estados; el transporte de densidad cero sigue siendo un contrato distinto y no se sustituye la ampliación pendiente de metano por un ajuste no validado.
+Como ampliación futura fuera del TODO, sigue sin validación de viscosidad a presión finita para mezclas que contienen metano: 0/137 puntos en el dominio de densidad <=300 mol/m³, desglosados en 0/18 de Locke 2014 y 0/119 de Locke 2015. Estos conteos no son ensayos fallidos del modelo: indican ausencia de puntos admisibles de esas campañas para ese cotejo. La evidencia CN10 no se presenta como implementación validada de CH4 ni cierra gas ácido denso, CH4/H2S o todas las mezclas. La evidencia del perfil CN10 se limita a los diez puntos publicados. El transporte de densidad cero sigue siendo un contrato distinto y no se sustituye la ampliación pendiente de metano por un ajuste no validado.
 
 Usar la [plantilla de ficha](template.md) para documentar alcance, entradas, reglas, rechazos, salidas y evidencia reproducible. Todos los datos de este catálogo son sintéticos, creados desde cero; los contratos no dependen de archivos externos.

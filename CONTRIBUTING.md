@@ -18,7 +18,7 @@ For a new method or a larger change, open an issue first. Name the method and th
 Start with something a developer is trying to do. In the issue or pull request, describe the input, the expected result, and where the current workflow gets in the way. Use a small synthetic case. If a guide or example solves the problem, change that first.
 
 - **Example:** uses a documented API to do something useful. Put the runnable script in `examples/` and check that it works against an installed wheel.
-- **Experiment:** tries a capability Wellkit does not offer yet. If it is useful to review publicly, put a runnable prototype in `experiments/` with the question, synthetic inputs, command, findings, and limitations. Keep it outside `src/wellkit/` and the wheel. It has no compatibility promise. Do not include anything you cannot publish.
+- **Experiment:** tries a capability Wellkit does not offer yet. If it is useful to review publicly, put a runnable prototype in `research/studies/` with the question, synthetic inputs, command, findings, and limitations. Keep it outside `src/wellkit/` and the wheel. It has no compatibility promise. Do not include anything you cannot publish.
 - **Public method:** solves a demonstrated use case with a contract callers can rely on. Before promoting a prototype, show how a caller will use it, declare units and assumptions, and verify both expected results and rejections. Follow [Spec first](#spec-first) and have someone other than the author review it before merging.
 
 When fixing confusing behavior in a published API, add a regression test that uses the documented import and reports what changed for callers. Leave experiments out of release instructions until they become supported methods.
@@ -38,7 +38,7 @@ uv run pytest
 uv run pytest tests/test_sepd.py
 ```
 
-CI builds a wheel, installs it in a clean environment outside the checkout and runs the same tests on Ubuntu and macOS with Python 3.11 and 3.14. The package has no runtime dependencies, and CI checks that the wheel declares none. Do not add one.
+CI builds a wheel, installs it in a clean environment outside the checkout and runs the same tests on Ubuntu and macOS with Python 3.11 and 3.14. Declare runtime libraries in `pyproject.toml`, explain their scientific or maintenance benefit, and update `uv.lock`. Keep tools used only for research or tests out of runtime requirements.
 
 ## Spec first
 
@@ -47,7 +47,7 @@ Every new or changed method ships with four things in the same pull request.
 1. **A spec in [`specs/`](specs/index.md).** Start from [`specs/template.md`](specs/template.md). Define inputs, units, rules, outputs and rejections. Cite a public, verifiable source for each formula: a DOI, a public paper, a thesis or a textbook with edition and page. Record any decision the source does not make. Add a row to [`specs/index.md`](specs/index.md).
 2. **Synthetic cases in [`specs/cases/`](specs/cases/).** A self-contained JSON file with explicit inputs and expected results or rejection codes. Cover nominal cases, limits and rejections. Compute the expected numbers with an independent oracle, such as a closed form, a series or high-precision `Decimal` arithmetic. Never take them from the code under test. [`specs/cases/sepd.json`](specs/cases/sepd.json) names its oracle in the file.
 3. **Tests that reproduce the spec's numbers.** Add `tests/test_<name>.py`. Load the JSON from `specs/cases/` and compare with the tolerance the spec declares. Also test validation and the documented limits.
-4. **A route through the public API.** Expose the method from one of the eight public modules and document it in the matching page of [`docs/python-api/`](docs/python-api/README.md). Code under `wellkit._kernels` is private. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) fails if a kernel function has no public route and is not listed in `INTERNAL`. The `ROUTES` table in that file lists each capability with its public routes, and a new capability needs its entry there.
+4. **A route through the public API.** Expose the method from the appropriate public module and document it in the matching page of [`docs/python-api/`](docs/python-api/README.md). Code under `wellkit._kernels` is private. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) fails if a kernel function has no public route and is not listed in `INTERNAL`. Register the workflow, example and active contracts in [the catalog](specs/catalog.toml). Mark replaced contracts under `superseded`.
 
 Follow the conventions in the [Python API reference](docs/python-api/README.md). Inputs are plain Python values and results are frozen records. Units are in the names. An argument that changes the meaning of a result has no default. Every rejection raises `wellkit.WellkitError`.
 
@@ -66,11 +66,13 @@ The README, the guides in [`docs/`](docs/methods.md) and this guide exist in Eng
 
 `main` is the only permanent development branch. Start each change from the latest `main`, open a pull request back to it and delete the working branch after merge. Name new branches for their purpose, for example `feat/pvt-gas-density`, `fix/decline-zero-rate`, `docs/forecast-examples` or `exp/pvt-correlation-range`. Existing branches can keep their names.
 
-For an experiment, record the question and conclusion before closing the branch. If others should be able to reproduce it, submit the prototype and synthetic inputs under `experiments/`. To ship a new method or a change to numerical results, keep the evidence described under [Spec first](#spec-first) in the same PR. Before merging, obtain a review from someone other than the author who can check the formula, units, domain and expected results. Record their approval in the PR.
+For an experiment, record the question and conclusion before closing the branch. If others should be able to reproduce it, submit the prototype and synthetic inputs under `research/studies/`. To ship a new method or a change to numerical results, keep the evidence described under [Spec first](#spec-first) in the same PR. Before merging, obtain a review from someone other than the author who can check the formula, units, domain and expected results. Record their approval in the PR.
 
 Branch protection requires a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations, including for administrators. Force pushes and branch deletion are blocked on `main`.
 
 To release, tag the reviewed commit with `vX.Y.Z` matching the version in `pyproject.toml`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.3.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
+
+Keep campaigns and downloads outside Git. [Wellkit Lab](research/README.md) compares two installations and exports selected evidence.
 
 ## Pull requests
 

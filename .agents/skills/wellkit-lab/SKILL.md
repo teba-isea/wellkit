@@ -1,0 +1,16 @@
+---
+name: wellkit-lab
+description: Compare Wellkit builds on synthetic reservoir-engineering controls, investigate a failed check, or export a selected comparison. Use for Wellkit scientific experiments and reproducibility reviews.
+---
+
+# Wellkit Lab
+
+Start at `specs/catalog.toml`. Resolve the engineering question to a workflow, its active contracts and example. Follow `superseded` before selecting any fixture. Look up the published equation, units and domain. Record an inaccessible source as an evidence gap. For another implementation, record its commit, license, assumptions and shared ancestry.
+
+Use [the run guide](../../../research/README.md) from an approved checkout. Keep the candidate in a separate checkout. Run both installations with the approved checkout's tools and the same Python version. Store studies outside Git. Use one question, a fixed selection rule and a finite attempt/time budget. When the request has no budget, run a single baseline/candidate pair. Stop on exhaustion, an incompatible protocol or a case outside the stated domain.
+
+1. Measure baseline before proposing edits. Record the hypothesis, units, independent expectation, success criterion and maximum tolerated regression locally.
+2. Change only the candidate. Record each attempt under a fresh run label. An exit of 1 is evidence of a failed control. An exit of 2 requires a valid rerun.
+3. Compare on identical definitions. Check public API behavior at boundaries and downstream workflows. A green screen alone cannot rank two passing builds. A change in acceptance criteria belongs in a separate reviewed protocol revision, followed by a new baseline.
+4. Export only a requested pair. Verify the selected result from a clean installation. Inspect the exported evidence and record the selection process separately. Keep proprietary inputs, investigator notes, local paths and third-party downloads private.
+5. Report the largest relevant discrepancy, physical interpretation, limitations and exact reproduction command. Escalate scientific or numerical changes for independent review before integration. Never publish studies or tag releases as part of a local comparison.
