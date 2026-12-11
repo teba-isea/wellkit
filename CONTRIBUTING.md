@@ -13,6 +13,16 @@ Wellkit is a Python library of petroleum engineering methods built only from pub
 
 For a new method or a larger change, open an issue first. Name the method and the public source you plan to use.
 
+## From a use case to a library change
+
+Start with something a developer is trying to do. In the issue or pull request, describe the input, the expected result, and where the current workflow gets in the way. Use a small synthetic case. If a guide or example solves the problem, change that first.
+
+- **Example:** uses a documented API to do something useful. Put the runnable script in `examples/` and check that it works against an installed wheel.
+- **Experiment:** tries a capability Wellkit does not offer yet. If it is useful to review publicly, put a runnable prototype in `experiments/` with the question, synthetic inputs, command, findings, and limitations. Keep it outside `src/wellkit/` and the wheel. It has no compatibility promise. Do not include anything you cannot publish.
+- **Public method:** solves a demonstrated use case with a contract callers can rely on. Before promoting a prototype, show how a caller will use it, declare units and assumptions, and verify both expected results and rejections. Follow [Spec first](#spec-first) and have someone other than the author review it before merging.
+
+When fixing confusing behavior in a published API, add a regression test that uses the documented import and reports what changed for callers. Leave experiments out of release instructions until they become supported methods.
+
 ## Set up and run the tests
 
 You need [uv](https://docs.astral.sh/uv/) and Git. uv installs a suitable Python (3.11 or later) if you have none. Fork the repository on GitHub, clone your fork and work on a branch. From the repository root:
