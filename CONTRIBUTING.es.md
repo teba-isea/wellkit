@@ -62,6 +62,16 @@ Sigue las convenciones de la [referencia de la API de Python](docs/python-api/RE
 
 El README, las guías de [`docs/`](docs/methods.es.md) y esta guía existen en inglés (`.md`) y en español (`.es.md`). Si cambias una versión, cambia la otra en el mismo pull request, con el selector de idioma al principio de cada una. Las especificaciones están en español y la referencia de la API en [`docs/python-api/`](docs/python-api/README.md) está en inglés. Edítalas en su idioma actual. Si no puedes escribir en uno de los dos idiomas, dilo en el pull request y pide ayuda.
 
+## Ramas y versiones
+
+`main` es la única rama permanente de desarrollo. Parte de la última revisión de `main` para cada cambio, abre un pull request hacia ella y elimina la rama de trabajo después de la integración. Nombra las ramas nuevas según su propósito, por ejemplo `feat/pvt-gas-density`, `fix/decline-zero-rate`, `docs/forecast-examples` o `exp/pvt-correlation-range`. Las ramas existentes pueden conservar su nombre.
+
+Para un experimento, registra la pregunta y la conclusión antes de cerrar la rama. Si otras personas necesitan reproducirlo, incluye el prototipo y las entradas sintéticas en `experiments/`. Para incorporar un método o cambiar resultados numéricos, reúne en el mismo PR la evidencia indicada en [Primero la especificación](#primero-la-especificación). Antes de integrarlo, pide una revisión a alguien distinto del autor que pueda comprobar la fórmula, las unidades, el dominio y los resultados esperados. Registra su aprobación en el PR.
+
+La protección de `main` exige un pull request, las cuatro verificaciones de la matriz de CI, el DCO y la resolución de las conversaciones de revisión, también para administradores. GitHub bloquea los envíos forzados y la eliminación de `main`.
+
+Para publicar una versión, etiqueta el commit revisado con `vX.Y.Z` según la versión de `pyproject.toml`. Registra los cambios de resultados numéricos en [CHANGELOG.md](CHANGELOG.md) e identifica el método y las entradas afectadas. Si el proyecto se compromete a mantener una serie anterior, crea una rama como `maint/0.3.x` desde la última etiqueta de esa serie, amplía el CI para cubrirla y aplica las correcciones pertinentes a ambas líneas de desarrollo.
+
 ## Pull requests
 
 - Un cambio por pull request. Separa refactorizaciones, cambios de formato y métodos nuevos en pull requests distintos.

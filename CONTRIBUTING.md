@@ -62,6 +62,16 @@ Follow the conventions in the [Python API reference](docs/python-api/README.md).
 
 The README, the guides in [`docs/`](docs/methods.md) and this guide exist in English (`.md`) and Spanish (`.es.md`). If you change one, change the other in the same pull request, with the language switcher at the top of each. The specs are written in Spanish and the API reference in [`docs/python-api/`](docs/python-api/README.md) in English. Edit them in their current language. If you cannot write one of the languages, say so in the pull request and ask for help.
 
+## Branches and releases
+
+`main` is the only permanent development branch. Start each change from the latest `main`, open a pull request back to it and delete the working branch after merge. Name new branches for their purpose, for example `feat/pvt-gas-density`, `fix/decline-zero-rate`, `docs/forecast-examples` or `exp/pvt-correlation-range`. Existing branches can keep their names.
+
+For an experiment, record the question and conclusion before closing the branch. If others should be able to reproduce it, submit the prototype and synthetic inputs under `experiments/`. To ship a new method or a change to numerical results, keep the evidence described under [Spec first](#spec-first) in the same PR. Before merging, obtain a review from someone other than the author who can check the formula, units, domain and expected results. Record their approval in the PR.
+
+Branch protection requires a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations, including for administrators. Force pushes and branch deletion are blocked on `main`.
+
+To release, tag the reviewed commit with `vX.Y.Z` matching the version in `pyproject.toml`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.3.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
+
 ## Pull requests
 
 - One change per pull request. Keep refactors, formatting and new methods in separate pull requests.
