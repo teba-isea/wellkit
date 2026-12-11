@@ -37,7 +37,7 @@ Every new or changed method ships with four things in the same pull request.
 1. **A spec in [`specs/`](specs/index.md).** Start from [`specs/template.md`](specs/template.md). Define inputs, units, rules, outputs and rejections. Cite a public, verifiable source for each formula: a DOI, a public paper, a thesis or a textbook with edition and page. Record any decision the source does not make. Add a row to [`specs/index.md`](specs/index.md).
 2. **Synthetic cases in [`specs/cases/`](specs/cases/).** A self-contained JSON file with explicit inputs and expected results or rejection codes. Cover nominal cases, limits and rejections. Compute the expected numbers with an independent oracle, such as a closed form, a series or high-precision `Decimal` arithmetic. Never take them from the code under test. [`specs/cases/sepd.json`](specs/cases/sepd.json) names its oracle in the file.
 3. **Tests that reproduce the spec's numbers.** Add `tests/test_<name>.py`. Load the JSON from `specs/cases/` and compare with the tolerance the spec declares. Also test validation and the documented limits.
-4. **A route through the public API.** Expose the method from one of the eight public modules and document it in the matching page of [`docs/python-api/`](docs/python-api/README.md). Code under `wellkit._kernels` is private. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) fails if a kernel function has no public route and is not listed in `INTERNAL`. A new capability line in [`TODO.md`](TODO.md) also needs its route in `ROUTES` in that file.
+4. **A route through the public API.** Expose the method from one of the eight public modules and document it in the matching page of [`docs/python-api/`](docs/python-api/README.md). Code under `wellkit._kernels` is private. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) fails if a kernel function has no public route and is not listed in `INTERNAL`. The `ROUTES` table in that file lists each capability with its public routes, and a new capability needs its entry there.
 
 Follow the conventions in the [Python API reference](docs/python-api/README.md). Inputs are plain Python values and results are frozen records. Units are in the names. An argument that changes the meaning of a result has no default. Every rejection raises `wellkit.WellkitError`.
 
@@ -84,4 +84,4 @@ Pull requests with unsigned commits are not merged.
 
 ## License
 
-Wellkit is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Your contribution is licensed under the same terms (inbound = outbound), as section 5 of the license states. You keep the copyright to your work.
+Wellkit is licensed under the [Apache License 2.0](LICENSE). Your contribution is licensed under the same terms (inbound = outbound), as section 5 of the license states. You keep the copyright to your work.
