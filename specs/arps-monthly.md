@@ -11,7 +11,7 @@ mes. Cada volumen medido cubre exactamente `[month, siguiente_inicio)`.
 La ventana opcional `[start, stop)` también usa inicios de mes. Se ordenan las
 observaciones y se conserva el calendario: un mes ausente no es una observación
 ni se sustituye por cero. Dentro de la ventana se rechazan duplicados, valores
-no finitos, negativos y cualquier `complete` distinto de `True`. Los ceros
+booleanos, no finitos, negativos y cualquier `complete` distinto de `True`. Los ceros
 medidos se conservan explícitamente. `prepare` exige una selección no vacía,
 pero no impone el mínimo de observaciones del ajuste. Filas fuera de la ventana no
 participan en la validación de volumen/completitud/duplicación; sus fechas sí

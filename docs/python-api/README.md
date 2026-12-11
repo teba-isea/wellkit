@@ -1,9 +1,10 @@
 # Python API
 
-Wellkit exposes eight public modules. Each one groups the calculations of one engineering domain behind a small set of functions and typed records. Everything else in the package lives under `wellkit._kernels` and can change without notice.
+Start with an engineering question in the [workflow catalog](../../specs/catalog.toml). The public modules below expose typed records and functions. Modules with a leading underscore are private.
 
 | Module | Use it to | Reference |
 | --- | --- | --- |
+| `wellkit.production` | Fit monthly volumes through a cutoff and report which observations were used | [production.md](production.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |
 | `wellkit.series` | Calendar periods, rates from volumes, reductions, comparisons, interpolation, trend fits and discounting | [series.md](series.md) |

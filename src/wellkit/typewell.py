@@ -1,25 +1,59 @@
 """Type-well alignment, monthly percentiles, distributions, event values and P50 forecast."""
+from calendar import monthrange
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterable, Literal
+from math import isfinite
+from typing import Literal
 
 from ._kernels.typewell import alignment as _alignment
 from ._kernels.typewell import events as _events
 from ._kernels.typewell.alignment import AlignedObservation, MonthlyValue
 from ._kernels.typewell.events import EventValue, NumericEvent
-from ._kernels.typewell.forecast import P50Forecast, P50History, forecast_p50
+from ._kernels.typewell.forecast import (
+    ForecastError,
+    P50Forecast,
+    P50History,
+    _calendar_month,
+    _month,
+    forecast_p50,
+)
 from ._kernels.typewell.statistics import (
-    EmpiricalCDF, MonthlyPercentiles, NormalCDF, OffsetValue, empirical_cdf,
-    fit_normal_cdf, monthly_percentiles,
+    EmpiricalCDF,
+    MonthlyPercentiles,
+    NormalCDF,
+    OffsetValue,
+    empirical_cdf,
+    fit_normal_cdf,
+    monthly_percentiles,
 )
 
 __all__ = [
-    "FirstValid", "Peak", "EventMonth", "MonthlyValue", "AlignedObservation", "align",
-    "OffsetValue", "MonthlyPercentiles", "monthly_percentiles",
-    "EmpiricalCDF", "empirical_cdf", "NormalCDF", "fit_normal_cdf",
-    "Exact", "Previous", "Next", "NextThenPrevious", "Linear",
-    "NumericEvent", "EventValue", "fill_events",
-    "P50History", "P50Forecast", "forecast_p50",
+    "AlignedObservation",
+    "EmpiricalCDF",
+    "EventMonth",
+    "EventValue",
+    "Exact",
+    "FirstValid",
+    "Linear",
+    "MonthlyPercentiles",
+    "MonthlyValue",
+    "Next",
+    "NextThenPrevious",
+    "NormalCDF",
+    "NumericEvent",
+    "OffsetValue",
+    "P50Forecast",
+    "P50History",
+    "Peak",
+    "Previous",
+    "align",
+    "cohort_volumes",
+    "empirical_cdf",
+    "fill_events",
+    "fit_normal_cdf",
+    "forecast_p50",
+    "monthly_percentiles",
 ]
 
 
@@ -53,6 +87,27 @@ def align(observations: Iterable[MonthlyValue], anchor: Anchor, *,
         return _alignment.align(observations, mode="event", events=anchor.months,
                                 factors=factors)
     raise _alignment.AlignmentError("invalid_mode", "anchor must be FirstValid, Peak or EventMonth")
+
+
+def cohort_volumes(observations: Iterable[MonthlyValue], anchor: Anchor, *,
+                   base_month: date, preserve: Literal["volume", "daily_rate"]
+                   ) -> tuple[OffsetValue, ...]:
+    """Align complete monthly volumes on a shared calendar before computing percentiles."""
+    _month(base_month)
+    if preserve not in ("volume", "daily_rate"):
+        raise ForecastError("invalid_basis", "choose volume or daily_rate")
+    rows = []
+    for row in align(observations, anchor, factors=None):
+        target = _calendar_month(base_month, row.offset_months)
+        value = row.value
+        if value is not None and preserve == "daily_rate":
+            source_days = monthrange(row.month.year, row.month.month)[1]
+            target_days = monthrange(target.year, target.month)[1]
+            value *= target_days / source_days
+            if not isfinite(value):
+                raise ForecastError("invalid_value", "rebased volume exceeds float range")
+        rows.append(OffsetValue(row.completion_id, row.offset_months, value))
+    return tuple(rows)
 
 
 @dataclass(frozen=True, kw_only=True)

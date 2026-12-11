@@ -16,7 +16,7 @@ se introduce un integrador numérico ni se elige una simulación de campo.
 Siguen **parciales/abiertas** las casillas «Líneas de corriente de un barrido
 productor–inyector», «Frentes de avance del barrido a tiempos solicitados» y
 «Factores de reparto productor–inyector a partir del barrido». Tampoco se cierra
-«Geometría de patrones: contornos, áreas y distancias» (WGS84 pendiente).
+«Geometría de patrones: contornos, áreas y distancias» (véase [geometría local WGS84](pattern-geodesic.md)).
 Este caso físico valida un subconjunto radial y no completa otra casilla.
 Contrato, fixture y pruebas son sintéticos y no requieren software o datos externos.
 

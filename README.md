@@ -2,33 +2,35 @@
 
 **English** · [Español](https://github.com/teba-isea/wellkit/blob/main/README.es.md)
 
-Python tools for building software for wells and reservoirs. Use them to forecast production, work with maps, or calculate fluid and reservoir properties. Your application chooses the data, the model, and the assumptions; Wellkit runs the calculation.
+A Python library for production forecasts, fluid properties and reservoir analysis. Each example states its assumptions and uses synthetic data.
 
 ## First forecast: how much oil might this well produce next month?
 
-You need Python 3.11 or later. Wellkit has no required runtime dependencies.
+Use Python 3.11 or later. Install the development version from the root of this checkout.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install wellkit
+python -m pip install .
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. In a uv project, use `uv add wellkit`. To install from Git instead, use `python -m pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. For WGS84 geometry use `python -m pip install ".[geodesy]"`. The latest PyPI release may have an earlier API.
 
 Save this as `forecast.py` and run `python forecast.py`:
 
 ```python
 from datetime import date
-from wellkit import decline
+from wellkit import decline, production
 
 history = [
     decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
     decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
     decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
 ]
-fit = decline.fit_monthly(history, decline.Exponential(), stop=date(2024, 6, 1))
-june = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)[-1]
+result = production.forecast_monthly(
+    history, decline.Exponential(), as_of=date(2024, 5, 31), months=1
+)
+june = result.forecast[-1]
 print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
 ```
 
@@ -53,3 +55,5 @@ Read the [contribution guide](https://github.com/teba-isea/wellkit/blob/main/CON
 ## License
 
 Wellkit is licensed under the [Apache License 2.0](https://github.com/teba-isea/wellkit/blob/main/LICENSE).
+
+To compare two builds, follow the [Wellkit Lab guide](research/README.md). See the [closed-tank example](examples/closed_tank.py) and [workflow catalog](specs/catalog.toml).

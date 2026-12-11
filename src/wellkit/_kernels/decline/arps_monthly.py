@@ -1,9 +1,10 @@
 """Calendar-month exponential Arps, using only Python's standard library."""
-from ..._validation import _iterable
-from ..._errors import WellkitError
 from dataclasses import dataclass
 from datetime import date, timedelta
 from math import exp, expm1, fsum, isfinite, sqrt
+
+from ..._errors import WellkitError
+from ..._validation import _iterable
 
 
 def _date(value: date) -> date:
@@ -60,7 +61,7 @@ def prepare(observations, *, start: date | None = None,
         seen.add(obs.month)
         if obs.complete is not True:
             raise WellkitError("explicit partial month")
-        if not isfinite(obs.volume_bbl) or obs.volume_bbl < 0:
+        if isinstance(obs.volume_bbl, bool) or not isfinite(obs.volume_bbl) or obs.volume_bbl < 0:
             raise WellkitError("measured volumes must be finite and nonnegative")
         selected.append(obs)
     selected.sort(key=lambda obs: obs.month)
