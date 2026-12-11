@@ -8,13 +8,13 @@ Con Wellkit puedes usar Python para estimar cuánto petróleo producirá un pozo
 
 Necesitas Python 3.11 o posterior. Wellkit no requiere dependencias de ejecución.
 
-Cuando Wellkit esté disponible en PyPI, instálalo en un entorno virtual y ejecuta el ejemplo sintético de Arps mensual.
+Instala Wellkit desde PyPI en un entorno virtual y ejecuta el ejemplo sintético de Arps mensual.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
 pip install wellkit
-curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.1/examples/arps_monthly.py
+curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.2/examples/arps_monthly.py
 python -I arps_monthly.py
 ```
 
@@ -22,7 +22,7 @@ En PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1` y descarga e
 
 En un proyecto con uv, instala con `uv add wellkit` y ejecuta el ejemplo descargado con `uv run python -I arps_monthly.py`.
 
-Para instalar desde el repositorio público con la etiqueta fija `v0.3.1`, usa `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.1"`. Esta opción requiere Git.
+Para instalar desde el repositorio público con la etiqueta fija `v0.3.2`, usa `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`. Esta opción requiere Git.
 
 ## Cómo leer el resultado
 

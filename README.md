@@ -8,13 +8,13 @@ Use Wellkit in Python to estimate how much oil a well might produce, compare map
 
 You need Python 3.11 or later. Wellkit has no runtime dependencies.
 
-Once Wellkit is available on PyPI, install it in a virtual environment and run the synthetic monthly Arps example.
+Install Wellkit from PyPI in a virtual environment and run the synthetic monthly Arps example.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
 pip install wellkit
-curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.1/examples/arps_monthly.py
+curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.2/examples/arps_monthly.py
 python -I arps_monthly.py
 ```
 
@@ -22,7 +22,7 @@ In PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1` and 
 
 In a uv project, install with `uv add wellkit` and run the downloaded example with `uv run python -I arps_monthly.py`.
 
-To install from the public repository at the pinned tag `v0.3.1`, use `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.1"`. This option requires Git.
+To install from the public repository at the pinned tag `v0.3.2`, use `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`. This option requires Git.
 
 ## What the numbers mean
 

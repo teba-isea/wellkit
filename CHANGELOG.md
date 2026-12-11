@@ -4,6 +4,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-11
+
+### Added
+
+- Added a release workflow that builds and tests the wheel and publishes to PyPI with Trusted Publishing.
+- Added English and Spanish contribution guides, a code of conduct, and a security policy.
+- Added a Developer Certificate of Origin (DCO) sign-off check, Dependabot configuration, and issue and pull request templates.
+
+### Changed
+
+- Adopted the Apache License 2.0 and added a NOTICE file.
+- Updated the English and Spanish installation guides for the first PyPI release.
+
+### Removed
+
+- Removed the repository's `TODO.md` file.
+
 ## [0.3.1] - 2026-12-10
 
 ### Changed
@@ -18,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Renamed Petro Methods to Wellkit, including the eight public Python modules, examples, and bilingual guides.
 
-[Unreleased]: https://github.com/teba-isea/wellkit/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/teba-isea/wellkit/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/teba-isea/wellkit/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/teba-isea/wellkit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/teba-isea/wellkit/compare/v0.2.0...v0.3.0
