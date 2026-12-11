@@ -2,61 +2,49 @@
 
 **English** · [Español](https://github.com/teba-isea/wellkit/blob/main/README.es.md)
 
-Use Wellkit in Python to estimate how much oil a well might produce, compare maps and explore fluid travel around an injector, or explore how reservoir pressure changes as fluid is produced. Start with one well and its monthly oil totals.
+Python tools for building software for wells and reservoirs. Use them to forecast production, work with maps, or calculate fluid and reservoir properties. Your application chooses the data, the model, and the assumptions; Wellkit runs the calculation.
 
-## Install and run a first forecast
+## First forecast: how much oil might this well produce next month?
 
-You need Python 3.11 or later. Wellkit has no runtime dependencies.
-
-Install Wellkit from PyPI in a virtual environment and run the synthetic monthly Arps example.
+You need Python 3.11 or later. Wellkit has no required runtime dependencies.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-pip install wellkit
-curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.2/examples/arps_monthly.py
-python -I arps_monthly.py
+python -m pip install wellkit
 ```
 
-In PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1` and download the example with `curl.exe`.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. In a uv project, use `uv add wellkit`. To install from Git instead, use `python -m pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`.
 
-In a uv project, install with `uv add wellkit` and run the downloaded example with `uv run python -I arps_monthly.py`.
+Save this as `forecast.py` and run `python forecast.py`:
 
-To install from the public repository at the pinned tag `v0.3.2`, use `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`. This option requires Git.
+```python
+from datetime import date
+from wellkit import decline
 
-## What the numbers mean
-
-The example uses **exponential Arps**, a model in which a well's production rate falls by the same fraction over equal time intervals. A *rate* is how fast oil flows, in barrels per day (`bbl/d`). A *volume* is the amount produced over an interval, in barrels (`bbl`).
-
-The [example script](https://github.com/teba-isea/wellkit/blob/main/examples/arps_monthly.py) starts with three synthetic monthly volumes for 2024. Each date is the first day of the month. February has 29 days. March has no observation, so the fit skips its volume and keeps the elapsed time.
-
-| Month | Oil produced (bbl, rounded) |
-| --- | ---: |
-| February | 2677.642 |
-| April | 653.236 |
-| May | 326.088 |
-
-`decline.fit_monthly` with `decline.Exponential()` finds the curve that best matches the monthly volumes. Here the fitted rate starts at 128 bbl/d on February 1 and halves every 29 days. `decline.forecast` starts at the close of May 31 and adds up production over the 30 days of June. The last three lines show both dates.
+history = [
+    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
+    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
+    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
+]
+fit = decline.fit_monthly(history, decline.Exponential(), stop=date(2024, 6, 1))
+june = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)[-1]
+print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
+```
 
 ```text
-month_end,volume_bbl,cumulative_bbl,rate_bbl_day
-2024-05-31,0.000000000000,0.000000000000,7.098854316124
-2024-06-30,152.008832372833,152.008832372833,3.465595916833
+152.01 bbl; 3.47 bbl/d at month end
 ```
 
-The forecast total starts at zero at the close of May. June is the first forecast month, so its **152.01 barrels** are also the cumulative volume. Dividing that volume by 30 days gives an average rate of about 5.07 bbl/d. By the close of June 30 the rate has fallen to **3.47 bbl/d**.
+**152.01 barrels** is the estimated total for June. **3.47 barrels per day** is the rate at the end of June, not the average rate for the month.
 
-To assess a forecast for a real well, compare it with measured production. To [forecast with your own data](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md), use at least three complete months with positive volumes in the fit window. Unreported months stay as gaps. A measured zero in the window rules out this fit.
+The data are synthetic and follow an exponential decline. We choose that model explicitly: it assumes the rate falls by the same fraction over equal intervals. March is missing, not zero. The fit uses data before June 1; the forecast starts after May 31. For your own data, [check what this fit accepts](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md) before choosing a model.
 
-## What can you do with Wellkit?
+## Where to go next
 
-- **Forecast and compare production.** The example above turns one well’s monthly volumes into forecast barrels and closing rates. To compare that forecast with other wells, choose the group and align its monthly records yourself.
-- **Compare maps and explore injection.** Two aligned grids show where mapped values differ. For an isolated injector, a specified injection rate and rock properties give an idealized travel time between two distances from the well.
-- **Calculate fluid properties and explore pressure changes.** Estimate gas density at a specified pressure and temperature using a supplied gas correction factor and molar mass. A separate closed-reservoir model estimates pressure and production for a single fluid phase with fixed storage and productivity.
-
-The [guide to these workflows](https://github.com/teba-isea/wellkit/blob/main/docs/methods.md) explains their inputs and limits. In your own script, you can compare a well’s history and forecast with a group you choose.
-
-The [Python API reference](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) documents the public modules, operations and results.
+- **Use it.** Start from a question in the [engineering guides](https://github.com/teba-isea/wellkit/blob/main/docs/methods.md), or run the [full forecast example](https://github.com/teba-isea/wellkit/blob/main/examples/arps_monthly.py) to inspect fit diagnostics and monthly rows.
+- **Look up a calculation.** The [Python API reference](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) covers the public modules, model options, units, and limits.
+- **Improve it.** Show a confusing input, a missing capability, or an unexpected result with a small synthetic case. The [contribution guide](https://github.com/teba-isea/wellkit/blob/main/CONTRIBUTING.md#from-a-use-case-to-a-library-change) explains how to test an idea before adding it to the public API.
 
 ## Contributing
 

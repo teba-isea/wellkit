@@ -13,6 +13,16 @@ Wellkit es una biblioteca de Python con métodos de ingeniería de petróleo con
 
 Para un método nuevo o un cambio grande, abre primero un issue. Indica el método y la fuente pública que piensas usar.
 
+## De un caso de uso a una mejora de la biblioteca
+
+Empieza por lo que un desarrollador intenta hacer. Describe en el issue o PR qué datos tiene, qué resultado espera y dónde se atasca hoy. Usa un caso sintético pequeño. Si una guía o un ejemplo basta para resolverlo, cambia eso primero.
+
+- **Ejemplo:** usa la API documentada para resolver una tarea. Pon el script ejecutable en `examples/` y comprueba que funciona con una wheel instalada.
+- **Experimento:** prueba una capacidad que Wellkit todavía no ofrece. Si vale la pena revisarla en público, deja un prototipo ejecutable en `experiments/` con la pregunta, entradas sintéticas, comando, hallazgos y límites. Queda fuera de `src/wellkit/` y del paquete distribuido. No tiene garantía de compatibilidad. No incluyas material que no puedas publicar.
+- **Método público:** resuelve un caso de uso demostrado con un contrato en el que el consumidor pueda confiar. Antes de incorporar un prototipo, muestra cómo se usaría, declara unidades y supuestos y verifica tanto los resultados esperados como los rechazos. Sigue la sección de especificación y pide revisión a alguien distinto del autor antes de integrar el cambio.
+
+Cuando corrijas un comportamiento confuso en una API publicada, añade una prueba de regresión que use el import documentado y explica qué cambia para quien la usa. Deja los experimentos fuera de las instrucciones de instalación hasta que se conviertan en métodos soportados.
+
 ## Prepara el entorno y ejecuta las pruebas
 
 Necesitas [uv](https://docs.astral.sh/uv/) y Git. Si no tienes Python, uv instala una versión adecuada (3.11 o posterior). Haz un fork del repositorio en GitHub, clona tu fork y trabaja en una rama. Desde la raíz del repositorio:

@@ -2,61 +2,49 @@
 
 [English](README.md) · **Español**
 
-Con Wellkit puedes usar Python para estimar cuánto petróleo producirá un pozo, comparar mapas y explorar el tránsito de fluido alrededor de un inyector o estudiar cómo cambia la presión de un yacimiento al extraer fluido. Para empezar, bastan los totales mensuales de petróleo de un pozo.
+Herramientas de Python para construir software de pozos y yacimientos. Úsalas para pronosticar producción, trabajar con mapas o calcular propiedades de fluidos y yacimientos. Tu aplicación elige los datos, el modelo y los supuestos; Wellkit hace el cálculo.
 
-## Instala la biblioteca y ejecuta tu primer pronóstico
+## Primer pronóstico: ¿cuánto petróleo podría producir este pozo el próximo mes?
 
 Necesitas Python 3.11 o posterior. Wellkit no requiere dependencias de ejecución.
-
-Instala Wellkit desde PyPI en un entorno virtual y ejecuta el ejemplo sintético de Arps mensual.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-pip install wellkit
-curl -fsSLO https://raw.githubusercontent.com/teba-isea/wellkit/v0.3.2/examples/arps_monthly.py
-python -I arps_monthly.py
+python -m pip install wellkit
 ```
 
-En PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1` y descarga el ejemplo con `curl.exe`.
+En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. En un proyecto con uv, usa `uv add wellkit`. Para instalar desde Git, usa `python -m pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`.
 
-En un proyecto con uv, instala con `uv add wellkit` y ejecuta el ejemplo descargado con `uv run python -I arps_monthly.py`.
+Guarda esto como `forecast.py` y ejecuta `python forecast.py`:
 
-Para instalar desde el repositorio público con la etiqueta fija `v0.3.2`, usa `pip install "git+https://github.com/teba-isea/wellkit.git@v0.3.2"`. Esta opción requiere Git.
+```python
+from datetime import date
+from wellkit import decline
 
-## Cómo leer el resultado
-
-El ejemplo usa el **modelo exponencial de Arps**. En este modelo, la tasa de producción de un pozo disminuye en la misma proporción durante intervalos de igual duración. La *tasa* indica a qué ritmo sale el petróleo y se mide en barriles por día (`bbl/d`). El *volumen* es la cantidad producida durante un intervalo y se mide en barriles (`bbl`).
-
-El [script de ejemplo](examples/arps_monthly.py) parte de tres volúmenes mensuales sintéticos de 2024. La fecha de cada observación es el primer día del mes. Febrero tiene 29 días. Falta el dato de marzo, así que el ajuste omite su volumen y conserva el tiempo transcurrido.
-
-| Mes | Petróleo producido (bbl, redondeado) |
-| --- | ---: |
-| Febrero | 2677,642 |
-| Abril | 653,236 |
-| Mayo | 326,088 |
-
-`decline.fit_monthly` con `decline.Exponential()` busca la curva que mejor reproduce los volúmenes mensuales. La tasa ajustada comienza en 128 bbl/d el 1 de febrero y se reduce a la mitad cada 29 días. `decline.forecast` parte del cierre del 31 de mayo y suma la producción de los 30 días de junio. Las tres últimas líneas muestran ambas fechas.
+history = [
+    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
+    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
+    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
+]
+fit = decline.fit_monthly(history, decline.Exponential(), stop=date(2024, 6, 1))
+june = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)[-1]
+print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
+```
 
 ```text
-month_end,volume_bbl,cumulative_bbl,rate_bbl_day
-2024-05-31,0.000000000000,0.000000000000,7.098854316124
-2024-06-30,152.008832372833,152.008832372833,3.465595916833
+152.01 bbl; 3.47 bbl/d al cierre
 ```
 
-El acumulado del pronóstico parte de cero al cierre de mayo. Junio es el primer mes pronosticado, así que sus **152,01 barriles** son también el volumen acumulado. Al dividir ese volumen entre 30 días se obtiene una tasa media de unos 5,07 bbl/d. Al cierre del 30 de junio la tasa ha bajado a **3,47 bbl/d**.
+**152,01 barriles** es el volumen total estimado para junio. **3,47 barriles por día** es la tasa al cierre de junio, no el promedio del mes.
 
-Para evaluar el pronóstico de un pozo real, compáralo con la producción medida. Para [pronosticar con tus datos](docs/arps-monthly.es.md), usa al menos tres meses completos con volúmenes positivos en la ventana de ajuste. Los meses no reportados quedan como huecos. Un cero medido en la ventana impide este ajuste.
+Los datos son sintéticos y siguen una declinación exponencial. Elegimos ese modelo de forma explícita: supone que la tasa cae en la misma proporción durante intervalos iguales. En marzo falta el dato; eso no equivale a cero. El ajuste usa datos anteriores al 1 de junio; el pronóstico arranca después del 31 de mayo. Con datos propios, [revisa qué admite el ajuste](docs/arps-monthly.es.md) antes de elegir un modelo.
 
-## ¿Qué puedes hacer con Wellkit?
+## Por dónde seguir
 
-- **Pronosticar y comparar la producción.** El ejemplo anterior convierte los volúmenes mensuales de un pozo en barriles pronosticados y tasas al cierre. Para comparar ese pronóstico con otros pozos, elige el grupo y alinea sus registros mensuales.
-- **Comparar mapas y explorar la inyección.** Dos grillas alineadas permiten ver dónde difieren los valores de los mapas. Para un inyector aislado, el caudal de inyección y las propiedades de la roca permiten estimar un tiempo de tránsito idealizado entre dos distancias al pozo.
-- **Calcular propiedades de fluidos y explorar cambios de presión.** Estima la densidad de un gas a una presión y temperatura dadas con su factor de corrección y su masa molar. Un modelo separado de yacimiento cerrado estima presión y producción para una sola fase con almacenamiento y productividad fijos.
-
-La [guía de recorridos](docs/methods.es.md) explica los datos y límites de cada cálculo. En tu propio script, puedes comparar el histórico de un pozo y su pronóstico con un grupo que elijas.
-
-La [referencia de la API de Python](docs/python-api/README.md), en inglés, documenta los módulos, las operaciones y los resultados públicos.
+- **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.es.md) o ejecuta el [ejemplo completo de pronóstico](examples/arps_monthly.py) para ver los diagnósticos del ajuste y el detalle mensual.
+- **Consultar.** La [referencia de la API de Python](docs/python-api/README.md), en inglés, cubre los módulos públicos, opciones de modelo, unidades y límites.
+- **Mejorar.** Si una entrada confunde, falta una capacidad o el resultado sorprende, muestra un caso sintético pequeño. La [guía de contribución](CONTRIBUTING.es.md#de-un-caso-de-uso-a-una-mejora-de-la-biblioteca) explica cómo probar una idea antes de incorporarla a la API pública.
 
 ## Contribuciones
 
