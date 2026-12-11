@@ -8,7 +8,7 @@ Con Wellkit puedes usar Python para estimar cuánto petróleo producirá un pozo
 
 Necesitas Python 3.11 o posterior, Git y acceso a este repositorio privado. Antes de clonar, configura tu gestor de credenciales de Git para HTTPS. Evita incluir credenciales en la URL. El paquete base no requiere dependencias de ejecución.
 
-Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.3.0` desde la etiqueta fija `v0.3.0` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
+Abre una terminal POSIX en un directorio vacío. Estos comandos instalan la versión `0.3.1` desde la etiqueta fija `v0.3.1` en un entorno virtual. Copian el ejemplo a tu proyecto para que importe el paquete instalado.
 
 ```sh
 mkdir mi-pronostico
@@ -16,7 +16,7 @@ cd mi-pronostico
 python -m venv .venv
 . .venv/bin/activate
 git clone https://github.com/teba-isea/wellkit.git wellkit-src
-git -C wellkit-src checkout --detach v0.3.0
+git -C wellkit-src checkout --detach v0.3.1
 python -m pip install --no-deps ./wellkit-src
 cp wellkit-src/examples/arps_monthly.py ./arps_monthly.py
 python -I arps_monthly.py
