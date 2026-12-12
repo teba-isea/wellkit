@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,7 +15,7 @@ LAB = ROOT / "tools" / "lab.py"
 PRIVATE = "private-field-17"
 
 
-def invoke(tmp_path, *args, code=0, lab=LAB):
+def invoke(tmp_path, *args, code=0, lab=LAB) -> Any:
     result = subprocess.run(
         [sys.executable, "-I", str(lab), *args],
         env={**os.environ, "WELLKIT_LAB_HOME": str(tmp_path / PRIVATE)},
@@ -88,3 +89,43 @@ def test_save_failed_measurement_but_refuse_changed_protocol(tmp_path):
 @pytest.mark.parametrize("study", ["../outside", ".", "/absolute"])
 def test_reject_path_names(tmp_path, study):
     invoke(tmp_path, "run", study, "base", "--python", sys.executable, code=2)
+
+
+def test_private_dca_reproduces_pilot_without_export(tmp_path):
+    args = ("dca", PRIVATE, "pilot", "--pilot")
+    assert invoke(tmp_path, *args) == {"series": 3, "records": 24, "failed": 0}
+    study = tmp_path / PRIVATE / PRIVATE
+    record = study / "dca/pilot.json"
+    raw = record.read_bytes()
+    runs = json.loads(raw)["records"]
+    last = runs[-1]
+    assert last["series"] == "step" and last["model"] == "hyp"
+    assert last["fit"]["b"] == 0.5
+    assert last["mae_bbl"] == pytest.approx(366.8141985311309, abs=1e-7)
+    assert runs[-3]["mae_bbl"] == pytest.approx(272.636938711769, abs=1e-7)
+    invoke(tmp_path, *args, code=2)
+    assert record.read_bytes() == raw
+    assert not (study / "runs").exists()
+
+
+def test_csv_series_are_isolated_and_failed_fits_are_counted(tmp_path):
+    path = tmp_path / "private.csv"
+    lines = ["well,month,volume_bbl"]
+    for i in range(24):
+        month = f"{2022 + i // 12}-{1 + i % 12:02d}-01"
+        lines.extend([f"A,{month},300", f"B,{month},0"])
+    path.write_text("\n".join(lines))
+    args = ("dca", PRIVATE, "field", "--input", str(path))
+    summary = invoke(tmp_path, *args, code=1)
+    assert summary == {"series": 2, "records": 8, "failed": 3}
+    folder = tmp_path / PRIVATE / PRIVATE / "dca"
+    data = json.loads((folder / "field.json").read_text())
+    assert data["input_sha256"] and data["package_sha256"] and data["evaluator_sha256"]
+    assert data["records"][0]["actual_bbl"] == [300] * 6
+    assert data["records"][-1]["actual_bbl"] == [0] * 6
+    assert data["records"][-1]["fit"] is None
+    path.write_text("\n".join(lines + [lines[1]]))
+    assert "series 1" in invoke(
+        tmp_path, "dca", PRIVATE, "bad", "--input", str(path), code=2
+    )
+    assert not (folder / "bad.json").exists()

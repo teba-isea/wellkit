@@ -1,0 +1,31 @@
+# Backtest monthly oil forecasts
+
+[Español](dca.es.md) · [Protocol and sources](dca-protocol.md)
+
+Use a trusted checkout for the evaluator. Run its script with the Python environment containing the wheel under study. From the project root, build a fresh installation and reproduce the synthetic pilot.
+
+```sh
+work=$(mktemp -d)
+uv venv --python 3.11 "$work/env"
+uv build --wheel --out-dir "$work/dist"
+uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl
+"$work/env/bin/python" -I tools/lab.py dca study01 control --pilot
+```
+
+Expect 3 series, 24 records and 0 failed forecasts. In the last record the selector chooses the hyperbolic model. Its mean absolute error (MAE) rises to about 366.81 bbl per month after a sudden drop, versus 272.64 for the exponential. A successful run can reject a hypothesis.
+
+## Use your own observations
+
+Provide a UTF-8 CSV with the exact header `well,month,volume_bbl`. Each row contains a stable pseudonym, a month start such as `2022-01-01` and a complete surface oil total in barrels. Convert rates to actual measured totals upstream. A recorded zero remains zero. Missing months, duplicates, negative or nonfinite values and short series invalidate the entire input. Quality, reporting lags and complete coverage require upstream verification. Keep well and field studies separate.
+
+```sh
+"$work/env/bin/python" -I tools/lab.py dca study01 observed --input "$HOME/oil.csv" --first 18 --horizon 6 --step 6
+```
+
+The default requires at least 24 consecutive months per series. Choose new run labels for repeats. Exit 0 means all forecasts were scored, 1 means a saved report includes failures and 2 indicates a usage or input error. Unexpected software errors produce a traceback.
+
+## Read the local report
+
+Open `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Each record identifies a series, cutoff, policy and fitted model. The first array element covers the month after the cutoff. Compare policies on the same series and cutoff. Check failures and the fit diagnostic before ranking. Positive `bias_bbl` means overprediction across the horizon.
+
+Reports contain identifiers and measurements. The general Lab export command cannot publish DCA records. Keep raw inputs, study design, data rights, source vintage, wheel digest and environment lock locally. Reproduce a selected result with an approved protocol before sharing sanitized evidence. Changing the input, evaluator or split requires a new baseline.
