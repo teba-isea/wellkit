@@ -15,6 +15,8 @@ Use [the run guide](../../../research/README.md) from an approved checkout. Keep
 4. Export only a requested pair. Verify the selected result from a clean installation. Inspect the exported evidence and record the selection process separately. Keep proprietary inputs, investigator notes, local paths and third-party downloads private.
 5. Report the largest relevant discrepancy, physical interpretation, limitations and exact reproduction command. Escalate scientific or numerical changes for independent review before integration. Never publish studies or tag releases as part of a local comparison.
 
+For a new [production forecast study](../../../research/production-forecasting.md), specify the decision, target, measurement basis and information available at issuance. Separate realized oil, operating scenarios and potential under test conditions. Identify a measured failure and a rival that could falsify the proposed improvement. Freeze the information split across all wells, fallback, practical gain, risk limits and stop rule outside the candidate. Reserve untouched confirmation data for a frozen finalist.
+
 For DCA hindcasts, follow the [retrospective protocol](../../../research/dca-protocol.md). Run the synthetic control first. Keep raw reports local and report failed forecasts alongside paired errors.
 
 For history-length questions run the [window study](../../../research/dca-windows.md) with `--windows`. Keep the forecast origin and target months fixed across policies.

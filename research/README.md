@@ -31,4 +31,4 @@ The export contains measurements in protocol order, fingerprints, Python version
 
 Use an approved evaluator on both installations. PR verification also runs the base evaluator when present. A new protocol needs independent review and a fresh baseline. An isolated Python import path does not sandbox arbitrary candidate code. Run trusted builds locally. Field claims require appropriate independent observations. [Adaptive reuse of evaluation data](https://doi.org/10.1126/science.aaa9375) · [Reproducibility](https://doi.org/10.1371/journal.pcbi.1003285)
 
-[Backtest monthly oil forecasts with Wellkit Lab](dca.md)
+[Design a production forecast comparison](production-forecasting.md) · [Backtest monthly oil forecasts with Wellkit Lab](dca.md)

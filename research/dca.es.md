@@ -2,6 +2,8 @@
 
 [English](dca.md) · [Protocolo y fuentes](dca-protocol.md)
 
+Para un nuevo estudio, [define qué necesita pronosticar el ingeniero](production-forecasting.es.md). Este piloto evalúa la producción mensual efectiva de petróleo. El potencial del pozo requiere una referencia independiente bajo condiciones operativas especificadas.
+
 Usa una revisión de confianza para el evaluador y ejecuta su script con el Python de la instalación estudiada. Desde la raíz del proyecto, construye una wheel y reproduce el piloto sintético.
 
 ```sh

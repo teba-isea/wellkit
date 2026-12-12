@@ -2,6 +2,8 @@
 
 [Español](dca.es.md) · [Protocol and sources](dca-protocol.md)
 
+For a new study, [define what the engineer needs to predict](production-forecasting.md). This pilot scores realized monthly oil. Assessing well potential requires a separate reference under specified operating conditions.
+
 Use a trusted checkout for the evaluator. Run its script with the Python environment containing the wheel under study. From the project root, build a fresh installation and reproduce the synthetic pilot.
 
 ```sh

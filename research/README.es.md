@@ -31,4 +31,4 @@ La exportación contiene mediciones en el orden del protocolo, huellas, versión
 
 Usa un evaluador aprobado en ambas instalaciones. El CI de PR también ejecuta el evaluador base cuando existe. Un cambio de protocolo requiere revisión independiente y volver a medir la base. El aislamiento de importaciones de Python permite ejecutar código arbitrario del candidato. Usa compilaciones de confianza. Las afirmaciones de campo requieren observaciones independientes adecuadas. [Reutilización adaptativa de datos](https://doi.org/10.1126/science.aaa9375) · [Reproducibilidad](https://doi.org/10.1371/journal.pcbi.1003285)
 
-[Evaluar pronósticos mensuales de petróleo con Wellkit Lab](dca.es.md)
+[Diseñar una comparación de pronósticos de producción](production-forecasting.es.md) · [Evaluar pronósticos mensuales de petróleo con Wellkit Lab](dca.es.md)
