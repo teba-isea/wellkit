@@ -27,7 +27,9 @@ def check_rejected(rows, spec, code):
         decline.fit_monthly(rows, spec, stop=date(2024, 7, 1))
     with pytest.raises(WellkitError) as workflow:
         production.forecast_monthly(rows, spec, as_of=CUTOFF, months=1)
-    assert direct.value.code == workflow.value.code == code
+    with pytest.raises(WellkitError) as comparison:
+        production.compare_monthly(rows, spec, as_of=CUTOFF, months=1)
+    assert direct.value.code == workflow.value.code == comparison.value.code == code
 
 
 @pytest.mark.parametrize("spec", MODELS)

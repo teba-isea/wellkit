@@ -1,0 +1,68 @@
+{
+  "oracle": "Profile projection onto [1,r,r²], r = 2^(-1), or the constant-rate boundary. Future integrals evaluated with 55-digit Decimal arithmetic. See monthly-comparison.md.",
+  "model": "Exponential",
+  "volume_unit": "bbl",
+  "volume_basis": "surface",
+  "cases": [
+    {
+      "id": "level-and-slope",
+      "history": [["2023-08-01", 405], ["2023-10-01", 180], ["2023-12-01", 120]],
+      "as_of": "2024-01-31",
+      "months": 3,
+      "rel_tol": 1e-7,
+      "expected": {
+        "decline_per_day": 0.011363068533769595,
+        "last_fitted_bbl": 100,
+        "last_residual_bbl": 20,
+        "scale_factor": 1.2,
+        "rows": [
+          ["2024-02-29", 46.744064383212354, 56.09287725985482, 112.25806451612904],
+          ["2024-03-31", 35.55678334413176, 42.66814001295811, 120],
+          ["2024-04-30", 24.323428296486437, 29.188113955783724, 116.12903225806451]
+        ]
+      }
+    },
+    {
+      "id": "zero-decline-at-rising-level",
+      "history": [["2023-08-01", 310], ["2023-10-01", 620], ["2023-12-01", 930]],
+      "as_of": "2023-12-31",
+      "months": 2,
+      "rel_tol": 1e-12,
+      "expected": {
+        "decline_per_day": 0,
+        "last_fitted_bbl": 620,
+        "last_residual_bbl": 310,
+        "scale_factor": 1.5,
+        "rows": [["2024-01-31", 620, 930, 930], ["2024-02-29", 580, 870, 870]]
+      }
+    },
+    {
+      "id": "diagnostic-only",
+      "history": [["2024-01-01", 310], ["2024-02-01", 290], ["2024-03-01", 310]],
+      "as_of": "2024-03-31",
+      "months": 0,
+      "rel_tol": 1e-12,
+      "expected": {
+        "decline_per_day": 0,
+        "last_fitted_bbl": 310,
+        "last_residual_bbl": 0,
+        "scale_factor": 1,
+        "rows": []
+      }
+    },
+    {
+      "id": "reported-zero",
+      "history": [["2024-01-01", 310], ["2024-02-01", 0], ["2024-03-01", 310]],
+      "as_of": "2024-03-31",
+      "months": 1,
+      "code": "measured_zero"
+    },
+    {
+      "id": "unrepresentable-last-integral",
+      "history": [["2020-01-01", 199.99996289217276], ["2020-02-01", 3.7107808537073626e-05], ["2026-01-01", 1e-200]],
+      "as_of": "2026-01-31",
+      "months": 0,
+      "code": "numeric_range"
+    }
+  ]
+}
