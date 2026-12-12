@@ -180,6 +180,42 @@ def compare(args, directory):
     print(json.dumps(evidence, allow_nan=False))
 
 
+def dca_study(args, directory):
+    """Keep per-series measurements out of the public protocol and export path."""
+    import runpy
+    import sys
+
+    engine = ROOT / "evaluation" / "dca.py"
+    python, package = installed_package(sys.executable, 60)
+    methods = runpy.run_path(str(engine))
+    raw = None if args.pilot else args.input.read_bytes()
+    series = methods["pilot"]() if raw is None else methods["read_csv"](raw)
+    split = {"first": args.first, "horizon": args.horizon, "step": args.step}
+    records = []
+    for index, (key, history) in enumerate(series.items(), 1):
+        try:
+            runs = methods["backtest"](history, **split)
+        except ValueError as exc:
+            raise ValueError(f"series {index}: {exc}") from exc
+        records.extend(dict(row, series=key) for row in runs)
+    failed = sum(row["status"] != "ok" for row in records)
+    summary = {"series": len(series), "records": len(records), "failed": failed}
+    report = {
+        "protocol": "wellkit-dca-v1",
+        "python": python,
+        "package_sha256": package,
+        "evaluator_sha256": digest(engine.read_bytes()),
+        "input_sha256": None if raw is None else digest(raw),
+        "source": "pilot" if raw is None else "csv",
+        "split": split,
+        "summary": summary,
+        "records": records,
+    }
+    save(directory / (args.run + ".json"), report)
+    print(json.dumps(summary))
+    return int(failed > 0)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(required=True, dest="command")
@@ -195,12 +231,24 @@ def main():
         command.add_argument("candidate", type=label)
         if action == "export":
             command.add_argument("--output", required=True, type=Path)
+    dca = sub.add_parser("dca", help="backtest monthly oil volumes with this Python")
+    dca.add_argument("study", type=label)
+    dca.add_argument("run", type=label)
+    source = dca.add_mutually_exclusive_group(required=True)
+    source.add_argument("--pilot", action="store_true", help="synthetic DCA controls")
+    source.add_argument("--input", type=Path, help="CSV with well,month,volume_bbl")
+    dca.add_argument("--first", type=int, default=18, help="initial history in months")
+    dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")
+    dca.add_argument("--step", type=int, default=6, help="months between cutoffs")
     args = parser.parse_args()
     home = Path(os.environ.get("WELLKIT_LAB_HOME", "~/.wellkit/lab")).expanduser()
-    directory = (home / args.study / "runs").resolve()
+    folder = "dca" if args.command == "dca" else "runs"
+    directory = (home / args.study / folder).resolve()
     if directory.is_relative_to(ROOT):
         parser.error("keep local studies outside the repository")
     try:
+        if args.command == "dca":
+            return dca_study(args, directory)
         if args.command == "run":
             return run(args, directory)
         compare(args, directory)
