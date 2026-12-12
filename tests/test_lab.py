@@ -318,6 +318,102 @@ def test_dca_selection_requires_twelve_training_months_before_two_horizons(
 
 
 @pytest.mark.parametrize(
+    "policy", ["--windows", "--operations", "--uptime", "--selection"]
+)
+def test_dca_comparison_is_mutually_exclusive(tmp_path, policy):
+    args = ("dca", PRIVATE, "mixed", "--pilot", policy)
+    error = invoke(
+        tmp_path, *args, "--compare-at", "2024-04-30", "--lag-months", "0", code=2
+    )
+    assert f"not allowed with argument {policy}" in error
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/mixed.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("flags", "message"),
+    [
+        (("--compare-at", "2024-04-30"), "requires --lag-months"),
+        (("--compare-at", "2024-04-30", "--lag-months", "-1"), "nonnegative integer"),
+        (("--compare-at", "2024-04-30", "--lag-months", "1.5"), "invalid int value"),
+        (("--compare-at", "2024-04-30", "--lag-months", "0", "--first=18"), "--first"),
+        (("--compare-at", "2024-04-30", "--lag-months", "0", "--step=6"), "--step"),
+        (("--lag-months", "0"), "--lag-months requires --compare-at"),
+    ],
+)
+def test_dca_comparison_rejects_invalid_options(tmp_path, flags, message):
+    error = invoke(tmp_path, "dca", PRIVATE, "bad", "--pilot", *flags, code=2)
+    assert message in error.splitlines()[-1]
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/bad.json").exists()
+
+
+def test_private_dca_comparison_backtests_csv(tmp_path):
+    path = tmp_path / "private.csv"
+    path.write_text(
+        "well,month,volume_bbl\n"
+        "private-well,2024-01-01,310\n"
+        "private-well,2024-02-01,290\n"
+        "private-well,2024-03-01,310\n"
+        "private-well,2024-04-01,300\n"
+        "private-well,2024-05-01,310\n"
+        "private-well,2024-06-01,300\n",
+        encoding="utf-8",
+    )
+    april, may = "2024-04-30", "2024-05-31"
+    summary = invoke(
+        tmp_path,
+        "dca",
+        PRIVATE,
+        "comparison",
+        "--input",
+        str(path),
+        "--compare-at",
+        april,
+        "--compare-at",
+        may,
+        "--lag-months",
+        "1",
+        "--horizon",
+        "2",
+        code=1,
+    )
+    assert summary == {"series": 1, "records": 6, "failed": 0, "unscored": 3}
+    study = tmp_path / PRIVATE / PRIVATE
+    data = json.loads((study / "dca/comparison.json").read_text())
+    assert data["protocol"] == "wellkit-dca-comparison-v1"
+    assert data["source"] == "csv" and data["summary"] == summary
+    assert data["split"] == {"issued_on": [april, may], "lag_months": 1, "horizon": 2}
+    assert data["input_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
+        for name in ("dca.py", "dca_comparison.py")
+    }
+    assert (
+        data["evaluator_sha256"]
+        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    )
+    records = data["records"]
+    assert [row["issued_on"] for row in records] == [april] * 3 + [may] * 3
+    assert Counter(
+        (row["series"], row["issued_on"], row["policy"]) for row in records
+    ) == {
+        ("private-well", issued_on, policy): 1
+        for issued_on in (april, may)
+        for policy in ("exp", "rescaled", "naive")
+    }
+    for row in records[:3]:
+        assert row["status"] == "ok" and row["as_of"] == "2024-03-31"
+        assert row["target_months"] == [may, "2024-06-30"]
+        assert row["actual_bbl"] == [310, 300]
+        assert row["predicted_bbl"] == pytest.approx([310, 300])
+    for row in records[3:]:
+        assert row["status"] == "incomplete_target" and row["as_of"] == april
+        assert row["target_months"] == ["2024-06-30", "2024-07-31"]
+        assert row["actual_bbl"] == [300, None]
+        assert row["predicted_bbl"] == pytest.approx([300, 310])
+    assert not (study / "runs").exists()
+
+
+@pytest.mark.parametrize(
     ("flags", "protocol", "records", "failed", "selection"),
     [
         ((), "wellkit-dca-v1", 8, 3, "select"),
