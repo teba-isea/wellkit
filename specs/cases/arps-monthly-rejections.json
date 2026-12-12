@@ -1,0 +1,12 @@
+{
+  "oracle": "Contrato de admisión mensual. Totales consecutivos desde enero de 2024 en bbl de superficie. Cada caso viola una sola condición, salvo que el cero medido se conserva con prioridad sobre el mínimo de observaciones positivas.",
+  "cases": [
+    {"volumes_bbl": [], "code": "insufficient_data"},
+    {"volumes_bbl": [310, 290], "code": "insufficient_data"},
+    {"volumes_bbl": [310, 0, 310, 300, 310, 300], "code": "measured_zero"},
+    {"volumes_bbl": [310, -1, 310, 300, 310], "code": "invalid_volume"},
+    {"volumes_bbl": [310, true, 310, 300, 310], "code": "invalid_volume"},
+    {"volumes_bbl": [310, null, 310, 300, 310], "code": "invalid_volume"},
+    {"volumes_bbl": [310, "290", 310, 300, 310], "code": "invalid_volume"}
+  ]
+}

@@ -348,6 +348,16 @@ def test_csv_series_are_isolated_and_failed_fits_are_counted(
     assert last["series"] == "B" and last["actual_bbl"] == [0] * 6
     assert last["policy"] == selection and last["status"] == "selection_failed"
     assert last["fit"] is None and last["predicted_bbl"] is None
+    names = ("exp", "exp12", "exp6") if flags else ("exp", "hyp")
+    failures = {
+        row["policy"]: row for row in data["records"] if row["status"] == "fit_failed"
+    }
+    assert set(failures) == set(names)
+    for row in failures.values():
+        assert row["series"] == "B" and row["error_code"] == "measured_zero"
+        assert row["mae_bbl"] is None and row["bias_bbl"] is None
+    assert last.get("error_code") is None
+    assert last["validation_error_codes"] == dict.fromkeys(names, "measured_zero")
     path.write_text("\n".join(lines + [lines[1]]))
     assert "series 1" in invoke(
         tmp_path, "dca", PRIVATE, "bad", "--input", str(path), *flags, code=2
