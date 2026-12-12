@@ -5,7 +5,7 @@ from math import fsum, isfinite, log
 from pathlib import Path
 from runpy import run_path
 
-from wellkit import WellkitError, decline
+from wellkit import decline
 
 base = run_path(str(Path(__file__).with_name("dca.py")))
 weighted_model = run_path(str(Path(__file__).with_name("dca_weighted.py")))[
@@ -67,6 +67,7 @@ def _derived(template, policy, prediction, fit=None):
         mae_bbl=None,
         bias_bbl=None,
     )
+    record.pop("error_code", None)
     if prediction is None:
         return dict(record, status="component_failed")
     if not all(base["_volume"](v) for v in prediction):
@@ -89,8 +90,12 @@ def _weighted(past, target, template):
         model = weighted_model(past, half_life=12.0)
         cutoff = base["_end"](past[-1].month)
         rows = decline.forecast(model, as_of=cutoff, months=len(target))
-    except (ValueError, WellkitError, ArithmeticError):
-        return dict(_derived(template, "weighted", None), status="fit_failed")
+    except (ValueError, ArithmeticError) as exc:
+        return dict(
+            _derived(template, "weighted", None),
+            status="fit_failed",
+            error_code=base["_error_code"](exc),
+        )
     ends = [cutoff, *(base["_end"](r.month) for r in target)]
     if [r.month_end for r in rows] != ends or rows[0].volume_bbl != 0:
         return dict(_derived(template, "weighted", None), status="invalid_forecast")
@@ -134,9 +139,10 @@ def _origin(past, target):
     if restart["status"] == "ok":
         try:
             index = _break_index(suffix)
-        except (ValueError, WellkitError, ArithmeticError):
+        except (ValueError, ArithmeticError) as exc:
             segment.update(
                 status="screen_failed",
+                error_code=base["_error_code"](exc),
                 predicted_bbl=None,
                 mae_bbl=None,
                 bias_bbl=None,
@@ -163,12 +169,15 @@ def _origin(past, target):
         blend = [
             fsum(v / 3 for v in triple) for triple in zip(*predictions, strict=True)
         ]
-    yield dict(
+    combined = dict(
         _derived(full, "blend", blend),
         fit_start=None,
         train_months=None,
         component_statuses={k: r["status"] for k, r in runs.items()},
     )
+    if blend is None:
+        combined["component_error_codes"] = base["_failed_codes"](runs)
+    yield combined
 
 
 def backtest(history, *, first=18, horizon=6, step=6):

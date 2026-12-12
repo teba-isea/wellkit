@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Catalog checks follow active scientific contracts and their successors. CI runs the base revision's evaluator when available.
 - Clarified the surface basis of the radial transient rate and the limits of calendar-based P50 comparisons.
 
+### Fixed
+
+- Monthly forecasts now preserve structured rejection codes across the production API and DCA Lab. Failed inner validations identify the affected policies. Historical reports remain readable.
+- Reject boolean Arps parameters, malformed monthly volumes, unrepresentable calendar horizons and nonfinite projections with `WellkitError`. Exponential curves now handle very large integer decline rates like their floating-point equivalents.
+
 ## [0.3.2] - 2026-12-11
 
 ### Added

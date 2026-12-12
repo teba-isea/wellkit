@@ -7,11 +7,10 @@ from runpy import run_path
 
 import pytest
 
-from wellkit import decline, production
+from wellkit import WellkitError, decline, production
 
-backtest = run_path(str(Path(__file__).resolve().parents[1] / "evaluation" / "dca.py"))[
-    "backtest"
-]
+engine = run_path(str(Path(__file__).resolve().parents[1] / "evaluation" / "dca.py"))
+backtest = engine["backtest"]
 
 
 def constant_rate():
@@ -41,6 +40,8 @@ def test_expanding_calendar_tie_and_signed_cumulative_error():
     assert results[-1]["model"] == "exp"
     for result in results[4:]:
         assert result["status"] == "ok"
+        assert "error_code" not in result
+        assert "validation_error_codes" not in result
         assert result["predicted_bbl"] == [310, 290, 310, 300, 310, 300]
         assert result["actual_bbl"] == [270, 310, 310, 300, 310, 300]
         assert result["mae_bbl"] == 10
@@ -84,6 +85,8 @@ def test_only_complete_horizons_and_measured_zero_remains_visible():
     for row in reports[5:]:
         assert row["status"] == "fit_failed"
         assert row["mae_bbl"] is row["bias_bbl"] is row["predicted_bbl"] is None
+    assert reports[6]["error_code"] == reports[7]["error_code"] == "measured_zero"
+    assert "validation_error_codes" not in reports[7]
 
 
 @pytest.mark.parametrize("fault", ["date", "nan"])
@@ -111,6 +114,54 @@ def test_invalid_candidate_does_not_win_by_default(monkeypatch, fault):
     ]
     assert runs[-1]["model"] is runs[-1]["mae_bbl"] is None
     assert runs[-1]["validation_mae_bbl"] == {"exp": 0, "hyp": None}
+    assert runs[-1]["validation_error_codes"] == {"hyp": None}
+    assert "error_code" not in runs[-1]
+
+
+def test_failed_validation_reports_its_code_instead_of_outer_fit_code(monkeypatch):
+    original = production.forecast_monthly
+
+    def reject(history, model, **kwargs):
+        if isinstance(model, decline.Exponential):
+            if len(history) == 12:
+                raise OverflowError("unstructured exception text")
+            raise WellkitError("numeric_range: unstructured exception text")
+        return original(history, model, **kwargs)
+
+    monkeypatch.setattr(production, "forecast_monthly", reject)
+    rows = constant_rate()
+    rows[0] = replace(rows[0], volume_bbl=0)
+    runs = {r["policy"]: r for r in backtest(rows[:24])}
+    assert runs["exp"]["status"] == "fit_failed"
+    assert runs["exp"]["error_code"] is None
+    assert runs["hyp"]["error_code"] == "measured_zero"
+    selected = runs["select"]
+    assert selected["status"] == "selection_failed"
+    assert selected["validation_error_codes"] == {
+        "exp": "numeric_range",
+        "hyp": "measured_zero",
+    }
+    assert "error_code" not in selected
+
+
+def test_window_validation_reports_failures_by_window(monkeypatch):
+    original = production.forecast_monthly
+
+    def reject(history, model, **kwargs):
+        if len(history) in (6, 18):
+            raise OverflowError("unstructured exception text")
+        return original(history, model, **kwargs)
+
+    monkeypatch.setattr(production, "forecast_monthly", reject)
+    runs = {r["policy"]: r for r in engine["backtest_windows"](constant_rate()[:24])}
+    assert runs["exp"]["error_code"] == "numeric_range"
+    assert runs["exp6"]["error_code"] == "numeric_range"
+    assert runs["exp12"]["status"] == "ok"
+    selected = runs["select_window"]
+    assert selected["status"] == "selection_failed"
+    assert selected["validation_mae_bbl"] == {"exp": 0, "exp12": 0, "exp6": None}
+    assert selected["validation_error_codes"] == {"exp6": "numeric_range"}
+    assert "error_code" not in selected
 
 
 @pytest.mark.parametrize(

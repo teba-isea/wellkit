@@ -37,7 +37,11 @@ def _validation(train, validation):
         "reason": None,
     }
     if None in losses.values():
-        return dict(block, reason="validation_failed")
+        return dict(
+            block,
+            reason="validation_failed",
+            validation_error_codes=base["_failed_codes"](runs),
+        )
     best, other = sorted(("exp", "hyp"), key=losses.__getitem__)
     if losses["naive"] - losses[best] <= RESOLUTION:
         return dict(block, reason="no_gain_over_naive")
@@ -101,6 +105,7 @@ def backtest(history, *, first=24, horizon=6, step=6):
                 mae_bbl=None,
                 bias_bbl=None,
             )
+            selective.pop("error_code", None)
         else:
             selective = chosen
         for policy, row in (("selective", selective), ("fallback", chosen)):

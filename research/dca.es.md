@@ -28,6 +28,19 @@ Los valores predeterminados exigen al menos 24 meses consecutivos por serie. Cad
 
 Abre `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Cada registro identifica serie, corte, política y modelo ajustado. El primer elemento de cada vector corresponde al mes siguiente al corte. Compara políticas para la misma serie y corte. Revisa los fallos y el diagnóstico del ajuste antes de ordenar los resultados. Un `bias_bbl` positivo indica sobreestimación acumulada en el horizonte.
 
+Ante `fit_failed`, consulta `error_code` antes de cambiar de ventana o modelo.
+Por ejemplo, `measured_zero` identifica un cero medido en el historial seleccionado.
+Su causa requiere evidencia independiente. Si falla una comparación interna,
+`validation_error_codes` indica los motivos por política. En DCA-005 aparecen
+en el bloque de validación correspondiente. En DCA-003, `component_error_codes`
+identifica las ventanas fallidas de la mezcla. El campo `reason` explica la decisión
+del selector. Si el respaldo funciona, conserva su propio modelo y puntuación.
+[Códigos de rechazo mensual](../docs/python-api/decline.md#monthly-rejection-codes)
+
+Los informes anteriores pueden omitir estos campos. Si el código falta o es
+nulo, la causa queda sin determinar. Conserva el registro fallido con sus
+métricas nulas al calcular la cobertura.
+
 El informe contiene identificadores y mediciones. El comando general de exportación de Lab excluye los registros DCA. Conserva localmente entradas, diseño, derechos, fecha de extracción, huella de la wheel y entorno bloqueado. Reproduce el resultado seleccionado con un protocolo aprobado antes de compartir evidencia anonimizada. Si cambian entradas, evaluador o cortes, vuelve a medir la referencia.
 
 [Comparar ventanas de ajuste al mismo corte (DCA-002)](dca-windows.es.md)
