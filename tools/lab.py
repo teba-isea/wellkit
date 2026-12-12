@@ -186,14 +186,15 @@ def dca_study(args, directory):
     import sys
 
     engine = ROOT / "evaluation" / "dca.py"
-    if args.operations:
-        engine = engine.with_name("dca_operations.py")
-        files = {
-            name: digest(engine.with_name(name).read_bytes())
-            for name in ("dca.py", "dca_operations.py", "dca_weighted.py")
-        }
+    if args.operations or args.uptime:
+        mode = "uptime" if args.uptime else "operations"
+        engine = engine.with_name(f"dca_{mode}.py")
+        sources = [engine.with_name("dca.py"), engine]
+        if args.operations:
+            sources.append(engine.with_name("dca_weighted.py"))
+        files = {path.name: digest(path.read_bytes()) for path in sources}
         evaluator_hash = digest(json.dumps(files, sort_keys=True).encode())
-        protocol = "wellkit-dca-operations-v1"
+        protocol = f"wellkit-dca-{mode}-v1"
     else:
         evaluator_hash = digest(engine.read_bytes())
         protocol = "wellkit-dca-windows-v1" if args.windows else "wellkit-dca-v1"
@@ -249,13 +250,21 @@ def main():
     dca.add_argument("run", type=label)
     source = dca.add_mutually_exclusive_group(required=True)
     source.add_argument("--pilot", action="store_true", help="synthetic DCA controls")
-    source.add_argument("--input", type=Path, help="CSV with well,month,volume_bbl")
+    source.add_argument(
+        "--input",
+        type=Path,
+        help="CSV with well,month,volume_bbl. With --uptime, use "
+        "well,month,volume_bbl,on_stream_hours.",
+    )
     policy = dca.add_mutually_exclusive_group()
     policy.add_argument(
         "--windows", action="store_true", help="compare exponential fit windows"
     )
     policy.add_argument(
         "--operations", action="store_true", help="compare operations-aware policies"
+    )
+    policy.add_argument(
+        "--uptime", action="store_true", help="compare policies using on-stream hours"
     )
     dca.add_argument("--first", type=int, default=18, help="initial history in months")
     dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")

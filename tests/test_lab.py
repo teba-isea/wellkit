@@ -136,9 +136,17 @@ def test_dca_windows_requires_twelve_inner_training_months(tmp_path):
     assert not (tmp_path / PRIVATE / PRIVATE / "dca/short.json").exists()
 
 
-def test_dca_operations_and_windows_are_mutually_exclusive(tmp_path):
-    args = ("dca", PRIVATE, "mixed", "--pilot", "--windows", "--operations")
-    assert "not allowed with argument --windows" in invoke(tmp_path, *args, code=2)
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("--windows", "--operations"),
+        ("--windows", "--uptime"),
+        ("--operations", "--uptime"),
+    ],
+)
+def test_dca_policies_are_mutually_exclusive(tmp_path, first, second):
+    args = ("dca", PRIVATE, "mixed", "--pilot", first, second)
+    assert f"not allowed with argument {first}" in invoke(tmp_path, *args, code=2)
     assert not (tmp_path / PRIVATE / PRIVATE / "dca/mixed.json").exists()
 
 
@@ -186,6 +194,67 @@ def test_private_dca_operations_backtests_csv(tmp_path):
         for policy in ("naive", "exp", "restart", "segment", "weighted", "blend")
     }
     assert not (study / "runs").exists()
+
+
+def test_private_dca_uptime_backtests_csv(tmp_path):
+    path = tmp_path / "private.csv"
+    lines = ["well,month,volume_bbl,on_stream_hours"]
+    for i in range(36):
+        month = f"{2022 + i // 12}-{1 + i % 12:02d}-01"
+        hours = 360 + 120 * (i % 2)
+        lines.append(f"private-well,{month},{2 * hours},{hours}")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    summary = invoke(
+        tmp_path,
+        "dca",
+        PRIVATE,
+        "uptime",
+        "--input",
+        str(path),
+        "--uptime",
+        "--first",
+        "24",
+        "--step",
+        "6",
+        "--horizon",
+        "6",
+    )
+    assert summary == {"series": 1, "records": 8, "failed": 0}
+    study = tmp_path / PRIVATE / PRIVATE
+    data = json.loads((study / "dca/uptime.json").read_text())
+    assert data["protocol"] == "wellkit-dca-uptime-v1"
+    assert data["source"] == "csv" and data["summary"] == summary
+    assert data["split"] == {"first": 24, "horizon": 6, "step": 6}
+    assert data["input_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
+        for name in ("dca.py", "dca_uptime.py")
+    }
+    assert data["evaluator_sha256"] == hashlib.sha256(
+        json.dumps(files, sort_keys=True).encode()
+    ).hexdigest()
+    assert Counter(
+        (row["series"], row["as_of"], row["policy"]) for row in data["records"]
+    ) == {
+        ("private-well", cutoff, policy): 1
+        for cutoff in ("2023-12-31", "2024-06-30")
+        for policy in ("naive", "exp", "matched", "uptime")
+    }
+    assert not (study / "runs").exists()
+
+
+def test_dca_uptime_rejects_negative_hours(tmp_path):
+    path = tmp_path / "invalid.csv"
+    path.write_text(
+        "well,month,volume_bbl,on_stream_hours\nprivate-well,2022-01-01,720,-1\n",
+        encoding="utf-8",
+    )
+    error = invoke(
+        tmp_path, "dca", PRIVATE, "bad", "--input", str(path), "--uptime", code=2
+    )
+    assert "hours" in error.lower()
+    assert "private-well" not in error
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/bad.json").exists()
 
 
 @pytest.mark.parametrize(

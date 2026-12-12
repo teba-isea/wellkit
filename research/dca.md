@@ -33,3 +33,5 @@ Reports contain identifiers and measurements. The general Lab export command can
 [Compare fitting windows at the same cutoff (DCA-002)](dca-windows.md)
 
 [Study interruptions, segmentation and recency (DCA-003)](dca-operations.md)
+
+[Evaluate operating time and calendar oil (DCA-004)](dca-uptime.md)
