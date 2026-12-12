@@ -55,8 +55,10 @@ persistence_bbl = (V / L) Lⱼ
 ```
 
 La segunda igualdad se deduce de la linealidad en la amplitud de Arps.
-Se usa el [reescalado por integral mensual](anchoring.md) y se integra
-la curva resultante. Para b > 0 el traslado al inicio de M conserva la
+Se usa el [reescalado por integral mensual](anchoring.md) para obtener
+una curva que integra 1 bbl en M. Se multiplica su integral futura por V
+al final para evitar redondear una medición muy pequeña a una tasa diaria
+nula. Para b > 0 el traslado al inicio de M conserva la
 declinación local D₀/(1 + b D₀ t), con t en días. En la persistencia se
 prolonga una media diaria de calendario en bbl/d. Una tasa instantánea de
 cierre puede ser distinta. Si D = 0 el reescalado coincide algebraicamente
@@ -71,8 +73,8 @@ probabilidades asignadas. Su separación no cuantifica incertidumbre predictiva.
 Los errores se comunican por `wellkit.WellkitError` y afectan a toda la
 comparación. Se conservan los [códigos del ajuste y el calendario](../docs/python-api/decline.md#monthly-rejection-codes),
 incluidos `measured_zero` y `partial_month` dentro de la ventana.
-Un volumen ajustado F o un factor que no se pueda representar como finito
-estrictamente positivo, o una proyección no finita, da `numeric_range`.
+El volumen ajustado F, el factor y los tres volúmenes de cada fila deben
+ser finitos y estrictamente positivos. En otro caso se devuelve `numeric_range`.
 La normalización se valida también con horizonte cero. El pronóstico original
 puede seguir siendo calculable por separado.
 
@@ -102,6 +104,15 @@ orden.
    q(t) = 100 exp(−0,5t) en los días [0,31) y [31,60). En enero de 2026 el
    valor medido sintético es 10⁻²⁰⁰ bbl. El ajuste da una integral redondeada
    a cero allí. Se comprueba el rechazo de la división incluso sin filas futuras.
+4. Si F sigue siendo representable pero V es uno o doce múltiplos del
+   menor positivo binario64, se compara el resultado exacto tras redondear
+   V por el cociente de integrales exponenciales de abril o mayo y marzo.
+   Este control de aritmética no representa volúmenes físicos de campo.
+5. Para q(t) = 10¹⁰⁰ exp(−0,5t) desde enero de 2024, al inicio de abril de
+   2028 han transcurrido 1552 días. El término exp(−776) redondea a cero
+   en binario64 antes de multiplicarlo por la amplitud. Un pronóstico
+   individual puede devolver cero. La comparación rechaza esa fila porque
+   la curva ajustada a datos positivos sigue siendo positiva a tiempo finito.
 
 La tolerancia relativa de 10⁻⁷ del primer caso cubre la resolución del
 mínimo con residuo no nulo. Cerca del óptimo el cambio de la suma de cuadrados

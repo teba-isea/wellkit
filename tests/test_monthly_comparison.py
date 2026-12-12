@@ -3,7 +3,7 @@
 import json
 from dataclasses import FrozenInstanceError
 from datetime import date
-from math import log
+from math import exp, log, ulp
 from pathlib import Path
 
 import pytest
@@ -78,10 +78,9 @@ def test_cutoff_and_start_exclude_values_from_every_scenario():
     assert result.rows == reference.rows
     assert result.last_residual_bbl < 0
     assert result.rows[0].persistence_bbl == 260
-    with pytest.raises(FrozenInstanceError):
-        result.scale_factor = 2
-    with pytest.raises(FrozenInstanceError):
-        result.rows[0].rescaled_bbl = 1
+    for record, name in ((result, "scale_factor"), (result.rows[0], "rescaled_bbl")):
+        with pytest.raises(FrozenInstanceError):
+            setattr(record, name, 0)
 
 
 @pytest.mark.parametrize(
@@ -116,3 +115,61 @@ def test_non_exponential_shape_keeps_elapsed_time(model):
     assert row.fitted_bbl == pytest.approx(total(11), rel=2e-10)
     assert row.rescaled_bbl == pytest.approx(total(11), rel=2e-10)
     assert row.persistence_bbl == pytest.approx(total(9), rel=1e-12)
+
+
+def test_rescaling_a_hyperbola_retains_the_local_decline_after_a_gap():
+    history = [
+        decline.MonthlyVolume(date(2024, m, 1), value)
+        for m, value in ((1, 1900), (2, 710), (4, 470), (8, 60))
+    ]
+    result = production.compare_monthly(
+        history,
+        decline.Hyperbolic(b=0.5, max_decline_per_day=0.1),
+        as_of=date(2024, 9, 30),
+        months=1,
+    )
+    k = result.fitted.fit.model.decline_per_day / 2
+
+    def cumulative(t):
+        return t / (1 + k * t)
+
+    # August and October, in elapsed days since January 1 of a leap year.
+    august = cumulative(244) - cumulative(213)
+    october = cumulative(305) - cumulative(274)
+    assert result.scale_factor < 1
+    assert result.rows[0].rescaled_bbl == pytest.approx(
+        60 * october / august, rel=1e-12
+    )
+
+
+@pytest.mark.parametrize(("units", "months"), [(1, 1), (12, 2)])
+def test_round_tiny_observed_totals_after_integration(units, months):
+    observed = units * ulp(0.0)
+    history = [
+        decline.MonthlyVolume(date(2024, m, 1), value)
+        for m, value in enumerate((0.1, 0.1, observed), 1)
+    ]
+    result = production.compare_monthly(
+        history, decline.Exponential(), as_of=date(2024, 3, 31), months=months
+    )
+    # Evaluate the ratios of integrals independently from March 1.
+    d = result.fitted.fit.model.decline_per_day
+    intervals = ((31, 61), (61, 92))[:months]
+    for row, (a, b) in zip(result.rows, intervals, strict=True):
+        ratio = (exp(-d * a) - exp(-d * b)) / (1 - exp(-d * 31))
+        assert row.rescaled_bbl == observed * ratio
+        assert row.persistence_bbl == observed * ((b - a) / 31)
+
+
+def test_comparison_rejects_a_positive_projection_lost_to_underflow():
+    # An extreme exponential. The unit decay exp(-0.5 * 1552) rounds to zero
+    # before multiplication by 1e100, although the true rate exceeds 1e-238.
+    history = [
+        decline.MonthlyVolume(date(2024, m, 1), 2e100 * (exp(-0.5 * a) - exp(-0.5 * b)))
+        for m, (a, b) in enumerate(((0, 31), (31, 60), (60, 91)), 1)
+    ]
+    with pytest.raises(WellkitError) as caught:
+        production.compare_monthly(
+            history, decline.Exponential(), as_of=date(2028, 3, 31), months=1
+        )
+    assert caught.value.code == "numeric_range"
