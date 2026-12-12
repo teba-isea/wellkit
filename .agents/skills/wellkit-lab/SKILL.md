@@ -18,3 +18,5 @@ Use [the run guide](../../../research/README.md) from an approved checkout. Keep
 For DCA hindcasts, follow the [retrospective protocol](../../../research/dca-protocol.md). Run the synthetic control first. Keep raw reports local and report failed forecasts alongside paired errors.
 
 For history-length questions run the [window study](../../../research/dca-windows.md) with `--windows`. Keep the forecast origin and target months fixed across policies.
+
+For interruptions and recency, run [DCA-003](../../../research/dca-operations.md) with `--operations`. Check expected abstentions, report coverage and distinguish observed volume changes from verified operational events.

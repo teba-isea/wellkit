@@ -1,5 +1,6 @@
 """End-to-end checks of local runs and selective disclosure."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -135,6 +136,58 @@ def test_dca_windows_requires_twelve_inner_training_months(tmp_path):
     assert not (tmp_path / PRIVATE / PRIVATE / "dca/short.json").exists()
 
 
+def test_dca_operations_and_windows_are_mutually_exclusive(tmp_path):
+    args = ("dca", PRIVATE, "mixed", "--pilot", "--windows", "--operations")
+    assert "not allowed with argument --windows" in invoke(tmp_path, *args, code=2)
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/mixed.json").exists()
+
+
+def test_private_dca_operations_backtests_csv(tmp_path):
+    path = tmp_path / "private.csv"
+    lines = ["well,month,volume_bbl"]
+    for i in range(36):
+        month = f"{2022 + i // 12}-{1 + i % 12:02d}-01"
+        lines.append(f"private-well,{month},{1000 * 0.98**i:.6f}")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    summary = invoke(
+        tmp_path,
+        "dca",
+        PRIVATE,
+        "operations",
+        "--input",
+        str(path),
+        "--operations",
+        "--first",
+        "24",
+        "--horizon",
+        "6",
+        "--step",
+        "6",
+    )
+    assert summary == {"series": 1, "records": 12, "failed": 0}
+    study = tmp_path / PRIVATE / PRIVATE
+    data = json.loads((study / "dca/operations.json").read_text())
+    assert data["protocol"] == "wellkit-dca-operations-v1"
+    assert data["source"] == "csv" and data["summary"] == summary
+    assert data["split"] == {"first": 24, "horizon": 6, "step": 6}
+    assert data["input_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
+        for name in ("dca.py", "dca_operations.py", "dca_weighted.py")
+    }
+    assert data["evaluator_sha256"] == hashlib.sha256(
+        json.dumps(files, sort_keys=True).encode()
+    ).hexdigest()
+    assert Counter(
+        (row["series"], row["as_of"], row["policy"]) for row in data["records"]
+    ) == {
+        ("private-well", cutoff, policy): 1
+        for cutoff in ("2023-12-31", "2024-06-30")
+        for policy in ("naive", "exp", "restart", "segment", "weighted", "blend")
+    }
+    assert not (study / "runs").exists()
+
+
 @pytest.mark.parametrize(
     ("flags", "protocol", "records", "failed", "selection"),
     [
@@ -157,7 +210,10 @@ def test_csv_series_are_isolated_and_failed_fits_are_counted(
     folder = tmp_path / PRIVATE / PRIVATE / "dca"
     data = json.loads((folder / "field.json").read_text())
     assert data["protocol"] == protocol and data["source"] == "csv"
-    assert data["input_sha256"] and data["package_sha256"] and data["evaluator_sha256"]
+    assert data["input_sha256"] and data["package_sha256"]
+    assert data["evaluator_sha256"] == hashlib.sha256(
+        (ROOT / "evaluation" / "dca.py").read_bytes()
+    ).hexdigest()
     assert data["records"][0]["actual_bbl"] == [300] * 6
     last = data["records"][-1]
     assert last["series"] == "B" and last["actual_bbl"] == [0] * 6

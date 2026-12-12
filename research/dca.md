@@ -31,3 +31,5 @@ Open `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Each re
 Reports contain identifiers and measurements. The general Lab export command cannot publish DCA records. Keep raw inputs, study design, data rights, source vintage, wheel digest and environment lock locally. Reproduce a selected result with an approved protocol before sharing sanitized evidence. Changing the input, evaluator or split requires a new baseline.
 
 [Compare fitting windows at the same cutoff (DCA-002)](dca-windows.md)
+
+[Study interruptions, segmentation and recency (DCA-003)](dca-operations.md)
