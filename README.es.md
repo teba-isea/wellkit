@@ -40,11 +40,11 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 
 **152,01 barriles** es el volumen total estimado para junio. **3,47 barriles por día** es la tasa al cierre de junio, no el promedio del mes.
 
-Los datos son sintéticos y siguen una declinación exponencial. Elegimos ese modelo de forma explícita: supone que la tasa cae en la misma proporción durante intervalos iguales. En marzo falta el dato; eso no equivale a cero. El ajuste usa datos anteriores al 1 de junio; el pronóstico arranca después del 31 de mayo. Con datos propios, [revisa qué admite el ajuste](docs/arps-monthly.es.md) antes de elegir un modelo.
+Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supone que la tasa cae en la misma proporción durante intervalos iguales. Falta el reporte de marzo, así que el calendario avanza sin añadir una observación. El ajuste usa datos hasta el 31 de mayo y la proyección comienza el 1 de junio. [Adapta `forecast.py` a tus datos mensuales de petróleo](docs/arps-monthly.es.md).
 
 ## Por dónde seguir
 
-- **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.es.md) o ejecuta el [ejemplo completo de pronóstico](examples/arps_monthly.py) para ver los diagnósticos del ajuste y el detalle mensual.
+- **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.es.md) o ejecuta el [ejemplo del flujo de pronóstico](examples/production_forecast.py) para ver los diagnósticos del ajuste y el detalle mensual.
 - **Consultar.** La [referencia de la API de Python](docs/python-api/README.md), en inglés, cubre los módulos públicos, opciones de modelo, unidades y límites.
 - **Mejorar.** Si una entrada confunde, falta una capacidad o el resultado sorprende, muestra un caso sintético pequeño. La [guía de contribución](CONTRIBUTING.es.md#de-un-caso-de-uso-a-una-mejora-de-la-biblioteca) explica cómo probar una idea antes de incorporarla a la API pública.
 

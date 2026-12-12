@@ -18,7 +18,7 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs are numbers, `datetime.date` values, tuples and frozen dataclasses. Results are frozen dataclasses. `dataclasses.asdict` turns any result into plain data that a caller can store. For JSON, convert `date` fields to ISO strings. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Apply [`dataclasses.asdict`](https://docs.python.org/3.11/library/dataclasses.html#dataclasses.asdict) to a dataclass instance. For a tuple of records, convert each record separately. Encode dates as ISO strings for JSON. The library does no I/O, keeps no state between calls and has no required runtime dependency.
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. Store `f"{type(spec).__module__}.{type(spec).__qualname__}"` alongside `dataclasses.asdict(spec)`. The qualified name distinguishes `wellkit.patterns.Sum` from `wellkit.series.Sum` even though both have empty fields. Operations never pick a model, a regime or a fallback for you.
 
@@ -33,6 +33,8 @@ The technical specification of each method, with sources, derivations and valida
 ## Example
 
 ```python
+import json
+from dataclasses import asdict
 from datetime import date
 from wellkit import decline
 
@@ -43,4 +45,10 @@ history = [
 ]
 fit = decline.fit_monthly(history, decline.Exponential())
 rows = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)
+months = [asdict(row) | {"month_end": row.month_end.isoformat()} for row in rows[1:]]
+payload = json.dumps(months, allow_nan=False)
 ```
+
+`rows[0]` marks the cutoff. The payload contains only future months. Store the
+fit window, cutoff, horizon, units, model settings, input revision and Wellkit
+version alongside it to reproduce the forecast.

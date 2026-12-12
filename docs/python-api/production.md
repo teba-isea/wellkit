@@ -46,9 +46,30 @@ the distinction between a projection and an observation.
   The result labels these quantities with `volume_basis="surface"`,
   `volume_unit="bbl"` and `rate_unit="bbl/d"`.
 
-The choice of model is a user assumption. Estimating predictive skill requires
-validation on observations withheld from fitting and model selection.
-[Rolling forecasting origin](https://otexts.com/fpp3/tscv.html)
+## Check the result before use
+
+1. If you specify `start`, count the months from that date up to the first
+   used month, excluding the first observation. Then count calendar months
+   from the first through the last used month and subtract the number of used months.
+   This counts internal gaps. Check the months from the last used month to
+   `as_of` separately. For example, observations ending in June 2023 with a
+   June 2028 cutoff leave 60 months without measurements, even if
+   `excluded_months` is empty. The [runnable example](../../examples/production_forecast.py)
+   computes all three counts. Its requested window starts in December 2023,
+   a month before the first report.
+2. For a fixed exponent, `zero_boundary` means that the best allowed nominal
+   decline is zero. Both a constant rate and a rising series can lead to this
+   result because D cannot be negative. Review recent operations and residuals.
+   An interior optimum does not establish a flow regime either. The FreeB
+   profile measures numerical identification. Neither diagnostic quantifies
+   uncertainty in future volumes.
+3. Compare like periods. April's predicted minus observed volume is
+   300 − 275 = +25 bbl. One held-out month cannot establish predictive skill.
+   Use [rolling forecasting origins](https://otexts.com/fpptr/tscv.html) and
+   reserve observations for evaluation after choosing the model and window.
+
+The [own-data guide](../arps-monthly.md) uses a documented restart to set
+`start` and exports the projected months to JSON.
 
 The workflow composes the existing [monthly fit](../../specs/arps-monthly.md),
 [fixed-b fit](../../specs/arps-general-fit.md), [free-b fit](../../specs/arps-free-b.md)
