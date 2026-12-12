@@ -186,8 +186,13 @@ def dca_study(args, directory):
     import sys
 
     engine = ROOT / "evaluation" / "dca.py"
-    if args.operations or args.uptime:
-        mode = "uptime" if args.uptime else "operations"
+    if args.operations or args.uptime or args.selection:
+        if args.operations:
+            mode = "operations"
+        elif args.uptime:
+            mode = "uptime"
+        else:
+            mode = "selection"
         engine = engine.with_name(f"dca_{mode}.py")
         sources = [engine.with_name("dca.py"), engine]
         if args.operations:
@@ -266,7 +271,14 @@ def main():
     policy.add_argument(
         "--uptime", action="store_true", help="compare policies using on-stream hours"
     )
-    dca.add_argument("--first", type=int, default=18, help="initial history in months")
+    policy.add_argument(
+        "--selection", action="store_true", help="compare selective forecast policies"
+    )
+    dca.add_argument(
+        "--first",
+        type=int,
+        help="initial months (selection: 12 + twice the horizon, otherwise 18)",
+    )
     dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")
     dca.add_argument("--step", type=int, default=6, help="months between cutoffs")
     args = parser.parse_args()
@@ -277,6 +289,8 @@ def main():
         parser.error("keep local studies outside the repository")
     try:
         if args.command == "dca":
+            if args.first is None:
+                args.first = 12 + 2 * args.horizon if args.selection else 18
             return dca_study(args, directory)
         if args.command == "run":
             return run(args, directory)

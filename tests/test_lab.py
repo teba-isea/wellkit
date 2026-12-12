@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+from calendar import monthrange
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -142,6 +143,9 @@ def test_dca_windows_requires_twelve_inner_training_months(tmp_path):
         ("--windows", "--operations"),
         ("--windows", "--uptime"),
         ("--operations", "--uptime"),
+        ("--windows", "--selection"),
+        ("--operations", "--selection"),
+        ("--uptime", "--selection"),
     ],
 )
 def test_dca_policies_are_mutually_exclusive(tmp_path, first, second):
@@ -255,6 +259,62 @@ def test_dca_uptime_rejects_negative_hours(tmp_path):
     assert "hours" in error.lower()
     assert "private-well" not in error
     assert not (tmp_path / PRIVATE / PRIVATE / "dca/bad.json").exists()
+
+
+def test_private_dca_selection_backtests_csv(tmp_path):
+    path = tmp_path / "private.csv"
+    lines = ["well,month,volume_bbl"]
+    for year in range(2022, 2025):
+        for month in range(1, 13):
+            volume = 100 * monthrange(year, month)[1]
+            lines.append(f"private-well,{year}-{month:02d}-01,{volume}")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    args = ("dca", PRIVATE, "selection", "--input", str(path), "--selection")
+    summary = invoke(
+        tmp_path, *args, "--first", "24", "--horizon", "6", "--step", "6", code=1
+    )
+    assert summary == {"series": 1, "records": 12, "failed": 2}
+    study = tmp_path / PRIVATE / PRIVATE
+    data = json.loads((study / "dca/selection.json").read_text())
+    assert data["protocol"] == "wellkit-dca-selection-v1"
+    assert data["source"] == "csv" and data["summary"] == summary
+    assert data["split"] == {"first": 24, "horizon": 6, "step": 6}
+    assert data["input_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
+        for name in ("dca.py", "dca_selection.py")
+    }
+    assert (
+        data["evaluator_sha256"]
+        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    )
+    records = data["records"]
+    cutoffs = ("2023-12-31", "2024-06-30")
+    assert Counter((row["series"], row["as_of"], row["policy"]) for row in records) == {
+        ("private-well", cutoff, policy): 1
+        for cutoff in cutoffs
+        for policy in ("naive", "exp", "hyp", "select", "selective", "fallback")
+    }
+    for cutoff in cutoffs:
+        policies = {row["policy"]: row for row in records if row["as_of"] == cutoff}
+        assert policies["selective"]["status"] == "abstained"
+        assert policies["selective"]["predicted_bbl"] is None
+        fallback = policies["fallback"]
+        assert fallback["status"] == "ok"
+        assert fallback["model"] == "naive"
+        assert fallback["predicted_bbl"] == policies["naive"]["predicted_bbl"]
+    assert not (study / "runs").exists()
+
+
+@pytest.mark.parametrize("horizon", [5, 6])
+def test_dca_selection_requires_twelve_training_months_before_two_horizons(
+    tmp_path, horizon
+):
+    args = ("dca", PRIVATE, "short", "--pilot", "--selection")
+    split = ("--first", str(11 + 2 * horizon), "--horizon", str(horizon))
+    error = invoke(tmp_path, *args, *split, code=2)
+    assert "series 1" in error
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/short.json").exists()
 
 
 @pytest.mark.parametrize(

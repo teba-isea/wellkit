@@ -35,3 +35,5 @@ El informe contiene identificadores y mediciones. El comando general de exportac
 [Evaluar interrupciones, segmentación y producción reciente (DCA-003)](dca-operations.es.md)
 
 [Evaluar tiempo en producción y petróleo mensual (DCA-004)](dca-uptime.es.md)
+
+[Evaluar selección y abstención (DCA-005)](dca-selection.es.md)
