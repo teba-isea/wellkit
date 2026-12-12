@@ -3,6 +3,40 @@
   "model": "Exponential",
   "volume_unit": "bbl",
   "volume_basis": "surface",
+  "persistence_cases": [
+    {
+      "id": "stale-after-measured-zero",
+      "history": [["2024-02-01", 730], ["2023-12-01", 310], ["2023-11-01", 0], ["2023-09-01", 180]],
+      "start": "2023-10-01",
+      "as_of": "2024-01-31",
+      "months": 2,
+      "code": "measured_zero",
+      "last": ["2023-12-01", 310],
+      "age": 1,
+      "rows": [["2024-02-29", 290], ["2024-03-31", 310]]
+    },
+    {
+      "id": "last-zero-is-an-observation",
+      "history": [["2024-01-01", 310], ["2024-02-01", 0]],
+      "as_of": "2024-02-29",
+      "months": 2,
+      "code": "measured_zero",
+      "last": ["2024-02-01", 0],
+      "age": 0,
+      "rows": [["2024-03-31", 0], ["2024-04-30", 0]]
+    },
+    {
+      "id": "single-observation-in-window",
+      "history": [["2023-12-01", 310], ["2024-01-01", 0], ["2024-02-01", 29]],
+      "start": "2024-02-01",
+      "as_of": "2024-02-29",
+      "months": 2,
+      "code": "insufficient_data",
+      "last": ["2024-02-01", 29],
+      "age": 0,
+      "rows": [["2024-03-31", 31], ["2024-04-30", 30]]
+    }
+  ],
   "cases": [
     {
       "id": "level-and-slope",

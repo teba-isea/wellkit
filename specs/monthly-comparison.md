@@ -70,20 +70,59 @@ probabilidades asignadas. Su separación no cuantifica incertidumbre predictiva.
 
 ## Rechazos
 
-Los errores se comunican por `wellkit.WellkitError` y afectan a toda la
-comparación. Se conservan los [códigos del ajuste y el calendario](../docs/python-api/decline.md#monthly-rejection-codes),
+En `compare_monthly` los errores se comunican por `wellkit.WellkitError` y
+afectan a toda la comparación. Se conservan los [códigos del ajuste y el calendario](../docs/python-api/decline.md#monthly-rejection-codes),
 incluidos `measured_zero` y `partial_month` dentro de la ventana.
 El volumen ajustado F, el factor y los tres volúmenes de cada fila deben
 ser finitos y estrictamente positivos. En otro caso se devuelve `numeric_range`.
 La normalización se valida también con horizonte cero. El pronóstico original
 puede seguir siendo calculable por separado.
 
+## Persistencia cuando se rechaza el ajuste
+
+`production.compare_monthly_or_persistence` acepta los mismos argumentos.
+Si el ajuste y las tres proyecciones son válidos devuelve la misma
+`MonthlyComparison`. Si el ajustador rechaza una ventana válida con al
+menos una observación, devuelve `PersistenceOnly` para revisión. No intenta
+otro modelo ni cambia la ventana. Esta distinción permite conservar una
+referencia al procesar varios pozos sin atribuir al ajuste un volumen
+que se calculó por otro método.
+
+`fit_error_code` conserva el [motivo del ajuste](../docs/python-api/decline.md#monthly-rejection-codes),
+por ejemplo `measured_zero`, `insufficient_data`, un límite de búsqueda,
+identificación insuficiente o `numeric_range` del ajuste.
+`review_required` es siempre verdadero. `last_observed` es el registro
+completo más reciente dentro de la ventana y `as_of` es el cierre solicitado.
+`months_since_last_observation` cuenta los meses naturales entre M y el
+corte, incluso al cambiar de año. Vale cero si M es el mes del corte.
+
+Cada `PersistenceRow` de `rows` contiene solo `month_end` y
+`persistence_bbl`. Se conserva la ecuación anterior, con `volume_unit="bbl"`
+y `volume_basis="surface"`. Las filas comienzan el mes posterior al corte.
+No se rellenan huecos. Un cero medido en M da exactamente cero en todos
+los meses. Puede reflejar una interrupción temporal. La referencia requiere
+revisar la operación antes de usarla. Con horizonte cero se conservan el
+motivo y la fecha, con `rows` vacío.
+
+Una ventana sin observaciones, entradas o parámetros inválidos y errores
+del calendario siguen produciendo `WellkitError`. Lo mismo ocurre si falla
+la proyección o el reescalado de una curva ya ajustada o si la persistencia
+excede el rango numérico. La procedencia del error importa, incluso si dos
+etapas usan el mismo código. Estas reglas de devolución son decisiones de
+Wellkit. La persistencia no estima el régimen de flujo ni su incertidumbre.
+
 ## Controles analíticos
 
 [Casos JSON](cases/monthly-comparison.json) · [Pruebas públicas](../tests/test_monthly_comparison.py)
 
-Cada fila esperada del JSON da cierre, ajuste, reescalado y persistencia, en ese
-orden.
+En `persistence_cases`, los [controles de resultados parciales](../tests/test_monthly_persistence.py)
+usan el cociente exacto de días. Diciembre con 310 bbl da 10 bbl/d.
+Tras un enero sin dato, febrero bisiesto da 290 bbl y marzo 310 bbl.
+Un último mes medido con cero conserva ese cero. La tolerancia relativa
+de 10⁻¹² se aplica a los volúmenes, con tolerancia absoluta nula.
+
+En `cases` cada fila esperada da cierre, ajuste, reescalado y persistencia,
+en ese orden.
 
 1. Agosto, octubre y diciembre de 2023 duran 31 días y sus inicios distan
    61 días. Para una exponencial las integrales predichas son C(1,r,r²)
