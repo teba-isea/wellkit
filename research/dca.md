@@ -37,3 +37,5 @@ Reports contain identifiers and measurements. The general Lab export command can
 [Evaluate operating time and calendar oil (DCA-004)](dca-uptime.md)
 
 [Evaluate selection and abstention (DCA-005)](dca-selection.md)
+
+[Compare sealed and infinite radial depletion (DCA-007)](dca-boundary.md)
