@@ -25,6 +25,8 @@ For recorded operating time, run [DCA-004](../../../research/dca-uptime.md) with
 
 For repeated historical validation, run [DCA-005](../../../research/dca-selection.md) with `--selection`. Report abstentions, accepted forecasts and the full fallback policy against the last rate separately. Acceptance cannot identify flow regime.
 
+For [dated forecast comparisons](../../../research/dca-comparison.md), use one or more `--compare-at` month ends and an explicit `--lag-months`. Prefer publication dates from the source. Disclose a simulated lag on snapshots. Report unscored horizons, failures and paired error bounds separately.
+
 For synthetic boundary effects use [DCA-007](../../../research/dca-boundary.md) with its separate SciPy check. Report the rate departure and the late exponential criterion separately, including overlap and resolution sensitivity.
 
 For known pressure steps run [DCA-008](../../../research/dca-superposition.md). Preserve signed volumes, distinguish zero flux from zero drawdown, and report inversion coverage and sensitivity alongside crossing times.

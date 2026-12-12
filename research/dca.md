@@ -14,7 +14,11 @@ uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl
 
 Expect 3 series, 24 records and 0 failed forecasts. In the last record the selector chooses the hyperbolic model. Its mean absolute error (MAE) rises to about 366.81 bbl per month after a sudden drop, versus 272.64 for the exponential. A successful run can reject a hypothesis.
 
-## Use your own observations
+For delayed or revised reports and missing months, use the
+[dated comparison](dca-comparison.md). It retains every requested issuance
+and separates unscored forecasts from failed fits.
+
+## Use your own observations with the default protocol
 
 Provide a UTF-8 CSV with the exact header `well,month,volume_bbl`. Each row contains a stable pseudonym, a month start such as `2022-01-01` and a complete surface oil total in barrels. Convert rates to actual measured totals upstream. A recorded zero remains zero. Missing months, duplicates, negative or nonfinite values and short series invalidate the entire input. Quality, reporting lags and complete coverage require upstream verification. Keep well and field studies separate.
 

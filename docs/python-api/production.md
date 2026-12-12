@@ -131,6 +131,8 @@ available independently and can return that rounded zero.
    300 − 275 = +25 bbl. One held-out month cannot establish predictive skill.
    Use [rolling forecasting origins](https://otexts.com/fpptr/tscv.html) and
    reserve observations for evaluation after choosing the model and window.
+   The [dated Lab comparison](../../research/dca-comparison.md) can hold
+   the decision dates fixed across publication delays and missing reports.
 
 The [own-data guide](../arps-monthly.md) uses a documented restart to set
 `start` and exports the projected months to JSON.
