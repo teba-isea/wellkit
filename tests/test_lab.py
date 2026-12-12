@@ -413,6 +413,41 @@ def test_private_dca_comparison_backtests_csv(tmp_path):
     assert not (study / "runs").exists()
 
 
+def test_comparison_pilot_counts_forecasts_without_complete_follow_up(tmp_path):
+    args = (
+        "dca",
+        PRIVATE,
+        "delayed",
+        "--pilot",
+        "--compare-at",
+        "2023-12-31",
+        "--compare-at",
+        "2024-06-30",
+        "--lag-months",
+        "2",
+    )
+    assert invoke(tmp_path, *args, code=1) == {
+        "series": 4,
+        "records": 24,
+        "failed": 0,
+        "unscored": 3,
+    }
+    report = tmp_path / PRIVATE / PRIVATE / "dca/delayed.json"
+    raw = report.read_bytes()
+    records = json.loads(raw)["records"]
+    incomplete = [r for r in records if r["status"] == "incomplete_target"]
+    assert len(incomplete) == 3
+    for r in incomplete:
+        assert r["series"] == "incomplete" and r["issued_on"] == "2024-06-30"
+        assert r["actual_bbl"] == [None, None, 3000, None, None, None]
+        assert r["mae_bbl"] is r["bias_bbl"] is None
+    # Persistence is exact after the synthetic step to a constant 60 bbl/d.
+    stable = [r for r in records if r["series"] == "step" and r["policy"] == "naive"]
+    assert len(stable) == 2 and all(r["mae_bbl"] < 1e-10 for r in stable)
+    invoke(tmp_path, *args, code=2)
+    assert report.read_bytes() == raw
+
+
 @pytest.mark.parametrize(
     ("flags", "protocol", "records", "failed", "selection"),
     [

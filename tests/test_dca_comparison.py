@@ -30,6 +30,7 @@ def test_gap_uses_true_months_and_keeps_missing_targets_in_paired_bounds():
         assert row["input_format"] == "snapshot"
         assert row["as_of"] == "2023-12-31" and row["issued_on"] == "2024-01-31"
         assert row["last_observed_month"] == "2023-12-01"
+        assert row["last_available_on"] is None
         assert row["train_months"] == 3
         assert row["target_months"] == ["2024-02-29", "2024-03-31"]
         assert row["actual_bbl"] == [0, None]
@@ -57,6 +58,16 @@ def test_gap_uses_true_months_and_keeps_missing_targets_in_paired_bounds():
         assert row["mae_delta_vs_naive_bbl"] == pytest.approx(sorted(deltas), abs=1e-10)
         assert deltas[0] < 0 < deltas[1]
     assert naive["mae_delta_vs_naive_bbl"] is None
+    # Each comparison with persistence is ambiguous. The cost of changing
+    # the level alone stays positive for every possible March volume.
+    level_effect = [
+        scenario[1]["mae_bbl"] - scenario[0]["mae_bbl"] for scenario in complete
+    ]
+    assert min(level_effect) > 1
+    assert scaled["mae_delta_vs_exp_bbl"] == pytest.approx(
+        sorted(level_effect), abs=1e-10
+    )
+    assert raw["mae_delta_vs_exp_bbl"] is naive["mae_delta_vs_exp_bbl"] is None
 
 
 def test_later_revisions_change_only_eligible_origins_and_final_scores():
@@ -88,6 +99,7 @@ def test_later_revisions_change_only_eligible_origins_and_final_scores():
         assert issued["predicted_bbl"] == later["predicted_bbl"]
         assert issued["fit"] == later["fit"]
         assert later["input_format"] == "availability_dated"
+        assert later["last_available_on"] == "2024-04-30"
         assert later["actual_bbl"] == [275, 310]
         assert later["predicted_bbl"] == pytest.approx([310, 300])
         assert later["mae_bbl"] == pytest.approx(22.5)
@@ -95,6 +107,7 @@ def test_later_revisions_change_only_eligible_origins_and_final_scores():
     for row in runs[3:]:
         assert row["issued_on"] == may and row["as_of"] == april
         assert row["last_observed_month"] == "2024-03-01"
+        assert row["last_available_on"] == "2024-05-01"
         assert row["last_observed_bbl"] == 620 and row["train_months"] == 3
         assert row["actual_bbl"] == [310, None]
     assert runs[-1]["predicted_bbl"] == pytest.approx([600, 620])
@@ -154,6 +167,7 @@ def test_unrepresentable_scale_preserves_independent_forecasts():
     assert scaled["status"] == "fit_failed"
     assert scaled["error_code"] == "numeric_range"
     assert scaled["predicted_bbl"] is scaled["mae_delta_vs_naive_bbl"] is None
+    assert scaled["mae_delta_vs_exp_bbl"] is None
 
 
 def test_extreme_extrapolation_cannot_turn_arps_underflow_into_a_scored_zero():
@@ -170,6 +184,21 @@ def test_extreme_extrapolation_cannot_turn_arps_underflow_into_a_scored_zero():
     assert naive["predicted_bbl"] == pytest.approx([250 * 28 / 31])
 
 
+def test_representable_mean_and_cancelling_bias_near_float_ceiling():
+    # In units of 1e308 bbl, errors are 1.1 times the calendar ratios
+    # [31, 29, 31, 30] / 31 minus [0, 0, 1.7, 1.7].
+    data = HEADER + "A,2023-12-01,1.1e308\nA,2024-01-01,0\nA,2024-02-01,0\n"
+    future = "A,2024-03-01,1.7e308\nA,2024-04-01,1.7e308\n"
+    naive = compare(data + future, "2023-12-31", lag=0, horizon=4)[2]
+    assert naive["status"] == "ok"
+    assert naive["mae_bbl"] / 1e308 == pytest.approx((3.4 - 1.1 / 31) / 4, rel=1e-14)
+    assert naive["bias_bbl"] / 1e308 == pytest.approx(1.1 * 121 / 31 - 3.4, rel=1e-14)
+    # With only the first two errors, the final signed total itself overflows.
+    failed = compare(data, "2023-12-31", lag=0, horizon=2)[2]
+    assert failed["status"] == "invalid_score"
+    assert failed["mae_bbl"] is failed["bias_bbl"] is None
+
+
 @pytest.mark.parametrize(
     "csv",
     [
@@ -183,6 +212,8 @@ def test_extreme_extrapolation_cannot_turn_arps_underflow_into_a_scored_zero():
         HEADER + "A,20240101,1\n",
         HEADER + "A,2024-01-01,nan\n",
         HEADER + "A,2024-01-01,-1\n",
+        HEADER + "A,2024-01-01,1e-400\n",
+        HEADER + "A,2024-01-01,-1e-400\n",
         HEADER + "A,2024-01-01,inf\n",
     ],
 )
@@ -200,6 +231,7 @@ def test_csv_rejects_ambiguous_releases_and_invalid_totals(csv):
         (["2024-02-29"], 0, 0),
         (["2024-02-29"], -1, 1),
         (["0001-01-31"], 1, 1),
+        (["9999-11-30"], 0, 1),
         (["9999-12-31"], 0, 1),
     ],
 )
