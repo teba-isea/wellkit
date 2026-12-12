@@ -52,4 +52,12 @@ El ajuste usa de febrero a abril y excluye enero y mayo. Los tres totales del aj
 
 La última línea de la salida es una lista JSON de las filas proyectadas. `result.forecast[1:]` omite la fila de corte, que tiene índice 0. Cada fila indica el volumen del mes completo, los barriles acumulados desde el corte y la tasa instantánea al cierre del mes en bbl/d. Compara los 310 bbl proyectados para mayo con los 275 bbl reservados. Una comparación da un solo error de pronóstico.
 
+## Comprueba cuánto influye la última observación
+
+Para ver tres proyecciones con el mismo ajuste, sustituye `result = production.forecast_monthly(` por `comparison = production.compare_monthly(`. Después de la llamada añade `result = comparison.fitted` para conservar el resto del script y la salida JSON.
+
+Revisa `comparison.last_residual_bbl` (observado menos ajustado) y `comparison.scale_factor` (observado dividido por ajustado). Los 300 bbl de abril coinciden con el ajuste, así que el factor es 1. Con declinación cero, los tres volúmenes de `comparison.rows[0]` dan 310 bbl para mayo. Frente a los 275 bbl medidos en mayo queda un error de pronóstico de +35 bbl.
+
+El [ejemplo de comparación](python-api/production.md#how-much-does-the-last-reported-volume-change-the-projection) muestra qué cambia cuando la curva difiere del último total. Revisa si hubo paros durante ese mes antes de usar el reescalado o la persistencia. Estos escenarios carecen de probabilidades asignadas.
+
 [Ejemplo ejecutable del flujo](../examples/production_forecast.py) · [API de producción](python-api/production.md) · [Contrato del flujo](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Especificación de Arps exponencial](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.es.md)

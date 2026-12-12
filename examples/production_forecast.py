@@ -18,9 +18,10 @@ def main():
         held_out,
     ]
     cutoff = date(2024, 3, 31)
-    result = production.forecast_monthly(
+    comparison = production.compare_monthly(
         history, decline.Exponential(), start=date(2023, 12, 1), as_of=cutoff, months=2
     )
+    result = comparison.fitted
     first, last = result.used_months[0], result.used_months[-1]
     fit = result.fit
     print("Fit months", *result.used_months)
@@ -36,6 +37,8 @@ def main():
     )
     print("Fit diagnostic", diagnostic)
     print("Volume basis", result.volume_basis)
+    print("Last observed minus fitted", f"{comparison.last_residual_bbl:+.2f} bbl")
+    print("Scale factor", f"{comparison.scale_factor:.2f}")
     for row in result.forecast[1:]:
         print(
             row.month_end,
@@ -43,8 +46,13 @@ def main():
             f"{row.cumulative_bbl:.2f} {result.volume_unit} cumulative,",
             f"{row.rate_bbl_day:.2f} {result.rate_unit} at close",
         )
-    april = result.forecast[1]
-    error = april.volume_bbl - held_out.volume_bbl
+    # Here all three agree because the observed rate is exactly 10 bbl/d.
+    april = comparison.rows[0]
+    print(
+        "April fitted, rescaled, persistence (bbl)",
+        f"{april.fitted_bbl:.2f} {april.rescaled_bbl:.2f} {april.persistence_bbl:.2f}",
+    )
+    error = april.fitted_bbl - held_out.volume_bbl
     print(f"April forecast minus observed: {error:+.2f} {result.volume_unit}")
 
 

@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Compare fitted and rescaled monthly oil forecasts with calendar-day persistence through `production.compare_monthly`. Inspect the last observed total, fitted volume, residual and scale factor.
+
 - Forecast monthly oil production at an explicit cutoff, transfer cohorts to a common calendar and reconcile gross pattern allocations.
 - Added a workflow catalog, runnable engineering examples and Wellkit Lab for comparing installations with a fixed synthetic protocol.
 - Added the optional `geodesy` extra for the WGS84 backend.

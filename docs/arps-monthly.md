@@ -52,4 +52,12 @@ The used months are February through April. January and May are excluded. The th
 
 The last output line is a JSON list of projected rows. `result.forecast[1:]` skips the cutoff row at index 0. Each row gives the full month's volume, cumulative barrels since cutoff, and the instantaneous rate at month end in bbl/d. Compare May's projected 310 bbl with the held-out 275 bbl. One comparison gives one forecast error.
 
+## Check how much the last observation matters
+
+To see three projections from the same fit, replace `result = production.forecast_monthly(` with `comparison = production.compare_monthly(`. After the call, set `result = comparison.fitted` to keep the rest of the script and its JSON output unchanged.
+
+Inspect `comparison.last_residual_bbl` (observed minus fitted) and `comparison.scale_factor` (observed divided by fitted). April's 300 bbl match the fitted total, so the factor is 1. With zero decline, all three values in `comparison.rows[0]` give 310 bbl for May. The May measurement of 275 bbl still leaves a forecast error of +35 bbl.
+
+The [worked comparison](python-api/production.md#how-much-does-the-last-reported-volume-change-the-projection) shows what changes when the fitted curve misses the last total. Check whether downtime affected that month before relying on either alternative. These scenarios have no assigned probabilities.
+
 [Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec (Spanish)](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.md)

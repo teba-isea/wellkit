@@ -4,7 +4,7 @@ Start with an engineering question in the [workflow catalog](../../specs/catalog
 
 | Module | Use it to | Reference |
 | --- | --- | --- |
-| `wellkit.production` | Fit monthly volumes through a cutoff and report which observations were used | [production.md](production.md) |
+| `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |
 | `wellkit.series` | Calendar periods, rates from volumes, reductions, comparisons, interpolation, trend fits and discounting | [series.md](series.md) |
