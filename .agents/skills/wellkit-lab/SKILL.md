@@ -20,3 +20,5 @@ For DCA hindcasts, follow the [retrospective protocol](../../../research/dca-pro
 For history-length questions run the [window study](../../../research/dca-windows.md) with `--windows`. Keep the forecast origin and target months fixed across policies.
 
 For interruptions and recency, run [DCA-003](../../../research/dca-operations.md) with `--operations`. Check expected abstentions, report coverage and distinguish observed volume changes from verified operational events.
+
+For recorded operating time, run [DCA-004](../../../research/dca-uptime.md) with `--uptime`. Separate missing hours from stops and compare calendar oil on matched dates without future hours.

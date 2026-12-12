@@ -33,3 +33,5 @@ El informe contiene identificadores y mediciones. El comando general de exportac
 [Comparar ventanas de ajuste al mismo corte (DCA-002)](dca-windows.es.md)
 
 [Evaluar interrupciones, segmentación y producción reciente (DCA-003)](dca-operations.es.md)
+
+[Evaluar tiempo en producción y petróleo mensual (DCA-004)](dca-uptime.es.md)
