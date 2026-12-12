@@ -81,4 +81,15 @@ def test_forecast_example_distinguishes_a_leading_gap_from_an_excluded_month(tmp
     assert "Missing months before first observation 1" in lines
     assert "Internal gaps 0" in lines
     assert "Months since last observation 0" in lines
+    assert "Last observed minus fitted +0.00 bbl" in lines
+    assert "Scale factor 1.00" in lines
+    assert "April fitted, rescaled, persistence (bbl) 300.00 300.00 300.00" in lines
     assert "April forecast minus observed: +25.00 bbl" in lines
+
+
+def test_comparison_reference_projects_after_an_unreported_january(tmp_path):
+    page = (ROOT / "docs/python-api/production.md").read_text(encoding="utf-8")
+    section = page.split("## How much does the last reported volume", 1)[1]
+    match = QUICKSTART.search(section)
+    assert match
+    assert run_forecast(tmp_path, match["script"]) == match["output"]

@@ -48,6 +48,68 @@ the distinction between a projection and an observation.
   The result labels these quantities with `volume_basis="surface"`,
   `volume_unit="bbl"` and `rate_unit="bbl/d"`.
 
+## How much does the last reported volume change the projection?
+
+`compare_monthly(history, model, *, as_of, months, start=None) -> MonthlyComparison`
+uses the same fit window and models as `forecast_monthly`. It returns three
+projections from one fit. You choose how to use them.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2023, 8, 1), 405),
+    decline.MonthlyVolume(date(2023, 10, 1), 180),
+    decline.MonthlyVolume(date(2023, 12, 1), 120),
+]
+comparison = production.compare_monthly(
+    history, decline.Exponential(), as_of=date(2024, 1, 31), months=1
+)
+print(comparison.last_observed.month, f"{comparison.last_residual_bbl:+.2f} bbl")
+print(f"Scale {comparison.scale_factor:.2f}")
+for row in comparison.rows:
+    print(row.month_end, f"{row.fitted_bbl:.2f}", f"{row.rescaled_bbl:.2f}",
+          f"{row.persistence_bbl:.2f}")
+```
+
+```text
+2023-12-01 +20.00 bbl
+Scale 1.20
+2024-02-29 46.74 56.09 112.26
+```
+
+The last observation used in the fit is December's 120 bbl. The fitted
+curve integrates to 100 bbl that month. January has no report and its
+31 days still elapse. February has 29 days.
+
+| Field | Meaning |
+| --- | --- |
+| `fitted` | Original `MonthlyForecast`, including the cutoff row, fit diagnostics and excluded dates |
+| `last_observed`, `last_fitted_bbl` | Last `MonthlyVolume` used by the fit and the curve's integral for that same month |
+| `last_residual_bbl` | Observed minus fitted bbl, positive when the fit is low |
+| `scale_factor` | Observed divided by fitted volume, dimensionless |
+| `rows` | Tuple of `MonthlyComparisonRow` for the projected months only, empty for a zero horizon |
+
+Each row gives `month_end` and three surface oil volumes in bbl.
+`fitted_bbl` copies the original forecast. `rescaled_bbl` integrates the
+curve after [matching its last observed monthly total](decline.md#re-anchoring-and-scaling)
+while preserving the decline shape. `persistence_bbl` carries the last
+observed calendar-day average forward, here 120 × 29 / 31 bbl.
+
+Check the age of the observation and whether downtime affected it.
+The residual describes a month included in the fit. The spread between
+scenarios has no calibrated probability or coverage. To assess predictive
+skill, score later measurements that were unavailable at the cutoff.
+
+All three scenarios must be calculable. A nonpositive or nonfinite fitted
+reference volume or scale factor raises `WellkitError` with `numeric_range`,
+even with a zero horizon. Each projection must also stay finite and positive.
+An extreme extrapolation can round a positive Arps integral to zero. The
+comparison rejects it with `numeric_range`. `forecast_monthly` remains
+available independently and can return that rounded zero.
+[Equations, assumptions and analytical controls](../../specs/monthly-comparison.md)
+
 ## Check the result before use
 
 1. If you specify `start`, count the months from that date up to the first

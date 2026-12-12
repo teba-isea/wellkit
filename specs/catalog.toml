@@ -10,6 +10,7 @@ purpose = "Forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
+    "production.compare_monthly",
     "decline.Arps",
     "decline.fit_monthly",
     "decline.Exponential",
@@ -32,6 +33,7 @@ routes = [
 ]
 contracts = [
     "workflow-controls",
+    "monthly-comparison",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",
