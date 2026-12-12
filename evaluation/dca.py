@@ -207,3 +207,87 @@ def read_csv(raw: bytes):
     if not series:
         raise ValueError("empty DCA dataset")
     return series
+
+
+def _window_runs(past, target):
+    """Exponential fits in tie-break order, all ending at the same cutoff."""
+    runs = {}
+    for policy, history in (("exp", past), ("exp12", past[-12:]), ("exp6", past[-6:])):
+        runs[policy] = dict(
+            _evaluate("exp", history, target),
+            policy=policy,
+            fit_start=history[0].month.isoformat(),
+            train_months=len(history),
+        )
+    return runs
+
+
+def backtest_windows(
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    first: int = 18,
+    horizon: int = 6,
+    step: int = 6,
+) -> list[dict]:
+    """Vary only the history used for exponential decline at each origin.
+
+    Choose on the final known horizon. An exact tie favors full history,
+    then twelve months, then six. A failed inner forecast blocks selection.
+    """
+    if any(type(k) is not int or k <= 0 for k in (first, horizon, step)):
+        raise ValueError("first, horizon and step must be positive integer month counts")
+    if first < horizon + 12:
+        raise ValueError("inner window comparison requires twelve months before validation")
+    rows = _series(history)
+    if len(rows) < first + horizon:
+        raise ValueError("insufficient history for a complete test horizon")
+
+    reports = []
+    for n in range(first, len(rows) - horizon + 1, step):
+        past = rows[:n]
+        inner = _window_runs(past[:-horizon], past[-horizon:])
+        losses = {name: row["mae_bbl"] for name, row in inner.items()}
+        winner = None if None in losses.values() else min(losses, key=losses.__getitem__)
+
+        target = rows[n : n + horizon]
+        naive = dict(
+            _evaluate("naive", past[-1:], target),
+            fit_start=past[-1].month.isoformat(),
+            train_months=1,
+        )
+        runs = _window_runs(past, target)
+        reports.extend((naive, runs["exp"], runs["exp6"], runs["exp12"]))
+        if winner is None:
+            selection = dict(
+                runs["exp"],
+                status="selection_failed",
+                model=None,
+                fit=None,
+                fit_start=None,
+                train_months=None,
+                predicted_bbl=None,
+                mae_bbl=None,
+                bias_bbl=None,
+            )
+        else:
+            selection = runs[winner]
+        reports.append(dict(selection, policy="select_window", validation_mae_bbl=losses))
+    return reports
+
+
+def window_pilot():
+    """Three complete 2022–2024 surface-oil histories, derived independently."""
+    from math import exp
+
+    dates = [date(2022 + i // 12, i % 12 + 1, 1) for i in range(37)]
+    series = {"constant": [], "step": [], "exp": []}
+    for i, (start, stop) in enumerate(pairwise(dates)):
+        days = (stop - start).days
+        series["constant"].append(decline.MonthlyVolume(start, 100 * days))
+        rate = 100 if i < 18 else 60
+        series["step"].append(decline.MonthlyVolume(start, rate * days))
+        # Integral of 100 exp(-t/500) over this calendar month.
+        a, b = (start - dates[0]).days, (stop - dates[0]).days
+        volume = 50000 * (exp(-a / 500) - exp(-b / 500))
+        series["exp"].append(decline.MonthlyVolume(start, volume))
+    return series

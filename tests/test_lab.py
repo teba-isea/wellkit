@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -108,7 +109,42 @@ def test_private_dca_reproduces_pilot_without_export(tmp_path):
     assert not (study / "runs").exists()
 
 
-def test_csv_series_are_isolated_and_failed_fits_are_counted(tmp_path):
+def test_private_dca_windows_reproduces_pilot(tmp_path):
+    summary = invoke(tmp_path, "dca", PRIVATE, "windows", "--pilot", "--windows")
+    assert summary == {"series": 3, "records": 45, "failed": 0}
+    study = tmp_path / PRIVATE / PRIVATE
+    data = json.loads((study / "dca/windows.json").read_text())
+    assert data["protocol"] == "wellkit-dca-windows-v1"
+    assert data["source"] == "pilot" and data["input_sha256"] is None
+    assert data["summary"] == summary
+    assert Counter(
+        (row["series"], row["as_of"], row["policy"]) for row in data["records"]
+    ) == {
+        (series, cutoff, policy): 1
+        for series in ("constant", "step", "exp")
+        for cutoff in ("2023-06-30", "2023-12-31", "2024-06-30")
+        for policy in ("naive", "exp", "exp6", "exp12", "select_window")
+    }
+    assert not (study / "runs").exists()
+
+
+def test_dca_windows_requires_twelve_inner_training_months(tmp_path):
+    args = ("dca", PRIVATE, "short", "--pilot", "--windows", "--first", "17")
+    error = invoke(tmp_path, *args, code=2)
+    assert "series 1: inner window comparison requires twelve months" in error
+    assert not (tmp_path / PRIVATE / PRIVATE / "dca/short.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("flags", "protocol", "records", "failed", "selection"),
+    [
+        ((), "wellkit-dca-v1", 8, 3, "select"),
+        (("--windows",), "wellkit-dca-windows-v1", 10, 4, "select_window"),
+    ],
+)
+def test_csv_series_are_isolated_and_failed_fits_are_counted(
+    tmp_path, flags, protocol, records, failed, selection
+):
     path = tmp_path / "private.csv"
     lines = ["well,month,volume_bbl"]
     for i in range(24):
@@ -116,16 +152,19 @@ def test_csv_series_are_isolated_and_failed_fits_are_counted(tmp_path):
         lines.extend([f"A,{month},300", f"B,{month},0"])
     path.write_text("\n".join(lines))
     args = ("dca", PRIVATE, "field", "--input", str(path))
-    summary = invoke(tmp_path, *args, code=1)
-    assert summary == {"series": 2, "records": 8, "failed": 3}
+    summary = invoke(tmp_path, *args, *flags, code=1)
+    assert summary == {"series": 2, "records": records, "failed": failed}
     folder = tmp_path / PRIVATE / PRIVATE / "dca"
     data = json.loads((folder / "field.json").read_text())
+    assert data["protocol"] == protocol and data["source"] == "csv"
     assert data["input_sha256"] and data["package_sha256"] and data["evaluator_sha256"]
     assert data["records"][0]["actual_bbl"] == [300] * 6
-    assert data["records"][-1]["actual_bbl"] == [0] * 6
-    assert data["records"][-1]["fit"] is None
+    last = data["records"][-1]
+    assert last["series"] == "B" and last["actual_bbl"] == [0] * 6
+    assert last["policy"] == selection and last["status"] == "selection_failed"
+    assert last["fit"] is None and last["predicted_bbl"] is None
     path.write_text("\n".join(lines + [lines[1]]))
     assert "series 1" in invoke(
-        tmp_path, "dca", PRIVATE, "bad", "--input", str(path), code=2
+        tmp_path, "dca", PRIVATE, "bad", "--input", str(path), *flags, code=2
     )
     assert not (folder / "bad.json").exists()

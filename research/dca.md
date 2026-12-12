@@ -29,3 +29,5 @@ The default requires at least 24 consecutive months per series. Choose new run l
 Open `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Each record identifies a series, cutoff, policy and fitted model. The first array element covers the month after the cutoff. Compare policies on the same series and cutoff. Check failures and the fit diagnostic before ranking. Positive `bias_bbl` means overprediction across the horizon.
 
 Reports contain identifiers and measurements. The general Lab export command cannot publish DCA records. Keep raw inputs, study design, data rights, source vintage, wheel digest and environment lock locally. Reproduce a selected result with an approved protocol before sharing sanitized evidence. Changing the input, evaluator or split requires a new baseline.
+
+[Compare fitting windows at the same cutoff (DCA-002)](dca-windows.md)
