@@ -39,3 +39,5 @@ Reports contain identifiers and measurements. The general Lab export command can
 [Evaluate selection and abstention (DCA-005)](dca-selection.md)
 
 [Compare sealed and infinite radial depletion (DCA-007)](dca-boundary.md)
+
+[Separate pressure steps from boundary effects (DCA-008)](dca-superposition.md)

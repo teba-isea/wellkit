@@ -39,3 +39,5 @@ El informe contiene identificadores y mediciones. El comando general de exportac
 [Evaluar selección y abstención (DCA-005)](dca-selection.es.md)
 
 [Comparar flujo radial cerrado e infinito (DCA-007)](dca-boundary.es.md)
+
+[Separar cambios de presión y efectos de frontera (DCA-008)](dca-superposition.es.md)
