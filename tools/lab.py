@@ -189,19 +189,21 @@ def dca_study(args, directory):
     python, package = installed_package(sys.executable, 60)
     methods = runpy.run_path(str(engine))
     raw = None if args.pilot else args.input.read_bytes()
-    series = methods["pilot"]() if raw is None else methods["read_csv"](raw)
+    pilot = methods["window_pilot" if args.windows else "pilot"]
+    backtest = methods["backtest_windows" if args.windows else "backtest"]
+    series = pilot() if raw is None else methods["read_csv"](raw)
     split = {"first": args.first, "horizon": args.horizon, "step": args.step}
     records = []
     for index, (key, history) in enumerate(series.items(), 1):
         try:
-            runs = methods["backtest"](history, **split)
+            runs = backtest(history, **split)
         except ValueError as exc:
             raise ValueError(f"series {index}: {exc}") from exc
         records.extend(dict(row, series=key) for row in runs)
     failed = sum(row["status"] != "ok" for row in records)
     summary = {"series": len(series), "records": len(records), "failed": failed}
     report = {
-        "protocol": "wellkit-dca-v1",
+        "protocol": "wellkit-dca-windows-v1" if args.windows else "wellkit-dca-v1",
         "python": python,
         "package_sha256": package,
         "evaluator_sha256": digest(engine.read_bytes()),
@@ -237,6 +239,9 @@ def main():
     source = dca.add_mutually_exclusive_group(required=True)
     source.add_argument("--pilot", action="store_true", help="synthetic DCA controls")
     source.add_argument("--input", type=Path, help="CSV with well,month,volume_bbl")
+    dca.add_argument(
+        "--windows", action="store_true", help="compare exponential fit windows"
+    )
     dca.add_argument("--first", type=int, default=18, help="initial history in months")
     dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")
     dca.add_argument("--step", type=int, default=6, help="months between cutoffs")
