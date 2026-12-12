@@ -29,3 +29,5 @@ Los valores predeterminados exigen al menos 24 meses consecutivos por serie. Cad
 Abre `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Cada registro identifica serie, corte, política y modelo ajustado. El primer elemento de cada vector corresponde al mes siguiente al corte. Compara políticas para la misma serie y corte. Revisa los fallos y el diagnóstico del ajuste antes de ordenar los resultados. Un `bias_bbl` positivo indica sobreestimación acumulada en el horizonte.
 
 El informe contiene identificadores y mediciones. El comando general de exportación de Lab excluye los registros DCA. Conserva localmente entradas, diseño, derechos, fecha de extracción, huella de la wheel y entorno bloqueado. Reproduce el resultado seleccionado con un protocolo aprobado antes de compartir evidencia anonimizada. Si cambian entradas, evaluador o cortes, vuelve a medir la referencia.
+
+[Comparar ventanas de ajuste al mismo corte (DCA-002)](dca-windows.es.md)

@@ -16,3 +16,5 @@ Use [the run guide](../../../research/README.md) from an approved checkout. Keep
 5. Report the largest relevant discrepancy, physical interpretation, limitations and exact reproduction command. Escalate scientific or numerical changes for independent review before integration. Never publish studies or tag releases as part of a local comparison.
 
 For DCA hindcasts, follow the [retrospective protocol](../../../research/dca-protocol.md). Run the synthetic control first. Keep raw reports local and report failed forecasts alongside paired errors.
+
+For history-length questions run the [window study](../../../research/dca-windows.md) with `--windows`. Keep the forecast origin and target months fixed across policies.
