@@ -186,6 +186,17 @@ def dca_study(args, directory):
     import sys
 
     engine = ROOT / "evaluation" / "dca.py"
+    if args.operations:
+        engine = engine.with_name("dca_operations.py")
+        files = {
+            name: digest(engine.with_name(name).read_bytes())
+            for name in ("dca.py", "dca_operations.py", "dca_weighted.py")
+        }
+        evaluator_hash = digest(json.dumps(files, sort_keys=True).encode())
+        protocol = "wellkit-dca-operations-v1"
+    else:
+        evaluator_hash = digest(engine.read_bytes())
+        protocol = "wellkit-dca-windows-v1" if args.windows else "wellkit-dca-v1"
     python, package = installed_package(sys.executable, 60)
     methods = runpy.run_path(str(engine))
     raw = None if args.pilot else args.input.read_bytes()
@@ -203,10 +214,10 @@ def dca_study(args, directory):
     failed = sum(row["status"] != "ok" for row in records)
     summary = {"series": len(series), "records": len(records), "failed": failed}
     report = {
-        "protocol": "wellkit-dca-windows-v1" if args.windows else "wellkit-dca-v1",
+        "protocol": protocol,
         "python": python,
         "package_sha256": package,
-        "evaluator_sha256": digest(engine.read_bytes()),
+        "evaluator_sha256": evaluator_hash,
         "input_sha256": None if raw is None else digest(raw),
         "source": "pilot" if raw is None else "csv",
         "split": split,
@@ -239,8 +250,12 @@ def main():
     source = dca.add_mutually_exclusive_group(required=True)
     source.add_argument("--pilot", action="store_true", help="synthetic DCA controls")
     source.add_argument("--input", type=Path, help="CSV with well,month,volume_bbl")
-    dca.add_argument(
+    policy = dca.add_mutually_exclusive_group()
+    policy.add_argument(
         "--windows", action="store_true", help="compare exponential fit windows"
+    )
+    policy.add_argument(
+        "--operations", action="store_true", help="compare operations-aware policies"
     )
     dca.add_argument("--first", type=int, default=18, help="initial history in months")
     dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")
