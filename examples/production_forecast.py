@@ -55,6 +55,17 @@ def main():
     error = april.fitted_bbl - held_out.volume_bbl
     print(f"April forecast minus observed: {error:+.2f} {result.volume_unit}")
 
+    with_zero = [decline.MonthlyVolume(date(2023, 12, 1), 0), *history]
+    outcome = production.compare_monthly_or_persistence(
+        with_zero, decline.Exponential(), as_of=cutoff, months=2
+    )
+    if isinstance(outcome, production.PersistenceOnly):
+        print("Review required", outcome.review_required, outcome.fit_error_code)
+        print("Last observation", outcome.last_observed.month)
+        print("Months since last observation", outcome.months_since_last_observation)
+        for reference in outcome.rows:
+            print(reference.month_end, f"Reference {reference.persistence_bbl:.2f} bbl")
+
 
 if __name__ == "__main__":
     main()

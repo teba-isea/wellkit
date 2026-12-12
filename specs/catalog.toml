@@ -11,6 +11,7 @@ example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
     "production.compare_monthly",
+    "production.compare_monthly_or_persistence",
     "decline.Arps",
     "decline.fit_monthly",
     "decline.Exponential",

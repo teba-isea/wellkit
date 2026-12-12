@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Keep a calendar-day persistence reference when a monthly Arps fit is rejected with `production.compare_monthly_or_persistence`. The partial result includes the fit error, last observation and its age, and a review flag.
 - Compare fitted and rescaled monthly oil forecasts with calendar-day persistence through `production.compare_monthly`. Inspect the last observed total, fitted volume, residual and scale factor.
 
 - Forecast monthly oil production at an explicit cutoff, transfer cohorts to a common calendar and reconcile gross pattern allocations.

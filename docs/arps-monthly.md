@@ -60,4 +60,14 @@ Inspect `comparison.last_residual_bbl` (observed minus fitted) and `comparison.s
 
 The [worked comparison](python-api/production.md#how-much-does-the-last-reported-volume-change-the-projection) shows what changes when the fitted curve misses the last total. Check whether downtime affected that month before relying on either alternative. These scenarios have no assigned probabilities.
 
+## Keep a reference for a rejected fit
+
+If the window starts in January, the recorded zero prevents this fit. Keep
+that observation. Call [`compare_monthly_or_persistence`](python-api/production.md#keep-a-reference-when-the-fit-fails)
+with the original window. A `PersistenceOnly` result flags the well for
+review and carries April's 10 bbl/d into May and June. Check the last
+observation date and the reason for rejection before using the reference.
+If the latest month was zero, the reference stays zero even if the well
+can return to production.
+
 [Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec (Spanish)](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.md)

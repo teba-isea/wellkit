@@ -60,4 +60,14 @@ Revisa `comparison.last_residual_bbl` (observado menos ajustado) y `comparison.s
 
 El [ejemplo de comparación](python-api/production.md#how-much-does-the-last-reported-volume-change-the-projection) muestra qué cambia cuando la curva difiere del último total. Revisa si hubo paros durante ese mes antes de usar el reescalado o la persistencia. Estos escenarios carecen de probabilidades asignadas.
 
+## Conserva una referencia si se rechaza el ajuste
+
+Si la ventana comienza en enero, el cero medido impide el ajuste. Conserva
+esa observación. Llama a [`compare_monthly_or_persistence`](python-api/production.md#keep-a-reference-when-the-fit-fails)
+con la ventana original. El resultado `PersistenceOnly` marca el pozo para
+revisión y prolonga los 10 bbl/d de abril durante mayo y junio. Comprueba la
+fecha de la última observación y el motivo del rechazo antes de usar la
+referencia. Si el último mes registró cero, la referencia se mantiene en
+cero aunque el pozo pueda volver a producir.
+
 [Ejemplo ejecutable del flujo](../examples/production_forecast.py) · [API de producción](python-api/production.md) · [Contrato del flujo](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Especificación de Arps exponencial](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.es.md)

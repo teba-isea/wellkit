@@ -3,6 +3,7 @@
 import json
 from dataclasses import FrozenInstanceError
 from datetime import date
+from fractions import Fraction
 from math import exp, log, ulp
 from pathlib import Path
 
@@ -172,4 +173,20 @@ def test_comparison_rejects_a_positive_projection_lost_to_underflow():
         production.compare_monthly(
             history, decline.Exponential(), as_of=date(2028, 3, 31), months=1
         )
+    assert caught.value.code == "numeric_range"
+
+
+def test_persistence_keeps_measured_zero_distinct_from_underflow():
+    def project(volume):
+        return production.compare_monthly_or_persistence(
+            [decline.MonthlyVolume(date(2024, 1, 1), volume)],
+            decline.Exponential(),
+            as_of=date(2024, 1, 31),
+            months=1,
+        )
+
+    assert project(0).rows[0].persistence_bbl == 0
+    assert project(ulp(0.0)).rows[0].persistence_bbl == ulp(0.0)
+    with pytest.raises(WellkitError) as caught:
+        project(Fraction(1, 10**400))
     assert caught.value.code == "numeric_range"

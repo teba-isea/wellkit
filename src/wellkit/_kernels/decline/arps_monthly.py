@@ -127,6 +127,11 @@ class FitResult:
     identification: str
 
 
+def _validate_max_decline(upper: float) -> None:
+    if not _finite_number(upper) or upper <= 0:
+        raise WellkitError("max_decline_per_day must be finite and positive", code="invalid_model")
+
+
 def fit(data: Prepared, *, start: date | None = None,
         stop: date | None = None, max_decline_per_day: float = 1.0) -> FitResult:
     """Unweighted monthly-volume least squares; profile q0 analytically.
@@ -144,8 +149,7 @@ def fit(data: Prepared, *, start: date | None = None,
     if len(data.observations) < 3:
         raise FitError("at least three positive monthly observations required", code="insufficient_data")
     upper = max_decline_per_day
-    if not _finite_number(upper) or upper <= 0:
-        raise WellkitError("max_decline_per_day must be finite and positive", code="invalid_model")
+    _validate_max_decline(upper)
     y = [o.volume_bbl for o in data.observations]
     scale = max(y)
     y = [v / scale for v in y]

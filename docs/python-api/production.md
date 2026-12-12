@@ -110,6 +110,53 @@ comparison rejects it with `numeric_range`. `forecast_monthly` remains
 available independently and can return that rounded zero.
 [Equations, assumptions and analytical controls](../../specs/monthly-comparison.md)
 
+## Keep a reference when the fit fails
+
+`compare_monthly_or_persistence(history, model, *, as_of, months, start=None) -> MonthlyComparison | PersistenceOnly`
+
+Use this call when a batch should keep a reference for a well whose model
+cannot be fitted. A successful call to `compare_monthly` gives the same
+`MonthlyComparison` here. Check the type before reading any curve fields.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2023, 11, 1), 0),
+    decline.MonthlyVolume(date(2023, 12, 1), 310),
+]
+result = production.compare_monthly_or_persistence(
+    history, decline.Exponential(), as_of=date(2024, 1, 31), months=2
+)
+if isinstance(result, production.PersistenceOnly):
+    print(result.fit_error_code, result.review_required)
+    print(result.last_observed.month, result.months_since_last_observation)
+for row in result.rows:
+    print(row.month_end, row.persistence_bbl)
+```
+
+November's zero prevents the fit. December is the last observation, one
+calendar month before `as_of`. The reference carries 310 / 31 = 10 bbl/d
+into February and March, giving 290 and 310 bbl. January stays missing.
+
+`PersistenceOnly` retains `as_of`, `last_observed`, `months_since_last_observation`
+and the original [fit rejection code](decline.md#monthly-rejection-codes)
+in `fit_error_code`. Each `PersistenceRow` holds just `month_end` and
+`persistence_bbl`. The volume basis is `surface` and the unit is `bbl`.
+With `months=0`, `rows` is empty and the rejection remains visible.
+
+`review_required` is always true on this result. A recorded zero in the
+last month gives a zero reference. Check downtime, reporting gaps and
+changes in operations. A reference based on reported totals cannot tell
+you what the well could produce under different operating conditions.
+
+An empty window, malformed input or invalid model still raises `WellkitError`.
+A numerical rejection during fitting can leave a valid reference. Failure
+to project or rescale an accepted fit, or to represent the persistence
+volume itself, still raises an error. Use `compare_monthly` when you
+require all three scenarios.
+
 ## Check the result before use
 
 1. If you specify `start`, count the months from that date up to the first
