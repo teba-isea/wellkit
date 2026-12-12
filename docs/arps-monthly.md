@@ -2,12 +2,54 @@
 
 **English** · [Español](arps-monthly.es.md) · [Back to the README](../README.md) · [Methods by task](methods.md)
 
-Start with the [installation and example](../README.md). Keep the virtual environment active and edit the copy of `arps_monthly.py` in your project.
+Use the same environment as the [first forecast](../README.md) and replace the contents of your `forecast.py` with the example below.
 
-1. **Replace the observations.** For each reported month, supply one first-of-month date and the total barrels of oil produced over that whole calendar month. For example, `decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164)` represents the total for all 29 days of February. Keep an unreported month as a gap by leaving it without a row. The calendar still advances across the gap.
-2. **Choose the period to fit.** The example fits every observation. To restrict the fit, pass month starts as `start` and `stop` to `decline.fit_monthly`. The start is included and the stop is excluded. The fit needs at least three distinct complete months with positive volumes inside its window. Keep a measured zero in your records: `decline.fit_monthly` rejects a window containing it, even with three other positive months. If the zero records a shutdown, this exponential model cannot describe that shutdown.
-3. **Set the forecast dates.** In the call to `decline.forecast`, set `as_of` to the last calendar day before the first month you want to forecast. Set `months` to the number of full months ahead. Run the copy from your project with `python -I arps_monthly.py`.
+1. **Prepare calendar-month totals.** Enter one surface oil volume in barrels per reported month, dated on the first day of that month. A partial-month total stays partial even if you relabel its date. Mark it `complete=False`. The fit rejects partial months in its window. Keep unreported months absent and keep reported zeros as rows. A missing month still takes up calendar time.
+2. **Check operating conditions.** A complete monthly report can include downtime. This model has no input for producing days. It can attribute lower production during a shutdown to decline. Review operating logs for interruptions and changes in operating conditions before choosing a window.
+3. **Record the fit window before fitting or looking at the held-out results.** Use a month start for the inclusive `start` and a month end for `as_of`. Mid-month dates are invalid for either argument. In this synthetic history, January reports zero. A separate operations log, available at the cutoff, confirms the well restarted at the start of February 1. That record supports starting the fit on February 1. A zero alone cannot establish an operational event. An exponential fit needs at least three complete positive observations and rejects a reported zero inside its window. Keep January in the history and check that the window excludes it.
+4. **Run `python forecast.py`.** The April 30 cutoff holds out May's measured 275 bbl. The two projected months are May and June. Keep May out of model selection as well as fitting so you can compare its measured total with the projection.
 
-The first output row is the starting point, with zero forecast volume. Each later row gives that month’s barrels, barrels accumulated since the starting point, and the rate at month-end in barrels per day. To assess a forecast, compare its monthly volumes with measured totals from months you left out of the fit.
+```python
+import json
+from datetime import date
 
-The [decline API reference](python-api/decline.md) covers the other curves and fits. The [exponential Arps reference (Spanish)](../specs/arps-monthly.md) gives the formula, fit bounds and errors. Three monthly measurements let you attempt a fit; they do not establish its accuracy.
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2024, 1, 1), 0),
+    decline.MonthlyVolume(date(2024, 2, 1), 290),
+    decline.MonthlyVolume(date(2024, 3, 1), 310),
+    decline.MonthlyVolume(date(2024, 4, 1), 300),
+    decline.MonthlyVolume(date(2024, 5, 1), 275),
+]
+result = production.forecast_monthly(
+    history,
+    decline.Exponential(),
+    start=date(2024, 2, 1),
+    as_of=date(2024, 4, 30),
+    months=2,
+)
+print("Used months", *(month.isoformat() for month in result.used_months))
+print("Excluded months", *(month.isoformat() for month in result.excluded_months))
+assert isinstance(result.fit, decline.MonthlyFit)
+print("Identification", result.fit.identification)
+
+rows = [
+    {
+        "month_end": row.month_end.isoformat(),
+        "volume_bbl": row.volume_bbl,
+        "cumulative_bbl": row.cumulative_bbl,
+        "rate_bbl_day": row.rate_bbl_day,
+    }
+    for row in result.forecast[1:]
+]
+print(json.dumps(rows, allow_nan=False))
+```
+
+Check the used dates against every calendar month in the fit window. Unreported months appear in neither date list, so a gap can be easy to miss. Count the full calendar months between the last used observation and the cutoff. If the readings end early, the fit extrapolates across those months before the first projected month.
+
+The used months are February through April. January and May are excluded. The three fitted totals correspond to 10 bbl/d over 29, 31, and 30 days. `zero_boundary` means the fit chose a daily decline of zero, the lower bound of the model. A growing history can also produce this diagnostic because the model disallows negative decline. The diagnostic describes the fit. The output provides point projections without calibrated uncertainty.
+
+The last output line is a JSON list of projected rows. `result.forecast[1:]` skips the cutoff row at index 0. Each row gives the full month's volume, cumulative barrels since cutoff, and the instantaneous rate at month end in bbl/d. Compare May's projected 310 bbl with the held-out 275 bbl. One comparison gives one forecast error.
+
+[Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec (Spanish)](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.md)

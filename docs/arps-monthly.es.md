@@ -2,12 +2,54 @@
 
 [English](arps-monthly.md) · **Español** · [Volver al README](../README.es.md) · [Métodos por tarea](methods.es.md)
 
-Empieza por la [instalación y el ejemplo](../README.es.md). Mantén activo el entorno virtual y edita la copia de `arps_monthly.py` que está en tu proyecto.
+Usa el mismo entorno que en el [primer pronóstico](../README.es.md) y sustituye el contenido de tu archivo `forecast.py` por el ejemplo de abajo.
 
-1. **Sustituye las observaciones.** Para cada mes reportado, indica la fecha del primer día y el total de barriles de petróleo producidos durante todo ese mes calendario. Por ejemplo, `decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164)` representa el total de los 29 días de febrero. Si falta el dato de un mes, déjalo sin fila. El calendario conserva el tiempo transcurrido.
-2. **Elige el período de ajuste.** El ejemplo ajusta todas las observaciones. Para acotar el ajuste, pasa a `decline.fit_monthly` las fechas de inicio de mes `start` y `stop`. El período incluye el inicio y excluye el final. El ajuste requiere al menos tres meses completos distintos con volúmenes positivos dentro de su ventana. Conserva los ceros medidos en tus registros: `decline.fit_monthly` rechaza una ventana que los contenga, incluso si hay otros tres meses positivos. Si el cero corresponde a un cierre del pozo, este modelo exponencial no puede describir ese cierre.
-3. **Define las fechas del pronóstico.** En la llamada a `decline.forecast`, fija `as_of` en el último día calendario anterior al primer mes que quieres pronosticar. Indica en `months` cuántos meses completos quieres proyectar. Ejecuta la copia desde tu proyecto con `python -I arps_monthly.py`.
+1. **Prepara los totales por mes calendario.** Introduce un volumen de petróleo en superficie, en barriles, por cada mes reportado. Usa la fecha del primer día del mes. Cambiar la fecha de un total parcial no lo convierte en mensual. Márcalo con `complete=False`. El ajuste rechaza los meses parciales dentro de su ventana. Deja sin fila los meses sin datos y conserva una fila por cada cero reportado. El tiempo calendario sigue transcurriendo durante los meses sin datos.
+2. **Revisa las condiciones de operación.** Un registro mensual completo puede incluir paradas. El modelo desconoce los días de producción y puede atribuir a la declinación una reducción de volumen causada por una parada. Revisa el historial de interrupciones y cambios operativos antes de elegir la ventana.
+3. **Registra la ventana de ajuste antes de ajustar el modelo o consultar las observaciones reservadas.** Usa un inicio de mes para `start`, que se incluye en la ventana, y un fin de mes para `as_of`. Ninguno de los dos argumentos admite fechas de mitad de mes. En este historial sintético, enero reporta cero. Un registro de operaciones independiente, disponible al corte, confirma que el pozo volvió a producir al comenzar el 1 de febrero. Ese registro fundamenta el inicio del ajuste el 1 de febrero. Un cero por sí solo no permite inferir un evento operativo. El ajuste exponencial requiere al menos tres observaciones completas y positivas, y rechaza cualquier cero reportado dentro de la ventana. Conserva enero en el historial y comprueba que la ventana lo excluya.
+4. **Ejecuta `python forecast.py`.** El corte al 30 de abril deja fuera los 275 bbl medidos en mayo. Los dos meses proyectados son mayo y junio. Mantén mayo fuera tanto del ajuste como de la selección del modelo y compara su total medido con la proyección.
 
-La primera fila marca el punto de partida, con volumen pronosticado cero. Cada fila posterior da los barriles del mes, los barriles acumulados desde el inicio del pronóstico y la tasa al cierre en barriles por día. Para evaluar un pronóstico, compara sus volúmenes mensuales con los totales medidos de meses que dejaste fuera del ajuste.
+```python
+import json
+from datetime import date
 
-La [referencia de Arps exponencial (español)](../specs/arps-monthly.md) contiene la fórmula, los límites del ajuste y los errores. Tres mediciones mensuales permiten intentar el ajuste; su precisión debe comprobarse aparte.
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2024, 1, 1), 0),
+    decline.MonthlyVolume(date(2024, 2, 1), 290),
+    decline.MonthlyVolume(date(2024, 3, 1), 310),
+    decline.MonthlyVolume(date(2024, 4, 1), 300),
+    decline.MonthlyVolume(date(2024, 5, 1), 275),
+]
+result = production.forecast_monthly(
+    history,
+    decline.Exponential(),
+    start=date(2024, 2, 1),
+    as_of=date(2024, 4, 30),
+    months=2,
+)
+print("Used months", *(month.isoformat() for month in result.used_months))
+print("Excluded months", *(month.isoformat() for month in result.excluded_months))
+assert isinstance(result.fit, decline.MonthlyFit)
+print("Identification", result.fit.identification)
+
+rows = [
+    {
+        "month_end": row.month_end.isoformat(),
+        "volume_bbl": row.volume_bbl,
+        "cumulative_bbl": row.cumulative_bbl,
+        "rate_bbl_day": row.rate_bbl_day,
+    }
+    for row in result.forecast[1:]
+]
+print(json.dumps(rows, allow_nan=False))
+```
+
+Compara las fechas usadas con todos los meses calendario de la ventana de ajuste. Los meses sin datos no aparecen en ninguna de las dos listas y es fácil pasar por alto un hueco. Cuenta los meses calendario completos entre la última observación usada y el corte. Si las mediciones terminan antes del corte, el modelo extrapola durante esos meses antes del primer mes proyectado.
+
+El ajuste usa de febrero a abril y excluye enero y mayo. Los tres totales del ajuste corresponden a 10 bbl/d durante 29, 31 y 30 días. `zero_boundary` indica que el ajuste eligió una declinación diaria de cero, el límite inferior del modelo. Un historial creciente también puede dar ese diagnóstico porque el modelo impide una declinación negativa. El diagnóstico describe el ajuste. El resultado ofrece proyecciones puntuales sin incertidumbre calibrada.
+
+La última línea de la salida es una lista JSON de las filas proyectadas. `result.forecast[1:]` omite la fila de corte, que tiene índice 0. Cada fila indica el volumen del mes completo, los barriles acumulados desde el corte y la tasa instantánea al cierre del mes en bbl/d. Compara los 310 bbl proyectados para mayo con los 275 bbl reservados. Una comparación da un solo error de pronóstico.
+
+[Ejemplo ejecutable del flujo](../examples/production_forecast.py) · [API de producción](python-api/production.md) · [Contrato del flujo](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Especificación de Arps exponencial](../specs/arps-monthly.md) · [Wellkit Lab](../research/README.es.md)

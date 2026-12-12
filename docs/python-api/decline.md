@@ -16,7 +16,7 @@ The detailed contract of each method, with sources and validation cases, is in t
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
-| `MonthlyVolume` | `month: date`, `volume_bbl: float`, `complete: bool = True` | Volume produced in one calendar month. `month` is the first day. `complete=False` marks a partial month and is rejected by every fit. A measured zero is kept, not dropped. |
+| `MonthlyVolume` | `month: date`, `volume_bbl: float`, `complete: bool = True` | Volume produced in one calendar month. `month` is the first day. Monthly fits reject partial months and measured zeros inside the selected window. |
 | `RatePoint` | `at: date`, `rate_bbl_day: float` | Instantaneous rate at the start of `at`. Not a monthly average. |
 | `CumulativePoint` | `cumulative_bbl: float`, `rate_bbl_day: float` | Instantaneous rate when cumulative production reached `cumulative_bbl`. |
 
@@ -55,6 +55,11 @@ fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | FreeBMonthl
 
 Fits an Arps curve to complete calendar-month volumes by unweighted least squares on the monthly integrals, never on volume divided by days. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
 
+Every input must be a `MonthlyVolume` with a valid first-of-month date.
+The fit checks duplicates, completeness and volume only inside the window.
+Use [`production.forecast_monthly`](production.md) to inspect which months were
+used and excluded at a calendar cutoff.
+
 | Spec | Controls | Fits |
 | --- | --- | --- |
 | `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
@@ -76,6 +81,9 @@ Fits an Arps curve to complete calendar-month volumes by unweighted least square
 Rejections: fewer than three positive months (five for `FreeB`), a measured zero inside the window, a partial or duplicate month, a month that is not a first day, D at the upper search bound (`code="upper_boundary"` for `Hyperbolic`), a flat profile, and for `FreeB` a best b or D at a bound (`code="boundary"`), weak curvature (`"weak_curvature"`) or separated competitive minima (`"ambiguous"`).
 
 ```python
+from datetime import date
+from wellkit import decline
+
 history = [
     decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164),
     decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.2356053642561),
