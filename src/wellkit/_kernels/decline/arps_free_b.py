@@ -1,11 +1,10 @@
 """Experimental bounded free-b fit of calendar-month volumes; no family selector."""
-from ..._errors import WellkitError
 from dataclasses import dataclass
-from datetime import date
 from math import expm1, fsum, isfinite, log1p, sqrt
 
+from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import Prepared, prepare
+from .arps_monthly import Prepared, _finite_number, _next, prepare
 
 __all__ = ["FitError", "FreeBMonthlyFit", "fit"]
 
@@ -36,21 +35,17 @@ class FreeBMonthlyFit:
 
 def _bounds(value, name, *, b=False):
     if not isinstance(value, (tuple, list)) or len(value) != 2:
-        raise WellkitError(f"{name} must contain two finite numbers")
+        raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
     result = []
     for v in value:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise WellkitError(f"{name} must contain two finite numbers")
-        try:
-            v = float(v)
-        except OverflowError:
-            raise WellkitError(f"{name} must be finite") from None
-        if not isfinite(v):
-            raise WellkitError(f"{name} must be finite")
-        result.append(v)
+            raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
+        if not _finite_number(v):
+            raise WellkitError(f"{name} must be finite", code="invalid_model")
+        result.append(float(v))
     lo, hi = result
     if not 0 <= lo < hi or (b and not 0 < lo < hi < 1):
-        raise WellkitError(f"invalid {name}")
+        raise WellkitError(f"invalid {name}", code="invalid_model")
     return lo, hi
 
 
@@ -98,8 +93,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     n = len(data.observations)
     if n < 5:
         raise FitError("insufficient_data", "at least five positive monthly observations required", observations=n)
-    intervals = [(o.month, date(o.month.year+(o.month.month == 12), o.month.month % 12+1, 1))
-                 for o in data.observations]
+    intervals = [(o.month, _next(o.month)) for o in data.observations]
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl/scale for o in data.observations]
     energy = fsum(v*v for v in y)
@@ -143,8 +137,10 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     candidates, values = _minima(bgrid, profile)
     sse, b = candidates[0]
     _, d = profile(b)
-    diagnostic = dict(b=b, decline_per_day=d, normalized_sse=sse,
-                      b_bounds=(blo, bhi), decline_bounds_per_day=(dlo, dhi))
+    diagnostic = {
+        "b": b, "decline_per_day": d, "normalized_sse": sse,
+        "b_bounds": (blo, bhi), "decline_bounds_per_day": (dlo, dhi),
+    }
     floor = 1e-12*energy
     if max(values)-min(values) <= floor:
         raise FitError("weak_curvature", "b profile is numerically flat", **diagnostic)

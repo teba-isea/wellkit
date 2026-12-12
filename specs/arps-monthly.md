@@ -87,7 +87,19 @@ Las siguientes integran meses completos, con sus duraciones reales y años
 bisiestos. El cierre de un día representa el instante inmediatamente posterior
 a ese día: cierre de 31 de enero = inicio de 1 de febrero; cierre de febrero =
 inicio de marzo. El acumulado es de la proyección, no producción histórica.
-`months=0` devuelve solamente la fila inicial.
+`months=0` devuelve solamente la fila inicial. Cada cierre requiere que el
+primer día siguiente sea representable, incluido el cierre de referencia.
+El último mes proyectable completo es noviembre del año 9999.
+
+En el límite exponencial se evalúa el producto de D por días en coma
+flotante, también si D se entregó como entero. Para D positivo muy grande,
+la tasa puede redondear a cero y la integral desde el ancla tiende a q0/D.
+Con q0 = 100 bbl/d, D = 10³⁰⁸ d⁻¹ y dos días, la integral es aproximadamente
+10⁻³⁰⁶ bbl. Es un control de aritmética binaria, sin interpretación de campo.
+El [caso de regresión](../tests/test_dca_rejections.py) usa tolerancia relativa
+10⁻¹⁴ y absoluta cero para distinguir esta integral de cero. En cambio, se
+rechaza cualquier fila cuya tasa, volumen o acumulado resulte no finito,
+incluso si el desbordamiento se produce solo al sumar los meses.
 
 ## Casos y evidencia reproducible
 
@@ -118,24 +130,29 @@ propio script; no lee fixtures ni depende de `specs`. El fixture JSON
 interoperable se conserva por separado. Muestra las filas de mayo/junio con
 unidades. Después de instalar el wheel puede copiarse fuera del checkout y
 ejecutarse con `python -I arps_monthly.py`, sin `PYTHONPATH`.
-La verificación realizada en este cambio fue solo en Linux; no se verificaron
-Windows ni macOS. No se modifican configuración de empaquetado ni otros métodos.
 
+## Códigos de rechazo
 
-## Tabla de errores por capa
+`decline.fit_monthly`, `decline.forecast` y `production.forecast_monthly`
+comunican los rechazos mediante `WellkitError`, subclase de `ValueError`.
+El atributo `code` permite actuar sin depender del texto del mensaje.
 
-| Capa | Condición | Resultado |
-| --- | --- | --- |
-| prepare | Cero medido dentro de la ventana | Se conserva como observación explícita |
-| prepare | Ninguna observación seleccionada | ValueError |
-| prepare | Una o dos observaciones válidas | Se conservan; fit decide suficiencia |
-| prepare | Duplicados, negativos, no finitos o parciales explícitos seleccionados | ValueError |
-| prepare / fit | Fecha no inicial de mes o ventana invertida | ValueError |
-| fit | Cualquier cero explícito dentro de su ventana | FitError |
-| fit | Menos de tres observaciones positivas en su ventana | FitError |
-| fit | Cero fuera de su ventana | No participa |
-| fit | Límite superior alcanzado, perfil plano o identificación no finita | FitError |
-| forecast | Referencia fuera de fin de mes, meses inválidos o fecha anterior al ancla | ValueError |
+| Condición | Código |
+| --- | --- |
+| Historial o registro incompatible | `invalid_observation` |
+| Fecha mensual inválida o ventana vacía por sus límites | `invalid_month` o `invalid_window` |
+| Mes repetido o incompleto en la ventana | `duplicate_month` o `partial_month` |
+| Volumen negativo, booleano, no numérico o no finito | `invalid_volume` |
+| Cero medido dentro de la ventana de ajuste | `measured_zero` |
+| Selección sin filas o ajuste con menos de tres meses positivos | `insufficient_data` |
+| Modelo o parámetros fuera de dominio, incluidos booleanos | `invalid_model` |
+| Óptimo en el límite superior de D o perfil numéricamente plano | `upper_boundary` o `unidentifiable` |
+| Horizonte inválido o mes sin cierre representable | `invalid_horizon` o `calendar_domain` |
+| Proyección anterior al ancla de Arps | `before_anchor` |
+| Perfil, ajuste o proyección fuera de rango numérico | `numeric_range` |
 
-Las pruebas separan explícitamente conservación en `prepare` de rechazo en
-`fit`, y ejercitan ceros antes de `start` y en `stop` (extremo excluido).
+La preparación conserva el cero medido. El ajuste lo rechaza antes de
+contar las observaciones positivas. Los [casos de admisión](cases/arps-monthly-rejections.json)
+se aplican también al ajuste con b fijo y al experimental con b libre.
+Este último exige cinco meses y conserva sus [criterios de identificación](arps-free-b.md).
+El código identifica la condición detectada, sin atribuir causas operativas.

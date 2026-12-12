@@ -10,7 +10,7 @@ El [catálogo de trabajo](catalog.toml) enlaza cada pregunta con un ejemplo, rut
 
 | Capacidad | Estado | Ficha | Casos |
 | --- | --- | --- | --- |
-| Arps exponencial mensual para petróleo | Implementado; porte inicial conservado | [arps-monthly](arps-monthly.md) | [Constante](cases/arps-monthly-constant.json), [ajuste](cases/arps-monthly-fit.json), [pronóstico](cases/arps-monthly-forecast.json), [cero medido](cases/arps-monthly-measured-zero.json) |
+| Arps exponencial mensual para petróleo | Implementado; porte inicial conservado | [arps-monthly](arps-monthly.md) | [Constante](cases/arps-monthly-constant.json), [ajuste](cases/arps-monthly-fit.json), [pronóstico](cases/arps-monthly-forecast.json), [cero medido](cases/arps-monthly-measured-zero.json), [rechazos](cases/arps-monthly-rejections.json) |
 | Resta celda a celda de grillas alineadas | Implementado; 1 casilla, PR #5 | [grid-subtract-aligned](grid-subtract-aligned.md) | [JSON sintético](cases/grid-subtract-aligned.json) |
 | Alineación mensual por primera observación válida, pico o evento y normalización por factor fijo | Implementado; 4 casillas, PR #6 | [typewell-alignment](typewell-alignment.md) | [JSON sintético](cases/typewell-alignment.json) |
 | Asignación mensual por vigencia y reparto de producción e inyección | Implementado; 2 casillas, PR #7 | [pattern-allocation](pattern-allocation.md) | [JSON sintético](cases/pattern-allocation.json) |

@@ -3,6 +3,7 @@
   "cases": [
     {"volumes_bbl": [], "code": "insufficient_data"},
     {"volumes_bbl": [310, 290], "code": "insufficient_data"},
+    {"volumes_bbl": [310, 0], "code": "measured_zero"},
     {"volumes_bbl": [310, 0, 310, 300, 310, 300], "code": "measured_zero"},
     {"volumes_bbl": [310, -1, 310, 300, 310], "code": "invalid_volume"},
     {"volumes_bbl": [310, true, 310, 300, 310], "code": "invalid_volume"},

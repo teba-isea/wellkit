@@ -78,8 +78,6 @@ used and excluded at a calendar cutoff.
 
 `FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
 
-Rejections: fewer than three positive months (five for `FreeB`), a measured zero inside the window, a partial or duplicate month, a month that is not a first day, D at the upper search bound (`code="upper_boundary"` for `Hyperbolic`), a flat profile, and for `FreeB` a best b or D at a bound (`code="boundary"`), weak curvature (`"weak_curvature"`) or separated competitive minima (`"ambiguous"`).
-
 ```python
 from datetime import date
 from wellkit import decline
@@ -93,6 +91,27 @@ fit = decline.fit_monthly(history, decline.Exponential())
 fit.model           # Arps(anchor=date(2024, 2, 1), q0_bbl_day=128.0, decline_per_day=0.02390162691586018, b=0.0)
 fit.identification  # 'interior_bounded_profile'
 ```
+
+### Monthly rejection codes
+
+Catch `wellkit.WellkitError` and read `error.code`. The monthly workflow
+preserves the reason from the fit or projection. A code describes the
+request or the numerical result. It cannot identify an operating event.
+
+| Code | What to check |
+| --- | --- |
+| `invalid_observation`, `invalid_month`, `invalid_window` | Supply monthly records, valid month boundaries and a start before the exclusive stop. |
+| `duplicate_month`, `partial_month`, `invalid_volume` | Check the reports in the window. Each month needs one complete, finite, nonnegative volume. Booleans and strings are invalid. |
+| `measured_zero` | A supplied volume is zero inside the fit window. Keep the measurement and investigate its origin. |
+| `insufficient_data` | Count the selected observations. Fixed b needs three positive months and FreeB needs five. |
+| `invalid_model` | Check the model, numerical bounds and declared parameters. Booleans are invalid. |
+| `upper_boundary`, `unidentifiable` | With fixed b, the best D reached its upper limit or the numerical profile was flat. Review identification before changing a bound. |
+| `boundary`, `weak_curvature`, `ambiguous` | FreeB reached a bound, lacked resolution or found competing solutions. See the [profile checks](../../specs/arps-free-b.md). |
+| `invalid_horizon`, `calendar_domain`, `before_anchor` | Check the month count, representability of the first day after each month and the Arps anchor. |
+| `numeric_range` | The calculation could not represent a finite result. Check units, magnitude and horizon. |
+
+For an unknown or absent code, preserve the failure and review the request.
+Never select a replacement model by matching exception text.
 
 ## `forecast`
 

@@ -64,8 +64,15 @@ for row in rows:
 ```
 
 `Arps` es inmutable, exige fecha `datetime.date` sin hora, q0 finito positivo,
-D finito no negativo y b finito en `[0,1]`. Entradas numéricas: números reales
-Python compatibles con la API exponencial; no se convierten cadenas ni unidades.
+D finito no negativo y b finito en `[0,1]`. Los parámetros deben ser números
+reales finitos. Los booleanos y las cadenas se rechazan con `invalid_model`.
+Al declarar una curva, cada parámetro `Decimal` se convierte a binary64.
+Si la conversión pierde un valor no nulo al redondearlo a cero, desborda
+o cambia un b interior a 1, se rechaza con `numeric_range`. Este control
+evita cambiar la familia declarada. El [control de julio de 2024](../tests/test_dca_rejections.py)
+integra desde el día 182 hasta el 213, con origen el 1 de enero, q0 = 100 bbl/d
+y D = 0,001 d⁻¹. Resta los valores de N(t) = 100000(1 − exp(−t/1000))
+para b = 0 y de N(t) = 100t/(1 + t/2000) para b = 0,5.
 D es fracción nominal por día en el ancla, nunca porcentaje, pérdida efectiva
 ni declinación mensual. Es coherente con `conventions.nominal_to_effective`
 de #9 usando `interval=días, b=b, convention='secant'`. El D local cambia con
@@ -73,7 +80,7 @@ el tiempo para b>0. b fuera del dominio se rechaza, no se recorta.
 
 `model.rate(at)` devuelve bbl/d al inicio de esa fecha. `model.volume(start,
 stop)` devuelve bbl en `[start,stop)`, con duración estrictamente positiva.
-Ambos rechazan fechas anteriores al ancla con `ValueError`.
+Ambos rechazan fechas anteriores al ancla con `WellkitError` y código `before_anchor`.
 
 `forecast` y `ForecastRow` se reutilizan del módulo mensual sin modificarlo:
 `as_of` debe ser fin de mes y `months` entero no negativo, excluyendo bool.
@@ -101,12 +108,12 @@ validación y un intervalo de un día lejos del ancla que evita cancelación.
 
 Precisión binary64: tolerancia ordinaria 3e-13 relativa/1e-12 absoluta y 3e-8
 relativa para comparar límites a distancia 1e-8. No es una garantía universal.
-Para b>0 se rechazan con ValueError productos D×días o volúmenes no finitos;
-no se promete cubrir todos los parámetros finitos extremos. Subdesbordamientos
-pueden devolver cero. Para b=0 se conserva el comportamiento numérico anterior.
-El acumulado usa el sumador anterior; desbordamientos de acumulados o fechas
-fuera de `datetime.date` pueden lanzar OverflowError/ValueError. No hay recorte
-silencioso ni extrapolación más allá del calendario Python (años 1–9999).
+Para b>0 el cálculo rechaza un producto D×días no representable. Un
+subdesbordamiento puede devolver una tasa cero. Para b=0 se aplica el
+[límite exponencial](arps-monthly.md#proyección-y-cierres). La proyección
+rechaza resultados no finitos, incluido el acumulado, con `numeric_range`.
+Un cierre que requiere una fecha posterior a diciembre de 9999 provoca
+`calendar_domain`. Ambos son códigos de `WellkitError`.
 No se estima EUR: el armónico con D>0 tiene acumulado ilimitado sin corte y
 D=0 también. Ningún ensayo sintético prueba idoneidad física en un pozo real.
 

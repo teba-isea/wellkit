@@ -36,7 +36,9 @@ the distinction between a projection and an observation.
 - `used_months` and `excluded_months` list the supplied month labels in chronological
   order. Missing months stay absent. Duplicate dates, partial months and measured
   zeros inside the fit window raise `wellkit.WellkitError`. The fit also enforces
-  its model's observation count and identification limits.
+  its model's observation count and identification limits. Use the
+  [monthly rejection codes](decline.md#monthly-rejection-codes) to distinguish
+  those failures from a calendar or numerical error.
 - `fit` includes the fitted model and squared error in bbl². Inspect
   `fit.identification` for fixed models or `fit.quality` for FreeB.
 - `forecast[0]` marks the cutoff with zero incremental and cumulative production.
