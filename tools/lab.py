@@ -186,8 +186,11 @@ def dca_study(args, directory):
     import sys
 
     engine = ROOT / "evaluation" / "dca.py"
-    if args.operations or args.uptime or args.selection:
-        if args.operations:
+    comparison = args.compare_at is not None
+    if comparison or args.operations or args.uptime or args.selection:
+        if comparison:
+            mode = "comparison"
+        elif args.operations:
             mode = "operations"
         elif args.uptime:
             mode = "uptime"
@@ -209,7 +212,14 @@ def dca_study(args, directory):
     pilot = methods["window_pilot" if args.windows else "pilot"]
     backtest = methods["backtest_windows" if args.windows else "backtest"]
     series = pilot() if raw is None else methods["read_csv"](raw)
-    split = {"first": args.first, "horizon": args.horizon, "step": args.step}
+    if comparison:
+        split = {
+            "issued_on": args.compare_at,
+            "lag_months": args.lag_months,
+            "horizon": args.horizon,
+        }
+    else:
+        split = {"first": args.first, "horizon": args.horizon, "step": args.step}
     records = []
     for index, (key, history) in enumerate(series.items(), 1):
         try:
@@ -217,8 +227,17 @@ def dca_study(args, directory):
         except ValueError as exc:
             raise ValueError(f"series {index}: {exc}") from exc
         records.extend(dict(row, series=key) for row in runs)
-    failed = sum(row["status"] != "ok" for row in records)
-    summary = {"series": len(series), "records": len(records), "failed": failed}
+    failed_or_unscored = sum(row["status"] != "ok" for row in records)
+    unscored = 0
+    if comparison:
+        unscored = sum(row["status"] == "incomplete_target" for row in records)
+    summary = {
+        "series": len(series),
+        "records": len(records),
+        "failed": failed_or_unscored - unscored,
+    }
+    if comparison:
+        summary["unscored"] = unscored
     report = {
         "protocol": protocol,
         "python": python,
@@ -232,7 +251,7 @@ def dca_study(args, directory):
     }
     save(directory / (args.run + ".json"), report)
     print(json.dumps(summary))
-    return int(failed > 0)
+    return int(failed_or_unscored > 0)
 
 
 def main():
@@ -259,7 +278,8 @@ def main():
         "--input",
         type=Path,
         help="CSV with well,month,volume_bbl. With --uptime, use "
-        "well,month,volume_bbl,on_stream_hours.",
+        "well,month,volume_bbl,on_stream_hours. With --compare-at, "
+        "available_on is an optional fourth column.",
     )
     policy = dca.add_mutually_exclusive_group()
     policy.add_argument(
@@ -274,14 +294,40 @@ def main():
     policy.add_argument(
         "--selection", action="store_true", help="compare selective forecast policies"
     )
+    policy.add_argument(
+        "--compare-at",
+        action="append",
+        metavar="YYYY-MM-DD",
+        help="compare forecasts at this issue month-end (repeatable)",
+    )
+    dca.add_argument(
+        "--lag-months",
+        type=int,
+        help="nonnegative reporting lag in months (required with --compare-at)",
+    )
     dca.add_argument(
         "--first",
         type=int,
         help="initial months (selection: 12 + twice the horizon, otherwise 18)",
     )
     dca.add_argument("--horizon", type=int, default=6, help="forecast length in months")
-    dca.add_argument("--step", type=int, default=6, help="months between cutoffs")
+    dca.add_argument("--step", type=int, help="months between cutoffs (default: 6)")
     args = parser.parse_args()
+    if args.command == "dca":
+        if args.compare_at is not None:
+            if args.lag_months is None or args.lag_months < 0:
+                dca.error(
+                    "--compare-at requires --lag-months with a nonnegative integer"
+                )
+            if args.first is not None or args.step is not None:
+                dca.error("--compare-at cannot be used with --first or --step")
+        else:
+            if args.lag_months is not None:
+                dca.error("--lag-months requires --compare-at")
+            if args.first is None:
+                args.first = 12 + 2 * args.horizon if args.selection else 18
+            if args.step is None:
+                args.step = 6
     home = Path(os.environ.get("WELLKIT_LAB_HOME", "~/.wellkit/lab")).expanduser()
     folder = "dca" if args.command == "dca" else "runs"
     directory = (home / args.study / folder).resolve()
@@ -289,8 +335,6 @@ def main():
         parser.error("keep local studies outside the repository")
     try:
         if args.command == "dca":
-            if args.first is None:
-                args.first = 12 + 2 * args.horizon if args.selection else 18
             return dca_study(args, directory)
         if args.command == "run":
             return run(args, directory)

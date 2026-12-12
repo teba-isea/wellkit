@@ -14,7 +14,11 @@ uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl
 
 Se esperan 3 series, 24 registros y 0 fallos de pronóstico. En el último registro el selector elige la hiperbólica. Tras una caída abrupta, su error absoluto medio (MAE) sube a unos 366,81 bbl por mes, frente a 272,64 de la exponencial. Una ejecución correcta puede refutar la hipótesis.
 
-## Usar observaciones propias
+Si hay retrasos, revisiones o meses ausentes, usa la
+[comparación por fecha de emisión](dca-comparison.es.md). Conserva cada
+emisión solicitada y distingue los pronósticos sin puntuar de los ajustes fallidos.
+
+## Usar observaciones propias con el protocolo predeterminado
 
 Prepara un CSV UTF-8 con cabecera exacta `well,month,volume_bbl`. Cada fila contiene un seudónimo estable, el inicio de mes en formato `2022-01-01` y el volumen mensual completo de petróleo en barriles de superficie. Convierte las tasas a volúmenes medidos antes de importar. Se conservan los ceros registrados. Un hueco, duplicado, valor negativo o no finito, o una serie demasiado corta invalida el conjunto. Verifica antes la calidad, los retrasos de reporte y la cobertura de cada mes. Separa los estudios de pozos y campos.
 
