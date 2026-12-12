@@ -31,3 +31,5 @@ Abre `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Cada re
 El informe contiene identificadores y mediciones. El comando general de exportación de Lab excluye los registros DCA. Conserva localmente entradas, diseño, derechos, fecha de extracción, huella de la wheel y entorno bloqueado. Reproduce el resultado seleccionado con un protocolo aprobado antes de compartir evidencia anonimizada. Si cambian entradas, evaluador o cortes, vuelve a medir la referencia.
 
 [Comparar ventanas de ajuste al mismo corte (DCA-002)](dca-windows.es.md)
+
+[Evaluar interrupciones, segmentación y producción reciente (DCA-003)](dca-operations.es.md)
