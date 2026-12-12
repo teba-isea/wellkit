@@ -3,11 +3,11 @@
 from ._errors import WellkitError
 
 
-def _iterable(value, name):
+def _iterable(value, name, *, code: str | None = None):
     try:
         return iter(value)
     except TypeError as exc:
-        raise WellkitError(f"{name} must be iterable") from exc
+        raise WellkitError(f"{name} must be iterable", code=code) from exc
 
 
 def _pairs(values, name):

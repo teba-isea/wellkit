@@ -9,7 +9,7 @@ from runpy import run_path
 
 import pytest
 
-from wellkit import decline
+from wellkit import WellkitError, decline
 
 weighted_model = run_path(
     str(Path(__file__).resolve().parents[1] / "evaluation" / "dca_weighted.py")
@@ -57,24 +57,29 @@ def test_constant_uses_exact_zero_decline():
 
 @pytest.mark.parametrize("volume", [0, -1, float("inf"), float("nan")])
 def test_rejects_invalid_monthly_volume(volume: float):
-    with pytest.raises(ValueError):
+    with pytest.raises(WellkitError) as error:
         weighted_model(_history([300, 290, volume, 270]))
+    assert error.value.code == ("measured_zero" if volume == 0 else "invalid_volume")
 
 
 @pytest.mark.parametrize("half_life", [0, -1, float("inf"), float("nan"), True])
 def test_rejects_invalid_half_life(half_life: float):
-    with pytest.raises(ValueError):
+    with pytest.raises(WellkitError) as error:
         weighted_model(_exponential(0.004), half_life)
+    assert error.value.code == "invalid_model"
 
 
 def test_rejects_short_unidentifiable_and_upper_bound_fits():
     rows = _exponential(0.004)
-    with pytest.raises(ValueError):
+    with pytest.raises(WellkitError) as error:
         weighted_model(rows[:2])
-    with pytest.raises(ValueError):
+    assert error.value.code == "insufficient_data"
+    with pytest.raises(WellkitError) as error:
         weighted_model(rows, half_life=0.001)
-    with pytest.raises(ValueError):
+    assert error.value.code == "unidentifiable"
+    with pytest.raises(WellkitError) as error:
         weighted_model(_exponential(1.02))
+    assert error.value.code == "upper_boundary"
 
 
 def test_shorter_half_life_follows_recent_lower_production():

@@ -3,7 +3,16 @@
 from calendar import monthrange
 from math import exp, expm1, fsum, inf, isfinite, log, sqrt
 
+from wellkit import WellkitError
 from wellkit.decline import Arps, MonthlyVolume
+
+
+class _WeightedFitError(WellkitError):
+    """Keep the research fit usable with older wheels that lack a code keyword."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
 
 
 def weighted_model(past: list[MonthlyVolume], half_life: float = 12.0) -> Arps:
@@ -14,13 +23,17 @@ def weighted_model(past: list[MonthlyVolume], half_life: float = 12.0) -> Arps:
     The bounded profile gives no uncertainty interval or uniqueness guarantee.
     """
     if type(half_life) not in (int, float) or not 0 < half_life < inf:
-        raise ValueError("half_life must be finite and positive")
+        raise _WeightedFitError(
+            "invalid_model", "half_life must be finite and positive"
+        )
     volumes = [row.volume_bbl for row in past]
-    if len(volumes) < 3 or any(
-        type(v) not in (int, float) or not 0 < v < inf for v in volumes
-    ):
-        raise ValueError(
-            "at least three monthly volumes, all finite and positive, required"
+    if any(type(v) not in (int, float) or not 0 <= v < inf for v in volumes):
+        raise _WeightedFitError("invalid_volume", "expected finite nonnegative volumes")
+    if 0 in volumes:
+        raise _WeightedFitError("measured_zero", "measured zero inside fit window")
+    if len(volumes) < 3:
+        raise _WeightedFitError(
+            "insufficient_data", "at least three positive months required"
         )
 
     anchor = past[0].month
@@ -60,7 +73,10 @@ def weighted_model(past: list[MonthlyVolume], half_life: float = 12.0) -> Arps:
     losses = [profile(d)[0] for d in grid]
     energy = fsum(v * v for v in y)
     if max(losses) - min(losses) <= 1e-14 * energy:
-        raise ValueError("decline is numerically unidentifiable within search limits")
+        raise _WeightedFitError(
+            "unidentifiable",
+            "decline is numerically unidentifiable within search limits",
+        )
 
     best = min(zip(losses, grid, strict=True))
     ratio = (sqrt(5) - 1) / 2
@@ -88,10 +104,14 @@ def weighted_model(past: list[MonthlyVolume], half_life: float = 12.0) -> Arps:
 
     d = 0.0 if losses[0] <= 1e-28 * energy else best[1]
     if d >= 1 - 1e-8:
-        raise ValueError("decline reaches the upper search limit")
+        raise _WeightedFitError(
+            "upper_boundary", "decline reaches the upper search limit"
+        )
     _, q, shift = profile(d)
     if q <= 0:
-        raise ValueError("initial rate is numerically unidentifiable")
+        raise _WeightedFitError(
+            "unidentifiable", "initial rate is numerically unidentifiable"
+        )
     try:
         q0 = (
             q * scale / exp(shift)
@@ -99,7 +119,11 @@ def weighted_model(past: list[MonthlyVolume], half_life: float = 12.0) -> Arps:
             else exp(log(q) + log(scale) - shift)
         )
     except OverflowError as exc:
-        raise ValueError("initial rate is outside floating-point range") from exc
+        raise _WeightedFitError(
+            "numeric_range", "initial rate is outside floating-point range"
+        ) from exc
     if not isfinite(q0) or q0 <= 0:
-        raise ValueError("initial rate is outside floating-point range")
+        raise _WeightedFitError(
+            "numeric_range", "initial rate is outside floating-point range"
+        )
     return Arps(anchor=anchor, q0_bbl_day=q0, decline_per_day=d, b=0)

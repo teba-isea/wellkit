@@ -2,10 +2,11 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 
 from . import decline
 from ._errors import WellkitError
+from ._kernels.decline.arps_monthly import _forecast_start
 from ._validation import _iterable
 
 __all__ = ["MonthlyForecast", "forecast_monthly"]
@@ -37,24 +38,17 @@ def forecast_monthly(
     start is an optional inclusive month start. The first forecast row marks
     as_of with zero incremental and cumulative production.
     """
-    if type(as_of) is not date or as_of == date.max:
-        raise WellkitError("as_of must be a date with a representable next day")
-    stop = as_of + timedelta(days=1)
-    if stop.day != 1:
-        raise WellkitError("as_of must be a month end")
-    if type(months) is not int or months < 0:
-        raise WellkitError("months must be a nonnegative integer")
-    if months > (date.max.year - stop.year) * 12 + 12 - stop.month:
-        raise WellkitError("forecast end exceeds the calendar domain")
-
-    observations = tuple(_iterable(history, "history"))
+    stop = _forecast_start(as_of, months)
+    observations = tuple(_iterable(history, "history", code="invalid_observation"))
     try:
         fit = decline.fit_monthly(observations, model, start=start, stop=stop)
         forecast = decline.forecast(fit.model, as_of=as_of, months=months)
     except WellkitError:
         raise
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise WellkitError("invalid or unrepresentable fit or projection") from exc
+    except OverflowError as exc:
+        raise WellkitError("unrepresentable fit or projection", code="numeric_range") from exc
+    except (TypeError, ValueError) as exc:
+        raise WellkitError("invalid fit or projection", code="invalid_input") from exc
 
     used = []
     excluded = []

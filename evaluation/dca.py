@@ -69,6 +69,22 @@ def _predict(model, past, ends):
     }
 
 
+def _error_code(exc: Exception) -> str | None:
+    if isinstance(exc, WellkitError) and exc.code is not None:
+        return exc.code
+    if isinstance(exc, ArithmeticError):
+        return "numeric_range"
+    return None
+
+
+def _failed_codes(runs) -> dict[str, str | None]:
+    return {
+        name: row.get("error_code")
+        for name, row in runs.items()
+        if row["status"] != "ok"
+    }
+
+
 def _evaluate(model, past, target) -> dict:
     ends = [_end(row.month) for row in target]
     actual = [row.volume_bbl for row in target]
@@ -85,8 +101,8 @@ def _evaluate(model, past, target) -> dict:
     }
     try:
         forecast = _predict(model, past, ends)
-    except (WellkitError, ArithmeticError):
-        return dict(report, status="fit_failed")
+    except (WellkitError, ArithmeticError) as exc:
+        return dict(report, status="fit_failed", error_code=_error_code(exc))
     if forecast is None:
         return dict(report, status="invalid_forecast")
     pred, fit = forecast
@@ -130,9 +146,8 @@ def backtest(
     for n in range(first, len(rows) - horizon + 1, step):
         past = rows[:n]
         train, validation = past[:-horizon], past[-horizon:]
-        losses = {
-            name: _evaluate(name, train, validation)["mae_bbl"] for name in MODELS
-        }
+        inner = {name: _evaluate(name, train, validation) for name in MODELS}
+        losses = {name: row["mae_bbl"] for name, row in inner.items()}
         winner = None
         if None not in losses.values():
             winner = "exp" if losses["exp"] <= losses["hyp"] else "hyp"
@@ -150,7 +165,9 @@ def backtest(
                 predicted_bbl=None,
                 mae_bbl=None,
                 bias_bbl=None,
+                validation_error_codes=_failed_codes(inner),
             )
+            selection.pop("error_code", None)
         else:
             selection = runs[winner]
         reports.append(dict(selection, policy="select", validation_mae_bbl=losses))
@@ -235,9 +252,13 @@ def backtest_windows(
     then twelve months, then six. A failed inner forecast blocks selection.
     """
     if any(type(k) is not int or k <= 0 for k in (first, horizon, step)):
-        raise ValueError("first, horizon and step must be positive integer month counts")
+        raise ValueError(
+            "first, horizon and step must be positive integer month counts"
+        )
     if first < horizon + 12:
-        raise ValueError("inner window comparison requires twelve months before validation")
+        raise ValueError(
+            "inner window comparison requires twelve months before validation"
+        )
     rows = _series(history)
     if len(rows) < first + horizon:
         raise ValueError("insufficient history for a complete test horizon")
@@ -247,7 +268,9 @@ def backtest_windows(
         past = rows[:n]
         inner = _window_runs(past[:-horizon], past[-horizon:])
         losses = {name: row["mae_bbl"] for name, row in inner.items()}
-        winner = None if None in losses.values() else min(losses, key=losses.__getitem__)
+        winner = (
+            None if None in losses.values() else min(losses, key=losses.__getitem__)
+        )
 
         target = rows[n : n + horizon]
         naive = dict(
@@ -268,10 +291,14 @@ def backtest_windows(
                 predicted_bbl=None,
                 mae_bbl=None,
                 bias_bbl=None,
+                validation_error_codes=_failed_codes(inner),
             )
+            selection.pop("error_code", None)
         else:
             selection = runs[winner]
-        reports.append(dict(selection, policy="select_window", validation_mae_bbl=losses))
+        reports.append(
+            dict(selection, policy="select_window", validation_mae_bbl=losses)
+        )
     return reports
 
 

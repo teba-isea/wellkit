@@ -14,6 +14,23 @@ For N contiguous calendar months, take n = first, first + step, … while n + H 
 
 For month j, eⱼ = predicted volume − observed volume. Report `mae_bbl` = Σ|eⱼ|/H and `bias_bbl` = Σeⱼ. The latter is signed cumulative error, not a population bias estimate. Retain both arrays to inspect individual leads. Absolute errors remain defined at zero. Compare within series to avoid weighting large producers by accident. Record the denominator, missing forecasts and paired results separately. Fit errors, invalid forecasts, invalid scores and failed selection remain visible with null metrics. Never score failures as zero. Training prefixes overlap and step < H also overlaps targets. Repeated cutoffs are dependent. This protocol estimates neither reserve distributions nor calibrated prediction intervals.
 
+## Failure diagnostics for DCA-001 through DCA-005
+
+The v1 record format permits optional diagnostic fields. The split, model
+choice, failure statuses and scoring rules are unchanged. Compare runs with
+matching evaluator fingerprints. Never backfill a cause into an older report.
+
+- A failed fit or segment screen carries `error_code` from the rejected
+  operation. Arithmetic exceptions use `numeric_range`. If the operation
+  supplies no code, the value is null. Omit exception text.
+- For `selection_failed`, `validation_error_codes` maps each failed inner
+  policy to its code or null. In DCA-005 each failed validation block carries
+  its own map. When validation succeeds but a refit fails, inspect the
+  winning model's outer record at that origin.
+- A composite policy keeps its own status. In DCA-003, a failed blend lists
+  the failed windows in `component_error_codes` alongside `component_statuses`.
+  A successful restart or fallback never inherits a failed component's code.
+
 ## Synthetic decision
 
 From January 2022 use 30 complete months. With t in calendar days, integrate q = 100 exp(−t/500) or q = 100/(1+t/1000)² bbl/day to get N = 50000(1−exp(−t/500)) or N = 100000t/(1000+t) bbl. Difference endpoints for each month. The second curve uses b=0.5 to give a simple rational integral. Scale its last six volumes by 0.6 in the stress case. This arbitrary discontinuity tests an unseen event. It is not a field estimate. The two hyperbolic histories are identical through month 24 and share the first test block.

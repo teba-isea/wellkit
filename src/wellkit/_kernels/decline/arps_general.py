@@ -2,13 +2,14 @@
 
 Import this module explicitly; the package's exponential API is unchanged.
 """
-from ..._errors import WellkitError
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from math import exp, expm1, isfinite, log1p
 
+from ..._errors import WellkitError
+from .arps_monthly import ForecastRow, _finite_number, forecast
 from .arps_monthly import Model as _ExponentialModel
-from .arps_monthly import ForecastRow, forecast
 
 __all__ = ["Arps", "ForecastRow", "forecast"]
 
@@ -26,22 +27,32 @@ class Arps:
     b: float
 
     def __post_init__(self):
-        # Exactly the previous date/q0/D contract, without changing that module.
+        for name in ("q0_bbl_day", "decline_per_day", "b"):
+            value = getattr(self, name)
+            if isinstance(value, Decimal):
+                if not value.is_finite() or (name == "b" and not 0 <= value <= 1):
+                    raise WellkitError(f"invalid {name}", code="invalid_model")
+                number = float(value)
+                if (not isfinite(number) or (number == 0 and value != 0)
+                        or (name == "b" and number == 1 and value != 1)):
+                    raise WellkitError(f"{name} outside floating-point range", code="numeric_range")
+                object.__setattr__(self, name, number)
         _ExponentialModel(self.anchor, self.q0_bbl_day, self.decline_per_day)
-        if not isfinite(self.b) or not 0 <= self.b <= 1:
-            raise WellkitError("b must be finite and in [0, 1]")
+        if not _finite_number(self.b) or not 0 <= self.b <= 1:
+            raise WellkitError("b must be finite and in [0, 1]", code="invalid_model")
 
     def _elapsed(self, at: date) -> int:
         if type(at) is not date:
             raise WellkitError("expected datetime.date (no time component)")
         if at < self.anchor:
-            raise WellkitError("date precedes model anchor")
+            raise WellkitError("date precedes model anchor", code="before_anchor")
         return (at - self.anchor).days
 
     def _scaled_time(self, days: int) -> float:
         value = self.decline_per_day * days
-        if not isfinite(value):
-            raise WellkitError("D times elapsed days exceeds floating-point range")
+        if not _finite_number(value):
+            raise WellkitError("D times elapsed days exceeds floating-point range",
+                               code="numeric_range")
         return value
 
     def rate(self, at: date) -> float:
@@ -67,11 +78,12 @@ class Arps:
         d_local = self.decline_per_day / (1 + self.b * self._scaled_time(t))
         dh = d_local * days
         if not isfinite(dh):
-            raise WellkitError("local D times interval days exceeds floating-point range")
+            raise WellkitError("local D times interval days exceeds floating-point range",
+                               code="numeric_range")
         ratio = _log_ratio(self.b * dh)
         y = (1 - self.b) * dh * ratio
         decay = 1.0 if y == 0 else -expm1(-y) / y
         result = self.rate(start) * (days * ratio * decay)
         if not isfinite(result):
-            raise WellkitError("volume exceeds floating-point range")
+            raise WellkitError("volume exceeds floating-point range", code="numeric_range")
         return result

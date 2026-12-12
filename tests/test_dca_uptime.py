@@ -21,6 +21,7 @@ def test_full_uptime_scenario_is_not_the_prediction():
     assert steady["availability"] == 0.5
     assert steady["predicted_bbl"] == [1550, 1450, 1550, 1500, 1550, 1500]
     assert steady["mae_bbl"] == 0
+    assert "error_code" not in steady
     resumed = first(samples["recovery"])["uptime"]
     assert resumed["predicted_bbl"] == steady["predicted_bbl"]
     assert resumed["bias_bbl"] == -9100
@@ -77,9 +78,23 @@ def test_abstain_if_hours_are_too_sparse_or_measured_oil_is_zero_while_online():
     assert runs["matched"]["status"] == "ok"
     assert runs["uptime"]["status"] == "insufficient_recent_hours"
     assert first([*rows[:18], *sparse[18:]])["uptime"]["status"] == "ok"
-    assert first(samples["unknown"])["uptime"]["status"] == "insufficient_exposure"
+    unknown = first(samples["unknown"])["uptime"]
+    assert unknown["status"] == "insufficient_exposure"
+    assert "error_code" not in unknown
     stopped = [rows[0]._replace(volume_bbl=0), *rows[1:]]
     assert first(stopped)["uptime"]["status"] == "fit_failed"
+
+
+@pytest.mark.parametrize("hours", [5e-324, 1e-305])
+def test_unrepresentable_exposure_fails_only_the_normalized_fit(hours):
+    rows = samples["steady"]
+    runs = first([rows[0]._replace(on_stream_hours=hours), *rows[1:]])
+    assert runs["matched"]["status"] == "ok"
+    assert "error_code" not in runs["matched"]
+    adjusted = runs["uptime"]
+    assert adjusted["status"] == "fit_failed"
+    assert adjusted["error_code"] == "numeric_range"
+    assert adjusted["predicted_bbl"] is adjusted["mae_bbl"] is adjusted["bias_bbl"] is None
 
 
 @pytest.mark.parametrize("bad", [True, 0, -1, 745, float("inf"), float("nan")])

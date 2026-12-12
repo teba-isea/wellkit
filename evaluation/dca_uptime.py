@@ -104,12 +104,14 @@ def _paired(past, target, *, normalize):
             volume = row.volume_bbl
             if normalize and row.on_stream_hours is not None:
                 volume /= row.on_stream_hours / row.calendar_hours
+                if not valid(volume):
+                    return dict(report, status="fit_failed", error_code="numeric_range")
             history.append(decline.MonthlyVolume(row.month, volume))
         result = production.forecast_monthly(
             history, decline.Exponential(), as_of=cutoff, months=len(target)
         )
-    except (ArithmeticError, WellkitError):
-        return dict(report, status="fit_failed")
+    except (ArithmeticError, WellkitError) as exc:
+        return dict(report, status="fit_failed", error_code=base["_error_code"](exc))
     forecast = result.forecast
     if (
         not isinstance(result.fit, decline.MonthlyFit)
