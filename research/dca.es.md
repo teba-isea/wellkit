@@ -1,0 +1,31 @@
+# Evaluar pronósticos mensuales de petróleo
+
+[English](dca.md) · [Protocolo y fuentes](dca-protocol.md)
+
+Usa una revisión de confianza para el evaluador y ejecuta su script con el Python de la instalación estudiada. Desde la raíz del proyecto, construye una wheel y reproduce el piloto sintético.
+
+```sh
+work=$(mktemp -d)
+uv venv --python 3.11 "$work/env"
+uv build --wheel --out-dir "$work/dist"
+uv pip install --python "$work/env/bin/python" "$work"/dist/*.whl
+"$work/env/bin/python" -I tools/lab.py dca study01 control --pilot
+```
+
+Se esperan 3 series, 24 registros y 0 fallos de pronóstico. En el último registro el selector elige la hiperbólica. Tras una caída abrupta, su error absoluto medio (MAE) sube a unos 366,81 bbl por mes, frente a 272,64 de la exponencial. Una ejecución correcta puede refutar la hipótesis.
+
+## Usar observaciones propias
+
+Prepara un CSV UTF-8 con cabecera exacta `well,month,volume_bbl`. Cada fila contiene un seudónimo estable, el inicio de mes en formato `2022-01-01` y el volumen mensual completo de petróleo en barriles de superficie. Convierte las tasas a volúmenes medidos antes de importar. Se conservan los ceros registrados. Un hueco, duplicado, valor negativo o no finito, o una serie demasiado corta invalida el conjunto. Verifica antes la calidad, los retrasos de reporte y la cobertura de cada mes. Separa los estudios de pozos y campos.
+
+```sh
+"$work/env/bin/python" -I tools/lab.py dca study01 observed --input "$HOME/oil.csv" --first 18 --horizon 6 --step 6
+```
+
+Los valores predeterminados exigen al menos 24 meses consecutivos por serie. Cada repetición requiere un nombre nuevo. El código 0 indica que se puntuaron todos los pronósticos, 1 indica que el informe guardado incluye fallos y 2 indica un error de uso o de entrada. Los errores de software inesperados muestran la traza.
+
+## Leer el informe local
+
+Abre `${WELLKIT_LAB_HOME:-$HOME/.wellkit/lab}/study01/dca/control.json`. Cada registro identifica serie, corte, política y modelo ajustado. El primer elemento de cada vector corresponde al mes siguiente al corte. Compara políticas para la misma serie y corte. Revisa los fallos y el diagnóstico del ajuste antes de ordenar los resultados. Un `bias_bbl` positivo indica sobreestimación acumulada en el horizonte.
+
+El informe contiene identificadores y mediciones. El comando general de exportación de Lab excluye los registros DCA. Conserva localmente entradas, diseño, derechos, fecha de extracción, huella de la wheel y entorno bloqueado. Reproduce el resultado seleccionado con un protocolo aprobado antes de compartir evidencia anonimizada. Si cambian entradas, evaluador o cortes, vuelve a medir la referencia.

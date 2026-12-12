@@ -14,3 +14,5 @@ Use [the run guide](../../../research/README.md) from an approved checkout. Keep
 3. Compare on identical definitions. Check public API behavior at boundaries and downstream workflows. A green screen alone cannot rank two passing builds. A change in acceptance criteria belongs in a separate reviewed protocol revision, followed by a new baseline.
 4. Export only a requested pair. Verify the selected result from a clean installation. Inspect the exported evidence and record the selection process separately. Keep proprietary inputs, investigator notes, local paths and third-party downloads private.
 5. Report the largest relevant discrepancy, physical interpretation, limitations and exact reproduction command. Escalate scientific or numerical changes for independent review before integration. Never publish studies or tag releases as part of a local comparison.
+
+For DCA hindcasts, follow the [retrospective protocol](../../../research/dca-protocol.md). Run the synthetic control first. Keep raw reports local and report failed forecasts alongside paired errors.
