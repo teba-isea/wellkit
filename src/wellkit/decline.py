@@ -10,6 +10,7 @@ from ._kernels.decline import anchoring as _anchoring
 from ._kernels.decline import arps_free_b as _free_b
 from ._kernels.decline import arps_general_fit as _fixed_b
 from ._kernels.decline import arps_monthly as _exponential
+from ._kernels.decline import arps_weighted as _weighted
 from ._kernels.decline import classic_rate_cumulative_active as _cumulative_active
 from ._kernels.decline import classic_rate_cumulative_bounds as _cumulative
 from ._kernels.decline import classic_rate_time as _rate_time
@@ -21,6 +22,7 @@ from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
 from ._kernels.decline.arps_schedule import Schedule, Segment
+from ._kernels.decline.arps_weighted import WeightedMonthlyFit
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
@@ -36,6 +38,7 @@ __all__ = [
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume",
     "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
     "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment",
+    "WeightedExponential", "WeightedMonthlyFit",
     "effective_to_nominal", "fit_late", "fit_monthly", "fit_rate_cumulative",
     "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
     "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate",
@@ -115,6 +118,13 @@ class Exponential:
 
 
 @dataclass(frozen=True, kw_only=True)
+class WeightedExponential:
+    """Monthly integrated exponential fit with an explicit recency half-life."""
+
+    half_life_months: float
+
+
+@dataclass(frozen=True, kw_only=True)
 class Hyperbolic:
     b: float
     max_decline_per_day: float = 1.0
@@ -135,12 +145,14 @@ def fit_monthly(history, spec, *, start: date | None = None, stop: date | None =
     kind = type(spec)
     if kind is Exponential:
         return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day))
+    if kind is WeightedExponential:
+        return _weighted._fit(data, half_life_months=spec.half_life_months)
     if kind is Hyperbolic:
         return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day)
     if kind is FreeB:
         return _free_b.fit(data, b_bounds=spec.b_bounds,
                            decline_bounds_per_day=spec.decline_bounds_per_day)
-    raise WellkitError("spec must be Exponential, Hyperbolic or FreeB", code="invalid_model")
+    raise WellkitError("spec must be Exponential, WeightedExponential, Hyperbolic or FreeB", code="invalid_model")
 
 
 @dataclass(frozen=True, kw_only=True)

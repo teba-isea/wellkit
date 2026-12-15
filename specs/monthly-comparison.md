@@ -20,6 +20,7 @@ meses completos positivos desde `start`, si se indicó, hasta el cierre
 registro posterior al último dato deja un intervalo sin observaciones.
 
 Se especifica [Exponential](arps-monthly.md),
+[WeightedExponential](monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia),
 [Hyperbolic](arps-general-fit.md) o [FreeB experimental](arps-free-b.md).
 El ajuste por mínimos cuadrados de volúmenes se hace una sola vez.
 El último mes usado M es el de mayor fecha dentro de la ventana, aun cuando

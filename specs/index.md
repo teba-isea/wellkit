@@ -11,6 +11,7 @@ El [catálogo de trabajo](catalog.toml) enlaza cada pregunta con un ejemplo, rut
 | Capacidad | Estado | Ficha | Casos |
 | --- | --- | --- | --- |
 | Comparación mensual de petróleo | Ajuste Arps, reescalado y persistencia. Referencia opcional para revisar ajustes rechazados | [monthly-comparison](monthly-comparison.md) | [Controles analíticos](cases/monthly-comparison.json) |
+| Métodos explícitos de producción mensual | Persistencia, Arps ponderado, escenarios de disponibilidad y tasas recientes e intervalo por rangos | [monthly-forecast-methods](monthly-forecast-methods.md) | [Casos sintéticos](cases/monthly-forecast-methods.json) |
 | Arps exponencial mensual para petróleo | Implementado; porte inicial conservado | [arps-monthly](arps-monthly.md) | [Constante](cases/arps-monthly-constant.json), [ajuste](cases/arps-monthly-fit.json), [pronóstico](cases/arps-monthly-forecast.json), [cero medido](cases/arps-monthly-measured-zero.json), [rechazos](cases/arps-monthly-rejections.json) |
 | Resta celda a celda de grillas alineadas | Implementado; 1 casilla, PR #5 | [grid-subtract-aligned](grid-subtract-aligned.md) | [JSON sintético](cases/grid-subtract-aligned.json) |
 | Alineación mensual por primera observación válida, pico o evento y normalización por factor fijo | Implementado; 4 casillas, PR #6 | [typewell-alignment](typewell-alignment.md) | [JSON sintético](cases/typewell-alignment.json) |

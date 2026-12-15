@@ -50,10 +50,10 @@ rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedu
 ## `fit_monthly`
 
 ```python
-fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | FreeBMonthlyFit
+fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | WeightedMonthlyFit | FreeBMonthlyFit
 ```
 
-Fits an Arps curve to complete calendar-month volumes by unweighted least squares on the monthly integrals, never on volume divided by days. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
+Fits an Arps curve to complete calendar-month volumes by least squares on the monthly integrals. Weights are equal unless you pass `WeightedExponential`. The objective uses volumes in bbl. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
 
 Every input must be a `MonthlyVolume` with a valid first-of-month date.
 The fit checks duplicates, completeness and volume only inside the window.
@@ -63,6 +63,7 @@ used and excluded at a calendar cutoff.
 | Spec | Controls | Fits |
 | --- | --- | --- |
 | `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
+| `WeightedExponential(half_life_months=H)` | Required positive finite H. A month H calendar months older than the latest usable month has half the weight. D is bounded by 1/day. | q0 and D, b = 0. [Spec](../../specs/monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia) |
 | `Hyperbolic(b, max_decline_per_day=1.0)` | Declared `0 < b <= 1`, no default. `b=1` is harmonic. | q0 and D at that b. [Spec](../../specs/arps-general-fit.md) |
 | `FreeB(b_bounds, decline_bounds_per_day)` | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
 
@@ -75,6 +76,8 @@ used and excluded at a calendar cutoff.
 | `max_decline_per_day` | 1/day | Search bound used. |
 | `at_zero_boundary` | | True when the best D is 0. |
 | `identification` | | `"zero_boundary"` or `"interior_bounded_profile"`. |
+
+`WeightedMonthlyFit` returns the same `Arps` model type and identification labels, along with `half_life_months` and `weighted_sse_bbl2`. Use a single criterion on reserved data to compare methods fitted with different weights.
 
 `FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
 

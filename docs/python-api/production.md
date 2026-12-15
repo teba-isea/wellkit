@@ -28,7 +28,7 @@ The April observation is held out. At constant rate the projection gives
 the distinction between a projection and an observation.
 
 - Supply complete calendar-month surface oil volumes in bbl, dated on the first day.
-  Choose [Exponential, Hyperbolic or experimental FreeB](decline.md#fit_monthly).
+  Choose [Exponential, WeightedExponential, Hyperbolic or experimental FreeB](decline.md#fit_monthly).
 - `as_of` is a calendar month end. `start` is the optional first day of the fit
   window. The fit uses observations from that day through `as_of`, inclusive.
   Outside this window only record shape and month labels are checked. For a
@@ -39,7 +39,8 @@ the distinction between a projection and an observation.
   its model's observation count and identification limits. Use the
   [monthly rejection codes](decline.md#monthly-rejection-codes) to distinguish
   those failures from a calendar or numerical error.
-- `fit` includes the fitted model and squared error in bbl². Inspect
+- `fit` includes the fitted model and the sum of squared errors in bbl².
+  `WeightedMonthlyFit` reports `weighted_sse_bbl2`. Inspect
   `fit.identification` for fixed models or `fit.quality` for FreeB.
 - `forecast[0]` marks the cutoff with zero incremental and cumulative production.
   The next `months` rows contain full-month volume and cumulative volume since
@@ -189,3 +190,60 @@ The workflow composes the existing [monthly fit](../../specs/arps-monthly.md),
 and [integrated curves](../../specs/arps-general.md).
 [Arps (1945), Analysis of Decline Curves](https://doi.org/10.2118/945228-G)
 · [Runnable example](../../examples/production_forecast.py)
+
+## Choose an explicit method
+
+### Calendar-rate persistence
+
+`persist_monthly(history, *, as_of, months, start=None) -> PersistenceForecast`
+carries the latest complete observed volume divided by its calendar days into
+each future month. The result exposes `last_observed`,
+`months_since_last_observation` and `rows`. One record is sufficient. A
+reported zero produces a zero projection. Review gaps and downtime before use.
+
+### Recency-weighted exponential
+
+Pass `decline.WeightedExponential(half_life_months=12)` to the same fitting and
+comparison calls. A 12-month separation halves the influence of the older
+record on the least-squares objective. Choose the half-life before testing.
+Each comparison keeps the weighted fit, its re-anchored alternative and
+persistence available for review.
+
+### Operating-hours scenario
+
+`forecast_monthly_with_availability(history, *, as_of, months, future_fraction,
+start=None) -> AvailabilityForecast` accepts
+`AvailabilityVolume(observation=MonthlyVolume(...), on_stream_hours=...)`
+records. It fits an exponential to full-availability equivalent volumes.
+`None` hours and zero-hours zero-volume months are listed in `omitted_months`.
+`full_availability` contains the fit and projection of those equivalents. Read
+`rows` for the scenario volumes under the declared future fraction in [0, 1].
+The adjustment assumes that volume scales with on-stream hours. It carries no
+estimate of productivity under a different lift setting or drawdown.
+
+### Recent rates with external coefficients
+
+`project_monthly_from_recent_rates(previous, latest, *, last_on_stream_fraction,
+coefficients) -> tuple[ScenarioVolume, ...]` uses two consecutive complete
+months. The last month end is the cutoff. Each triple in `coefficients`
+weights the latest calendar rate, the previous rate times the latest active
+fraction, and the previous rate times the complement of that fraction.
+Provide one triple per forecast month. The package provides the equation so
+you can use independently calibrated coefficients with your own data.
+
+### Intervals from expired forecasts
+
+`volume_prediction_interval(calibration, *, forecast_bbl, scale_bbl, coverage)
+-> VolumeInterval` takes `VolumeCalibration(forecast_bbl, observed_bbl,
+scale_bbl)` records for a single comparable target. Build each record using a
+forecast already made and its later observation. Choose the scale using
+information available at issuance. Use e.g. `coverage=0.8`. The interval uses
+two signed-error ranks and needs at least nine records at this level. It returns
+`lower_bbl`, `upper_bbl`, `nominal_coverage`, `observations` and
+`tail_rank`. Aggregate each forecast and observation to the desired horizon
+before calibrating an interval for the horizon total. Check coverage and width
+on a separate sample that reflects deployment conditions.
+
+[Runnable synthetic example](../../examples/production_methods.py) ·
+[Equations and rejection codes](../../specs/monthly-forecast-methods.md) ·
+[Method selection guide](../production-methods.md)

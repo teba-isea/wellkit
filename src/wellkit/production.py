@@ -4,8 +4,9 @@ from calendar import monthrange
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from fractions import Fraction
 from itertools import pairwise
-from math import isfinite
+from math import fsum, isfinite
 from typing import Literal
 
 from . import decline
@@ -14,6 +15,7 @@ from ._kernels.decline.arps_free_b import FitError as _FreeBFitError
 from ._kernels.decline.arps_general_fit import FitError as _HyperbolicFitError
 from ._kernels.decline.arps_monthly import FitError as _ExponentialFitError
 from ._kernels.decline.arps_monthly import (
+    _finite_number,
     _forecast_start,
     _next,
     _validate_max_decline,
@@ -22,14 +24,24 @@ from ._kernels.decline.arps_monthly import prepare as _prepare
 from ._validation import _iterable
 
 __all__ = [
+    "AvailabilityForecast",
+    "AvailabilityVolume",
     "MonthlyComparison",
     "MonthlyComparisonRow",
     "MonthlyForecast",
+    "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
+    "ScenarioVolume",
+    "VolumeCalibration",
+    "VolumeInterval",
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
+    "forecast_monthly_with_availability",
+    "persist_monthly",
+    "project_monthly_from_recent_rates",
+    "volume_prediction_interval",
 ]
 
 
@@ -37,7 +49,7 @@ __all__ = [
 class MonthlyForecast:
     """The fitted history, excluded month labels, and projection from the cutoff."""
 
-    fit: decline.MonthlyFit | decline.FreeBMonthlyFit
+    fit: decline.MonthlyFit | decline.WeightedMonthlyFit | decline.FreeBMonthlyFit
     used_months: tuple[date, ...]
     excluded_months: tuple[date, ...]
     forecast: tuple[decline.ForecastRow, ...]
@@ -92,7 +104,10 @@ class PersistenceOnly:
 
 def forecast_monthly(
     history: Iterable[decline.MonthlyVolume],
-    model: decline.Exponential | decline.Hyperbolic | decline.FreeB,
+    model: decline.Exponential
+    | decline.WeightedExponential
+    | decline.Hyperbolic
+    | decline.FreeB,
     *,
     as_of: date,
     months: int,
@@ -111,7 +126,10 @@ def forecast_monthly(
 
 def compare_monthly(
     history: Iterable[decline.MonthlyVolume],
-    model: decline.Exponential | decline.Hyperbolic | decline.FreeB,
+    model: decline.Exponential
+    | decline.WeightedExponential
+    | decline.Hyperbolic
+    | decline.FreeB,
     *,
     as_of: date,
     months: int,
@@ -177,7 +195,10 @@ def compare_monthly(
 
 def compare_monthly_or_persistence(
     history: Iterable[decline.MonthlyVolume],
-    model: decline.Exponential | decline.Hyperbolic | decline.FreeB,
+    model: decline.Exponential
+    | decline.WeightedExponential
+    | decline.Hyperbolic
+    | decline.FreeB,
     *,
     as_of: date,
     months: int,
@@ -223,6 +244,52 @@ def _persistence_only(
     months: int,
     fit_error_code: str,
 ) -> PersistenceOnly:
+    reference = _persistence_forecast(
+        last_observed, as_of=as_of, forecast_start=forecast_start, months=months
+    )
+    return PersistenceOnly(
+        as_of=reference.as_of,
+        last_observed=reference.last_observed,
+        months_since_last_observation=reference.months_since_last_observation,
+        fit_error_code=fit_error_code,
+        rows=reference.rows,
+    )
+
+
+@dataclass(frozen=True)
+class PersistenceForecast:
+    """Reference based on the latest total in the requested observation window."""
+
+    as_of: date
+    last_observed: decline.MonthlyVolume
+    months_since_last_observation: int
+    rows: tuple[PersistenceRow, ...]
+    volume_unit: str = field(default="bbl", init=False)
+    volume_basis: str = field(default="surface", init=False)
+
+
+def persist_monthly(
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    as_of: date,
+    months: int,
+    start: date | None = None,
+) -> PersistenceForecast:
+    """Carry the most recent calendar-day average into future months."""
+    stop = _forecast_start(as_of, months)
+    data = _prepare(history, start=start, stop=stop)
+    return _persistence_forecast(
+        data.observations[-1], as_of=as_of, forecast_start=stop, months=months
+    )
+
+
+def _persistence_forecast(
+    last_observed: decline.MonthlyVolume,
+    *,
+    as_of: date,
+    forecast_start: date,
+    months: int,
+) -> PersistenceForecast:
     month = last_observed.month
     observed_days = monthrange(month.year, month.month)[1]
     observed_bbl = float(last_observed.volume_bbl)
@@ -237,20 +304,22 @@ def _persistence_only(
             )
         rows.append(PersistenceRow(end - timedelta(days=1), volume))
         begin = end
-    return PersistenceOnly(
+    return PersistenceForecast(
         as_of=as_of,
         last_observed=last_observed,
         months_since_last_observation=(
             (as_of.year - month.year) * 12 + as_of.month - month.month
         ),
-        fit_error_code=fit_error_code,
         rows=tuple(rows),
     )
 
 
 def _fit_and_forecast(
     history: Iterable[decline.MonthlyVolume],
-    model: decline.Exponential | decline.Hyperbolic | decline.FreeB,
+    model: decline.Exponential
+    | decline.WeightedExponential
+    | decline.Hyperbolic
+    | decline.FreeB,
     *,
     as_of: date,
     months: int,
@@ -285,3 +354,245 @@ def _fit_and_forecast(
         forecast,
     )
     return fitted, used[-1]
+
+
+@dataclass(frozen=True)
+class AvailabilityVolume:
+    """Calendar-month oil and observed operating hours, or None when unknown."""
+
+    observation: decline.MonthlyVolume
+    on_stream_hours: float | None
+
+
+@dataclass(frozen=True)
+class ScenarioVolume:
+    """Projected surface oil in bbl over a full calendar month."""
+
+    month_end: date
+    volume_bbl: float
+
+
+@dataclass(frozen=True)
+class AvailabilityForecast:
+    """Exponential fit of full-availability equivalents and a future scenario."""
+
+    full_availability: MonthlyForecast
+    omitted_months: tuple[date, ...]
+    future_fraction: float
+    rows: tuple[ScenarioVolume, ...]
+
+
+def _availability_fraction(value: float) -> float:
+    if not _finite_number(value) or not 0 <= value <= 1:
+        raise WellkitError(
+            "availability fraction must be in [0, 1]", code="invalid_availability"
+        )
+    return float(value)
+
+
+def forecast_monthly_with_availability(
+    history: Iterable[AvailabilityVolume],
+    *,
+    as_of: date,
+    months: int,
+    future_fraction: float,
+    start: date | None = None,
+) -> AvailabilityForecast:
+    """Adjust historical volumes for observed uptime and evaluate a scenario."""
+    stop = _forecast_start(as_of, months)
+    fraction = _availability_fraction(future_fraction)
+    observations = []
+    hours = {}
+    for row in _iterable(history, "history", code="invalid_observation"):
+        if not isinstance(row, AvailabilityVolume) or not isinstance(
+            row.observation, decline.MonthlyVolume
+        ):
+            raise WellkitError(
+                "history must contain AvailabilityVolume records",
+                code="invalid_observation",
+            )
+        obs = row.observation
+        observations.append(obs)
+        if type(obs.month) is date:
+            hours[obs.month] = row.on_stream_hours
+    data = _prepare(observations, start=start, stop=stop)
+
+    normalized = []
+    omitted = []
+    for obs in data.observations:
+        active = hours[obs.month]
+        calendar_hours = 24 * monthrange(obs.month.year, obs.month.month)[1]
+        if active is not None:
+            if not _finite_number(active) or not 0 <= active <= calendar_hours:
+                raise WellkitError(
+                    "hours must fit the calendar month", code="invalid_availability"
+                )
+            if active == 0 and obs.volume_bbl > 0:
+                raise WellkitError(
+                    "positive volume with zero hours", code="invalid_availability"
+                )
+        if active is None or active == 0:
+            omitted.append(obs.month)
+            continue
+        exposure = float(active) / calendar_hours
+        if exposure == 0:
+            raise WellkitError(
+                "historical exposure is below floating-point range",
+                code="numeric_range",
+            )
+        volume = float(obs.volume_bbl) / exposure
+        if not isfinite(volume):
+            raise WellkitError(
+                "normalized volume exceeds floating-point range", code="numeric_range"
+            )
+        normalized.append(decline.MonthlyVolume(obs.month, volume))
+
+    fitted = forecast_monthly(
+        normalized, decline.Exponential(), as_of=as_of, months=months, start=start
+    )
+    rows = []
+    for row in fitted.forecast[1:]:
+        volume = row.volume_bbl * fraction
+        if volume == 0 and row.volume_bbl > 0 and fraction > 0:
+            raise WellkitError(
+                "scenario volume is below floating-point range", code="numeric_range"
+            )
+        rows.append(ScenarioVolume(row.month_end, volume))
+    return AvailabilityForecast(fitted, tuple(omitted), fraction, tuple(rows))
+
+
+def project_monthly_from_recent_rates(
+    previous: decline.MonthlyVolume,
+    latest: decline.MonthlyVolume,
+    *,
+    last_on_stream_fraction: float,
+    coefficients: Iterable[tuple[float, float, float]],
+) -> tuple[ScenarioVolume, ...]:
+    """Project monthly volumes using two calendar rates and caller-supplied coefficients."""
+    data = _prepare((previous, latest))
+    if _next(previous.month) != latest.month:
+        raise WellkitError(
+            "expected consecutive previous and latest months", code="invalid_window"
+        )
+    fraction = _availability_fraction(last_on_stream_fraction)
+    prior_volume, last_volume = (float(row.volume_bbl) for row in data.observations)
+    if fraction == 0 and last_volume > 0:
+        raise WellkitError(
+            "positive volume with zero availability", code="invalid_availability"
+        )
+    weights = tuple(
+        _iterable(coefficients, "coefficients", code="invalid_coefficients")
+    )
+    begin = _next(latest.month)
+    _forecast_start(begin - timedelta(days=1), len(weights))
+    prior_rate = prior_volume / monthrange(previous.month.year, previous.month.month)[1]
+    last_rate = last_volume / monthrange(latest.month.year, latest.month.month)[1]
+    if (prior_volume and prior_rate == 0) or (last_volume and last_rate == 0):
+        raise WellkitError(
+            "calendar rate is below floating-point range", code="numeric_range"
+        )
+    rates = (last_rate, prior_rate * fraction, prior_rate * (1 - fraction))
+    rows = []
+    for weight in weights:
+        if (
+            not isinstance(weight, (tuple, list))
+            or len(weight) != 3
+            or not all(_finite_number(value) and value >= 0 for value in weight)
+        ):
+            raise WellkitError(
+                "expected triples of finite nonnegative coefficients",
+                code="invalid_coefficients",
+            )
+        end = _next(begin)
+        terms = [rate * float(value) for rate, value in zip(rates, weight, strict=True)]
+        try:
+            volume = (end - begin).days * fsum(terms)
+        except OverflowError as exc:
+            raise WellkitError(
+                "projected volume exceeds floating-point range", code="numeric_range"
+            ) from exc
+        if not isfinite(volume) or (
+            volume == 0
+            and any(rate and value for rate, value in zip(rates, weight, strict=True))
+        ):
+            raise WellkitError(
+                "projected volume is outside floating-point range", code="numeric_range"
+            )
+        rows.append(ScenarioVolume(end - timedelta(days=1), volume))
+        begin = end
+    return tuple(rows)
+
+
+@dataclass(frozen=True)
+class VolumeCalibration:
+    """One matured forecast, realized volume and issuance-time scale in bbl."""
+
+    forecast_bbl: float
+    observed_bbl: float
+    scale_bbl: float
+
+
+@dataclass(frozen=True)
+class VolumeInterval:
+    """Signed-error interval and the ranks used to construct it."""
+
+    lower_bbl: float
+    upper_bbl: float
+    nominal_coverage: float
+    observations: int
+    tail_rank: int
+
+
+def _check_interval_volume(volume: float, scale: float) -> None:
+    if not _finite_number(volume) or volume < 0:
+        raise WellkitError(
+            "expected a finite nonnegative volume", code="invalid_volume"
+        )
+    if not _finite_number(scale) or scale <= 0:
+        raise WellkitError("scale must be finite and positive", code="invalid_scale")
+
+
+def volume_prediction_interval(
+    calibration: Iterable[VolumeCalibration],
+    *,
+    forecast_bbl: float,
+    scale_bbl: float,
+    coverage: float,
+) -> VolumeInterval:
+    """Apply two signed-error ranks from comparable forecasts with known outcomes."""
+    _check_interval_volume(forecast_bbl, scale_bbl)
+    if not _finite_number(coverage) or not 0 < coverage < 1:
+        raise WellkitError("coverage must be in (0, 1)", code="invalid_coverage")
+    errors = []
+    for row in _iterable(calibration, "calibration", code="invalid_observation"):
+        if not isinstance(row, VolumeCalibration):
+            raise WellkitError(
+                "expected VolumeCalibration records", code="invalid_observation"
+            )
+        _check_interval_volume(row.forecast_bbl, row.scale_bbl)
+        _check_interval_volume(row.observed_bbl, row.scale_bbl)
+        error = (float(row.observed_bbl) - float(row.forecast_bbl)) / float(
+            row.scale_bbl
+        )
+        if not isfinite(error):
+            raise WellkitError(
+                "scaled residual exceeds floating-point range", code="numeric_range"
+            )
+        errors.append(error)
+    n = len(errors)
+    rank = (n + 1) * (1 - Fraction(str(float(coverage)))) // 2
+    if rank == 0:
+        raise WellkitError(
+            "too few calibration observations for finite ranks",
+            code="insufficient_data",
+        )
+    errors.sort()
+    lower, upper = (
+        float(forecast_bbl) + float(scale_bbl) * error
+        for error in (errors[rank - 1], errors[n - rank])
+    )
+    if not (isfinite(lower) and isfinite(upper)):
+        raise WellkitError(
+            "interval exceeds floating-point range", code="numeric_range"
+        )
+    return VolumeInterval(max(0.0, lower), max(0.0, upper), float(coverage), n, rank)

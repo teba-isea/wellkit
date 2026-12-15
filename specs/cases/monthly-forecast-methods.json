@@ -1,0 +1,241 @@
+{
+  "oracle": "The weighted noisy case solves the two weighted normal equations. For B = exp(-D*t0) - exp(-D*t1), eliminate q0/D = sum(w*B*V)/sum(w*B*B), bisect sum(w*(q0/D*B - V)*dB/dD) = 0 with 65-digit Decimal arithmetic. Other expectations use exact calendar ratios. At 80% with nine observations take ranks 1 and 9 by hand and clip the lower endpoint at zero. The weighted boundary inputs integrate exact exponentials in 70-digit Decimal before rounding to binary64. The 50% interval uses ranks 2 and 6 of seven.",
+  "weighted": {
+    "month_volumes": [
+      [
+        "2024-01-01",
+        2800
+      ],
+      [
+        "2024-02-01",
+        2360
+      ],
+      [
+        "2024-03-01",
+        2280
+      ],
+      [
+        "2024-05-01",
+        1950
+      ],
+      [
+        "2024-06-01",
+        1700
+      ],
+      [
+        "2024-07-01",
+        1530
+      ]
+    ],
+    "start": "2023-12-01",
+    "as_of": "2024-07-31",
+    "half_life_months": 3,
+    "q0_bbl_day": 104.48476353994035,
+    "decline_per_day": 0.0031785894277339237,
+    "weighted_sse_bbl2": 3912.661278743343,
+    "projected_bbl": [
+      1420.2511920983884,
+      1247.4123378495804
+    ]
+  },
+  "persistence": {
+    "month_volumes": [
+      [
+        "2023-12-01",
+        310
+      ],
+      [
+        "2024-02-01",
+        999
+      ]
+    ],
+    "as_of": "2024-01-31",
+    "months_since_last_observation": 1,
+    "projected_bbl": [
+      290,
+      310
+    ]
+  },
+  "availability": {
+    "months": [
+      [
+        "2024-01-01",
+        155,
+        372
+      ],
+      [
+        "2024-02-01",
+        290,
+        696
+      ],
+      [
+        "2024-03-01",
+        99,
+        null
+      ],
+      [
+        "2024-04-01",
+        0,
+        0
+      ],
+      [
+        "2024-05-01",
+        77.5,
+        186
+      ]
+    ],
+    "as_of": "2024-05-31",
+    "future_fraction": 0.5,
+    "omitted": [
+      "2024-03-01",
+      "2024-04-01"
+    ],
+    "full_bbl": [
+      300,
+      310
+    ],
+    "scenario_bbl": [
+      150,
+      155
+    ]
+  },
+  "recent_rates": {
+    "month_volumes": [
+      [
+        "2024-01-01",
+        620
+      ],
+      [
+        "2024-02-01",
+        290
+      ]
+    ],
+    "last_on_stream_fraction": 0.5,
+    "coefficients": [
+      [
+        1,
+        0.5,
+        0
+      ],
+      [
+        0,
+        0,
+        2
+      ],
+      [
+        0.5,
+        0.25,
+        0.25
+      ]
+    ],
+    "projected_bbl": [
+      465,
+      600,
+      310
+    ]
+  },
+  "rejections": {
+    "persistence_partial": "partial_month",
+    "weighted_zero": "measured_zero",
+    "weighted_half_life": "invalid_model",
+    "weighted_underflow": "unidentifiable",
+    "availability_hours": "invalid_availability",
+    "availability_zero_hours": "invalid_availability",
+    "availability_normalization_overflow": "numeric_range",
+    "recent_gap": "invalid_window",
+    "recent_coefficients": "invalid_coefficients",
+    "recent_range": "numeric_range",
+    "interval_rank": "insufficient_data",
+    "interval_scale": "invalid_scale",
+    "interval_coverage": "invalid_coverage"
+  },
+  "interval": {
+    "signed_residuals": [
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "coverage": 0.8,
+    "forecast_bbl": 20,
+    "scale_bbl": 10,
+    "bounds_bbl": [
+      0,
+      60
+    ]
+  },
+  "weighted_boundary": {
+    "inside_month_volumes": [
+      [
+        "2024-01-01",
+        80.08008008007724
+      ],
+      [
+        "2024-02-01",
+        2.843535723601236e-12
+      ],
+      [
+        "2024-03-01",
+        7.445832350789682e-25
+      ],
+      [
+        "2024-04-01",
+        2.643914723892383e-38
+      ],
+      [
+        "2024-05-01",
+        2.549422537654961e-51
+      ]
+    ],
+    "outside_month_volumes": [
+      [
+        "2024-01-01",
+        78.43137254901815
+      ],
+      [
+        "2024-02-01",
+        1.4524403231750267e-12
+      ],
+      [
+        "2024-03-01",
+        2.0685571437419965e-25
+      ],
+      [
+        "2024-04-01",
+        3.8306811531127796e-39
+      ],
+      [
+        "2024-05-01",
+        1.9672740293876617e-52
+      ]
+    ],
+    "half_life_months": 12,
+    "q0_bbl_day": 80,
+    "decline_per_day": 0.999,
+    "outside_code": "upper_boundary"
+  },
+  "interval_inner_ranks": {
+    "signed_residuals": [
+      -10,
+      1,
+      2,
+      3,
+      4,
+      6,
+      25
+    ],
+    "coverage": 0.5,
+    "forecast_bbl": 20,
+    "scale_bbl": 10,
+    "bounds_bbl": [
+      30,
+      80
+    ],
+    "tail_rank": 2
+  }
+}
