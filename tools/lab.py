@@ -157,7 +157,7 @@ def _count_runs(directory, base):
                 and record["python"] == base["python"]
                 and _definitions(record) == definitions
             )
-        except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
             matches = False
         if matches:
             comparable += 1
@@ -390,6 +390,7 @@ def main():
         KeyError,
         TypeError,
         OverflowError,
+        RecursionError,
         subprocess.SubprocessError,
     ) as exc:
         parser.error(str(exc))

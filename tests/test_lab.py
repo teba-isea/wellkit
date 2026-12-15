@@ -72,6 +72,7 @@ def test_export_counts_failed_comparable_trials_and_identifies_other_records(tmp
     invoke(tmp_path, "run", "study", "candidate", "--python", sys.executable)
     runs = tmp_path / PRIVATE / "study/runs"
     (runs / "notes.json").write_text("{invalid", encoding="utf-8")
+    (runs / "nested.json").write_text("[" * 10_000 + "]" * 10_000, encoding="utf-8")
     changed = dict(base, evaluator_sha256="f" * 64)
     (runs / "other-evaluator.json").write_text(json.dumps(changed), encoding="utf-8")
     failed = base["report"]
@@ -80,7 +81,10 @@ def test_export_counts_failed_comparable_trials_and_identifies_other_records(tmp
     (runs / "failed.json").write_text(json.dumps(base), encoding="utf-8")
     evidence = invoke(tmp_path, "compare", "study", "base", "candidate")
     assert evidence["completed_runs"] == 3
-    assert evidence["other_records"] == 2
+    assert evidence["other_records"] == 3
+    invalid = invoke(tmp_path, "compare", "study", "base", "nested", code=2)
+    assert "error:" in invalid
+    assert "Traceback" not in invalid
     failed["checks"][0]["abs_tol"] = -1
     (runs / "failed.json").write_text(json.dumps(base), encoding="utf-8")
     assert "nonnegative" in invoke(
@@ -313,9 +317,10 @@ def test_private_dca_selection_backtests_csv(tmp_path):
         name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
         for name in ("dca.py", "dca_selection.py")
     }
-    assert data["evaluator_sha256"] == hashlib.sha256(
-        json.dumps(files, sort_keys=True).encode()
-    ).hexdigest()
+    assert (
+        data["evaluator_sha256"]
+        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    )
     records = data["records"]
     cutoffs = ("2023-12-31", "2024-06-30")
     assert Counter((row["series"], row["as_of"], row["policy"]) for row in records) == {
@@ -415,9 +420,10 @@ def test_private_dca_comparison_backtests_csv(tmp_path):
         name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
         for name in ("dca.py", "dca_comparison.py")
     }
-    assert data["evaluator_sha256"] == hashlib.sha256(
-        json.dumps(files, sort_keys=True).encode()
-    ).hexdigest()
+    assert (
+        data["evaluator_sha256"]
+        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+    )
     records = data["records"]
     assert [row["issued_on"] for row in records] == [april] * 3 + [may] * 3
     assert Counter(
