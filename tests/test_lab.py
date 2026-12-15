@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 from calendar import monthrange
@@ -37,6 +38,7 @@ def test_selective_export_of_installed_package(tmp_path):
     base = invoke(tmp_path, *args)
     runs = tmp_path / PRIVATE / PRIVATE / "runs"
     assert base["report"]["passed"]
+    assert base["wall_seconds"] >= 0
     assert "already recorded" in invoke(tmp_path, *args, code=2)
     invoke(tmp_path, "run", PRIVATE, "chosen", "--python", sys.executable)
     invoke(tmp_path, "run", PRIVATE, PRIVATE, "--python", sys.executable)
@@ -52,6 +54,7 @@ def test_selective_export_of_installed_package(tmp_path):
     invoke(tmp_path, "export", *pair, "--output", str(path))
     assert evidence == json.loads(path.read_text())
     assert evidence["completed_runs"] == 3
+    assert evidence["other_records"] == 0
     assert evidence["baseline_sha256"] == evidence["candidate_sha256"]
     assert evidence["candidate_passed"]
     assert evidence["outcome"] == "both_pass"
@@ -62,6 +65,27 @@ def test_selective_export_of_installed_package(tmp_path):
     local["report"]["checks"][0]["inputs"] = {"changed": 1}
     chosen.write_text(json.dumps(local))
     assert "incompatible" in invoke(tmp_path, "compare", *pair, code=2)
+
+
+def test_export_counts_failed_comparable_trials_and_identifies_other_records(tmp_path):
+    base = invoke(tmp_path, "run", "study", "base", "--python", sys.executable)
+    invoke(tmp_path, "run", "study", "candidate", "--python", sys.executable)
+    runs = tmp_path / PRIVATE / "study/runs"
+    (runs / "notes.json").write_text("{invalid", encoding="utf-8")
+    changed = dict(base, evaluator_sha256="f" * 64)
+    (runs / "other-evaluator.json").write_text(json.dumps(changed), encoding="utf-8")
+    failed = base["report"]
+    failed["checks"][0].update(observed=None, passed=False)
+    failed["passed"] = False
+    (runs / "failed.json").write_text(json.dumps(base), encoding="utf-8")
+    evidence = invoke(tmp_path, "compare", "study", "base", "candidate")
+    assert evidence["completed_runs"] == 3
+    assert evidence["other_records"] == 2
+    failed["checks"][0]["abs_tol"] = -1
+    (runs / "failed.json").write_text(json.dumps(base), encoding="utf-8")
+    assert "nonnegative" in invoke(
+        tmp_path, "compare", "study", "base", "failed", code=2
+    )
 
 
 def test_save_failed_measurement_but_refuse_changed_protocol(tmp_path):
@@ -100,7 +124,12 @@ def test_private_dca_reproduces_pilot_without_export(tmp_path):
     study = tmp_path / PRIVATE / PRIVATE
     record = study / "dca/pilot.json"
     raw = record.read_bytes()
-    runs = json.loads(raw)["records"]
+    data = json.loads(raw)
+    assert data["wall_seconds"] >= 0
+    assert data["process_cpu_seconds"] >= 0
+    if os.name == "posix":
+        assert stat.S_IMODE(record.stat().st_mode) & 0o077 == 0
+    runs = data["records"]
     last = runs[-1]
     assert last["series"] == "step" and last["model"] == "hyp"
     assert last["fit"]["b"] == 0.5
@@ -284,10 +313,9 @@ def test_private_dca_selection_backtests_csv(tmp_path):
         name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
         for name in ("dca.py", "dca_selection.py")
     }
-    assert (
-        data["evaluator_sha256"]
-        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
-    )
+    assert data["evaluator_sha256"] == hashlib.sha256(
+        json.dumps(files, sort_keys=True).encode()
+    ).hexdigest()
     records = data["records"]
     cutoffs = ("2023-12-31", "2024-06-30")
     assert Counter((row["series"], row["as_of"], row["policy"]) for row in records) == {
@@ -387,10 +415,9 @@ def test_private_dca_comparison_backtests_csv(tmp_path):
         name: hashlib.sha256((ROOT / "evaluation" / name).read_bytes()).hexdigest()
         for name in ("dca.py", "dca_comparison.py")
     }
-    assert (
-        data["evaluator_sha256"]
-        == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
-    )
+    assert data["evaluator_sha256"] == hashlib.sha256(
+        json.dumps(files, sort_keys=True).encode()
+    ).hexdigest()
     records = data["records"]
     assert [row["issued_on"] for row in records] == [april] * 3 + [may] * 3
     assert Counter(

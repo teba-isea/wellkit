@@ -14,7 +14,7 @@ Use the [dated comparison](dca-comparison.md) for the first row. It scores expon
 
 ## Choose a test that can change a decision
 
-Write a short [local study record](README.md) before changing a model.
+Write a short [local study record](study-record.md) before changing a model.
 
 1. **Failure and value.** Identify where the current forecast fails, who acts on it and the smallest useful reduction in error. Specify the population, phase, allocation, units, issue dates, horizon, tolerable harm, attempts and compute budget. Preserve zeros, missing values, outages and revisions as separate facts.
 2. **Fair comparison.** Give each method the same information and intervention budget. Include calendar persistence, the current workflow with its stated fallback and a challenger suited to the failure. A [model shared across wells](https://doi.org/10.1016/j.ijforecast.2021.03.004) can compete with a curve fitted per well. Test the extra value of operational inputs by removing them from the same method. For external tools, require authorized forecasts with traceable inputs, versions and settings. Score manual edits separately.

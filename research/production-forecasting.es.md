@@ -14,7 +14,7 @@ Usa la [comparación por fecha de emisión](dca-comparison.es.md) para la primer
 
 ## Elegir una prueba que pueda cambiar la decisión
 
-Escribe una [ficha local](README.es.md) breve antes de modificar un modelo.
+Escribe una [ficha local](study-record.es.md) breve antes de modificar un modelo.
 
 1. **Fallo y valor.** Identifica dónde falla el pronóstico actual, quién toma la decisión y qué reducción del error sería útil. Fija la población, la fase, la asignación, las unidades, las fechas de emisión, el horizonte, el deterioro admisible, los intentos y el presupuesto de cómputo. Distingue ceros medidos, ausencias, paradas y revisiones.
 2. **Comparación justa.** Fija la misma información y el mismo presupuesto de intervención para cada método. Incluye la persistencia por día calendario, el flujo actual con su respaldo explícito y un rival adecuado al fallo. Un [modelo compartido entre pozos](https://doi.org/10.1016/j.ijforecast.2021.03.004) puede competir con una curva ajustada por pozo. Mide el aporte de los datos operativos retirándolos del mismo método. Para herramientas externas exige pronósticos autorizados con entradas, versiones y ajustes trazables. Puntúa aparte las ediciones manuales.
