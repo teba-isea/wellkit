@@ -32,6 +32,7 @@ def save(path, data):
     with tempfile.TemporaryDirectory(dir=path.parent) as temp:
         staged = Path(temp) / "record"
         staged.write_text(payload, encoding="utf-8")
+        staged.chmod(0o600)
         os.link(staged, path)
 
 
@@ -66,8 +67,14 @@ def validate(report):
             value = case[key]
             if value is None and key == "observed":
                 continue
-            if value is None or type(value) not in (float, int) or not math.isfinite(value):
+            if (
+                value is None
+                or type(value) not in (float, int)
+                or not math.isfinite(value)
+            ):
                 raise ValueError("invalid measurement")
+            if key in ("rel_tol", "abs_tol") and value < 0:
+                raise ValueError("tolerances must be nonnegative")
         results[name] = observed is not None and math.isclose(
             observed, case["expected"], rel_tol=case["rel_tol"], abs_tol=case["abs_tol"]
         )
@@ -86,7 +93,8 @@ def run(args, directory):
     if path.exists():
         raise ValueError("run already recorded, choose another name")
     evaluator_hash = digest(EVALUATOR.read_bytes())
-    deadline = time.monotonic() + args.timeout
+    started = time.monotonic()
+    deadline = started + args.timeout
     version, package_hash = installed_package(args.python, args.timeout)
     result = subprocess.run(
         [args.python, "-I", str(EVALUATOR)],
@@ -111,6 +119,7 @@ def run(args, directory):
         "package_sha256": package_hash,
         "evaluator_sha256": evaluator_hash,
         "timeout_seconds": args.timeout,
+        "wall_seconds": time.monotonic() - started,
         "report": report,
     }
     save(path, record)
@@ -118,24 +127,58 @@ def run(args, directory):
     return result.returncode
 
 
+def _load_run(path):
+    record = json.loads(path.read_text(encoding="utf-8"))
+    validate(record["report"])
+    for key in ("package_sha256", "evaluator_sha256"):
+        if not re.fullmatch(r"[a-f0-9]{64}", record[key]):
+            raise ValueError("invalid fingerprint")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", record["python"]):
+        raise ValueError("invalid Python version")
+    return record
+
+
+def _definitions(record):
+    keys = ("id", "inputs", "expected", "rel_tol", "abs_tol")
+    return [tuple(case[key] for key in keys) for case in record["report"]["checks"]]
+
+
+def _count_runs(directory, base):
+    """Count successes and failures evaluated with the selected protocol."""
+    definitions = _definitions(base)
+    comparable = other = 0
+    for path in directory.glob("*.json"):
+        if not path.is_file():
+            continue
+        try:
+            record = _load_run(path)
+            matches = (
+                record["evaluator_sha256"] == base["evaluator_sha256"]
+                and record["python"] == base["python"]
+                and _definitions(record) == definitions
+            )
+        except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
+            matches = False
+        if matches:
+            comparable += 1
+        else:
+            other += 1
+    return comparable, other
+
+
 def compare(args, directory):
     if args.command == "export" and args.output.resolve().is_relative_to(directory):
         raise ValueError("keep exports outside the run history")
     if args.baseline == args.candidate:
         raise ValueError("select two different runs")
-    records = []
-    for name in (args.baseline, args.candidate):
-        record = json.loads((directory / (name + ".json")).read_text(encoding="utf-8"))
-        validate(record["report"])
-        for key in ("package_sha256", "evaluator_sha256"):
-            if not re.fullmatch(r"[a-f0-9]{64}", record[key]):
-                raise ValueError("invalid fingerprint")
-        if not re.fullmatch(r"\d+\.\d+\.\d+", record["python"]):
-            raise ValueError("invalid Python version")
-        records.append(record)
-    base, candidate = records
+    base, candidate = [
+        _load_run(directory / (name + ".json"))
+        for name in (args.baseline, args.candidate)
+    ]
     if any(base[k] != candidate[k] for k in ("evaluator_sha256", "python")):
         raise ValueError("incompatible evaluator or Python version")
+    if _definitions(base) != _definitions(candidate):
+        raise ValueError("incompatible check definitions")
 
     # Only numeric observations leave the lab. Check indices refer to the pinned
     # evaluator in execution order, regardless of any local names or annotations.
@@ -143,10 +186,6 @@ def compare(args, directory):
     for a, b in zip(
         base["report"]["checks"], candidate["report"]["checks"], strict=True
     ):
-        if any(
-            a[k] != b[k] for k in ("id", "inputs", "expected", "rel_tol", "abs_tol")
-        ):
-            raise ValueError("incompatible check definitions")
         checks.append(
             {
                 "expected": a["expected"],
@@ -162,13 +201,15 @@ def compare(args, directory):
         )
     else:
         outcome = "candidate_failed"
+    completed, other = _count_runs(directory, base)
     evidence = {
         "outcome": outcome,
         "protocol": base["report"]["protocol"],
         "evaluator_sha256": base["evaluator_sha256"],
         "python": base["python"],
         "selection": "manual",
-        "completed_runs": sum(1 for path in directory.glob("*.json") if path.is_file()),
+        "completed_runs": completed,
+        "other_records": other,
         "baseline_sha256": base["package_sha256"],
         "candidate_sha256": candidate["package_sha256"],
         "baseline_passed": base["report"]["passed"],
@@ -185,6 +226,8 @@ def dca_study(args, directory):
     import runpy
     import sys
 
+    started = time.monotonic()
+    cpu_started = time.process_time()
     engine = ROOT / "evaluation" / "dca.py"
     comparison = args.compare_at is not None
     if comparison or args.operations or args.uptime or args.selection:
@@ -246,6 +289,8 @@ def dca_study(args, directory):
         "input_sha256": None if raw is None else digest(raw),
         "source": "pilot" if raw is None else "csv",
         "split": split,
+        "wall_seconds": time.monotonic() - started,
+        "process_cpu_seconds": time.process_time() - cpu_started,
         "summary": summary,
         "records": records,
     }
@@ -345,6 +390,7 @@ def main():
         KeyError,
         TypeError,
         OverflowError,
+        RecursionError,
         subprocess.SubprocessError,
     ) as exc:
         parser.error(str(exc))
