@@ -87,6 +87,9 @@ es una `ScenarioVolume`. f=0 exige volumen final cero. La ecuación se obtiene
 por combinación lineal de una tasa reciente y la anterior separada por la
 fracción activa e inactiva. Con a=1 y b=c=0 coincide algebraicamente con
 la persistencia. Con dos observaciones nulas todas las proyecciones son nulas.
+Se calcula el volumen con razones exactas de los valores de entrada
+representados y se redondea al final. Si un volumen positivo redondea a
+cero, se informa `numeric_range`.
 Los coeficientes ajustados, la edad utilizada para calibrarlos y la
 elegibilidad se conservan como decisiones externas. El paquete no suministra
 coeficientes regionales ni estima la incertidumbre.
@@ -130,6 +133,12 @@ incompatible da `invalid_availability`, coeficientes inválidos
 `invalid_coefficients` y meses no consecutivos `invalid_window`.
 El intervalo rechaza `invalid_coverage` fuera de (0,1), `invalid_scale`
 para escalas no positivas o no finitas e `insufficient_data` si k=0.
+En el ajuste ponderado se considera superior un mínimo a ocho unidades
+de redondeo (ULP) de D=1 o más cercano. Se rechazan datos ponderados
+positivos que se pierden al normalizarlos. Los límites del intervalo se
+redondean después de la proyección sobre el soporte no negativo.
+Una proyección con disponibilidad futura positiva se rechaza si su
+volumen positivo queda por debajo del rango representable.
 Fuera de rango numérico se comunica `numeric_range`. Los controles de
 identificación y tolerancia se aplican en volumen normalizado.
 

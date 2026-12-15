@@ -1,7 +1,7 @@
 """Bounded exponential Arps fit with calendar-month recency weights."""
 
 from dataclasses import dataclass
-from math import exp, expm1, fsum, log, sqrt
+from math import exp, expm1, fsum, hypot, log, sqrt, ulp
 
 from ..._errors import WellkitError
 from .arps_general import Arps
@@ -23,6 +23,10 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
             "half_life_months must be finite and positive", code="invalid_model"
         )
     half_life = float(half_life_months)
+    if half_life == 0:
+        raise WellkitError(
+            "half_life_months is below floating-point range", code="invalid_model"
+        )
     observations = data.observations
     if any(row.volume_bbl == 0 for row in observations):
         raise FitError("measured zero inside fit window", code="measured_zero")
@@ -48,10 +52,18 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
         for row in observations
     ]
     scale = max(row.volume_bbl for row in observations)
+    root_weights = [exp(exponent) for exponent in logs]
     y = [
-        (row.volume_bbl / scale) * exp(exponent)
-        for row, exponent in zip(observations, logs, strict=True)
+        (row.volume_bbl / scale) * weight
+        for row, weight in zip(observations, root_weights, strict=True)
     ]
+    if any(
+        weight and value == 0 for weight, value in zip(root_weights, y, strict=True)
+    ):
+        raise FitError(
+            "positive weighted volume is below floating-point range",
+            code="numeric_range",
+        )
 
     def profile(decline: float) -> tuple[float, float, float]:
         # Factor out the largest exponent before taking a squared norm.
@@ -73,13 +85,20 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
         delta = fsum(a * r for a, r in zip(basis, residuals, strict=True)) / fsum(
             a * a for a in basis
         )
-        loss = fsum((delta * a - r) ** 2 for a, r in zip(basis, residuals, strict=True))
+        # Minimize the residual norm. Squaring tiny, but representable,
+        # residuals here can produce a spurious plateau of zero losses.
+        loss = hypot(*(delta * a - r for a, r in zip(basis, residuals, strict=True)))
         return loss, (y[pivot] + delta) / unit, shift
 
     grid = sorted({*(i / 256 for i in range(257)), *(2.0**-i for i in range(1, 53))})
     losses = [profile(decline)[0] for decline in grid]
-    energy = fsum(v * v for v in y)
-    if max(losses) - min(losses) <= 1e-14 * energy:
+    norm = hypot(*y)
+    if norm == 0:
+        raise FitError(
+            "weighted volumes are below floating-point range", code="unidentifiable"
+        )
+    minimum, maximum = min(losses) / norm, max(losses) / norm
+    if (maximum - minimum) * (maximum + minimum) <= 1e-14:
         raise FitError("decline is numerically unidentifiable", code="unidentifiable")
 
     best = min(zip(losses, grid, strict=True))
@@ -106,8 +125,8 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
         decline = (lo + hi) / 2
         best = min(best, (profile(decline)[0], decline))
 
-    decline = 0.0 if losses[0] <= 1e-28 * energy else best[1]
-    if decline >= 1 - 1e-8:
+    decline = 0.0 if losses[0] <= 1e-14 * norm else best[1]
+    if decline >= 1 - 8 * ulp(1.0):
         raise FitError("decline reaches the upper search limit", code="upper_boundary")
     loss, rate, shift = profile(decline)
     if rate <= 0:
@@ -120,7 +139,8 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
             if shift >= -700
             else exp(log(rate) + log(scale) - shift)
         )
-        weighted_sse = loss * scale * scale
+        residual_bbl = loss * scale
+        weighted_sse = residual_bbl * residual_bbl
         if not (
             _finite_number(initial) and initial > 0 and _finite_number(weighted_sse)
         ):

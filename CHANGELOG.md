@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Keep representable exponential volumes when intermediate decay underflows at long forecast horizons.
 - Monthly forecasts now preserve structured rejection codes across the production API and DCA Lab. Failed inner validations identify the affected policies. Historical reports remain readable.
 - Reject boolean Arps parameters, malformed monthly volumes, unrepresentable calendar horizons and nonfinite projections with `WellkitError`. Exponential curves now handle very large integer decline rates like their floating-point equivalents.
 

@@ -1,5 +1,6 @@
 """Independent calendar arithmetic and weighted normal equations through the public API."""
 
+import itertools
 import json
 from dataclasses import replace
 from datetime import date
@@ -247,3 +248,169 @@ def test_interval_uses_inner_ranks_and_can_exclude_the_original_forecast():
     )
     assert result.tail_rank == case["tail_rank"]
     assert [result.lower_bbl, result.upper_bbl] == case["bounds_bbl"]
+
+
+def test_recent_rates_keep_representable_volume_after_tiny_exposure():
+    prior_bbl = 2.0**-1022
+    previous = decline.MonthlyVolume(date(2024, 1, 1), prior_bbl)
+    latest = decline.MonthlyVolume(date(2024, 2, 1), 0)
+    rows = production.project_monthly_from_recent_rates(
+        previous,
+        latest,
+        last_on_stream_fraction=2.0**-100,
+        coefficients=[(0, 2.0**100, 0)],
+    )
+    # The fraction cancels the coefficient and both months have 31 days.
+    assert rows == (production.ScenarioVolume(date(2024, 3, 31), prior_bbl),)
+
+
+def test_recent_rates_reject_a_positive_volume_below_the_output_range():
+    previous = decline.MonthlyVolume(date(2024, 1, 1), 0)
+    latest = decline.MonthlyVolume(date(2024, 2, 1), 2.0**-1074)
+    with pytest.raises(WellkitError) as rejected:
+        production.project_monthly_from_recent_rates(
+            previous, latest, last_on_stream_fraction=1, coefficients=[(0.125, 0, 0)]
+        )
+    assert rejected.value.code == "numeric_range"
+
+
+@pytest.mark.parametrize("decline_per_day", ["0.999999995", "1"])
+def test_weighted_fit_distinguishes_a_resolved_fit_from_the_upper_bound(
+    decline_per_day,
+):
+    from decimal import Decimal, localcontext
+
+    anchor = date(2024, 1, 1)
+    with localcontext() as context:
+        context.prec = 75
+        d = Decimal(decline_per_day)
+        ends = [
+            (-d * (date(2024, month, 1) - anchor).days).exp() for month in range(1, 7)
+        ]
+        volumes = [
+            float(80 / d * (first - second))
+            for first, second in itertools.pairwise(ends)
+        ]
+    history = [
+        decline.MonthlyVolume(date(2024, month, 1), v)
+        for month, v in enumerate(volumes, 1)
+    ]
+    model = decline.WeightedExponential(half_life_months=12)
+    if decline_per_day == "1":
+        with pytest.raises(WellkitError) as rejected:
+            decline.fit_monthly(history, model)
+        assert rejected.value.code == "upper_boundary"
+    else:
+        fitted = decline.fit_monthly(history, model)
+        assert fitted.model.decline_per_day == pytest.approx(
+            float(decline_per_day), rel=1e-11, abs=0
+        )
+
+
+def test_interval_clips_to_nonnegative_support_before_float_conversion():
+    records = [
+        production.VolumeCalibration(2, 0, 1),
+        production.VolumeCalibration(1, 0, 1),
+        production.VolumeCalibration(1, 1, 1),
+    ]
+    result = production.volume_prediction_interval(
+        records, forecast_bbl=1e308, scale_bbl=1e308, coverage=0.5
+    )
+    assert result == production.VolumeInterval(0, 1e308, 0.5, 3, 1)
+
+
+def test_availability_keeps_late_exponential_volume_in_range():
+    from decimal import Decimal, localcontext
+
+    anchor = date(2024, 1, 1)
+    with localcontext() as context:
+        context.prec = 75
+
+        def integrate(begin, end):
+            elapsed = Decimal((begin - anchor).days)
+            duration = Decimal((end - begin).days)
+            return float(200 * (-elapsed / 2).exp() * (1 - (-duration / 2).exp()))
+
+        expected = integrate(date(2028, 2, 1), date(2028, 3, 1))
+        history = []
+        for month in range(1, 4):
+            begin, end = date(2024, month, 1), date(2024, month + 1, 1)
+            history.append(
+                production.AvailabilityVolume(
+                    decline.MonthlyVolume(begin, integrate(begin, end)),
+                    24 * (end - begin).days,
+                )
+            )
+    assert expected > 0
+    scenario = production.forecast_monthly_with_availability(
+        history, as_of=date(2028, 1, 31), months=1, future_fraction=1
+    )
+    assert abs(scenario.rows[0].volume_bbl - expected) <= 2.0**-1074
+
+
+def test_positive_controls_that_round_to_zero_are_rejected():
+    from fractions import Fraction
+    from typing import cast
+
+    tiny = cast(float, Fraction(1, 10**400))
+    history = observations(CASES["weighted"]["month_volumes"])
+    with pytest.raises(WellkitError) as weighted:
+        decline.fit_monthly(history, decline.WeightedExponential(half_life_months=tiny))
+    assert weighted.value.code == "invalid_model"
+    with pytest.raises(WellkitError) as interval:
+        production.volume_prediction_interval(
+            [production.VolumeCalibration(1, 0, tiny)],
+            forecast_bbl=1,
+            scale_bbl=1,
+            coverage=0.5,
+        )
+    assert interval.value.code == "invalid_scale"
+
+
+@pytest.mark.parametrize("daily_decline", ["0.95", "1.02"])
+def test_weighted_fit_resolves_gapped_steep_decline_without_squaring_away_residuals(
+    daily_decline,
+):
+    from calendar import monthrange
+    from decimal import Decimal, localcontext
+
+    anchor = date(2020, 1, 1)
+    dates = (anchor, date(2021, 3, 1), date(2021, 4, 1))
+    history = []
+    with localcontext() as context:
+        context.prec = 75
+        d = Decimal(daily_decline)
+        for begin in dates:
+            offset = (begin - anchor).days
+            duration = monthrange(begin.year, begin.month)[1]
+            volume = 80 / d * (-d * offset).exp() * (1 - (-d * duration).exp())
+            history.append(decline.MonthlyVolume(begin, float(volume)))
+    model = decline.WeightedExponential(half_life_months=24)
+    if daily_decline == "1.02":
+        with pytest.raises(WellkitError) as rejected:
+            decline.fit_monthly(history, model)
+        assert rejected.value.code == "upper_boundary"
+    else:
+        fitted = decline.fit_monthly(history, model)
+        assert fitted.model.decline_per_day == pytest.approx(
+            float(daily_decline), rel=1e-9, abs=0
+        )
+        assert fitted.model.q0_bbl_day == pytest.approx(80, rel=1e-9, abs=0)
+
+
+def test_interval_rejects_a_positive_limit_below_the_output_range():
+    records = [production.VolumeCalibration(0, 2.0**-1074, 1e308)] * 3
+    with pytest.raises(WellkitError) as rejected:
+        production.volume_prediction_interval(
+            records, forecast_bbl=0, scale_bbl=1, coverage=0.5
+        )
+    assert rejected.value.code == "numeric_range"
+
+
+def test_weighted_fit_rejects_a_positive_observation_lost_in_normalization():
+    history = observations(
+        [["2024-01-01", 1e300], ["2024-02-01", 1e-300], ["2024-03-01", 1e-300]]
+    )
+    with pytest.raises(WellkitError) as rejected:
+        decline.fit_monthly(history, decline.WeightedExponential(half_life_months=12))
+    assert rejected.value.code == "numeric_range"

@@ -100,6 +100,13 @@ El [caso de regresión](../tests/test_dca_rejections.py) usa tolerancia relativa
 10⁻¹⁴ y absoluta cero para distinguir esta integral de cero. En cambio, se
 rechaza cualquier fila cuya tasa, volumen o acumulado resulte no finito,
 incluso si el desbordamiento se produce solo al sumar los meses.
+Cuando el decaimiento o la tasa al inicio son subnormales, se emplea el
+logaritmo del producto antes de redondear. En el control con q0 = 100 bbl/d,
+D = 0,5 d⁻¹ y ancla en enero de 2024, la integral de febrero de 2028
+es aproximadamente 2,08 × 10⁻³²² bbl. El oráculo Decimal de
+[la prueba de disponibilidad](../tests/test_monthly_forecast_methods.py)
+exige un error absoluto de hasta un ULP subnormal. La escala corresponde
+a un control numérico de extrapolación.
 
 ## Casos y evidencia reproducible
 

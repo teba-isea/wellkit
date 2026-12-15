@@ -2,8 +2,9 @@
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, timedelta
-from math import exp, expm1, fsum, isfinite, sqrt
+from math import exp, expm1, fsum, isfinite, log, sqrt
 from numbers import Real
+from sys import float_info
 from typing import Protocol
 
 from ..._errors import WellkitError
@@ -99,7 +100,11 @@ class Model:
         _date(at)
         if at < self.anchor:
             raise WellkitError("date precedes model anchor", code="before_anchor")
-        return self.q0_bbl_day * exp(-float(self.decline_per_day) * (at - self.anchor).days)
+        exponent = -float(self.decline_per_day) * (at - self.anchor).days
+        decay = exp(exponent)
+        if decay < float_info.min:
+            return exp(log(self.q0_bbl_day) + exponent)
+        return self.q0_bbl_day * decay
 
     def volume(self, start: date, stop: date) -> float:
         _date(start)
@@ -108,7 +113,12 @@ class Model:
             raise WellkitError("volume interval must have positive duration")
         days = (stop - start).days
         d = float(self.decline_per_day)
-        volume = self.rate(start) * (days if d == 0 else -expm1(-d * days) / d)
+        integral = days if d == 0 else -expm1(-d * days) / d
+        rate = self.rate(start)
+        if rate < float_info.min:
+            volume = exp(log(self.q0_bbl_day) + log(integral) - d * (start - self.anchor).days)
+        else:
+            volume = rate * integral
         if not isfinite(volume):
             raise WellkitError("volume exceeds floating-point range", code="numeric_range")
         return volume

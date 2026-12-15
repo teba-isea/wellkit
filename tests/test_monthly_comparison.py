@@ -163,8 +163,8 @@ def test_round_tiny_observed_totals_after_integration(units, months):
 
 
 def test_comparison_rejects_a_positive_projection_lost_to_underflow():
-    # An extreme exponential. The unit decay exp(-0.5 * 1552) rounds to zero
-    # before multiplication by 1e100, although the true rate exceeds 1e-238.
+    # The original amplitude gives a representable fitted volume, but the
+    # comparison's re-anchored unit-volume integral is below binary64 range.
     history = [
         decline.MonthlyVolume(date(2024, m, 1), 2e100 * (exp(-0.5 * a) - exp(-0.5 * b)))
         for m, (a, b) in enumerate(((0, 31), (31, 60), (60, 91)), 1)

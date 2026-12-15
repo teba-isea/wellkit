@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
 from itertools import pairwise
-from math import fsum, isfinite
+from math import isfinite
 from typing import Literal
 
 from . import decline
@@ -387,7 +387,23 @@ def _availability_fraction(value: float) -> float:
         raise WellkitError(
             "availability fraction must be in [0, 1]", code="invalid_availability"
         )
-    return float(value)
+    fraction = float(value)
+    if (fraction == 0 and value > 0) or (fraction == 1 and value < 1):
+        raise WellkitError(
+            "availability fraction is outside floating-point range",
+            code="numeric_range",
+        )
+    return fraction
+
+
+def _nonnegative_float(value: float) -> float:
+    """Convert an already validated value without replacing a positive value by zero."""
+    result = float(value)
+    if value > 0 and result == 0:
+        raise WellkitError(
+            "positive input is below floating-point range", code="numeric_range"
+        )
+    return result
 
 
 def forecast_monthly_with_availability(
@@ -453,7 +469,7 @@ def forecast_monthly_with_availability(
     rows = []
     for row in fitted.forecast[1:]:
         volume = row.volume_bbl * fraction
-        if volume == 0 and row.volume_bbl > 0 and fraction > 0:
+        if volume == 0 and fraction > 0:
             raise WellkitError(
                 "scenario volume is below floating-point range", code="numeric_range"
             )
@@ -475,7 +491,9 @@ def project_monthly_from_recent_rates(
             "expected consecutive previous and latest months", code="invalid_window"
         )
     fraction = _availability_fraction(last_on_stream_fraction)
-    prior_volume, last_volume = (float(row.volume_bbl) for row in data.observations)
+    prior_volume, last_volume = (
+        _nonnegative_float(row.volume_bbl) for row in data.observations
+    )
     if fraction == 0 and last_volume > 0:
         raise WellkitError(
             "positive volume with zero availability", code="invalid_availability"
@@ -485,13 +503,17 @@ def project_monthly_from_recent_rates(
     )
     begin = _next(latest.month)
     _forecast_start(begin - timedelta(days=1), len(weights))
-    prior_rate = prior_volume / monthrange(previous.month.year, previous.month.month)[1]
-    last_rate = last_volume / monthrange(latest.month.year, latest.month.month)[1]
-    if (prior_volume and prior_rate == 0) or (last_volume and last_rate == 0):
-        raise WellkitError(
-            "calendar rate is below floating-point range", code="numeric_range"
-        )
-    rates = (last_rate, prior_rate * fraction, prior_rate * (1 - fraction))
+    # Round only the final monthly volume. A tiny exposure can underflow
+    # before a large coefficient restores the product to a finite range.
+    prior_rate = (
+        Fraction(prior_volume)
+        / monthrange(previous.month.year, previous.month.month)[1]
+    )
+    last_rate = (
+        Fraction(last_volume) / monthrange(latest.month.year, latest.month.month)[1]
+    )
+    active = Fraction(fraction)
+    rates = (last_rate, prior_rate * active, prior_rate * (1 - active))
     rows = []
     for weight in weights:
         if (
@@ -504,17 +526,17 @@ def project_monthly_from_recent_rates(
                 code="invalid_coefficients",
             )
         end = _next(begin)
-        terms = [rate * float(value) for rate, value in zip(rates, weight, strict=True)]
+        exact_volume = (end - begin).days * sum(
+            rate * Fraction(_nonnegative_float(value))
+            for rate, value in zip(rates, weight, strict=True)
+        )
         try:
-            volume = (end - begin).days * fsum(terms)
+            volume = float(exact_volume)
         except OverflowError as exc:
             raise WellkitError(
                 "projected volume exceeds floating-point range", code="numeric_range"
             ) from exc
-        if not isfinite(volume) or (
-            volume == 0
-            and any(rate and value for rate, value in zip(rates, weight, strict=True))
-        ):
+        if not isfinite(volume) or (volume == 0 and exact_volume > 0):
             raise WellkitError(
                 "projected volume is outside floating-point range", code="numeric_range"
             )
@@ -550,6 +572,9 @@ def _check_interval_volume(volume: float, scale: float) -> None:
         )
     if not _finite_number(scale) or scale <= 0:
         raise WellkitError("scale must be finite and positive", code="invalid_scale")
+    if float(scale) == 0:
+        raise WellkitError("scale is below floating-point range", code="invalid_scale")
+    _nonnegative_float(volume)
 
 
 def volume_prediction_interval(
@@ -561,7 +586,11 @@ def volume_prediction_interval(
 ) -> VolumeInterval:
     """Apply two signed-error ranks from comparable forecasts with known outcomes."""
     _check_interval_volume(forecast_bbl, scale_bbl)
-    if not _finite_number(coverage) or not 0 < coverage < 1:
+    if (
+        not _finite_number(coverage)
+        or not 0 < coverage < 1
+        or not 0 < float(coverage) < 1
+    ):
         raise WellkitError("coverage must be in (0, 1)", code="invalid_coverage")
     errors = []
     for row in _iterable(calibration, "calibration", code="invalid_observation"):
@@ -571,13 +600,9 @@ def volume_prediction_interval(
             )
         _check_interval_volume(row.forecast_bbl, row.scale_bbl)
         _check_interval_volume(row.observed_bbl, row.scale_bbl)
-        error = (float(row.observed_bbl) - float(row.forecast_bbl)) / float(
-            row.scale_bbl
-        )
-        if not isfinite(error):
-            raise WellkitError(
-                "scaled residual exceeds floating-point range", code="numeric_range"
-            )
+        error = (
+            Fraction(float(row.observed_bbl)) - Fraction(float(row.forecast_bbl))
+        ) / Fraction(float(row.scale_bbl))
         errors.append(error)
     n = len(errors)
     rank = (n + 1) * (1 - Fraction(str(float(coverage)))) // 2
@@ -587,12 +612,23 @@ def volume_prediction_interval(
             code="insufficient_data",
         )
     errors.sort()
-    lower, upper = (
-        float(forecast_bbl) + float(scale_bbl) * error
+    center, scale = Fraction(float(forecast_bbl)), Fraction(float(scale_bbl))
+    limits = tuple(
+        max(Fraction(0), center + scale * error)
         for error in (errors[rank - 1], errors[n - rank])
     )
-    if not (isfinite(lower) and isfinite(upper)):
+    try:
+        lower, upper = map(float, limits)
+    except OverflowError as exc:
         raise WellkitError(
             "interval exceeds floating-point range", code="numeric_range"
+        ) from exc
+    if any(
+        exact > 0 and rounded == 0
+        for exact, rounded in zip(limits, (lower, upper), strict=True)
+    ):
+        raise WellkitError(
+            "positive interval limit is below floating-point range",
+            code="numeric_range",
         )
-    return VolumeInterval(max(0.0, lower), max(0.0, upper), float(coverage), n, rank)
+    return VolumeInterval(lower, upper, float(coverage), n, rank)

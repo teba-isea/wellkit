@@ -149,10 +149,11 @@ en ese orden.
    V por el cociente de integrales exponenciales de abril o mayo y marzo.
    Este control de aritmética no representa volúmenes físicos de campo.
 5. Para q(t) = 10¹⁰⁰ exp(−0,5t) desde enero de 2024, al inicio de abril de
-   2028 han transcurrido 1552 días. El término exp(−776) redondea a cero
-   en binario64 antes de multiplicarlo por la amplitud. Un pronóstico
-   individual puede devolver cero. La comparación rechaza esa fila porque
-   la curva ajustada a datos positivos sigue siendo positiva a tiempo finito.
+   2028 han transcurrido 1552 días. La integral de la curva ajustada es
+   representable al combinar la amplitud con el decaimiento antes de
+   redondear. La curva reescalada a 1 bbl en el último mes del ajuste
+   pierde su integral de abril por subdesbordamiento. La comparación
+   conserva el rechazo del caso al exigir una integral unitaria positiva.
 
 La tolerancia relativa de 10⁻⁷ del primer caso cubre la resolución del
 mínimo con residuo no nulo. Cerca del óptimo el cambio de la suma de cuadrados
