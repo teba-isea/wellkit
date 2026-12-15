@@ -122,9 +122,9 @@ def test_availability_omits_unknown_and_inactive_months_without_closing_gaps():
     )
     assert [
         row.volume_bbl for row in result.full_availability.forecast[1:]
-    ] == pytest.approx(case["full_bbl"])
+    ] == pytest.approx(case["full_bbl"], rel=1e-12, abs=0)
     assert [row.volume_bbl for row in result.rows] == pytest.approx(
-        case["scenario_bbl"]
+        case["scenario_bbl"], rel=1e-12, abs=0
     )
     zero = production.forecast_monthly_with_availability(
         history, as_of=as_of, months=2, future_fraction=0
