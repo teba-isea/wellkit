@@ -102,7 +102,7 @@ Spec: [pattern-geometry.md](../../specs/pattern-geometry.md).
 
 The same contour, area and distances on the WGS84 ellipsoid. `datum="WGS84"` and `angular_unit="degree"` are required declarations. The pattern must be local: |latitude| <= 80 degrees and spans of at most 2 degrees after unwrapping longitudes.
 
-- `backend` is explicit. `GeographicLibBackend()` uses the optional `geographiclib` package, imported only when the backend is constructed; without it construction raises `optional_backend_missing`. Any object with `a`, `f` equal to WGS84, a nonblank `name`, `inverse(lat1, lon1, lat2, lon2) -> InverseGeodesic(distance_m, initial_azimuth_deg)` and `polygon_area(vertices) -> float` also works.
+- `backend` is explicit. `GeographicLibBackend()` uses the optional `geographiclib` package (install with `pip install "wellkit[geodesy]"`), imported only when the backend is constructed; without it construction raises `optional_backend_missing`. Any object with `a`, `f` equal to WGS84, a nonblank `name`, `inverse(lat1, lon1, lat2, lon2) -> InverseGeodesic(distance_m, initial_azimuth_deg)` and `polygon_area(vertices) -> float` also works.
 - `GeographicMember(member_id, role, latitude, longitude)` in degrees.
 - `GeodesicGeometry(contour, area_m2, center_id, distances, unwrap_start, backend_name, datum, angular_unit, length_unit, area_unit)`: contour pairs are (latitude, longitude); longitudes may exceed 180 after unwrapping. `distances` are `GeodesicDistance(member_id, distance_m)`.
 - Rejections: `invalid_reference`, `invalid_backend`, `nonlocal_pattern`, `ambiguous_unwrap`, `ambiguous_center`, `backend_failure`, `invalid_backend_result`.
@@ -116,3 +116,9 @@ result = patterns.geodesic_geometry(geo, backend=patterns.GeographicLibBackend()
 ```
 
 Spec: [pattern-geodesic.md](../../specs/pattern-geodesic.md).
+
+## Reconcile a field allocation
+
+`reconcile_monthly(volumes, memberships, *, volume_unit) -> tuple[AllocationBalance, ...]` groups the same rows as `allocate_monthly` by month and completion. Each record keeps the source, allocations, unit, factor sum, production and gross injection residuals, and allocated injection loss. A negative residual means over-allocation. An unknown factor leaves totals unknown. Missing loss leaves gross injection residual measurable. Use the signed residuals before adding patterns across a field.
+
+[Balance example](../../examples/pattern_balance.py) · [Equations](../../specs/workflow-controls.md)

@@ -6,11 +6,11 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 
 from ._errors import WellkitError
-from ._validation import _iterable
 from ._kernels.decline import anchoring as _anchoring
 from ._kernels.decline import arps_free_b as _free_b
 from ._kernels.decline import arps_general_fit as _fixed_b
 from ._kernels.decline import arps_monthly as _exponential
+from ._kernels.decline import arps_weighted as _weighted
 from ._kernels.decline import classic_rate_cumulative_active as _cumulative_active
 from ._kernels.decline import classic_rate_cumulative_bounds as _cumulative
 from ._kernels.decline import classic_rate_time as _rate_time
@@ -22,6 +22,7 @@ from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
 from ._kernels.decline.arps_schedule import Schedule, Segment
+from ._kernels.decline.arps_weighted import WeightedMonthlyFit
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
@@ -29,17 +30,18 @@ from ._kernels.decline.sepd import SEPD
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
+from ._validation import _iterable
 
 __all__ = [
-    "MonthlyVolume", "RatePoint", "CumulativePoint",
-    "Arps", "Duong", "SEPD", "PLE", "Segment", "Schedule", "LateBDF",
-    "Exponential", "Hyperbolic", "FreeB", "MonthlyFit", "FreeBMonthlyFit", "fit_monthly",
-    "RefinementControls", "RateTimeFixedB", "RateTimeFreeB", "RateTimeFit", "fit_rate_time",
-    "LateFreeB", "LateFit", "fit_late", "late_from_match",
-    "RateCumulativeBounds", "RateCumulativeFit", "fit_rate_cumulative",
-    "ForecastRow", "forecast", "LimitedRow", "LimitedForecast", "forecast_to_limits",
-    "reanchor", "scale_to_rate", "scale_to_monthly_volume",
-    "nominal_to_effective", "effective_to_nominal",
+    "PLE", "SEPD", "Arps", "CumulativePoint", "Duong", "Exponential", "ForecastRow",
+    "FreeB", "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
+    "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume",
+    "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
+    "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment",
+    "WeightedExponential", "WeightedMonthlyFit",
+    "effective_to_nominal", "fit_late", "fit_monthly", "fit_rate_cumulative",
+    "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
+    "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate",
 ]
 
 
@@ -116,6 +118,13 @@ class Exponential:
 
 
 @dataclass(frozen=True, kw_only=True)
+class WeightedExponential:
+    """Monthly integrated exponential fit with an explicit recency half-life."""
+
+    half_life_months: float
+
+
+@dataclass(frozen=True, kw_only=True)
 class Hyperbolic:
     b: float
     max_decline_per_day: float = 1.0
@@ -136,12 +145,14 @@ def fit_monthly(history, spec, *, start: date | None = None, stop: date | None =
     kind = type(spec)
     if kind is Exponential:
         return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day))
+    if kind is WeightedExponential:
+        return _weighted._fit(data, half_life_months=spec.half_life_months)
     if kind is Hyperbolic:
         return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day)
     if kind is FreeB:
         return _free_b.fit(data, b_bounds=spec.b_bounds,
                            decline_bounds_per_day=spec.decline_bounds_per_day)
-    raise WellkitError("spec must be Exponential, Hyperbolic or FreeB")
+    raise WellkitError("spec must be Exponential, WeightedExponential, Hyperbolic or FreeB", code="invalid_model")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -320,15 +331,22 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
         if type(point) is not CumulativePoint:
             raise WellkitError("points must be CumulativePoint records")
         pairs.append({"cumulative_bbl": point.cumulative_bbl, "rate_bbl_day": point.rate_bbl_day})
-    common = dict(cumulative_origin_bbl=cumulative_origin_bbl, rate_unit="bbl/d",
-                  cumulative_unit="bbl", fixed_b=b)
     if bounds is None:
-        result = _cumulative.fit_rate_cumulative(pairs, **common)
+        result = _cumulative.fit_rate_cumulative(
+            pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
+            rate_unit="bbl/d", cumulative_unit="bbl")
     elif type(bounds) is RateCumulativeBounds:
+        try:
+            q0_bounds = list(bounds.q0_bounds_bbl_day)
+            decline_bounds = list(bounds.decline_bounds_per_day)
+        except TypeError as exc:
+            raise _cumulative.RateCumulativeError("INVALID_CONSTRAINTS") from exc
         result = _cumulative_active.fit_rate_cumulative(
-            pairs, **common, q0_bounds_bbl_day=list(bounds.q0_bounds_bbl_day),
+            pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
+            rate_unit="bbl/d", cumulative_unit="bbl",
+            q0_bounds_bbl_day=q0_bounds,
             minimum_fitted_rate_bbl_day=bounds.minimum_fitted_rate_bbl_day,
-            decline_bounds_per_day=list(bounds.decline_bounds_per_day))
+            decline_bounds_per_day=decline_bounds)
     else:
         raise WellkitError("bounds must be None or RateCumulativeBounds")
     return RateCumulativeFit(

@@ -110,7 +110,8 @@ pruebas de adecuación. No se devuelve un buen SSE como certificado físico.
 
 ## Errores y límites
 
-`FitError(ValueError)` tiene atributo `code` estable:
+`FitError` hereda de `WellkitError` y comunica el motivo en `code`.
+La preparación usa los [códigos mensuales comunes](arps-monthly.md#códigos-de-rechazo).
 
 | code / error | Condición |
 | --- | --- |
@@ -119,7 +120,8 @@ pruebas de adecuación. No se devuelve un buen SSE como certificado físico.
 | `unidentifiable` | Perfil numéricamente plano dentro de los límites |
 | `upper_boundary` | Óptimo en/tan cerca del límite superior como 1e-8 relativo |
 | `numeric_range` | Perfil unitario nulo/no finito, integral no evaluable o q0/SSE finales no representables |
-| ValueError | Tipo Prepared inválido, fechas, observaciones, ventana, b o límite inválidos |
+| `invalid_model` | b o límite de D inválidos |
+| `calendar_domain` | Mes sin fin exclusivo representable |
 
 Se usa binary64, sin garantía para todo parámetro finito extremo. Un ancla muy
 anterior a la primera observación puede hacer subdesbordar todas las integrales

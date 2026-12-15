@@ -130,8 +130,8 @@ local o dependencia de parámetros. Ante rechazo, revisar datos, ampliar la
 ventana informativa o usar b fijo de forma explícita con la API de #20; nunca
 convertir el rechazo automáticamente en selección de otra familia.
 
-FitError(ValueError) tiene `code` y `context` con b/D candidatos, SSE normalizado
-y dominios cuando están disponibles:
+`FitError` hereda de `WellkitError`. Expone `code` y `context` con b y D
+candidatos, SSE normalizado y dominios cuando están disponibles.
 
 | code | Motivo |
 | --- | --- |
@@ -142,10 +142,11 @@ y dominios cuando están disponibles:
 | ambiguous | Mínimos separados competitivos o regiones competitivas desconectadas |
 | numeric_range | Objetivo, malla, q0, SSE o delta no representables |
 
-Errores de tipos, fechas, volúmenes o dominios inválidos son ValueError. Se usa
-binary64; anclas remotas, subdesbordamientos y parámetros extremos pueden perder
-precisión o causar rechazo. No se promete cubrir todo float finito. Meses sin
-fin exclusivo representable por datetime.date son inválidos. No se devuelve
+La preparación usa los [códigos mensuales comunes](arps-monthly.md#códigos-de-rechazo).
+Los límites inválidos producen `invalid_model` y los meses sin fin exclusivo
+representable producen `calendar_domain`. En binary64, anclas remotas,
+subdesbordamientos y parámetros extremos pueden perder precisión o causar
+rechazo. No se promete cubrir todo float finito. No se devuelve
 modelo exitoso junto a un rechazo. La interfaz sigue marcada experimental para
 no prometer una política universal de calidad.
 

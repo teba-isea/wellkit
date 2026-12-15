@@ -1,9 +1,10 @@
 # Python API
 
-Wellkit exposes eight public modules. Each one groups the calculations of one engineering domain behind a small set of functions and typed records. Everything else in the package lives under `wellkit._kernels` and can change without notice.
+Start with an engineering question in the [workflow catalog](../../specs/catalog.toml). The public modules below expose typed records and functions. Modules with a leading underscore are private.
 
 | Module | Use it to | Reference |
 | --- | --- | --- |
+| `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |
 | `wellkit.series` | Calendar periods, rates from volumes, reductions, comparisons, interpolation, trend fits and discounting | [series.md](series.md) |
@@ -17,7 +18,7 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs are numbers, `datetime.date` values, tuples and frozen dataclasses. Results are frozen dataclasses. `dataclasses.asdict` turns any result into plain data that a caller can store. For JSON, convert `date` fields to ISO strings. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Apply [`dataclasses.asdict`](https://docs.python.org/3.11/library/dataclasses.html#dataclasses.asdict) to a dataclass instance. For a tuple of records, convert each record separately. Encode dates as ISO strings for JSON. The library does no I/O, keeps no state between calls and has no required runtime dependency.
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. Store `f"{type(spec).__module__}.{type(spec).__qualname__}"` alongside `dataclasses.asdict(spec)`. The qualified name distinguishes `wellkit.patterns.Sum` from `wellkit.series.Sum` even though both have empty fields. Operations never pick a model, a regime or a fallback for you.
 
@@ -32,6 +33,8 @@ The technical specification of each method, with sources, derivations and valida
 ## Example
 
 ```python
+import json
+from dataclasses import asdict
 from datetime import date
 from wellkit import decline
 
@@ -42,4 +45,10 @@ history = [
 ]
 fit = decline.fit_monthly(history, decline.Exponential())
 rows = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)
+months = [asdict(row) | {"month_end": row.month_end.isoformat()} for row in rows[1:]]
+payload = json.dumps(months, allow_nan=False)
 ```
+
+`rows[0]` marks the cutoff. The payload contains only future months. Store the
+fit window, cutoff, horizon, units, model settings, input revision and Wellkit
+version alongside it to reproduce the forecast.

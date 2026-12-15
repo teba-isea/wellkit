@@ -2,9 +2,13 @@
 
 **English** · [Español](methods.es.md) · [Back to the README](../README.md)
 
+[Monthly forecast](../examples/production_forecast.py) · [Cohort calendar](../examples/typewell_calendar.py) · [Closed tank](../examples/closed_tank.py) · [Gas state](../examples/gas_state.py) · [Covered volume](../examples/mapped_volume.py) · [Pattern reconciliation](../examples/pattern_balance.py) · [Radial travel](../examples/radial_transit.py)
+
 ## What might this well produce, and how does it compare with similar wells?
 
 Start with one well’s measured oil volumes. The [monthly Arps walkthrough](arps-monthly.md) fits the example history and forecasts barrels for each future month and the rate at its close. The fit needs at least three complete months with positive volumes. An unreported month stays a gap. A measured zero inside the fit window rules out this fit.
+
+See [methods for monthly production forecasts](production-methods.md) for persistence, recency weighting, operating-hours scenarios and calibration from past forecast errors.
 
 Take the well’s history, forecast its production, then compare its monthly barrels with those of a group you choose. In your script, choose a starting month for each completion (the producing part of a well). Align the records by months since that start and apply the same units and normalization to both sides. For each month with enough contributing records, compare the well’s monthly volume with the group median or percentiles. The group describes observed variation. Its percentiles do not give a confidence interval for the forecast. Group selection and the end-to-end comparison belong in your script. [Aligning monthly records (Spanish)](../specs/typewell-alignment.md) · [Group percentiles (Spanish)](../specs/typewell-statistics.md)
 
@@ -24,4 +28,4 @@ For a pressure forecast, start separately with a closed reservoir containing a s
 
 Use actual calendar days to turn monthly barrels into an average daily rate. When normalizing records, choose and record a common basis. For a change of units by multiplication, supply the conversion factor explicitly. A change between surface and reservoir volumes also requires the fluid properties at the relevant conditions. [Calendar periods (Spanish)](../specs/series-calendar.md) · [Scaling and units (Spanish)](../specs/series-scaling.md)
 
-The [Python API reference](python-api/README.md) lists all eight public modules.
+The [Python API reference](python-api/README.md) lists the public modules.

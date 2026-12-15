@@ -2,7 +2,7 @@
 
 Single-phase closed-tank physics. A well spec gives a pseudo-steady-state (PSS) productivity J. A tank with storage S and constant J turns a bottomhole pressure into average pressure, rate and cumulative volume. The module also covers pressure schedules, tabulated S(p) and J(p), physical type-curve fits, the Fetkovich radial transient rate and dimensionless aquifer responses.
 
-Every rate and volume is at reservoir conditions. No operation converts to stock-tank volume, infers a fluid model or picks a geometry for you. Rejections raise `wellkit.WellkitError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
+Tank forecasts, schedules and fits use reservoir volumes. The radial transient route `radial_surface_rate` reports surface m³/s using the supplied formation volume factor B. Keep that basis with every stored rate. Choose the geometry and fluid inputs explicitly. Rejections raise `wellkit.WellkitError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
 
 | Operation | Computes | Spec (Spanish) |
 | --- | --- | --- |

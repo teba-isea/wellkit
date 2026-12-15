@@ -2,9 +2,13 @@
 
 [English](methods.md) · **Español** · [Volver al README](../README.es.md)
 
+[Pronóstico mensual](../examples/production_forecast.py) · [Pozo tipo y calendario](../examples/typewell_calendar.py) · [Balance cerrado](../examples/closed_tank.py) · [Estado del gas](../examples/gas_state.py) · [Volumen cubierto](../examples/mapped_volume.py) · [Conciliación por patrón](../examples/pattern_balance.py) · [Tránsito radial](../examples/radial_transit.py)
+
 ## ¿Cuánto podría producir este pozo y cómo se compara con pozos similares?
 
 Empieza con los volúmenes medidos de petróleo de un pozo. La [guía de Arps mensual](arps-monthly.es.md) ajusta la curva al histórico del ejemplo y pronostica los barriles de cada mes futuro y la tasa al cierre. El ajuste requiere al menos tres meses completos con volúmenes positivos. Un mes sin reporte queda como hueco. Un cero medido dentro de la ventana impide este ajuste.
+
+Consulta los [métodos para proyectar la producción mensual](production-methods.es.md) para usar persistencia, ponderación por recencia, escenarios de horas operativas e intervalos a partir de errores previos.
 
 Parte del histórico del pozo, pronostica su producción y compara los barriles mensuales con los de un grupo que elijas. En tu script, elige un mes de inicio para cada completación (la parte productora de un pozo). Alinea los registros por meses desde ese inicio y aplica las mismas unidades y la misma normalización a ambos lados. En cada mes con suficientes registros, compara el volumen mensual del pozo con la mediana o los percentiles del grupo. El grupo describe la variación observada. Sus percentiles no dan un intervalo de confianza del pronóstico. La selección del grupo y la comparación de principio a fin quedan a cargo de tu script. [Alineación de registros mensuales (español)](../specs/typewell-alignment.md) · [Percentiles del grupo (español)](../specs/typewell-statistics.md)
 
@@ -24,4 +28,4 @@ Para pronosticar la presión, parte por separado de un yacimiento cerrado que co
 
 Usa los días reales del calendario para convertir los barriles mensuales en tasa media diaria. Al normalizar registros, elige y documenta una base común. Para cambiar de unidades por multiplicación, indica el factor de conversión. Pasar de volúmenes de superficie a volúmenes de yacimiento requiere además las propiedades del fluido en las condiciones correspondientes. [Períodos de calendario (español)](../specs/series-calendar.md) · [Escalado y unidades (español)](../specs/series-scaling.md)
 
-La [referencia de la API de Python](python-api/README.md), en inglés, enumera los ocho módulos públicos.
+La [referencia de la API de Python](python-api/README.md), en inglés, enumera los módulos públicos.

@@ -1,0 +1,249 @@
+# `wellkit.production`
+
+## How much surface oil will a well produce after the cutoff?
+
+`forecast_monthly(history, model, *, as_of, months, start=None) -> MonthlyForecast`
+fits one explicit Arps model and integrates the fitted rate over future calendar months.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2024, 1, 1), 310),
+    decline.MonthlyVolume(date(2024, 2, 1), 290),
+    decline.MonthlyVolume(date(2024, 3, 1), 310),
+    decline.MonthlyVolume(date(2024, 4, 1), 275),
+]
+result = production.forecast_monthly(
+    history, decline.Exponential(), as_of=date(2024, 3, 31), months=2
+)
+assert result.excluded_months == (date(2024, 4, 1),)
+assert result.forecast[-1].cumulative_bbl == 610
+```
+
+The synthetic history through March is exactly 10 bbl/d over 31, 29 and 31 days.
+The April observation is held out. At constant rate the projection gives
+300 bbl in April and 310 bbl in May. April's observed 275 bbl illustrates
+the distinction between a projection and an observation.
+
+- Supply complete calendar-month surface oil volumes in bbl, dated on the first day.
+  Choose [Exponential, WeightedExponential, Hyperbolic or experimental FreeB](decline.md#fit_monthly).
+- `as_of` is a calendar month end. `start` is the optional first day of the fit
+  window. The fit uses observations from that day through `as_of`, inclusive.
+  Outside this window only record shape and month labels are checked. For a
+  historical forecast use data and model settings available at that cutoff.
+- `used_months` and `excluded_months` list the supplied month labels in chronological
+  order. Missing months stay absent. Duplicate dates, partial months and measured
+  zeros inside the fit window raise `wellkit.WellkitError`. The fit also enforces
+  its model's observation count and identification limits. Use the
+  [monthly rejection codes](decline.md#monthly-rejection-codes) to distinguish
+  those failures from a calendar or numerical error.
+- `fit` includes the fitted model and the sum of squared errors in bbl².
+  `WeightedMonthlyFit` reports `weighted_sse_bbl2`. Inspect
+  `fit.identification` for fixed models or `fit.quality` for FreeB.
+- `forecast[0]` marks the cutoff with zero incremental and cumulative production.
+  The next `months` rows contain full-month volume and cumulative volume since
+  cutoff in bbl, and the instantaneous closing rate in bbl/d. A zero horizon
+  returns only the cutoff row. Each interval needs a representable next day.
+  The result labels these quantities with `volume_basis="surface"`,
+  `volume_unit="bbl"` and `rate_unit="bbl/d"`.
+
+## How much does the last reported volume change the projection?
+
+`compare_monthly(history, model, *, as_of, months, start=None) -> MonthlyComparison`
+uses the same fit window and models as `forecast_monthly`. It returns three
+projections from one fit. You choose how to use them.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2023, 8, 1), 405),
+    decline.MonthlyVolume(date(2023, 10, 1), 180),
+    decline.MonthlyVolume(date(2023, 12, 1), 120),
+]
+comparison = production.compare_monthly(
+    history, decline.Exponential(), as_of=date(2024, 1, 31), months=1
+)
+print(comparison.last_observed.month, f"{comparison.last_residual_bbl:+.2f} bbl")
+print(f"Scale {comparison.scale_factor:.2f}")
+for row in comparison.rows:
+    print(row.month_end, f"{row.fitted_bbl:.2f}", f"{row.rescaled_bbl:.2f}",
+          f"{row.persistence_bbl:.2f}")
+```
+
+```text
+2023-12-01 +20.00 bbl
+Scale 1.20
+2024-02-29 46.74 56.09 112.26
+```
+
+The last observation used in the fit is December's 120 bbl. The fitted
+curve integrates to 100 bbl that month. January has no report and its
+31 days still elapse. February has 29 days.
+
+| Field | Meaning |
+| --- | --- |
+| `fitted` | Original `MonthlyForecast`, including the cutoff row, fit diagnostics and excluded dates |
+| `last_observed`, `last_fitted_bbl` | Last `MonthlyVolume` used by the fit and the curve's integral for that same month |
+| `last_residual_bbl` | Observed minus fitted bbl, positive when the fit is low |
+| `scale_factor` | Observed divided by fitted volume, dimensionless |
+| `rows` | Tuple of `MonthlyComparisonRow` for the projected months only, empty for a zero horizon |
+
+Each row gives `month_end` and three surface oil volumes in bbl.
+`fitted_bbl` copies the original forecast. `rescaled_bbl` integrates the
+curve after [matching its last observed monthly total](decline.md#re-anchoring-and-scaling)
+while preserving the decline shape. `persistence_bbl` carries the last
+observed calendar-day average forward, here 120 × 29 / 31 bbl.
+
+Check the age of the observation and whether downtime affected it.
+The residual describes a month included in the fit. The spread between
+scenarios has no calibrated probability or coverage. To assess predictive
+skill, score later measurements that were unavailable at the cutoff.
+
+All three scenarios must be calculable. A nonpositive or nonfinite fitted
+reference volume or scale factor raises `WellkitError` with `numeric_range`,
+even with a zero horizon. Each projection must also stay finite and positive.
+An extreme extrapolation can round a positive Arps integral to zero. The
+comparison rejects it with `numeric_range`. `forecast_monthly` remains
+available independently and can return that rounded zero.
+[Equations, assumptions and analytical controls](../../specs/monthly-comparison.md)
+
+## Keep a reference when the fit fails
+
+`compare_monthly_or_persistence(history, model, *, as_of, months, start=None) -> MonthlyComparison | PersistenceOnly`
+
+Use this call when a batch should keep a reference for a well whose model
+cannot be fitted. A successful call to `compare_monthly` gives the same
+`MonthlyComparison` here. Check the type before reading any curve fields.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(date(2023, 11, 1), 0),
+    decline.MonthlyVolume(date(2023, 12, 1), 310),
+]
+result = production.compare_monthly_or_persistence(
+    history, decline.Exponential(), as_of=date(2024, 1, 31), months=2
+)
+if isinstance(result, production.PersistenceOnly):
+    print(result.fit_error_code, result.review_required)
+    print(result.last_observed.month, result.months_since_last_observation)
+for row in result.rows:
+    print(row.month_end, row.persistence_bbl)
+```
+
+November's zero prevents the fit. December is the last observation, one
+calendar month before `as_of`. The reference carries 310 / 31 = 10 bbl/d
+into February and March, giving 290 and 310 bbl. January stays missing.
+
+`PersistenceOnly` retains `as_of`, `last_observed`, `months_since_last_observation`
+and the original [fit rejection code](decline.md#monthly-rejection-codes)
+in `fit_error_code`. Each `PersistenceRow` holds just `month_end` and
+`persistence_bbl`. The volume basis is `surface` and the unit is `bbl`.
+With `months=0`, `rows` is empty and the rejection remains visible.
+
+`review_required` is always true on this result. A recorded zero in the
+last month gives a zero reference. Check downtime, reporting gaps and
+changes in operations. A reference based on reported totals cannot tell
+you what the well could produce under different operating conditions.
+
+An empty window, malformed input or invalid model still raises `WellkitError`.
+A numerical rejection during fitting can leave a valid reference. Failure
+to project or rescale an accepted fit, or to represent the persistence
+volume itself, still raises an error. Use `compare_monthly` when you
+require all three scenarios.
+
+## Check the result before use
+
+1. If you specify `start`, count the months from that date up to the first
+   used month, excluding the first observation. Then count calendar months
+   from the first through the last used month and subtract the number of used months.
+   This counts internal gaps. Check the months from the last used month to
+   `as_of` separately. For example, observations ending in June 2023 with a
+   June 2028 cutoff leave 60 months without measurements, even if
+   `excluded_months` is empty. The [runnable example](../../examples/production_forecast.py)
+   computes all three counts. Its requested window starts in December 2023,
+   a month before the first report.
+2. For a fixed exponent, `zero_boundary` means that the best allowed nominal
+   decline is zero. Both a constant rate and a rising series can lead to this
+   result because D cannot be negative. Review recent operations and residuals.
+   An interior optimum does not establish a flow regime either. The FreeB
+   profile measures numerical identification. Neither diagnostic quantifies
+   uncertainty in future volumes.
+3. Compare like periods. April's predicted minus observed volume is
+   300 − 275 = +25 bbl. One held-out month cannot establish predictive skill.
+   Use [rolling forecasting origins](https://otexts.com/fpptr/tscv.html) and
+   reserve observations for evaluation after choosing the model and window.
+   The [dated Lab comparison](../../research/dca-comparison.md) can hold
+   the decision dates fixed across publication delays and missing reports.
+
+The [own-data guide](../arps-monthly.md) uses a documented restart to set
+`start` and exports the projected months to JSON.
+
+The workflow composes the existing [monthly fit](../../specs/arps-monthly.md),
+[fixed-b fit](../../specs/arps-general-fit.md), [free-b fit](../../specs/arps-free-b.md)
+and [integrated curves](../../specs/arps-general.md).
+[Arps (1945), Analysis of Decline Curves](https://doi.org/10.2118/945228-G)
+· [Runnable example](../../examples/production_forecast.py)
+
+## Choose an explicit method
+
+### Calendar-rate persistence
+
+`persist_monthly(history, *, as_of, months, start=None) -> PersistenceForecast`
+carries the latest complete observed volume divided by its calendar days into
+each future month. The result exposes `last_observed`,
+`months_since_last_observation` and `rows`. One record is sufficient. A
+reported zero produces a zero projection. Review gaps and downtime before use.
+
+### Recency-weighted exponential
+
+Pass `decline.WeightedExponential(half_life_months=12)` to the same fitting and
+comparison calls. A 12-month separation halves the influence of the older
+record on the least-squares objective. Choose the half-life before testing.
+Each comparison keeps the weighted fit, its re-anchored alternative and
+persistence available for review.
+
+### Operating-hours scenario
+
+`forecast_monthly_with_availability(history, *, as_of, months, future_fraction,
+start=None) -> AvailabilityForecast` accepts
+`AvailabilityVolume(observation=MonthlyVolume(...), on_stream_hours=...)`
+records. It fits an exponential to full-availability equivalent volumes.
+`None` hours and zero-hours zero-volume months are listed in `omitted_months`.
+`full_availability` contains the fit and projection of those equivalents. Read
+`rows` for the scenario volumes under the declared future fraction in [0, 1].
+The adjustment assumes that volume scales with on-stream hours. It carries no
+estimate of productivity under a different lift setting or drawdown.
+
+### Recent rates with external coefficients
+
+`project_monthly_from_recent_rates(previous, latest, *, last_on_stream_fraction,
+coefficients) -> tuple[ScenarioVolume, ...]` uses two consecutive complete
+months. The last month end is the cutoff. Each triple in `coefficients`
+weights the latest calendar rate, the previous rate times the latest active
+fraction, and the previous rate times the complement of that fraction.
+Provide one triple per forecast month. The package provides the equation so
+you can use independently calibrated coefficients with your own data.
+
+### Intervals from expired forecasts
+
+`volume_prediction_interval(calibration, *, forecast_bbl, scale_bbl, coverage)
+-> VolumeInterval` takes `VolumeCalibration(forecast_bbl, observed_bbl,
+scale_bbl)` records for a single comparable target. Build each record using a
+forecast already made and its later observation. Choose the scale using
+information available at issuance. Use e.g. `coverage=0.8`. The interval uses
+two signed-error ranks and needs at least nine records at this level. It returns
+`lower_bbl`, `upper_bbl`, `nominal_coverage`, `observations` and
+`tail_rank`. Aggregate each forecast and observation to the desired horizon
+before calibrating an interval for the horizon total. Check coverage and width
+on a separate sample that reflects deployment conditions.
+
+[Runnable synthetic example](../../examples/production_methods.py) ·
+[Equations and rejection codes](../../specs/monthly-forecast-methods.md) ·
+[Method selection guide](../production-methods.md)

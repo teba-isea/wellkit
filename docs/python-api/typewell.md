@@ -197,3 +197,9 @@ result.fit_result.model
 The P50 volumes match a constant 10 bbl/day over 31, 29 and 31 days, so the fit returns that rate with zero decline.
 
 Spec: [typewell-forecast](../../specs/typewell-forecast.md).
+
+## Transfer a cohort to a common calendar
+
+`cohort_volumes(observations, anchor, *, base_month, preserve) -> tuple[OffsetValue, ...]` accepts complete monthly volumes as `MonthlyValue`. Supply the same first-of-month `base_month` to `forecast_p50`. Set `preserve="volume"` to retain each source volume or `preserve="daily_rate"` to scale each volume by destination days divided by original calendar days. Zeros and missing values retain their meaning. Choose the cohort and remove observations beyond the historical cutoff before computing a peak anchor. The offset values have the original volume unit. Only bbl are accepted by the subsequent P50 forecast.
+
+[Calendar example](../../examples/typewell_calendar.py) · [Derivation](../../specs/workflow-controls.md)

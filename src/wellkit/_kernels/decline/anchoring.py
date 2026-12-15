@@ -1,12 +1,17 @@
 """Explicit forward Arps reanchoring and amplitude scaling; never edits history."""
-from ..._errors import WellkitError
+from dataclasses import replace
 from datetime import date
 from math import isfinite
+from typing import TypeVar
 
+from ..._errors import WellkitError
 from .arps_general import Arps as GeneralModel
-from .arps_monthly import Model as ExponentialModel, MonthlyVolume
+from .arps_monthly import Model as ExponentialModel
+from .arps_monthly import MonthlyVolume
 
-__all__ = ["AnchoringError", "reanchor", "scale_to_rate", "scale_to_monthly_volume"]
+__all__ = ["AnchoringError", "reanchor", "scale_to_monthly_volume", "scale_to_rate"]
+
+_Model = TypeVar("_Model", GeneralModel, ExponentialModel)
 
 
 class AnchoringError(WellkitError):
@@ -40,18 +45,16 @@ def _parameters(model):
     return d, b
 
 
-def _build(model, at, q, d):
+def _build(model: _Model, at, q, d) -> _Model:
     try:
         if not isfinite(q) or q <= 0 or not isfinite(d) or d < 0:
             raise WellkitError("nonrepresentable parameters")
-        if type(model) is GeneralModel:
-            return GeneralModel(at, q, d, model.b)
-        return ExponentialModel(at, q, d)
+        return replace(model, anchor=at, q0_bbl_day=q, decline_per_day=d)
     except (ValueError, OverflowError) as exc:
         raise AnchoringError("numeric_range", "finite positive rate/decline cannot be represented") from exc
 
 
-def reanchor(model, *, at: date):
+def reanchor(model: _Model, *, at: date) -> _Model:
     """Move the origin forward, preserving rates/integrals on the remaining domain.
 
     D_new = D_old/(1+b*D_old*elapsed_days), q_new = q_old(at).
@@ -74,7 +77,7 @@ def reanchor(model, *, at: date):
     return _build(model, at, q, local)
 
 
-def scale_to_rate(model, *, at: date, rate_bbl_day: float):
+def scale_to_rate(model: _Model, *, at: date, rate_bbl_day: float) -> _Model:
     """Change amplitude to a positive instantaneous rate at the date's start.
 
     Preserves local D and b; this changes predictions and performs no fitting.
@@ -85,7 +88,7 @@ def scale_to_rate(model, *, at: date, rate_bbl_day: float):
     return _build(shifted, at, observed, shifted.decline_per_day)
 
 
-def scale_to_monthly_volume(model, *, observation: MonthlyVolume):
+def scale_to_monthly_volume(model: _Model, *, observation: MonthlyVolume) -> _Model:
     """Explicit amplitude scaling to one positive full-calendar-month integral.
 
     New origin is observation.month. q0 = volume / integral(unit-rate curve),

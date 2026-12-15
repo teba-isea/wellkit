@@ -1,11 +1,11 @@
 """Monthly-volume least squares for caller-fixed Arps b in (0, 1]."""
-from ..._errors import WellkitError
 from dataclasses import dataclass
 from datetime import date
 from math import fsum, isfinite, sqrt
 
+from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import Prepared, prepare
+from .arps_monthly import Prepared, _finite_number, _next, prepare
 
 __all__ = ["FitError", "MonthlyFit", "fit"]
 
@@ -36,15 +36,11 @@ def from_exponential(fitted) -> MonthlyFit:
                       "zero_boundary" if fitted.at_zero_boundary else "interior_bounded_profile")
 
 def _positive_number(value, name):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WellkitError(f"{name} must be a finite positive number")
-    try:
+    if isinstance(value, (int, float)) and _finite_number(value):
         result = float(value)
-    except OverflowError:
-        raise WellkitError(f"{name} must be a finite positive number") from None
-    if not isfinite(result) or result <= 0:
-        raise WellkitError(f"{name} must be a finite positive number")
-    return result
+        if result > 0:
+            return result
+    raise WellkitError(f"{name} must be a finite positive number", code="invalid_model")
 
 
 def fit(data: Prepared, *, b: float, start: date | None = None,
@@ -57,7 +53,8 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
     """
     b = _positive_number(b, "b")
     if b > 1:
-        raise WellkitError("b must be in (0, 1]; exponential fitting has its own API")
+        raise WellkitError("b must be in (0, 1]; exponential fitting has its own API",
+                           code="invalid_model")
     upper = _positive_number(max_decline_per_day, "max_decline_per_day")
     if not isinstance(data, Prepared):
         raise WellkitError("data must be Prepared from arps_monthly.prepare")
@@ -69,13 +66,7 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
         raise FitError("measured_zero", "measured zero inside fit window")
     if len(data.observations) < 3:
         raise FitError("insufficient_data", "at least three positive monthly observations required")
-    intervals = []
-    for obs in data.observations:
-        try:
-            end = date(obs.month.year + (obs.month.month == 12), obs.month.month % 12 + 1, 1)
-        except ValueError:
-            raise WellkitError("observation month has no representable exclusive end") from None
-        intervals.append((obs.month, end))
+    intervals = [(obs.month, _next(obs.month)) for obs in data.observations]
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl / scale for o in data.observations]
     energy = fsum(v*v for v in y)

@@ -16,7 +16,7 @@ The detailed contract of each method, with sources and validation cases, is in t
 
 | Record | Fields | Meaning |
 | --- | --- | --- |
-| `MonthlyVolume` | `month: date`, `volume_bbl: float`, `complete: bool = True` | Volume produced in one calendar month. `month` is the first day. `complete=False` marks a partial month and is rejected by every fit. A measured zero is kept, not dropped. |
+| `MonthlyVolume` | `month: date`, `volume_bbl: float`, `complete: bool = True` | Volume produced in one calendar month. `month` is the first day. Monthly fits reject partial months and measured zeros inside the selected window. |
 | `RatePoint` | `at: date`, `rate_bbl_day: float` | Instantaneous rate at the start of `at`. Not a monthly average. |
 | `CumulativePoint` | `cumulative_bbl: float`, `rate_bbl_day: float` | Instantaneous rate when cumulative production reached `cumulative_bbl`. |
 
@@ -50,14 +50,20 @@ rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedu
 ## `fit_monthly`
 
 ```python
-fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | FreeBMonthlyFit
+fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | WeightedMonthlyFit | FreeBMonthlyFit
 ```
 
-Fits an Arps curve to complete calendar-month volumes by unweighted least squares on the monthly integrals, never on volume divided by days. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
+Fits an Arps curve to complete calendar-month volumes by least squares on the monthly integrals. Weights are equal unless you pass `WeightedExponential`. The objective uses volumes in bbl. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
+
+Every input must be a `MonthlyVolume` with a valid first-of-month date.
+The fit checks duplicates, completeness and volume only inside the window.
+Use [`production.forecast_monthly`](production.md) to inspect which months were
+used and excluded at a calendar cutoff.
 
 | Spec | Controls | Fits |
 | --- | --- | --- |
 | `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
+| `WeightedExponential(half_life_months=H)` | Required positive finite H. A month H calendar months older than the latest usable month has half the weight. D is bounded by 1/day. | q0 and D, b = 0. [Spec](../../specs/monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia) |
 | `Hyperbolic(b, max_decline_per_day=1.0)` | Declared `0 < b <= 1`, no default. `b=1` is harmonic. | q0 and D at that b. [Spec](../../specs/arps-general-fit.md) |
 | `FreeB(b_bounds, decline_bounds_per_day)` | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
 
@@ -71,11 +77,14 @@ Fits an Arps curve to complete calendar-month volumes by unweighted least square
 | `at_zero_boundary` | | True when the best D is 0. |
 | `identification` | | `"zero_boundary"` or `"interior_bounded_profile"`. |
 
+`WeightedMonthlyFit` returns the same `Arps` model type and identification labels, along with `half_life_months` and `weighted_sse_bbl2`. Use a single criterion on reserved data to compare methods fitted with different weights.
+
 `FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
 
-Rejections: fewer than three positive months (five for `FreeB`), a measured zero inside the window, a partial or duplicate month, a month that is not a first day, D at the upper search bound (`code="upper_boundary"` for `Hyperbolic`), a flat profile, and for `FreeB` a best b or D at a bound (`code="boundary"`), weak curvature (`"weak_curvature"`) or separated competitive minima (`"ambiguous"`).
-
 ```python
+from datetime import date
+from wellkit import decline
+
 history = [
     decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164),
     decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.2356053642561),
@@ -85,6 +94,27 @@ fit = decline.fit_monthly(history, decline.Exponential())
 fit.model           # Arps(anchor=date(2024, 2, 1), q0_bbl_day=128.0, decline_per_day=0.02390162691586018, b=0.0)
 fit.identification  # 'interior_bounded_profile'
 ```
+
+### Monthly rejection codes
+
+Catch `wellkit.WellkitError` and read `error.code`. The monthly workflow
+preserves the reason from the fit or projection. A code describes the
+request or the numerical result. It cannot identify an operating event.
+
+| Code | What to check |
+| --- | --- |
+| `invalid_observation`, `invalid_month`, `invalid_window` | Supply monthly records, valid month boundaries and a start before the exclusive stop. |
+| `duplicate_month`, `partial_month`, `invalid_volume` | Check the reports in the window. Each month needs one complete, finite, nonnegative volume. Booleans and strings are invalid. |
+| `measured_zero` | A supplied volume is zero inside the fit window. Keep the measurement and investigate its origin. |
+| `insufficient_data` | Count the selected observations. Fixed b needs three positive months and FreeB needs five. |
+| `invalid_model` | Check the model, numerical bounds and declared parameters. Booleans are invalid. |
+| `upper_boundary`, `unidentifiable` | With fixed b, the best D reached its upper limit or the numerical profile was flat. Review identification before changing a bound. |
+| `boundary`, `weak_curvature`, `ambiguous` | FreeB reached a bound, lacked resolution or found competing solutions. See the [profile checks](../../specs/arps-free-b.md). |
+| `invalid_horizon`, `calendar_domain`, `before_anchor` | Check the month count, representability of the first day after each month and the Arps anchor. |
+| `numeric_range` | The calculation could not represent a finite result. Check units, magnitude and horizon. |
+
+For an unknown or absent code, preserve the failure and review the request.
+Never select a replacement model by matching exception text.
 
 ## `forecast`
 
