@@ -2,8 +2,10 @@
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, timedelta
-from math import exp, expm1, fsum, isfinite, log, sqrt
-from numbers import Real
+from decimal import Context, Decimal, localcontext
+from fractions import Fraction
+from math import exp, expm1, fsum, isfinite, sqrt
+from numbers import Rational, Real
 from sys import float_info
 from typing import Protocol
 
@@ -50,6 +52,26 @@ class MonthlyVolume:
 class Prepared:
     observations: tuple[MonthlyVolume, ...]
     anchor: date
+
+
+def _tiny_exponential(q0: float, decline: float, offset: int, *, days: int = 0,
+                      fraction: float = 1.0) -> float:
+    """Evaluate only near binary64 underflow, with a single output rounding."""
+    initial = Fraction(q0) if isinstance(q0, Rational) else Fraction(float(q0))
+    if decline == 0:
+        return float(initial * (days or 1) * Fraction(fraction))
+    with localcontext(Context(prec=110)):
+        d = Decimal(decline)
+        rate = Decimal(initial.numerator) / Decimal(initial.denominator) * (-d * offset).exp()
+        if not days:
+            return float(rate)
+        z = d * days
+        if z < Decimal("1e-36"):
+            # (1-exp(-z))/z = 1 - z/2 + z**2/6 + O(z**3).
+            integral = days * (1 - z / 2 + z * z / 6)
+        else:
+            integral = (1 - (-z).exp()) / d
+        return float(rate * integral * Decimal(fraction))
 
 
 def prepare(observations, *, start: date | None = None,
@@ -106,7 +128,8 @@ class Model:
         exponent = -float(self.decline_per_day) * (at - self.anchor).days
         decay = exp(exponent)
         if decay < float_info.min:
-            return exp(log(q0) + exponent)
+            return _tiny_exponential(self.q0_bbl_day, float(self.decline_per_day),
+                                     (at - self.anchor).days)
         return q0 * decay
 
     def volume(self, start: date, stop: date) -> float:
@@ -121,12 +144,12 @@ class Model:
         d = float(self.decline_per_day)
         integral = days if d == 0 else -expm1(-d * days) / d
         rate = self.rate(start)
-        q0 = float(self.q0_bbl_day)
-        if q0 == 0 or fraction == 0:
+        if fraction == 0:
             return 0.0
         volume = rate * integral * fraction
         if rate < float_info.min or volume < float_info.min:
-            volume = exp(log(q0) + log(integral) + log(fraction) - d * (start - self.anchor).days)
+            volume = _tiny_exponential(self.q0_bbl_day, d, (start - self.anchor).days,
+                                       days=days, fraction=fraction)
         if not isfinite(volume):
             raise WellkitError("volume exceeds floating-point range", code="numeric_range")
         return volume

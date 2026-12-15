@@ -442,3 +442,57 @@ def test_weighted_fit_rejects_a_positive_observation_lost_in_normalization():
     with pytest.raises(WellkitError) as rejected:
         decline.fit_monthly(history, decline.WeightedExponential(half_life_months=12))
     assert rejected.value.code == "numeric_range"
+
+
+def test_exponential_preserves_an_integral_just_above_half_a_subnormal_unit():
+    from fractions import Fraction
+
+    anchor = date(2024, 1, 1)
+    q0 = float.fromhex("0x1.1ccf385ebc8a1p-52")
+    daily_decline = 1e308
+    # exp(-D) is negligible at the rounding threshold for these exact inputs.
+    expected = float(Fraction(q0) / Fraction(daily_decline))
+    assert expected == 2.0**-1074
+    curve = decline.Arps(anchor, q0, daily_decline, 0)
+    assert curve.volume(anchor, date(2024, 1, 2)) == expected
+
+
+@pytest.mark.parametrize(
+    ("rate", "cutoff", "fraction", "expected"),
+    [
+        (0.5, date(2024, 4, 30), 3 * 2.0**-1074, 46 * 2.0**-1074),
+        (1 / 60, date(2024, 3, 31), 2.0**-1074, 0),
+    ],
+)
+def test_constant_availability_obeys_round_to_nearest_even(
+    rate, cutoff, fraction, expected
+):
+    history = [
+        production.AvailabilityVolume(
+            decline.MonthlyVolume(date(2024, m, 1), rate * days), 24 * days
+        )
+        for m, days in enumerate((31, 29, 31), 1)
+    ]
+    if expected == 0:
+        with pytest.raises(WellkitError) as rejected:
+            production.forecast_monthly_with_availability(
+                history, as_of=cutoff, months=1, future_fraction=fraction
+            )
+        assert rejected.value.code == "numeric_range"
+    else:
+        result = production.forecast_monthly_with_availability(
+            history, as_of=cutoff, months=1, future_fraction=fraction
+        )
+        assert result.rows[0].volume_bbl == expected
+
+
+def test_exponential_integrates_a_rational_rate_that_rounds_below_binary64():
+    from fractions import Fraction
+    from typing import cast
+
+    rate = Fraction(1, 2**1076)
+    curve = decline.Arps(date(2024, 1, 1), cast(float, rate), 0, 0)
+    result = decline.forecast(curve, as_of=date(2024, 1, 31), months=1)
+    assert result[0].rate_bbl_day == 0
+    assert result[1].volume_bbl == float(29 * rate)
+    assert result[1].volume_bbl > 0

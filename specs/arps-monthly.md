@@ -101,7 +101,8 @@ El [caso de regresión](../tests/test_dca_rejections.py) usa tolerancia relativa
 rechaza cualquier fila cuya tasa, volumen o acumulado resulte no finito,
 incluso si el desbordamiento se produce solo al sumar los meses.
 Cuando el decaimiento o la tasa al inicio son subnormales, se emplea el
-logaritmo del producto antes de redondear. En el control con q0 = 100 bbl/d,
+producto en precisión extendida antes de redondear. La integración constante
+usa una razón exacta en ese extremo. En el control con q0 = 100 bbl/d,
 D = 0,5 d⁻¹ y ancla en enero de 2024, la integral de febrero de 2028
 es aproximadamente 2,08 × 10⁻³²² bbl. El oráculo Decimal de
 [la prueba de disponibilidad](../tests/test_monthly_forecast_methods.py)
