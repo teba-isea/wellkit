@@ -100,13 +100,19 @@ class Model:
         _date(at)
         if at < self.anchor:
             raise WellkitError("date precedes model anchor", code="before_anchor")
+        q0 = float(self.q0_bbl_day)
+        if q0 == 0:
+            return 0.0
         exponent = -float(self.decline_per_day) * (at - self.anchor).days
         decay = exp(exponent)
         if decay < float_info.min:
-            return exp(log(self.q0_bbl_day) + exponent)
-        return self.q0_bbl_day * decay
+            return exp(log(q0) + exponent)
+        return q0 * decay
 
     def volume(self, start: date, stop: date) -> float:
+        return self._scaled_volume(start, stop, 1.0)
+
+    def _scaled_volume(self, start: date, stop: date, fraction: float) -> float:
         _date(start)
         _date(stop)
         if stop <= start:
@@ -115,10 +121,12 @@ class Model:
         d = float(self.decline_per_day)
         integral = days if d == 0 else -expm1(-d * days) / d
         rate = self.rate(start)
-        if rate < float_info.min:
-            volume = exp(log(self.q0_bbl_day) + log(integral) - d * (start - self.anchor).days)
-        else:
-            volume = rate * integral
+        q0 = float(self.q0_bbl_day)
+        if q0 == 0 or fraction == 0:
+            return 0.0
+        volume = rate * integral * fraction
+        if rate < float_info.min or volume < float_info.min:
+            volume = exp(log(q0) + log(integral) + log(fraction) - d * (start - self.anchor).days)
         if not isfinite(volume):
             raise WellkitError("volume exceeds floating-point range", code="numeric_range")
         return volume

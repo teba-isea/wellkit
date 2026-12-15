@@ -64,7 +64,10 @@ El resultado `AvailabilityForecast` conserva el ajuste de los equivalentes
 en `full_availability` y las filas de volumen obtenidas multiplicando cada
 integral por `future_fraction`, una fracción explícita en [0,1]. Se aplica esa
 misma fracción a todo el horizonte. Con horizonte cero queda disponible el
-ajuste. La división supone producción media representativa durante las horas
+ajuste. En el extremo subnormal se aplica la fracción antes de redondear
+la integral al volumen final. La división histórica calcula el cociente
+V × 24L / h antes de redondear la exposición. La división supone producción
+media representativa durante las horas
 activas y el escenario supone exposición proporcional en el futuro. El
 calendario de paradas, la tasa potencial y los cambios de régimen quedan fuera
 de estas hipótesis. Véase [el diseño de DCA-004](../research/dca-uptime.es.md).

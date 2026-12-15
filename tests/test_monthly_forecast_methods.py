@@ -319,19 +319,22 @@ def test_interval_clips_to_nonnegative_support_before_float_conversion():
     assert result == production.VolumeInterval(0, 1e308, 0.5, 3, 1)
 
 
-def test_availability_keeps_late_exponential_volume_in_range():
+@pytest.mark.parametrize("fraction", [1.0, 0.011900481159124137])
+def test_availability_keeps_late_exponential_volume_in_range(fraction):
     from decimal import Decimal, localcontext
 
     anchor = date(2024, 1, 1)
     with localcontext() as context:
         context.prec = 75
 
-        def integrate(begin, end):
+        def integrate(begin, end, scale=Decimal(1)):
             elapsed = Decimal((begin - anchor).days)
             duration = Decimal((end - begin).days)
-            return float(200 * (-elapsed / 2).exp() * (1 - (-duration / 2).exp()))
+            return float(
+                scale * 200 * (-elapsed / 2).exp() * (1 - (-duration / 2).exp())
+            )
 
-        expected = integrate(date(2028, 2, 1), date(2028, 3, 1))
+        expected = integrate(date(2028, 2, 1), date(2028, 3, 1), Decimal(fraction))
         history = []
         for month in range(1, 4):
             begin, end = date(2024, month, 1), date(2024, month + 1, 1)
@@ -343,9 +346,34 @@ def test_availability_keeps_late_exponential_volume_in_range():
             )
     assert expected > 0
     scenario = production.forecast_monthly_with_availability(
-        history, as_of=date(2028, 1, 31), months=1, future_fraction=1
+        history, as_of=date(2028, 1, 31), months=1, future_fraction=fraction
     )
+    assert scenario.rows[0].volume_bbl > 0
     assert abs(scenario.rows[0].volume_bbl - expected) <= 2.0**-1074
+
+
+def test_availability_recovers_a_finite_ratio_from_subnormal_totals():
+    tiny = 2.0**-1074
+    history = [
+        production.AvailabilityVolume(
+            decline.MonthlyVolume(date(2024, month, 1), tiny), tiny
+        )
+        for month in range(1, 4)
+    ]
+    result = production.forecast_monthly_with_availability(
+        history, as_of=date(2024, 3, 31), months=1, future_fraction=1
+    )
+    assert result.rows[0].volume_bbl == pytest.approx(24 * 30, rel=1e-12, abs=0)
+
+
+def test_existing_exponential_accepts_an_exact_rational_rate_below_binary64():
+    from fractions import Fraction
+    from typing import cast
+
+    tiny = cast(float, Fraction(1, 10**400))
+    curve = decline.Arps(date(2024, 1, 1), tiny, 0, 0)
+    rows = decline.forecast(curve, as_of=date(2024, 1, 31), months=1)
+    assert [row.volume_bbl for row in rows] == [0, 0]
 
 
 def test_positive_controls_that_round_to_zero_are_rejected():

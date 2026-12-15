@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 from itertools import pairwise
 from math import isfinite
+from sys import float_info
 from typing import Literal
 
 from . import decline
@@ -14,6 +15,7 @@ from ._errors import WellkitError
 from ._kernels.decline.arps_free_b import FitError as _FreeBFitError
 from ._kernels.decline.arps_general_fit import FitError as _HyperbolicFitError
 from ._kernels.decline.arps_monthly import FitError as _ExponentialFitError
+from ._kernels.decline.arps_monthly import Model as _ExponentialModel
 from ._kernels.decline.arps_monthly import (
     _finite_number,
     _forecast_start,
@@ -450,25 +452,33 @@ def forecast_monthly_with_availability(
         if active is None or active == 0:
             omitted.append(obs.month)
             continue
-        exposure = float(active) / calendar_hours
-        if exposure == 0:
-            raise WellkitError(
-                "historical exposure is below floating-point range",
-                code="numeric_range",
+        volume_bbl = _nonnegative_float(obs.volume_bbl)
+        known_hours = _nonnegative_float(active)
+        try:
+            volume = float(
+                Fraction(volume_bbl) * calendar_hours / Fraction(known_hours)
             )
-        volume = float(obs.volume_bbl) / exposure
-        if not isfinite(volume):
+        except OverflowError as exc:
             raise WellkitError(
                 "normalized volume exceeds floating-point range", code="numeric_range"
-            )
+            ) from exc
         normalized.append(decline.MonthlyVolume(obs.month, volume))
 
     fitted = forecast_monthly(
         normalized, decline.Exponential(), as_of=as_of, months=months, start=start
     )
+    curve = fitted.fit.model
+    exponential = _ExponentialModel(
+        curve.anchor, curve.q0_bbl_day, curve.decline_per_day
+    )
     rows = []
-    for row in fitted.forecast[1:]:
+    day = timedelta(days=1)
+    for previous, row in pairwise(fitted.forecast):
         volume = row.volume_bbl * fraction
+        if volume < float_info.min and fraction > 0:
+            volume = exponential._scaled_volume(
+                previous.month_end + day, row.month_end + day, fraction
+            )
         if volume == 0 and fraction > 0:
             raise WellkitError(
                 "scenario volume is below floating-point range", code="numeric_range"
