@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from fractions import Fraction
-from math import exp, expm1, fsum, isfinite, sqrt
+from math import exp, expm1, fsum, isfinite, nextafter, sqrt
 from numbers import Rational, Real
 from sys import float_info
 from typing import Protocol
@@ -70,7 +70,19 @@ def _tiny_exponential(q0: float, decline: float, offset: int, *, days: int = 0,
             # (1-exp(-z))/z = 1 - z/2 + z**2/6 + O(z**3).
             integral = days * (1 - z / 2 + z * z / 6)
         else:
-            integral = (1 - (-z).exp()) / d
+            numerator = 1 - (-z).exp()
+            if offset == 0 and numerator == 1:
+                # The saturated integral approaches q0/D from below.
+                # Preserve the side of the midpoint when its exact upper
+                # bound is a binary64 tie.
+                upper = initial * Fraction(fraction) / Fraction(decline)
+                rounded = float(upper)
+                if rounded > 0:
+                    lower = nextafter(rounded, 0)
+                    if upper == (Fraction(rounded) + Fraction(lower)) / 2:
+                        return lower
+                return rounded
+            integral = numerator / d
         return float(rate * integral * Decimal(fraction))
 
 

@@ -444,15 +444,20 @@ def test_weighted_fit_rejects_a_positive_observation_lost_in_normalization():
     assert rejected.value.code == "numeric_range"
 
 
-def test_exponential_preserves_an_integral_just_above_half_a_subnormal_unit():
+@pytest.mark.parametrize(
+    ("initial_rate", "expected"),
+    [("0x1.1ccf385ebc8a0p-52", 0.0), ("0x1.1ccf385ebc8a1p-52", 2.0**-1074)],
+)
+def test_exponential_distinguishes_the_half_quantum_from_the_next_value(
+    initial_rate, expected
+):
     from fractions import Fraction
 
     anchor = date(2024, 1, 1)
-    q0 = float.fromhex("0x1.1ccf385ebc8a1p-52")
+    q0 = float.fromhex(initial_rate)
     daily_decline = 1e308
     # exp(-D) is negligible at the rounding threshold for these exact inputs.
-    expected = float(Fraction(q0) / Fraction(daily_decline))
-    assert expected == 2.0**-1074
+    assert float(Fraction(q0) / Fraction(daily_decline)) == expected
     curve = decline.Arps(anchor, q0, daily_decline, 0)
     assert curve.volume(anchor, date(2024, 1, 2)) == expected
 
