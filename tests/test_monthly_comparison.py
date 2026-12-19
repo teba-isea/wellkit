@@ -176,6 +176,26 @@ def test_comparison_rejects_a_positive_projection_lost_to_underflow():
     assert caught.value.code == "numeric_range"
 
 
+def test_comparison_rejects_scale_factor_rounded_to_zero():
+    observed = ulp(0.0)
+    history = [
+        decline.MonthlyVolume(date(2024, month, 1), volume)
+        for month, volume in enumerate((310, 290, observed), 1)
+    ]
+    as_of = date(2024, 3, 31)
+    model = decline.Exponential()
+    fitted = production.forecast_monthly(history, model, as_of=as_of, months=1)
+    assert fitted.forecast[-1].volume_bbl > 0
+    # Dividing the smallest positive binary64 value by more than two
+    # gives less than half that value and rounds the scale factor to zero.
+    assert fitted.fit.model.volume(date(2024, 3, 1), date(2024, 4, 1)) > 2
+    persisted = production.persist_monthly(history, as_of=as_of, months=1)
+    assert persisted.rows[0].persistence_bbl == observed
+    with pytest.raises(WellkitError, match="monthly scale factor") as caught:
+        production.compare_monthly(history, model, as_of=as_of, months=1)
+    assert caught.value.code == "numeric_range"
+
+
 def test_persistence_keeps_measured_zero_distinct_from_underflow():
     def project(volume):
         return production.compare_monthly_or_persistence(

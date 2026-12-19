@@ -163,3 +163,21 @@ class ProductionTests(unittest.TestCase):
                 production.forecast_monthly(
                     self.history, decline.Exponential(), as_of=cutoff, months=months
                 )
+
+
+def test_forecast_wraps_projection_overflow(monkeypatch):
+    overflow = OverflowError("projection exceeded the numeric range")
+
+    def overflowing_forecast(curve, *, as_of, months):
+        raise overflow
+
+    monkeypatch.setattr(decline, "forecast", overflowing_forecast)
+    with pytest.raises(WellkitError) as caught:
+        production.forecast_monthly(
+            ProductionTests.history,
+            decline.Exponential(),
+            as_of=ProductionTests.cutoff,
+            months=1,
+        )
+    assert caught.value.code == "numeric_range"
+    assert caught.value.__cause__ is overflow
