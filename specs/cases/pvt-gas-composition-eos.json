@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic parameters only; Decimal90 dimensional Peng\u2013Robinson EOS oracle, not field calibration",
+  "cases": [
+    {
+      "id": "pure-dilute",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 10,
+      "temperature_k": 400,
+      "expected": {
+        "z_factor": "0.999907900513482832425487830810244462956239197268190219692376692428213448286251441821792418",
+        "molar_volume_m3_mol": "0.332547874416617676074446517957062719755379937482244375869394037521380966745944528207651202",
+        "a_reduced": "0.000178573792218878665009013225032466767885305363348187869721866694566143610810440496986912124",
+        "b_reduced": "0.0000864444444444444444444444444444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "id": "pure",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 1000,
+      "temperature_k": 400,
+      "expected": {
+        "z_factor": "0.991088570281465034677868131712837864937736943374752363549045897367913104481846013879052390",
+        "molar_volume_m3_mol": "0.00329614754755367247264525598198957090048936879505200804037537399016881355727971837846419534",
+        "a_reduced": "0.0178573792218878665009013225032466767885305363348187869721866694566143610810440496986912124",
+        "b_reduced": "0.00864444444444444444444444444444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "id": "pure-dense",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 1,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [],
+      "pressure_kpa": 4000,
+      "temperature_k": 300,
+      "expected": {
+        "z_factor": "0.902300664730655320607200563247437403082287684173224208643700622802570531838910444424009961",
+        "molar_volume_m3_mol": "0.00056266088604283899417710248245594077899010371767212945130175396404058888235409491972341440",
+        "a_reduced": "0.150357132135161827458629725887607840671697454029116047829956391381823179909592742466998372",
+        "b_reduced": "0.0461037037037037037037037037037037037037037037037037037037037037037037037037037037037037035"
+      }
+    },
+    {
+      "id": "impurity-mixture",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.75,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "CO2",
+          "species_class": "CO2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 300,
+          "critical_pressure_kpa": 7000,
+          "acentric_factor": 0.2,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "H2S",
+          "species_class": "H2S",
+          "mole_fraction": 0.05,
+          "critical_temperature_k": 370,
+          "critical_pressure_kpa": 9000,
+          "acentric_factor": 0.1,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 125,
+          "critical_pressure_kpa": 3400,
+          "acentric_factor": 0.04,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [
+        {
+          "component_1": "HC-A",
+          "component_2": "CO2",
+          "kij": 0.01,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "H2S",
+          "kij": 0.02,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "N2",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "H2S",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "N2",
+          "kij": 0.04,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "H2S",
+          "component_2": "N2",
+          "kij": 0.05,
+          "source": "Explicit synthetic interaction; not calibrated"
+        }
+      ],
+      "pressure_kpa": 2500,
+      "temperature_k": 450,
+      "expected": {
+        "z_factor": "0.987352681750930022469207758271539538954522573713882007884599003995720599651377324875903356",
+        "molar_volume_m3_mol": "0.00147767525340326286903101528619614589362829542282351023585473509199552375164632046842514106",
+        "a_reduced": "0.0327746245652044911602459615834739065857273571220012893843144828003415973330606548674679851",
+        "b_reduced": "0.0187372974374935159248884739080817512190061209669052806307708268492582218072414150845523394"
+      }
+    },
+    {
+      "id": "impurity-mixture-reference",
+      "components": [
+        {
+          "name": "HC-A",
+          "species_class": "hydrocarbon",
+          "mole_fraction": 0.75,
+          "critical_temperature_k": 200,
+          "critical_pressure_kpa": 4500,
+          "acentric_factor": 0.01,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "CO2",
+          "species_class": "CO2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 300,
+          "critical_pressure_kpa": 7000,
+          "acentric_factor": 0.2,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "H2S",
+          "species_class": "H2S",
+          "mole_fraction": 0.05,
+          "critical_temperature_k": 370,
+          "critical_pressure_kpa": 9000,
+          "acentric_factor": 0.1,
+          "source": "Synthetic test parameter; not a physical component database"
+        },
+        {
+          "name": "N2",
+          "species_class": "N2",
+          "mole_fraction": 0.1,
+          "critical_temperature_k": 125,
+          "critical_pressure_kpa": 3400,
+          "acentric_factor": 0.04,
+          "source": "Synthetic test parameter; not a physical component database"
+        }
+      ],
+      "interactions": [
+        {
+          "component_1": "HC-A",
+          "component_2": "CO2",
+          "kij": 0.01,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "H2S",
+          "kij": 0.02,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "HC-A",
+          "component_2": "N2",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "H2S",
+          "kij": 0.03,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "CO2",
+          "component_2": "N2",
+          "kij": 0.04,
+          "source": "Explicit synthetic interaction; not calibrated"
+        },
+        {
+          "component_1": "H2S",
+          "component_2": "N2",
+          "kij": 0.05,
+          "source": "Explicit synthetic interaction; not calibrated"
+        }
+      ],
+      "pressure_kpa": 100,
+      "temperature_k": 300,
+      "expected": {
+        "z_factor": "0.997269665076288376871335919612511329525457193978939921398383680550466108790130170104840994",
+        "molar_volume_m3_mol": "0.0248752840514850042934827261906319260322869442645006551484201564533395773176570357996050434",
+        "a_reduced": "0.00385705864645358810328463766195767904142152466595937716740292832119088386018112942906697902",
+        "b_reduced": "0.00112423784624961095549330843448490507314036725801431683784624961095549330843448490507314037"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "id": "multiple-roots",
+      "base_case": "pure",
+      "overrides": {
+        "temperature_k": 150,
+        "pressure_kpa": 1000
+      },
+      "expected_code": "NON_UNIQUE_ROOT"
+    },
+    {
+      "id": "spinodal",
+      "base_case": "pure",
+      "overrides": {
+        "temperature_k": 150,
+        "pressure_kpa": 1691.430362155715
+      },
+      "expected_code": "AMBIGUOUS_ROOT"
+    },
+    {
+      "id": "outside-low-pressure",
+      "base_case": "pure",
+      "overrides": {
+        "pressure_kpa": 1e-30
+      },
+      "expected_code": "OUTSIDE_DOMAIN"
+    },
+    {
+      "id": "missing-gas-assumption",
+      "base_case": "pure",
+      "overrides": {
+        "gas_phase_assumed": false
+      },
+      "expected_code": "GAS_ASSUMPTION_REQUIRED"
+    }
+  ]
+}

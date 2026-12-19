@@ -1,0 +1,172 @@
+{
+  "provenance": "Synthetic equation evaluations only; no published table rows.",
+  "oracle": {
+    "mpmath": "1.3.0",
+    "scipy": "1.17.0",
+    "decimal_digits": 35,
+    "laplace_method": "dehoog",
+    "laplace_degree": 24,
+    "laplace_refinement_degree": 32,
+    "refined_time_count": 8
+  },
+  "cases": [
+    {
+      "time_dimensionless": 0.0001,
+      "pressure_dimensionless": 0.011234071905417826
+    },
+    {
+      "time_dimensionless": 0.00017782794100389227,
+      "pressure_dimensionless": 0.014958927143357933
+    },
+    {
+      "time_dimensionless": 0.00031622776601683794,
+      "pressure_dimensionless": 0.01990918835721354
+    },
+    {
+      "time_dimensionless": 0.0005623413251903491,
+      "pressure_dimensionless": 0.026480619794109466
+    },
+    {
+      "time_dimensionless": 0.001,
+      "pressure_dimensionless": 0.03519121999117732
+    },
+    {
+      "time_dimensionless": 0.0017782794100389228,
+      "pressure_dimensionless": 0.04671479541803797
+    },
+    {
+      "time_dimensionless": 0.0031622776601683794,
+      "pressure_dimensionless": 0.061920653219792364
+    },
+    {
+      "time_dimensionless": 0.005623413251903491,
+      "pressure_dimensionless": 0.08191815095352288
+    },
+    {
+      "time_dimensionless": 0.01,
+      "pressure_dimensionless": 0.1081026159801158
+    },
+    {
+      "time_dimensionless": 0.01778279410038923,
+      "pressure_dimensionless": 0.14219559916355823
+    },
+    {
+      "time_dimensionless": 0.03162277660168379,
+      "pressure_dimensionless": 0.18626740986742674
+    },
+    {
+      "time_dimensionless": 0.05623413251903491,
+      "pressure_dimensionless": 0.24272387835889997
+    },
+    {
+      "time_dimensionless": 0.1,
+      "pressure_dimensionless": 0.31423410794408957
+    },
+    {
+      "time_dimensionless": 0.1778279410038923,
+      "pressure_dimensionless": 0.403575412633754
+    },
+    {
+      "time_dimensionless": 0.31622776601683794,
+      "pressure_dimensionless": 0.513381391007741
+    },
+    {
+      "time_dimensionless": 0.5623413251903491,
+      "pressure_dimensionless": 0.645804509094262
+    },
+    {
+      "time_dimensionless": 1.0,
+      "pressure_dimensionless": 0.8021451666032986
+    },
+    {
+      "time_dimensionless": 1.7782794100389228,
+      "pressure_dimensionless": 0.9825418037310256
+    },
+    {
+      "time_dimensionless": 3.1622776601683795,
+      "pressure_dimensionless": 1.1858341247262618
+    },
+    {
+      "time_dimensionless": 5.623413251903491,
+      "pressure_dimensionless": 1.4096768921976297
+    },
+    {
+      "time_dimensionless": 10.0,
+      "pressure_dimensionless": 1.6508947048253233
+    },
+    {
+      "time_dimensionless": 17.78279410038923,
+      "pressure_dimensionless": 1.9059708745755906
+    },
+    {
+      "time_dimensionless": 31.622776601683793,
+      "pressure_dimensionless": 2.1715168740176973
+    },
+    {
+      "time_dimensionless": 56.23413251903491,
+      "pressure_dimensionless": 2.444600851843259
+    },
+    {
+      "time_dimensionless": 100.0,
+      "pressure_dimensionless": 2.7228944431436988
+    },
+    {
+      "time_dimensionless": 177.82794100389228,
+      "pressure_dimensionless": 3.004670003472292
+    },
+    {
+      "time_dimensionless": 316.22776601683796,
+      "pressure_dimensionless": 3.288711744371599
+    },
+    {
+      "time_dimensionless": 562.341325190349,
+      "pressure_dimensionless": 3.574198084820493
+    },
+    {
+      "time_dimensionless": 1000.0,
+      "pressure_dimensionless": 3.860590595578624
+    }
+  ],
+  "bessel_square_cases": [
+    {
+      "x": 1e-05,
+      "bessel_square_sum": 4052847350.609151
+    },
+    {
+      "x": 0.1,
+      "bessel_square_sum": 41.72054300025913
+    },
+    {
+      "x": 1,
+      "bessel_square_sum": 0.8039379901784159
+    },
+    {
+      "x": 10,
+      "bessel_square_sum": 0.06389856115243145
+    },
+    {
+      "x": 13.9,
+      "bessel_square_sum": 0.04588845448592776
+    },
+    {
+      "x": 14,
+      "bessel_square_sum": 0.0455594352081957
+    },
+    {
+      "x": 14.0000001,
+      "bessel_square_sum": 0.0455594348815398
+    },
+    {
+      "x": 15,
+      "bessel_square_sum": 0.04251176445421394
+    },
+    {
+      "x": 30,
+      "bessel_square_sum": 0.021229491854138777
+    },
+    {
+      "x": 1000,
+      "bessel_square_sum": 0.0006366200110997722
+    }
+  ]
+}

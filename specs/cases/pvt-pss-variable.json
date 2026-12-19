@@ -1,0 +1,78 @@
+{
+  "provenance": "Independent mpmath 70-digit direct-pressure time quadrature and bounded pressure root; synthetic coefficients only",
+  "oracle_version": "1.3.0",
+  "table": [
+    [
+      100.0,
+      0.02,
+      0.001
+    ],
+    [
+      200.0,
+      0.03,
+      0.0018
+    ],
+    [
+      400.0,
+      0.05,
+      0.004
+    ]
+  ],
+  "initial_pressure_pa": 350,
+  "bottomhole_pressure_pa": 50,
+  "inventory_reference_pressure_pa": 100,
+  "volume_basis": "reservoir",
+  "expected": [
+    {
+      "time_s": 0,
+      "pressure_pa": 350.0,
+      "rate_m3_per_s": 1.035,
+      "cumulative_m3": 0.0,
+      "inventory_m3": 8.125
+    },
+    {
+      "time_s": 2,
+      "pressure_pa": 308.2323965581899,
+      "rate_m3_per_s": 0.7722585364377774,
+      "cumulative_m3": 1.7923155200178378,
+      "inventory_m3": 6.332684479982162
+    },
+    {
+      "time_s": 8,
+      "pressure_pa": 221.47782666254224,
+      "rate_m3_per_s": 0.349172769405379,
+      "cumulative_m3": 4.957600348216422,
+      "inventory_m3": 3.1673996517835774
+    },
+    {
+      "time_s": 15,
+      "pressure_pa": 163.03781206013753,
+      "rate_m3_per_s": 0.17004306287882628,
+      "cumulative_m3": 6.665555471330789,
+      "inventory_m3": 1.4594445286692113
+    }
+  ],
+  "manufactured": {
+    "table": [
+      [
+        0,
+        1,
+        0.5
+      ],
+      [
+        2,
+        3,
+        1.5
+      ],
+      [
+        4,
+        5,
+        2.5
+      ]
+    ],
+    "initial_pressure_pa": 4,
+    "bottomhole_pressure_pa": 0,
+    "inventory_reference_pressure_pa": 0,
+    "formula": "S(p)=1+p; J(p)=(1+p)/2; p(t)=4 exp(-t/2); I(p)=p+p^2/2"
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "oracle": "80-digit Decimal polynomial expansion and independent integrated denominator logarithms, no production calls. All cases synthetic.",
+  "cases": [
+    {
+      "id": "below",
+      "inputs": {
+        "temperature_f": 220.0,
+        "pressure_psia": 2000.0,
+        "salinity_weight_percent": 10.0,
+        "bubble_point_psia": 3000.0,
+        "salinity_basis": "wt_percent_mccain_stock_density"
+      },
+      "bw_rb_stb": "1.043245047219795390848000000000",
+      "density_lbm_ft3": "64.140351471903270276542159916066234547191771237850261598191222450851966644009458",
+      "stock_tank_density_lbm_ft3": "66.91410400",
+      "rsw_scf_stb": "7.5955756764051421652431190727170419842218177376909827767931714297023649545660120",
+      "salinity_mg_l": "107186.11241253596716875556819063477730338371146266935286859783401689871329582263",
+      "regime": "gas_saturated"
+    },
+    {
+      "id": "boundary",
+      "inputs": {
+        "temperature_f": 220.0,
+        "pressure_psia": 3000.0,
+        "salinity_weight_percent": 10.0,
+        "bubble_point_psia": 3000.0,
+        "salinity_basis": "wt_percent_mccain_stock_density"
+      },
+      "bw_rb_stb": "1.041042798919619905088000000000",
+      "density_lbm_ft3": "64.276035595695536665202078493800444641461233280062730390607135207810863846442354",
+      "stock_tank_density_lbm_ft3": "66.91410400",
+      "rsw_scf_stb": "10.388622355920512756584347688559748350146968985203565090007299217329147530408530",
+      "salinity_mg_l": "107186.11241253596716875556819063477730338371146266935286859783401689871329582263",
+      "regime": "gas_saturated"
+    },
+    {
+      "id": "above",
+      "inputs": {
+        "temperature_f": 220.0,
+        "pressure_psia": 7000.0,
+        "salinity_weight_percent": 10.0,
+        "bubble_point_psia": 3000.0,
+        "salinity_basis": "wt_percent_mccain_stock_density"
+      },
+      "bw_rb_stb": "1.0300900867356120680747522853131388761511281236494453781253850763745538712228454",
+      "density_lbm_ft3": "64.959467974352518350857037887373277610808934575043696104625281483032238050238611",
+      "stock_tank_density_lbm_ft3": "66.91410400",
+      "rsw_scf_stb": "10.388622355920512756584347688559748350146968985203565090007299217329147530408530",
+      "salinity_mg_l": "107186.11241253596716875556819063477730338371146266935286859783401689871329582263",
+      "regime": "undersaturated"
+    },
+    {
+      "id": "fresh_above",
+      "inputs": {
+        "temperature_f": 200.0,
+        "pressure_psia": 10000.0,
+        "salinity_weight_percent": 0.0,
+        "bubble_point_psia": 1000.0,
+        "salinity_basis": "wt_percent_mccain_stock_density"
+      },
+      "bw_rb_stb": "1.0100332873522909965742388917675809200853526268366612332866011036405877473797102",
+      "density_lbm_ft3": "61.748459957683130798226182405253556262272205107212608833380553606652368628274178",
+      "stock_tank_density_lbm_ft3": "62.36800000",
+      "rsw_scf_stb": "6.709858600000000000000",
+      "salinity_mg_l": "0E-80",
+      "regime": "undersaturated"
+    },
+    {
+      "id": "warm_above",
+      "inputs": {
+        "temperature_f": 250.0,
+        "pressure_psia": 6000.0,
+        "salinity_weight_percent": 15.0,
+        "bubble_point_psia": 5000.0,
+        "salinity_basis": "wt_percent_mccain_stock_density"
+      },
+      "bw_rb_stb": "1.0435545614611340788504765279697633984832431498167797113447851816125001813199485",
+      "density_lbm_ft3": "66.414554695596779149318852627812079843714199831859143565522189692480466088019950",
+      "stock_tank_density_lbm_ft3": "69.30721150",
+      "rsw_scf_stb": "13.825410255057584856805953915004142842658264433421917002499534577236211654701068",
+      "salinity_mg_l": "166529.25434460884796250126183541955885311595645063556093866343463220609730808264",
+      "regime": "undersaturated"
+    }
+  ]
+}

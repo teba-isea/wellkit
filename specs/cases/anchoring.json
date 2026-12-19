@@ -1,0 +1,50 @@
+{
+  "oracle": "70-digit Decimal analytic Arps rate, local D and unit-month integrals, independent of anchoring API.",
+  "source_anchor": "2024-02-01",
+  "new_anchor": "2024-03-01",
+  "month_stop": "2024-04-01",
+  "cases": [
+    {
+      "name": "exponential",
+      "b": 0.0,
+      "q0_bbl_day": 128,
+      "decline_per_day": 0.02390162691586018,
+      "new_q0_bbl_day": 64.0,
+      "new_decline_per_day": 0.02390162691586018,
+      "march_volume_bbl": 1401.315380229728,
+      "march_close_bbl_day": 30.506282590292287,
+      "rate_observation_bbl_day": 200,
+      "rate_scaled_march_volume_bbl": 4379.1105632179,
+      "volume_observation_bbl": 1500,
+      "volume_scaled_q0_bbl_day": 68.50706226050413
+    },
+    {
+      "name": "hyperbolic",
+      "b": 0.5,
+      "q0_bbl_day": 128,
+      "decline_per_day": 0.06896551724137931,
+      "new_q0_bbl_day": 32.0,
+      "new_decline_per_day": 0.034482758620689655,
+      "march_volume_bbl": 646.4719101123595,
+      "march_close_bbl_day": 13.5902032571645,
+      "rate_observation_bbl_day": 200,
+      "rate_scaled_march_volume_bbl": 4040.449438202247,
+      "volume_observation_bbl": 1500,
+      "volume_scaled_q0_bbl_day": 74.24916573971079
+    },
+    {
+      "name": "harmonic",
+      "b": 1.0,
+      "q0_bbl_day": 128,
+      "decline_per_day": 0.034482758620689655,
+      "new_q0_bbl_day": 64.0,
+      "new_decline_per_day": 0.017241379310344827,
+      "march_volume_bbl": 1589.4537492973946,
+      "march_close_bbl_day": 41.70786516853933,
+      "rate_observation_bbl_day": 200,
+      "rate_scaled_march_volume_bbl": 4967.042966554358,
+      "volume_observation_bbl": 1500,
+      "volume_scaled_q0_bbl_day": 60.39810849635357
+    }
+  ]
+}

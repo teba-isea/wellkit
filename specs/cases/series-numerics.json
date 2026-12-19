@@ -1,0 +1,22 @@
+{
+  "provenance": "Independent synthetic analytical examples, no vendor material",
+  "root_cases": [
+    {"id": "linear", "coefficients": [-3, 1], "lower": 0, "upper": 6, "root": 3},
+    {"id": "negative", "coefficients": [2, 1], "lower": -4, "upper": 1, "root": -2},
+    {"id": "endpoint_left", "coefficients": [-2, 1], "lower": 2, "upper": 5, "root": 2},
+    {"id": "endpoint_right", "coefficients": [-2, 1], "lower": -1, "upper": 2, "root": 2},
+    {"id": "square_root", "coefficients": [-2, 0, 1], "lower": 1, "upper": 2, "root": 1.4142135623730951},
+    {"id": "cubic", "coefficients": [-8, 0, 0, 1], "lower": 0, "upper": 5, "root": 2}
+  ],
+  "r2_cases": [
+    {"id": "perfect", "pairs": [[1, 1], [2, 2], [3, 3]], "score": 1, "status": "ok", "count": 3, "omitted": 0},
+    {"id": "mean_baseline", "pairs": [[1, 2], [2, 2], [3, 2]], "score": 0, "status": "ok", "count": 3, "omitted": 0},
+    {"id": "negative_valid", "pairs": [[1, 0], [2, 0], [3, 0]], "score": -6, "status": "ok", "count": 3, "omitted": 0},
+    {"id": "zero_measured", "pairs": [[0, 0], [2, 1]], "score": 0.5, "status": "ok", "count": 2, "omitted": 0},
+    {"id": "missing_omitted", "pairs": [[0, 0], [null, 8], [2, 1], [9, null]], "score": 0.5, "status": "ok", "count": 2, "omitted": 2},
+    {"id": "perfect_constant_undefined", "pairs": [[0, 0], [0, 0]], "score": null, "status": "constant_observed", "count": 2, "omitted": 0},
+    {"id": "imperfect_constant_undefined", "pairs": [[4, 2], [4, 9]], "score": null, "status": "constant_observed", "count": 2, "omitted": 0},
+    {"id": "one_pair", "pairs": [[0, 0]], "score": null, "status": "insufficient_pairs", "count": 1, "omitted": 0},
+    {"id": "empty", "pairs": [], "score": null, "status": "insufficient_pairs", "count": 0, "omitted": 0}
+  ]
+}

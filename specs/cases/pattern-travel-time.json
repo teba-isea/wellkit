@@ -1,0 +1,22 @@
+{
+  "provenance": "Synthetic isolated radial injector with q=10*pi; analytic continuity oracle.",
+  "model": {
+    "reservoir_rate": 31.41592653589793,
+    "thickness": 10,
+    "porosity": 0.25,
+    "length_unit": "m",
+    "time_unit": "day",
+    "rate_unit": "m3/day",
+    "rate_basis": "reservoir"
+  },
+  "start_radius": 1,
+  "end_radius": 3,
+  "expected": {
+    "distance": 2,
+    "elapsed_time": 2,
+    "start_pore_speed": 2,
+    "end_pore_speed": 0.6666666666666666
+  },
+  "timeline": [[1, 0], [2, 0.75], [3, 2]],
+  "inverse_radius_oracle": [[0, 1], [0.3125, 1.5], [0.75, 2], [2, 3]]
+}

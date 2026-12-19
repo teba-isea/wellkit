@@ -1,0 +1,1 @@
+"""Monthly exponential Arps decline."""

@@ -1,0 +1,107 @@
+{
+  "provenance": {
+    "kind": "new synthetic mathematical cases",
+    "precision_decimal_digits": 80,
+    "oracle": "mpmath quadrature integral_0^1 (1-x^(2/(pi*c)))/(1-x) dx /(2*pi), plus 200 positive tanh corrections and r/12; no digamma implementation or product code imported",
+    "correction_tail_bound": "4 exp(-2*pi*r*201)/(c^2*pi^3*201^3*(1-exp(-2*pi*r)))",
+    "scope": "closed symmetric full-span finite-conductivity rectangle, zero fracture storage, isotropic PSS"
+  },
+  "geometry": {
+    "permeability_m2": 1e-13,
+    "fracture_conductivity_m3": 1e-11,
+    "half_width_m": 100,
+    "half_length_m": 100,
+    "thickness_m": 10,
+    "viscosity_pa_s": 0.001,
+    "context": "closed_rectangle_full_span_finite_conductivity_pss",
+    "permeability_unit": "m2",
+    "fracture_conductivity_unit": "m3",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "tank": {
+    "initial_pressure_pa": 20000000.0,
+    "bottomhole_pressure_pa": 10000000.0,
+    "storage_m3_per_pa": 0.001,
+    "pressure_unit": "Pa",
+    "volume_unit": "m3",
+    "time_unit": "s"
+  },
+  "dimensionless_cases": [
+    {
+      "aspect_ratio": "0.25",
+      "dimensionless_conductivity": "0.01",
+      "dimensionless_resistance": "0.86310284778869983568614437328108275533359807959523796710060951237"
+    },
+    {
+      "aspect_ratio": "0.25",
+      "dimensionless_conductivity": "0.1",
+      "dimensionless_resistance": "0.48229514050212013193935208189102537514638335805026858080495300689"
+    },
+    {
+      "aspect_ratio": "0.25",
+      "dimensionless_conductivity": "1",
+      "dimensionless_resistance": "0.1476854052718658075690340147196058819589229660586494562790271976"
+    },
+    {
+      "aspect_ratio": "0.25",
+      "dimensionless_conductivity": "100",
+      "dimensionless_resistance": "0.02249455860428851168057716537984564034771827871629026047657854871"
+    },
+    {
+      "aspect_ratio": "0.25",
+      "dimensionless_conductivity": "1000000",
+      "dimensionless_resistance": "0.020833499999945380736044821011843186163731937466772170161920130712"
+    },
+    {
+      "aspect_ratio": "1",
+      "dimensionless_conductivity": "0.01",
+      "dimensionless_resistance": "0.83808851532391953995620293408662041951158209612229790754222159086"
+    },
+    {
+      "aspect_ratio": "1",
+      "dimensionless_conductivity": "0.1",
+      "dimensionless_resistance": "0.48241470249076771720594820475343821268341403441149117338212801711"
+    },
+    {
+      "aspect_ratio": "1",
+      "dimensionless_conductivity": "1",
+      "dimensionless_resistance": "0.20028053592892162333699923572143037147407512795631081634855496645"
+    },
+    {
+      "aspect_ratio": "1",
+      "dimensionless_conductivity": "100",
+      "dimensionless_resistance": "0.084992314288267656807100325153420178276192586193740585786016979256"
+    },
+    {
+      "aspect_ratio": "1",
+      "dimensionless_conductivity": "1000000",
+      "dimensionless_resistance": "0.083333499999922704203724229959739527796815396775855430239686419386"
+    },
+    {
+      "aspect_ratio": "4",
+      "dimensionless_conductivity": "0.01",
+      "dimensionless_resistance": "1.0875107663424286056248835849364644821284807473399547250099600893"
+    },
+    {
+      "aspect_ratio": "4",
+      "dimensionless_conductivity": "0.1",
+      "dimensionless_resistance": "0.73196978828207823459993243069336571420652573804024482604887900087"
+    },
+    {
+      "aspect_ratio": "4",
+      "dimensionless_conductivity": "1",
+      "dimensionless_resistance": "0.45019059892341346957769852195405950916384818610594737834767590597"
+    },
+    {
+      "aspect_ratio": "4",
+      "dimensionless_conductivity": "100",
+      "dimensionless_resistance": "0.33499229053913173603118079480902638038375862755177753410495333879"
+    },
+    {
+      "aspect_ratio": "4",
+      "dimensionless_conductivity": "1000000",
+      "dimensionless_resistance": "0.33333349999992246368524015265256286532298158602193498091344734842"
+    }
+  ]
+}

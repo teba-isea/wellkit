@@ -1,0 +1,18 @@
+{
+  "provenance": "Synthetic analytic rectangle and triangle; no vendor coordinates or results.",
+  "coordinate_space": "projected",
+  "unit": "m",
+  "center_role": "injector",
+  "members": [
+    ["C", "injector", 0, 0],
+    ["E", "producer", 4, 0],
+    ["N", "producer", 0, 3],
+    ["NE", "producer", 4, 3],
+    ["edge", "producer", 2, 0],
+    ["inside", "producer", 2, 1],
+    ["coincident", "producer", 0, 0]
+  ],
+  "expected_contour": [[0, 0], [4, 0], [4, 3], [0, 3], [0, 0]],
+  "expected_area": 12,
+  "expected_distances": {"C": 0, "E": 4, "N": 3, "NE": 5, "edge": 2, "inside": 2.23606797749979, "coincident": 0}
+}

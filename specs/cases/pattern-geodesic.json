@@ -1,0 +1,8 @@
+{
+  "provenance": "Synthetic local one-degree square. Equatorial distance analytic; area reference computed with optional GeographicLib 2.1, not an independent area oracle.",
+  "members": [["C", "injector", 0, 0], ["E", "producer", 0, 1], ["NE", "producer", 1, 1], ["N", "producer", 1, 0]],
+  "contour": [[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]],
+  "area_m2_reference": 12308778361.469452,
+  "equator_distance_m": 111319.49079327357,
+  "reference_backend": "GeographicLib 2.1"
+}

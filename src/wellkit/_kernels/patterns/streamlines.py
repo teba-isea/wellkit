@@ -1,0 +1,226 @@
+"""Bounded planar streamlines of a signed radial superposition.
+
+No travel times or flow allocation; contract: specs/pattern-streamlines.md.
+"""
+from ..._errors import WellkitError
+from dataclasses import dataclass
+from math import cos, sin, tau, hypot, fsum, isfinite, sqrt
+
+
+class StreamlineError(WellkitError):
+    """Invalid input or arithmetic outside float range, with a stable code."""
+
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(f"{code}: {message}")
+
+
+def _fail(code, message):
+    raise StreamlineError(code, message)
+
+
+def _number(value, code):
+    try:
+        if type(value) not in (int, float) or not isfinite(value):
+            _fail(code, "expected a finite Python number, excluding bool")
+        return float(value)
+    except OverflowError:
+        _fail(code, "number exceeds float range")
+
+
+def _finite(value):
+    if not isfinite(value):
+        _fail("nonfinite_result", "arithmetic exceeds float range")
+    return value
+
+
+@dataclass(frozen=True)
+class RadialWell:
+    well_id: str
+    x: float
+    y: float
+    rate: float
+
+    def __post_init__(self):
+        if not isinstance(self.well_id, str) or not self.well_id.strip():
+            _fail("invalid_identity", "well_id must be a nonblank string")
+        for field in ("x", "y", "rate"):
+            object.__setattr__(self, field, _number(getattr(self, field), "invalid_number"))
+
+
+@dataclass(frozen=True)
+class Streamline:
+    source_id: str
+    seed_index: int
+    points: tuple[tuple[float, float], ...]
+    termination: str
+    target_id: str | None
+    steps: int
+
+
+@dataclass(frozen=True)
+class StreamlineResult:
+    lines: tuple[Streamline, ...]
+    cancelled: bool
+    length_unit: str
+    rate_unit: str
+
+
+def _sum(values):
+    try:
+        return _finite(fsum(values))
+    except OverflowError:
+        _fail("nonfinite_result", "sum exceeds float range")
+
+
+def _direction(point, wells, rate_scale, tolerance):
+    terms_x, terms_y, weights = [], [], []
+    for well in wells:
+        dx, dy = point[0] - well.x, point[1] - well.y
+        radius = _finite(hypot(dx, dy))
+        # Caller checks capture disks before every field evaluation.
+        if radius == 0:
+            _fail("nonfinite_result", "unresolved singularity at well")
+        weight = _finite((well.rate / rate_scale) / radius)
+        terms_x.append(_finite(weight * (dx / radius)))
+        terms_y.append(_finite(weight * (dy / radius)))
+        weights.append(abs(weight))
+    vx, vy = _sum(terms_x), _sum(terms_y)
+    norm, total = _finite(hypot(vx, vy)), _sum(weights)
+    if norm == 0 or norm <= tolerance * total:
+        return None
+    return vx / norm, vy / norm
+
+
+def _inside(point, bounds):
+    xmin, ymin, xmax, ymax = bounds
+    return xmin <= point[0] <= xmax and ymin <= point[1] <= ymax
+
+
+def _disk_hit(point, direction, step, well, radius):
+    # Distance to first intersection along the normalized forward ray.
+    ox, oy = point[0] - well.x, point[1] - well.y
+    along = _sum((ox * direction[0], oy * direction[1]))
+    perpendicular = abs(_finite(ox * direction[1] - oy * direction[0]))
+    if perpendicular > radius:
+        return None
+    half = _finite(sqrt(_finite((radius - perpendicular) * (radius + perpendicular))))
+    distance = -along - half
+    return distance if 0 <= distance <= step else None
+
+
+def _trace(wells, *, bounds, seed_count, seed_radius, step, stop_radius,
+           max_steps, cancellation_tolerance, cancel):
+    active = tuple(well for well in wells if well.rate != 0)
+    sources = tuple(well for well in active if well.rate > 0)
+    rate_scale = max((abs(well.rate) for well in active), default=1.0)
+    lines = []
+    for source in sources:
+        for index in range(seed_count):
+            angle = tau * index / seed_count
+            point = (_finite(source.x + seed_radius * cos(angle)),
+                     _finite(source.y + seed_radius * sin(angle)))
+            points, steps, target = [point], 0, None
+            while True:
+                if cancel is not None:
+                    decision = cancel()
+                    if type(decision) is not bool:
+                        _fail("invalid_cancel", "cancel must return bool")
+                    if decision:
+                        lines.append(Streamline(source.well_id, index, tuple(points),
+                                                "cancelled", None, steps))
+                        return tuple(lines), True
+                if not _inside(point, bounds):
+                    reason = "outside_bounds"
+                    break
+                touching = next((w for w in active
+                                 if hypot(point[0] - w.x, point[1] - w.y) <= stop_radius), None)
+                if touching is not None:
+                    target = touching.well_id
+                    reason = "producer_reached" if touching.rate < 0 else "source_encounter"
+                    break
+                if steps >= max_steps:
+                    reason = "max_steps"
+                    break
+                direction = _direction(point, active, rate_scale, cancellation_tolerance)
+                if direction is None:
+                    reason = "stagnation"
+                    break
+                # Stop at the earliest event on this Euler segment; wells win
+                # exact boundary ties, and sorted identity resolves well ties.
+                events = []
+                for well in active:
+                    distance = _disk_hit(point, direction, step, well, stop_radius)
+                    if distance is not None:
+                        events.append((distance, 0, well.well_id, well))
+                for axis, low, high in ((0, bounds[0], bounds[2]), (1, bounds[1], bounds[3])):
+                    component = direction[axis]
+                    if component != 0:
+                        edge = high if component > 0 else low
+                        distance = _finite((edge - point[axis]) / component)
+                        if 0 <= distance <= step:
+                            events.append((distance, 1, "", None))
+                event = min(events, key=lambda item: item[:3]) if events else None
+                distance = event[0] if event else step
+                endpoint = (_finite(point[0] + distance * direction[0]),
+                            _finite(point[1] + distance * direction[1]))
+                if endpoint == point and event is None:
+                    reason = "no_progress"
+                    break
+                steps += 1
+                if endpoint != point:
+                    points.append(endpoint)
+                point = endpoint
+                if event is not None:
+                    well = event[3]
+                    target = well.well_id if well else None
+                    reason = ("producer_reached" if well.rate < 0 else "source_encounter") if well else "boundary"
+                    break
+            lines.append(Streamline(source.well_id, index, tuple(points), reason, target, steps))
+    return tuple(lines), False
+
+
+def trace_streamlines(wells, *, coordinate_space, length_unit, rate_unit,
+                      bounds, seed_count, seed_radius, step, stop_radius,
+                      max_steps, cancellation_tolerance, cancel=None) -> StreamlineResult:
+    """Trace fixed-step Euler curves through a normalized signed radial field.
+
+    Rates share one explicit unit; positive injects, negative produces, zero
+    is inactive. Seeds are uniform around each positive well, starting on +x.
+    This is a geometric model, without physical speed or travel time.
+    """
+    if coordinate_space != "projected":
+        _fail("invalid_coordinate_space", "coordinates must already be projected")
+    if length_unit not in ("m", "km", "ft") or rate_unit not in ("m3/day", "bbl/day"):
+        _fail("invalid_unit", "use m/km/ft and m3/day/bbl/day consistently")
+    try:
+        wells, bounds = tuple(wells), tuple(bounds)
+    except TypeError:
+        _fail("invalid_input", "wells and bounds must be iterable")
+    if any(type(well) is not RadialWell for well in wells):
+        _fail("invalid_well", "expected RadialWell")
+    if len({well.well_id for well in wells}) != len(wells):
+        _fail("duplicate_well", "well identities must be unique")
+    if len(bounds) != 4:
+        _fail("invalid_bounds", "expected xmin, ymin, xmax, ymax")
+    bounds = tuple(_number(v, "invalid_bounds") for v in bounds)
+    if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
+        _fail("invalid_bounds", "bounds must have positive width and height")
+    if type(seed_count) is not int or not 1 <= seed_count <= 1024:
+        _fail("invalid_limit", "seed_count must be an integer from 1 to 1024")
+    if type(max_steps) is not int or not 1 <= max_steps <= 100000:
+        _fail("invalid_limit", "max_steps must be an integer from 1 to 100000")
+    if sum(well.rate > 0 for well in wells) * seed_count * max_steps > 1000000:
+        _fail("invalid_limit", "planned step budget exceeds 1000000")
+    seed_radius, step, stop_radius = (_number(v, "invalid_setting")
+                                      for v in (seed_radius, step, stop_radius))
+    tolerance = _number(cancellation_tolerance, "invalid_setting")
+    if not (seed_radius > stop_radius > 0 and step > 0 and 0 <= tolerance < 1):
+        _fail("invalid_setting", "require seed_radius > stop_radius > 0, step > 0, 0 <= tolerance < 1")
+    if cancel is not None and not callable(cancel):
+        _fail("invalid_cancel", "cancel must be callable or None")
+    lines, cancelled = _trace(tuple(sorted(wells, key=lambda well: well.well_id)),
+                              bounds=bounds, seed_count=seed_count, seed_radius=seed_radius,
+                              step=step, stop_radius=stop_radius, max_steps=max_steps,
+                              cancellation_tolerance=tolerance, cancel=cancel)
+    return StreamlineResult(lines, cancelled, length_unit, rate_unit)

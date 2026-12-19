@@ -1,0 +1,383 @@
+{
+  "contract": "pvt-oil-equilibrium/v1",
+  "status": "partial",
+  "cases": [
+    {
+      "id": "standing-bubblepoint",
+      "operation": "bubblepoint",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        }
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2463.0110160236877
+        }
+      }
+    },
+    {
+      "id": "saturated-below-pb",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 1000,
+        "phase": "saturated_oil_with_free_gas",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2463.0110160236877,
+          "solution_gor_scf_stb": 206.19832207584278,
+          "formation_volume_factor_rb_stb": 1.1439634006204973
+        }
+      }
+    },
+    {
+      "id": "low-pressure-window",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 130,
+        "phase": "saturated_oil_with_free_gas",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2463.0110160236877,
+          "solution_gor_scf_stb": 21.243874445613788,
+          "formation_volume_factor_rb_stb": 1.0642260636258836
+        }
+      }
+    },
+    {
+      "id": "undersaturated-with-declared-co",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 4000,
+        "phase": "undersaturated_oil",
+        "above_pb_compressibility_per_psi": 1.2e-05
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2463.0110160236877,
+          "solution_gor_scf_stb": 600.0,
+          "formation_volume_factor_rb_stb": 1.3107883220633152
+        }
+      }
+    },
+    {
+      "id": "zero-co-explicit-limit",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 4000,
+        "phase": "undersaturated_oil",
+        "above_pb_compressibility_per_psi": 0
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2463.0110160236877,
+          "solution_gor_scf_stb": 600.0,
+          "formation_volume_factor_rb_stb": 1.3351886551611598
+        }
+      }
+    },
+    {
+      "id": "maximum-temperature-policy",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 325,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 300,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 1000,
+        "phase": "saturated_oil_with_free_gas",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 1871.3621027870865,
+          "solution_gor_scf_stb": 142.99117118362912,
+          "formation_volume_factor_rb_stb": 1.2042557461292398
+        }
+      }
+    },
+    {
+      "id": "minimum-api-policy",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 16.5,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 300,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 1000,
+        "phase": "saturated_oil_with_free_gas",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "values": {
+          "bubblepoint_pressure_psia": 2358.656852201909,
+          "solution_gor_scf_stb": 108.56020858364585,
+          "formation_volume_factor_rb_stb": 1.0981453725109456
+        }
+      }
+    },
+    {
+      "id": "missing-co-above-pb",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 4000,
+        "phase": "undersaturated_oil",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "error": "MISSING_COMPRESSIBILITY"
+      }
+    },
+    {
+      "id": "phase-not-guessed",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 1000,
+        "phase": "undersaturated_oil",
+        "above_pb_compressibility_per_psi": null
+      },
+      "expected": {
+        "error": "PHASE_MISMATCH"
+      }
+    },
+    {
+      "id": "unused-co-rejected",
+      "operation": "equilibrium",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        },
+        "pressure_psia": 1000,
+        "phase": "saturated_oil_with_free_gas",
+        "above_pb_compressibility_per_psi": 1e-05
+      },
+      "expected": {
+        "error": "UNUSED_COMPRESSIBILITY"
+      }
+    },
+    {
+      "id": "absolute-standard-required",
+      "operation": "bubblepoint",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 35,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.7,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        }
+      },
+      "expected": {
+        "error": "STANDARD_CONDITION_MISMATCH"
+      }
+    },
+    {
+      "id": "api-black-oil-window",
+      "operation": "bubblepoint",
+      "input": {
+        "fluid": {
+          "fluid_kind": "black_oil",
+          "temperature_f": 180,
+          "stock_tank_api": 45,
+          "gas_specific_gravity": 0.75,
+          "solution_gor_at_bubblepoint_scf_stb": 600,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_f": 60,
+          "units": {
+            "pressure": "psia",
+            "temperature": "degF",
+            "solution_gor": "scf/STB",
+            "formation_volume_factor": "RB/STB",
+            "gas_gravity": "air=1",
+            "oil_gravity": "API",
+            "compressibility": "1/psi"
+          }
+        }
+      },
+      "expected": {
+        "error": "OUTSIDE_DOMAIN"
+      }
+    }
+  ]
+}

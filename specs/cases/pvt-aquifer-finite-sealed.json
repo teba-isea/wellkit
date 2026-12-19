@@ -1,0 +1,156 @@
+{
+  "provenance": {
+    "kind": "independent synthetic mathematical references",
+    "problem": "sealed radial annulus; constant properties; unit interior pressure drop or unit total inward rate",
+    "method": "mpmath inverse Laplace, fixed Talbot degree 24, requested mp.dps=40; no product module imported",
+    "accuracy_note": "reference strings are rounded to 16 significant digits, not a claim of 40-digit accuracy; finite-volume refinements independently corroborate the inversion",
+    "transform_pressure_step": "[I1(R*z) K1(z)-K1(R*z) I1(z)] / [s*z*(K1(R*z) I0(z)+I1(R*z) K0(z))], z=sqrt(s)",
+    "transform_constant_rate": "[K1(R*z) I0(z)+I1(R*z) K0(z)] / [s*z*(I1(R*z) K1(z)-K1(R*z) I1(z))], z=sqrt(s)"
+  },
+  "cases": [
+    {
+      "radius_ratio": 1.5,
+      "mode": "pressure_step",
+      "time_D": 0.001,
+      "response_D": "0.03617956948938635"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "pressure_step",
+      "time_D": 0.1,
+      "response_D": "0.3955825293831167"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "pressure_step",
+      "time_D": 1,
+      "response_D": "0.6248751682290763"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "pressure_step",
+      "time_D": 10,
+      "response_D": "0.6250000000000003"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "constant_rate",
+      "time_D": 0.001,
+      "response_D": "0.03519121999117732"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "constant_rate",
+      "time_D": 0.1,
+      "response_D": "0.3218949569444965"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "constant_rate",
+      "time_D": 1,
+      "response_D": "1.763706950270453"
+    },
+    {
+      "radius_ratio": 1.5,
+      "mode": "constant_rate",
+      "time_D": 10,
+      "response_D": "16.16370695027045"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "pressure_step",
+      "time_D": 0.001,
+      "response_D": "0.03617956948938635"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "pressure_step",
+      "time_D": 0.1,
+      "response_D": "0.4043370825924317"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "pressure_step",
+      "time_D": 1,
+      "response_D": "1.295106047075058"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "pressure_step",
+      "time_D": 10,
+      "response_D": "1.499999988147163"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "constant_rate",
+      "time_D": 0.001,
+      "response_D": "0.03519121999117732"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "constant_rate",
+      "time_D": 0.1,
+      "response_D": "0.31423548790891"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "constant_rate",
+      "time_D": 1,
+      "response_D": "0.9822548492445961"
+    },
+    {
+      "radius_ratio": 2,
+      "mode": "constant_rate",
+      "time_D": 10,
+      "response_D": "6.982261654328792"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "pressure_step",
+      "time_D": 0.001,
+      "response_D": "0.03617956948938635"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "pressure_step",
+      "time_D": 0.1,
+      "response_D": "0.4043385850353854"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "pressure_step",
+      "time_D": 1,
+      "response_D": "1.56359950460779"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "pressure_step",
+      "time_D": 10,
+      "response_D": "3.928082006838249"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "constant_rate",
+      "time_D": 0.001,
+      "response_D": "0.03519121999117732"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "constant_rate",
+      "time_D": 0.1,
+      "response_D": "0.3142341079440896"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "constant_rate",
+      "time_D": 1,
+      "response_D": "0.8055016786409085"
+    },
+    {
+      "radius_ratio": 3,
+      "mode": "constant_rate",
+      "time_D": 10,
+      "response_D": "3.077931177844793"
+    }
+  ]
+}

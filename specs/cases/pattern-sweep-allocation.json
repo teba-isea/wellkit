@@ -1,0 +1,21 @@
+{
+  "provenance": "Synthetic equal-seed counts; no field or recovered data.",
+  "rate_unit": "m3/day",
+  "injectors": [["I", 100, 10], ["J", 40, 4]],
+  "producers": [["P1", -60], ["P2", -25]],
+  "terminations": [
+    ["I", 0, "arrived", "P1"], ["I", 1, "arrived", "P1"], ["I", 2, "arrived", "P1"],
+    ["I", 3, "arrived", "P2"], ["I", 4, "arrived", "P2"], ["I", 5, "terminated", null],
+    ["I", 6, "incomplete", null], ["I", 7, "incomplete", null],
+    ["J", 0, "arrived", "P1"], ["J", 1, "arrived", "P2"], ["J", 2, "arrived", "P2"],
+    ["J", 3, "terminated", null]
+  ],
+  "expected_pairs": [
+    ["I", "P1", 3, 0.3, 30, 0.5], ["I", "P2", 2, 0.2, 20, 0.8],
+    ["J", "P1", 1, 0.25, 10, 0.16666666666666666], ["J", "P2", 2, 0.5, 20, 0.8]
+  ],
+  "expected_injectors": [
+    ["I", 100, 10, 8, 5, 1, 2, 2, 50, 50], ["J", 40, 4, 4, 3, 1, 0, 0, 30, 10]
+  ],
+  "expected_producers": [["P1", -60, 40, 0.6666666666666666], ["P2", -25, 40, 1.6]]
+}

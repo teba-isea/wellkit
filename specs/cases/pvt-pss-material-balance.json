@@ -1,0 +1,9 @@
+{
+  "provenance": "New synthetic linear closed-tank balance; no provider data",
+  "units": {"pressure": "Pa", "volume": "m3 at reservoir conditions", "time": "s", "storage": "m3/Pa", "productivity": "m3/(Pa*s)"},
+  "cases": [
+    {"id": "unit-time-constant", "initial_pressure_pa": 300, "bottomhole_pressure_pa": 100, "storage_m3_per_pa": 2, "productivity_m3_per_pa_s": 2, "times_s": [0, 0.6931471805599453, 1.3862943611198906], "expected": [[300, 400, 0], [200, 200, 200], [150, 100, 300]], "oracle": "S/J=1 s. At ln(2) and ln(4) seconds pressure head halves and quarters. S*(pi-p)=cumulative exactly in real arithmetic."},
+    {"id": "zero-drawdown", "initial_pressure_pa": 100, "bottomhole_pressure_pa": 100, "storage_m3_per_pa": 2, "productivity_m3_per_pa_s": 3, "times_s": [0, 10], "expected": [[100, 0, 0], [100, 0, 0]]},
+    {"id": "zero-productivity-closed-well", "initial_pressure_pa": 300, "bottomhole_pressure_pa": 100, "storage_m3_per_pa": 2, "productivity_m3_per_pa_s": 0, "times_s": [0, 10], "expected": [[300, 0, 0], [300, 0, 0]]}
+  ]
+}

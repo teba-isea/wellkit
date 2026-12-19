@@ -1,0 +1,67 @@
+{
+  "provenance": "New synthetic SI full-penetration case, with independent 80-digit Decimal equation evaluation",
+  "model": {
+    "permeability_m2": 1e-13,
+    "viscosity_pa_s": 0.001,
+    "box_x_m": 100,
+    "box_y_m": 1000,
+    "thickness_m": 10,
+    "well_length_m": 1000,
+    "well_radius_m": 0.01,
+    "context": "babu_odeh_1989_centered_isotropic_full_penetration_pss",
+    "permeability_unit": "m2",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "forecast": {
+    "initial_pressure_pa": 30000000.0,
+    "bottomhole_pressure_pa": 10000000.0,
+    "storage_m3_per_pa": 1e-05,
+    "pressure_unit": "Pa",
+    "volume_unit": "m3",
+    "time_unit": "s"
+  },
+  "expected_log_shape": 2.9940407868363104,
+  "expected_resistance": 10.30308861231547,
+  "expected_productivity": 6.098351226125707e-08,
+  "times_s": [
+    0,
+    113.6614069702087,
+    227.3228139404174
+  ],
+  "expected_states": [
+    [
+      30000000.0,
+      1.2196702452251416,
+      0
+    ],
+    [
+      20000000.0,
+      0.6098351226125708,
+      100
+    ],
+    [
+      15000000.0,
+      0.3049175613062854,
+      150
+    ]
+  ],
+  "public_table_1": [
+    {
+      "aspect": 5,
+      "exact_log_shape": 0.7254,
+      "approximate_log_shape": 0.7239
+    },
+    {
+      "aspect": 10,
+      "exact_log_shape": 2.997,
+      "approximate_log_shape": 2.994
+    },
+    {
+      "aspect": 20,
+      "exact_log_shape": 7.886,
+      "approximate_log_shape": 7.881
+    }
+  ],
+  "oracle": "Centered Eq.4: ln(CH)=6.28*(a/h)/12 - ln(a/h)/2 - 1.088. Fully penetrating L=b implies sR=0. Eq.3 dimensionless denominator is ln(sqrt(a*h)/rw)+ln(CH)-0.75; SI reservoir-volume numerator 2*pi*k*b/mu. Half-life from the independently computed J and supplied S."
+}

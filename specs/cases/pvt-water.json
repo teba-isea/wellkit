@@ -1,0 +1,418 @@
+{
+  "schema": "wellkit.pvt-water.v1",
+  "synthetic": true,
+  "oracle": "60-digit Decimal Horner polynomials and exp(-B*ln(T)); McCain 1991 equations 62-65",
+  "relative_tolerance": 1e-12,
+  "cases": [
+    {
+      "id": "fresh-lower",
+      "inputs": {
+        "temperature_f": 100,
+        "pressure_psia": 14.6959487755,
+        "salinity_weight_percent": 0,
+        "bubble_point_psia": 14.6959487755
+      },
+      "expected_cp": "0.622347352117622775590365547200657586351914541590578849364650"
+    },
+    {
+      "id": "saline-interior",
+      "inputs": {
+        "temperature_f": 140,
+        "pressure_psia": 3000.0,
+        "salinity_weight_percent": 5,
+        "bubble_point_psia": 1000.0
+      },
+      "expected_cp": "0.586726009959627696446119042114290883914903550557955208727308"
+    },
+    {
+      "id": "saline-upper",
+      "inputs": {
+        "temperature_f": 167,
+        "pressure_psia": 10000.0,
+        "salinity_weight_percent": 26,
+        "bubble_point_psia": 5000.0
+      },
+      "expected_cp": "1.24478461500598063657027419561645066347439061051878906969842"
+    },
+    {
+      "id": "at-bubble",
+      "inputs": {
+        "temperature_f": 120,
+        "pressure_psia": 2000.0,
+        "salinity_weight_percent": 10,
+        "bubble_point_psia": 2000.0
+      },
+      "expected_cp": "0.702969680210732287151615479198376127727638728324556107317752"
+    },
+    {
+      "id": "fresh-upper",
+      "inputs": {
+        "temperature_f": 167,
+        "pressure_psia": 10000.0,
+        "salinity_weight_percent": 0,
+        "bubble_point_psia": 1000.0
+      },
+      "expected_cp": "0.601109892159107698642437519937201880676461469719880203729165"
+    },
+    {
+      "id": "saline-lower",
+      "inputs": {
+        "temperature_f": 100,
+        "pressure_psia": 14.6959487755,
+        "salinity_weight_percent": 26,
+        "bubble_point_psia": 14.6959487755
+      },
+      "expected_cp": "1.30450153631657487015308208008449434581097956657465744999776"
+    }
+  ],
+  "volumetrics": {
+    "oracle": "60-digit Decimal, expanded volume product and Horner polynomials",
+    "relative_tolerance": 1e-12,
+    "standard_temperature_f": 60,
+    "standard_pressure_psia": 14.65,
+    "cases": [
+      {
+        "id": "lower-fresh",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.008040744771612064000000000000",
+        "stock_tank_density_lbm_ft3": "62.36800000",
+        "density_lbm_ft3": "61.8705149801563618498129184650645390671905610168039562223350"
+      },
+      {
+        "id": "lower-saline",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 5000,
+          "salinity_weight_percent": 26,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "0.999929757348596000000000000000",
+        "stock_tank_density_lbm_ft3": "74.85377824",
+        "density_lbm_ft3": "74.8590365372079223953682849391031747676735953850486873180969"
+      },
+      {
+        "id": "upper-fresh",
+        "inputs": {
+          "temperature_f": 260,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.060697503209404724224000000000",
+        "stock_tank_density_lbm_ft3": "62.36800000",
+        "density_lbm_ft3": "58.7990447901405140208819759117011935277064573184339584534775"
+      },
+      {
+        "id": "upper-saline",
+        "inputs": {
+          "temperature_f": 260,
+          "pressure_psia": 5000,
+          "salinity_weight_percent": 26,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.050127847353879782400000000000",
+        "stock_tank_density_lbm_ft3": "74.85377824",
+        "density_lbm_ft3": "71.2806335234487167345709125113894888677302642349987998276786"
+      },
+      {
+        "id": "interior",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.019125594387255265625000000000",
+        "stock_tank_density_lbm_ft3": "64.60103350",
+        "density_lbm_ft3": "63.3886871802499320887355521512773455881592267726056900317430"
+      },
+      {
+        "id": "interior-saline",
+        "inputs": {
+          "temperature_f": 200,
+          "pressure_psia": 3000,
+          "salinity_weight_percent": 10,
+          "gas_saturated": true
+        },
+        "bw_rb_stb": "1.033938056762046208000000000000",
+        "stock_tank_density_lbm_ft3": "66.91410400",
+        "density_lbm_ft3": "64.7177106620419376453919516822162647496629860112192758210975"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "hot",
+        "inputs": {
+          "temperature_f": 261,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "temperature_f"
+      },
+      {
+        "id": "high-pressure",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 5001,
+          "salinity_weight_percent": 5,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "pressure_psia"
+      },
+      {
+        "id": "high-solids",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 27,
+          "gas_saturated": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "salinity_weight_percent"
+      },
+      {
+        "id": "unsaturated",
+        "inputs": {
+          "temperature_f": 150,
+          "pressure_psia": 2500,
+          "salinity_weight_percent": 5,
+          "gas_saturated": false
+        },
+        "expected_error": "UNSUPPORTED_PHASE",
+        "expected_field": "gas_saturated"
+      }
+    ]
+  },
+  "solution_gas": {
+    "relative_tolerance": 1e-12,
+    "oracle": "70-digit Decimal Horner and exp/log, saturation pressure capped explicitly",
+    "cases": [
+      {
+        "id": "fresh-low",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 1000
+        },
+        "expected_scf_stb": "8.913024100000000000000"
+      },
+      {
+        "id": "saline-high",
+        "inputs": {
+          "temperature_f": 250,
+          "pressure_psia": 10000,
+          "salinity_weight_percent": 30,
+          "bubble_point_psia": 10000
+        },
+        "expected_scf_stb": "11.00629190945075379327240992289488730601317537346456199386868087530262"
+      },
+      {
+        "id": "interior-saturated",
+        "inputs": {
+          "temperature_f": 180,
+          "pressure_psia": 3000,
+          "salinity_weight_percent": 10,
+          "bubble_point_psia": 5000
+        },
+        "expected_scf_stb": "9.596739228746063242232761187524112568940261627159560469871779534678333"
+      },
+      {
+        "id": "interior-at-pb",
+        "inputs": {
+          "temperature_f": 180,
+          "pressure_psia": 5000,
+          "salinity_weight_percent": 10,
+          "bubble_point_psia": 5000
+        },
+        "expected_scf_stb": "13.76483847722851902673153594576400272393493113248978265296113355249535"
+      },
+      {
+        "id": "interior-above",
+        "inputs": {
+          "temperature_f": 180,
+          "pressure_psia": 8000,
+          "salinity_weight_percent": 10,
+          "bubble_point_psia": 5000
+        },
+        "expected_scf_stb": "13.76483847722851902673153594576400272393493113248978265296113355249535"
+      },
+      {
+        "id": "fresh-high",
+        "inputs": {
+          "temperature_f": 250,
+          "pressure_psia": 10000,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 10000
+        },
+        "expected_scf_stb": "36.472905625000000000000"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "pressure_psia-OUTSIDE_DOMAIN",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 999,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 1000
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "pressure_psia"
+      },
+      {
+        "id": "salinity_weight_percent-OUTSIDE_DOMAIN",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 31,
+          "bubble_point_psia": 1000
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "salinity_weight_percent"
+      }
+    ]
+  },
+  "compressibility_above": {
+    "relative_tolerance": 1e-12,
+    "oracle": "70-digit Decimal reciprocal of additive denominator",
+    "cases": [
+      {
+        "id": "fresh-low",
+        "inputs": {
+          "temperature_f": 200,
+          "pressure_psia": 1000,
+          "salinity_mg_l": 0,
+          "bubble_point_psia": 1000
+        },
+        "expected_per_psi": "0.000003301059970356481466198796433534808026857423918820333208993407783239198"
+      },
+      {
+        "id": "saline-high",
+        "inputs": {
+          "temperature_f": 270,
+          "pressure_psia": 20000,
+          "salinity_mg_l": 200000,
+          "bubble_point_psia": 20000
+        },
+        "expected_per_psi": "0.000001971336763459301752518382715319257988842233918820352080745953831293000"
+      },
+      {
+        "id": "interior",
+        "inputs": {
+          "temperature_f": 230,
+          "pressure_psia": 4000,
+          "salinity_mg_l": 60000,
+          "bubble_point_psia": 2000
+        },
+        "expected_per_psi": "0.000002937616770266618098069398258580778585948791464460712313314454249556420"
+      },
+      {
+        "id": "fresh-upper-temperature",
+        "inputs": {
+          "temperature_f": 270,
+          "pressure_psia": 1000,
+          "salinity_mg_l": 0,
+          "bubble_point_psia": 1000
+        },
+        "expected_per_psi": "0.000003768706918969032535246831459657876785895991226450292640092257945376362"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "pressure_psia-BELOW_BUBBLE_POINT",
+        "inputs": {
+          "temperature_f": 200,
+          "pressure_psia": 1000,
+          "salinity_mg_l": 0,
+          "bubble_point_psia": 2000
+        },
+        "expected_error": "BELOW_BUBBLE_POINT",
+        "expected_field": "pressure_psia"
+      }
+    ]
+  },
+  "compressibility_below": {
+    "relative_tolerance": 1e-12,
+    "oracle": "70-digit Decimal symmetric difference of Rsw polynomial with 1 psi step and explicit external properties",
+    "cases": [
+      {
+        "id": "fresh-low",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 5000,
+          "bw_rb_stb": 1.01,
+          "bg_rb_scf": 0.002,
+          "liquid_compressibility_per_psi": 3e-06
+        },
+        "expected_per_psi": "0.00001277039841584158415841584158415841584158415841584158415841584158415842"
+      },
+      {
+        "id": "saline-interior",
+        "inputs": {
+          "temperature_f": 220,
+          "pressure_psia": 3000,
+          "salinity_weight_percent": 10,
+          "bubble_point_psia": 5000,
+          "bw_rb_stb": 1.04,
+          "bg_rb_scf": 0.001,
+          "liquid_compressibility_per_psi": 3.5e-06
+        },
+        "expected_per_psi": "0.000006039321150552713995323931335560985895769498441118580354985509699524038"
+      },
+      {
+        "id": "saline-upper",
+        "inputs": {
+          "temperature_f": 250,
+          "pressure_psia": 9000,
+          "salinity_weight_percent": 30,
+          "bubble_point_psia": 10000,
+          "bw_rb_stb": 1.05,
+          "bg_rb_scf": 0.0004,
+          "liquid_compressibility_per_psi": 4e-06
+        },
+        "expected_per_psi": "0.000004174293611052762702070672979997229957014772792966318791913617875746667"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "pressure_psia-NOT_BELOW_BUBBLE_POINT",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 1000,
+          "bw_rb_stb": 1.01,
+          "bg_rb_scf": 0.002,
+          "liquid_compressibility_per_psi": 3e-06
+        },
+        "expected_error": "NOT_BELOW_BUBBLE_POINT",
+        "expected_field": "pressure_psia"
+      },
+      {
+        "id": "bg_rb_scf-OUTSIDE_DOMAIN",
+        "inputs": {
+          "temperature_f": 100,
+          "pressure_psia": 1000,
+          "salinity_weight_percent": 0,
+          "bubble_point_psia": 5000,
+          "bw_rb_stb": 1.01,
+          "bg_rb_scf": 0,
+          "liquid_compressibility_per_psi": 3e-06
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "bg_rb_scf"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "provenance": "Independent synthetic exact and noisy least-squares examples; arbitrary compatible x/y units",
+  "fits": [
+    {"id": "exact_line", "degree": 1, "points": [[0, 1], [1, 3], [2, 5]], "center": "1", "scale": "1", "coefficients": ["3", "2"], "sse": "0", "queries": [0, 1, 2], "predictions": [1, 3, 5]},
+    {"id": "noisy_line", "degree": 1, "points": [[0, 1], [1, 2], [2, 2]], "center": "1", "scale": "1", "coefficients": ["5/3", "1/2"], "sse": "1/6", "queries": [0, 1, 2], "predictions": [1.1666666666666667, 1.6666666666666667, 2.1666666666666665]},
+    {"id": "exact_quadratic", "degree": 2, "points": [[-1, 2], [0, 1], [1, 2]], "center": "0", "scale": "1", "coefficients": ["1", "0", "1"], "sse": "0", "queries": [-1, 0, 1, 2], "predictions": [2, 1, 2, 5]},
+    {"id": "noisy_quadratic", "degree": 2, "points": [[-2, 4], [-1, 1], [0, 1], [1, 1], [2, 4]], "center": "0", "scale": "2", "coefficients": ["17/35", "0", "24/7"], "sse": "18/35", "queries": [-2, 0, 2], "predictions": [3.914285714285714, 0.4857142857142857, 3.914285714285714]}
+  ],
+  "conditional": {
+    "degree": 2,
+    "points": [[-2, 4], [-1, 1], [0, 1], [1, 1], [2, 4], [3, 1000], [4, null], [null, 7]],
+    "selected": [true, true, true, true, true, false, false, true],
+    "count": 5, "excluded": 2, "omitted": 1,
+    "coefficients": ["17/35", "0", "24/7"]
+  }
+}

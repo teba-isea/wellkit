@@ -1,0 +1,171 @@
+{
+  "geometry": {
+    "permeability_m2": 1e-13,
+    "thickness_m": 20,
+    "viscosity_pa_s": 0.002,
+    "well_radius_m": 0.2,
+    "drainage_radius_m": 200,
+    "skin": 0.5,
+    "context": "closed_disk_centered_single_phase_pss",
+    "permeability_unit": "m2",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "true_permeability_m2": 2e-13,
+  "true_productivity_m3_per_pa_s": 1.8874748252313696e-09,
+  "true_storage_m3_per_pa": 2e-06,
+  "initial_pressure_pa": 20000000.0,
+  "bottomhole_pressure_pa": 10000000.0,
+  "productivity_bounds": [
+    4.718687063078424e-10,
+    7.549899300925479e-09
+  ],
+  "storage_bounds": [
+    5e-07,
+    8e-06
+  ],
+  "fit_start_s": 1,
+  "fit_stop_s": 4407.822308583501,
+  "pressure_geometry": {
+    "permeability_m2": 2e-13,
+    "thickness_m": 20,
+    "viscosity_pa_s": 0.002,
+    "well_radius_m": 0.2,
+    "drainage_radius_m": 200,
+    "skin": 0.5,
+    "context": "closed_disk_centered_single_phase_pss",
+    "permeability_unit": "m2",
+    "length_unit": "m",
+    "viscosity_unit": "Pa*s"
+  },
+  "pressure_observations": [
+    [
+      734.4703847639167,
+      15000000.0,
+      true
+    ],
+    [
+      1468.9407695278335,
+      12500000.0,
+      true
+    ],
+    [
+      2203.4111542917503,
+      11250000.0,
+      true
+    ],
+    [
+      2937.881539055667,
+      10625000.0,
+      true
+    ],
+    [
+      3672.3519238195836,
+      10312500.0,
+      true
+    ],
+    [
+      4406.822308583501,
+      10156250.0,
+      true
+    ],
+    [
+      0.5,
+      999,
+      true
+    ],
+    [
+      4506.822308583501,
+      999,
+      true
+    ],
+    [
+      4406.922308583501,
+      null,
+      true
+    ],
+    [
+      4407.0223085835005,
+      999,
+      false
+    ]
+  ],
+  "cumulative_observations": [
+    [
+      734.4703847639167,
+      10.0,
+      true
+    ],
+    [
+      1468.9407695278335,
+      15.0,
+      true
+    ],
+    [
+      2203.4111542917503,
+      17.5,
+      true
+    ],
+    [
+      2937.881539055667,
+      18.75,
+      true
+    ],
+    [
+      3672.3519238195836,
+      19.375,
+      true
+    ],
+    [
+      4406.822308583501,
+      19.6875,
+      true
+    ],
+    [
+      0.5,
+      999,
+      true
+    ],
+    [
+      4506.822308583501,
+      999,
+      true
+    ],
+    [
+      4406.922308583501,
+      null,
+      true
+    ],
+    [
+      4407.0223085835005,
+      999,
+      false
+    ]
+  ],
+  "pressure_noise_pa": [
+    10000,
+    -20000,
+    15000,
+    -10000,
+    20000,
+    -15000
+  ],
+  "cumulative_noise_m3": [
+    0.05,
+    -0.12,
+    0.1,
+    -0.08,
+    0.06,
+    -0.1
+  ],
+  "units": {
+    "pressure_unit": "Pa",
+    "volume_unit": "m3",
+    "time_unit": "s",
+    "storage_unit": "m3/Pa"
+  },
+  "pressure_basis": "absolute_reservoir_average",
+  "volume_basis": "reservoir_reference",
+  "cumulative_origin": "model_time_zero",
+  "oracle": "Synthetic SI closed tank; times i*ln(2)*S/J from independent Decimal80 radial annulus J; p=pwf+H/2**i, N=SH*(1-1/2**i), SH=20 m3. Cumulative starts at model t=0, no interval volumes."
+}

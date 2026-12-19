@@ -1,0 +1,23 @@
+{
+  "provenance": "Independent synthetic analytical XY examples; no vendor material",
+  "units": {"x": "synthetic days", "y": "synthetic volume/day", "area": "synthetic volume"},
+  "points": [[0, -2], [2, 2], [5, 2]],
+  "queries": [0, 1, 2, 3, 5, -1, 6, 1],
+  "evaluations": {"linear": [-2, 0, 2, 2, 2, null, null, 0], "previous": [-2, -2, 2, 2, 2, null, null, -2], "next": [-2, 2, 2, 2, 2, null, null, 2]},
+  "areas": [
+    {"start": 0, "stop": 5, "method": "linear", "area": 6},
+    {"start": 0, "stop": 5, "method": "previous", "area": 2},
+    {"start": 0, "stop": 5, "method": "next", "area": 10},
+    {"start": 0.5, "stop": 3, "method": "linear", "area": 2.75},
+    {"start": 0.5, "stop": 3, "method": "previous", "area": -1},
+    {"start": 0.5, "stop": 3, "method": "next", "area": 5}
+  ],
+  "missing_points": [[0, 0], [1, 2], [2, null], [3, 4], [4, 0]],
+  "missing_queries": [0, 1.5, 2, 2.5, 3, 4],
+  "missing_evaluations": {"linear": [0, null, null, null, 4, 0], "previous": [0, 2, null, null, 4, 0], "next": [0, null, null, 4, 4, 0]},
+  "partial_areas": [
+    {"method": "linear", "area": 3, "supported": [0, 3], "missing": [1, 2]},
+    {"method": "previous", "area": 6, "supported": [0, 1, 3], "missing": [2]},
+    {"method": "next", "area": 6, "supported": [0, 2, 3], "missing": [1]}
+  ]
+}

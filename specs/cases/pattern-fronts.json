@@ -1,0 +1,20 @@
+{
+  "provenance": "Synthetic timed right-angle path, explicit gap, termination and absent path.",
+  "units": {"coordinate_space": "projected", "length_unit": "m", "time_unit": "day"},
+  "paths": [
+    {"path_id": "A", "end_kind": "arrived", "target_id": "P", "samples": [[2, 0, 0], [5, 6, 0], [9, 6, 8]]},
+    {"path_id": "G", "end_kind": "incomplete", "target_id": null, "samples": [[2, 0, 0], [5, null, null], [9, 6, 8]]},
+    {"path_id": "T", "end_kind": "terminated", "target_id": null, "samples": [[2, 0, 0], [5, 3, 0]]},
+    {"path_id": "Z", "end_kind": "incomplete", "target_id": null, "samples": []}
+  ],
+  "times": [0, 2, 3, 5, 7, 9, 10],
+  "expected": [
+    [["A", null, "not_started", null], ["G", null, "not_started", null], ["T", null, "not_started", null], ["Z", null, "missing_path", null]],
+    [["A", [0, 0], "start", null], ["G", [0, 0], "start", null], ["T", [0, 0], "start", null], ["Z", null, "missing_path", null]],
+    [["A", [2, 0], "interpolated", null], ["G", null, "missing_position", null], ["T", [1, 0], "interpolated", null], ["Z", null, "missing_path", null]],
+    [["A", [6, 0], "sample", null], ["G", null, "missing_position", null], ["T", [3, 0], "terminated", null], ["Z", null, "missing_path", null]],
+    [["A", [6, 4], "interpolated", null], ["G", null, "missing_position", null], ["T", null, "after_termination", null], ["Z", null, "missing_path", null]],
+    [["A", [6, 8], "arrived", "P"], ["G", [6, 8], "last_sample", null], ["T", null, "after_termination", null], ["Z", null, "missing_path", null]],
+    [["A", null, "after_arrival", "P"], ["G", null, "beyond_data", null], ["T", null, "after_termination", null], ["Z", null, "missing_path", null]]
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "contract": "pattern-allocation-v1",
+  "synthetic": true,
+  "volume_unit": "m3",
+  "memberships": [
+    {"completion_id":"C1","pattern_id":"A","start":"2024-01-01","stop":"2024-02-15","factor":0.6,"injection_loss":0.25},
+    {"completion_id":"C1","pattern_id":"A","start":"2024-02-15","stop":null,"factor":0.2,"injection_loss":0},
+    {"completion_id":"C1","pattern_id":"B","start":"2024-01-01","stop":null,"factor":0.4,"injection_loss":0.5},
+    {"completion_id":"C2","pattern_id":"A","start":"2024-02-01","stop":"2024-03-01","factor":0,"injection_loss":1},
+    {"completion_id":"C3","pattern_id":"A","start":"2024-02-01","stop":null,"factor":null,"injection_loss":0},
+    {"completion_id":"C4","pattern_id":"A","start":"2024-02-01","stop":null,"factor":1,"injection_loss":null}
+  ],
+  "observations": [
+    {"month":"2024-02-01","completion_id":"C1","production":100,"injection":200},
+    {"month":"2024-03-01","completion_id":"C1","production":100,"injection":200},
+    {"month":"2024-02-01","completion_id":"C2","production":0,"injection":200},
+    {"month":"2024-02-01","completion_id":"C3","production":100,"injection":0},
+    {"month":"2024-02-01","completion_id":"C4","production":null,"injection":0}
+  ],
+  "expected": [
+    {"month":"2024-02-01","completion_id":"C1","pattern_id":"A","production":60,"injection":90},
+    {"month":"2024-02-01","completion_id":"C1","pattern_id":"B","production":40,"injection":40},
+    {"month":"2024-02-01","completion_id":"C2","pattern_id":"A","production":0,"injection":0},
+    {"month":"2024-02-01","completion_id":"C3","pattern_id":"A","production":null,"injection":null},
+    {"month":"2024-02-01","completion_id":"C4","pattern_id":"A","production":null,"injection":null},
+    {"month":"2024-03-01","completion_id":"C1","pattern_id":"A","production":20,"injection":40},
+    {"month":"2024-03-01","completion_id":"C1","pattern_id":"B","production":40,"injection":40}
+  ],
+  "rejections": [
+    {"id":"empty-interval","record":"membership","patch":{"stop":"2024-01-01"},"code":"invalid_interval"},
+    {"id":"factor-above-one","record":"membership","patch":{"factor":1.01},"code":"invalid_number"},
+    {"id":"negative-loss","record":"membership","patch":{"injection_loss":-0.1},"code":"invalid_number"},
+    {"id":"blank-completion","record":"membership","patch":{"completion_id":" "},"code":"invalid_identity"},
+    {"id":"not-month-start","record":"observation","patch":{"month":"2024-02-02"},"code":"invalid_date"},
+    {"id":"negative-production","record":"observation","patch":{"production":-1},"code":"invalid_number"},
+    {"id":"boolean-injection","record":"observation","patch":{"injection":false},"code":"invalid_number"}
+  ]
+}

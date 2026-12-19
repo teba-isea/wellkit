@@ -1,0 +1,274 @@
+{
+  "schema": "wellkit.pvt-gas-gravity.v1",
+  "synthetic": true,
+  "correlation": "McCain 1991 equations 23-25 (printed pressure coefficient 131.0)",
+  "relative_tolerance": 1e-12,
+  "oracle": "60-digit Decimal Horner polynomials and direct division",
+  "cases": [
+    {
+      "id": "lower",
+      "inputs": {
+        "gas_specific_gravity_air": 0.6,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 1000.0,
+        "temperature_rankine": 600.0
+      },
+      "expected": {
+        "pressure_psia": "676.904",
+        "temperature_rankine": "352.26",
+        "pressure_reduced": "1.47731436067743727323224563601337855885029487194639121647974",
+        "temperature_reduced": "1.70328734457502980752853006302163174927610287855561233180037"
+      }
+    },
+    {
+      "id": "interior",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0
+      },
+      "expected": {
+        "pressure_psia": "656.52500",
+        "temperature_rankine": "389.7000",
+        "pressure_reduced": "3.80792810631735272838048817638322988461977837858421233007121",
+        "temperature_reduced": "1.64228894021041827046445984090325891711573004875545291249679"
+      }
+    },
+    {
+      "id": "unity",
+      "inputs": {
+        "gas_specific_gravity_air": 1.0,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 5000.0,
+        "temperature_rankine": 800.0
+      },
+      "expected": {
+        "pressure_psia": "622.2",
+        "temperature_rankine": "444.7",
+        "pressure_reduced": "8.03600128576020572163291546126647380263580842172934747669560",
+        "temperature_reduced": "1.79896559478299977512930065212502810883741848437148639532269"
+      }
+    },
+    {
+      "id": "upper",
+      "inputs": {
+        "gas_specific_gravity_air": 1.6,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 10000.0,
+        "temperature_rankine": 1000.0
+      },
+      "expected": {
+        "pressure_psia": "537.984",
+        "temperature_rankine": "538.96",
+        "pressure_reduced": "18.5879133951939091125386628598620033309540804187485129669284",
+        "temperature_reduced": "1.85542526347038741279501261689179159863440700608579486418287"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "id": "low-gravity",
+      "inputs": {
+        "gas_specific_gravity_air": 0.59,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "gas_specific_gravity_air"
+    },
+    {
+      "id": "high-gravity",
+      "inputs": {
+        "gas_specific_gravity_air": 1.61,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "gas_specific_gravity_air"
+    },
+    {
+      "id": "unsupported-gas",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "dry_hydrocarbon_gas": false,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 640.0
+      },
+      "expected_error": "UNSUPPORTED_GAS",
+      "expected_field": "dry_hydrocarbon_gas"
+    },
+    {
+      "id": "zero-pressure",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 0,
+        "temperature_rankine": 640.0
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "pressure_psia"
+    },
+    {
+      "id": "zero-temperature",
+      "inputs": {
+        "gas_specific_gravity_air": 0.75,
+        "dry_hydrocarbon_gas": true,
+        "pressure_psia": 2500.0,
+        "temperature_rankine": 0
+      },
+      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_field": "temperature_rankine"
+    }
+  ],
+  "bg_from_z": {
+    "oracle": "80-digit Decimal ratio of independently constructed molar volumes and exact 42*231/1728 barrel conversion",
+    "relative_tolerance": 1e-12,
+    "cases": [
+      {
+        "id": "hand-check",
+        "inputs": {
+          "pressure_psia": 2400.0,
+          "temperature_rankine": 600.0,
+          "z_factor": 0.8,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "0.0060000000000000000000000000000000000000000000000000000000000000000000000000000001",
+        "expected_bg_rb_scf": "0.0010686456400742115027829313543599257884972170686456400742115027829313543599257885"
+      },
+      {
+        "id": "nonideal-standard",
+        "inputs": {
+          "pressure_psia": 3000.0,
+          "temperature_rankine": 650.0,
+          "z_factor": 0.9,
+          "standard_pressure_psia": 14.65,
+          "standard_temperature_rankine": 519.67,
+          "standard_z_factor": 0.98,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "0.0056094271757233691868033991744368384488900530674293694232171672525303538391514553",
+        "expected_bg_rb_scf": "0.00099908164910842939134160727411119942688950852406905281007207431584956209380063026"
+      },
+      {
+        "id": "identical-states",
+        "inputs": {
+          "pressure_psia": 15.0,
+          "temperature_rankine": 500.0,
+          "z_factor": 0.98,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 0.98,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "1",
+        "expected_bg_rb_scf": "0.17810760667903525046382189239332096474953617810760667903525046382189239332096475"
+      },
+      {
+        "id": "ideal-z",
+        "inputs": {
+          "pressure_psia": 1000.0,
+          "temperature_rankine": 600.0,
+          "z_factor": 1.0,
+          "standard_pressure_psia": 14.7,
+          "standard_temperature_rankine": 520.0,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "0.016961538461538461538461538461538461538461538461538461538461538461538461538461539",
+        "expected_bg_rb_scf": "0.0030209790209790209790209790209790209790209790209790209790209790209790209790209791"
+      },
+      {
+        "id": "alternate-reference",
+        "inputs": {
+          "pressure_psia": 2000.0,
+          "temperature_rankine": 700.0,
+          "z_factor": 1.1,
+          "standard_pressure_psia": 16.0,
+          "standard_temperature_rankine": 540.0,
+          "standard_z_factor": 1.02,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "0.011183732752360203340595497458242556281771968046477850399419026870007262164124909",
+        "expected_bg_rb_scf": "0.0019919078742608154372860255213196389666977902272019919078742608154372860255213196"
+      },
+      {
+        "id": "extreme-cancellation",
+        "inputs": {
+          "pressure_psia": 1e+300,
+          "temperature_rankine": 1e+300,
+          "z_factor": 1.0,
+          "standard_pressure_psia": 1e+300,
+          "standard_temperature_rankine": 1e+300,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_bg_rcf_scf": "1",
+        "expected_bg_rb_scf": "0.17810760667903525046382189239332096474953617810760667903525046382189239332096475"
+      }
+    ],
+    "rejections": [
+      {
+        "id": "zero-pressure",
+        "inputs": {
+          "pressure_psia": 0,
+          "temperature_rankine": 600.0,
+          "z_factor": 0.8,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "pressure_psia"
+      },
+      {
+        "id": "negative-temperature",
+        "inputs": {
+          "pressure_psia": 2400.0,
+          "temperature_rankine": -1,
+          "z_factor": 0.8,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "temperature_rankine"
+      },
+      {
+        "id": "zero-standard-z",
+        "inputs": {
+          "pressure_psia": 2400.0,
+          "temperature_rankine": 600.0,
+          "z_factor": 0.8,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 0,
+          "dry_hydrocarbon_gas": true
+        },
+        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_field": "standard_z_factor"
+      },
+      {
+        "id": "unsupported-gas",
+        "inputs": {
+          "pressure_psia": 2400.0,
+          "temperature_rankine": 600.0,
+          "z_factor": 0.8,
+          "standard_pressure_psia": 15.0,
+          "standard_temperature_rankine": 500.0,
+          "standard_z_factor": 1.0,
+          "dry_hydrocarbon_gas": false
+        },
+        "expected_error": "UNSUPPORTED_GAS",
+        "expected_field": "dry_hydrocarbon_gas"
+      }
+    ]
+  }
+}

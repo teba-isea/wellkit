@@ -1,0 +1,251 @@
+{
+  "provenance": "Independent 80-digit Decimal direct affine-forcing solution; entirely synthetic, no vendor data",
+  "units": {
+    "pressure": "Pa",
+    "volume": "m3",
+    "time": "s",
+    "volume_basis": "reservoir conditions"
+  },
+  "cases": [
+    {
+      "id": "step_jump",
+      "kind": "step",
+      "initial_pressure": 200,
+      "storage": 10,
+      "productivity": 2,
+      "intervals": [
+        [
+          0,
+          5,
+          100,
+          100
+        ],
+        [
+          5,
+          10,
+          50,
+          50
+        ]
+      ],
+      "queries": [
+        [
+          0,
+          "right"
+        ],
+        [
+          1,
+          "right"
+        ],
+        [
+          5,
+          "left"
+        ],
+        [
+          5,
+          "right"
+        ],
+        [
+          10,
+          "left"
+        ]
+      ],
+      "flow_mode": "production_only",
+      "expected": [
+        {
+          "time": 0,
+          "side": "right",
+          "flowing_pressure": 100.0,
+          "reservoir_pressure": 200.0,
+          "rate": 200.0,
+          "cumulative": 0.0
+        },
+        {
+          "time": 1,
+          "side": "right",
+          "flowing_pressure": 100.0,
+          "reservoir_pressure": 181.8730753077982,
+          "rate": 163.74615061559638,
+          "cumulative": 181.26924692201814
+        },
+        {
+          "time": 5,
+          "side": "left",
+          "flowing_pressure": 100.0,
+          "reservoir_pressure": 136.78794411714424,
+          "rate": 73.57588823428847,
+          "cumulative": 632.1205588285577
+        },
+        {
+          "time": 5,
+          "side": "right",
+          "flowing_pressure": 50.0,
+          "reservoir_pressure": 136.78794411714424,
+          "rate": 173.57588823428847,
+          "cumulative": 632.1205588285577
+        },
+        {
+          "time": 10,
+          "side": "left",
+          "flowing_pressure": 50.0,
+          "reservoir_pressure": 81.92750038223339,
+          "rate": 63.85500076446677,
+          "cumulative": 1180.724996177666
+        }
+      ]
+    },
+    {
+      "id": "linear_segments",
+      "kind": "linear",
+      "initial_pressure": 300,
+      "storage": 4,
+      "productivity": 1,
+      "intervals": [
+        [
+          0,
+          2,
+          100,
+          180
+        ],
+        [
+          2,
+          5,
+          150,
+          120
+        ]
+      ],
+      "queries": [
+        [
+          0,
+          "right"
+        ],
+        [
+          1,
+          "right"
+        ],
+        [
+          2,
+          "left"
+        ],
+        [
+          2,
+          "right"
+        ],
+        [
+          3,
+          "left"
+        ],
+        [
+          5,
+          "left"
+        ]
+      ],
+      "flow_mode": "production_only",
+      "expected": [
+        {
+          "time": 0,
+          "side": "right",
+          "flowing_pressure": 100.0,
+          "reservoir_pressure": 300.0,
+          "rate": 200.0,
+          "cumulative": 0.0
+        },
+        {
+          "time": 1,
+          "side": "right",
+          "flowing_pressure": 140.0,
+          "reservoir_pressure": 260.36828190570577,
+          "rate": 120.36828190570576,
+          "cumulative": 158.526872377177
+        },
+        {
+          "time": 2,
+          "side": "left",
+          "flowing_pressure": 180.0,
+          "reservoir_pressure": 238.35103749654803,
+          "rate": 58.35103749654803,
+          "cumulative": 246.59585001380788
+        },
+        {
+          "time": 2,
+          "side": "right",
+          "flowing_pressure": 150.0,
+          "reservoir_pressure": 238.35103749654803,
+          "rate": 88.35103749654803,
+          "cumulative": 246.59585001380788
+        },
+        {
+          "time": 3,
+          "side": "left",
+          "flowing_pressure": 140.0,
+          "reservoir_pressure": 217.65582586462648,
+          "rate": 77.65582586462646,
+          "cumulative": 329.37669654149414
+        },
+        {
+          "time": 5,
+          "side": "left",
+          "flowing_pressure": 120.0,
+          "reservoir_pressure": 182.83941290369594,
+          "rate": 62.83941290369594,
+          "cumulative": 468.6423483852163
+        }
+      ]
+    },
+    {
+      "id": "rising_signed",
+      "kind": "linear",
+      "initial_pressure": 150,
+      "storage": 10,
+      "productivity": 2,
+      "intervals": [
+        [
+          0,
+          5,
+          100,
+          200
+        ]
+      ],
+      "queries": [
+        [
+          0,
+          "right"
+        ],
+        [
+          1,
+          "right"
+        ],
+        [
+          5,
+          "left"
+        ]
+      ],
+      "flow_mode": "signed",
+      "expected": [
+        {
+          "time": 0,
+          "side": "right",
+          "flowing_pressure": 100.0,
+          "reservoir_pressure": 150.0,
+          "rate": 100.0,
+          "cumulative": 0.0
+        },
+        {
+          "time": 1,
+          "side": "right",
+          "flowing_pressure": 120.0,
+          "reservoir_pressure": 142.80961296169727,
+          "rate": 45.61922592339456,
+          "cumulative": 71.90387038302721
+        },
+        {
+          "time": 5,
+          "side": "left",
+          "flowing_pressure": 200.0,
+          "reservoir_pressure": 155.18191617571634,
+          "rate": -89.63616764856731,
+          "cumulative": -51.819161757163485
+        }
+      ]
+    }
+  ]
+}

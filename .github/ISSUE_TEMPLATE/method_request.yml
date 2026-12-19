@@ -1,0 +1,24 @@
+name: Method request
+description: Propose an engineering method backed by a public source.
+body:
+  - type: textarea
+    id: method
+    attributes:
+      label: Method
+      description: Name the method and describe the calculation and its intended scope.
+    validations:
+      required: true
+  - type: textarea
+    id: public-source
+    attributes:
+      label: Public source citation
+      description: Provide a public URL or DOI and identify the relevant section or equations.
+    validations:
+      required: true
+  - type: textarea
+    id: synthetic-example
+    attributes:
+      label: Synthetic example
+      description: Give made-up inputs, units, and expected results.
+    validations:
+      required: true

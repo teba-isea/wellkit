@@ -1,0 +1,9 @@
+{
+  "provenance": "New synthetic declarations; no universal unit registry",
+  "cases": [
+    {"id": "liters-to-cubic-meters", "source_unit": "L", "target_unit": "m3", "factor": 0.001, "values": [1000, null, 0, -2500], "expected": [1, null, 0, -2.5]},
+    {"id": "identity", "source_unit": "bbl", "target_unit": "bbl", "factor": 1, "values": [2, 0, null], "expected": [2, 0, null]},
+    {"id": "synthetic-scale", "unit": "synthetic-unit", "factor": -2, "values": [3, null, 0, -4], "expected": [-6, null, 0, 8]},
+    {"id": "explicit-zero-scale", "unit": "synthetic-unit", "factor": 0, "values": [3, null, 0], "expected": [0, null, 0]}
+  ]
+}

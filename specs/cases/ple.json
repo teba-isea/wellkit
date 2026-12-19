@@ -1,0 +1,30 @@
+{
+  "oracle": "80-digit Decimal composite Gauss-Legendre 16 nodes after t=u^2, 8 panels; agreement with 16 panels within 1e-60 bbl. Independent of production Simpson.",
+  "anchor": "2024-02-01",
+  "q0_bbl_day": 120,
+  "d_hat_per_day_n": 0.13,
+  "d_infinity_per_day": 0.004,
+  "n": 0.5,
+  "as_of": "2024-01-31",
+  "months": 2,
+  "rows": [
+    {
+      "month_end": "2024-01-31",
+      "volume_bbl": 0.0,
+      "cumulative_bbl": 0.0,
+      "rate_bbl_day": 120.0
+    },
+    {
+      "month_end": "2024-02-29",
+      "volume_bbl": 2101.075377288013,
+      "cumulative_bbl": 2101.075377288013,
+      "rate_bbl_day": 53.059839183075646
+    },
+    {
+      "month_end": "2024-03-31",
+      "volume_bbl": 1324.0483715987175,
+      "cumulative_bbl": 3425.1237488867305,
+      "rate_bbl_day": 34.48471121984864
+    }
+  ]
+}

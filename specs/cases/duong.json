@@ -1,0 +1,30 @@
+{
+  "oracle": "70-digit Decimal independent m=2 antiderivative exp(-a/t); no production API calls.",
+  "origin": "2024-01-02",
+  "anchor": "2024-02-01",
+  "q_anchor_bbl_day": 100,
+  "a": 60,
+  "m": 2,
+  "as_of": "2024-01-31",
+  "months": 2,
+  "rows": [
+    {
+      "month_end": "2024-01-31",
+      "volume_bbl": 0.0,
+      "cumulative_bbl": 0.0,
+      "rate_bbl_day": 100.0
+    },
+    {
+      "month_end": "2024-02-29",
+      "volume_bbl": 2508.8962560611885,
+      "cumulative_bbl": 2508.8962560611885,
+      "rate_bbl_day": 69.09904491918165
+    },
+    {
+      "month_end": "2024-03-31",
+      "volume_bbl": 1681.6055859635778,
+      "cumulative_bbl": 4190.501842024767,
+      "rate_bbl_day": 42.15186549647975
+    }
+  ]
+}

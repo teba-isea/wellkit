@@ -1,0 +1,1140 @@
+{
+  "contract": "grid-bilinear-resample/v1",
+  "operation": "resample_bilinear",
+  "cases": [
+    {
+      "id": "affine-half-step",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            1,
+            3
+          ],
+          "y": [
+            1,
+            3
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            1,
+            3
+          ],
+          "y": [
+            1,
+            3
+          ],
+          "values": [
+            10,
+            14,
+            16,
+            20
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "finer-resolution-and-outside",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            7
+          ],
+          "x": [
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "y": [
+            2
+          ],
+          "values": [
+            99,
+            99,
+            99,
+            99,
+            99,
+            99,
+            99
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            7
+          ],
+          "x": [
+            -1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "y": [
+            2
+          ],
+          "values": [
+            null,
+            11,
+            13,
+            15,
+            17,
+            19,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "coarser-resolution",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            4
+          ],
+          "y": [
+            0,
+            4
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            4
+          ],
+          "y": [
+            0,
+            4
+          ],
+          "values": [
+            5,
+            13,
+            17,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "outside-y",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            2
+          ],
+          "y": [
+            -1,
+            5
+          ],
+          "values": [
+            0,
+            0
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            2
+          ],
+          "y": [
+            -1,
+            5
+          ],
+          "values": [
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "exact-center-zero-weights",
+      "input": {
+        "source": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            0,
+            2
+          ],
+          "values": [
+            7,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            100
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            7
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "positive-x-weight-hole",
+      "input": {
+        "source": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            0,
+            2
+          ],
+          "values": [
+            7,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            100
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "positive-y-weight-hole",
+      "input": {
+        "source": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            0,
+            2
+          ],
+          "values": [
+            7,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            100
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "positive-diagonal-weight-hole",
+      "input": {
+        "source": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            0,
+            2
+          ],
+          "values": [
+            7,
+            7,
+            7,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "single-row",
+      "input": {
+        "source": {
+          "shape": [
+            1,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            3
+          ],
+          "values": [
+            2,
+            6
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            3
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            3
+          ],
+          "values": [
+            4
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "single-column",
+      "input": {
+        "source": {
+          "shape": [
+            2,
+            1
+          ],
+          "x": [
+            3
+          ],
+          "y": [
+            0,
+            2
+          ],
+          "values": [
+            2,
+            6
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            3
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            3
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            4
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "one-cell-and-outside",
+      "input": {
+        "source": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            3
+          ],
+          "y": [
+            4
+          ],
+          "values": [
+            -99999
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            3,
+            4
+          ],
+          "y": [
+            4,
+            5
+          ],
+          "values": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            2,
+            2
+          ],
+          "x": [
+            3,
+            4
+          ],
+          "y": [
+            4,
+            5
+          ],
+          "values": [
+            -99999,
+            null,
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "opposite-large-values",
+      "input": {
+        "source": {
+          "shape": [
+            1,
+            2
+          ],
+          "x": [
+            0,
+            2
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            1e+308,
+            -1e+308
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "grid": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            0
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      }
+    },
+    {
+      "id": "geometry-overflow",
+      "input": {
+        "source": {
+          "shape": [
+            1,
+            2
+          ],
+          "x": [
+            -1e+308,
+            1e+308
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null,
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            0
+          ],
+          "y": [
+            0
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    },
+    {
+      "id": "crs-mismatch",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "OTHER",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "error": "CRS_MISMATCH"
+      }
+    },
+    {
+      "id": "coordinate_unit-mismatch",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "ft",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "error": "COORDINATE_UNIT_MISMATCH"
+      }
+    },
+    {
+      "id": "value_unit-mismatch",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            1
+          ],
+          "y": [
+            1
+          ],
+          "values": [
+            null
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "ft"
+        }
+      },
+      "expected": {
+        "error": "VALUE_UNIT_MISMATCH"
+      }
+    },
+    {
+      "id": "nonfinite-even-outside",
+      "input": {
+        "source": {
+          "shape": [
+            3,
+            3
+          ],
+          "x": [
+            0,
+            2,
+            4
+          ],
+          "y": [
+            0,
+            2,
+            4
+          ],
+          "values": [
+            5,
+            9,
+            13,
+            11,
+            15,
+            19,
+            17,
+            21,
+            25
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        },
+        "destination": {
+          "shape": [
+            1,
+            1
+          ],
+          "x": [
+            10
+          ],
+          "y": [
+            10
+          ],
+          "values": [
+            1e309
+          ],
+          "crs": "SYNTHETIC:LOCAL",
+          "coordinate_unit": "m",
+          "value_unit": "m"
+        }
+      },
+      "expected": {
+        "error": "NON_FINITE_INPUT"
+      }
+    }
+  ]
+}

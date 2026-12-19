@@ -1,0 +1,55 @@
+{
+  "description": "Synthetic analytic projections, not field observations; t in calendar days, D nominal per day.",
+  "anchor": "2024-02-01",
+  "as_of": "2024-01-31",
+  "q0_bbl_day": 100.0,
+  "decline_per_day": 0.06896551724137931,
+  "months": 2,
+  "hyperbolic": {
+    "b": 0.5,
+    "month_ends": [
+      "2024-01-31",
+      "2024-02-29",
+      "2024-03-31"
+    ],
+    "volume_bbl": [
+      0.0,
+      1450.0,
+      505.0561797752809
+    ],
+    "cumulative_bbl": [
+      0.0,
+      1450.0,
+      1955.056179775281
+    ],
+    "rate_bbl_day": [
+      100.0,
+      25.0,
+      10.617346294659765
+    ]
+  },
+  "harmonic": {
+    "b": 1.0,
+    "month_ends": [
+      "2024-01-31",
+      "2024-02-29",
+      "2024-03-31"
+    ],
+    "volume_bbl": [
+      0.0,
+      1592.987818568759,
+      780.1553715717694
+    ],
+    "cumulative_bbl": [
+      0.0,
+      1592.987818568759,
+      2373.1431901405285
+    ],
+    "rate_bbl_day": [
+      100.0,
+      33.333333333333336,
+      19.463087248322147
+    ]
+  },
+  "oracle": "60-digit Decimal closed-form antiderivatives with exact D=2/29; rounded to binary64 for JSON."
+}

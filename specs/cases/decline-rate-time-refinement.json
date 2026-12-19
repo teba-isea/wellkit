@@ -1,0 +1,222 @@
+{
+  "provenance": "Synthetic data and independent 3-parameter scipy.optimize.least_squares reference; no vendor data",
+  "oracle_version": "1.17.0",
+  "oracle_method": "27 starts at .1,.5,.9 fractions of physical bounds; 3-point Jacobian; xtol=ftol=gtol=1e-13; max_nfev=10000; minimum successful rate-residual SSE; stable log1p evaluation of the direct Arps curve near b=0, no transformed-error fitting",
+  "cases": [
+    {
+      "id": "off_grid_exact",
+      "pairs": [
+        [
+          0,
+          12.0
+        ],
+        [
+          1,
+          9.703882088928983
+        ],
+        [
+          4,
+          5.541826173289856
+        ],
+        [
+          8,
+          2.9958763926053535
+        ],
+        [
+          15,
+          1.2872734791628395
+        ]
+      ],
+      "rate_bounds": [
+        1,
+        20
+      ],
+      "decline_bounds": [
+        0,
+        0.5
+      ],
+      "b_bounds": [
+        0,
+        1
+      ],
+      "oracle": {
+        "initial_rate": 12.0,
+        "decline": 0.22000000000000003,
+        "b": 0.33000000000000007,
+        "loss": 0.0
+      }
+    },
+    {
+      "id": "off_grid_noisy",
+      "pairs": [
+        [
+          0,
+          12.13
+        ],
+        [
+          1,
+          9.523882088928984
+        ],
+        [
+          4,
+          5.621826173289856
+        ],
+        [
+          8,
+          2.9558763926053535
+        ],
+        [
+          15,
+          1.3172734791628395
+        ]
+      ],
+      "rate_bounds": [
+        1,
+        20
+      ],
+      "decline_bounds": [
+        0,
+        0.5
+      ],
+      "b_bounds": [
+        0,
+        1
+      ],
+      "oracle": {
+        "initial_rate": 12.057130634287867,
+        "decline": 0.22985112661689064,
+        "b": 0.38453916416901374,
+        "loss": 0.0003371128313650601
+      }
+    },
+    {
+      "id": "b_upper",
+      "pairs": [
+        [
+          0,
+          12.0
+        ],
+        [
+          1,
+          9.448818897637794
+        ],
+        [
+          4,
+          5.769230769230769
+        ],
+        [
+          8,
+          3.7974683544303796
+        ],
+        [
+          15,
+          2.376237623762376
+        ]
+      ],
+      "rate_bounds": [
+        1,
+        20
+      ],
+      "decline_bounds": [
+        0,
+        0.5
+      ],
+      "b_bounds": [
+        0,
+        1
+      ],
+      "oracle": {
+        "initial_rate": 12.0,
+        "decline": 0.2700000000000001,
+        "b": 0.9999999999999999,
+        "loss": 1.6434602192104412e-32
+      }
+    },
+    {
+      "id": "rate_upper",
+      "pairs": [
+        [
+          0,
+          12.0
+        ],
+        [
+          1,
+          9.703882088928983
+        ],
+        [
+          4,
+          5.541826173289856
+        ],
+        [
+          8,
+          2.9958763926053535
+        ],
+        [
+          15,
+          1.2872734791628395
+        ]
+      ],
+      "rate_bounds": [
+        1,
+        10
+      ],
+      "decline_bounds": [
+        0,
+        0.5
+      ],
+      "b_bounds": [
+        0,
+        1
+      ],
+      "oracle": {
+        "initial_rate": 9.999999999999998,
+        "decline": 0.14055880266869872,
+        "b": 1.6685258459603906e-18,
+        "loss": 0.03558583805366368
+      }
+    },
+    {
+      "id": "decline_upper",
+      "pairs": [
+        [
+          0,
+          12.0
+        ],
+        [
+          1,
+          8.80167197270668
+        ],
+        [
+          4,
+          4.157888706346541
+        ],
+        [
+          8,
+          1.9798098026122322
+        ],
+        [
+          15,
+          0.7827815589795399
+        ]
+      ],
+      "rate_bounds": [
+        1,
+        20
+      ],
+      "decline_bounds": [
+        0,
+        0.2
+      ],
+      "b_bounds": [
+        0,
+        1
+      ],
+      "oracle": {
+        "initial_rate": 11.231336756686234,
+        "decline": 0.19999999999999998,
+        "b": 4.266640487549351e-26,
+        "loss": 0.011586436585932029
+      }
+    }
+  ]
+}

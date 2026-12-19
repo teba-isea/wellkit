@@ -1,0 +1,66 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.10.12"
+          python-version: ${{ matrix.python }}
+      - name: Build distribution
+        run: uv build
+      - name: Install wheel in a clean environment outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_dir=$(mktemp -d "${RUNNER_TEMP}/wellkit-verify.XXXXXX")
+          UV_PROJECT_ENVIRONMENT="$verify_dir/venv" uv sync --locked --no-install-project
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          uv pip install --python "$verify_dir/venv/bin/python" "${wheels[0]}"
+          echo "VERIFY_DIR=$verify_dir" >> "$GITHUB_ENV"
+          cd "$verify_dir"
+          "$verify_dir/venv/bin/python" -I - <<'PY'
+          import sys
+          from importlib.metadata import distribution
+          from pathlib import Path
+          import wellkit
+
+          module = Path(wellkit.__file__).resolve()
+          assert module.is_relative_to(Path(sys.prefix).resolve()), module
+          package = distribution("wellkit")
+          print(f"Imported {package.metadata['Name']} {package.version} from {module}")
+          PY
+      - name: Test the installed package and public examples
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          python_bin="$VERIFY_DIR/venv/bin/python"
+          uv pip check --python "$python_bin"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          for example in "$GITHUB_WORKSPACE"/examples/*.py; do
+            "$python_bin" -I "$example"
+          done

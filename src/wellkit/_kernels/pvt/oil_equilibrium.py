@@ -1,0 +1,155 @@
+"""Partial black-oil equilibrium: McCain (1991), Standing equations 2–6."""
+from ..._errors import WellkitError
+
+from dataclasses import dataclass
+import math
+
+
+class OilEquilibriumError(WellkitError):
+    """Rejected correlation input/state; ``code`` and ``field`` are stable."""
+
+    def __init__(self, code, field):
+        self.code, self.field = code, field
+        super().__init__(f'{code}: {field}')
+
+
+_UNITS = dict(pressure='psia', temperature='degF', solution_gor='scf/STB',
+              formation_volume_factor='RB/STB', gas_gravity='air=1',
+              oil_gravity='API', compressibility='1/psi')
+_FIELDS = {'fluid_kind','temperature_f','stock_tank_api','gas_specific_gravity',
+           'solution_gor_at_bubblepoint_scf_stb','standard_pressure_psia',
+           'standard_temperature_f','units'}
+
+
+def _number(value, field):
+    if type(value) not in (int,float):
+        raise OilEquilibriumError('INVALID_NUMBER',field)
+    try:
+        value = float(value)
+    except OverflowError:
+        raise OilEquilibriumError('NON_FINITE_INPUT',field) from None
+    if not math.isfinite(value):
+        raise OilEquilibriumError('NON_FINITE_INPUT',field)
+    return value
+
+
+def _positive(value, field):
+    if not math.isfinite(value) or value <= 0:
+        raise OilEquilibriumError('NON_FINITE_RESULT',field)
+    return value
+
+
+def _fluid(fluid):
+    if not isinstance(fluid,dict) or set(fluid) != _FIELDS:
+        raise OilEquilibriumError('INVALID_FLUID','fluid')
+    if fluid['fluid_kind'] != 'black_oil':
+        raise OilEquilibriumError('UNSUPPORTED_FLUID','fluid_kind')
+    if fluid['units'] != _UNITS:
+        raise OilEquilibriumError('UNIT_MISMATCH','units')
+    keys = ('temperature_f','stock_tank_api','gas_specific_gravity',
+            'solution_gor_at_bubblepoint_scf_stb','standard_pressure_psia','standard_temperature_f')
+    result = {key:_number(fluid[key],key) for key in keys}
+    if result['standard_pressure_psia'] != 14.65 or result['standard_temperature_f'] != 60:
+        raise OilEquilibriumError('STANDARD_CONDITION_MISMATCH','standard_conditions')
+    for key,lo,hi in (('temperature_f',100,325),('stock_tank_api',16.5,45),
+                      ('gas_specific_gravity',.59,.95),
+                      ('solution_gor_at_bubblepoint_scf_stb',20,1425)):
+        value = result[key]
+        if not lo <= value <= hi or (key == 'stock_tank_api' and value == 45):
+            raise OilEquilibriumError('OUTSIDE_DOMAIN',key)
+    return result
+
+
+def _pb(fluid):
+    t,api,g,rs = (fluid[k] for k in ('temperature_f','stock_tank_api',
+                                    'gas_specific_gravity','solution_gor_at_bubblepoint_scf_stb'))
+    cpb = (rs/g)**.83 * 10**(.00091*t-.0125*api)
+    pb = _positive(18.2*(cpb-1.4),'bubblepoint_pressure_psia')
+    if not 130 <= pb <= 7000:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','bubblepoint_pressure_psia')
+    return pb
+
+
+def _bo(rs,fluid):
+    oil_gravity = 141.5/(131.5+fluid['stock_tank_api'])
+    c = rs*math.sqrt(fluid['gas_specific_gravity']/oil_gravity)+1.25*fluid['temperature_f']
+    return _positive(.9759+.000120*c**1.2,'formation_volume_factor_rb_stb')
+
+
+@dataclass(frozen=True, kw_only=True)
+class BlackOil:
+    """Standing black-oil inputs; standard state 14.65 psia and 60 degF."""
+    temperature_f: float
+    stock_tank_api: float
+    gas_specific_gravity: float
+    solution_gor_at_bubblepoint_scf_stb: float
+
+
+def black_oil_fluid(oil: BlackOil) -> dict:
+    """Return the fluid mapping the oil kernels validate."""
+    if not isinstance(oil, BlackOil):
+        raise OilEquilibriumError('INVALID_FLUID', 'fluid')
+    return dict(fluid_kind='black_oil', temperature_f=oil.temperature_f,
+                stock_tank_api=oil.stock_tank_api, gas_specific_gravity=oil.gas_specific_gravity,
+                solution_gor_at_bubblepoint_scf_stb=oil.solution_gor_at_bubblepoint_scf_stb,
+                standard_pressure_psia=14.65, standard_temperature_f=60.0, units=_UNITS.copy())
+
+
+def oil_phase(fluid: dict, pressure_psia) -> str:
+    """Return the phase label of pressure_psia relative to the correlated Pb."""
+    p = _number(pressure_psia, 'pressure_psia')
+    pb = _pb(_fluid(fluid))
+    return ('saturated_oil_with_free_gas' if p < pb else
+            'bubblepoint' if p == pb else 'undersaturated_oil')
+
+
+def bubblepoint_pressure(fluid: dict) -> float:
+    """Standing Pb in psia as printed in McCain (1991) equations 2–3.
+
+    See specs/pvt-oil-equilibrium.md for explicit field units, reference
+    convention, restricted input window and the limits of source evidence.
+    """
+    return _pb(_fluid(fluid))
+
+
+def oil_equilibrium(fluid: dict, *, pressure_psia, phase: str,
+                    above_pb_compressibility_per_psi=None) -> dict:
+    """Estimate Pb/Rs/Bo with an explicit phase relative to correlated Pb.
+
+    Below Pb: invert equations 2–3, then equations 4–5. At Pb use supplied Rsb.
+    Above Pb: hold Rsb and require caller-supplied constant isothermal co for
+    equation 6; this module does not correlate co or viscosity. No tolerance
+    shifts pressure across Pb. Only the oil-liquid properties are returned.
+    """
+    values = _fluid(fluid)
+    p = _number(pressure_psia,'pressure_psia')
+    co = (None if above_pb_compressibility_per_psi is None else
+          _number(above_pb_compressibility_per_psi,'above_pb_compressibility_per_psi'))
+    if not 130 <= p <= 7000:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','pressure_psia')
+    if co is not None and not 0 <= co <= .001:
+        raise OilEquilibriumError('OUTSIDE_DOMAIN','above_pb_compressibility_per_psi')
+    pb = _pb(values)
+    expected_phase = ('saturated_oil_with_free_gas' if p < pb else
+                      'bubblepoint' if p == pb else 'undersaturated_oil')
+    if phase != expected_phase:
+        raise OilEquilibriumError('PHASE_MISMATCH','phase')
+    if p > pb and co is None:
+        raise OilEquilibriumError('MISSING_COMPRESSIBILITY','above_pb_compressibility_per_psi')
+    if p <= pb and co is not None:
+        raise OilEquilibriumError('UNUSED_COMPRESSIBILITY','above_pb_compressibility_per_psi')
+    rsb = values['solution_gor_at_bubblepoint_scf_stb']
+    if p < pb:
+        base = (p/18.2+1.4)*10**(.0125*values['stock_tank_api']-.00091*values['temperature_f'])
+        rs = _positive(values['gas_specific_gravity']*base**(1/.83),'solution_gor_scf_stb')
+        bo = _bo(rs,values)
+    else:
+        rs = rsb
+        bob = _bo(rsb,values)
+        bo = bob if p == pb else _positive(bob*math.exp(-co*(p-pb)),'formation_volume_factor_rb_stb')
+    return dict(correlation='standing_as_printed_mccain_1991_eq2_6',
+                bubblepoint_pressure_psia=pb, solution_gor_scf_stb=rs,
+                formation_volume_factor_rb_stb=bo, pressure_psia=p,
+                temperature_f=values['temperature_f'], phase=phase, units=_UNITS.copy(),
+                standard_conditions=dict(pressure_psia=14.65,temperature_f=60.0),
+                compressibility_source=None if p <= pb else 'caller_supplied_constant_isothermal')

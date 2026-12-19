@@ -1,0 +1,93 @@
+{
+  "kind": "synthetic-only; not measured or calibrated",
+  "standard_pressure_psia": 14.65,
+  "standard_temperature_f": 60,
+  "gas_model": "ideal gas at state and standard: Z=Zsc=1",
+  "reservoir_cubic_feet_per_barrel": 5.614583333333333,
+  "cases": [
+    {
+      "temperature_f": 100,
+      "stock_tank_api": 25,
+      "gas_specific_gravity": 0.65,
+      "solution_gor_at_bubblepoint_scf_stb": 300,
+      "pressure_fraction_of_pb": 0.5
+    },
+    {
+      "temperature_f": 100,
+      "stock_tank_api": 25,
+      "gas_specific_gravity": 0.65,
+      "solution_gor_at_bubblepoint_scf_stb": 300,
+      "pressure_fraction_of_pb": 0.999
+    },
+    {
+      "temperature_f": 100,
+      "stock_tank_api": 25,
+      "gas_specific_gravity": 0.65,
+      "solution_gor_at_bubblepoint_scf_stb": 300,
+      "pressure_fraction_of_pb": 1.001
+    },
+    {
+      "temperature_f": 100,
+      "stock_tank_api": 25,
+      "gas_specific_gravity": 0.65,
+      "solution_gor_at_bubblepoint_scf_stb": 300,
+      "pressure_fraction_of_pb": 1.2
+    },
+    {
+      "temperature_f": 150,
+      "stock_tank_api": 35,
+      "gas_specific_gravity": 0.75,
+      "solution_gor_at_bubblepoint_scf_stb": 600,
+      "pressure_fraction_of_pb": 0.5
+    },
+    {
+      "temperature_f": 150,
+      "stock_tank_api": 35,
+      "gas_specific_gravity": 0.75,
+      "solution_gor_at_bubblepoint_scf_stb": 600,
+      "pressure_fraction_of_pb": 0.999
+    },
+    {
+      "temperature_f": 150,
+      "stock_tank_api": 35,
+      "gas_specific_gravity": 0.75,
+      "solution_gor_at_bubblepoint_scf_stb": 600,
+      "pressure_fraction_of_pb": 1.001
+    },
+    {
+      "temperature_f": 150,
+      "stock_tank_api": 35,
+      "gas_specific_gravity": 0.75,
+      "solution_gor_at_bubblepoint_scf_stb": 600,
+      "pressure_fraction_of_pb": 1.2
+    },
+    {
+      "temperature_f": 175,
+      "stock_tank_api": 40,
+      "gas_specific_gravity": 0.9,
+      "solution_gor_at_bubblepoint_scf_stb": 900,
+      "pressure_fraction_of_pb": 0.5
+    },
+    {
+      "temperature_f": 175,
+      "stock_tank_api": 40,
+      "gas_specific_gravity": 0.9,
+      "solution_gor_at_bubblepoint_scf_stb": 900,
+      "pressure_fraction_of_pb": 0.999
+    },
+    {
+      "temperature_f": 175,
+      "stock_tank_api": 40,
+      "gas_specific_gravity": 0.9,
+      "solution_gor_at_bubblepoint_scf_stb": 900,
+      "pressure_fraction_of_pb": 1.001
+    },
+    {
+      "temperature_f": 175,
+      "stock_tank_api": 40,
+      "gas_specific_gravity": 0.9,
+      "solution_gor_at_bubblepoint_scf_stb": 900,
+      "pressure_fraction_of_pb": 1.2
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "contract": "decline-rate-cum-bounds/v1",
+  "cases": [
+    {
+      "id": "exponential-existing-family",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1000,
+            "rate_bbl_day": 80
+          },
+          {
+            "cumulative_bbl": 2000,
+            "rate_bbl_day": 60
+          }
+        ],
+        "fixed_b": 0,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 100,
+          "decline_per_day": 0.02
+        }
+      }
+    },
+    {
+      "id": "fixed-quarter-analytic",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 256
+          },
+          {
+            "cumulative_bbl": 148,
+            "rate_bbl_day": 81
+          },
+          {
+            "cumulative_bbl": 224,
+            "rate_bbl_day": 16
+          },
+          {
+            "cumulative_bbl": 252,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0.25,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 256,
+          "decline_per_day": 1.3333333333333333
+        }
+      }
+    },
+    {
+      "id": "fixed-half-analytic",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1000,
+            "rate_bbl_day": 81
+          },
+          {
+            "cumulative_bbl": 2000,
+            "rate_bbl_day": 64
+          }
+        ],
+        "fixed_b": 0.5,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 100,
+          "decline_per_day": 0.02
+        }
+      }
+    },
+    {
+      "id": "fixed-three-quarter-analytic",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 256
+          },
+          {
+            "cumulative_bbl": 100,
+            "rate_bbl_day": 81
+          },
+          {
+            "cumulative_bbl": 200,
+            "rate_bbl_day": 16
+          },
+          {
+            "cumulative_bbl": 300,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0.75,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 256,
+          "decline_per_day": 2.56
+        }
+      }
+    },
+    {
+      "id": "harmonic-powers-of-two",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 64
+          },
+          {
+            "cumulative_bbl": 100,
+            "rate_bbl_day": 32
+          },
+          {
+            "cumulative_bbl": 200,
+            "rate_bbl_day": 16
+          },
+          {
+            "cumulative_bbl": 300,
+            "rate_bbl_day": 8
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 64,
+          "decline_per_day": 0.443614195558365
+        }
+      }
+    },
+    {
+      "id": "harmonic-origin",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 500,
+            "rate_bbl_day": 64
+          },
+          {
+            "cumulative_bbl": 600,
+            "rate_bbl_day": 32
+          },
+          {
+            "cumulative_bbl": 700,
+            "rate_bbl_day": 16
+          },
+          {
+            "cumulative_bbl": 800,
+            "rate_bbl_day": 8
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 500,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 64,
+          "decline_per_day": 0.443614195558365
+        }
+      }
+    },
+    {
+      "id": "constant-fixed-b",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 4
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 4
+          },
+          {
+            "cumulative_bbl": 1000000.0,
+            "rate_bbl_day": 4
+          }
+        ],
+        "fixed_b": 0.3,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 4,
+          "decline_per_day": 0
+        }
+      }
+    },
+    {
+      "id": "constant-harmonic",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 4
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 4
+          },
+          {
+            "cumulative_bbl": 1000000.0,
+            "rate_bbl_day": 4
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "parameters": {
+          "q0_bbl_day": 4,
+          "decline_per_day": 0
+        }
+      }
+    },
+    {
+      "id": "increasing-rejected",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 1
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 2
+          }
+        ],
+        "fixed_b": 0.8,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "NON_DECLINING_FIT"
+      }
+    },
+    {
+      "id": "zero-rejected",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 1
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 0
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "INVALID_DOMAIN"
+      }
+    },
+    {
+      "id": "undefined-physical-power-root",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 100
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 1
+          },
+          {
+            "cumulative_bbl": 2,
+            "rate_bbl_day": 1
+          },
+          {
+            "cumulative_bbl": 3,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 0.25,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "NON_POSITIVE_FIT"
+      }
+    },
+    {
+      "id": "unsupported-b",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 0,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 1.1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "UNSUPPORTED_B"
+      }
+    },
+    {
+      "id": "duplicate-cumulative",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 1,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "DEGENERATE_FIT"
+      }
+    },
+    {
+      "id": "harmonic-q0-overflow",
+      "input": {
+        "pairs": [
+          {
+            "cumulative_bbl": 1000000.0,
+            "rate_bbl_day": 2
+          },
+          {
+            "cumulative_bbl": 1000001.0,
+            "rate_bbl_day": 1
+          }
+        ],
+        "fixed_b": 1,
+        "cumulative_origin_bbl": 0,
+        "rate_unit": "bbl/d",
+        "cumulative_unit": "bbl"
+      },
+      "expected": {
+        "error": "NON_FINITE_RESULT"
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "provenance": "Synthetic binary profile: Decimal90 dimensional PR volume bisection and independent pressure derivative; separate zero-density viscosity rational matrix. No measurements or calibrated gas parameters.",
+  "components": [
+    {
+      "name": "CO2",
+      "species_class": "CO2",
+      "mole_fraction": 0.25,
+      "critical_temperature_k": 300,
+      "critical_pressure_kpa": 7000,
+      "acentric_factor": 0.2,
+      "source": "Synthetic profile parameters, not a physical catalog"
+    },
+    {
+      "name": "N2",
+      "species_class": "N2",
+      "mole_fraction": 0.75,
+      "critical_temperature_k": 125,
+      "critical_pressure_kpa": 3400,
+      "acentric_factor": 0.04,
+      "source": "Synthetic profile parameters, not a physical catalog"
+    }
+  ],
+  "interactions": [
+    {
+      "component_1": "CO2",
+      "component_2": "N2",
+      "kij": 0.02,
+      "source": "Explicit synthetic interaction, not calibrated"
+    }
+  ],
+  "molar_masses": [
+    {
+      "name": "CO2",
+      "molar_mass_g_mol": 44,
+      "source": "Synthetic profile mass"
+    },
+    {
+      "name": "N2",
+      "molar_mass_g_mol": 28,
+      "source": "Synthetic profile mass"
+    }
+  ],
+  "state": {
+    "pressure_kpa": 5000,
+    "temperature_k": 400,
+    "reference_pressure_kpa": 100,
+    "reference_temperature_k": 400,
+    "gas_phase_assumed": true,
+    "reference_gas_phase_assumed": true
+  },
+  "expected_state": {
+    "z_factor": "0.993136412628926813591813188153960513219432420859561762529770399988299000525978150056059640",
+    "molar_volume_m3_mol": "0.00066059164620240186567505934469282516550110228827678524212707906778525453546993716842932027",
+    "molar_mass_g_mol": "32.00",
+    "density_kg_m3": "48.4414239628385573225443868051375495401479425967001733815462424984623028043373980012852852",
+    "dz_dp_per_kpa": "-4.54277571415898434080300011744647693503248787960390583966943820099168378948032022754612807E-7",
+    "cg_per_kpa": "0.000200457417093602864053400775488318120997507702826339451691158876516674129138423911122994969",
+    "reference_z_factor": "0.999769657968274424434735232161293817923353941844487052996597482611381629201347147269636442",
+    "bg_m3_m3": "0.01986730452786839620503193891"
+  },
+  "transport": {
+    "pure_viscosities_pa_s": [
+      1e-05,
+      2e-05
+    ],
+    "interaction_viscosity_pa_s": 1.5e-05,
+    "cross_section_ratio": 1,
+    "temperature_k": 400,
+    "expected_rational_multiplier": "19481/11551",
+    "scale_pa_s": 1e-05
+  }
+}
