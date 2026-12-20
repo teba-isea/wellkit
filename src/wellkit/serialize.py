@@ -23,6 +23,8 @@ _RECORDS = {
     for module in _MODULES
     for name in module.__all__
     if isinstance(record := getattr(module, name), type) and is_dataclass(record)
+    # The monthly history audit is a Python-only contract.
+    and record not in (production.MonthlyHistoryAudit, production.MonthlyHistoryAuditRow)
 }
 _NAMES = {record: name for name, record in _RECORDS.items()}
 _ATOMS = {date: date.fromisoformat, datetime: datetime.fromisoformat,

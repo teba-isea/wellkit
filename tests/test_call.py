@@ -126,13 +126,15 @@ def _wire(value, *, tagged_dates=False):
     return value
 
 
-def test_registry_catalog_and_requests_cover_every_stable_function():
+def test_registry_catalog_and_requests_cover_stable_json_functions():
+    python_only = {p.audit_monthly_history}
     expected = {
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
         for module in (d, p, s, t)
         for name in module.__all__
         if inspect.isfunction(getattr(module, name))
         and getattr(getattr(module, name), "__stability__", None) != "experimental"
+        and getattr(module, name) not in python_only
     }
     with (Path(__file__).resolve().parents[1] / "specs" / "catalog.toml").open("rb") as file:
         contracts = tomllib.load(file)["operations"]

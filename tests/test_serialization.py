@@ -1,4 +1,4 @@
-"""Exercise the installed codec against all public stable record types."""
+"""Exercise the installed codec against all supported public record types."""
 
 import inspect
 import json
@@ -91,21 +91,23 @@ SAMPLES = (
 )
 
 
-def public_records():
+def serializable_records():
+    python_only = {p.MonthlyHistoryAudit, p.MonthlyHistoryAuditRow}
     return {
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
         for module in (d, p, s, t)
         for name in module.__all__
         if inspect.isclass(getattr(module, name))
+        and getattr(module, name) not in python_only
     }
 
 
-def test_samples_cover_all_public_types():
-    assert {type(value) for value in SAMPLES} == set(public_records().values())
-    assert len(SAMPLES) == len(public_records())
+def test_samples_cover_all_serializable_public_types():
+    assert {type(value) for value in SAMPLES} == set(serializable_records().values())
+    assert len(SAMPLES) == len(serializable_records())
 
 
-@pytest.mark.parametrize("name,record", sorted(public_records().items()))
+@pytest.mark.parametrize("name,record", sorted(serializable_records().items()))
 def test_public_record_round_trip(name, record):
     value = next(value for value in SAMPLES if type(value) is record)
     envelope = to_dict(value)

@@ -23,6 +23,14 @@ def main():
         production.AvailabilityVolume(observation, hours)
         for observation, hours in zip(history, (372, 696, 558), strict=True)
     ]
+    audit = production.audit_monthly_history(
+        exposure, as_of=cutoff, volume_basis="surface", volume_unit="bbl"
+    )
+    assert audit.last_observed == persistence.last_observed
+    assert audit.months_since_last_observation == persistence.months_since_last_observation
+    for row in audit.rows:
+        print("Audit", row.month, row.exposure, row.review_reasons)
+
     scenario = production.forecast_monthly_with_availability(
         exposure, as_of=cutoff, months=1, future_fraction=0.8
     )

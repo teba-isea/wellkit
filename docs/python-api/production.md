@@ -1,5 +1,36 @@
 # `wellkit.production`
 
+## Audit the monthly history
+
+`audit_monthly_history(history, *, as_of, start=None, volume_basis, volume_unit) -> MonthlyHistoryAudit`
+reports calendar coverage and exposure before you choose how to use the history.
+Supply complete monthly surface oil totals for one well and declare
+`volume_basis="surface"` and `volume_unit="bbl"`.
+Use the records available at the cutoff. Wrap each `MonthlyVolume` in
+`AvailabilityVolume` and pass `None` when operating hours are unknown.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [production.AvailabilityVolume(
+    decline.MonthlyVolume(date(2024, 2, 1), 145), on_stream_hours=348
+)]
+audit = production.audit_monthly_history(
+    history, as_of=date(2024, 3, 31), volume_basis="surface", volume_unit="bbl"
+)
+assert audit.rows[0].calendar_rate_bbl_day == 5
+assert audit.rows[0].producing_rate_bbl_day == 10
+assert audit.rows[1].review_reasons == ("missing_month",)
+assert audit.months_since_last_observation == 1
+```
+
+The audit marks February as the persistence reference and March as missing.
+For a projection from the same snapshot, pass the original `MonthlyVolume`
+records to `persist_monthly` with the same cutoff and start.
+See the [audit contract and equations](../production-history-audit.md)
+for diagnostics, rounding and rejection codes.
+
 ## How much surface oil will a well produce after the cutoff?
 
 `forecast_monthly(history, model, *, as_of, months, start=None) -> MonthlyForecast`

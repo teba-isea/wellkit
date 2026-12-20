@@ -56,9 +56,10 @@ schema = 1
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
 
 [workflows.production]
-purpose = "Forecast monthly oil production"
+purpose = "Audit and forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
+    "production.audit_monthly_history",
     "production.forecast_monthly",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",

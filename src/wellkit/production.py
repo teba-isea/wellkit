@@ -1,4 +1,4 @@
-"""Fit and forecast surface oil volumes with one explicit calendar cutoff."""
+"""Audit, fit and forecast surface oil volumes with an explicit calendar cutoff."""
 
 from calendar import monthrange
 from collections.abc import Iterable
@@ -18,6 +18,7 @@ from ._kernels.decline.arps_monthly import FitError as _ExponentialFitError
 from ._kernels.decline.arps_monthly import Model as _ExponentialModel
 from ._kernels.decline.arps_monthly import (
     _finite_number,
+    _first,
     _forecast_start,
     _next,
     _validate_max_decline,
@@ -33,12 +34,15 @@ __all__ = [
     "MonthlyComparison",
     "MonthlyComparisonRow",
     "MonthlyForecast",
+    "MonthlyHistoryAudit",
+    "MonthlyHistoryAuditRow",
     "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
     "ScenarioVolume",
     "VolumeCalibration",
     "VolumeInterval",
+    "audit_monthly_history",
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
@@ -366,6 +370,262 @@ class AvailabilityVolume:
 
     observation: decline.MonthlyVolume
     on_stream_hours: float | None
+
+
+@dataclass(frozen=True)
+class MonthlyHistoryAuditRow:
+    """Original measurements, exposure and diagnostics for one calendar month."""
+
+    month: date
+    calendar_days: int
+    volume_bbl: float | int | None
+    on_stream_hours: float | int | None
+    measured_zero: bool | None
+    exposure: Literal["missing", "unknown", "off", "active"]
+    calendar_rate_bbl_day: float | None
+    producing_rate_bbl_day: float | None
+    equivalent_bbl: float | None
+    used_for_persistence: bool
+    availability_omission_reason: Literal["missing_month", "unknown_hours", "zero_hours"] | None
+    review_reasons: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MonthlyHistoryAudit:
+    """Complete calendar ledger and reference observation through the cutoff."""
+
+    as_of: date
+    requested_start: date | None
+    effective_start: date
+    leading_missing: int
+    internal_missing: int
+    trailing_missing: int
+    last_observed: decline.MonthlyVolume
+    months_since_last_observation: int
+    review_required: bool
+    excluded_before: tuple[date, ...]
+    excluded_after: tuple[date, ...]
+    rows: tuple[MonthlyHistoryAuditRow, ...]
+    volume_basis: Literal["surface"] = field(default="surface", init=False)
+    volume_unit: Literal["bbl"] = field(default="bbl", init=False)
+    rate_unit: Literal["bbl/d"] = field(default="bbl/d", init=False)
+
+
+def audit_monthly_history(
+    history: Iterable[AvailabilityVolume],
+    *,
+    as_of: date,
+    start: date | None = None,
+    volume_basis: Literal["surface"],
+    volume_unit: Literal["bbl"],
+) -> MonthlyHistoryAudit:
+    """Report calendar coverage, observed exposure and reasons to review.
+
+    Use one well's complete monthly surface oil totals in bbl and explicitly
+    supply None for unknown hours. The latest reported total is the persistence
+    reference, even when zero. The audit never infers an operating event.
+    """
+    if type(volume_basis) is not str or volume_basis != "surface":
+        raise WellkitError(
+            "volume_basis must be 'surface'", code="invalid_unit", field="volume_basis"
+        )
+    if type(volume_unit) is not str or volume_unit != "bbl":
+        raise WellkitError(
+            "volume_unit must be 'bbl'", code="invalid_unit", field="volume_unit"
+        )
+    try:
+        stop = _forecast_start(as_of, 0)
+    except WellkitError as exc:
+        exc.field = "as_of"
+        raise
+    if start is not None:
+        try:
+            _first(start)
+        except WellkitError as exc:
+            exc.field = "start"
+            raise
+        if start >= stop:
+            raise WellkitError(
+                "start must be on or before as_of", code="invalid_window", field="start"
+            )
+
+    try:
+        indexed_history = enumerate(history)
+    except TypeError as exc:
+        raise WellkitError(
+            "history must be iterable", code="invalid_observation", field="history"
+        ) from exc
+    selected = {}
+    excluded_before = []
+    excluded_after = []
+    for index, entry in indexed_history:
+        context = {"index": index}
+        if not isinstance(entry, AvailabilityVolume):
+            raise WellkitError(
+                "history must contain AvailabilityVolume records",
+                code="invalid_observation", field="history", context=context,
+            )
+        observation = entry.observation
+        if not isinstance(observation, decline.MonthlyVolume):
+            raise WellkitError(
+                "observation must be a MonthlyVolume record",
+                code="invalid_observation", field="observation", context=context,
+            )
+        month = observation.month
+        try:
+            _first(month)
+        except WellkitError as exc:
+            exc.field = "month"
+            exc.context = context
+            raise
+        if start is not None and month < start:
+            excluded_before.append(month)
+        elif month >= stop:
+            excluded_after.append(month)
+        else:
+            if month in selected:
+                raise WellkitError(
+                    "duplicate month", code="duplicate_month", field="month", context=context
+                )
+            _validate_audit_measurements(entry, context)
+            selected[month] = (entry, context)
+    if not selected:
+        raise WellkitError(
+            "no monthly observations in audit window", code="insufficient_data", field="history"
+        )
+
+    first, last = min(selected), max(selected)
+    effective_start = start if start is not None else first
+    rows = []
+    leading = internal = trailing = 0
+    month = effective_start
+    while month < stop:
+        calendar_days = monthrange(month.year, month.month)[1]
+        if month in selected:
+            entry, context = selected[month]
+            row = _audited_month(entry, calendar_days, month == last, context)
+        else:
+            if month < first:
+                leading += 1
+            elif month > last:
+                trailing += 1
+            else:
+                internal += 1
+            row = MonthlyHistoryAuditRow(
+                month, calendar_days, None, None, None, "missing", None, None, None,
+                False, "missing_month", ("missing_month",),
+            )
+        rows.append(row)
+        month = _next(month)
+    return MonthlyHistoryAudit(
+        as_of=as_of,
+        requested_start=start,
+        effective_start=effective_start,
+        leading_missing=leading,
+        internal_missing=internal,
+        trailing_missing=trailing,
+        last_observed=selected[last][0].observation,
+        months_since_last_observation=trailing,
+        review_required=any(row.review_reasons for row in rows),
+        excluded_before=tuple(sorted(excluded_before)),
+        excluded_after=tuple(sorted(excluded_after)),
+        rows=tuple(rows),
+    )
+
+
+def _validate_audit_measurements(
+    entry: AvailabilityVolume, context: dict[str, object]
+) -> None:
+    observation = entry.observation
+    volume = observation.volume_bbl
+    hours = entry.on_stream_hours
+    if observation.complete is not True:
+        raise WellkitError(
+            "explicit partial month", code="partial_month", field="complete", context=context
+        )
+    if not isinstance(volume, (float, int)) or not _finite_number(volume) or volume < 0:
+        raise WellkitError(
+            "expected finite nonnegative surface oil volume",
+            code="invalid_volume", field="volume_bbl", context=context,
+        )
+    if hours is None:
+        return
+    month = observation.month
+    calendar_hours = 24 * monthrange(month.year, month.month)[1]
+    if (
+        not isinstance(hours, (float, int))
+        or not _finite_number(hours)
+        or not 0 <= hours <= calendar_hours
+    ):
+        raise WellkitError(
+            "hours must fit the calendar month",
+            code="invalid_availability", field="on_stream_hours", context=context,
+        )
+    if hours == 0 and volume > 0:
+        raise WellkitError(
+            "positive volume with zero hours",
+            code="invalid_availability", field="on_stream_hours", context=context,
+        )
+
+
+def _audited_month(
+    entry: AvailabilityVolume, days: int, used_for_persistence: bool, context: dict[str, object]
+) -> MonthlyHistoryAuditRow:
+    volume = entry.observation.volume_bbl
+    hours = entry.on_stream_hours
+    measured_zero = volume == 0
+    calendar_hours = 24 * days
+    review_reasons = tuple(
+        reason for reason, applies in (
+            ("measured_zero", measured_zero),
+            ("limited_hours", hours is not None and hours < calendar_hours),
+        ) if applies
+    )
+    exact_volume = Fraction(float(volume))
+    calendar_rate = _round_audit_value(exact_volume / days, "calendar_rate_bbl_day", context)
+    producing_rate = equivalent = omission_reason = None
+    if hours is None:
+        exposure = "unknown"
+        omission_reason = "unknown_hours"
+    elif hours == 0:
+        exposure = "off"
+        omission_reason = "zero_hours"
+    else:
+        exposure = "active"
+        # Keep the exact active-hours ratio for both final roundings.
+        exact_rate = exact_volume * 24 / Fraction(float(hours))
+        producing_rate = _round_audit_value(exact_rate, "producing_rate_bbl_day", context)
+        equivalent = _round_audit_value(exact_rate * days, "equivalent_bbl", context)
+    return MonthlyHistoryAuditRow(
+        month=entry.observation.month,
+        calendar_days=days,
+        volume_bbl=volume,
+        on_stream_hours=hours,
+        measured_zero=measured_zero,
+        exposure=exposure,
+        calendar_rate_bbl_day=calendar_rate,
+        producing_rate_bbl_day=producing_rate,
+        equivalent_bbl=equivalent,
+        used_for_persistence=used_for_persistence,
+        availability_omission_reason=omission_reason,
+        review_reasons=review_reasons,
+    )
+
+
+def _round_audit_value(value: Fraction, field: str, context: dict[str, object]) -> float:
+    try:
+        rounded = float(value)
+    except OverflowError as exc:
+        raise WellkitError(
+            "derived value exceeds binary64 range",
+            code="numeric_range", field=field, context=context,
+        ) from exc
+    if rounded == 0 and value > 0:
+        raise WellkitError(
+            "positive derived value rounds to zero",
+            code="numeric_range", field=field, context=context,
+        )
+    return rounded
 
 
 @dataclass(frozen=True)

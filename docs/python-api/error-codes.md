@@ -17,7 +17,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `bdf_before_origin` | [decline](decline.md) |
 | `before_anchor` | [decline](decline.md) |
 | `boundary` | [decline](decline.md) |
-| `calendar_domain` | [decline](decline.md), [typewell](typewell.md) |
+| `calendar_domain` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `collapsed_rate_bounds` | [decline](decline.md) |
 | `date_absent` | [series](series.md) |
 | `date_out_of_range` | [series](series.md) |
@@ -29,7 +29,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `duplicate_date` | [decline](decline.md), [series](series.md) |
 | `duplicate_event` | [typewell](typewell.md) |
 | `duplicate_key` | [series](series.md) |
-| `duplicate_month` | [decline](decline.md), [typewell](typewell.md) |
+| `duplicate_month` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `duplicate_query` | [typewell](typewell.md) |
 | `empty_completions` | [typewell](typewell.md) |
 | `empty_input` | [typewell](typewell.md) |
@@ -100,7 +100,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_mode` | [typewell](typewell.md) |
 | `invalid_model` | [decline](decline.md) |
 | `invalid_model_domain` | [decline](decline.md) |
-| `invalid_month` | [decline](decline.md), [typewell](typewell.md) |
+| `invalid_month` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_month_end_policy` | [series](series.md) |
 | `invalid_months` | [typewell](typewell.md) |
 | `invalid_moving_operation` | [series](series.md) |
@@ -129,7 +129,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_starts` | [decline](decline.md) |
 | `invalid_time` | [series](series.md), [typewell](typewell.md) |
 | `invalid_tolerance` | [series](series.md) |
-| `invalid_unit` | [decline](decline.md), [series](series.md) |
+| `invalid_unit` | [decline](decline.md), [production](production.md), [series](series.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
 | `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md) |
@@ -153,7 +153,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `outside_declared_bdf_window` | [decline](decline.md) |
 | `outside_schedule` | [decline](decline.md) |
 | `parameter_out_of_range` | [decline](decline.md) |
-| `partial_month` | [decline](decline.md) |
+| `partial_month` | [decline](decline.md), [production](production.md) |
 | `period_required` | [series](series.md) |
 | `position_absent` | [series](series.md) |
 | `positive_match_elapsed_required` | [decline](decline.md) |

@@ -6,6 +6,9 @@ in those modules continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
 
+The [monthly history audit](production.md#audit-the-monthly-history) has a
+Python-only contract for its operation and result records.
+
 ```python
 from datetime import date
 
