@@ -18,8 +18,7 @@ The public API of these nine modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
 `wellkit._kernels` are private. At the package root, `wellkit.WellkitError`
 is the error type, `wellkit.ExperimentalWarning` is the warning category,
-and `wellkit.__version__` reports the installed package version. The
-`__stability__` attribute is module metadata.
+and `wellkit.__version__` reports the installed package version.
 
 ## Stable modules
 
@@ -28,12 +27,35 @@ least one minor release before removing stable public API or changing it
 incompatibly. For example, an API deprecated in 0.5.0 can be removed in
 0.6.0 at the earliest.
 
+### Experimental free-b API in stable modules
+
+The following free-b API may change in any minor release. Fully experimental
+exports declare `__stability__ = "experimental"`. Shared entry points are
+experimental only when called with the listed model. Importing and using
+this API emits no stability warnings.
+
+| Export | Experimental scope |
+| --- | --- |
+| `wellkit.decline.FreeB` | Entire export |
+| `wellkit.decline.FreeBMonthlyFit` | Entire export |
+| `wellkit.decline.RateTimeFreeB` | Entire export |
+| `wellkit.decline.LateFreeB` | Entire export |
+| `wellkit.decline.RefinementControls` | Entire export |
+| `wellkit.decline.fit_monthly` | With `FreeB` |
+| `wellkit.decline.fit_rate_time` | With `RateTimeFreeB` |
+| `wellkit.decline.fit_late` | With `LateFreeB` |
+| `wellkit.production.forecast_monthly` | With `FreeB` |
+| `wellkit.production.compare_monthly` | With `FreeB` |
+| `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
+
 ## Experimental modules
 
 Any minor release may change an experimental module, including its public
-API. The first import of each experimental module in a Python process emits
-`wellkit.ExperimentalWarning`, a subclass of `UserWarning`. Importing
-`wellkit` or a stable module is silent.
+API. Wellkit emits `wellkit.ExperimentalWarning`, a subclass of
+`UserWarning`, once per experimental module per Python process, on its
+first import. Importing `wellkit` or a stable module is silent. The
+[examples](../examples/) and [evaluator](../evaluation/evaluate.py)
+intentionally display the warning when they import experimental modules.
 
 Use Python's standard warnings filter before importing an experimental
 module to silence this category.

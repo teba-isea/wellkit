@@ -81,3 +81,38 @@ def test_stability_metadata_matches_policy():
     assert dict(rows) == expected
     actual = {name: importlib.import_module(name).__stability__ for name in expected}
     assert actual == expected
+
+
+def test_documented_free_b_exceptions_match_public_exports():
+    rows = re.findall(
+        r"^\| `(wellkit\.(?:decline|production)\.\w+)` \| (Entire export|With `\w+`) \|$",
+        POLICY.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    documented = dict(rows)
+    assert len(rows) == len(documented)
+
+    actual = {}
+    for name in STABLE:
+        module = importlib.import_module(f"wellkit.{name}")
+        for export in module.__all__:
+            if getattr(getattr(module, export), "__stability__", None) == "experimental":
+                actual[f"{module.__name__}.{export}"] = "Entire export"
+
+    shared = {
+        "wellkit.decline.fit_monthly": "FreeB",
+        "wellkit.decline.fit_rate_time": "RateTimeFreeB",
+        "wellkit.decline.fit_late": "LateFreeB",
+        "wellkit.production.forecast_monthly": "FreeB",
+        "wellkit.production.compare_monthly": "FreeB",
+        "wellkit.production.compare_monthly_or_persistence": "FreeB",
+    }
+    for qualified_name, model in shared.items():
+        module_name, export = qualified_name.rsplit(".", 1)
+        module = importlib.import_module(module_name)
+        assert export in module.__all__
+        assert callable(getattr(module, export))
+        assert actual[f"wellkit.decline.{model}"] == "Entire export"
+
+    assert len(actual) == 5
+    assert documented == actual | {name: f"With `{model}`" for name, model in shared.items()}

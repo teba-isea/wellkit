@@ -20,6 +20,8 @@ class FitError(WellkitError):
 
 @dataclass(frozen=True)
 class FreeBMonthlyFit:
+    __stability__ = "experimental"
+
     model: Arps
     sse_bbl2: float
     b_bounds: tuple[float, float]

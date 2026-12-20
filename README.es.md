@@ -14,7 +14,7 @@ python -m venv .venv
 python -m pip install .
 ```
 
-En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. Para geometría WGS84 usa `python -m pip install ".[geodesy]"`. Una vez publicada la versión 0.4.0, instálala desde PyPI con `python -m pip install "wellkit==0.4.0"`.
+En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. Para geometría WGS84 usa `python -m pip install ".[geodesy]"`. Para instalar desde PyPI la versión publicada, ejecuta `python -m pip install wellkit`.
 
 Guarda esto como `forecast.py` y ejecuta `python forecast.py`:
 
@@ -46,8 +46,8 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series` | Al menos una versión menor con aviso de obsolescencia antes de retirar parte de la API o introducir un cambio incompatible |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | Pueden cambiar en cualquier versión menor y emiten un aviso al importarlos por primera vez |
+| Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones con b libre. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 

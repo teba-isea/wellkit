@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Classify `production`, `decline`, `typewell` and `series` as stable and `fluids`, `reservoir`, `spatial`, `sweep` and `patterns` as experimental. Each module declares its tier in `__stability__`.
+- Document the experimental free-b API in `decline` and `production`.
 - Emit `wellkit.ExperimentalWarning` once per experimental module per process and document the [API stability policy](docs/stability.md).
 
 ## [0.4.0] - 2026-12-19

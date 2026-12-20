@@ -134,6 +134,8 @@ class Hyperbolic:
 
 @dataclass(frozen=True, kw_only=True)
 class FreeB:
+    __stability__ = "experimental"
+
     b_bounds: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
 
@@ -159,6 +161,8 @@ def fit_monthly(history, spec, *, start: date | None = None, stop: date | None =
 
 @dataclass(frozen=True, kw_only=True)
 class RefinementControls:
+    __stability__ = "experimental"
+
     decline_steps: int = 4
     b_steps: int = 4
     profile_atol: float = 1e-12
@@ -182,6 +186,8 @@ class RateTimeFixedB:
 
 @dataclass(frozen=True, kw_only=True)
 class RateTimeFreeB:
+    __stability__ = "experimental"
+
     reference_rate_bbl_day: float
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
@@ -240,6 +246,8 @@ def fit_rate_time(points, spec, *, origin: date) -> RateTimeFit:
 
 @dataclass(frozen=True, kw_only=True)
 class LateFreeB:
+    __stability__ = "experimental"
+
     reference_rate_bbl_day: float
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]

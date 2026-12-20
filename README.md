@@ -14,7 +14,7 @@ python -m venv .venv
 python -m pip install .
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. For WGS84 geometry use `python -m pip install ".[geodesy]"`. Once 0.4.0 is released, install it from PyPI with `python -m pip install "wellkit==0.4.0"`.
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. For WGS84 geometry use `python -m pip install ".[geodesy]"`. To install the published release from PyPI, run `python -m pip install wellkit`.
 
 Save this as `forecast.py` and run `python forecast.py`:
 
@@ -46,8 +46,8 @@ These synthetic volumes follow an exponential decline. The model assumes that th
 
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series` | At least one minor release of deprecation notice before removal or an incompatible change |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | May change in any minor release and warn on first import |
+| Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The free-b exceptions are listed in the policy below. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | May change in any minor release. Warn once per module per Python process. |
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
