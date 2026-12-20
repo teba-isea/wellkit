@@ -16,8 +16,8 @@ finite iterable of `AvailabilityVolume(observation, on_stream_hours)`
 records, in any order. Each selected observation is a `decline.MonthlyVolume`
 with a first-of-month label, `complete=True` and finite, nonnegative oil
 volume. Hours are `None` if unknown, or a finite number from zero through
-24 times the length of the month. Use float or integer values that convert
-to finite binary64, excluding booleans.
+24 times the length of the month. Use finite binary64 floats or integers
+whose conversion to binary64 is finite. Booleans are excluded.
 
 `as_of` must be a month end with a representable next day. `start` is an
 optional, inclusive first of a month no later than `as_of`. Dates must be
@@ -51,8 +51,9 @@ the ledger on calendar time. [Equinor DCA technical report](https://equinor.gith
 | `active` | Positive hours | V/L | Calculated, including zero for zero oil | `None` |
 
 The output names are `calendar_rate_bbl_day`, `producing_rate_bbl_day`
-and `equivalent_bbl`. Each value rounds directly from the represented
-inputs to binary64 nearest, ties to even. An equivalent assumes that the
+and `equivalent_bbl`. The calculations use the exact value of each integer
+and the represented binary64 value of each float. Each result rounds once,
+to nearest binary64 with ties to even. An equivalent assumes that the
 observed operating hours are representative of the full month. Keep it
 separate from measured oil when reconciling totals. No uncertainty band
 follows from these identities. Log accuracy, timing within the month and
@@ -110,3 +111,5 @@ compares 96 cases against both the legacy two-step calculation and the
 exact rational reference VJ/L. The relative error bound on this normal,
 finite grid is 3 × 2⁻⁵³ with zero absolute allowance. Each of the two
 roundings contributes relative error at most 2⁻⁵³ on this grid.
+The [integer rounding checks](../evaluation/test_monthly_history_integer_rounding.py)
+exercise exact integer inputs around 2⁵³ and the binary64 overflow boundary.

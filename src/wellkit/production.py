@@ -581,7 +581,7 @@ def _audited_month(
             ("limited_hours", hours is not None and hours < calendar_hours),
         ) if applies
     )
-    exact_volume = Fraction(float(volume))
+    exact_volume = Fraction(float(volume) if isinstance(volume, float) else volume)
     calendar_rate = _round_audit_value(exact_volume / days, "calendar_rate_bbl_day", context)
     producing_rate = equivalent = omission_reason = None
     if hours is None:
@@ -593,7 +593,8 @@ def _audited_month(
     else:
         exposure = "active"
         # Keep the exact active-hours ratio for both final roundings.
-        exact_rate = exact_volume * 24 / Fraction(float(hours))
+        exact_hours = Fraction(float(hours) if isinstance(hours, float) else hours)
+        exact_rate = exact_volume * 24 / exact_hours
         producing_rate = _round_audit_value(exact_rate, "producing_rate_bbl_day", context)
         equivalent = _round_audit_value(exact_rate * days, "equivalent_bbl", context)
     return MonthlyHistoryAuditRow(
