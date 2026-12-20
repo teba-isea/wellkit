@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.0] - unreleased
+## [0.4.0] - 2026-12-19
 
 Wellkit covers decline analysis, monthly production forecasts, type wells, fluid properties, reservoir response, spatial calculations, pattern allocation, sweep and time series. The repository includes a workflow catalog, scientific contracts, synthetic cases, nine runnable examples and an installed-package evaluator. The optional `geodesy` extra supports WGS84 geometry.
 
