@@ -9,12 +9,12 @@ __all__ = ["RateTimeFit", "fit_rate_time"]
 
 def _number(value):
     if type(value) not in (int, float):
-        raise WellkitError("invalid_number")
+        raise WellkitError("invalid_number", code="invalid_number")
     try:
         if not isfinite(float(value)):
-            raise WellkitError("invalid_number")
+            raise WellkitError("invalid_number", code="invalid_number")
     except OverflowError as exc:
-        raise WellkitError("invalid_number") from exc
+        raise WellkitError("invalid_number", code="invalid_number") from exc
     return Fraction(value)
 
 
@@ -22,9 +22,9 @@ def _float(value, code="parameter_out_of_range"):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise WellkitError(code) from exc
+        raise WellkitError(code, code=code) from exc
     if not isfinite(result):
-        raise WellkitError(code)
+        raise WellkitError(code, code=code)
     return result
 
 
@@ -48,16 +48,16 @@ def _transform(q, reference, b):
         try:
             value = exp(-b*value)
         except OverflowError as exc:
-            raise WellkitError("transform_out_of_range") from exc
+            raise WellkitError("transform_out_of_range", code="transform_out_of_range") from exc
         if value == 0:
-            raise WellkitError("transform_out_of_range")
+            raise WellkitError("transform_out_of_range", code="transform_out_of_range")
     return Fraction(value)
 
 
 def _bounds(bounds, *, positive):
     lo, hi = map(_number, bounds)
     if lo > hi or lo < 0 or (positive and lo == 0):
-        raise WellkitError("invalid_bounds")
+        raise WellkitError("invalid_bounds", code="invalid_bounds")
     return lo, hi
 
 
@@ -82,11 +82,11 @@ class RateTimeFit:
         for time in times:
             time = _number(time)
             if time < self.anchor:
-                raise WellkitError("time_before_anchor")
+                raise WellkitError("time_before_anchor", code="time_before_anchor")
             value = self.intercept + self.slope*(time-self.anchor)/self.time_scale
             if self.b:
                 if value <= 0:
-                    raise WellkitError("invalid_model_domain")
+                    raise WellkitError("invalid_model_domain", code="invalid_model_domain")
                 # log of a rational can be evaluated even when it exceeds float.
                 exponent = _logfraction(value)
                 exponent = log(float(self.reference_rate))-exponent/self.b
@@ -95,9 +95,9 @@ class RateTimeFit:
             try:
                 rate = exp(exponent)
             except OverflowError as exc:
-                raise WellkitError("prediction_out_of_range") from exc
+                raise WellkitError("prediction_out_of_range", code="prediction_out_of_range") from exc
             if not isfinite(rate) or rate == 0:
-                raise WellkitError("prediction_out_of_range")
+                raise WellkitError("prediction_out_of_range", code="prediction_out_of_range")
             result.append(rate)
         return tuple(result)
 
@@ -113,11 +113,11 @@ def fit_rate_time(pairs, *, anchor, b, reference_rate, rate_bounds, decline_boun
     anchor, reference = _number(anchor), _number(reference_rate)
     b = _float(_number(b))
     if b != 0 and not 1e-6 <= b <= 1:
-        raise WellkitError("unsupported_b")
+        raise WellkitError("unsupported_b", code="unsupported_b")
     if reference <= 0:
-        raise WellkitError("invalid_reference_rate")
+        raise WellkitError("invalid_reference_rate", code="invalid_reference_rate")
     if missing not in ("omit", "raise"):
-        raise WellkitError("invalid_missing_policy")
+        raise WellkitError("invalid_missing_policy", code="invalid_missing_policy")
     qlo, qhi = _bounds(rate_bounds, positive=True)
     dlo, dhi = _bounds(decline_bounds, positive=False)
     complete, omitted = [], 0
@@ -125,19 +125,19 @@ def fit_rate_time(pairs, *, anchor, b, reference_rate, rate_bounds, decline_boun
         time = None if time is None else _number(time)
         rate = None if rate is None else _number(rate)
         if time is not None and time < anchor:
-            raise WellkitError("time_before_anchor")
+            raise WellkitError("time_before_anchor", code="time_before_anchor")
         if rate is not None and rate <= 0:
-            raise WellkitError("nonpositive_rate")
+            raise WellkitError("nonpositive_rate", code="nonpositive_rate")
         if time is None or rate is None:
             if missing == "raise":
-                raise WellkitError("incomplete_pair")
+                raise WellkitError("incomplete_pair", code="incomplete_pair")
             omitted += 1
         else:
             complete.append((time, rate))
     if len(complete) < 2:
-        raise WellkitError("insufficient_points")
+        raise WellkitError("insufficient_points", code="insufficient_points")
     if len({t for t, _ in complete}) < 2:
-        raise WellkitError("unidentifiable_time_axis")
+        raise WellkitError("unidentifiable_time_axis", code="unidentifiable_time_axis")
     scale = max(t-anchor for t, _ in complete)
     rows = [((t-anchor)/scale, _transform(q, reference, b)) for t, q in complete]
     n = len(rows)
@@ -157,7 +157,7 @@ def fit_rate_time(pairs, *, anchor, b, reference_rate, rate_bounds, decline_boun
         vertices = [(low, klow*low), (high, klow*high), (high, khigh*high), (low, khigh*low)]
         feasible = lambda a, c: low <= a <= high and klow*a <= c <= khigh*a
     if qlo != qhi and low == high:
-        raise WellkitError("collapsed_rate_bounds")
+        raise WellkitError("collapsed_rate_bounds", code="collapsed_rate_bounds")
 
     def loss(candidate):
         a, c = candidate
@@ -187,11 +187,11 @@ def fit_rate_time(pairs, *, anchor, b, reference_rate, rate_bounds, decline_boun
     try:
         initial = exp(exponent)
     except OverflowError as exc:
-        raise WellkitError("parameter_out_of_range") from exc
+        raise WellkitError("parameter_out_of_range", code="parameter_out_of_range") from exc
     if not isfinite(initial) or initial <= 0:
-        raise WellkitError("parameter_out_of_range")
+        raise WellkitError("parameter_out_of_range", code="parameter_out_of_range")
     decline = _float(nominal)
     if nominal > 0 and decline == 0:
-        raise WellkitError("parameter_out_of_range")
+        raise WellkitError("parameter_out_of_range", code="parameter_out_of_range")
     return RateTimeFit(anchor, scale, reference, b, a, c, initial, decline,
                        loss((a, c)), tuple(active), n, omitted)

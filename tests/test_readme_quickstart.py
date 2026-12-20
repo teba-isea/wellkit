@@ -67,7 +67,11 @@ def test_own_data_guide_holds_out_may_and_exports_full_months(tmp_path):
 def test_api_index_serializes_each_projected_row(tmp_path):
     page = (ROOT / "docs/python-api/README.md").read_text(encoding="utf-8")
     source = page.split("```python\n", 1)[1].split("```", 1)[0]
-    (june,) = json.loads(run_forecast(tmp_path, source + "\nprint(payload)\n"))
+    envelope = json.loads(run_forecast(tmp_path, source + "\nprint(payload)\n"))
+    assert envelope["type"] == "tuple"
+    (row,) = envelope["data"]
+    assert row["type"] == "decline.ForecastRow"
+    june = row["data"]
     assert june["month_end"] == "2024-06-30"
     assert june["volume_bbl"] == june["cumulative_bbl"]
     assert round(june["volume_bbl"], 2) == 152.01

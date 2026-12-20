@@ -15,19 +15,19 @@ _TIE_DAYS = 1e-9
 
 def _number(value, *, positive=False):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WellkitError("expected explicit finite number, not missing/bool/text")
+        raise WellkitError("expected explicit finite number, not missing/bool/text", code="invalid_number")
     try:
         value = float(value)
     except OverflowError:
-        raise WellkitError("number exceeds finite range") from None
+        raise WellkitError("number exceeds finite range", code="invalid_number") from None
     if not isfinite(value) or (value <= 0 if positive else value < 0):
-        raise WellkitError("invalid numeric parameter")
+        raise WellkitError("invalid numeric parameter", code="invalid_number")
     return value
 
 
 def _date(value):
     if type(value) is not date:
-        raise WellkitError("expected datetime.date without time")
+        raise WellkitError("expected datetime.date without time", code="invalid_date")
     return value
 
 
@@ -48,7 +48,7 @@ def _fraction(model, t):
         q *= exp(-dt*ratio)
         d /= 1+x
     if not isfinite(q) or q <= 0 or not isfinite(d):
-        raise WellkitError("numeric_range: fractional rate/decline not representable")
+        raise WellkitError("numeric_range: fractional rate/decline not representable", code="numeric_range")
     return q, d, b
 
 
@@ -60,7 +60,7 @@ def _partial(model, a, h):
     else:
         dh = d*h
         if not isfinite(dh):
-            raise WellkitError("numeric_range: fractional integral exposure overflows")
+            raise WellkitError("numeric_range: fractional integral exposure overflows", code="numeric_range")
         x = b*dh
         ratio = 1.0 if x == 0 else log1p(x)/x
         unit = h*ratio*_exprel(-(1-b)*dh*ratio)
@@ -85,7 +85,7 @@ def _volume(model, a, z):
             parts.append(_partial(model, last, z-last))
     value = fsum(parts)
     if not isfinite(value) or value <= 0:
-        raise WellkitError("numeric_range: positive integral not representable")
+        raise WellkitError("numeric_range: positive integral not representable", code="numeric_range")
     return value
 
 
@@ -130,12 +130,12 @@ def forecast_to_limits(model, *, start: date, horizon: date,
     _date(start)
     _date(horizon)
     if horizon <= start:
-        raise WellkitError("require start < horizon")
+        raise WellkitError("require start < horizon", code="invalid_window")
     if type(model) not in (ExponentialModel, GeneralModel, Schedule):
-        raise WellkitError("only the two Arps Model types and Schedule are supported")
+        raise WellkitError("only the two Arps Model types and Schedule are supported", code="invalid_model")
     if type(model) is Schedule:
         if start < model.start or horizon > model.stop:
-            raise WellkitError("window outside schedule coverage")
+            raise WellkitError("window outside schedule coverage", code="outside_schedule")
         pieces = []
         for segment in model.segments:
             a, z = max(start, segment.start), min(horizon, segment.stop)
@@ -151,14 +151,14 @@ def forecast_to_limits(model, *, start: date, horizon: date,
     history, target = None, None
     if cumulative_limit_bbl is None:
         if cumulative_basis is not None or historical_bbl is not None:
-            raise WellkitError("basis/history require an explicit cumulative limit")
+            raise WellkitError("basis/history require an explicit cumulative limit", code="invalid_limits")
     else:
         target = _number(cumulative_limit_bbl)
         if cumulative_basis == "total":
             history = _number(historical_bbl)
             target = max(0.0, target-history)
         elif cumulative_basis != "incremental" or historical_bbl is not None:
-            raise WellkitError("use incremental without history, or total with declared history")
+            raise WellkitError("use incremental without history, or total with declared history", code="invalid_limits")
     configured = tuple(key for key, value in (("rate", threshold), ("time", time_days),
                                              ("cumulative", target)) if value is not None)
     accrued = []
@@ -189,7 +189,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
             else:
                 ratio = remaining/q
                 if ratio == 0:
-                    raise WellkitError("numeric_range: cumulative root below float resolution")
+                    raise WellkitError("numeric_range: cumulative root below float resolution", code="numeric_range")
                 upper = min((h, *candidates.values()))
                 if not isfinite(ratio) or upper == 0:
                     crossing = float('inf')
@@ -212,7 +212,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
                         crossing = (lo+hi)/2
                         actual = _volume(unit, 0, crossing)
                         if abs(actual-ratio) > 1e-10*ratio:
-                            raise WellkitError("numeric_range: cumulative root not resolved to relative volume tolerance")
+                            raise WellkitError("numeric_range: cumulative root not resolved to relative volume tolerance", code="numeric_range")
             candidates['cumulative'] = crossing
         candidates = {key: h if abs(value-h) <= _TIE_DAYS else value
                       for key, value in candidates.items()}
@@ -235,7 +235,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
     origin = datetime.combine(start, time())
     stop = origin+timedelta(days=end)
     if end > 0 and stop == origin:
-        raise WellkitError("numeric_range: cutoff is below datetime microsecond resolution")
+        raise WellkitError("numeric_range: cutoff is below datetime microsecond resolution", code="numeric_range")
 
     def sides(at):
         before, after = None, None
@@ -249,7 +249,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
         elif after is None:
             after = before
         if after is None or not isfinite(after) or after <= 0:
-            raise WellkitError("numeric_range: right-side rate not representable")
+            raise WellkitError("numeric_range: right-side rate not representable", code="numeric_range")
         return before, after
 
     rows, volumes = [], []
@@ -267,7 +267,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
         volumes.append(value)
         cumulative = fsum(volumes)
         if not isfinite(cumulative):
-            raise WellkitError("numeric_range: cumulative volume overflows")
+            raise WellkitError("numeric_range: cumulative volume overflows", code="numeric_range")
         rows.append(LimitedRow(origin+timedelta(days=offset), origin+timedelta(days=cell_end),
                                cell_end-offset, value, cumulative, sides(cell_end)[0],
                                current.day != 1 or cell_end != boundary or
@@ -278,7 +278,7 @@ def forecast_to_limits(model, *, start: date, horizon: date,
     volume = fsum(volumes)
     total = None if history is None else fsum((history, volume))
     if total is not None and not isfinite(total):
-        raise WellkitError("numeric_range: total volume overflows")
+        raise WellkitError("numeric_range: total volume overflows", code="numeric_range")
     before, after = sides(end)
     return LimitedForecast(start, horizon, stop, end, causes, tuple(k for k in configured if k not in causes),
                   volume, before, after, history, total, tuple(rows))

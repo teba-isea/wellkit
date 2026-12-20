@@ -14,7 +14,7 @@ from wellkit import series
 - Nothing is resampled or filled. A policy argument such as `missing`, `outside` or `null_policy` states what happens to a missing value. None of them has a default.
 - Unit labels are strings the caller declares. They are compared literally and never parsed.
 - Every rejection raises `wellkit.WellkitError`. `error.code` holds a stable reason, such as `invalid_period` or `duplicate_key`. The specs list each code.
-- Results are frozen dataclasses or tuples. `dataclasses.asdict` turns a record into plain data.
+- Results are frozen dataclasses or tuples. See [serialization](serialization.md) for JSON envelopes.
 
 ## Calendar
 

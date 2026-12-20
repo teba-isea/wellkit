@@ -46,14 +46,14 @@ def group_observations(observations, *, periods):
     Empty periods remain empty. Values are opaque and never summed. Repeated
     dates retain input order. Every supplied observation must belong to a period.
     """
-    periods = tuple(_iterable(periods, "periods"))
+    periods = tuple(_iterable(periods, "periods", code="invalid_iterable"))
     for i, period in enumerate(periods):
         if not isinstance(period, Period):
             raise SeriesError("period_required")
         if i and periods[i - 1].stop > period.start:
             raise SeriesError("unordered_or_overlapping_periods")
     rows = []
-    for at, value in _pairs(observations, "observations"):
+    for at, value in _pairs(observations, "observations", code="invalid_pairs"):
         rows.append((_date(at), value))
     rows.sort(key=lambda row: row[0])
     grouped = [[] for _ in periods]

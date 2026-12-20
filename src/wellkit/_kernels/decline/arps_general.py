@@ -43,7 +43,7 @@ class Arps:
 
     def _elapsed(self, at: date) -> int:
         if type(at) is not date:
-            raise WellkitError("expected datetime.date (no time component)")
+            raise WellkitError("expected datetime.date (no time component)", code="invalid_date")
         if at < self.anchor:
             raise WellkitError("date precedes model anchor", code="before_anchor")
         return (at - self.anchor).days
@@ -69,7 +69,7 @@ class Arps:
         t = self._elapsed(start)
         self._elapsed(stop)
         if stop <= start:
-            raise WellkitError("volume interval must have positive duration")
+            raise WellkitError("volume interval must have positive duration", code="invalid_interval")
         if self.b == 0:
             return _ExponentialModel(self.anchor, self.q0_bbl_day,
                                      self.decline_per_day).volume(start, stop)

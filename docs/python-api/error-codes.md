@@ -1,0 +1,193 @@
+# Stable error codes
+
+The `code` on a `wellkit.WellkitError` identifies a rejected request or an
+unrepresentable result. Use the message to diagnose a particular request.
+When supplied, `field` identifies the offending input and `context` carries
+structured details. `error.to_dict()` includes the code, message and any
+supplied details. See [serialization](serialization.md).
+
+The module column points to argument, unit and range requirements in the
+API reference. The list also reserves codes used by shared validation
+helpers. Individual operations raise the subset relevant to their inputs.
+
+| Code | Module or codec |
+| --- | --- |
+| `ambiguous` | [decline](decline.md) |
+| `axis_not_strictly_increasing` | [series](series.md) |
+| `bdf_before_origin` | [decline](decline.md) |
+| `before_anchor` | [decline](decline.md) |
+| `boundary` | [decline](decline.md) |
+| `calendar_domain` | [decline](decline.md), [typewell](typewell.md) |
+| `collapsed_rate_bounds` | [decline](decline.md) |
+| `date_absent` | [series](series.md) |
+| `date_out_of_range` | [series](series.md) |
+| `date_required` | [decline](decline.md), [series](series.md) |
+| `day_unavailable` | [series](series.md) |
+| `degenerate_fit` | [decline](decline.md) |
+| `dispersion_convention_required` | [series](series.md) |
+| `duplicate_completion` | [typewell](typewell.md) |
+| `duplicate_date` | [decline](decline.md), [series](series.md) |
+| `duplicate_event` | [typewell](typewell.md) |
+| `duplicate_key` | [series](series.md) |
+| `duplicate_month` | [decline](decline.md), [typewell](typewell.md) |
+| `duplicate_query` | [typewell](typewell.md) |
+| `empty_completions` | [typewell](typewell.md) |
+| `empty_input` | [typewell](typewell.md) |
+| `empty_points` | [series](series.md) |
+| `empty_sample` | [typewell](typewell.md) |
+| `event_keys` | [typewell](typewell.md) |
+| `factor_keys` | [typewell](typewell.md) |
+| `fit_domain` | [typewell](typewell.md) |
+| `free_b_requires_empirical_bdf` | [decline](decline.md) |
+| `function_evaluation_failed` | [series](series.md) |
+| `function_required` | [series](series.md) |
+| `grid_budget_exceeded` | [decline](decline.md) |
+| `incomplete_pair` | [decline](decline.md), [series](series.md) |
+| `inconsistent_match` | [decline](decline.md) |
+| `infeasible_constraints` | [decline](decline.md) |
+| `insufficient_data` | [decline](decline.md), [production](production.md) |
+| `insufficient_points` | [decline](decline.md), [series](series.md) |
+| `integer_offset_required` | [series](series.md) |
+| `integration_limit` | [decline](decline.md) |
+| `interpolation_domain` | [typewell](typewell.md) |
+| `interval_outside_domain` | [series](series.md) |
+| `invalid_amount` | [series](series.md) |
+| `invalid_as_of` | [typewell](typewell.md) |
+| `invalid_availability` | [production](production.md) |
+| `invalid_b` | [decline](decline.md) |
+| `invalid_b_bounds` | [decline](decline.md) |
+| `invalid_basis` | [decline](decline.md), [typewell](typewell.md) |
+| `invalid_bdf_window` | [decline](decline.md) |
+| `invalid_bounds` | [decline](decline.md) |
+| `invalid_bracket` | [series](series.md) |
+| `invalid_budget` | [decline](decline.md) |
+| `invalid_coefficients` | [production](production.md) |
+| `invalid_columns` | [series](series.md) |
+| `invalid_completion` | [typewell](typewell.md) |
+| `invalid_constraints` | [decline](decline.md) |
+| `invalid_controls` | [decline](decline.md) |
+| `invalid_convention` | [decline](decline.md) |
+| `invalid_conversion` | [series](series.md) |
+| `invalid_conversion_factor` | [series](series.md) |
+| `invalid_coverage` | [production](production.md) |
+| `invalid_cumulative_order` | [decline](decline.md) |
+| `invalid_date` | [decline](decline.md) |
+| `invalid_decline_limit` | [typewell](typewell.md) |
+| `invalid_domain` | [decline](decline.md) |
+| `invalid_duplicates_policy` | [series](series.md) |
+| `invalid_effective` | [decline](decline.md) |
+| `invalid_envelope` | [serialization](serialization.md) |
+| `invalid_event` | [typewell](typewell.md) |
+| `invalid_factor` | [typewell](typewell.md) |
+| `invalid_fallback` | [typewell](typewell.md) |
+| `invalid_flow` | [series](series.md) |
+| `invalid_function_value` | [series](series.md) |
+| `invalid_grid_steps` | [decline](decline.md) |
+| `invalid_horizon` | [decline](decline.md) |
+| `invalid_identification_threshold` | [decline](decline.md) |
+| `invalid_input` | [decline](decline.md), [production](production.md) |
+| `invalid_interval` | [decline](decline.md) |
+| `invalid_iterable` | [series](series.md), [typewell](typewell.md) |
+| `invalid_key` | [series](series.md) |
+| `invalid_limits` | [decline](decline.md) |
+| `invalid_max_iter` | [series](series.md) |
+| `invalid_method` | [series](series.md) |
+| `invalid_min_count` | [typewell](typewell.md) |
+| `invalid_min_pairs` | [series](series.md) |
+| `invalid_min_points` | [series](series.md) |
+| `invalid_missing_policy` | [decline](decline.md), [series](series.md) |
+| `invalid_mode` | [typewell](typewell.md) |
+| `invalid_model` | [decline](decline.md) |
+| `invalid_model_domain` | [decline](decline.md) |
+| `invalid_month` | [decline](decline.md), [typewell](typewell.md) |
+| `invalid_month_end_policy` | [series](series.md) |
+| `invalid_months` | [typewell](typewell.md) |
+| `invalid_moving_operation` | [series](series.md) |
+| `invalid_nominal` | [decline](decline.md) |
+| `invalid_null_policy` | [series](series.md) |
+| `invalid_number` | [decline](decline.md), [series](series.md) |
+| `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
+| `invalid_operation` | [series](series.md) |
+| `invalid_origin` | [decline](decline.md) |
+| `invalid_outside_policy` | [series](series.md) |
+| `invalid_pairs` | [decline](decline.md), [series](series.md) |
+| `invalid_period` | [series](series.md) |
+| `invalid_period_unit` | [series](series.md) |
+| `invalid_position` | [series](series.md) |
+| `invalid_profile_tolerance` | [decline](decline.md) |
+| `invalid_query` | [typewell](typewell.md) |
+| `invalid_rate` | [series](series.md) |
+| `invalid_reference_rate` | [decline](decline.md) |
+| `invalid_refinement_tolerance` | [decline](decline.md) |
+| `invalid_reset_indices` | [series](series.md) |
+| `invalid_scale` | [production](production.md) |
+| `invalid_schedule` | [decline](decline.md) |
+| `invalid_segment` | [decline](decline.md) |
+| `invalid_selection` | [series](series.md) |
+| `invalid_starts` | [decline](decline.md) |
+| `invalid_time` | [series](series.md), [typewell](typewell.md) |
+| `invalid_tolerance` | [series](series.md) |
+| `invalid_unit` | [decline](decline.md), [series](series.md) |
+| `invalid_value` | [series](series.md), [typewell](typewell.md) |
+| `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
+| `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md) |
+| `mapping_required` | [series](series.md) |
+| `measured_zero` | [decline](decline.md) |
+| `missing_column` | [series](series.md) |
+| `missing_support` | [series](series.md) |
+| `negative_rate` | [decline](decline.md) |
+| `no_valid_observation` | [typewell](typewell.md) |
+| `non_declining_fit` | [decline](decline.md) |
+| `non_finite_input` | [decline](decline.md) |
+| `non_finite_result` | [decline](decline.md) |
+| `non_finite_value` | [serialization](serialization.md) |
+| `non_positive_fit` | [decline](decline.md) |
+| `nonpositive_rate` | [decline](decline.md) |
+| `normalization_overflow` | [typewell](typewell.md) |
+| `not_bracketed` | [series](series.md) |
+| `numeric_range` | [decline](decline.md), [production](production.md) |
+| `observation_outside_periods` | [series](series.md) |
+| `outside_declared_bdf` | [decline](decline.md) |
+| `outside_declared_bdf_window` | [decline](decline.md) |
+| `outside_schedule` | [decline](decline.md) |
+| `parameter_out_of_range` | [decline](decline.md) |
+| `partial_month` | [decline](decline.md) |
+| `period_required` | [series](series.md) |
+| `position_absent` | [series](series.md) |
+| `positive_match_elapsed_required` | [decline](decline.md) |
+| `positive_required` | [decline](decline.md) |
+| `prediction_out_of_range` | [decline](decline.md), [series](series.md) |
+| `projection_overlap` | [typewell](typewell.md) |
+| `query_outside_domain` | [series](series.md) |
+| `rank_deficient` | [series](series.md) |
+| `result_out_of_range` | [series](series.md) |
+| `reversed_interval` | [series](series.md) |
+| `scaled_time_out_of_range` | [decline](decline.md) |
+| `single_phase_requires_exponential` | [decline](decline.md) |
+| `source_unit_mismatch` | [series](series.md) |
+| `time_before_anchor` | [decline](decline.md) |
+| `transform_out_of_range` | [decline](decline.md) |
+| `unexpected_dispersion_convention` | [series](series.md) |
+| `unexpected_events` | [typewell](typewell.md) |
+| `unexpected_fallback` | [typewell](typewell.md) |
+| `unidentifiable` | [decline](decline.md) |
+| `unidentifiable_time_axis` | [decline](decline.md) |
+| `unit_mismatch` | [decline](decline.md) |
+| `unknown_completion` | [typewell](typewell.md) |
+| `unordered_observations` | [series](series.md) |
+| `unordered_or_overlapping_periods` | [series](series.md) |
+| `unordered_windows` | [series](series.md) |
+| `unreliable_constraint_solution` | [decline](decline.md) |
+| `unrepresentable_result` | [decline](decline.md) |
+| `unsupported_b` | [decline](decline.md) |
+| `unsupported_constraints` | [decline](decline.md) |
+| `unsupported_degree` | [series](series.md) |
+| `unsupported_fit_b` | [decline](decline.md) |
+| `unsupported_model` | [decline](decline.md) |
+| `unsupported_serialization` | [serialization](serialization.md) |
+| `unsupported_unit` | [typewell](typewell.md) |
+| `upper_boundary` | [decline](decline.md) |
+| `volume_unit_required` | [series](series.md) |
+| `weak_curvature` | [decline](decline.md) |
+| `zero_decline_no_time_scale` | [decline](decline.md) |
+| `zero_variance` | [typewell](typewell.md) |

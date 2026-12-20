@@ -20,25 +20,23 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Apply [`dataclasses.asdict`](https://docs.python.org/3.11/library/dataclasses.html#dataclasses.asdict) to a dataclass instance. For a tuple of records, convert each record separately. Encode dates as ISO strings for JSON. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O, keeps no state between calls and has no required runtime dependency.
 
-**A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. Store `f"{type(spec).__module__}.{type(spec).__qualname__}"` alongside `dataclasses.asdict(spec)`. The qualified name distinguishes `wellkit.patterns.Sum` from `wellkit.series.Sum` even though both have empty fields. Select the model, regime and any missing-data policy explicitly.
+**A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. The stable codec stores the public record name, such as `series.Sum`, with its fields. The experimental modules document their own records. Select the model, regime and any missing-data policy explicitly.
 
 **Units are in the names.** Field and argument names carry their unit (`volume_bbl`, `pressure_psia`, `permeability_m2`). Each method keeps the unit system of its source correlation. Where a method accepts a declared unit, the unit is an explicit argument, never inferred from a label.
 
 **Defaults are explicit.** An argument that changes the physical or statistical meaning of a result has no default. Numerical controls such as tolerances and evaluation budgets have verified defaults, listed in each reference, and can be overridden.
 
-**One exception type.** Every rejected request raises `wellkit.WellkitError`, a subclass of `ValueError`. Some methods set `error.code` to a stable reason. Insufficient data that a method can report, such as a month with too few wells for a percentile, comes back as an explicit empty or status field in the result, not as an exception and never as a zero.
+**One exception type.** Every rejected request raises `wellkit.WellkitError`, a subclass of `ValueError`. Stable modules supply a reason from the [error-code catalog](error-codes.md). Insufficient data that a method can report, such as a month with too few wells for a percentile, comes back as an explicit empty or status field in the result, not as an exception and never as a zero.
 
 **Versions.** `wellkit.__version__` gives the installed version. Record it with any stored result.
 
 ## Example
 
 ```python
-import json
-from dataclasses import asdict
 from datetime import date
-from wellkit import decline
+from wellkit import decline, dumps
 
 history = [
     decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.6419958899164),
@@ -47,8 +45,7 @@ history = [
 ]
 fit = decline.fit_monthly(history, decline.Exponential())
 rows = decline.forecast(fit.model, as_of=date(2024, 5, 31), months=1)
-months = [asdict(row) | {"month_end": row.month_end.isoformat()} for row in rows[1:]]
-payload = json.dumps(months, allow_nan=False)
+payload = dumps(rows[1:])
 ```
 
 `rows[0]` marks the cutoff. The payload contains only future months. Store the

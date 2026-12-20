@@ -61,7 +61,7 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
         _fail("unexpected_fallback", "fallback is only accepted in linear mode")
     grouped = {}
     bounds = {}
-    for identity in _iterable(completion_ids, "completion_ids"):
+    for identity in _iterable(completion_ids, "completion_ids", code="invalid_iterable"):
         _identity(identity)
         if identity in grouped:
             _fail("duplicate_completion", "completion_ids must be unique")
@@ -69,14 +69,14 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
     if not grouped:
         _fail("empty_completions", "at least one completion ID required")
     dates = set()
-    for query in _iterable(queries, "queries"):
+    for query in _iterable(queries, "queries", code="invalid_iterable"):
         if type(query) is not date:
             _fail("invalid_query", "expected datetime.date without time")
         if query in dates:
             _fail("duplicate_query", "query dates must be unique")
         dates.add(query)
     seen = set()
-    for event in _iterable(events, "events"):
+    for event in _iterable(events, "events", code="invalid_iterable"):
         if not isinstance(event, NumericEvent):
             _fail("invalid_event", "expected NumericEvent")
         _identity(event.completion_id)

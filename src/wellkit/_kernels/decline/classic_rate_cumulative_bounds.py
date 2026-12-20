@@ -12,18 +12,18 @@ class RateCumulativeError(WellkitError):
 
     def __init__(self, code):
         self.code = code
-        super().__init__(code)
+        super().__init__(code.upper())
 
 
 def _number(value):
     if type(value) not in (int, float):
-        raise RateCumulativeError('INVALID_INPUT')
+        raise RateCumulativeError("invalid_input")
     try:
         value = float(value)
     except OverflowError:
-        raise RateCumulativeError('NON_FINITE_INPUT') from None
+        raise RateCumulativeError("non_finite_input") from None
     if not math.isfinite(value):
-        raise RateCumulativeError('NON_FINITE_INPUT')
+        raise RateCumulativeError("non_finite_input")
     return value
 
 
@@ -35,11 +35,11 @@ def _float(value, *, positive=False):
     try:
         result = float(value)
     except OverflowError:
-        raise RateCumulativeError('NON_FINITE_RESULT') from None
+        raise RateCumulativeError("non_finite_result") from None
     if not math.isfinite(result):
-        raise RateCumulativeError('NON_FINITE_RESULT')
+        raise RateCumulativeError("non_finite_result")
     if positive and result <= 0:
-        raise RateCumulativeError('UNREPRESENTABLE_RESULT')
+        raise RateCumulativeError("unrepresentable_result")
     return result
 
 
@@ -47,9 +47,9 @@ def _exp_float(log_value):
     # Gates prevent enormous Decimal exponents; final conversion decides the
     # exact binary64 representability near its upper and subnormal limits.
     if log_value > 710:
-        raise RateCumulativeError('NON_FINITE_RESULT')
+        raise RateCumulativeError("non_finite_result")
     if log_value < -746:
-        raise RateCumulativeError('UNREPRESENTABLE_RESULT')
+        raise RateCumulativeError("unrepresentable_result")
     return _float(log_value.exp(), positive=True)
 
 
@@ -64,25 +64,25 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl,
     classic_rate_cumulative_active. See the spec.
     """
     if rate_unit != 'bbl/d' or cumulative_unit != 'bbl':
-        raise RateCumulativeError('UNIT_MISMATCH')
+        raise RateCumulativeError("unit_mismatch")
     origin, b = _number(cumulative_origin_bbl), _number(fixed_b)
     if origin < 0:
-        raise RateCumulativeError('INVALID_ORIGIN')
+        raise RateCumulativeError("invalid_origin")
     if not 0 <= b <= 1:
-        raise RateCumulativeError('UNSUPPORTED_B')
+        raise RateCumulativeError("unsupported_b")
     if type(pairs) is not list or not 2 <= len(pairs) <= 1024:
-        raise RateCumulativeError('INVALID_PAIRS')
+        raise RateCumulativeError("invalid_pairs")
     numbers = []
     for pair in pairs:
         if not isinstance(pair, dict) or set(pair) != {'cumulative_bbl', 'rate_bbl_day'}:
-            raise RateCumulativeError('INVALID_PAIRS')
+            raise RateCumulativeError("invalid_pairs")
         numbers.append((_number(pair['cumulative_bbl']), _number(pair['rate_bbl_day'])))
     if any(n < origin or q <= 0 for n, q in numbers):
-        raise RateCumulativeError('INVALID_DOMAIN')
+        raise RateCumulativeError("invalid_domain")
     if all(n == numbers[0][0] for n, _ in numbers):
-        raise RateCumulativeError('DEGENERATE_FIT')
+        raise RateCumulativeError("degenerate_fit")
     if any(right[0] <= left[0] for left, right in zip(numbers, numbers[1:])):
-        raise RateCumulativeError('INVALID_CUMULATIVE_ORDER')
+        raise RateCumulativeError("invalid_cumulative_order")
     reference = max(q for _, q in numbers)
     spread = math.log(reference) - math.log(min(q for _, q in numbers))
     precision = 100 + math.ceil((1-b)*spread/math.log(10))
@@ -104,7 +104,7 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl,
         decay = -sum((x-mx)*(y-my) for x,y in zip(xs,ys)) / sum((x-mx)**2 for x in xs)
         intercept = my + decay*mx
         if decay < 0:
-            raise RateCumulativeError('NON_DECLINING_FIT')
+            raise RateCumulativeError("non_declining_fit")
         fitted_z = [intercept-decay*x for x in xs]
 
         def log_relative(z):
@@ -113,7 +113,7 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl,
                 return value
             base = 1+power*value
             if base <= 0:
-                raise RateCumulativeError('NON_POSITIVE_FIT')
+                raise RateCumulativeError("non_positive_fit")
             return base.ln()/power
 
         log_q0_relative = log_relative(intercept)

@@ -1,0 +1,1 @@
+{"data":{"at_zero_boundary":true,"identification":"zero_boundary","max_decline_per_day":1,"model":{"data":{"anchor":"2024-01-01","b":0,"decline_per_day":0,"q0_bbl_day":10},"type":"decline.Arps","wellkit":"<version>"},"sse_bbl2":0},"type":"decline.MonthlyFit","wellkit":"<version>"}

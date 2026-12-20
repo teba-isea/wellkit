@@ -55,7 +55,7 @@ class RateCumFixedBTests(unittest.TestCase):
                 data=case['input'];before=copy.deepcopy(data)
                 if 'error' in case['expected']:
                     with self.assertRaises(RateCumulativeError) as caught: fit_rate_cumulative(**data)
-                    self.assertEqual(caught.exception.code,case['expected']['error'])
+                    self.assertEqual(caught.exception.code,case['expected']['error'].lower())
                 else:
                     actual=fit_rate_cumulative(**data)
                     for key,wanted in case['expected']['parameters'].items(): self.close(actual[key],wanted)
@@ -111,7 +111,7 @@ class RateCumFixedBTests(unittest.TestCase):
             result=fit(pairs([0,1],[value,value]),1)
             self.assertEqual(result['q0_bbl_day'],value)
             self.assertEqual(result['decline_per_day'],0)
-        self.assert_code('UNREPRESENTABLE_RESULT',pairs([0,1e308],[2e-300,1e-300]),1)
+        self.assert_code('unrepresentable_result',pairs([0,1e308],[2e-300,1e-300]),1)
 
     def test_exponential_and_half_cases_of_the_retired_classic_fit(self):
         # Cases ported from the retired b in {0, 1/2} module; the normalized
@@ -134,11 +134,11 @@ class RateCumFixedBTests(unittest.TestCase):
                 self.close(fit(pairs([0,scale,2*scale],[10,8,6]),0)['decline_per_day']*scale,2)
             constant=fit(pairs([0,1],[4,4]),b)
             self.assertEqual((constant['q0_bbl_day'],constant['decline_per_day']),(4,0))
-            self.assert_code('NON_DECLINING_FIT',pairs([0,1],[1,4]),b)
-            self.assert_code('NON_POSITIVE_FIT',pairs([0,1,2,3],[100,1,1,1]),b)
+            self.assert_code('non_declining_fit',pairs([0,1],[1,4]),b)
+            self.assert_code('non_positive_fit',pairs([0,1,2,3],[100,1,1,1]),b)
         tiny=fit(pairs([0,1],[5e-324,5e-324]),0)
         self.assertEqual((tiny['q0_bbl_day'],tiny['decline_per_day']),(5e-324,0))
-        self.assert_code('NON_FINITE_RESULT',pairs([1e308,math.nextafter(1e308,math.inf)],[1e308,5e307]),0)
+        self.assert_code('non_finite_result',pairs([1e308,math.nextafter(1e308,math.inf)],[1e308,5e307]),0)
         new['fitted_rates_bbl_day'][0]=-1
         self.assertEqual(data,before)
         tiny=fit(pairs([0,1,2],[1e-300,9e-301,6e-301]),.8)
@@ -152,18 +152,18 @@ class RateCumFixedBTests(unittest.TestCase):
 
     def test_validation_physical_limits_and_units(self):
         data=pairs([0,1],[2,1])
-        for b in (-1,1.1): self.assert_code('UNSUPPORTED_B',data,b)
-        for b in (True,None,'1'): self.assert_code('INVALID_INPUT',data,b)
-        for b in (float('inf'),float('nan')): self.assert_code('NON_FINITE_INPUT',data,b)
-        self.assert_code('INVALID_ORIGIN',data,cumulative_origin_bbl=-1)
-        self.assert_code('INVALID_DOMAIN',data,cumulative_origin_bbl=1)
-        self.assert_code('INVALID_DOMAIN',pairs([0,1],[1,0]))
-        self.assert_code('DEGENERATE_FIT',pairs([1,1],[2,1]))
-        self.assert_code('INVALID_CUMULATIVE_ORDER',pairs([1,0],[2,1]))
-        self.assert_code('NON_DECLINING_FIT',pairs([0,1],[1,2]),.9)
-        for bad in (None,[],data[:1],data*513,[dict(data[0],extra=1),data[1]]): self.assert_code('INVALID_PAIRS',bad)
+        for b in (-1,1.1): self.assert_code('unsupported_b',data,b)
+        for b in (True,None,'1'): self.assert_code('invalid_input',data,b)
+        for b in (float('inf'),float('nan')): self.assert_code('non_finite_input',data,b)
+        self.assert_code('invalid_origin',data,cumulative_origin_bbl=-1)
+        self.assert_code('invalid_domain',data,cumulative_origin_bbl=1)
+        self.assert_code('invalid_domain',pairs([0,1],[1,0]))
+        self.assert_code('degenerate_fit',pairs([1,1],[2,1]))
+        self.assert_code('invalid_cumulative_order',pairs([1,0],[2,1]))
+        self.assert_code('non_declining_fit',pairs([0,1],[1,2]),.9)
+        for bad in (None,[],data[:1],data*513,[dict(data[0],extra=1),data[1]]): self.assert_code('invalid_pairs',bad)
         for key in ('cumulative_bbl','rate_bbl_day'):
             bad=copy.deepcopy(data);bad[0][key]=float('inf')
-            self.assert_code('NON_FINITE_INPUT',bad)
-            bad[0][key]=None;self.assert_code('INVALID_INPUT',bad)
-        self.assert_code('UNIT_MISMATCH',None,rate_unit='bbl/month')
+            self.assert_code('non_finite_input',bad)
+            bad[0][key]=None;self.assert_code('invalid_input',bad)
+        self.assert_code('unit_mismatch',None,rate_unit='bbl/month')

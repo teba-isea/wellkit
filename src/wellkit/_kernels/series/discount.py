@@ -61,7 +61,7 @@ def discount_flows(flows: Iterable[CashFlow], *, effective_rate: float,
         raise SeriesError("invalid_rate")
     log_rate = log1p(rate)
     result = []
-    for flow in _iterable(flows, "flows"):
+    for flow in _iterable(flows, "flows", code="invalid_iterable"):
         if not isinstance(flow, CashFlow):
             raise SeriesError("invalid_flow")
         time = _number(flow.time, "invalid_time")

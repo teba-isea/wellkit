@@ -57,10 +57,10 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
                            code="invalid_model")
     upper = _positive_number(max_decline_per_day, "max_decline_per_day")
     if not isinstance(data, Prepared):
-        raise WellkitError("data must be Prepared from arps_monthly.prepare")
+        raise WellkitError("data must be Prepared from arps_monthly.prepare", code="invalid_observation")
     checked = prepare(data.observations, start=data.anchor)
     if checked != data:
-        raise WellkitError("Prepared must be sorted with a valid anchor")
+        raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
     data = prepare(data.observations, start=data.anchor if start is None else start, stop=stop)
     if any(o.volume_bbl == 0 for o in data.observations):
         raise FitError("measured_zero", "measured zero inside fit window")
@@ -77,7 +77,7 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
             a = [unit.volume(begin, end) for begin, end in intervals]
             a_scale = max(a)
             if not isfinite(a_scale) or a_scale <= 0:
-                raise WellkitError("zero or nonfinite unit-volume scale")
+                raise WellkitError("zero or nonfinite unit-volume scale", code="numeric_range")
             a = [v/a_scale for v in a]
             norm = fsum(v*v for v in a)
             q = fsum(v*w for v, w in zip(a, y)) / norm
@@ -122,7 +122,7 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
         q0 = q * (scale/a_scale)
         total = (sse*scale)*scale
         if not isfinite(q0) or q0 <= 0 or not isfinite(total):
-            raise WellkitError("q0/SSE not representable")
+            raise WellkitError("q0/SSE not representable", code="numeric_range")
         model = Arps(data.anchor, q0, d, b)
     except (ValueError, OverflowError) as exc:
         raise FitError("numeric_range", "finite q0/SSE cannot be identified at requested anchor") from exc

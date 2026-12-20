@@ -35,7 +35,7 @@ def _float(value):
 
 def _points(points):
     xs, ys = [], []
-    for x, y in _pairs(points, "points"):
+    for x, y in _pairs(points, "points", code="invalid_pairs"):
         x, y = _number(x), _number(y, nullable=True)
         if xs and x <= xs[-1]:
             raise SeriesError("axis_not_strictly_increasing")
@@ -78,7 +78,7 @@ def evaluate(points, *, queries, method, outside, missing):
         raise SeriesError("invalid_missing_policy")
     xs, ys = _points(points)
     result = []
-    for query in _iterable(queries, "queries"):
+    for query in _iterable(queries, "queries", code="invalid_iterable"):
         query = _number(query)
         index = bisect_left(xs, query)
         if index < len(xs) and xs[index] == query:

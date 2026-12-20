@@ -34,7 +34,7 @@ def _value(value):
 
 def _sample(values):
     sample = []
-    for value in _iterable(values, "values"):
+    for value in _iterable(values, "values", code="invalid_iterable"):
         finite = _value(value)
         if finite is not None:
             sample.append(finite)
@@ -81,7 +81,7 @@ def monthly_percentiles(observations: Iterable[OffsetValue], *,
     if type(min_count) is not int or min_count < 1:
         _fail("invalid_min_count", "expected positive integer")
     grouped, seen = {}, set()
-    for obs in _iterable(observations, "observations"):
+    for obs in _iterable(observations, "observations", code="invalid_iterable"):
         if not isinstance(obs, OffsetValue):
             _fail("invalid_observation", "expected OffsetValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():

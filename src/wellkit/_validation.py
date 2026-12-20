@@ -10,10 +10,10 @@ def _iterable(value, name, *, code: str | None = None):
         raise WellkitError(f"{name} must be iterable", code=code) from exc
 
 
-def _pairs(values, name):
-    for row in _iterable(values, name):
+def _pairs(values, name, *, code: str | None = None):
+    for row in _iterable(values, name, code=code):
         try:
             left, right = row
         except (TypeError, ValueError) as exc:
-            raise WellkitError(f"{name} must contain pairs") from exc
+            raise WellkitError(f"{name} must contain pairs", code=code) from exc
         yield left, right

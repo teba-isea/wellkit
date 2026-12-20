@@ -76,7 +76,7 @@ class PolynomialFit:
     def predict(self, queries):
         """Evaluate finite int/float x values in supplied order, returning floats."""
         return tuple(_float(_evaluate(self.coefficients, (_number(x) - self.center) / self.scale))
-                     for x in _iterable(queries, "queries"))
+                     for x in _iterable(queries, "queries", code="invalid_iterable"))
 
 
 def fit_polynomial(points, *, degree, missing, selected=None):
@@ -91,11 +91,11 @@ def fit_polynomial(points, *, degree, missing, selected=None):
         raise SeriesError("unsupported_degree")
     if missing not in ("omit", "raise"):
         raise SeriesError("invalid_missing_policy")
-    points = tuple(_pairs(points, "points"))
+    points = tuple(_pairs(points, "points", code="invalid_pairs"))
     if selected is None:
         selected = (True,) * len(points)
     else:
-        selected = tuple(_iterable(selected, "selected"))
+        selected = tuple(_iterable(selected, "selected", code="invalid_iterable"))
         if len(selected) != len(points) or any(type(flag) is not bool for flag in selected):
             raise SeriesError("invalid_selection")
     complete = []

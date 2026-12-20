@@ -181,7 +181,7 @@ def test_malformed_cumulative_bounds_keep_the_public_exception_contract(invalid)
         decline.fit_rate_cumulative(
             points, cumulative_origin_bbl=0, b=0.5, bounds=bounds
         )
-    assert caught.value.code == "INVALID_CONSTRAINTS"
+    assert caught.value.code == "invalid_constraints"
 
 
 @pytest.mark.parametrize("limits", [range(1, 200, 198), iter((1, 199))])
