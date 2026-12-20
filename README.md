@@ -42,6 +42,15 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
 
 These synthetic volumes follow an exponential decline. The model assumes that the rate falls by the same fraction over equal time intervals. March has no report, so the calendar advances without adding an observation. The fit uses data through May 31 and the projection starts June 1. [Adapt `forecast.py` to your monthly oil data](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md).
 
+## API stability
+
+| Tier | Modules | Compatibility |
+| --- | --- | --- |
+| Stable | `production`, `decline`, `typewell`, `series` | At least one minor release of deprecation notice before removal or an incompatible change |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | May change in any minor release and warn on first import |
+
+See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
+
 ## Where to go next
 
 - **Use it.** Start from a question in the [engineering guides](https://github.com/teba-isea/wellkit/blob/main/docs/methods.md), or run the [forecast workflow example](https://github.com/teba-isea/wellkit/blob/main/examples/production_forecast.py) to inspect fit diagnostics and monthly rows.

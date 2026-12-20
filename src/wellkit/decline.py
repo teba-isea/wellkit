@@ -32,6 +32,8 @@ from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
 from ._validation import _iterable
 
+__stability__ = "stable"
+
 __all__ = [
     "PLE", "SEPD", "Arps", "CumulativePoint", "Duong", "Exponential", "ForecastRow",
     "FreeB", "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",

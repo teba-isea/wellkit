@@ -22,6 +22,8 @@ from ._kernels.series.reductions import PeriodReduction
 from ._kernels.series.scaling import ScaledSeries, UnitConversion, convert_series, scale_series
 from ._kernels.series.selection import select_dates, select_positions
 
+__stability__ = "stable"
+
 __all__ = [
     "Period", "PeriodGroup", "group_observations", "shift_date", "CalendarDifference",
     "difference_dates", "ElapsedTime", "elapsed_time", "AverageDailyRate",

@@ -2,6 +2,8 @@
 
 Start with an engineering question in the [workflow catalog](../../specs/catalog.toml). The public modules below expose typed records and functions. Modules with a leading underscore are private.
 
+The [API stability policy](../stability.md) lists each module’s tier, the deprecation policy and how to filter `wellkit.ExperimentalWarning`.
+
 | Module | Use it to | Reference |
 | --- | --- | --- |
 | `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |

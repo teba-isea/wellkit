@@ -25,6 +25,8 @@ from ._kernels.decline.arps_monthly import (
 from ._kernels.decline.arps_monthly import prepare as _prepare
 from ._validation import _iterable
 
+__stability__ = "stable"
+
 __all__ = [
     "AvailabilityForecast",
     "AvailabilityVolume",
