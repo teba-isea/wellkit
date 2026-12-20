@@ -1,0 +1,199 @@
+"""Exercise every stable JSON route through its installed entry point."""
+
+import inspect
+import json
+import tomllib
+from dataclasses import is_dataclass
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from wellkit import (
+    WellkitError, __version__, call, decline as d, from_dict, production as p,
+    series as s, to_dict, typewell as t,
+)
+from wellkit._call import _OPERATIONS
+
+
+JAN = date(2024, 1, 1)
+FEB = date(2024, 2, 1)
+MAR = date(2024, 3, 1)
+CUTOFF = date(2024, 3, 31)
+CURVE = d.Arps(JAN, 10, 0, 0)
+VOLUMES = (d.MonthlyVolume(JAN, 310), d.MonthlyVolume(FEB, 290), d.MonthlyVolume(MAR, 310))
+MONTHLY = {"history": VOLUMES, "model": d.Exponential(), "as_of": CUTOFF, "months": 1}
+RATES = (d.RatePoint(FEB, 10), d.RatePoint(MAR, 9), d.RatePoint(CUTOFF, 8))
+FIXED = d.RateTimeFixedB(b=0, reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 100),
+                        decline_bounds_per_day=(0, 1))
+FRACTION = {"interval": 1, "b": 0, "convention": "secant", "effective_unit": "fraction"}
+WELLS = (t.MonthlyValue("a", JAN, 310), t.MonthlyValue("a", FEB, 290), t.MonthlyValue("a", MAR, 310))
+OFFSETS = tuple(t.OffsetValue("a", offset, row.value) for offset, row in enumerate(WELLS))
+OBS = ((JAN, 1), (FEB, 3))
+PERIOD = s.Period(JAN, MAR)
+NULL_POLICY = {"min_points": 1, "null_policy": "omit"}
+METHOD = {"missing": "raise"}
+
+REQUESTS = {
+    "decline.effective_to_nominal": {"effective": 0.2, **FRACTION},
+    "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
+                         "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
+    "decline.fit_monthly": {"history": VOLUMES, "spec": d.Exponential()},
+    "decline.fit_rate_cumulative": {
+        "points": (d.CumulativePoint(0, 10), d.CumulativePoint(10, 8)),
+        "cumulative_origin_bbl": 0, "b": 0,
+    },
+    "decline.fit_rate_time": {"points": RATES, "spec": FIXED, "origin": JAN},
+    "decline.forecast": {"curve": CURVE, "as_of": CUTOFF, "months": 1},
+    "decline.forecast_to_limits": {"curve": CURVE, "start": JAN, "horizon": MAR},
+    "decline.late_from_match": {"origin": JAN, "bdf_since": FEB, "at": MAR, "rate_bbl_day": 10,
+                                "t_dd": 0.5, "q_dd": 0.6065306597126334, "b": 0,
+                                "basis": "single_phase_constant_pwf"},
+    "decline.nominal_to_effective": {"nominal": 0.2, **FRACTION},
+    "decline.reanchor": {"curve": CURVE, "at": FEB},
+    "decline.scale_to_monthly_volume": {"curve": CURVE, "observation": d.MonthlyVolume(FEB, 580)},
+    "decline.scale_to_rate": {"curve": CURVE, "at": FEB, "rate_bbl_day": 20},
+    "production.compare_monthly": MONTHLY,
+    "production.compare_monthly_or_persistence": MONTHLY,
+    "production.forecast_monthly": MONTHLY,
+    "production.forecast_monthly_with_availability": {
+        "history": tuple(p.AvailabilityVolume(row, hours) for row, hours in zip(VOLUMES, (744, 696, 744))),
+        "as_of": CUTOFF, "months": 1, "future_fraction": 1,
+    },
+    "production.persist_monthly": {"history": VOLUMES, "as_of": CUTOFF, "months": 1},
+    "production.project_monthly_from_recent_rates": {
+        "previous": VOLUMES[0], "latest": VOLUMES[1], "last_on_stream_fraction": 1,
+        "coefficients": ((1, 0, 0),),
+    },
+    "production.volume_prediction_interval": {
+        "calibration": (p.VolumeCalibration(12, 10, 1), p.VolumeCalibration(12, 13, 1),
+                        p.VolumeCalibration(12, 12, 1)),
+        "forecast_bbl": 12, "scale_bbl": 1, "coverage": 0.5,
+    },
+    "series.average_daily_rate": {"volume": 600, "period": PERIOD, "volume_unit": "bbl"},
+    "series.combine_columns": {"rows": ({"x": 2, "y": 3},), "reduction": s.Sum(),
+                               "columns": ("x", "y"), **NULL_POLICY},
+    "series.convert_series": {"values": (10, None), "source_unit": "x",
+                              "conversion": s.UnitConversion(source_unit="x", target_unit="y", factor=2)},
+    "series.cumulative_reduce": {"values": (1, 2), "reduction": s.Sum(), "reset_before": (),
+                                 **NULL_POLICY},
+    "series.difference_dates": {"start": JAN, "stop": MAR, "month_end": "clip"},
+    "series.discount_flows": {"flows": (s.CashFlow(1, 10),), "effective_rate": 0.1,
+                              "period_unit": "year", "value_unit": "USD"},
+    "series.elapsed_time": {"start": JAN, "stop": MAR},
+    "series.fit_polynomial": {"points": ((0, 1), (1, 2)), "degree": 1, **METHOD},
+    "series.group_observations": {"observations": OBS, "periods": (PERIOD,)},
+    "series.integrate": {"points": ((0, 1), (1, 2)), "method": s.Linear(), "start": 0, "stop": 1,
+                         **METHOD},
+    "series.interpolate": {"points": ((0, 1), (1, 2)), "method": s.Linear(), "queries": (0.5,),
+                           "outside": "raise", **METHOD},
+    "series.moving_reduce": {"values": (1, 2), "reduction": s.Sum(), "windows": ((0, 1),),
+                             **NULL_POLICY},
+    "series.observation_change": {"base": 0, "current": 5},
+    "series.pearson": {"left": OBS, "right": OBS, "min_pairs": 2},
+    "series.r_squared": {"pairs": ((1, 1), (2, 2)), "min_pairs": 2, **METHOD},
+    "series.reduce_periods": {"observations": OBS, "periods": (PERIOD,), "reduction": s.Sum(),
+                              **NULL_POLICY},
+    "series.reduce_values": {"values": (1, 2), "reduction": s.Sum(), **NULL_POLICY},
+    "series.scale_series": {"values": (1, 2), "factor": 3, "unit": "bbl"},
+    "series.select_dates": {"observations": OBS, "dates": (JAN, FEB), "duplicates": "all",
+                            **METHOD},
+    "series.select_positions": {"observations": OBS, "positions": (0, 1, 3), "missing": "null"},
+    "series.shift_date": {"at": date(2024, 1, 31), "months": 1, "month_end": "clip"},
+    "typewell.align": {"observations": WELLS, "anchor": t.EventMonth(months={"a": JAN}), "factors": None},
+    "typewell.cohort_volumes": {"observations": WELLS, "anchor": t.FirstValid(), "base_month": JAN,
+                                "preserve": "volume"},
+    "typewell.empirical_cdf": {"values": (1, 2, 3)},
+    "typewell.fill_events": {"events": (), "method": t.Exact(), "queries": (JAN,),
+                             "completion_ids": ("a",)},
+    "typewell.fit_normal_cdf": {"values": (1, 2, 3)},
+    "typewell.forecast_p50": {"observations": OFFSETS, "value_unit": "bbl", "base_month": JAN,
+                              "min_count": 1, "fit_start": JAN, "fit_stop": date(2024, 4, 1),
+                              "as_of": CUTOFF, "months": 1},
+    "typewell.monthly_percentiles": {"observations": OFFSETS, "min_count": 1},
+}
+
+
+def _wire(value, *, tagged_dates=False):
+    if type(value) is date:
+        return to_dict(value) if tagged_dates else value.isoformat()
+    if is_dataclass(value):
+        return to_dict(value)
+    if type(value) is tuple:
+        return [_wire(item, tagged_dates=tagged_dates) for item in value]
+    if type(value) is dict:
+        return {key: _wire(item, tagged_dates=tagged_dates) for key, item in value.items()}
+    return value
+
+
+def test_registry_catalog_and_requests_cover_every_stable_function():
+    expected = {
+        f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
+        for module in (d, p, s, t)
+        for name in module.__all__
+        if inspect.isfunction(getattr(module, name))
+        and getattr(getattr(module, name), "__stability__", None) != "experimental"
+    }
+    with (Path(__file__).resolve().parents[1] / "specs" / "catalog.toml").open("rb") as file:
+        contracts = tomllib.load(file)["operations"]
+    assert _OPERATIONS == {name: (function, contracts[name]) for name, function in expected.items()}
+    assert set(REQUESTS) == set(contracts) == set(expected)
+    assert all(type(contract) is int and contract >= 1 for contract in contracts.values())
+
+
+@pytest.mark.parametrize("name", sorted(REQUESTS))
+def test_json_call_matches_python_and_carries_contract(name):
+    arguments = REQUESTS[name]
+    request = _wire(arguments, tagged_dates=name == "series.pearson")
+    function, contract = _OPERATIONS[name]
+    expected = function(**arguments)
+    reply = call(name, request)
+    assert reply["ok"], reply
+    assert reply["operation"] == {"id": name, "contract": contract}
+    assert reply["wellkit"] == __version__
+    assert from_dict(reply["result"]) == expected
+    assert json.dumps(reply, allow_nan=False) == json.dumps(call(name, request), allow_nan=False)
+
+
+@pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
+    ("fluids.oil", {}, "unknown_operation", None),
+    (["series.shift_date"], {}, "unknown_operation", None),
+    ("series.shift_date", [], "invalid_request", 1),
+    ("series.shift_date", {"at": JAN}, "invalid_request", 1),
+    ("series.shift_date", {"at": "not-a-date", "month_end": "clip"}, "invalid_envelope", 1),
+    ("series.shift_date", {"at": JAN.isoformat(), "month_end": "clip", "typo": 0}, "invalid_request", 1),
+    ("series.shift_date", {"at": JAN.isoformat(), "months": 0.5, "month_end": "clip"},
+     "integer_offset_required", 1),
+    ("series.observation_change", {"base": float("nan"), "current": 0}, "non_finite_value", 1),
+    ("decline.fit_monthly", {"history": _wire(VOLUMES), "spec": to_dict(
+        d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)))}, "experimental_operation", 1),
+])
+def test_error_response_preserves_an_operation_contract(name, request_value, expected_code, contract):
+    reply = call(name, request_value)
+    assert not reply["ok"]
+    assert reply["error"]["code"] == expected_code
+    assert reply["wellkit"] == __version__
+    assert reply["operation"] == {"id": name if type(name) is str else None, "contract": contract}
+    json.dumps(reply, allow_nan=False)
+
+
+def test_rejection_raises_in_python_but_fallback_is_still_a_successful_call():
+    short = MONTHLY | {"history": VOLUMES[-1:]}
+    with pytest.raises(WellkitError) as caught:
+        p.forecast_monthly(**short)
+    reply = call("production.forecast_monthly", _wire(short))
+    assert reply["error"] == caught.value.to_dict()
+    fallback = call("production.compare_monthly_or_persistence", _wire(short))
+    assert fallback["ok"]
+    result = from_dict(fallback["result"])
+    assert type(result) is p.PersistenceOnly
+    assert result.fit_error_code == caught.value.code
+
+
+def test_missing_series_values_and_diagnostics_are_successes():
+    missing = call("series.reduce_values", {"values": [None], "reduction": to_dict(s.Sum()),
+                                           **NULL_POLICY})
+    assert missing["ok"] and from_dict(missing["result"]) is None
+    change = call("series.observation_change", {"base": 0, "current": 5})
+    assert change["ok"]
+    assert from_dict(change["result"]) == s.Change(5, None, "zero_base")

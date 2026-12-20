@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## [0.6.0] - 2026-12-19
 
+- Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.
 - Add deterministic JSON envelopes for public stable records and structured error serialization.
 - Give all stable rejections a lowercase code. The rate-cumulative fit changes these codes:
 

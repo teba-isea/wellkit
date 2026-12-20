@@ -63,3 +63,44 @@ calculations. Its `code` is a documented lowercase reason.
 value. `context` holds structured details. The codec also accepts
 `WellkitError` through the envelope API and restores it as the public base
 error type.
+
+## Call with JSON values
+
+`wellkit.call(operation_id, request)` takes a JSON object keyed by the
+operation's Python argument names. Use JSON arrays for iterables, ISO strings
+for date parameters and [envelopes](#serialization-for-stable-modules) for
+record arguments. To distinguish a date from a literal string in an argument
+that accepts both, such as a Pearson key, send `to_dict(my_date)`. Omitted
+optional keys use the Python defaults.
+
+```python
+from wellkit import call
+
+reply = call("series.shift_date", {
+    "at": "2024-01-31",
+    "months": 1,
+    "month_end": "clip",
+})
+assert reply["ok"]
+assert reply["result"]["data"] == "2024-02-29"
+```
+
+```json
+{"ok":true,"result":{"data":"2024-02-29","type":"date","wellkit":"0.6.0"},"operation":{"id":"series.shift_date","contract":1},"wellkit":"0.6.0"}
+```
+
+On failure, `ok` is false and `error` holds the structured error above.
+The response still carries the installed Wellkit version, operation ID and
+contract version. An unknown operation has a null contract. A non-string
+operation ID is reported as null. Successful calls preserve result status
+fields, nulls and persistence-only forecasts inside the result envelope.
+
+The [operation catalog](../../specs/catalog.toml) lists the stable function
+IDs with their integer contract versions. A contract version starts at 1
+and is bumped when the operation's behaviour or result shape changes. The
+package version identifies the Wellkit release. The operation version
+identifies the contract of the named function within that release.
+
+The JSON boundary covers `production`, `decline`, `typewell` and `series`
+in their stable modes. See [API stability](../stability.md) for the
+experimental free-b modes available through the Python API.

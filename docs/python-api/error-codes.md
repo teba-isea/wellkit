@@ -36,6 +36,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `empty_points` | [series](series.md) |
 | `empty_sample` | [typewell](typewell.md) |
 | `event_keys` | [typewell](typewell.md) |
+| `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
@@ -119,6 +120,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_rate` | [series](series.md) |
 | `invalid_reference_rate` | [decline](decline.md) |
 | `invalid_refinement_tolerance` | [decline](decline.md) |
+| `invalid_request` | [call](serialization.md#call-with-json-values) |
 | `invalid_reset_indices` | [series](series.md) |
 | `invalid_scale` | [production](production.md) |
 | `invalid_schedule` | [decline](decline.md) |
@@ -140,7 +142,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `non_declining_fit` | [decline](decline.md) |
 | `non_finite_input` | [decline](decline.md) |
 | `non_finite_result` | [decline](decline.md) |
-| `non_finite_value` | [serialization](serialization.md) |
+| `non_finite_value` | [call](serialization.md#call-with-json-values), [serialization](serialization.md) |
 | `non_positive_fit` | [decline](decline.md) |
 | `nonpositive_rate` | [decline](decline.md) |
 | `normalization_overflow` | [typewell](typewell.md) |
@@ -174,6 +176,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `unidentifiable_time_axis` | [decline](decline.md) |
 | `unit_mismatch` | [decline](decline.md) |
 | `unknown_completion` | [typewell](typewell.md) |
+| `unknown_operation` | [call](serialization.md#call-with-json-values) |
 | `unordered_observations` | [series](series.md) |
 | `unordered_or_overlapping_periods` | [series](series.md) |
 | `unordered_windows` | [series](series.md) |

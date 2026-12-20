@@ -2,6 +2,56 @@
 # Example paths start at the repository root. Contract names resolve to specs/<name>.md.
 schema = 1
 
+# Bump the operation contract when its behaviour or result shape changes.
+[operations]
+"decline.effective_to_nominal" = 1
+"decline.fit_late" = 1
+"decline.fit_monthly" = 1
+"decline.fit_rate_cumulative" = 1
+"decline.fit_rate_time" = 1
+"decline.forecast" = 1
+"decline.forecast_to_limits" = 1
+"decline.late_from_match" = 1
+"decline.nominal_to_effective" = 1
+"decline.reanchor" = 1
+"decline.scale_to_monthly_volume" = 1
+"decline.scale_to_rate" = 1
+"production.compare_monthly" = 1
+"production.compare_monthly_or_persistence" = 1
+"production.forecast_monthly" = 1
+"production.forecast_monthly_with_availability" = 1
+"production.persist_monthly" = 1
+"production.project_monthly_from_recent_rates" = 1
+"production.volume_prediction_interval" = 1
+"series.average_daily_rate" = 1
+"series.combine_columns" = 1
+"series.convert_series" = 1
+"series.cumulative_reduce" = 1
+"series.difference_dates" = 1
+"series.discount_flows" = 1
+"series.elapsed_time" = 1
+"series.fit_polynomial" = 1
+"series.group_observations" = 1
+"series.integrate" = 1
+"series.interpolate" = 1
+"series.moving_reduce" = 1
+"series.observation_change" = 1
+"series.pearson" = 1
+"series.r_squared" = 1
+"series.reduce_periods" = 1
+"series.reduce_values" = 1
+"series.scale_series" = 1
+"series.select_dates" = 1
+"series.select_positions" = 1
+"series.shift_date" = 1
+"typewell.align" = 1
+"typewell.cohort_volumes" = 1
+"typewell.empirical_cdf" = 1
+"typewell.fill_events" = 1
+"typewell.fit_normal_cdf" = 1
+"typewell.forecast_p50" = 1
+"typewell.monthly_percentiles" = 1
+
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
 

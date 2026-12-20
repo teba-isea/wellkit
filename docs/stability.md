@@ -20,7 +20,8 @@ The public API of these nine modules consists of the names they export through
 is the error type, `wellkit.ExperimentalWarning` is the warning category,
 and `wellkit.__version__` reports the installed package version. The
 [serialization API](python-api/serialization.md) covers public records in
-the four stable modules.
+the four stable modules. [`wellkit.call`](python-api/serialization.md#call-with-json-values)
+returns a versioned result or error for every stable operation.
 
 ## Stable modules
 

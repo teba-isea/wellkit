@@ -30,6 +30,8 @@ The technical specification of each method, with sources, derivations and valida
 
 **One exception type.** Every rejected request raises `wellkit.WellkitError`, a subclass of `ValueError`. Stable modules supply a reason from the [error-code catalog](error-codes.md). Insufficient data that a method can report, such as a month with too few wells for a percentile, comes back as an explicit empty or status field in the result, not as an exception and never as a zero.
 
+**JSON calls.** Use [`wellkit.call`](serialization.md#call-with-json-values) to send JSON requests to stable functions and receive an operation version with each response.
+
 **Versions.** `wellkit.__version__` gives the installed version. Record it with any stored result.
 
 ## Example
