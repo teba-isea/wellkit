@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "wellkit"
 CATALOG = ROOT / "docs" / "python-api" / "error-codes.md"
 SOURCES = [
-    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "serialize")),
+    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "serialize", "_call")),
     *(path for name in ("decline", "typewell", "series")
       for path in (PACKAGE / "_kernels" / name).glob("*.py")),
     *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
