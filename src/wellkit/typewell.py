@@ -28,6 +28,8 @@ from ._kernels.typewell.statistics import (
     monthly_percentiles,
 )
 
+__stability__ = "stable"
+
 __all__ = [
     "AlignedObservation",
     "EmpiricalCDF",

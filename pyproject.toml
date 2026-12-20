@@ -39,3 +39,9 @@ dev = ["pytest", "geographiclib"]
 where = ["src"]
 include = ["wellkit", "wellkit.*"]
 namespaces = false
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    # Import behavior is verified without this filter in test_stability.py subprocesses.
+    "ignore::wellkit.ExperimentalWarning",
+]

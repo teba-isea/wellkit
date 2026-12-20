@@ -20,6 +20,12 @@ from ._kernels.grid.resample import resample_bilinear as _resample_bilinear
 from ._kernels.grid.subtract_aligned import GridError, subtract_aligned
 from ._kernels.grid.thin_plate import interpolate_thin_plate
 
+from ._warnings import _warn_experimental
+
+__stability__ = "experimental"
+
+_warn_experimental(__name__)
+
 __all__ = [
     "ContourLine",
     "CoverageIntegral",

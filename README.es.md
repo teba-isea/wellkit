@@ -42,6 +42,15 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 
 Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supone que la tasa cae en la misma proporción durante intervalos iguales. Falta el reporte de marzo, así que el calendario avanza sin añadir una observación. El ajuste usa datos hasta el 31 de mayo y la proyección comienza el 1 de junio. [Adapta `forecast.py` a tus datos mensuales de petróleo](docs/arps-monthly.md) en inglés.
 
+## Estabilidad de la API
+
+| Nivel | Módulos | Compatibilidad |
+| --- | --- | --- |
+| Estable | `production`, `decline`, `typewell`, `series` | Al menos una versión menor con aviso de obsolescencia antes de retirar parte de la API o introducir un cambio incompatible |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | Pueden cambiar en cualquier versión menor y emiten un aviso al importarlos por primera vez |
+
+Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
+
 ## Por dónde seguir
 
 - **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.md) en inglés o ejecuta el [ejemplo del flujo de pronóstico](examples/production_forecast.py) para ver los diagnósticos del ajuste y el detalle mensual.

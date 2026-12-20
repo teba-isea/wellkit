@@ -28,6 +28,12 @@ from ._kernels.pvt.water_effective_state import WaterState, effective_state
 from ._kernels.pvt.water_equilibrium import WaterEquilibrium
 from ._kernels.pvt.water_state import viscosity_kestin
 
+from ._warnings import _warn_experimental
+
+__stability__ = "experimental"
+
+_warn_experimental(__name__)
+
 __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
     "oil", "oil_bubblepoint", "oil_equilibrium",

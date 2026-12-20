@@ -41,6 +41,12 @@ from ._kernels.patterns.geometry import (
 )
 from ._validation import _iterable
 
+from ._warnings import _warn_experimental
+
+__stability__ = "experimental"
+
+_warn_experimental(__name__)
+
 __all__ = [
     "AllocatedVolume",
     "AllocationBalance",

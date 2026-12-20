@@ -16,6 +16,12 @@ from ._kernels.patterns.weighted_allocation import (
     allocate_equal_seeds, allocate_weighted, isolated_radial_partition,
 )
 
+from ._warnings import _warn_experimental
+
+__stability__ = "experimental"
+
+_warn_experimental(__name__)
+
 __all__ = [
     "RadialWell", "PermeabilityTensor", "Isotropic", "Anisotropic", "TraceControls", "TimingControls",
     "trace", "StreamlineTrace", "StreamlineResult", "Streamline",
