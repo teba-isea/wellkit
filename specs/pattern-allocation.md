@@ -1,149 +1,146 @@
-# Asignación mensual y reparto por patrón
+# Monthly assignment and allocation by pattern
 
-## Estado y alcance
+## Status and scope
 
-Contrato independiente `pattern-allocation-v1`, implementado en Python >=3.11
-con biblioteca estándar. Cubre asignación mensual por vigencia y reparto de
-volúmenes de producción e inyección. Son decisiones explícitas nuevas del
-proyecto, basadas en el alcance solicitado; no se afirma compatibilidad ni
-paridad con otro programa. No se usaron código, datos ni ejecutables de un
-proveedor. Todos los ejemplos son sintéticos.
+Independent contract `pattern-allocation-v1`, implemented in Python >=3.11
+with standard library. It covers monthly assignment by validity and allocation of
+production and injection volumes. They are new explicit project decisions based
+on the requested scope; no compatibility or parity with another program is claimed.
+No vendor code, data or executables were used. All examples are synthetic.
 
-No incluye agregación por patrón, filtrado de conjuntos, geometría, barrido,
-conversión de unidades, inferencia de membresía, balances ni cálculo de factores.
-Un factor suministrado no demuestra conectividad física.
+It does not include per-pattern aggregation, set filtering, geometry, sweep, unit
+conversion, membership inference, balances or factor calculation.
+A supplied factor does not prove physical connectivity.
 
-## API y entradas
+## Inputs
 
-Importar desde `wellkit._kernels.patterns.allocation`:
+Import from `wellkit._kernels.patterns.allocation`:
 
 - `Membership(completion_id, pattern_id, start, stop, factor, injection_loss)`.
-  Identidades explícitas de completación y patrón como cadenas no vacías
-  ni solo espacios. Se conservan literalmente; distinguen mayúsculas y espacios.
-  `start` es `datetime.date` sin hora, inclusiva; `stop` es fecha exclusiva o
-  `None` (sin fin). Se permite cualquier día calendario. `stop > start`.
-  `factor` e `injection_loss` son fracciones adimensionales en `[0, 1]` o `None`.
-  No hay valores implícitos: incluso cero y pérdida desconocida se suministran.
-- `CompletionVolume(month, completion_id, production, injection)`: mes como
-  `datetime.date` del primer día; completación explícita; dos volúmenes de mes
-  completo, finitos y no negativos o `None`. No son tasas. No hay prorrateo ni
-  validación de completitud física de la medición; el llamador debe suministrar
-  volúmenes mensuales completos. Un mes sin observación no se inventa.
-- `assign_monthly(months, memberships)` recibe iterables de meses únicos y
-  `Membership`. Devuelve todas las membresías vigentes en esos meses.
-- `allocate_monthly(observations, memberships, *, volume_unit)` recibe iterables
-  de `CompletionVolume` y `Membership`; `volume_unit` es una cadena explícita no
-  vacía ni solo espacios, común a ambas columnas y todas las observaciones.
-  La unidad se conserva sin convertirla ni interpretarla. El llamador garantiza
-  la coherencia dimensional.
+  Explicit completion and pattern identities as non-empty, non-whitespace-only
+  strings. Kept literally; case- and space-sensitive.
+  `start` is `datetime.date` without time, inclusive; `stop` is an exclusive date
+  or `None` (no end). Any calendar day is allowed. `stop > start`.
+  `factor` and `injection_loss` are dimensionless fractions in `[0, 1]` or `None`.
+  There are no implicit values: even zero and unknown loss are supplied.
+- `CompletionVolume(month, completion_id, production, injection)`: month as
+  `datetime.date` of the first day; explicit completion; two complete-month
+  volumes, finite and non-negative or `None`. They are not rates. No proration or
+  validation of physical measurement completeness; the caller must supply complete
+  monthly volumes. A month without observation is not invented.
+- `assign_monthly(months, memberships)` receives iterables of unique months and
+  `Membership`. It returns all memberships valid in those months.
+- `allocate_monthly(observations, memberships, *, volume_unit)` receives iterables
+  of `CompletionVolume` and `Membership`; `volume_unit` is an explicit non-empty,
+  non-whitespace-only string common to both columns and all observations.
+  The unit is kept without conversion or interpretation. The caller guarantees
+  dimensional coherence.
 
-Los números admitidos son `int` y `float` de Python (no booleanos), representables
-como finitos; no se aceptan cadenas numéricas, Decimal o valores no finitos.
-`None` corresponde a `null` en JSON y significa desconocido, nunca cero.
-Las clases de entrada son dataclasses inmutables que validan al construirse.
-No se recibe JSON directamente; el fixture usa fechas ISO `YYYY-MM-DD`, que el
-llamador convierte con `date.fromisoformat` antes de construir las filas.
+Accepted numbers are Python `int` and `float` (not booleans), representable as
+finite; numeric strings, Decimal or non-finite values are not accepted.
+`None` corresponds to `null` in JSON and means unknown, never zero.
+Input classes are immutable dataclasses validated on construction.
+JSON is not received directly; the fixture uses ISO dates `YYYY-MM-DD`, which the
+caller converts with `date.fromisoformat` before constructing rows.
 
-## Reglas y conflictos
+## Rules
 
-Se consulta exclusivamente la vigencia al primer día del mes:
-`start <= month < stop`, omitiendo la comparación superior cuando `stop=None`.
-Un cambio el día 15 afecta al próximo mes; la membresía anterior, vigente el
-primer día, recibe el volumen completo del mes. Un fin exactamente en el primer
-día queda excluido y un inicio ese día queda incluido. No se recorre ni se
-sintetiza un calendario continuo; se respetan los meses pedidos, incluso huecos.
+Only validity at the first day of the month is consulted:
+`start <= month < stop`, omitting the upper comparison when `stop=None`.
+A change on the 15th affects the next month; the previous membership, valid on
+the first day, receives the full monthly volume. An end exactly on the first day
+is excluded and a start that day is included. No continuous calendar is traversed
+or synthesized; requested months are respected, including gaps.
 
-Para un mismo par `(completion_id, pattern_id)` se rechaza **cualquier**
-superposición de intervalos, aun fuera de los meses consultados y aun si los
-factores coinciden. Duplicar una membresía también es conflicto. Intervalos
-adyacentes son válidos. Completaciones distintas pueden pertenecer al mismo
-patrón; una completación puede pertenecer a varios patrones simultáneamente.
-No hay prioridad implícita ni elección de la última fila.
+For the same `(completion_id, pattern_id)` pair **any** overlap of intervals is
+rejected, even outside queried months and even if factors coincide. Duplicating a
+membership is also a conflict. Adjacent intervals are valid. Different completions
+may belong to the same pattern; a completion may belong to several patterns
+simultaneously. There is no implicit priority or last-row selection.
 
-Cada fila de observación genera una fila por patrón vigente de esa completación:
+Each observation row generates one row per active pattern of that completion:
 
 ```text
 production_allocated = production * factor
 injection_allocated  = injection * factor * (1 - injection_loss)
 ```
 
-La pérdida afecta solo a inyección. Si falta cualquier operando de una fórmula,
-su resultado es `None`, incluso con factor cero, volumen cero o pérdida uno.
-Un volumen numérico cero permanece cero cuando los demás operandos son conocidos.
-Producción sigue siendo calculable con pérdida desconocida. No se normalizan
-factores entre patrones ni se exige que sumen uno; un reparto puede ser parcial
-o sumar más del volumen original. No se infieren remanentes ni pérdidas físicas
-fuera de la fórmula indicada. Quien necesite conservación debe validar sus
-factores explícitamente antes de llamar esta API.
+Loss affects injection only. If any operand of a formula is missing, its result is
+`None`, even with zero factor, zero volume or loss one.
+A numeric zero volume remains zero when the other operands are known.
+Production remains computable with unknown loss. Factors are not normalized across
+patterns nor required to sum to one; an allocation may be partial or sum to more
+than the original volume. Remnants or physical losses outside the indicated formula
+are not inferred. Anyone needing conservation must validate their explicit factors
+before calling this API.
 
-`assign_monthly` omite pares sin vigencia: no emite filas con patrón ficticio.
-`allocate_monthly` rechaza una observación sin al menos una membresía vigente,
-para que no se descarte su volumen silenciosamente. Rechaza observaciones
-duplicadas por `(month, completion_id)`, incluso si coinciden los valores.
-No exige observaciones para todas las completaciones de las membresías.
+`assign_monthly` omits pairs without validity: it emits no rows with a fictitious
+pattern. `allocate_monthly` rejects an observation without at least one valid
+membership, so its volume is not silently discarded. It rejects duplicate
+observations by `(month, completion_id)`, even if values coincide.
+It does not require observations for all completions in the memberships.
 
-## Salidas y errores
+## Outputs
 
-Ambas funciones devuelven tuplas ordenadas por
-`(month, completion_id, pattern_id)`, independientemente del orden de entrada.
-`Assignment` contiene esos tres campos, `factor` e `injection_loss`.
-`AllocatedVolume` añade `production`, `injection` (volúmenes repartidos) y
-`volume_unit`; conserva también los factores usados. No agrega completaciones.
-Iterables vacíos son válidos, pero las membresías siempre se validan globalmente.
-Las funciones no modifican entradas ni mantienen estado de sesión.
+Both functions return tuples ordered by `(month, completion_id, pattern_id)`,
+independently of input order. `Assignment` contains those three fields, `factor`
+and `injection_loss`. `AllocatedVolume` adds `production`, `injection` (allocated
+volumes) and `volume_unit`; it also keeps the used factors. It does not aggregate
+completions. Empty iterables are valid, but memberships are always validated
+globally. Functions do not modify inputs or keep session state.
 
-Los cálculos usan aritmética numérica de Python, sin redondeo decimal adicional.
-Un resultado no finito se rechaza. No se aplica tolerancia a fechas, intervalos,
-identidades, duplicados ni al dominio de factores. Para comparar resultados
-numéricos del fixture se usa `rel_tol=1e-12`, `abs_tol=1e-12`.
+Calculations use Python numeric arithmetic, without additional decimal rounding.
+A non-finite result is rejected. No tolerance is applied to dates, intervals,
+identities, duplicates or factor domain. Fixture numeric results are compared with
+`rel_tol=1e-12`, `abs_tol=1e-12`.
 
-`AllocationError` hereda de `ValueError`; `.code` es estable. El rechazo es total:
-no se devuelve una tupla parcial. Si hay varios errores, se informa el primero
-según este orden: validación de cada dataclass al construirse; después, en
-`assign_monthly`, fechas/duplicados de meses y membresías; en `allocate_monthly`,
-unidad, membresías, tipos/duplicados de observaciones y finalmente vigencia y
-cálculo en orden de salida. Entre errores de membresía se sigue el orden del
-primer par encontrado en la entrada, y dentro del par se ordena por inicio.
+`AllocationError` inherits from `ValueError`; `.code` is stable. Rejection is total:
+no partial tuple is returned. If there are several errors, the first is reported
+in this order: validation of each dataclass on construction; then, in
+`assign_monthly`, dates/duplicate months and memberships; in `allocate_monthly`,
+unit, memberships, observation types/duplicates and finally validity and
+calculation in output order. Among membership errors, the order of the first pair
+found in input is followed, and within the pair sorted by start.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `invalid_identity` | Identidad o unidad no es cadena no vacía |
-| `invalid_date` | Fecha con hora, de tipo incorrecto o mes que no comienza el día 1 |
-| `invalid_interval` | Fin igual o anterior al inicio |
-| `invalid_number` | Tipo numérico no admitido, no finito, negativo o fracción fuera de `[0,1]` |
-| `invalid_record` | Elemento de iterable de tipo distinto del dataclass esperado |
-| `overlapping_membership` | Vigencias superpuestas del mismo par completación/patrón |
-| `duplicate_month` | Mes solicitado repetido en `assign_monthly` |
-| `duplicate_observation` | Más de una observación para la misma completación y mes |
-| `missing_membership` | Observación sin membresía vigente al primer día |
-| `nonfinite_result` | Resultado numérico no finito |
+| `invalid_identity` | Identity or unit is not a non-empty string |
+| `invalid_date` | Date with time, wrong type or month not starting on day 1 |
+| `invalid_interval` | End equal to or before start |
+| `invalid_number` | Unaccepted numeric type, non-finite, negative or fraction outside `[0,1]` |
+| `invalid_record` | Iterable element of type other than the expected dataclass |
+| `overlapping_membership` | Overlapping validity of the same completion/pattern pair |
+| `duplicate_month` | Repeated requested month in `assign_monthly` |
+| `duplicate_observation` | More than one observation for the same completion and month |
+| `missing_membership` | Observation without valid membership on the first day |
+| `nonfinite_result` | Non-finite numeric result |
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-[Fixture JSON interoperable](cases/pattern-allocation.json): volúmenes en m3,
-completaciones C1–C4 y patrones A/B. Febrero bisiesto de C1 usa factor 0.6 y
-pérdida 0.25 en A, aunque cambia el día 15: `100*0.6=60` de producción y
-`200*0.6*(1-0.25)=90` de inyección. B recibe 40 y 40. Marzo usa el factor 0.2
-y pérdida cero: A recibe 20 y 40. Los resultados esperados están escritos
-explícitamente, junto con casos de cero, factores/pérdidas desconocidos y rechazos.
+[Interoperable JSON fixture](cases/pattern-allocation.json): volumes in m3,
+completions C1–C4 and patterns A/B. Leap February for C1 uses factor 0.6 and
+loss 0.25 in A, even though it changes on the 15th: `100*0.6=60` production and
+`200*0.6*(1-0.25)=90` injection. B receives 40 and 40. March uses factor 0.2
+and zero loss: A receives 20 and 40. Expected results are written explicitly,
+along with zero cases, unknown factors/losses and rejections.
 
-Las pruebas ejercitan ambos puntos de entrada, orden inverso, límites inclusivo y
-exclusivo, intervalos abiertos y adyacentes, ausencia, conflicto global,
-identidad por completación/patrón, factores no normalizados, duplicados,
-booleanos, NaN, infinito y propagación de `None` incluso ante ceros.
+Tests exercise both entry points, reverse order, inclusive and exclusive limits,
+open and adjacent intervals, absence, global conflict, completion/pattern
+identity, unnormalized factors, duplicates, booleans, NaN, infinity and `None`
+propagation even with zeros.
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-Para probar un wheel instalado, instalar en un venv nuevo, copiar `tests` y
-`specs/cases` fuera del checkout y desde allí ejecutar:
+To test an installed wheel, install it in a new venv, copy `tests` and
+`specs/cases` outside the checkout and from there run:
 
 ```sh
 /path/to/venv/bin/python -I -c 'import wellkit._kernels.patterns.allocation as a; print(a.__file__)'
 /path/to/venv/bin/python -I -m unittest discover -s tests -v
 ```
 
-La evidencia de esta entrega se registra en el PR. La aceptación se limita a
-estos casos sintéticos en Linux; no se verificaron Windows, macOS, datos reales
-ni paridad con productos externos.
+Evidence of this delivery is recorded in the PR. Acceptance is limited to these
+synthetic cases on Linux; Windows, macOS, real data and parity with external
+products were not verified.

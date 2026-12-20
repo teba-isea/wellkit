@@ -1,23 +1,26 @@
-# Volumen de gas por composición: Peng–Robinson original (1976)
+# Gas volume by composition: original Peng–Robinson (1976)
 
-Contrato independiente: `wellkit._kernels.pvt.gas_composition_eos`. Calcula Z y
-volumen molar de una composición suministrada, bajo el supuesto explícito del
-llamador de gas homogéneo. Solo acepta una raíz real separada numéricamente.
-No determina fase, estabilidad, equilibrio, punto de rocío ni flash. Una raíz
-única de la cúbica no certifica estabilidad ni que el estado sea gaseoso.
+## Status and scope
 
-## Fuentes y formulación
+Independent contract: `wellkit._kernels.pvt.gas_composition_eos`. It computes Z and
+molar volume for a supplied composition, under the caller's explicit
+assumption of homogeneous gas. It accepts only one real root separated
+numerically. It does not determine phase, stability, equilibrium, dew point or
+flash. A unique root of the cubic does not certify stability or that the state
+is gaseous.
 
-Peng, D.-Y. y Robinson, D. B., *A New Two-Constant Equation of State*, Industrial
+## Sources and decisions
+
+Peng, D.-Y. and Robinson, D. B., *A New Two-Constant Equation of State*, Industrial
 & Engineering Chemistry Fundamentals 15(1), 59–64 (1976),
-[DOI original](https://doi.org/10.1021/i160057a011),
-[copia visual del artículo](https://www.slideshare.net/slideshow/peng-amp-robinson-1976/67750123).
-Se inspeccionó visualmente p. 60: ecuaciones 4–10, 12–13, 17–18 y 20–22.
-La [especificación oficial NIST TDE](https://trc.nist.gov/TDE/Help/TDE103b/Model_Fitting_Control_Center/Activity_Coefficient_Model_Fitting/BinaryEOS-Peng-Robinson.htm)
-confirma coeficientes y regla de mezcla simétrica. Se implementa la formulación
-original no trasladada, sin cambios posteriores de alfa ni de volumen.
+[original DOI](https://doi.org/10.1021/i160057a011),
+[visual copy of the article](https://www.slideshare.net/slideshow/peng-amp-robinson-1976/67750123).
+Page 60 was inspected visually: equations 4–10, 12–13, 17–18 and 20–22.
+The [official NIST TDE specification](https://trc.nist.gov/TDE/Help/TDE103b/Model_Fitting_Control_Center/Activity_Coefficient_Model_Fitting/BinaryEOS-Peng-Robinson.htm)
+confirms the coefficients and symmetric mixing rule. The untranslated original
+formulation is implemented, without later alpha or volume changes.
 
-Para cada componente, con `Tr_i=T/Tc_i`:
+For each component, with `Tr_i=T/Tc_i`:
 
 ```
 kappa_i = 0.37464 + 1.54226*w_i - 0.26992*w_i²
@@ -32,21 +35,21 @@ Z³ + (B-1)*Z² + (A-3*B²-2*B)*Z - A*B+B²+B³ = 0
 v = Z*R*T/p
 ```
 
-La implementación mezcla parámetros adimensionales equivalentes para cancelar R
-antes de calcular A y B. Usa `R=0.00831446261815324 kPa m³/(mol K)`, producto
-de las constantes SI exactas `k_B` y `N_A` dividido por 1000;
+The implementation mixes equivalent dimensionless parameters to cancel R
+before computing A and B. It uses `R=0.00831446261815324 kPa m³/(mol K)`, the
+product of the exact SI constants `k_B` and `N_A` divided by 1000;
 [NIST CODATA](https://physics.nist.gov/cgi-bin/cuu/Value?r=).
-No hay estado estándar implícito. Los volúmenes corresponden a la presión y
-temperatura absolutas entregadas, sin usar Zsc=1.
+There is no implicit standard state. Volumes correspond to the supplied absolute
+pressure and temperature, without using Zsc=1.
 
-## API y datos obligatorios
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_composition_eos import (
     PRComponent, PRInteraction, gas_volume_peng_robinson1976,
 )
 
-# Propiedades deliberadamente sintéticas; no son un catálogo de metano.
+# Deliberately synthetic properties, independent of any methane catalog.
 components = [PRComponent(
     name="HC-A", species_class="hydrocarbon", mole_fraction=1.0,
     critical_temperature_k=200.0, critical_pressure_kpa=4500.0,
@@ -60,84 +63,83 @@ assert abs(state.z_factor - 0.9910885702814650) < 2e-13
 assert abs(state.molar_volume_m3_mol - 0.003296147547553673) < 2e-15
 ```
 
-`PRComponent` exige nombre único, clase (`hydrocarbon`, `CO2`, `H2S` o `N2`),
-fracción molar, Tc en K, Pc en kPa absolutos, factor acéntrico y referencia
-`source` no vacía. No proporciona propiedades, pesos moleculares ni C7+.
-La referencia se conserva como trazabilidad del llamador; la biblioteca no
-comprueba la autenticidad ni la pertinencia física de esa referencia.
+`PRComponent` requires a unique name, class (`hydrocarbon`, `CO2`, `H2S` or `N2`),
+mole fraction, Tc in K, Pc in absolute kPa, acentric factor and a non-empty
+`source` reference. It does not provide properties, molecular weights or C7+.
+The reference is kept as caller traceability; the library does not check the
+authenticity or physical pertinence of that reference.
 
-De 1 a 32 componentes; fracciones en [0,1], `math.fsum(y_i)==1.0` exactamente
-en aritmética binaria. Se rechaza cualquier otra suma. No hay normalización;
-el llamador debe hacer explícitamente cualquier cambio de composición.
-Se validan también filas con fracción cero.
+From 1 to 32 components; fractions in [0,1], `math.fsum(y_i)==1.0` exactly
+in binary arithmetic. Any other sum is rejected. There is no normalization;
+the caller must explicitly make any composition change.
+Rows with zero fraction are also validated.
 
-`interactions` es obligatorio, incluso para el caso puro (colección vacía).
-Para **cada par distinto**, incluidas filas con fracción cero, se exige un
-`PRInteraction(component_1, component_2, kij, source)`. Cada par se entrega
-una sola vez, en cualquier orden; simetría impuesta, diagonal k_ii=0 por la
-convención del parámetro puro. No se admiten pares diagonales, duplicados o
-con nombres desconocidos. Un k_ij=0 exige entrega y referencia explícitas.
-CO2, H2S y N2 conservan identidades separadas; no se infieren interacciones
-entre ellos ni se les aplica corrección por ácido. Esta regla cuadrática no
-es Kay ni Wichert–Aziz.
+`interactions` is required, even for the pure case (empty collection).
+For **each distinct pair**, including rows with zero fraction, a
+`PRInteraction(component_1, component_2, kij, source)` is required. Each pair is
+supplied once, in any order; imposed symmetry, diagonal k_ii=0 by the pure
+parameter convention. Diagonal pairs, duplicates or unknown names are not
+accepted. A k_ij=0 requires explicit supply and reference.
+CO2, H2S and N2 keep separate identities; interactions between them are not
+inferred and no acid correction is applied to them. This quadratic rule is
+not Kay or Wichert–Aziz.
 
-`PRGasVolume` es inmutable: contiene filas y pares ordenados por nombre,
-p y T, A, B, Z, volumen molar m³/mol y `root_policy="unique_real_root"`.
-Los números aceptados son `int`/`float` finitos, excluidos booleanos.
+`PRGasVolume` is immutable: it contains rows and pairs ordered by name,
+p and T, A, B, Z, molar volume m³/mol and `root_policy="unique_real_root"`.
+Accepted numbers are finite `int`/`float`, excluding booleans.
 
-## Dominio implementado y selección de raíz
+## Implemented domain and root selection
 
-El sobre **numérico de esta API**, no un rango experimental de validación
-universal para gases ácidos, exige:
+The **numeric envelope of this API**, not a universal experimental validation
+range for acid gases, requires:
 
-- p, T, Tc_i, Pc_i positivos; `-0.5 <= w_i <= 0.5`.
-- `-1 <= k_ij <= 1`, `0.2 <= T/Tc_i <= 5` para cada fila y
+- p, T, Tc_i, Pc_i positive; `-0.5 <= w_i <= 0.5`.
+- `-1 <= k_ij <= 1`, `0.2 <= T/Tc_i <= 5` for each row and
   `1+kappa_i*(1-sqrt(T/Tc_i)) > 0`.
-- `1e-5 <= A <= 5` y `1e-5 <= B <= 0.5`.
+- `1e-5 <= A <= 5` and `1e-5 <= B <= 0.5`.
 
-La formulación permite usar parámetros explícitos de impurezas; la precisión
-física depende de sus datos e interacciones. Los casos sintéticos verifican
-la ecuación y el algoritmo, **no calibración de H2S/CO2/N2 ni aptitud de campo**.
-No se garantiza éxito para todo punto del sobre: se rechazan estados con más
-de una raíz real o mal condicionados.
+The formulation allows explicit impurity parameters to be used; physical
+accuracy depends on their data and interactions. The synthetic cases verify
+the equation and the algorithm, **not calibration of H2S/CO2/N2 or field
+suitability**. Success is not guaranteed at every point of the envelope:
+states with more than one real root or poorly conditioned states are rejected.
 
-Para coeficientes c2,c1,c0 de la cúbica mónica, se forman
-`P=c1-c2²/3`, `Q=2*c2³/27-c2*c1/3+c0` y `D=(Q/2)²+(P/3)³`.
-Si `abs(D)<=1e-12*max(abs((Q/2)²),abs((P/3)³),1e-30)`, se rechaza por
-ambigüedad numérica. Si D<0 se rechaza por raíces múltiples. Para D positivo
-se acota la raíz entre B y `1+max(abs(c2),abs(c1),abs(c0))` (cota de Cauchy),
-se verifican signos y se biseca hasta 100 pasos o estancamiento de float.
-Se exige separación `Z-B>1e-10*max(1,Z)`, pendiente de la cúbica >1e-8 y
-residuo relativo a la suma absoluta de términos <=1e-13. Esta política no
-selecciona automáticamente una rama líquida o gaseosa en coexistencia.
+For coefficients c2,c1,c0 of the monic cubic, form
+`P=c1-c2²/3`, `Q=2*c2³/27-c2*c1/3+c0` and `D=(Q/2)²+(P/3)³`.
+If `abs(D)<=1e-12*max(abs((Q/2)²),abs((P/3)³),1e-30)`, it is rejected for
+numerical ambiguity. If D<0 it is rejected for multiple roots. For positive D
+the root is bracketed between B and `1+max(abs(c2),abs(c1),abs(c0))` (Cauchy
+bound), signs are checked and bisection runs until 100 steps or float
+stagnation. Separation `Z-B>1e-10*max(1,Z)`, cubic slope >1e-8 and residual
+relative to the sum of absolute terms <=1e-13 are required. This policy does
+not automatically select a liquid or gas branch in coexistence.
 
-`GasCompositionEOSError(ValueError)` expone `code` y `field`. Códigos:
+`GasCompositionEOSError(ValueError)` exposes `code` and `field`. Codes:
 `INVALID_NUMBER`, `INVALID_TEXT`, `INVALID_COLLECTION`, `INVALID_COMPONENT`,
 `DUPLICATE_COMPONENT`, `UNSUPPORTED_SPECIES`, `SPECIES_MISMATCH`,
 `SUM_NOT_ONE`, `INVALID_INTERACTION`, `INVALID_PAIR`, `DUPLICATE_PAIR`,
 `MISSING_PAIR`, `OUTSIDE_DOMAIN`, `GAS_ASSUMPTION_REQUIRED`,
 `AMBIGUOUS_ROOT`, `NON_UNIQUE_ROOT`, `NUMERICAL_FAILURE`.
 
-## Casos y límites de evidencia
+## Synthetic cases and acceptance
 
-[Fixture JSON portátil](cases/pvt-gas-composition-eos.json): cinco casos,
-puro, diluido y mezcla sintética con las tres impurezas; dos estados de la
-misma mezcla usan referencia **elegida** 100 kPa/300 K. El oráculo usa Decimal
-90 cifras, parámetros dimensionales y bisección de la ecuación p(v), sin
-usar la cúbica ni el algoritmo de producción. La prueba lo reproduce.
-Incluye Z, v, A y B con cadenas decimales para evitar pérdida de precisión.
+[Portable JSON fixture](cases/pvt-gas-composition-eos.json): five cases,
+pure, dilute and a synthetic mixture with all three impurities; two states of
+the same mixture use a **chosen** reference 100 kPa/300 K. The oracle uses
+90-digit Decimal, dimensional parameters and bisection of the p(v) equation,
+without using the cubic or the production algorithm. The test reproduces it.
+It includes Z, v, A and B as decimal strings to avoid precision loss.
 
-Las pruebas cotejan además una malla de p/T, reducción pura y a fracción cero,
-invariancia de permutación, un límite espinodal construido independientemente
-con Decimal y rechazos de datos, pares y dominio. Un cociente de volúmenes de
-la misma composición demuestra cómo obtener volumen de yacimiento/volumen de
-referencia sin asumir Z de referencia; una masa molar sintética explícita
-comprueba rho=M/v. No se añade API de Bg ni densidad ni se llama a módulos
-validados solo para gas dulce.
+The tests also compare a p/T grid, pure and zero-fraction reduction,
+permutation invariance, an independently constructed Decimal spinodal limit
+and rejections of data, pairs and domain. A volume ratio for the same
+composition shows how to obtain reservoir/reference volume without assuming a
+reference Z; an explicit synthetic molar mass checks rho=M/v. No Bg or density
+API is added and modules validated only for sweet gas are not called.
 
-La casilla `Propiedades de gas por composición, con impurezas en los rangos
-cotejados.` sigue **parcial**. Faltan una validación física de parámetros y
-estados de mezclas reales, viscosidad ácida y las demás propiedades compuestas
-no verificadas. No hay corrección Wichert–Aziz, viscosidad Lee para gas ácido,
-flash, estabilidad, derivadas ni paridad con selectores históricos. No se
-modifican los módulos de Kay, gas por gravedad, Kareem, transporte ni agua.
+The item `Gas properties by composition, with impurities in the compared
+ranges.` remains **partial**. Physical validation of parameters and real
+mixture states, acid viscosity and the other unverified composed properties
+are still missing. There is no Wichert–Aziz correction, Lee viscosity for acid
+gas, flash, stability, derivatives or parity with historical selectors. The
+Kay, gas-by-gravity, Kareem, transport and water modules are not modified.

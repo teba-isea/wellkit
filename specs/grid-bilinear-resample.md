@@ -1,18 +1,26 @@
 # grid-bilinear-resample
 
-## Alcance y procedencia
+## Status and scope
 
-Contrato independiente `grid-bilinear-resample/v1`: remuestreo bilineal de los valores de una grilla fuente en los centros explícitos de una grilla destino. Implementación y datos completamente sintéticos derivados de las reglas de esta tarea; sin código, datos, herramientas legacy ni dependencias del proveedor. No se declara paridad con terceros. No incluye reproyección, conversión de unidades, IDW ni resta con remuestreo.
+Independent contract `grid-bilinear-resample/v1`: bilinear resampling of source
+grid values at the explicit centers of a destination grid. Implementation and
+data fully synthetic derived from the rules of this task; without vendor code,
+data, legacy tools or dependencies. No parity with third parties is claimed.
+It does not include reprojection, unit conversion, IDW or subtraction with
+resampling.
 
-Cubre exclusivamente `TODO.md:33`, cuya línea exacta en la base `8fbb5d2` es:
+It covers exclusively `TODO.md:33`, whose exact line at base `8fbb5d2` is:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 - [ ] Remuestreo bilineal a los centros de una grilla destino.
 ```
 
-TODO se conserva sin cambios. Las demás capacidades y cualquier equivalencia con software externo quedan abiertas.
+TODO remains unchanged. Other capabilities and any equivalence with external
+software remain open.
 
-## API y entradas
+## Inputs
 
 ```python
 from wellkit._kernels.grid.subtract_aligned import GridError
@@ -21,40 +29,101 @@ from wellkit._kernels.grid.resample import resample_bilinear
 result = resample_bilinear(source, destination)
 ```
 
-Ambos argumentos son grillas completas con el formato y las validaciones exactas de [grid-subtract-aligned/v1](grid-subtract-aligned.md): `shape: [ny, nx]`, listas `x`, `y` de centros crecientes y regulares, etiquetas explícitas `crs`, `coordinate_unit`, `value_unit`, y lista `values` por filas. Solo `None` / JSON `null` representa ausencia. Los números se interpretan como binary64; booleanos y cadenas numéricas no son números válidos. Se reutiliza el validador existente sin modificarlo, incluida su tolerancia interna de regularidad y sus rechazos geométricos por desbordamiento.
+Both arguments are complete grids with the exact format and validations of
+[grid-subtract-aligned/v1](grid-subtract-aligned.md): `shape: [ny, nx]`, lists
+`x`, `y` of increasing regular centers, explicit labels `crs`, `coordinate_unit`,
+`value_unit`, and row-major `values` list. Only `None` / JSON `null` represents
+absence. Numbers are interpreted as binary64; booleans and numeric strings are
+not valid numbers. The existing validator is reused without modifying it,
+including its internal regularity tolerance and geometric overflow rejections.
 
-`destination.values` es obligatorio y se valida por completo, aunque sus valores no participan en la interpolación y se reemplazan en la salida. Puede contener solo `null`. Las etiquetas CRS, unidad de coordenadas y unidad de valores deben coincidir literalmente entre ambas grillas. Exigir la unidad de valores evita etiquetar resultados de la fuente con una unidad destino incompatible. No se exige coincidencia de forma, extensión, centros o resolución.
+`destination.values` is required and fully validated, although its values do not
+participate in interpolation and are replaced in the output. It may contain only
+`null`. CRS, coordinate-unit and value-unit labels must match literally between
+both grids. Requiring the value unit avoids labeling source results with an
+incompatible destination unit. Shape, extent, centers or resolution are not
+required to match.
 
-## Intervalos, pesos y ausencia
+## Intervals, weights and absence
 
-Para cada centro destino `(x, y)`:
+For each destination center `(x, y)`:
 
-1. Si alguna coordenada está fuera del intervalo cerrado `[primer centro, último centro]` de la fuente, producir `null`. El dominio es el rango de centros, sin extenderlo hasta bordes de celdas.
-2. Si una coordenada coincide exactamente con un centro fuente binary64, usar únicamente ese índice con peso 1 en ese eje. No consultar los vecinos de peso cero.
-3. En otro caso, buscar los dos centros reales consecutivos `l < q < r`. Sus pesos son `(r-q)/(r-l)` y `(q-l)/(r-l)`. No reconstruir coordenadas desde origen y paso nominal, no extrapolar ni aplicar tolerancia para trasladar un centro destino.
-4. Tomar el producto cartesiano de los índices con soporte de ambos ejes. Si cualquiera de sus valores fuente es `null`, producir `null`. No renormalizar alrededor de huecos. El soporte se decide por las desigualdades geométricas estrictas, antes de calcular pesos: un peso matemáticamente positivo que subdesborda a cero sigue propagando ausencia.
-5. Si todos los vecinos requeridos tienen valor, interpolar primero en X para cada fila y luego en Y. La interpolación de cada eje usa `math.fsum(value * weight)`; no usa diferencias de valores que podrían desbordarse al restar extremos de signo opuesto. Cada resultado intermedio debe ser finito. Se calculan ambos pesos desde sus distancias respectivas, sin obtener uno como `1 - otro`.
+1. If any coordinate is outside the closed interval `[first center, last center]`
+   of the source, produce `null`. The domain is the center range, not extended to
+   cell edges.
+2. If a coordinate exactly matches a binary64 source center, use only that index
+   with weight 1 on that axis. Do not query zero-weight neighbors.
+3. Otherwise, find the two consecutive actual centers `l < q < r`. Their weights
+   are `(r-q)/(r-l)` and `(q-l)/(r-l)`. Do not reconstruct coordinates from origin
+   and nominal step, do not extrapolate and do not apply tolerance to move a
+   destination center.
+4. Take the Cartesian product of supported indices of both axes. If any of their
+   source values is `null`, produce `null`. Do not renormalize around gaps. Support
+   is decided by strict geometric inequalities, before computing weights: a
+   mathematically positive weight that underflows to zero still propagates absence.
+5. If all required neighbors have values, interpolate first in X for each row and
+   then in Y. Each axis interpolation uses `math.fsum(value * weight)`; it does not
+   use value differences that could overflow when subtracting opposite extremes.
+   Each intermediate result must be finite. Both weights are computed from their
+   respective distances, without obtaining one as `1 - other`.
 
-Un eje de un solo centro tiene soporte exclusivamente en su coordenada exacta; cualquier otra coordenada produce `null`. Con un eje singleton y el otro de varios centros la interpolación es lineal sobre este último. Una fuente 1x1 solo devuelve su celda en su centro exacto. Un centro exacto en ambos ejes usa únicamente esa celda, aunque todas las circundantes sean ausentes.
+A single-center axis has support exclusively at its exact coordinate; any other
+coordinate produces `null`. With one singleton axis and the other with several
+centers, interpolation is linear over the latter. A 1x1 source only returns its
+cell at its exact center. An exact center on both axes uses only that cell, even
+if all surrounding ones are absent.
 
-La aritmética es binary64 y los valores muy pequeños pueden subdesbordarse a cero; esto no cambia el soporte ni el significado de ausencia. No se promete exactitud aritmética real ni conservación integral de volúmenes. El signo de cero no es parte del contrato.
+Arithmetic is binary64 and very small values may underflow to zero; this does not
+change support or the meaning of absence. Real arithmetic exactness or integral
+volume conservation is not promised. The sign of zero is not part of the contract.
 
-## Validación, salida y errores
+## Rejections
 
-Orden obligatorio:
+Required order:
 
-1. Validar completamente `source`, después `destination`, usando exactamente el orden, reglas y códigos de #5. La finitud se valida incluso fuera del dominio o junto a valores ausentes.
-2. Comparar `crs`, `coordinate_unit`, `value_unit` en ese orden: `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH`.
-3. Interpolar en orden por filas. Un desbordamiento o resultado intermedio no finito rechaza toda la operación con `NON_FINITE_RESULT`, sin salida parcial.
+1. Fully validate `source`, then `destination`, using exactly the order, rules
+   and codes of #5. Finiteness is validated even outside the domain or next to
+   absent values.
+2. Compare `crs`, `coordinate_unit`, `value_unit` in that order: `CRS_MISMATCH`,
+   `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH`.
+3. Interpolate in row order. An overflow or non-finite intermediate result rejects
+   the whole operation with `NON_FINITE_RESULT`, without partial output.
 
-Otros códigos heredados: `INVALID_GRID` para estructura, tipos, metadatos y ejes inválidos; `NON_FINITE_INPUT` para entradas numéricas no finitas o fuera del rango binary64; `NON_FINITE_RESULT` para aritmética geométrica interna no finita con entradas finitas. `GridError` es la misma clase pública de #5, subclase de `ValueError`, con atributo estable `code`.
+Other inherited codes: `INVALID_GRID` for structure, types, metadata and invalid
+axes; `NON_FINITE_INPUT` for non-finite numeric inputs or outside binary64 range;
+`NON_FINITE_RESULT` for internal non-finite geometric arithmetic with finite
+inputs. `GridError` is the same public class from #5, subclass of `ValueError`,
+with stable `code` attribute.
 
-La salida conserva exactamente la forma, centros, CRS y ambas etiquetas de unidades del destino después de la conversión numérica binary64 ya especificada por #5. Los valores provienen exclusivamente de la fuente. No se modifican entradas ni se comparten listas de salida con ellas. La API previa `subtract_aligned` y todas sus validaciones se conservan.
+The output keeps exactly the shape, centers, CRS and both unit labels of the
+destination after the binary64 numeric conversion already specified by #5. Values
+come exclusively from the source. Inputs are not modified and output lists are
+not shared with them. The previous `subtract_aligned` API and all its validations
+are preserved.
 
-## Casos y aceptación
+## Synthetic cases and acceptance
 
-[Fixture JSON](cases/grid-bilinear-resample.json): `contract`, `operation`, lista `cases`, cada uno con `id`, `input: {source, destination}` y `expected: {grid: ...}` o `{error: ...}`. Contiene 17 casos sintéticos con constantes esperadas independientes: plano `z=2x+3y+5`, medio paso, resoluciones más fina y más gruesa, límites y exterior X/Y, vecinos de peso cero y positivo, filas/columnas singleton, 1x1, valores grandes opuestos, incompatibilidades y desbordamiento geométrico. Un número JSON legal `1e309` comprueba rechazo finito; el lector estricto rechaza tokens no estándar `NaN` e `Infinity`.
+[JSON fixture](cases/grid-bilinear-resample.json): `contract`, `operation`, list
+`cases`, each with `id`, `input: {source, destination}` and `expected: {grid: ...}`
+or `{error: ...}`. It contains 17 synthetic cases with independent expected
+constants: plane `z=2x+3y+5`, half step, finer and coarser resolutions, X/Y limits
+and exterior, zero and positive weight neighbors, singleton rows/columns, 1x1,
+large opposite values, incompatibilities and geometric overflow. A legal JSON
+number `1e309` checks finite rejection; the strict reader rejects non-standard
+`NaN` and `Infinity` tokens.
 
-`tests/test_grid_bilinear_resample.py` ejecuta la API pública, compara todos los metadatos y longitudes, comprueba propiedad de listas y ausencia de mutación, y añade regresiones de un ULP, pesos subdesbordados, intervalos reales dentro de la tolerancia heredada y validaciones compartidas. Metadatos, `null` y ceros se comparan exactamente. Valores no cero: finitud y error relativo <= `1e-12`, sin piso absoluto. La prueba de intervalos usa `Fraction` como referencia independiente sobre las coordenadas binary64 reales.
+`tests/test_grid_bilinear_resample.py` runs the public API, compares all metadata
+and lengths, checks list ownership and absence of mutation, and adds one-ULP,
+underflowed-weight, real intervals within inherited tolerance and shared
+validation regressions. Metadata, `null` and zeros are compared exactly. Non-zero
+values: finiteness and relative error <= `1e-12`, without absolute floor. The
+interval test uses `Fraction` as independent reference on the actual binary64
+coordinates.
 
-Ejecutar `python -m unittest discover -s tests -v` con paquete instalado. Para verificar distribución, construir wheel sin dependencias nuevas, instalar en un entorno virtual limpio y ejecutar con `python -I` desde fuera del checkout, copiando pruebas y fixtures a ese directorio. Comprobar que `wellkit.__file__` procede del `site-packages` del entorno limpio. Esta aceptación verifica el contrato sintético y el paquete instalado; no comprueba datos reales, software del proveedor ni capacidades fuera del alcance.
+Run `python -m unittest discover -s tests -v` with the package installed. To verify
+distribution, build a wheel without new dependencies, install in a clean virtual
+environment and run with `python -I` from outside the checkout, copying tests and
+fixtures to that directory. Check that `wellkit.__file__` comes from the clean
+environment's `site-packages`. This acceptance verifies the synthetic contract
+and installed package; it does not check real data, vendor software or
+capabilities outside scope.

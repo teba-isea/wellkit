@@ -1,35 +1,35 @@
-# Tránsito físico radial de un inyector aislado
+# Physical radial transit of an isolated injector
 
-## Alcance y estado de casillas
+## Status and scope
 
-Modelo autónomo para un solo inyector de caudal volumétrico constante **en
-condiciones de yacimiento**, en un medio homogéneo, isotrópico e incompresible,
-con espesor y porosidad constantes suministrados. Movimiento advectivo radial
-hacia afuera de una partícula de fluido en el espacio poroso conectado.
+Autonomous model for a single injector with constant volumetric rate **at
+reservoir conditions**, in a homogeneous, isotropic and incompressible medium,
+with constant supplied thickness and porosity. Radial advective outward movement
+of a fluid particle in the connected pore space.
 
-No hay integración multipozo, superposición de tiempos, trayectorias arbitrarias,
-anisotropía, presión, movilidad variable, compresibilidad, dispersión, gravedad,
-flujo multifásico ni frentes de saturación. No se traduce un volumen de superficie
-a condiciones de yacimiento. El caso radial tiene solución analítica, así que no
-se introduce un integrador numérico ni se elige una simulación de campo.
+There is no multi-well integration, time superposition, arbitrary trajectories,
+anisotropy, pressure, variable mobility, compressibility, dispersion, gravity,
+multiphase flow or saturation fronts. Surface volume is not translated to
+reservoir conditions. The radial case has an analytic solution, so no numerical
+integrator is introduced and no field simulation is chosen.
 
-Siguen **parciales/abiertas** las casillas «Líneas de corriente de un barrido
-productor–inyector», «Frentes de avance del barrido a tiempos solicitados» y
-«Factores de reparto productor–inyector a partir del barrido». Tampoco se cierra
-«Geometría de patrones: contornos, áreas y distancias» (véase [geometría local WGS84](pattern-geodesic.md)).
-Este caso físico valida un subconjunto radial y no completa otra casilla.
-Contrato, fixture y pruebas son sintéticos y no requieren software o datos externos.
+«Pattern streamlines of a producer–injector sweep», «Advancing sweep fronts at
+requested times» and «Producer–injector allocation factors from the sweep» remain
+**partial/open**. «Pattern geometry: contours, areas and distances» is not closed
+either (see [local WGS84 geometry](pattern-geodesic.md)).
+This physical case validates a radial subset and does not complete another item.
+Contract, fixture and tests are synthetic and require no external software or data.
 
-## Derivación y dimensiones
+## Derivation and dimensions
 
-Sea q>0 el volumen inyectado por tiempo en el yacimiento, h>0 el espesor y
-0<phi<=1 la fracción de porosidad conectada y ocupada por el fluido considerado.
-Se supone un fluido único incompresible, flujo radial horizontal uniforme en
-el espesor y sin fuentes, sumideros o almacenamiento compresible en el anillo.
+Let q>0 be volume injected per time at the reservoir, h>0 thickness and
+0<phi<=1 the connected porosity fraction occupied by the considered fluid.
+A single incompressible fluid is assumed, with uniform horizontal radial flow
+over thickness and without sources, sinks or compressible storage in the annulus.
 
-El área cilíndrica bruta a radio r es `A=2*pi*r*h`. Conservación volumétrica da
-el flujo de Darcy (velocidad superficial) `u=q/A`. El área efectiva de paso de
-poro del continuo es `phi*A`; la velocidad media de poro es:
+The gross cylindrical area at radius r is `A=2*pi*r*h`. Volumetric conservation
+gives Darcy flux (superficial velocity) `u=q/A`. The effective pore passage area
+of the continuum is `phi*A`; the mean pore velocity is:
 
 ```
 v_p(r) = u/phi = q/(2*pi*r*h*phi)
@@ -38,28 +38,28 @@ dt = (2*pi*h*phi/q)*r*dr
 Delta_t = (pi*h*phi/q)*(r1²-r0²),     0 < r0 <= r1
 ```
 
-El mismo tiempo se obtiene del almacenamiento advectivo: el volumen de poro del
-anillo es `pi*h*phi*(r1²-r0²)`, y su llenado por q tarda ese volumen dividido por q.
-No se necesita permeabilidad para esta relación cinemática con q **impuesto**;
-no se resuelve la presión requerida para mantenerlo ni se garantiza viabilidad
-de inyección en un yacimiento concreto.
+The same time is obtained from advective storage: the annulus pore volume is
+`pi*h*phi*(r1²-r0²)`, and filling it by q takes that volume divided by q.
+Permeability is not needed for this kinematic relation with **imposed** q;
+the pressure required to maintain it is not solved nor is injection feasibility
+in a particular reservoir guaranteed.
 
-Dimensiones, con longitud L y tiempo T:
+Dimensions, with length L and time T:
 
-- q: L³/T; h y r: L; phi: adimensional.
-- u y v_p: L/T. Son distintos por el factor phi.
-- distancia radial r1-r0: L; tiempo de tránsito: T.
+- q: L³/T; h and r: L; phi: dimensionless.
+- u and v_p: L/T. They differ by the factor phi.
+- Radial distance r1-r0: L; transit time: T.
 
-La velocidad no es una dirección normalizada ni una distancia por sí sola.
-La velocidad media del intervalo `(r1-r0)/Delta_t` no coincide en general con
-la velocidad de poro en ninguno de sus extremos. Tiempo cero en r0 es un origen
-relativo, sin afirmar que sea el instante de inicio de la inyección en r=0.
-La singularidad r=0 queda excluida; el llamador elige r0 positivo donde el modelo
-radial continuo resulte aplicable. No hay radio de pozo ni corrección oculta.
+Velocity is not a normalized direction nor a distance by itself.
+The interval mean speed `(r1-r0)/Delta_t` generally does not match pore velocity
+at either endpoint. Time zero at r0 is a relative origin, without claiming it is
+the injection start instant at r=0. The r=0 singularity is excluded; the caller
+chooses a positive r0 where the continuous radial model applies. There is no well
+radius or hidden correction.
 
-## API y unidades coherentes
+## Inputs
 
-Importar de `wellkit.sweep`:
+Import from `wellkit.sweep`:
 
 ```python
 from math import pi
@@ -76,52 +76,52 @@ assert abs(travel.elapsed_time - 2) < 1e-12
 assert travel.distance == 2
 ```
 
-`RadialInjector` es inmutable. Todos sus argumentos son nombrados y obligatorios,
-sin valores por defecto. reservoir_rate, thickness y porosity son int/float
-finitos positivos de Python sin bool, convertidos a float. Porosidad mayor que
-1 se rechaza: se exige una fracción, no un porcentaje como 25. Caudal cero o
-negativo se rechaza; un sumidero no es este modelo de inyector aislado.
+`RadialInjector` is immutable. All its arguments are keyword-only and required,
+without defaults. reservoir_rate, thickness and porosity are finite positive
+Python int/float without bool, converted to float. Porosity greater than 1 is
+rejected: a fraction is required, not a percentage such as 25. Zero or negative
+rate is rejected; a sink is not this isolated injector model.
 
-`rate_basis` debe ser exactamente `reservoir`; `surface` y `stock_tank` no son
-admitidos. La API no puede detectar una tasa de superficie mal etiquetada:
-procedencia y condiciones termodinámicas coherentes son responsabilidad del
-llamador. No hay factores de formación, pérdidas o conversiones PVT.
+`rate_basis` must be exactly `reservoir`; `surface` and `stock_tank` are not
+admitted. The API cannot detect a mislabeled surface rate: coherent provenance
+and thermodynamic conditions are the caller's responsibility. There are no
+formation-volume factors, losses or PVT conversions.
 
-`length_unit` admite exactamente `m` o `ft` (pie internacional).
-`time_unit` admite `s`, `h` o `day`; un día representa 24 horas.
-`rate_unit` debe ser exactamente `length_unit + "3/" + time_unit`, por ejemplo:
+`length_unit` admits exactly `m` or `ft` (international foot).
+`time_unit` admits `s`, `h` or `day`; one day represents 24 hours.
+`rate_unit` must be exactly `length_unit + "3/" + time_unit`, for example:
 
-| Longitud | Tiempo | Caudal requerido |
+| Length | Time | Required rate |
 | --- | --- | --- |
 | m | day | m3/day |
 | m | s | m3/s |
 | ft | h | ft3/h |
 
-Se admiten las seis combinaciones coherentes. No se aceptan bbl/day, grados,
-años ni mezclas de pies con m3/day. No hay conversiones implícitas. Para usar
-pies, el llamador convierte radios y espesor por `1/.3048` y el volumen por el
-cubo del mismo factor. Para pasar de día a segundo divide q por 86400: el tiempo
-numérico aumenta por 86400 y la velocidad numérica disminuye por 86400.
+All six coherent combinations are admitted. bbl/day, degrees, years or mixes of
+feet with m3/day are not accepted. There are no implicit conversions. To use feet,
+the caller converts radii and thickness by `1/.3048` and volume by the cube of
+the same factor. To go from day to second, divide q by 86400: numeric time
+increases by 86400 and numeric velocity decreases by 86400.
 
-Para consultar la velocidad de poro en un radio, pasar ese radio como
-`start_radius` y `end_radius` y leer `start_pore_speed`. La unidad está en
-`velocity_unit`, por ejemplo `m/day`. La velocidad es la magnitud positiva hacia afuera;
-no se atribuye una dirección geográfica ni se calcula posición x/y.
+To query pore velocity at a radius, pass that radius as `start_radius` and
+`end_radius` and read `start_pore_speed`. The unit is in `velocity_unit`, for
+example `m/day`. Velocity is positive outward magnitude; no geographic direction
+is attributed nor x/y position computed.
 
-`radial_travel_time(model, *, start_radius, end_radius)` valida radios positivos
-finitos y `end_radius >= start_radius` tras convertir a float. Devuelve
+`radial_travel_time(model, *, start_radius, end_radius)` validates positive finite
+radii and `end_radius >= start_radius` after conversion to float. Returns
 `RadialTravel(start_radius, end_radius, distance, elapsed_time, start_pore_speed,
-end_pore_speed, length_unit, time_unit)`, con propiedad velocity_unit.
-Los radios iguales producen distancia/tiempo cero y velocidades iguales; no son
-un segmento temporal válido adicional para una API que exige tiempos crecientes.
-El orden invertido se rechaza, sin tomar valor absoluto ni producir tiempo negativo.
-Todos los resultados son inmutables y no hay estado persistente.
+end_pore_speed, length_unit, time_unit)`, with velocity_unit property.
+Equal radii produce zero distance/time and equal velocities; they are not an
+additional valid time segment for an API requiring increasing times.
+Reverse order is rejected, without taking absolute value or producing negative
+time. All results are immutable and there is no persistent state.
 
-## Composición explícita y separación de los frentes
+## Explicit composition and separation from fronts
 
-Para una sucesión creciente de radios positivos sobre un rayo radial, el llamador
-puede calcular tiempos acumulados desde un r0 fijo y construir TimedPoint de la
-API de frentes. No se modifica ninguna API previa:
+For an increasing succession of positive radii on a radial ray, the caller can
+compute cumulative times from a fixed r0 and build TimedPoint of the fronts API.
+No previous API is modified:
 
 ```python
 from wellkit._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
@@ -132,75 +132,75 @@ fronts = fronts_at_times([path], [samples[1].time, samples[-1].time, 3],
                          coordinate_space="projected", length_unit="m", time_unit="day")
 ```
 
-Aquí x=r e y=0 define explícitamente el rayo y el origen espacial. Para un
-inyector en otro origen el llamador traslada/rota ese rayo. No se puede aplicar
-la fórmula a puntos de una trayectoria curvada como si fueran radios acumulados.
-No se suman tiempos de pozos distintos ni se aplica esta velocidad al campo
-normalizado multipozo de streamlines.
+Here x=r and y=0 explicitly define the ray and spatial origin. For an injector
+at another origin the caller translates/rotates that ray. The formula cannot be
+applied to points of a curved trajectory as if they were cumulative radii.
+Times of different wells are not summed nor is this velocity applied to the
+multi-well normalized streamlines field.
 
-Los tiempos analíticos son entrada de la interpolación temporal. Entre muestras,
-la API de frentes interpola posiciones linealmente por tiempo; el modelo radial
-real da `r(t)=sqrt(r0²+q*t/(pi*h*phi))`, que no es lineal. Por tanto el frente
-interpolado es una aproximación de muestreo, aunque cada tiempo de muestra sea
-analítico. Refinar las muestras mejora ese caso, pero no transforma la
-interpolación en una solución exacta o multipozo. Un final de radios suministrados
-se declara incomplete, no llegada a un productor. Se reutilizan los tiempos float
-calculados para solicitar extremos exactos; no se redondean a tiempos nominales.
-Después del último dato, fronts conserva posición ausente, sin extrapolación.
+Analytic times are input to temporal interpolation. Between samples, the fronts
+API linearly interpolates positions by time; the actual radial model gives
+`r(t)=sqrt(r0²+q*t/(pi*h*phi))`, which is not linear. Therefore the interpolated
+front is a sampling approximation, even though each sample time is analytic.
+Refining samples improves that case, but does not turn interpolation into an
+exact or multi-well solution. An end of supplied radii is declared incomplete,
+not arrival at a producer. The computed float times are reused to request exact
+endpoints; they are not rounded to nominal times.
+After the last datum, fronts keeps position absent, without extrapolation.
 
-## Cálculo numérico, errores y evidencia
+## Numerical calculation, errors and evidence
 
-Para evitar resta de cuadrados grandes se evalúa:
+To avoid subtracting large squares, evaluate:
 
 ```
 r1²-r0² = (r1-r0)*r1*(1+r0/r1)
 ```
 
-Los productos/cocientes positivos se acumulan separando mantisas y exponentes de
-base dos con math.frexp/ldexp. Así r1² o q/(h*phi) no tienen que ser representables
-por separado cuando el resultado final sí lo es. No hay aritmética exacta ni
-redondeo decimal: se usa float de doble precisión y pi de math.
-Una cantidad estrictamente positiva que subdesborda a cero, o una que desborda,
-produce error; no se informa velocidad cero ni tiempo cero falso para un intervalo
-positivo. Se calculan ambas velocidades de extremo, y la llamada falla si alguna
-no es representable, aunque el tiempo lo fuera. Un resultado subnormal positivo
-es admisible con su precisión limitada.
+Positive products/quotients are accumulated by separating binary mantissas and
+exponents with math.frexp/ldexp. Thus r1² or q/(h*phi) need not be representable
+separately when the final result is. There is no exact arithmetic or decimal
+rounding: double-precision float and math.pi are used.
+A strictly positive quantity that underflows to zero, or one that overflows,
+produces an error; zero velocity or false zero time is not reported for a positive
+interval. Both endpoint velocities are computed, and the call fails if either is
+not representable, even if time was. A positive subnormal result is admissible
+with limited precision.
 
-`TravelTimeError(ValueError)` expone `.code`, sin resultados parciales:
+`TravelTimeError(ValueError)` exposes `.code`, without partial results:
 
-| code | Condición |
+| code | Condition |
 | --- | --- |
-| invalid_parameter | Tasa/espesor/porosidad inválidos, incluidos signos y phi>1 |
-| invalid_rate_basis | Base diferente de reservoir |
-| invalid_unit | Longitud o tiempo no admitidos |
-| incompatible_units | Caudal diferente de longitud³/tiempo declarados |
-| invalid_model | Objeto diferente de RadialInjector |
-| invalid_radius | Radio no finito, no numérico, bool, cero o negativo |
-| inward_interval | Radio final menor que radio inicial |
-| unrepresentable_result | Tiempo o velocidad positiva fuera del rango float |
+| invalid_parameter | Invalid rate/thickness/porosity, including signs and phi>1 |
+| invalid_rate_basis | Basis other than reservoir |
+| invalid_unit | Length or time not admitted |
+| incompatible_units | Rate different from declared length³/time |
+| invalid_model | Object other than RadialInjector |
+| invalid_radius | Non-finite, non-numeric, bool, zero or negative radius |
+| inward_interval | End radius smaller than start radius |
+| unrepresentable_result | Positive time or velocity outside float range |
 
-Omitir argumentos obligatorios produce TypeError. No se recupera precisión ya
-perdida al convertir entradas: enteros distintos pueden colapsar al mismo radio
-float. Un cambio de radio no representable no se puede distinguir de radio igual.
-No hay estimación del error físico del modelo ni validación de sus supuestos.
+Omitting required arguments raises TypeError. Precision already lost converting
+inputs is not recovered: distinct integers may collapse to the same float radius.
+An unrepresentable radius change cannot be distinguished from equal radius.
+There is no estimate of physical model error nor validation of its assumptions.
 
-Fixture portable: `specs/cases/pattern-travel-time.json`. q=10*pi m3/day, h=10 m,
-phi=.25, radios 1 a 3 m. Entonces `v_p=2/r` m/day,
-`Delta_t=(r1²-r0²)/4` day. Distancia 2 m, tiempo 2 días, velocidades 2 y 2/3 m/day.
-La trayectoria inversa desde r0=1 es `r=sqrt(1+4*t)`.
+Portable fixture: `specs/cases/pattern-travel-time.json`. q=10*pi m3/day, h=10 m,
+phi=.25, radii 1 to 3 m. Then `v_p=2/r` m/day,
+`Delta_t=(r1²-r0²)/4` day. Distance 2 m, time 2 days, velocities 2 and 2/3 m/day.
+The inverse trajectory from r0=1 is `r=sqrt(1+4*t)`.
 
-Pruebas públicas cotejan oráculos de volumen de poro y tiempo, continuidad de q,
-aditividad de intervalos, diferencia con flujo de Darcy, escalas de parámetros,
-conversión m/ft y day/s, radios iguales/invertidos, singularidad y rango numérico.
-La cuadratura trapezoidal de 1/v es exacta en este modelo por su dependencia
-lineal en r; se contrasta con la fórmula analítica sin introducir integración
-multipozo. La composición con frentes prueba el inverso independiente en tiempos
-interiores: con 2/4/8 segmentos radiales disminuye el error y el último error
-máximo es menor que .007 m. No se afirma una tasa de convergencia global.
+Public tests compare pore-volume and time oracles, q continuity, interval
+additivity, difference from Darcy flux, parameter scales, m/ft and day/s
+conversion, equal/inverted radii, singularity and numeric range.
+Trapezoidal quadrature of 1/v is exact in this model due to its linear dependence
+on r; it is compared with the analytic formula without introducing multi-well
+integration. Composition with fronts tests the independent inverse at interior
+times: with 2/4/8 radial segments error decreases and final maximum error is less
+than .007 m. No global convergence rate is claimed.
 
-Tolerancias declaradas por prueba: 1e-12 absoluta en magnitudes ordinarias,
-1e-8 para tiempos convertidos a segundos, 1e-15 para velocidad en m/s,
-1e-10 para cociente diferencial y 1e-14 relativa en un caso de rango extremo.
-La validación de distribución instala el wheel sin dependencias en venv nuevo
-y ejecuta suite/fixtures copiados fuera del checkout con Python `-I`.
-Tras instalar el paquete, ejecutar `python -m unittest discover -s tests`.
+Test-declared tolerances: 1e-12 absolute on ordinary magnitudes, 1e-8 for times
+converted to seconds, 1e-15 for speed in m/s, 1e-10 for differential quotient and
+1e-14 relative in an extreme-range case.
+Distribution validation installs the wheel without dependencies in a new venv
+and runs copied suite/fixtures outside the checkout with Python `-I`.
+After installing the package, run `python -m unittest discover -s tests`.

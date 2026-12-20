@@ -1,47 +1,78 @@
 # pvt-oil-transport
 
-## Estado y alcance verificable
+## Status and scope
 
-Contrato `pvt-oil-transport/v1`: estado de petróleo negro con viscosidad de aceite muerto, viscosidad live y co, acoplado sin cambiar [#68, equilibrio Pb/Rs/Bo](pvt-oil-equilibrium.md). Completa matemáticamente las propiedades básicas en un **estado condicionado** al modelo y, bajo Pb, a Bg suministrado. No se declara cerrada la capacidad empírica general: faltan rangos primarios de calibración de algunas ramas y persisten las limitaciones de base estándar/calibración documentadas en #68.
+Contract `pvt-oil-transport/v1`: black-oil state with dead oil viscosity, live
+viscosity and co, coupled without changing [#68, Pb/Rs/Bo equilibrium](pvt-oil-equilibrium.md). It mathematically completes the basic properties in a **state conditioned** on the model and, below Pb, on supplied Bg. General empirical capability is not declared closed: primary calibration ranges for some branches are missing and the standard-basis/calibration limitations documented in #68 persist.
 
-Base `1803755a7e9ed71a0f9d18398554455c3637fd1b`. Amplía parcialmente esta línea exacta, conservada sin editar:
+Base `1803755a7e9ed71a0f9d18398554455c3637fd1b`. It partially extends this exact
+line, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:85: - [ ] Correlaciones PVT de petróleo en los dominios cotejados.
 ```
 
-Solo módulo, test, ficha y fixture nuevos; no modifica otros PVT, exportaciones, TODO, infraestructura o dependencias. Datos sintéticos propios, sin material histórico incorporado o ejecutado.
+Only new module, test, spec and fixture; it modifies no other PVT, exports, TODO,
+infrastructure or dependencies. Own synthetic data, without incorporated or
+executed historical material.
 
-## Fuente revisada visualmente
+## Visually reviewed source
 
-W. D. McCain Jr. (1991), *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571, [PDF TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf). PDF SHA256: `eef2e2e679e3cf56b9c73d656164d659def29559a282bbae347fe06ecc6582dd`. Se volvieron a inspeccionar las imágenes renderizadas de p.267 (ecuaciones 9–19, coeficientes y rangos) y p.271 (nomenclatura y referencias 6,7,10,11), además de la lectura visual registrada en #68. No se usa OCR como única evidencia ni se añaden PDF/imágenes al repo.
+W. D. McCain Jr. (1991), *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571, [TAMU PDF](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf). PDF SHA256: `eef2e2e679e3cf56b9c73d656164d659def29559a282bbae347fe06ecc6582dd`. Rendered images of p. 267 (equations 9–19, coefficients and ranges) and p. 271 (nomenclature and references 6,7,10,11) were inspected again, besides the visual reading recorded in #68. OCR is not used as sole evidence nor PDF/images added to the repo.
 
-Ecuación 14 atribuida a Ng–Egbogah; 15–17 a Beggs–Robinson; 11 y 18–19 a Vazquez–Beggs; identidad 10 a Martin. La fuente da 5..58 °API y 60..175 °F para 14, y topes de datos de 295 °F/5250 psig para 15–17. Para 11 y 18–19 menciona presiones hasta 9500 psig, **sin rango de temperatura informado**. No se suplanta ese dato ausente por un rango supuestamente publicado.
+Equation 14 attributed to Ng–Egbogah; 15–17 to Beggs–Robinson; 11 and 18–19 to
+Vazquez–Beggs; identity 10 to Martin. The source gives 5..58 °API and 60..175 °F
+for 14, and data caps 295 °F/5250 psig for 15–17. For 11 and 18–19 it mentions
+pressures up to 9500 psig, **without a reported temperature range**. That missing
+datum is not replaced by a supposedly published range.
 
-## Dominio, unidades y condiciones
+## Inputs
 
-El fluido y las unidades de entrada son exactamente los de #68: black_oil declarado; T en °F, presión absoluta psia, API de tanque, gravedad de gas aire=1 y Rsb scf/STB que incluye gas de tanque; referencia contractual 14.65 psia y 60 °F. No se hacen conversiones ni se infiere fase. Esta convención estándar y la ausencia de verificación completa de la base original de Standing conservan la salvedad explícita anterior.
+Fluid and input units are exactly those of #68: declared black_oil; T in °F,
+absolute pressure psia, tank API, gas gravity air=1 and Rsb scf/STB including tank
+gas; contractual reference 14.65 psia and 60 °F. No conversions are made nor phase
+inferred. This standard convention and the absence of complete verification of
+Standing's original basis keep the previous explicit caveat.
 
-La ventana conjunta de este módulo es más estrecha: **100<=T<=175 °F**, **130<=p<=5000 psia** y Pb correlacionado también <=5000 psia. El resto hereda API16.5..<45, gravedad .59...95, Rsb20..1425 y Pb>=130 de #68. T=175 respeta el techo explícito de la ecuación de aceite muerto; el piso T=100 y los topes de presión son políticas operativas conservadoras propias, no rangos de calibración inferidos para todas las correlaciones. 5000 psia está por debajo de los máximos de datos gauge citados; **las fórmulas se evalúan con p absoluto** según nomenclatura, sin insertar psig en ellas.
+This module's joint window is narrower: **100<=T<=175 °F**, **130<=p<=5000 psia**
+and correlated Pb also <=5000 psia. The rest inherits API16.5..<45, gravity
+.59...95, Rsb20..1425 and Pb>=130 from #68. T=175 respects the explicit dead-oil
+equation ceiling; the T=100 floor and pressure caps are conservative operational
+policies of our own, not calibration ranges inferred for all correlations.
+5000 psia is below the cited gauge data maxima; **formulas are evaluated with
+absolute p** per nomenclature, without inserting psig into them.
 
-Bajo Pb se exige Bg al mismo p/T y con la misma base estándar, en **RB/scf**, explícitamente declarado mediante `gas_fvf_unit`. No se confunden ft³/scf con RB/scf; no se deriva Bg de la gravedad de gas separador ni se elige un EOS. Ventana numérica propia `0<Bg<=1 RB/scf`. El llamador debe aportar un valor físicamente apropiado: el núcleo comprueba unidades y consistencia de signo, no su procedencia experimental/EOS.
+Below Pb Bg is required at the same p/T and with the same standard basis, in
+**RB/scf**, explicitly declared through `gas_fvf_unit`. ft³/scf is not confused
+with RB/scf; Bg is not derived from separator gas gravity nor an EOS chosen.
+Own numeric window `0<Bg<=1 RB/scf`. The caller must supply a physically
+appropriate value: the core checks units and sign consistency, not its
+experimental/EOS provenance.
 
-No se admiten petróleo volátil, gas de otro estrato, correcciones composicionales o extrapolación de la viscosidad de aceite muerto por encima de 175 °F. La viscosidad empírica no tiene una identidad termodinámica equivalente a la de volumen; verificar sus ecuaciones no acredita exactitud de laboratorio.
+Volatile oil, gas from another zone, compositional corrections or extrapolation of
+dead-oil viscosity above 175 °F are not admitted. Empirical viscosity has no
+thermodynamic identity equivalent to volume; verifying its equations does not
+establish laboratory accuracy.
 
-## Viscosidad dead/live: ecuaciones nombradas
+## Dead/live viscosity: named equations
 
-T se usa en **°F** en estas ecuaciones. `log10` es decimal; `ln`/exp son naturales.
+T is used in **°F** in these equations. `log10` is decimal; `ln`/exp are natural.
 
-Ng–Egbogah, ecuación 14:
+Ng–Egbogah, equation 14:
 
 ```text
 L = 1.8653 - 0.025086*API - 0.5644*log10(T)
 mu_dead = 10^(10^L) - 1      [cP]
 ```
 
-Se evalúa la resta con `expm1(ln(10)*10^L)`. Es aceite sin gas disuelto a temperatura de yacimiento y presión de **una atmósfera**, no viscosidad de tanque a 60 °F ni una propiedad del estado vivo a presión actual. Es una referencia hipotética de la correlación, distinta de las condiciones estándar de volumen.
+The subtraction is evaluated with `expm1(ln(10)*10^L)`. It is oil without dissolved
+gas at reservoir temperature and **one atmosphere** pressure, not tank viscosity
+at 60 °F nor a live-state property at current pressure. It is a hypothetical
+correlation reference, distinct from volume standard conditions.
 
-Beggs–Robinson, ecuaciones 15–17, usando Rs actual bajo Pb o Rsb al llegar a Pb:
+Beggs–Robinson, equations 15–17, using current Rs below Pb or Rsb on reaching Pb:
 
 ```text
 A = 10.715*(Rs+100)^(-0.515)
@@ -49,26 +80,32 @@ B = 5.44*(Rs+150)^(-0.338)
 mu_live = A*mu_dead^B
 ```
 
-No se fuerza una identidad mu_live=mu_dead en Rs=0 que estas expresiones empíricas no garantizan; este contrato no evalúa una muestra live de Rs cero. `mu_bubblepoint` usa exactamente el Rsb suministrado.
+A mu_live=mu_dead identity at Rs=0 is not forced, as these empirical expressions
+do not guarantee it; this contract does not evaluate a live sample at zero Rs.
+`mu_bubblepoint` uses exactly supplied Rsb.
 
-Vazquez–Beggs, ecuaciones 18–19, para p>=Pb:
+Vazquez–Beggs, equations 18–19, for p>=Pb:
 
 ```text
 E(p)=2.6*p^1.187*exp(-11.513 - 8.98e-5*p)
 mu_live(p)=mu_bubblepoint*(p/Pb)^E(p)
 ```
 
-Se evalúa mediante `exp(E*log1p((p-Pb)/Pb))`. En Pb el factor vale uno; no se trasladan presiones por tolerancia. La rama superior se usa en la ventana propia documentada; la falta de rango térmico primario sigue abierta, sin ajustar coeficientes para aparentar paridad.
+It is evaluated through `exp(E*log1p((p-Pb)/Pb))`. At Pb the factor is one;
+pressures are not moved by tolerance. The upper branch is used in the documented
+own window; missing primary thermal range remains open, without adjusting
+coefficients to fake parity.
 
-## Co bajo Pb: identidad acoplada, no fórmula independiente incompatible
+## Co below Pb: coupled identity, not incompatible independent formula
 
-Se usa Martin, ecuación 10:
+Martin is used, equation 10:
 
 ```text
 co = [Bg*dRs/dp - dBo/dp] / Bo
 ```
 
-Se conserva exactamente Rs/Bo de Standing de #68. Sus derivadas analíticas se obtienen de las mismas expresiones:
+Standing Rs/Bo from #68 are kept exactly. Their analytic derivatives come from the
+same expressions:
 
 ```text
 dRs/dp = Rs / [0.83*(p+18.2*1.4)]
@@ -79,39 +116,54 @@ dBo/dp = (dBo/dRs)*(dRs/dp)
 co = (Bg-dBo/dRs)*(dRs/dp)/Bo
 ```
 
-Esto respeta el término de liberación de gas en el balance. **No** es `-dlog(Bo)/dp` bajo Pb: Bo puede crecer al subir presión, y omitir Bg daría un signo incorrecto para co. No se mezcla una correlación empírica independiente de co bajo Pb con derivadas de otro modelo ni se reclama que todas satisfagan a la vez el balance. Las ecuaciones 12–13 del artículo no se implementan en este estado acoplado.
+This respects the gas-release term in the balance. It is **not** `-dlog(Bo)/dp`
+below Pb: Bo may grow as pressure rises, and omitting Bg would give the wrong sign
+for co. An independent empirical co correlation below Pb is not mixed with
+derivatives of another model nor is it claimed all satisfy the balance together.
+Equations 12–13 of the article are not implemented in this coupled state.
 
-Si el Bg aportado produce co<=0, se rechaza `NON_POSITIVE_COMPRESSIBILITY`; no se toma valor absoluto ni se ajusta Bg. Se devuelve una propiedad local bajo Pb, sin integrar esa co como si el contenido de gas disuelto fuera constante.
+If supplied Bg produces co<=0, `NON_POSITIVE_COMPRESSIBILITY` is rejected; no
+absolute value is taken nor Bg adjusted. A local property below Pb is returned,
+without integrating that co as if dissolved gas content were constant.
 
-## Co y Bo arriba de Pb: integración explícita
+## Co and Bo above Pb: explicit integration
 
-Vazquez–Beggs, ecuación 11, con T en °F y Rs=Rsb constante:
+Vazquez–Beggs, equation 11, with T in °F and constant Rs=Rsb:
 
 ```text
 K=(-1433 + 5*Rsb + 17.2*T - 1180*gas_gravity + 12.61*API)/100000
 co(p)=K/p
 ```
 
-Se exige K>0. Una combinación de entradas aceptadas por otras correlaciones que produzca K<=0 queda fuera de esta rama; no se cambia ningún coeficiente para repararla.
+K>0 is required. A combination of inputs accepted by other correlations that
+produces K<=0 falls outside this branch; no coefficient is changed to repair it.
 
-La identidad isotérmica de la ecuación 9b, `co=-dlog(Bo)/dp`, se integra a temperatura/composición constantes:
+The isothermal identity of equation 9b, `co=-dlog(Bo)/dp`, is integrated at
+constant temperature/composition:
 
 ```text
 integral_Pb^p co(s) ds = K*log(p/Pb)
 Bo(p)=Bob*exp(-K*log(p/Pb))=Bob*(Pb/p)^K
 ```
 
-Bob procede de #68 en Pb. El módulo nuevo **no** llama a su rama superior con `co(p)` como supuesto coeficiente constante y no altera su API de co constante suministrado. En general `exp(-co(p)*(p-Pb))` es otra función y no es la integral; la aceptación demuestra numéricamente la diferencia.
+Bob comes from #68 at Pb. The new module **does not** call its upper branch with
+`co(p)` as an assumed constant coefficient and does not alter its supplied
+constant-co API. In general `exp(-co(p)*(p-Pb))` is another function, not the
+integral; acceptance demonstrates the difference numerically.
 
-En Pb, la API usa y etiqueta **el límite derecho undersaturated** para co. El límite por debajo incluye liberación de gas y puede diferir; no se fuerza continuidad de co ni de derivadas entre fases. Los valores de Bo, Rs y mu_live sí se comprueban continuos. Un estado exacto de Pb no requiere Bg; consultar el lado saturado debe hacerse con p<Pb y su Bg.
+At Pb, the API uses and labels **the right undersaturated limit** for co. The left
+limit includes gas release and may differ; continuity of co or derivatives across
+phases is not forced. Bo, Rs and mu_live values are checked continuous.
+An exact Pb state does not require Bg; querying the saturated side must be done
+with p<Pb and its Bg.
 
-## API y salida
+## API and output
 
 ```python
 from wellkit._kernels.pvt.oil_transport import oil_transport
 from wellkit._kernels.pvt.oil_equilibrium import bubblepoint_pressure
 
-# fluid es el diccionario explícito de #68, dentro de T100..175.
+# fluid is the explicit dictionary from #68, within T100..175.
 below = oil_transport(fluid, pressure_psia=1000, phase="saturated_oil_with_free_gas",
                       gas_formation_volume_factor_rb_scf=0.002, gas_fvf_unit="RB/scf")
 pb = bubblepoint_pressure(fluid)
@@ -119,20 +171,54 @@ at = oil_transport(fluid, pressure_psia=pb, phase="bubblepoint")
 above = oil_transport(fluid, pressure_psia=4000, phase="undersaturated_oil")
 ```
 
-Bajo Pb: Bg y unidad obligatorios. En/arriba de Pb: ambos deben omitirse; un dato que no participaría produce `UNUSED_GAS_FVF`. La fase se declara respecto del Pb correlacionado, con comparaciones exactas de binary64 y sin tolerancia. No se infieren fases físicas de una muestra real.
+Below Pb: Bg and unit required. At/above Pb: both must be omitted; an unused datum
+produces `UNUSED_GAS_FVF`. Phase is declared relative to correlated Pb, with exact
+binary64 comparisons and no tolerance. Physical phases of a real sample are not
+inferred.
 
-Salida: Pb, p, T, fase; `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `live_oil_viscosity_cp`, `compressibility_per_psi`; etiquetas `compressibility_branch`, `formation_volume_factor_model`, `viscosity_model`; Bg suministrado o None; `standard_conditions` y `units` (añade viscosity cP y gas_fvf RB/scf). Diccionarios nuevos; entradas y APIs previas sin mutación. Las etiquetas identifican la identidad de Martin o la correlación local/límite derecho de Vazquez–Beggs, y si Bo es Standing o la integral K/p.
+Output: Pb, p, T, phase; `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`,
+`dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `live_oil_viscosity_cp`,
+`compressibility_per_psi`; labels `compressibility_branch`,
+`formation_volume_factor_model`, `viscosity_model`; supplied Bg or None;
+`standard_conditions` and `units` (adds viscosity cP and gas_fvf RB/scf). New
+dictionaries; inputs and previous APIs unmutated. Labels identify Martin's
+identity or the local/right-limit Vazquez–Beggs correlation, and whether Bo is
+Standing or the K/p integral.
 
-## Validación y errores
+## Rejections
 
-Orden: fluido completo con #68; p/Bg y finitud; ventana propia T/p/Bg; Pb y tope propio; fase; Bg obligatorio/unidad o dato no utilizado; mu_dead/mu_bubblepoint; rama de estado; co positivo y salidas positivas finitas. Todo dato suministrado se valida incluso si la rama no lo usaría. Sin salida parcial.
+Order: complete fluid with #68; p/Bg and finiteness; own T/p/Bg window; Pb and own
+cap; phase; required/unit Bg or unused datum; mu_dead/mu_bubblepoint; state branch;
+positive co and finite positive outputs. Every supplied datum is validated even if
+the branch would not use it. No partial output.
 
-Se reutiliza `OilEquilibriumError(ValueError)` con `code` y `field`. Códigos previos para estructura, fluido, unidades, números, estándar, dominio, fase y salida no finita. Nuevos: `MISSING_GAS_FVF`, `UNUSED_GAS_FVF`, `NON_POSITIVE_COMPRESSIBILITY`. Unidades incompatibles de Bg usan `UNIT_MISMATCH`. No hay extrapolación, valores nulos que oculten un error o reparación de signo.
+`OilEquilibriumError(ValueError)` with `code` and `field` is reused. Previous codes
+for structure, fluid, units, numbers, standard, domain, phase and non-finite output.
+New: `MISSING_GAS_FVF`, `UNUSED_GAS_FVF`, `NON_POSITIVE_COMPRESSIBILITY`.
+Incompatible Bg units use `UNIT_MISMATCH`. There is no extrapolation, null values
+hiding an error or sign repair.
 
-## Aceptación, cierre condicionado y pendientes
+## Synthetic cases and acceptance
 
-[Fixture](cases/pvt-oil-transport.json): 12 casos sintéticos, referencias Decimal a 100 dígitos para las ecuaciones nombradas y para la integral, sin invocar la implementación como oráculo. Incluye estado saturado, límite inferior de presión, superior integrado y tope 5000, T100/T175, Bg faltante/unidad incorrecta/no utilizado, co negativo, T>175 y K negativo.
+[Fixture](cases/pvt-oil-transport.json): 12 synthetic cases, 100-digit Decimal
+references for the named equations and integral, without invoking the
+implementation as oracle. It includes saturated state, lower pressure limit,
+integrated upper and 5000 cap, T100/T175, missing/wrong-unit/unused Bg, negative
+co, T>175 and negative K.
 
-Pruebas públicas adicionales: balance de Martin contra derivadas numéricas independientes de #68; derivada numérica de log(Bo) arriba igual a -K/p; aditividad de la integral entre estados; demostración contra la sustitución errónea co(p)*delta_p; continuidad de Bo/Rs/mu por un ULP en Pb; co derecho etiquetado y discontinuidad permitida; mu mínima en Pb en el caso sintético, mu_dead distinta; fase, unidades, rangos, finitud y no mutación. Tolerancia relativa 3e-12 para referencias; 2e-8 para diferencias finitas.
+Additional public tests: Martin balance against independent numerical derivatives
+of #68; numerical derivative of log(Bo) above equal to -K/p; integral additivity
+between states; demonstration against the wrong substitution co(p)*delta_p;
+continuity of Bo/Rs/mu by one ULP at Pb; labeled right co and allowed
+discontinuity; minimum mu at Pb in the synthetic case, distinct mu_dead; phase,
+units, ranges, finiteness and non-mutation. Relative tolerance 3e-12 for
+references; 2e-8 for finite differences.
 
-Wheel instalada en venv limpio, importación `Python -I` desde fuera del checkout y suite completa; SHA y hash wheel registrados en PR. El **estado matemático queda cerrado condicionalmente** a los inputs explícitos, K/co positivos y estas ventanas. La casilla general de petróleo **permanece parcial**: el artículo no informa rango térmico de calibración para 11/18–19, no hay datos reales o punto publicado de aceptación, no se resolvió toda la evidencia estándar/original de #68, y Bg bajo Pb es un input, no un EOS integrado. La ventana conservadora no convierte esas lagunas en afirmaciones de validez empírica.
+Installed wheel in clean venv, import `Python -I` from outside checkout and full
+suite; SHA and wheel hash recorded in PR. The **mathematical state is closed
+conditionally** to explicit inputs, positive K/co and these windows. The general
+oil item **remains partial**: the article does not report a calibration thermal
+range for 11/18–19, there are no real data or published acceptance point, not all
+standard/original evidence of #68 was resolved, and Bg below Pb is an input, not
+an integrated EOS. The conservative window does not turn those gaps into empirical
+validity claims.

@@ -1,42 +1,43 @@
-# Transporte de gas seco/dulce: densidad, viscosidad y Cg
+# Dry/sweet gas transport: density, viscosity and Cg
 
-## Estado y alcance
+## Status and scope
 
-Implementadas tres API independientes en `wellkit._kernels.pvt.gas_transport`:
-densidad por gas real con Z impuesto, viscosidad de Lee–Gonzalez–Eakin (variante
-original 1966, ecuaciones 6–9) y Cg con derivada impuesta a T y composición fijas.
-No se modifican `gas_gravity.py`, `gas_z.py`, agua ni sus fixtures aceptadas.
+Three independent APIs implemented in `wellkit._kernels.pvt.gas_transport`:
+real-gas density with imposed Z, Lee–Gonzalez–Eakin viscosity (original 1966
+variant, equations 6–9) and Cg with imposed derivative at fixed T and composition.
+`gas_gravity.py`, `gas_z.py`, water and their accepted fixtures are not modified.
 
-Son avances de «Propiedades de gas a partir de gravedad específica». Se cubren
-estas magnitudes en el contrato acotado; la casilla amplia no se marca: quedan
-otras familias/rangos y una preparación autónoma de Cg por derivada de un modelo
-validada. No se recuperan selectores ni se garantiza paridad o aptitud de campo.
-Composición e impurezas son otra capacidad y no se implementan aquí.
+They advance «Gas properties from specific gravity». These magnitudes are covered
+in the bounded contract; the broad item is not marked: other families/ranges and
+an autonomous Cg preparation by derivative of a validated model remain. Selectors
+are not recovered nor parity or field suitability guaranteed.
+Composition and impurities are another capability and are not implemented here.
 
-## Fuentes originales y versión
+## Sources and decisions
 
-1. Lee, A.L., Gonzalez, M.H. y Eakin, B.E., *The Viscosity of Natural Gases*, JPT
+1. Lee, A.L., Gonzalez, M.H. and Eakin, B.E., *The Viscosity of Natural Gases*, JPT
    18(8), 997–1000 (1966), [DOI](https://doi.org/10.2118/1340-PA).
-   Se leyó el [original reproducido públicamente](https://www.academia.edu/29781399/The_Viscosity_of_Natural_Gases)
-   y se inspeccionó visualmente el [recorte de las ecuaciones 6–9](https://figures.academia-assets.com/50234255/figure_002.jpg).
-   La [transcripción pública del mismo original](https://es.scribd.com/document/1065675256/1966-natural-gas-viscosity)
-   permite contrastar nomenclatura y alcance. No se infieren coeficientes de texto
-   ambiguo: el recorte distingue 9.4, 0.02, 209, 19, 986 y los restantes.
-   Es la variante ajustada con densidades estimadas descrita en ese artículo, no
-   las ecuaciones 2–5 ni un refit posterior de otros autores.
-2. Londono, Archer y Blasingame, *Simplified Correlations for Hydrocarbon Gas
+   The [publicly reproduced original](https://www.academia.edu/29781399/The_Viscosity_of_Natural_Gases)
+   was read and the [crop of equations 6–9](https://figures.academia-assets.com/50234255/figure_002.jpg) visually inspected.
+   The [public transcription of the same original](https://es.scribd.com/document/1065675256/1966-natural-gas-viscosity)
+   allows checking nomenclature and scope. Coefficients are not inferred from
+   ambiguous text: the crop distinguishes 9.4, 0.02, 209, 19, 986 and the rest.
+   It is the variant fitted with estimated densities described in that article,
+   not equations 2–5 nor a later refit by other authors.
+2. Londono, Archer and Blasingame, *Simplified Correlations for Hydrocarbon Gas
    Viscosity and Gas Density*, SPE 75721 (2002),
-   [original TAMU](https://blasingame.engr.tamu.edu/0_TAB_Public/TAB_Publications/SPE_075721_%28Londono%29_Gas_Density_y_Viscosity.pdf),
-   p. 2, documenta la ecuación de densidad y R=10.732 en unidades de campo. Sus
-   coeficientes de viscosidad 9.379/0.01607/etc. no se mezclan con Lee 1966.
-3. McCain (1991), SPE 18571, [original TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
-   ecuación 20 y definición 33a/identidad 34, fundamenta gas real y Cg. Se usa la
-   definición isoterma, no una derivada de Kareem inferida o aproximada por defecto.
+   [TAMU original](https://blasingame.engr.tamu.edu/0_TAB_Public/TAB_Publications/SPE_075721_%28Londono%29_Gas_Density_y_Viscosity.pdf),
+   p. 2, documents the density equation and R=10.732 in field units. Its viscosity
+   coefficients 9.379/0.01607/etc. are not mixed with Lee 1966.
+3. McCain (1991), SPE 18571, [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
+   equation 20 and definition 33a/identity 34, underpin real gas and Cg. The
+   isothermal definition is used, not a Kareem derivative inferred or
+   approximated by default.
 
-Solo se implementan ecuaciones publicadas mediante código nuevo y casos sintéticos;
-no se incorporan código, datos o binarios de un proveedor de software.
+Only published equations are implemented through new code and synthetic cases;
+no vendor software code, data or binaries are incorporated.
 
-## Densidad y gravedad relativa
+## Density and relative gravity
 
 ```python
 from wellkit._kernels.pvt.gas_transport import density_from_z
@@ -44,28 +45,28 @@ rho = density_from_z(pressure_psia=2500, temperature_rankine=640,
     z_factor=0.85, molar_mass_g_mol=21.75, dry_sweet_hydrocarbon_gas=True)
 ```
 
-Salida `float` en lbm/ft³:
+`float` output in lbm/ft³:
 
 ```text
 rho = p M / (Z R T)
 R = 10.732 psia ft³ / (lbmol °R)
 ```
 
-p es presión absoluta en psia, T temperatura absoluta en °Rankine, Z adimensional.
-M se suministra en g/mol, numéricamente igual a lbm/lbmol. Es masa molar, no gravedad
-relativa ni densidad. Si se parte de gravedad respecto del aire, el llamador debe
-proporcionar su convención de masa molar de aire y calcular M explícitamente. El
-caso compuesto elige Mair=29 g/mol y gamma=.75, de donde M=21.75 g/mol; no existe un
-valor de Mair oculto en la función.
+p is absolute pressure in psia, T absolute temperature in °Rankine, Z
+dimensionless. M is supplied in g/mol, numerically equal to lbm/lbmol. It is molar
+mass, not relative gravity or density. If starting from gravity relative to air,
+the caller must provide their air molar-mass convention and calculate M explicitly.
+The composed case chooses Mair=29 g/mol and gamma=.75, hence M=21.75 g/mol; there is
+no hidden Mair value in the function.
 
-Los cuatro números deben ser finitos y estrictamente positivos. La identidad de
-gas real no añade un dominio empírico propio; el llamador aporta Z válido a T,p y
-establece la fase gas. R se fija con el redondeo publicado indicado: no se afirma
-que sea la constante universal exacta. No se requieren condiciones estándar porque
-no se entrega un cociente de volúmenes estándar. La evaluación separa exponentes y
-mantisas para evitar productos intermedios desbordados que se cancelan.
+The four numbers must be finite and strictly positive. The real-gas identity adds
+no empirical domain of its own; the caller supplies valid Z at T,p and establishes
+the gas phase. R is fixed with the published rounding indicated: it is not claimed
+to be the exact universal constant. Standard conditions are not required because
+no standard volume ratio is delivered. Evaluation separates exponents and mantissas
+to avoid overflowed intermediate products that cancel.
 
-## Viscosidad original Lee 1966
+## Original Lee 1966 viscosity
 
 ```python
 from wellkit._kernels.pvt.gas_transport import viscosity_lee1966
@@ -81,25 +82,25 @@ mu [micropoise] = K exp(X rho^Y)
 mu [cP] = mu [micropoise] * 1e-4
 ```
 
-T es absoluta en °Rankine, M en g/mol y rho en g/cm³, no lbm/ft³. El llamador
-suministra densidad a la misma T,p, composición y fase; la función no predice una
-segunda densidad. La presión solo comprueba el rango. No se convierten densidades
-ni masas molares implícitamente.
+T is absolute in °Rankine, M in g/mol and rho in g/cm³, not lbm/ft³. The caller
+supplies density at the same T,p, composition and phase; the function does not
+predict a second density. Pressure only checks range. Densities and molar masses
+are not implicitly converted.
 
-El artículo estudia 100–340 °F y 100–8000 psia. Se admite ese rango T,p, con
-559.67–799.67 °R inclusive y los límites de presión inclusivos. El contrato restringe
-además M a 20–24 g/mol y rho a 0.01–0.30 g/cm³: es una envolvente conservadora de
-uso de este porte para mezclas ligeras, no límites globales publicados de masa o
-densidad. El artículo no declara un dominio independiente completo para M y rho;
-no se pretende validar todo gas de gravedad alta ni todo producto cartesiano de
-entradas. El llamador establece un gas ligero seco/dulce y densidad físicamente
-coherente; las comprobaciones de rango no acreditan estabilidad de fase. No se
-admiten valores fuera de esta envolvente aunque la fórmula dé un número.
+The article studies 100–340 °F and 100–8000 psia. That T,p range is admitted, with
+559.67–799.67 °R inclusive and inclusive pressure limits. The contract additionally
+restricts M to 20–24 g/mol and rho to 0.01–0.30 g/cm³: it is a conservative
+envelope for use of this port for light mixtures, not published global mass or
+density limits. The article does not declare a complete independent domain for
+M and rho; validating all high-gravity gas or the whole Cartesian product of
+inputs is not intended. The caller establishes a light dry/sweet gas and
+physically coherent density; range checks do not certify phase stability. Values
+outside this envelope are not admitted even if the formula yields a number.
 
-La incertidumbre del ajuste empírico no se confunde con la tolerancia de cómputo.
-No se promete la precisión publicada de mezclas específicas para una muestra nueva.
+Empirical fit uncertainty is not confused with computation tolerance. Published
+precision for specific mixtures is not promised for a new sample.
 
-## Cg con derivada explícita suministrada
+## Cg with explicit supplied derivative
 
 ```python
 from wellkit._kernels.pvt.gas_transport import cg_from_z_derivative
@@ -107,64 +108,66 @@ cg = cg_from_z_derivative(pressure_psia=2500, z_factor=1.25,
     dz_dp_per_psi=0.0001, dry_sweet_hydrocarbon_gas=True)
 ```
 
-Salida `float` en psi^-1:
+`float` output in psi^-1:
 
 ```text
 Cg = -(1/V) (dV/dp)_T = 1/p - (1/Z) (dZ/dp)_T
 ```
 
-p absoluta en psia y Z deben ser positivos finitos; `dz_dp_per_psi` es finita y
-puede ser negativa, cero o positiva. Es la derivada respecto de presión absoluta
-en psi, a T absoluta, composición y cantidad de gas fijas. No es dZ/dPpr ni una
-derivada a lo largo de un recorrido con temperatura variable. Si procede de
-coordenadas reducidas, el llamador debe convertirla mediante Ppc explícitamente.
-No se calcula una derivada de Kareem ni se usa un paso numérico oculto.
+p absolute in psia and Z must be finite positive; `dz_dp_per_psi` is finite and
+may be negative, zero or positive. It is derivative with respect to absolute
+pressure in psi, at fixed absolute T, composition and gas amount. It is not
+dZ/dPpr nor a derivative along a varying-temperature path. If it comes from
+reduced coordinates, the caller must convert it through explicit Ppc.
+No Kareem derivative is computed nor hidden numerical step used.
 
-Solo se devuelve Cg positivo finito. Un valor no positivo se rechaza, sin recortarlo,
-como incompatibilidad del resultado con este contrato de gas compresible estable;
-no equivale a una demostración física de inestabilidad del gas real. Para restas
-casi canceladas no se ofrece garantía especial de precisión relativa.
+Only finite positive Cg is returned. A non-positive value is rejected, without
+clipping it, as result incompatible with this stable compressible gas contract;
+it is not equivalent to physical proof of real-gas instability. No special
+relative precision guarantee is offered for nearly cancelled subtractions.
 
-## Gas admitido, validación y rechazos
+## Admitted gas, validation and rejections
 
-En las tres funciones `dry_sweet_hydrocarbon_gas` debe ser exactamente `True`: el
-llamador afirma una fase gas hidrocarbura seca/dulce sin impurezas que requieran
-correcciones. No se deduce composición, sequedad, dulzura ni fase desde gamma, M,
-rho o Z. No se implementan CO2/H2S/N2/agua, flash, líquido o regímenes multifásicos.
+In all three functions `dry_sweet_hydrocarbon_gas` must be exactly `True`: the
+caller states a dry/sweet hydrocarbon gas phase without impurities requiring
+corrections. Composition, dryness, sweetness or phase are not deduced from gamma,
+M, rho or Z. CO2/H2S/N2/water, flash, liquid or multiphase regimes are not
+implemented.
 
-Todos los argumentos son obligatorios y solo por nombre. Se validan primero todos
-los tipos/finitud en el orden de cada firma, después positividad o intervalos, y
-finalmente la afirmación de gas. Se aceptan `int`/`float` finitos, no booleanos.
-`GasTransportInputError` hereda de `ValueError` y expone `code` y `field` estables.
+All arguments are required and keyword-only. All types/finiteness are validated
+first in each signature order, then positivity or intervals, and finally the gas
+statement. Finite `int`/`float` are accepted, not booleans.
+`GasTransportInputError` inherits from `ValueError` and exposes stable `code` and
+`field`.
 
-| Código | Condición |
+| Code | Condition |
 |---|---|
-| `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | Campo no positivo o fuera del intervalo de viscosidad |
-| `UNSUPPORTED_GAS` | Afirmación de gas distinta de True |
-| `UNREPRESENTABLE_RESULT` | Resultado no finito o densidad/viscosidad redondeada a cero |
-| `NONPOSITIVE_COMPRESSIBILITY` | Cg calculado <=0 |
+| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | Non-positive field or outside viscosity interval |
+| `UNSUPPORTED_GAS` | Gas statement other than True |
+| `UNREPRESENTABLE_RESULT` | Non-finite result or density/viscosity rounded to zero |
+| `NONPOSITIVE_COMPRESSIBILITY` | Computed Cg <=0 |
 
-Un argumento ausente o desconocido produce `TypeError`. El fallo es total, sin
-estado global ni resultado parcial. Las salidas no añaden redondeo.
+A missing or unknown argument raises `TypeError`. Failure is total, without global
+state or partial result. Outputs add no rounding.
 
-## Fixture sintético y aceptación
+## Synthetic cases and acceptance
 
-La [fixture portable](cases/pvt-gas-transport.json) contiene cuatro estados propios
-de densidad, cuatro de viscosidad, tres de Cg y cinco rechazos. Un caso adicional
-compone las API previas con masa molar de aire explícita y convierte densidad usando
-1 lbm=0.45359237 kg y 1 ft=0.3048 m antes de llamar a viscosidad. No confunde rho con
-gamma. El oráculo independiente usa Decimal de 80 dígitos: primero volumen molar
-para densidad, forma logarítmica para viscosidad y expresión racional para Cg.
-Tolerancia relativa 1e-12 (1e-11 para el caso compuesto con Z de la fixture anterior).
+The [portable fixture](cases/pvt-gas-transport.json) contains four own density
+states, four viscosity states, three Cg states and five rejections. An additional
+case composes previous APIs with explicit air molar mass and converts density using
+1 lbm=0.45359237 kg and 1 ft=0.3048 m before calling viscosity. It does not confuse
+rho with gamma. The independent oracle uses 80-digit Decimal: first molar volume
+for density, logarithmic form for viscosity and rational expression for Cg.
+Relative tolerance 1e-12 (1e-11 for the composed case with Z from the previous fixture).
 
-Cg se verifica además mediante derivada numérica del volumen de una isoterma
-sintética Z=1+a p, donde Cg=1/[p(1+a p)], y con Z constante, Cg=1/p. Se prueban
-unidades, densidad impuesta, límites y floats inmediatamente exteriores,
-no finitos/booleanos, parámetros ausentes y desbordamientos. La comprobación es de
-aritmética y contrato, no una validación experimental nueva ni datos de campo.
+Cg is also verified through numerical derivative of volume of a synthetic
+isotherm Z=1+a p, where Cg=1/[p(1+a p)], and with constant Z, Cg=1/p. Units,
+imposed density, limits and immediately exterior floats, non-finite/booleans,
+missing parameters and overflows are tested. The check is arithmetic and contract,
+not new experimental validation nor field data.
 
-Se exige wheel en venv limpio fuera del checkout, importación confirmada con
-Python -I, suite completa y ejemplo público. Queda pendiente una derivada de modelo
-Kareem validada de forma autónoma; el contrato con derivada impuesta sí está
-implementado. No se amplían los rangos anteriores ni se marca la casilla amplia.
+Wheel in clean venv outside the checkout, confirmed import with Python -I, full
+suite and public example are required. An autonomously validated Kareem model
+derivative remains pending; the imposed-derivative contract is implemented.
+Previous ranges are not widened nor the broad item marked.

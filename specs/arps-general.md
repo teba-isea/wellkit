@@ -1,31 +1,33 @@
-# Arps hiperbólico y armónico: proyección con parámetros declarados
+# Hyperbolic and harmonic Arps: projection with declared parameters
 
-Alcance entregado: tasa instantánea e integral analítica mensual para `0<b<1`
-(hiperbólico), `b=1` (armónico) y límite `b=0` (exponencial). Sin dependencias
-externas ni biblioteca propietaria. No se implementa ajuste de q0, D o b,
-selección de familia, preparación de observaciones, incertidumbre, reanclaje,
-transición a declinación terminal ni corte económico. Por ello las casillas
-amplias «Arps hiperbólico» y «Arps armónico» no se declaran completadas:
-queda definir y validar el ajuste y sus límites de identificación. No se toca
-TODO ni la API exponencial anterior.
+## Status and scope
 
-## Fuentes públicas primarias y derivación
+Delivered scope: instantaneous rate and analytic monthly integral for `0<b<1`
+(hyperbolic), `b=1` (harmonic) and the `b=0` limit (exponential). No external
+dependencies or proprietary library. No fitting of q0, D or b, family
+selection, observation preparation, uncertainty, re-anchoring, transition to
+terminal decline or economic cutoff is implemented. Therefore the broad items
+«Hyperbolic Arps» and «Harmonic Arps» are not declared complete: fitting and
+its identification limits remain to be defined and validated. TODO and the
+previous exponential API are not touched.
+
+## Sources and decisions
 
 - J. J. Arps (1945), *Analysis of Decline Curves*, Transactions of the AIME
   160, 228–247, [DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G).
-  [Registro y resumen público AIME/OneTunnel](https://onetunnel.org/documents/petroleum-economics-analysis-of-decline-curves-t-p-1758-petr-tech-sept-1944-).
-  El texto completo de esta edición requiere acceso; no se usó como evidencia
-  de lectura de las ecuaciones.
+  [Public AIME/OneTunnel record and abstract](https://onetunnel.org/documents/petroleum-economics-analysis-of-decline-curves-t-p-1758-petr-tech-sept-1944-).
+  The full text of this edition requires access; it was not used as evidence
+  of having read the equations.
 - H. Dou et al. (2009), *Analysis and Comparison of Decline Models: A Field
   Case Study for the Intercampo Oil Field, Venezuela*, SPE Reservoir Evaluation
   & Engineering 12(1), 68–78, [DOI 10.2118/106440-PA](https://doi.org/10.2118/106440-PA).
-  [Texto público depositado por el autor](https://www.researchgate.net/publication/250089911_Analysis_and_Comparison_of_Decline_Models_A_Field_Case_Study_for_the_Intercampo_Oil_Field_Venezuela),
-  sección «Analysis of Decline Models», ecuaciones 1, 2, 4 y 6. Se usa su
-  relación tasa–tiempo con el exponente `n` renombrado `b`. La integral siguiente
-  se deriva directamente de esa relación; los datos de campo del artículo no
-  se copian ni se usan para validar este módulo.
+  [Public text deposited by the author](https://www.researchgate.net/publication/250089911_Analysis_and_Comparison_of_Decline_Models_A_Field_Case_Study_for_the_Intercampo_Oil_Field_Venezuela),
+  section «Analysis of Decline Models», equations 1, 2, 4 and 6. Its
+  rate–time relation is used with the exponent `n` renamed to `b`. The
+  following integral is derived directly from that relation; the field data in
+  the article are neither copied nor used to validate this module.
 
-Con `t` en días transcurridos desde el ancla y `D` nominal diario:
+With `t` in days elapsed since the anchor and `D` nominal daily:
 
 ```
 q(t) = q0 (1+b D t)^(-1/b)                  b > 0       [bbl/d]
@@ -38,19 +40,19 @@ F(t) = q0 t                                D = 0       [bbl]
 V(a,z) = F(z)-F(a)
 ```
 
-El código integra localmente para evitar restar acumulados casi iguales. Si
+The code integrates locally to avoid subtracting nearly equal cumulatives. If
 `h=z-a`, `d=D/(1+b D a)`, `x=b d h`, `r=log1p(x)/x`, `y=(1-b)d h r`:
 
 ```
 V(a,z) = q(a) h r [-expm1(-y)/y]
 ```
 
-Cada cociente se toma como 1 exactamente en cero. Esto cubre `D=0`, `b→0`,
-`b→1` y productos que subdesbordan a cero sin umbrales arbitrarios de b. Para
-`b=0` se delega directamente al modelo exponencial anterior: igualdad exacta
-de tasas, volúmenes y filas. La derivada de F es q y la integral es aditiva.
+Each ratio is taken as exactly 1 at zero. This covers `D=0`, `b→0`, `b→1` and
+products that underflow to zero without arbitrary b thresholds. For `b=0` it
+delegates directly to the previous exponential model: exact equality of rates,
+volumes and rows. The derivative of F is q and the integral is additive.
 
-## Contrato público mínimo
+## Minimal public contract
 
 ```python
 from datetime import date
@@ -63,61 +65,63 @@ for row in rows:
     print(row.month_end, row.volume_bbl, row.cumulative_bbl, row.rate_bbl_day)
 ```
 
-`Arps` es inmutable, exige fecha `datetime.date` sin hora, q0 finito positivo,
-D finito no negativo y b finito en `[0,1]`. Los parámetros deben ser números
-reales finitos. Los booleanos y las cadenas se rechazan con `invalid_model`.
-Al declarar una curva, cada parámetro `Decimal` se convierte a binary64.
-Si la conversión pierde un valor no nulo al redondearlo a cero, desborda
-o cambia un b interior a 1, se rechaza con `numeric_range`. Este control
-evita cambiar la familia declarada. El [control de julio de 2024](../tests/test_dca_rejections.py)
-integra desde el día 182 hasta el 213, con origen el 1 de enero, q0 = 100 bbl/d
-y D = 0,001 d⁻¹. Resta los valores de N(t) = 100000(1 − exp(−t/1000))
-para b = 0 y de N(t) = 100t/(1 + t/2000) para b = 0,5.
-D es fracción nominal por día en el ancla, nunca porcentaje, pérdida efectiva
-ni declinación mensual. Es coherente con `conventions.nominal_to_effective`
-de #9 usando `interval=días, b=b, convention='secant'`. El D local cambia con
-el tiempo para b>0. b fuera del dominio se rechaza, no se recorta.
+`Arps` is immutable, requires a `datetime.date` without time, positive finite
+q0, non-negative finite D and finite b in `[0,1]`. Parameters must be finite
+real numbers. Booleans and strings are rejected with `invalid_model`.
+When declaring a curve, each `Decimal` parameter is converted to binary64.
+If conversion loses a non-zero value by rounding it to zero, overflows, or
+changes an interior b to 1, it is rejected with `numeric_range`. This check
+avoids changing the declared family. The [July 2024 control](../tests/test_dca_rejections.py)
+integrates from day 182 to 213, with origin 1 January, q0 = 100 bbl/d
+and D = 0,001 d⁻¹. It subtracts the values of N(t) = 100000(1 − exp(−t/1000))
+for b = 0 and of N(t) = 100t/(1 + t/2000) for b = 0,5.
+D is nominal fraction per day at the anchor, never a percentage, effective loss
+or monthly decline. It is consistent with `conventions.nominal_to_effective`
+from #9 using `interval=days, b=b, convention='secant'`. The local D changes
+with time for b>0. b outside the domain is rejected, not clipped.
 
-`model.rate(at)` devuelve bbl/d al inicio de esa fecha. `model.volume(start,
-stop)` devuelve bbl en `[start,stop)`, con duración estrictamente positiva.
-Ambos rechazan fechas anteriores al ancla con `WellkitError` y código `before_anchor`.
+`model.rate(at)` returns bbl/d at the start of that date. `model.volume(start,
+stop)` returns bbl over `[start,stop)`, with strictly positive duration.
+Both reject dates before the anchor with `WellkitError` and code `before_anchor`.
 
-`forecast` y `ForecastRow` se reutilizan del módulo mensual sin modificarlo:
-`as_of` debe ser fin de mes y `months` entero no negativo, excluyendo bool.
-La primera fila tiene volumen y acumulado cero; su tasa es la de `as_of+1 día`.
-Las siguientes integran meses naturales completos. Etiqueta de cierre de
-29 de febrero de 2024 = instante de 1 de marzo. El acumulado empieza en la
-proyección, no incluye histórico. Se admiten anclas en cualquier día, aunque
-la primera ventana proyectada debe empezar en o después del ancla. `months=0`
-solo devuelve la fila inicial. No se redondean tasas ni volúmenes.
+`forecast` and `ForecastRow` are reused from the monthly module without
+modifying it: `as_of` must be month-end and `months` a non-negative integer
+excluding bool. The first row has zero volume and cumulative; its rate is that
+of `as_of+1 day`. The following ones integrate complete calendar months.
+Close label of 29 February 2024 = instant of 1 March. The cumulative starts at
+the projection and does not include history. Anchors on any day are allowed,
+although the first projected window must start on or after the anchor.
+`months=0` returns only the initial row. Rates and volumes are not rounded.
 
-## Casos y límites
+## Synthetic cases and acceptance
 
-`cases/arps-general.json` declara entradas y resultados interoperables:
-q0=100 bbl/d, D=2/29 por día, ancla 2024-02-01, referencia 2024-01-31.
-Febrero bisiesto tiene 29 días y marzo 31. Con b=0,5 febrero integra 1450 bbl
-y cierra a 25 bbl/d; con b=1 integra 1450 ln(3) bbl y cierra a 100/3 bbl/d.
-Los valores del fixture proceden de antiderivadas evaluadas con Decimal a
-60 dígitos y D racional exacto; las entradas/salidas JSON se redondean a float.
+`cases/arps-general.json` declares interoperable inputs and results:
+q0=100 bbl/d, D=2/29 per day, anchor 2024-02-01, reference 2024-01-31.
+Leap February has 29 days and March 31. With b=0,5 February integrates 1450 bbl
+and closes at 25 bbl/d; with b=1 it integrates 1450 ln(3) bbl and closes at
+100/3 bbl/d. The fixture values come from antiderivatives evaluated with
+60-digit Decimal and exact rational D; JSON inputs/outputs are rounded to float.
 
-Las pruebas usan la entrada pública `forecast` y un oráculo Decimal independiente
-para intervalos desplazados, aditividad, b interior y casi singular; cotejan el
-módulo exponencial anterior exactamente y la conversión secante de #9. Cubren
-D=0, D diminuto, b subnormal, b cercano a 1, año nuevo, bisiestos, meses cero,
-validación y un intervalo de un día lejos del ancla que evita cancelación.
+The tests use the public `forecast` entry point and an independent Decimal
+oracle for shifted intervals, additivity, interior and near-singular b; they
+compare the previous exponential module exactly and the secant conversion of
+#9. They cover D=0, tiny D, subnormal b, b near 1, new year, leap years, zero
+months, validation and a one-day interval far from the anchor that avoids
+cancellation.
 
-Precisión binary64: tolerancia ordinaria 3e-13 relativa/1e-12 absoluta y 3e-8
-relativa para comparar límites a distancia 1e-8. No es una garantía universal.
-Para b>0 el cálculo rechaza un producto D×días no representable. Un
-subdesbordamiento puede devolver una tasa cero. Para b=0 se aplica el
-[límite exponencial](arps-monthly.md#proyección-y-cierres). La proyección
-rechaza resultados no finitos, incluido el acumulado, con `numeric_range`.
-Un cierre que requiere una fecha posterior a diciembre de 9999 provoca
-`calendar_domain`. Ambos son códigos de `WellkitError`.
-No se estima EUR: el armónico con D>0 tiene acumulado ilimitado sin corte y
-D=0 también. Ningún ensayo sintético prueba idoneidad física en un pozo real.
+binary64 precision: ordinary tolerance 3e-13 relative/1e-12 absolute and 3e-8
+relative when comparing limits at distance 1e-8. It is not a universal
+guarantee. For b>0 the calculation rejects a non-representable D×days product.
+An underflow may return a zero rate. For b=0 the
+[exponential limit](arps-monthly.md#proyección-y-cierres) applies. The projection
+rejects non-finite results, including the cumulative, with `numeric_range`.
+A close requiring a date after December 9999 causes `calendar_domain`. Both are
+`WellkitError` codes.
+No EUR is estimated: the harmonic with D>0 has an unbounded cumulative without a
+cutoff, and D=0 does too. No synthetic test proves physical suitability in a real
+well.
 
-## Verificación reproducible
+## Reproducible verification
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
@@ -126,11 +130,11 @@ python -m venv /tmp/arps-general-venv
 /tmp/arps-general-venv/bin/python -m pip install --no-deps /tmp/arps-general-wheel/wellkit-0.3.0-py3-none-any.whl
 ```
 
-Copiar tests y specs/cases a una carpeta fuera del checkout y ejecutar desde
-ella con `/tmp/arps-general-venv/bin/python -I -m unittest discover -s tests -v`.
-El modo aislado evita PYTHONPATH y el checkout. Verificar que `__file__` apunta
-a site-packages y que la metadata instalada no declara dependencias. Ejecutar
-allí también el bloque Python anterior: es la entrada de usuario documentada.
-El SHA de código, hash de wheel y resultado real se registran en el PR.
-Solo se verifica Linux/Python disponible en Cloud; quedan sin verificar otros
-sistemas, otras versiones de Python, datos de campo y ajuste de parámetros.
+Copy tests and specs/cases to a folder outside the checkout and run from there
+with `/tmp/arps-general-venv/bin/python -I -m unittest discover -s tests -v`.
+Isolated mode avoids PYTHONPATH and the checkout. Verify that `__file__` points
+to site-packages and that the installed metadata declares no dependencies. Also
+run the preceding Python block there: it is the documented user entry point.
+Code SHA, wheel hash and actual result are recorded in the PR.
+Only Linux/Python available in Cloud is verified; other systems, other Python
+versions, field data and parameter fitting remain unverified.

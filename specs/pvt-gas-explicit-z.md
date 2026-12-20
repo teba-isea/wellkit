@@ -1,35 +1,35 @@
-# Z explícito de Kareem, Iwalewa y Al-Marhoun
+# Explicit Z from Kareem, Iwalewa and Al-Marhoun
 
-## Estado y alcance
+## Status and scope
 
-Implementado `wellkit._kernels.pvt.gas_z.z_kareem`, contrato independiente de Z en
-coordenadas pseudorreducidas. Avanza parcialmente «Propiedades de gas a partir de
-gravedad específica»: permite una composición explícita de las API existentes de
-pseudocríticos, Z y Bg en sus dominios comunes. La casilla amplia permanece abierta:
-no implementa viscosidad ni compresibilidad de gas, correcciones de impurezas,
-composición o todas las familias históricas. No es recuperación de selectores,
-DAK ni Hall–Yarborough exactos, ni promete aptitud de campo.
+`wellkit._kernels.pvt.gas_z.z_kareem` is implemented, an independent Z contract in
+pseudoreduced coordinates. It partially advances «Gas properties from specific
+gravity»: it allows an explicit composition of existing pseudocritical, Z and Bg
+APIs in their common domains. The broad item remains open: it does not implement
+gas viscosity or compressibility, impurity corrections, composition or all
+historical families. It is not recovery of selectors, exact DAK or
+Hall–Yarborough, nor does it promise field suitability.
 
-## Fuente y verificación de la versión
+## Sources and decisions
 
-Kareem, L.A., Iwalewa, T.M. y Al-Marhoun, M., *New explicit correlation for the
+Kareem, L.A., Iwalewa, T.M. and Al-Marhoun, M., *New explicit correlation for the
 compressibility factor of natural gas: linearized z-factor isotherms*, Journal of
-Petroleum Exploration and Production Technology 6, 481–492 (2016), publicación
-electrónica 2015, [DOI y HTML original](https://link.springer.com/article/10.1007/s13202-015-0209-3),
-[PDF original](https://link.springer.com/content/pdf/10.1007/s13202-015-0209-3.pdf).
-Se inspeccionaron visualmente pp. 486–487 y 490–491 y se contrastaron con las
-ecuaciones HTML y la [tabla 3 HTML](https://link.springer.com/article/10.1007/s13202-015-0209-3/tables/3).
-El original es de acceso abierto bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Esta es una implementación matemática nueva: añade validación de dominio y gas,
-sin copiar código o datos de un proveedor de software.
+Petroleum Exploration and Production Technology 6, 481–492 (2016), electronic
+publication 2015, [DOI and original HTML](https://link.springer.com/article/10.1007/s13202-015-0209-3),
+[original PDF](https://link.springer.com/content/pdf/10.1007/s13202-015-0209-3.pdf).
+Pages 486–487 and 490–491 were visually inspected and compared with the HTML
+equations and [HTML table 3](https://link.springer.com/article/10.1007/s13202-015-0209-3/tables/3).
+The original is open access under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+This is a new mathematical implementation: it adds domain and gas validation,
+without copying vendor software code or data.
 
-Se fijan las ecuaciones 14–15 y exclusivamente la tabla 3. No se mezclan con
-redondeos distintos de la tabla 4, ecuaciones simplificadas 16–17 ni ecuaciones
-implícitas citadas en el artículo.
+Equations 14–15 and exclusively table 3 are pinned. They are not mixed with
+different roundings from table 4, simplified equations 16–17 or implicit
+equations cited in the article.
 
-## Fórmula autónoma
+## Autonomous formula
 
-Para P=Ppr, T=Tpr y t=1/T, los coeficientes a1…a19 son:
+For P=Ppr, T=Tpr and t=1/T, coefficients a1…a19 are:
 
 ```text
 (0.317842, 0.382216, -7.768354, 14.290531, 0.000002,
@@ -49,13 +49,13 @@ y = DP/seed
 Z = DP (1+y+y²-y³) / ((DP+Ey²-Fy^G) (1-y)³)
 ```
 
-Es una expresión explícita de varias etapas; no hay búsqueda ni selección de
-raíces de una ecuación implícita. `seed` es solo un intermedio, no la salida. No
-se repite la corrección hasta converger. Se comprueban C>0, seed>0, 0<y<1,
-denominador>0 y Z positivo finito; no se sustituye un resultado inválido por otro
-modelo ni se recortan valores.
+It is an explicit multistage expression; there is no search or root selection of an
+implicit equation. `seed` is only an intermediate, not output. The correction is
+not repeated until convergence. C>0, seed>0, 0<y<1, denominator>0 and positive
+finite Z are checked; an invalid result is not replaced by another model nor values
+clipped.
 
-## API, dominio y unidades
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_z import z_kareem
@@ -63,24 +63,25 @@ z = z_kareem(pressure_reduced=3, temperature_reduced=1.6,
              dry_hydrocarbon_gas=True)
 ```
 
-Tres argumentos obligatorios, solo por nombre. Ppr debe estar en [0.2,15], Tpr en
-[1.15,3], ambos inclusive, adimensionales. El 1.05 citado al principio del artículo
-describe el problema general; no es el límite de esta correlación nueva. No se
-extrapola por debajo de 1.15, ni a presión nula o condiciones estándar fuera del
-rango. No hay tolerancia para aceptar entradas exteriores al dominio.
+Three required keyword-only arguments. Ppr must be in [0.2,15], Tpr in [1.15,3],
+both inclusive, dimensionless. The 1.05 cited at the beginning of the article
+describes the general problem; it is not this new correlation's limit. No
+extrapolation below 1.15, nor to zero pressure or standard conditions outside the
+range. There is no tolerance to accept inputs exterior to the domain.
 
-Ppr=p/Ppc exige presiones absolutas en la misma unidad; Tpr=T/Tpc exige temperaturas
-absolutas en la misma escala. La API recibe los cocientes; no convierte psig ni °F,
-ni infiere Ppc/Tpc o composición. La salida es un `float` Z adimensional sin redondeo.
+Ppr=p/Ppc requires absolute pressures in the same unit; Tpr=T/Tpc requires
+absolute temperatures in the same scale. The API receives the ratios; it does not
+convert psig or °F, nor infer Ppc/Tpc or composition. Output is a dimensionless
+`float` Z without rounding.
 
-`dry_hydrocarbon_gas` debe ser exactamente `True`: el llamador afirma una fase gas
-natural hidrocarbura seca apropiada para el modelo de estados correspondientes,
-sin impurezas que requieran corrección. La gravedad sola no establece composición,
-sequedad ni fase; el contrato no calcula separación de fases o correcciones para
-CO2/H2S/N2/agua. El artículo no proporciona una matriz de límites de impurezas para
-esta fórmula, por lo que no se inventan porcentajes admisibles.
+`dry_hydrocarbon_gas` must be exactly `True`: the caller states a dry hydrocarbon
+natural gas phase appropriate for the corresponding-states model, without
+impurities requiring correction. Gravity alone does not establish composition,
+dryness or phase; the contract does not compute phase separation or corrections
+for CO2/H2S/N2/water. The article does not provide an impurity-limit matrix for
+this formula, so admissible percentages are not invented.
 
-## Composición explícita con las API aceptadas
+## Explicit composition with accepted APIs
 
 ```python
 from wellkit._kernels.pvt.gas_gravity import pseudoreduced_mccain, bg_from_z
@@ -93,55 +94,55 @@ bg = bg_from_z(pressure_psia=2500, temperature_rankine=640, z_factor=z,
     standard_z_factor=0.99, dry_hydrocarbon_gas=True)
 ```
 
-El llamador valida ambos dominios y pasa cada resultado explícitamente. Se conserva
-el coeficiente 131.0 de los pseudocríticos McCain aceptados; no se cambia a 131.07
-del ejemplo de Kareem. Bg recibe su referencia y Zsc obligatorios. La referencia
-del ejemplo está fuera del dominio Ppr de Kareem, por lo que no se evalúa allí ni
-se supone Zsc=1. No se conecta automáticamente con Cw del agua.
+The caller validates both domains and passes each result explicitly. McCain
+accepted pseudocriticals keep coefficient 131.0; it is not changed to 131.07 from
+Kareem's example. Bg receives its required reference and Zsc. The example
+reference lies outside Kareem's Ppr domain, so it is not evaluated there nor is
+Zsc=1 assumed. It is not automatically connected to water Cw.
 
-## Rechazos y determinismo
+## Rejections
 
-`GasZInputError` hereda de `ValueError`, con atributos estables `code` y `field`.
-Primero se validan tipo/finitud de Ppr,Tpr, después sus dominios en ese orden y
-finalmente la afirmación de gas. Se aceptan `int`/`float` finitos excepto booleanos.
-No hay estado global y el fallo es total.
+`GasZInputError` inherits from `ValueError`, with stable `code` and `field`
+attributes. First Ppr,Tpr type/finiteness are validated, then their domains in
+that order and finally the gas statement. Finite `int`/`float` are accepted except
+booleans. There is no global state and failure is total.
 
-| Código | Condición |
-|---|---|
-| `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | Ppr o Tpr fuera de los intervalos inclusivos |
-| `UNSUPPORTED_GAS` | Afirmación de gas distinta de True |
-| `CORRELATION_UNDEFINED` | Intermedio inválido; field indica c, seed, reduced_density, denominator o z_factor |
+| Code | Condition |
+| --- | --- |
+| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | Ppr or Tpr outside inclusive intervals |
+| `UNSUPPORTED_GAS` | Gas statement other than True |
+| `CORRELATION_UNDEFINED` | Invalid intermediate; field indicates c, seed, reduced_density, denominator or z_factor |
 
-Argumentos ausentes o desconocidos producen `TypeError`. No se observaron intermedios
-inválidos en la malla sintética ensayada; eso no demuestra formalmente ausencia de
-singularidades en todos los números reales del rectángulo.
+Missing or unknown arguments raise `TypeError`. No invalid intermediates were
+observed in the tested synthetic grid; that does not formally prove absence of
+singularities for all real numbers in the rectangle.
 
-## Casos, discrepancia del ejemplo publicado y aceptación
+## Synthetic cases and acceptance
 
-La [fixture sintética portable](cases/pvt-gas-explicit-z.json) contiene siete estados
-propios y cinco rechazos, más un caso compuesto con las API anteriores. El oráculo
-independiente usa Decimal de 80 dígitos, Horner, una forma de denominador común para
-y y exp(G ln(y)) para la potencia no entera. Tolerancia relativa 1e-11. No sustituye
-validación experimental ni reproduce una base de datos del proveedor.
+The [portable synthetic fixture](cases/pvt-gas-explicit-z.json) contains seven own
+states and five rejections, plus a composed case with previous APIs. The
+independent oracle uses 80-digit Decimal, Horner, a common-denominator form for y
+and exp(G ln(y)) for the non-integer power. Relative tolerance 1e-11. It does not
+replace experimental validation nor reproduce a vendor database.
 
-El ejemplo numérico del original tiene una discrepancia que se conserva como
-limitación, no se corrige mediante coeficientes inventados. A Ppr=3.0153 y
-Tpr=1.6155, tabla 3 y ecuaciones 14–15 producen Z=0.8255204644828577; la p. 491
-imprime 0.8242. Sus E,F,G impresos (6.56232,-17.08860,3.80547) tampoco se reproducen:
-se obtienen aproximadamente 6.52959,-16.61537,3.77819. El texto además etiqueta la
-presión de ejemplo como psig y forma su cociente sin corrección atmosférica.
-Por ello el cotejo usa exclusivamente las coordenadas reducidas impresas y no
-reproduce esa conversión física. No se acredita coincidencia a cuatro decimales.
+The original numerical example has a discrepancy kept as a limitation, not
+corrected with invented coefficients. At Ppr=3.0153 and Tpr=1.6155, table 3 and
+equations 14–15 produce Z=0.8255204644828577; p. 491 prints 0.8242. Its printed
+E,F,G (6.56232,-17.08860,3.80547) are not reproduced either: approximately
+6.52959,-16.61537,3.77819 are obtained. The text also labels the example pressure
+as psig and forms its ratio without atmospheric correction.
+Therefore comparison uses exclusively the printed reduced coordinates and does not
+reproduce that physical conversion. Four-decimal agreement is not claimed.
 
-Sí se contrasta la lectura gráfica publicada Z≈0.83 (figura 10) con tolerancia
-absoluta 0.005. Se cotejan dos lecturas aproximadas de la figura 4 con tolerancia
-0.02, distinta de la precisión aritmética de la fixture. La tabla 5 del artículo
-informa error porcentual máximo 5.9976 para la ecuación 14; no es una tolerancia
-numérica de nuestra implementación ni una garantía por estado.
+The published graphical reading Z≈0.83 (figure 10) is compared with absolute
+tolerance 0.005. Two approximate readings of figure 4 are compared with tolerance
+0.02, distinct from the fixture's arithmetic precision. Table 5 of the article
+reports maximum percentage error 5.9976 for equation 14; it is not a numerical
+tolerance of our implementation nor a per-state guarantee.
 
-Las pruebas cubren ambas esquinas y extremos, floats inmediatamente exteriores,
-tipos/no finitos, composición explícita con unidades y Zsc impuesto, y una malla
-representativa de 2850 estados positivos finitos. Se exige instalación de wheel en
-venv limpio fuera del checkout, Python -I, comprobación de ruta de importación y
-suite completa. No se alteran los módulos ni fixtures aceptados en #25/#32.
+Tests cover both corners and extremes, immediately exterior floats, types/
+non-finite values, explicit composition with units and imposed Zsc, and a
+representative grid of 2850 positive finite states. Wheel installation in a clean
+venv outside the checkout, Python -I, import path check and full suite are
+required. Modules and fixtures accepted in #25/#32 are not altered.

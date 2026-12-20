@@ -1,39 +1,39 @@
-# Fetkovich: flujo radial transitorio a presión de fondo constante
+# Fetkovich: transient radial flow at constant bottomhole pressure
 
-## Estado y fuentes primarias
+## Status and scope
 
-Entrega **parcial** de «Fetkovich en régimen transitorio». Se implementa el
-dominio verificable de pozo de radio finito, reservorio exterior infinito,
-presión de fondo constante y **1 <= t_D <= 10^6**. No se completa la familia
-de reservorios exteriores finitos ni el intervalo inicial 0<t_D<1. TODO.md
-y el módulo tardío permanecen intactos. No hay ajuste ni inferencia de régimen.
+**Partial** delivery of «Fetkovich in transient regime». The verifiable domain of
+finite well radius, infinite outer reservoir, constant bottomhole pressure and
+**1 <= t_D <= 10^6** is implemented. The finite-outer-reservoir family and the
+initial interval 0<t_D<1 are not completed. TODO.md and the late module remain
+untouched. There is no fitting or regime inference.
 
-Fuente principal: M.J. Fetkovich, *Decline Curve Analysis Using Type Curves*,
-SPE 4629, JPT junio de 1980, pp. 1065–1077,
-[original completo TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P648_17A/P648_17A_Lectures/20170412_P648_17A_Lec_18_SPE_004629_PA_%5BPDF%5D.pdf).
-Se inspeccionaron las Ecs. 6–8 y Figs. 2–4, PDF pp. 2–4 (JPT 1066–1068):
-normalización radial y distinción entre soluciones infinitas y finitas. No se
-digitalizan sus curvas ni se copian datos de campo.
+Main source: M.J. Fetkovich, *Decline Curve Analysis Using Type Curves*,
+SPE 4629, JPT June 1980, pp. 1065–1077,
+[full TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P648_17A/P648_17A_Lectures/20170412_P648_17A_Lec_18_SPE_004629_PA_%5BPDF%5D.pdf).
+Eqs. 6–8 and Figs. 2–4 were inspected, PDF pp. 2–4 (JPT 1066–1068):
+radial normalization and distinction between infinite and finite solutions.
+Its curves are not digitized nor field data copied.
 
-Fundamento matemático primario adicional: A.F. van Everdingen y W. Hurst,
+Additional primary mathematical basis: A.F. van Everdingen and W. Hurst,
 *The Application of the Laplace Transformation to Flow Problems in Reservoirs*,
-1949, T.P. 2732, [original completo TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf),
-pp. 313–314 (PDF 9–10), Ecs. VI-25–28: condición de presión constante y
-transformada del gradiente radial. Se leyó la ecuación y se inspeccionaron sus
-imágenes; no se usa una tabla de influjo como si fuese tasa instantánea.
-Las series propias de Bessel siguen las identidades matemáticas
-[NIST DLMF 10.2.2](https://dlmf.nist.gov/10.2.E2) y
-[10.8.2](https://dlmf.nist.gov/10.8.E2), sin copiar implementaciones.
+1949, T.P. 2732, [full TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf),
+pp. 313–314 (PDF 9–10), Eqs. VI-25–28: constant pressure condition and radial
+gradient transform. The equation was read and its images inspected; no influx
+table is used as if it were instantaneous rate.
+The own Bessel series follow mathematical identities
+[NIST DLMF 10.2.2](https://dlmf.nist.gov/10.2.E2) and
+[10.8.2](https://dlmf.nist.gov/10.8.E2), without copying implementations.
 
-## Problema físico y normalización
+## Physical problem and normalization
 
-Medio radial homogéneo, isótropo, monofásico y ligeramente compresible, con k,
-mu, c_t y B constantes, espesor h y radio de pozo r_w positivos. Sin daño,
-almacenamiento de pozo, fractura, gravedad ni variación de presión de fondo.
-La presión inicial es uniforme p_i y al tiempo cero se impone p_wf<p_i.
+Homogeneous, isotropic, single-phase, slightly compressible radial medium, with
+constant k, mu, c_t and B, positive thickness h and well radius r_w. Without
+damage, well storage, fracture, gravity or bottomhole pressure variation.
+Initial pressure is uniform p_i and at time zero p_wf<p_i is imposed.
 
-Con r_D=r/r_w, t_D=k*t/(phi*mu*c_t*r_w²) y
-u=(p_i-p)/(p_i-p_wf), el problema es
+With r_D=r/r_w, t_D=k*t/(phi*mu*c_t*r_w²) and
+u=(p_i-p)/(p_i-p_wf), the problem is
 
 ```text
 u_t = (r_D*u_r)_r / r_D,             r_D>1
@@ -41,13 +41,13 @@ u(r_D,0)=0, u(1,t_D)=1, u(infinity,t_D)=0
 q_D(t_D) = -u_r(1,t_D)
 ```
 
-Es flujo hacia un **círculo de radio finito** r_D=1, no una fuente lineal en
-r_D=0. El dominio infinito es exterior; no significa radio de pozo nulo.
-La solución no contiene un radio de drenaje finito ni su frontera cerrada o
-mantenida a presión. Tampoco calcula cuándo una frontera real sería sentida.
+It is flow toward a **circle of finite radius** r_D=1, not a line source at
+r_D=0. The infinite domain is exterior; it does not mean zero well radius.
+The solution contains no finite drainage radius or its closed or pressure-
+maintained boundary. It does not compute when a real boundary would be felt.
 
-Las variables son las **radiales q_D/t_D** de Fetkovich, no las variables de
-declinación q_Dd=q/q_i y t_Dd=D_i*t del tardío. En SI:
+Variables are Fetkovich's **radial q_D/t_D**, not the late decline variables
+q_Dd=q/q_i and t_Dd=D_i*t. In SI:
 
 ```text
 tau_s = phi*mu*c_t*r_w²/k
@@ -56,20 +56,20 @@ t_D = elapsed_s/tau_s
 q_surface_m3_s = Qscale_surface_m3_s * q_D
 ```
 
-Estas escalas derivan directamente de difusión y Darcy. El artículo imprime
-constantes de campo redondeadas 0.00634 y 141.3 en sus Ecs. 7 y 6. La API usa
-SI y 2*pi, sin ajustar constantes para forzar coincidencia bitwise con esos
-redondeos. Las etiquetas y la condición de presión son obligatorias en el
-contrato; no se infiere PVT, k, radios o reservas desde una curva.
+These scales derive directly from diffusion and Darcy. The article prints
+rounded field constants 0.00634 and 141.3 in its Eqs. 7 and 6. The API uses
+SI and 2*pi, without adjusting constants to force bitwise agreement with those
+roundings. Labels and pressure condition are required in the contract; PVT, k,
+radii or reserves are not inferred from a curve.
 
-No se importa, evalúa o identifica ninguna API de acuífero Wd. El resultado es
-el gradiente/flujo de **este** problema con presión impuesta, no presión de
-respuesta a caudal impuesto, ni una conversión automática desde influjo acuífero.
+No Wd aquifer API is imported, evaluated or identified. The result is the
+gradient/flow of **this** problem with imposed pressure, not pressure response to
+imposed rate, nor automatic conversion from aquifer influx.
 
-## Solución y método numérico
+## Solution and numerical method
 
-La transformada de la caída normalizada es
-K0(r_D*sqrt(s))/(s*K0(sqrt(s))). Su gradiente en el pozo da directamente
+The normalized drawdown transform is K0(r_D*sqrt(s))/(s*K0(sqrt(s))).
+Its gradient at the well directly gives
 
 ```text
 Laplace[q_D](s) = K1(sqrt(s))/(sqrt(s)*K0(sqrt(s)))
@@ -77,71 +77,70 @@ q_D(t_D) = 4/pi² * integral_0^infinity
              exp(-u²*t_D) / (u*(J0(u)²+Y0(u)²)) du
 ```
 
-El módulo integra esta representación espectral, sin invertir una presión
-line-source ni hacer recíproca una función Ei. El oráculo usa, en cambio,
-inversión de Laplace de alta precisión: no comparte esta cuadratura o las series
-de Bessel del módulo.
+The module integrates this spectral representation, without inverting a
+line-source pressure or reciprocating an Ei function. The oracle instead uses
+high-precision Laplace inversion: it does not share this quadrature or the
+module's Bessel series.
 
-Se cambia u=exp(v), para eliminar la singularidad logarítmica del integrando.
-La cuadratura cubre -24 <= v <= log(sqrt(45/t_D)). La cola inferior se aproxima
-analíticamente mediante J0≈1, Y0≈2/pi*(log(u/2)+gamma):
+Change u=exp(v), eliminating the integrand's logarithmic singularity.
+Quadrature covers -24 <= v <= log(sqrt(45/t_D)). The lower tail is approximated
+analytically through J0≈1, Y0≈2/pi*(log(u/2)+gamma):
 
 ```text
 cola = 2/pi * atan(pi/(2*(24+log(2)-gamma)))
 ```
 
-En el dominio admitido, t_D*exp(-48)<=1.43e-15; los términos de Bessel omitidos
-allí son de orden exp(-48). La cola superior empieza con exp(-45). Son cortes
-numéricos explícitos, **no fronteras espaciales**. El cotejo independiente usa
-otros cortes y otra implementación de Bessel. No se promete una cota rigurosa
-total para todos los reales del dominio.
+In the admitted domain, t_D*exp(-48)<=1.43e-15; omitted Bessel terms there are of
+order exp(-48). The upper tail starts with exp(-45). They are explicit numerical
+cuts, **not spatial boundaries**. Independent comparison uses other cuts and
+another Bessel implementation. A rigorous total bound for all reals in the domain
+is not promised.
 
-J0 y Y0 se evalúan por sus series de potencias y números armónicos (u<=sqrt(45)).
-Simpson adaptativo empieza con 16 paneles y subdivide con un presupuesto global.
-El resultado incluye una estimación de error de **cuadratura solamente**; no es
-una cota total de series, colas o redondeo. Si no se cumple el criterio antes
-del límite de evaluaciones o profundidad, falla sin devolver una tasa parcial.
+J0 and Y0 are evaluated by their power series and harmonic numbers (u<=sqrt(45)).
+Adaptive Simpson starts with 16 panels and subdivides with a global budget.
+The result includes a **quadrature-only** error estimate; it is not a total bound
+on series, tails or rounding. If the criterion is not met before the evaluation
+or depth limit, it fails without returning partial rate.
 
-## API y tiempos
+## Inputs
 
-La API pública es `wellkit.reservoir.radial_rate` y
-`wellkit.reservoir.radial_mean_rate`. El núcleo `fetkovich_transient`
-implementa el siguiente contrato para tiempos adimensionales a partir de 1.
+The public API is `wellkit.reservoir.radial_rate` and
+`wellkit.reservoir.radial_mean_rate`. The `fetkovich_transient` core implements
+the following contract for dimensionless times starting at 1.
 
-- `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
-  `RadialRate(t_d,q_d,quadrature_error_estimate,evaluations)` inmutable.
-- `interval_mean(start_t_d,stop_t_d,...)` devuelve `IntervalMean` con la tasa
-  adimensional **media**, no instantánea, en un intervalo positivo. Ambos
-  extremos deben pertenecer a [1,10^6]. Integra el factor
-  exp(-start*u²)*(-expm1(-width*u²))/(width*u²), evitando restar acumulados.
-- Tiempo cero es el salto de presión idealizado: la tasa instantánea diverge
-  como 1/sqrt(pi*t_D). No se entrega q_D(0)=1, cero o un epsilon inventado.
-  La media inicial [0,t_D] es finita pero no se implementa en este contrato.
-- La aproximación logarítmica grande 2/(log(4*t_D)-gamma) se usa solo como
-  contraste asintótico. No sustituye a la solución de radio finito: a t_D=1
-  difiere por más de un factor dos; aun a 10^6 su error relativo es ≈0.85%.
-  No se confunde con la solución de presión a caudal constante.
+- `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` returns
+  immutable `RadialRate(t_d,q_d,quadrature_error_estimate,evaluations)`.
+- `interval_mean(start_t_d,stop_t_d,...)` returns `IntervalMean` with the
+  dimensionless **mean** rate, not instantaneous, over a positive interval. Both
+  endpoints must belong to [1,10^6]. It integrates the factor
+  exp(-start*u²)*(-expm1(-width*u²))/(width*u²), avoiding subtracting cumulatives.
+- Time zero is the idealized pressure jump: instantaneous rate diverges as
+  1/sqrt(pi*t_D). q_D(0)=1, zero or an invented epsilon is not delivered.
+  Initial mean [0,t_D] is finite but is not implemented in this contract.
+- The large logarithmic approximation 2/(log(4*t_D)-gamma) is used only as
+  asymptotic comparison. It does not replace the finite-radius solution: at t_D=1
+  it differs by more than a factor of two; even at 10^6 its relative error is
+  ≈0.85%. It is not confused with the constant-rate pressure solution.
 
-`relative_tolerance` en [1e-10,1e-4] es un control numérico, no incertidumbre
-física. `max_evaluations` entero en [64,100000]. Números int/float Python
-exactos y finitos; bool, subclases, textos, NaN y ausencia se rechazan.
+`relative_tolerance` in [1e-10,1e-4] is a numerical control, not physical
+uncertainty. `max_evaluations` integer in [64,100000]. Exact finite Python
+int/float numbers; bool, subclasses, texts, NaN and absence are rejected.
 
-### Escalado físico hacia delante
+### Forward physical scaling
 
-`RadialScales` recibe todos sus parámetros por nombre. Las unidades son k en m²,
-h y r_w en m, mu en Pa*s, phi como fracción, c_t en Pa^-1, presiones absolutas
-en Pa y B en volumen de yacimiento por volumen de superficie. Todos los valores
-son positivos, phi<=1 y p_i>p_wf. El modelo supone medio infinito homogéneo,
-una fase y pwf constante. La envolvente adicional
-c_t*(p_i-p_wf)<=0.1 es una decisión conservadora de este contrato linealizado,
-no un dominio empírico universal atribuido al artículo.
+`RadialScales` receives all parameters by name. Units are k in m², h and r_w in
+m, mu in Pa*s, phi as fraction, c_t in Pa^-1, absolute pressures in Pa and B in
+reservoir volume per surface volume. All values positive, phi<=1 and p_i>p_wf.
+The model assumes homogeneous infinite medium, one phase and constant pwf. The
+additional envelope c_t*(p_i-p_wf)<=0.1 is a conservative decision of this
+linearized contract, not a universal empirical domain attributed to the article.
 
-Expone `time_scale_s` y `surface_rate_scale_m3_s`. Para la tasa física se usa
+It exposes `time_scale_s` and `surface_rate_scale_m3_s`. For physical rate use
 `wellkit.reservoir.radial_surface_rate(elapsed_s, scales=scales)`.
-`PhysicalRate` conserva tiempo, resultado adimensional y tasa de superficie
-m³/s. La evaluación unificada admite tiempos físicos que den t_D en [0.01,10^6].
-No hay fecha de transición, ajuste, superposición de presión, conversión
-implícita de bbl/d o una inversión para obtener k o PVT.
+`PhysicalRate` keeps time, dimensionless result and surface rate m³/s. Unified
+evaluation admits physical times giving t_D in [0.01,10^6].
+There is no transition date, fitting, pressure superposition, implicit bbl/d
+conversion or inversion to obtain k or PVT.
 
 ```python
 from wellkit.reservoir import RadialScales, radial_mean_rate, radial_rate, radial_surface_rate
@@ -158,41 +157,41 @@ assert abs(state.radial.q_d-.3455600042869674) < 1e-8
 print(scales.time_scale_s, state.surface_rate_m3_s)
 ```
 
-## Aceptación, oráculos y límites
+## Synthetic cases and acceptance
 
-[Fixture sintético](cases/fetkovich-transient.json) contiene nueve tiempos,
-cuatro intervalos y verificaciones PDE. Los valores de tasa provienen de
-inversión independiente de K1/(sqrt(s)*K0) con mpmath, 80 dígitos y grados
-Stehfest 80/96; para medias se invierte la antiderivada del flujo y se restan
-extremos a alta precisión. Esto es un oráculo matemático, no una llamada a Wd.
-No se requiere mpmath en el paquete ni en las pruebas.
+[Synthetic fixture](cases/fetkovich-transient.json) contains nine times,
+four intervals and PDE checks. Rate values come from independent inversion of
+K1/(sqrt(s)*K0) with mpmath, 80 digits and Stehfest degrees 80/96; for means the
+flow antiderivative is inverted and endpoints are subtracted at high precision.
+This is a mathematical oracle, not a Wd call.
+mpmath is not required in the package or tests.
 
-Un segundo oráculo resuelve u_t=exp(-2x)*u_xx, x=log(r_D), con diferencias
-finitas, presión interior unitaria y borde exterior lejano a caída cero.
-Mallas 600/1200/2400, r_D exterior 100/200, tiempos 1/10/100: el flujo converge
-al resultado infinito (error absoluto menor de 1e-7 en la malla más fina).
-El borde lejano es **solo truncación del oráculo**, no una rama finita de
-reservorio implementada. La API no sustituye un reservorio cerrado por este
-borde. La malla, scipy y mpmath se usan solo para generar referencias externas.
+A second oracle solves u_t=exp(-2x)*u_xx, x=log(r_D), with finite differences,
+unit inner pressure and a distant outer boundary at zero drawdown.
+Grids 600/1200/2400, outer r_D 100/200, times 1/10/100: flow converges to the
+infinite result (absolute error less than 1e-7 on the finest grid).
+The far boundary is **only oracle truncation**, not an implemented finite
+reservoir branch. The API does not replace a closed reservoir by this boundary.
+The grid, scipy and mpmath are used only to generate external references.
 
-También se contrastan 49 puntos logarítmicos con cuadratura scipy/Bessel
-independientes y cortes -30/exp(-65), más exigentes que los de producción.
-Las pruebas instaladas verifican referencias literales, refinamiento, aditividad
-de medias, intervalo vecino de un float, escalas físicas, monotonía, fallos de
-presupuesto, datos inválidos y separación del tiempo inicial/line-source.
-El error relativo de aceptación contra referencias es 1e-8; no es una cota
-uniforme demostrada ni validación experimental.
+Also 49 logarithmic points are compared with independent scipy/Bessel quadrature
+and cuts -30/exp(-65), more demanding than production ones.
+Installed tests verify literal references, refinement, mean additivity, interval
+neighboring a float, physical scales, monotonicity, budget failures, invalid data
+and separation from initial time/line source.
+Acceptance relative error against references is 1e-8; it is not a demonstrated
+uniform bound or experimental validation.
 
 `TransientError(ValueError).code`: `invalid_number`, `positive_required`,
 `outside_time_domain`, `numeric_range`, `invalid_tolerance`, `invalid_budget`,
 `quadrature_not_converged`, `bessel_not_converged`, `invalid_interval`,
 `invalid_porosity`, `positive_drawdown_required`,
-`outside_linearized_drawdown`. No hay resultados parciales en fallos.
+`outside_linearized_drawdown`. There are no partial results on failure.
 
-La casilla amplia permanece parcial: no se entregan 0<t_D<1, promedio inicial,
-frontera exterior finita, daño/almacenamiento de pozo, PVT variable/multifase,
-radios variables, ajuste de datos, transición ni unión al tardío. El límite
-radial infinito no produce BDF por sí mismo. No se verifica campo o paridad
-con otro evaluador. La entrega usa wheel instalada sin dependencias, tests y
-fixtures copiados fuera del checkout y Python -I; SHA/hash y resultados en el
-PR de entrega, sin una ruta de workspace requerida.
+The broad item remains partial: 0<t_D<1, initial mean, finite outer boundary,
+well damage/storage, variable PVT/multiphase, variable radii, data fitting,
+transition or junction to late are not delivered. The infinite radial limit does
+not produce BDF by itself. Field or parity with another evaluator is not verified.
+Delivery uses installed wheel without dependencies, tests and fixtures copied
+outside the checkout and Python -I; SHA/hash and results in the delivery PR,
+without a required workspace path.

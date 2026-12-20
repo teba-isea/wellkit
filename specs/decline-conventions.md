@@ -1,55 +1,56 @@
-# Conversión de declinación nominal y efectiva
+# Nominal and effective decline conversion
 
-## Estado y alcance
+## Status and scope
 
-Contrato e implementación nuevos, Python >=3.11, solo biblioteca estándar.
-Cubre la casilla «Conversión entre declinación nominal y efectiva con intervalo
-explícito» para exponencial (`b=0`), hiperbólica (`0<b<1`) y armónica (`b=1`).
-Incluye efectiva secante y tangente, con ventana positiva explícita. No modifica
-Arps mensual. No declara paridad con ningún producto. Quedan fuera `b>1`,
-producción creciente, conversiones mixtas, cambios de régimen, ajustes de datos
-y tasas promediadas de volumen. Estos límites son decisiones del contrato,
-no restricciones universales de los métodos de declinación.
+New contract and implementation, Python >=3.11, standard library only.
+It covers the item «Conversion between nominal and effective decline with an
+explicit interval» for exponential (`b=0`), hyperbolic (`0<b<1`) and harmonic
+(`b=1`). It includes secant and tangent effective decline, with an explicit
+positive window. It does not modify monthly Arps. It does not claim parity with
+any product. `b>1`, growing production, mixed conversions, regime changes, data
+fitting and volume-averaged rates are outside scope. These limits are contract
+decisions, not universal restrictions of decline methods.
 
-## API y entradas
+## Inputs
 
-Importar desde `wellkit._kernels.decline.conventions`:
+Import from `wellkit._kernels.decline.conventions`:
 
 ```python
 from wellkit._kernels.decline.conventions import (
     nominal_to_effective, effective_to_nominal,
 )
 
-# Nominal diario fraccional, pérdida efectiva secante de una ventana de 30 días.
+# Fractional daily nominal decline and secant effective loss over a 30-day window.
 e = nominal_to_effective(0.01, interval=30, b=0.5)
 d = effective_to_nominal(e, interval=30, b=0.5)
-# d ≈ 0.01 por día; e ≈ 0.2438563327032136 (fracción de pérdida).
+# d ≈ 0.01 per day; e ≈ 0.2438563327032136 (fractional loss).
 percent = nominal_to_effective(0.01, interval=30, b=0.5,
                                effective_unit="percent")
 ```
 
-Ambas funciones reciben una tasa posicional y las siguientes opciones por nombre:
+Both functions take a positional rate and the following keyword options:
 
-| Entrada | Dominio y significado |
+| Input | Domain and meaning |
 | --- | --- |
-| `nominal` | `int` o `float` finito >=0, **fraccional** por unidad de tiempo; 0.1/año significa 10% nominal/año |
-| `effective` | Pérdida en la ventana, [0,1) o [0,100) según unidad explícita |
-| `interval` | Obligatorio, `int` o `float` finito >0, en la unidad temporal recíproca de nominal |
-| `b` | `int` o `float` finito en [0,1], por defecto 0 |
-| `convention` | `"secant"` por defecto, o `"tangent"` |
-| `effective_unit` | `"fraction"` por defecto, o `"percent"`; afecta exclusivamente la efectiva |
+| `nominal` | Finite `int` or `float` >=0, **fractional** per time unit; 0.1/year means 10% nominal/year |
+| `effective` | Loss over the window, [0,1) or [0,100) depending on the explicit unit |
+| `interval` | Required, finite `int` or `float` >0, in the reciprocal time unit of nominal |
+| `b` | Finite `int` or `float` in [0,1], default 0 |
+| `convention` | `"secant"` by default, or `"tangent"` |
+| `effective_unit` | `"fraction"` by default, or `"percent"`; affects only the effective value |
 
-No se admiten booleanos, cadenas, `None` ni otros tipos numéricos. Las entradas
-numéricas se convierten a `float`. No hay inferencia de año/mes/día ni calendario:
-por ejemplo, nominal 0.36/año e intervalo 1 año equivalen a 0.03/mes y 12 meses.
-Un porcentaje nominal debe dividirse explícitamente por 100 antes de llamar.
-Una efectiva porcentual de 50 requiere `effective_unit="percent"`.
+Booleans, strings, `None` and other numeric types are not accepted. Numeric
+inputs are converted to `float`. There is no inference of year/month/day or
+calendar: for example, nominal 0.36/year and interval 1 year equal 0.03/month
+and 12 months. A nominal percentage must be divided explicitly by 100 before
+calling. A percentage effective value of 50 requires `effective_unit="percent"`.
 
-## Definición, ventana y límites continuos
+## Definition, window and continuous limits
 
-`D` es la tasa nominal **instantánea al inicio de la ventana**, `T` su duración
-y `e` la efectiva fraccional. Para secante se mide la pérdida real entre las
-tasas instantáneas de ambos extremos, no entre volúmenes mensuales:
+`D` is the nominal rate **instantaneous at the start of the window**, `T` its
+duration and `e` the fractional effective decline. For secant, the actual loss
+between the instantaneous rates at both endpoints is measured, not between
+monthly volumes:
 
 ```
 q(T)/q(0) = exp(-D*T)                  b = 0
@@ -60,80 +61,81 @@ D = -log(1-e)/T                      b = 0
 D = expm1(-b*log1p(-e))/(b*T)         0 < b <= 1
 ```
 
-Para tangente, `e=1-exp(-D*T)` y `D=-log(1-e)/T`, independientemente de `b`.
-Es el equivalente exponencial de la pendiente logarítmica inicial; para `b>0`
-no representa la pérdida secante de la curva hiperbólica. Se valida `b` incluso
-cuando la convención tangente no lo usa.
+For tangent, `e=1-exp(-D*T)` and `D=-log(1-e)/T`, independently of `b`.
+It is the exponential equivalent of the initial logarithmic slope; for `b>0`
+it does not represent the secant loss of the hyperbolic curve. `b` is validated
+even when the tangent convention does not use it.
 
-En `b=1`, la secante cumple `e=D*T/(1+D*T)` y
-`D=e/((1-e)*T)`. El límite `b→0` es exponencial. `D=0` y `e=0` convierten a
-cero exactamente. Para una ventana posterior de una misma curva hiperbólica,
-la tasa inicial cambia a `D(t)=D(0)/(1+b*D(0)*t)`; no debe reutilizarse la
-nominal inicial sin desplazarla. La efectiva no se anualiza multiplicando por
-la duración ni se divide por T para producir una tasa efectiva por tiempo.
+For `b=1`, the secant satisfies `e=D*T/(1+D*T)` and
+`D=e/((1-e)*T)`. The `b→0` limit is exponential. `D=0` and `e=0` convert to
+zero exactly. For a later window of the same hyperbolic curve, the initial rate
+changes to `D(t)=D(0)/(1+b*D(0)*t)`; the initial nominal rate must not be reused
+without shifting it. The effective value is not annualized by multiplying by
+duration nor divided by T to produce an effective rate per time.
 
-## Salidas, precisión y rechazos
+## Outputs
 
-Cada llamada devuelve un solo `float`, sin estado ni resultados parciales.
-Usa `log1p` y `expm1`; evalúa los cocientes `log1p(x)/x` y `expm1(x)/x`
-con límite 1 cuando x es cero, evitando dividir por b subnormal. No redondea
-a porcentajes enteros ni impone un umbral arbitrario para sustituir b por cero.
+Each call returns a single `float`, with no state or partial results.
+It uses `log1p` and `expm1`; it evaluates the ratios `log1p(x)/x` and
+`expm1(x)/x` with limit 1 when x is zero, avoiding division by subnormal b. It
+does not round to whole percentages or impose an arbitrary threshold to replace
+b with zero.
 
-`DeclineConventionError(ValueError)` expone `.code` estable:
+`DeclineConventionError(ValueError)` exposes a stable `.code`:
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `invalid_number` | Tasa, intervalo o b con tipo inválido, no finito o entero no convertible a float finito |
-| `invalid_interval` | Intervalo <=0 |
-| `invalid_b` | b fuera de [0,1] |
-| `invalid_convention` | Opción distinta de secant/tangent |
-| `invalid_unit` | Opción distinta de fraction/percent |
-| `invalid_nominal` | Tasa nominal negativa |
-| `invalid_effective` | Efectiva negativa o >= pérdida completa en la unidad elegida |
-| `numeric_range` | Exposición D*T no finita o redondeada a cero, resultado positivo no representable, conversión de porcentaje que subdesborda a cero o efectiva calculada que redondea a 1/100 |
+| `invalid_number` | Rate, interval or b with invalid type, non-finite, or integer not convertible to finite float |
+| `invalid_interval` | Interval <=0 |
+| `invalid_b` | b outside [0,1] |
+| `invalid_convention` | Option other than secant/tangent |
+| `invalid_unit` | Option other than fraction/percent |
+| `invalid_nominal` | Negative nominal rate |
+| `invalid_effective` | Negative effective value or >= full loss in the chosen unit |
+| `numeric_range` | Non-finite or zero-rounded D*T exposure, non-representable positive result, percentage conversion underflow to zero, or computed effective value rounding to 1/100 |
 
-La validación se hace en este orden: tipo/finitud de la tasa, intervalo, b,
-convención, unidad, dominio de la tasa, cálculo. La omisión de argumentos
-obligatorios o nombres de argumentos inválidos produce `TypeError` de Python.
-No se promete conversión para toda combinación de floats finitos: se rechaza
-un producto D*T desbordado aunque otra evaluación algebraica pudiera evitarlo.
-Tampoco se garantiza exactitud relativa de tasas nominales recuperadas cuando
-e está tan cerca de 1 que su precisión original se perdió. El redondeo y
-subnormales dependen de la aritmética float de la plataforma.
+Validation is performed in this order: rate type/finiteness, interval, b,
+convention, unit, rate domain, calculation. Missing required arguments or
+invalid argument names raise Python `TypeError`.
+Conversion is not promised for every combination of finite floats: an overflowed
+D*T product is rejected even if another algebraic evaluation could avoid it.
+Relative accuracy of recovered nominal rates is also not guaranteed when e is so
+close to 1 that its original precision was lost. Rounding and subnormals depend
+on the platform's float arithmetic.
 
-## Fixture y aceptación
+## Synthetic cases and acceptance
 
-[cases/decline-conventions.json](cases/decline-conventions.json) es JSON estándar
-sin NaN/Infinity. Contiene entradas completas, identificadores únicos, resultados
-sintéticos analíticos y rechazos con código esperado. Los resultados de referencia
-son: exponencial con `D*T=ln(2)` pierde 1/2; hiperbólica con b=1/2 y D*T=2
-pierde 3/4; armónica con D*T=1 pierde 1/2. Los casos no provienen de un producto.
-Las pruebas adicionales incluyen no finitos, tipos inválidos, saturación, límites
-continuos, cambio de unidad, ventanas consecutivas y tasas de orden 1e-20.
-Comparación ordinaria: tolerancia relativa 1e-12 y absoluta cero; no se compara
-una tasa pequeña usando solo tolerancia absoluta.
+[cases/decline-conventions.json](cases/decline-conventions.json) is standard JSON
+without NaN/Infinity. It contains complete inputs, unique identifiers, synthetic
+analytic results and rejections with expected code. Reference results::
+exponential with `D*T=ln(2)` loses 1/2; hyperbolic with b=1/2 and D*T=2
+loses 3/4; harmonic with D*T=1 loses 1/2. The cases do not come from a product.
+Additional tests include non-finite values, invalid types, saturation, continuous
+limits, unit change, consecutive windows and rates of order 1e-20.
+Ordinary comparison: relative tolerance 1e-12 and absolute zero; a small rate is
+not compared using absolute tolerance alone.
 
-Verificación desde el checkout para desarrollo:
+Verification from the checkout for development:
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-Validación de entrega: construir wheel e instalarlo con `pip --no-deps` en un
-venv nuevo; desde un directorio externo ejecutar `python -I` para confirmar que
-`wellkit._kernels.decline.conventions.__file__` pertenece al venv y llamar ambas
-funciones; ejecutar la suite completa y propia contra esa instalación, más
-el ejemplo Arps existente y `git diff --check`. Los comandos, resultados y
-artefactos de validación se registran en el PR de entrega, sin una ruta de
-workspace requerida. Se verificó Linux/Python 3.12; no se verificaron
-macOS, Windows, Python 3.11/3.14 ni Actions hospedadas.
+Delivery validation: build a wheel and install it with `pip --no-deps` in a new
+venv; from an external directory run `python -I` to confirm that
+`wellkit._kernels.decline.conventions.__file__` belongs to the venv and call both
+functions; run the full suite and its own suite against that installation, plus
+the existing Arps example and `git diff --check`. Commands, results and validation
+artifacts are recorded in the delivery PR, without a required workspace path.
+Linux/Python 3.12 was verified; macOS, Windows, Python 3.11/3.14 and hosted
+Actions were not verified.
 
-## Fuentes y decisiones
+## Sources and decisions
 
-Fuente primaria independiente: SPEE, *Recommended Evaluation Practice #6 —
-Definition of Decline Curve Parameters*, versión 1.0, Spring 2002, páginas 1–4.
-El [índice de SPEE](https://spee.org/recommended-evaluation-practices/) enlaza el
-[PDF de REP #6](https://www.dropbox.com/scl/fi/4opvoa8ms9dv09ikq2pn8/REP06-DeclineCurves.pdf?rlkey=2kcb0l0yw4oxgvdv175gbvfph&dl=0).
-Se consultaron las definiciones y ecuaciones; no se copió código ni datos de
-proveedores. La T explícita, los nombres de API, unidades, dominio acotado,
-errores y política de rango numérico son decisiones nuevas de esta ficha.
+Independent primary source: SPEE, *Recommended Evaluation Practice #6 —
+Definition of Decline Curve Parameters*, version 1.0, Spring 2002, pages 1–4.
+The [SPEE index](https://spee.org/recommended-evaluation-practices/) links the
+[REP #6 PDF](https://www.dropbox.com/scl/fi/4opvoa8ms9dv09ikq2pn8/REP06-DeclineCurves.pdf?rlkey=2kcb0l0yw4oxgvdv175gbvfph&dl=0).
+Definitions and equations were consulted; no vendor code or data was copied.
+The explicit T, API names, units, bounded domain, errors and numeric range policy
+are new decisions of this specification.

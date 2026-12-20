@@ -1,112 +1,113 @@
-# Vertical centrado en rectángulo cerrado: shape factor y cierre PSS
+# Centered vertical in sealed rectangle: shape factor and PSS closure
 
-## Alcance independiente
+## Status and scope
 
-Base `1e7126bc6be02ee2530120d74a40c12117b1c10f`. Amplía el caso vertical de
-TODO.md L89, `Pronóstico físico para geometría vertical en los casos cotejados.`
-Cubre el **rectángulo cerrado centrado** dentro del dominio de fuente lineal,
-pozo pequeño, 1≤relación de lados≤4, penetración completa, medio homogéneo/isótropo,
-monofásico, espesor y propiedades constantes. El caso declarado queda cubierto;
-la casilla vertical general sigue parcial para otros dominios/transitorios o
-restricciones recuperadas sin contrato independiente. No cambia TODO ni #63.
+Base `1e7126bc6be02ee2530120d74a40c12117b1c10f`. Extends the vertical case of
+TODO.md L89, `Physical forecast for vertical geometry in the compared cases.`
+It covers the **centered sealed rectangle** within the line-source, small-well,
+1≤side ratio≤4, fully penetrating, homogeneous/isotropic single-phase, constant
+thickness and properties domain. The declared case is covered; the general vertical
+item remains partial for other domains/transients or recovered constraints without
+an independent contract. It does not change TODO or #63.
 
-La geometría y el factor de forma se toman de la publicación científica citada
-abajo, con derivación y oráculos independientes. X e Y representan dimensiones
-totales del rectángulo y el pozo está en su centro. No se presupone equivalencia
-con otro evaluador. El anillo finito circular de #63 no se transforma en un
-rectángulo cambiando su radio; su implementación permanece intacta.
+Geometry and shape factor are taken from the scientific publication cited below,
+with independent derivation and oracles. X and Y represent total rectangle
+dimensions and the well is at its center. Equivalence with another evaluator is not
+presumed. The finite circular annulus of #63 is not turned into a rectangle by
+changing its radius; its implementation remains intact.
 
-## Fuente primaria legible y convención
+## Sources and decisions
 
-[Gao, Hu, Duan y Ai (2019), Energies 12(1),176](https://doi.org/10.3390/en12010176),
-Apéndice A, ecuaciones A9–A12, publica CA mediante la función de influencia de un
-rectángulo y sitúa el pozo en el centro al evaluarlo. La Tabla A1 da, entre otros,
-los valores redondeados CA=30.88,21.84,5.38 para lado largo/corto=1,2,4
-(su ky es 1/rho).
-El artículo atribuye esa función a Valkó et al. (2000); no se afirma lectura
-del texto completo de ese original. Aquí solo se usa esa geometría puntual: no sus optimizaciones de fracturas.
+[Gao, Hu, Duan and Ai (2019), Energies 12(1),176](https://doi.org/10.3390/en12010176),
+Appendix A, equations A9–A12, publishes CA through a rectangle influence function
+and places the well at the center when evaluating it. Table A1 gives, among others,
+rounded values CA=30.88,21.84,5.38 for long/short side=1,2,4 (its ky is 1/rho).
+The article attributes that function to Valkó et al. (2000); reading the complete
+text of that original is not claimed. Only that point geometry is used here: not
+its fracture optimizations.
 
-La especialización centrada se deriva a continuación, no interpola o extrapola
-esa tabla. La fuente HTML es legible; no se atribuye lectura de la tabla original
-completa de Dietz 1965 a partir de su abstract. Las constantes de tres casos
-publicados son cotejo de redondeo, no calibración de CA a resultados de proveedor.
+The centered specialization is derived below, without interpolating or extrapolating
+that table. The HTML source is readable; reading Dietz 1965's complete original
+table is not attributed from its abstract. Constants of three published cases are a
+rounding comparison, not CA calibration to vendor results.
 
-Se fija la convención mediante
+The convention is fixed through
 
 `F = (pbar-p_wall)/(q*mu/(2*pi*k*h))`
 `  = 0.5*ln[4*A/(exp(gamma_E)*CA*rw²)]`,
 
-con gamma_E=0.57721566490153286... (Euler–Mascheroni), **no** exp(gamma_E)=1.781...
-como exponente adicional. Skin s se suma a F: p_wall−pwf=(q*mu/(2*pi*k*h))*s.
-El flujo q usa volumen de yacimiento; no hay factor B de superficie oculto.
+with gamma_E=0.57721566490153286... (Euler–Mascheroni), **not**
+exp(gamma_E)=1.781... as an additional exponent. Skin s is added to F:
+p_wall−pwf=(q*mu/(2*pi*k*h))*s.
+Flow q uses reservoir volume; there is no hidden surface B factor.
 
-## Derivación centrada y evaluación sin extrapolar CA
+## Centered derivation and evaluation without extrapolating CA
 
-Sean a=lado corto, b=lado largo, rho=b/a. En coordenadas normalizadas por a, el
-pozo está en (1/2,rho/2). La parte polinómica de la función de influencia en el
-centro vale pi*rho/6. Solo contribuyen modos pares en la parte trigonométrica,
-con factor coth(n*pi*rho). Al separar coth(x)=1+2/(exp(2x)−1) y usar
-Σ cos(n*theta)/n=−ln(2*sin(theta/2)), el límite de la fuente puntual da
+Let a=short side, b=long side, rho=b/a. In coordinates normalized by a, the well
+is at (1/2,rho/2). The polynomial part of the influence function at center is
+pi*rho/6. Only even modes contribute in the trigonometric part, with factor
+coth(n*pi*rho). Splitting coth(x)=1+2/(exp(2x)−1) and using
+Σ cos(n*theta)/n=−ln(2*sin(theta/2)), the point-source limit gives
 
 `ln(CA) = ln(16*pi²*rho) - gamma_E - pi*rho/3`
 `         - 4*sum(n>=1) 1/[n*(exp(2*pi*rho*n)-1)]`.
 
-Esta serie calcula CA para cada rho del dominio; no busca dos filas de una tabla
-para interpolarlas, ni admite proporciones fuera de [1,4]. La implementación usa
-q=exp(−2*pi*rho) y 16 términos q^n/[n*(1−q^n)], evitando exponenciales grandes.
-La cola en ln(CA) es menor que
-`4*q^17/[17*(1-q)^2]`, inferior a 2e−47 para rho≥1. El error numérico dominante es
-float, no ese truncamiento. No se ofrece un CA ingresado por el usuario.
+This series computes CA for each rho in the domain; it does not look up two table
+rows to interpolate them, nor admit ratios outside [1,4]. The implementation uses
+q=exp(−2*pi*rho) and 16 terms q^n/[n*(1−q^n)], avoiding large exponentials.
+The tail in ln(CA) is less than `4*q^17/[17*(1-q)^2]`, below 2e−47 for rho≥1.
+The dominant numerical error is float, not that truncation. A user-entered CA is
+not offered.
 
-## Geometría, radio y promedio
+## Geometry, radius and average
 
-Las entradas side_x_m y side_y_m son **lados completos**, no semiejes o distancias
-pozo-frontera. El pozo está exactamente en su centro; no hay parámetros de offset
-que se ignoren. Se permite intercambiar x/y sin cambiar el resultado.
+Inputs side_x_m and side_y_m are **complete sides**, not semiaxes or well-boundary
+distances. The well is exactly at center; there are no ignored offset parameters.
+Swapping x/y is allowed without changing the result.
 
-A=side_x*side_y es el área **completa** del rectángulo en el modelo de fuente
-lineal. No se resta pi*rw²: CA usa una fuente de área cero y rw es el radio de
-corte logarítmico del pozo. No se afirma una solución finita exacta para una
-cavidad circular de radio arbitrario, a diferencia del anillo explícito de #63.
-Se exige rw/min(lados)≤1e−3; es un límite conservador de este contrato de pozo
-pequeño, no una cota publicada universal de error de radio finito.
+A=side_x*side_y is the **complete** rectangle area in the line-source model.
+pi*rw² is not subtracted: CA uses a zero-area source and rw is the well's
+logarithmic cut radius. An exact finite solution for a circular cavity of arbitrary
+radius is not claimed, unlike the explicit annulus of #63.
+rw/min(sides)≤1e−3 is required; it is a conservative small-well limit of this
+contract, not a universal published finite-radius error bound.
 
-La presión pbar es la media por área de todo el rectángulo (equivale a media por
-volumen con h constante y propiedades uniformes). equal_area_radius_m=sqrt(A/pi)
-es solo un descriptor de área: **no** sustituye el rectángulo por una frontera
-circular ni determina F con ln(re/rw)−3/4. Rectángulos de igual área y distinta
-proporción conservan distinto CA, resistencia y productividad.
+Pressure pbar is the area average over the whole rectangle (equivalent to volume
+average with constant h and uniform properties). equal_area_radius_m=sqrt(A/pi)
+is only an area descriptor: it does **not** replace the rectangle by a circular
+boundary nor determine F with ln(re/rw)−3/4. Rectangles of equal area and different
+proportion keep different CA, resistance and productivity.
 
-## PSS frente a steady y composición temporal
+## PSS versus steady and time composition
 
-La geometría satisface frontera exterior **sin flujo**, no presión externa
-constante. Para el perfil PSS de caída uniforme y extracción constante, escriba
-p(x)=pbar−[q*mu/(2*pi*k*h)]*G(x), con media(G)=0. Entonces
+The geometry satisfies **no-flow** outer boundary, not constant external pressure.
+For the PSS profile of uniform drawdown and constant extraction, write
+p(x)=pbar−[q*mu/(2*pi*k*h)]*G(x), with mean(G)=0. Then
 
-`-laplaciano(G)=2*pi*(delta_pozo-1/A)`, `derivada_normal(G)=0` en el borde.
+`-laplacian(G)=2*pi*(well_delta-1/A)`, `normal_derivative(G)=0` at the boundary.
 
-La parte regular en el centro define el radio logarítmico y F anterior. No es una
-solución steady con aporte por el borde. No se determina aquí el tiempo de llegada
-al régimen PSS ni se evalúa un transitorio por difusión.
+The regular part at center defines the logarithmic radius and F above. It is not a
+steady solution with boundary feed. PSS arrival time is not determined here nor is
+a diffusion transient evaluated.
 
-La productividad SI resultante es
+Resulting SI productivity is
 
 `J=q/(pbar-pwf)=2*pi*k*h/[mu*(F+skin)]`.
 
-Su `forecast` compone directamente la API pública #59 con este J y almacenamiento
-S **suministrado** en m3/Pa. No deduce S de geometría/k/h ni mezcla área de inventario
-y de resistencia. El S del cliente debe ser coherente con la fase y el depósito
-de área A que está modelando. Presión en Pa absolutos, tiempo en s, q en m3/s y
-acumulado en m3 de yacimiento, nunca stock-tank implícito.
+Its `forecast` directly composes public API #59 with this J and storage S
+**supplied** in m3/Pa. It does not deduce S from geometry/k/h nor mix inventory area
+with resistance. The client's S must be coherent with the phase and deposit area A
+being modeled. Pressure in absolute Pa, time in s, q in m3/s and cumulative in
+reservoir m3, never implicit stock-tank.
 
-La evolución a pwf constante usa el cierre de tanque de #59: N=S*(pi−pbar),
-q=J*(pbar−pwf), pbar=pwf+(pi−pwf)*exp(−Jt/S). Mantener la resistencia espacial PSS
-cuando q varía es una aproximación concentrada/cuasiestática; **no** afirma que el
-perfil completo sea una solución exacta de la PDE transitoria para esa pwf. No
-hay acuífero, inyección, otras fases, anisotropía, penetración parcial, PVT variable,
-fractura, geometría inclinada o corrección no Darciana.
+Constant-pwf evolution uses the tank closure of #59:
+N=S*(pi−pbar), q=J*(pbar−pwf), pbar=pwf+(pi−pwf)*exp(−Jt/S). Keeping spatial PSS
+resistance when q varies is a concentrated/quasi-static approximation; **it does
+not** claim the complete profile is an exact transient PDE solution for that pwf.
+There is no aquifer, injection, other phases, anisotropy, partial penetration,
+variable PVT, fracture, inclined geometry or non-Darcy correction.
 
-## API y validación explícita
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
@@ -119,75 +120,75 @@ rows = m.forecast([0,500,1000], initial_pressure_pa=3e7,
     pressure_unit="Pa", volume_unit="m3", time_unit="s")
 ```
 
-Dataclass inmutable, derivadas no suministrables: area_m2, aspect_ratio,
+Immutable dataclass, non-suppliable derived values: area_m2, aspect_ratio,
 equal_area_radius_m, dietz_shape_factor, geometric_resistance=F,
-total_resistance=F+skin y productivity_m3_per_pa_s. No altera #63 ni hereda una
-aproximación circular. Contexto/etiquetas deben coincidir exactamente con el ejemplo.
+total_resistance=F+skin and productivity_m3_per_pa_s. It does not alter #63 or
+inherit a circular approximation. Context/labels must match the example exactly.
 
-Parámetros int/float Python exactos, sin bool/subtipos, finitos y convertidos a
-float. k/h/mu/rw/lados deben ser positivos. Skin finito puede ser negativo como
-salto efectivo declarado, pero F+skin debe ser estrictamente positivo/finito.
-No hay un epsilon que recorte un total pequeño: tal caso es sensible a parámetros
-y debe justificarse externamente, sin claim de identificación o plausibilidad.
+Exact Python int/float parameters, without bool/subclasses, finite and converted
+to float. k/h/mu/rw/sides must be positive. Finite skin may be negative as a
+declared effective jump, but F+skin must be strictly positive/finite.
+There is no epsilon clipping a small total: such a case is sensitive to parameters
+and must be justified externally, without identification or plausibility claim.
 
-Área y J se forman racionalmente a partir de los float para evitar productos
-intermedios que desbordan. Ambos deben ser finitos positivos representables como
-float, sin subdesbordar a cero. F se calcula con logaritmos separados de lados/rw,
-sin formar A/rw². Las salidas siguen siendo float, no aritmética física exacta.
-forecast conserva el contrato #59 (orden, repetidos, lista vacía, unidades y errores)
-sin reintento, clipping o cambios de S/pwf.
+Area and J are formed rationally from the floats to avoid intermediate products
+that overflow. Both must be finite positive values representable as float, without
+underflow to zero. F is computed with separated logarithms of sides/rw, without
+forming A/rw². Outputs remain float, not exact physical arithmetic.
+forecast keeps contract #59 (order, repeats, empty list, units and errors) without
+retry, clipping or changes to S/pwf.
 
-RectanglePSSError(ValueError) expone `.code` con texto estable:
+RectanglePSSError(ValueError) exposes `.code` with stable text:
 unsupported_context, unsupported_units, invalid_permeability_m2,
 invalid_thickness_m, invalid_viscosity_pa_s, invalid_well_radius_m,
 invalid_side_x_m, invalid_side_y_m, invalid_skin, unsupported_aspect_ratio,
 well_not_small, area_range, nonpositive_resistance, productivity_range.
-Los MaterialBalanceError de #59 se propagan desde forecast. No hay salida parcial.
+MaterialBalanceError of #59 propagates from forecast. There is no partial output.
 
-## Oráculo independiente de Neumann y referencias tabuladas
+## Independent Neumann oracle and tabulated references
 
-[cases/pvt-vertical-rectangle.json](cases/pvt-vertical-rectangle.json) contiene
-geometría SI sintética y resultados de cuadratura mpmath de 50 dígitos, sin usar
-la serie CA implementada. La construcción del oráculo parte del núcleo de calor
-Neumann en el centro de un rectángulo de lados 1,rho:
+[cases/pvt-vertical-rectangle.json](cases/pvt-vertical-rectangle.json) contains
+synthetic SI geometry and mpmath 50-digit quadrature results, without using the
+implemented CA series. Oracle construction starts from the Neumann heat kernel at
+the center of a rectangle of sides 1,rho:
 
 `K_L(t)=1/L * [1+2*sum(n>=1) exp(-4*pi²*n²*t/L²)]`.
 
-Para separar la singularidad logarítmica, define
+To separate the logarithmic singularity, define
 
 `Creg=ln(2)-gamma_E + 2*pi*integral_0^inf`
 ` [K_1(t)*K_rho(t) -1/rho -exp(-t)/(4*pi*t)] dt`.
 
-El término 1/rho elimina el modo constante y fija media(G)=0; el término libre
-regulariza la singularidad. Para t pequeño usa la forma equivalente por imágenes,
-no la serie de coth de la implementación. CA=4*rho*exp(−gamma_E−2*Creg).
-Con lados físicos a,rho*a, F=−ln(rw/a)+Creg. Esta es una solución numérica
-independiente de la misma ecuación espacial PSS, no ajuste a la tabla.
+The 1/rho term removes the constant mode and fixes mean(G)=0; the free term
+regularizes the singularity. For small t it uses the equivalent image form, not
+the implementation's coth series. CA=4*rho*exp(−gamma_E−2*Creg).
+With physical sides a,rho*a, F=−ln(rw/a)+Creg. It is an independent numerical
+solution of the same spatial PSS equation, not a table fit.
 
-El test además repite la cuadratura con biblioteca estándar en log(t), Simpson
-compuesto de 8192 subintervalos, dominio t=[exp(−20),40], contribución asintótica
-inferior e imágenes/autovalores. Compara CA con tolerancia 2e−8. El fixture de
-alta precisión se contrasta a 4e−13 en CA, 2e−14 en F y 3e−14 relativo en J.
-mpmath se usó solo para generar referencias; no es dependencia del paquete/tests.
+The test also repeats quadrature with standard library in log(t), composite Simpson
+of 8192 subintervals, domain t=[exp(−20),40], lower asymptotic contribution and
+images/eigenvalues. It compares CA with tolerance 2e−8. The high-precision fixture
+is compared at 4e−13 in CA, 2e−14 in F and 3e−14 relative in J.
+mpmath was used only to generate references; it is not a package/test dependency.
 
-En rho=1,1.5,2,4, CA numéricos son aproximadamente 30.88110623049673,
-27.63764446212054,21.83623962612638,5.378109860083861. Los tres casos de Tabla A1
-se comparan con tolerancia absoluta 0.005, consistente con su redondeo a dos
-decimales, sin forzar identidad a tablas antiguas de distinta precisión.
-Se prueba orientación, escala, igual área con distinta resistencia, skin, límites,
-representabilidad extrema y conservación con forecast público #59. Con S=1e−5 y
-pi−pwf=2e7, t=S*ln(2)/J da N=100 m3 y pbar=2e7 Pa.
+At rho=1,1.5,2,4, numerical CA values are approximately 30.88110623049673,
+27.63764446212054,21.83623962612638,5.378109860083861. The three Table A1 cases
+are compared with absolute tolerance 0.005, consistent with two-decimal rounding,
+without forcing identity with older tables of different precision.
+Orientation, scale, equal area with different resistance, skin, limits, extreme
+representability and conservation with public #59 forecast are tested. With
+S=1e−5 and pi−pwf=2e7, t=S*ln(2)/J gives N=100 m3 and pbar=2e7 Pa.
 
-## Entrega y límites pendientes
+## Delivery and pending limits
 
-El rectángulo centrado pequeño del dominio declarado queda resuelto sin extrapolar
-CA. Fuera de rho∈[1,4] o pozo pequeño se rechaza, no se copia un factor de la fila
-más próxima. Otros verticales recuperados/transitorios/asistidos, posición fuera
-del centro, anisotropía y pozo finito no quedan acreditados por este PR; por eso
-no se afirma cierre de toda la casilla vertical ni equivalencia legacy.
+The small centered rectangle in the declared domain is resolved without extrapolating
+CA. Outside rho∈[1,4] or small-well condition it is rejected, not copied from the
+nearest table row. Other recovered vertical/transient/assisted cases, off-center
+position, anisotropy and finite well are not certified by this PR; therefore closure
+of the complete vertical item or legacy equivalence is not claimed.
 
-El PR registra SHA exacto, hash del wheel y suite completa separada en fuente y
-contra wheel instalado sin dependencias en venv nuevo. Se ejecuta Python -I fuera
-del checkout con copias portables de tests/specs; comprueba importación desde
-site-packages sin fuente en sys.path. No se verificaron proveedor, otras versiones
-Python o sistemas operativos. Sin merge ni reintentos de CI.
+The PR records exact SHA, wheel hash and full suite separately in source and
+against a wheel installed without dependencies in a new venv. Python -I runs
+outside the checkout with portable copies of tests/specs; it checks import from
+site-packages without source on sys.path. Vendor, other Python versions or
+operating systems were not verified. No merge or CI retries.

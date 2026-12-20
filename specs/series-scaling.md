@@ -1,25 +1,25 @@
-# Escalado y conversión multiplicativa declarada de series
+# Explicit scaling and multiplicative conversion of series
 
-## Alcance y trazabilidad
+## Status and scope
 
-Implementación independiente de TODO.md línea 66 en la base
+Independent implementation of TODO.md line 66 at base
 `aaf6e71455a3768a92cb11e83cc201fc4d083246`:
-`- [ ] Escalado y conversión de unidades de series con factores explícitos.`
-Solo biblioteca estándar, casos sintéticos y números resueltos por el cliente.
-No modifica el inventario ni otros módulos. No construye un registro universal,
-no infiere dimensiones ni obtiene factores desde nombres de unidades.
+`- [ ] Scaling and unit conversion of series with explicit factors.`
+Standard library only, synthetic cases and numbers resolved by the caller.
+It does not modify the inventory or other modules. It does not build a universal
+registry, infer dimensions or obtain factors from unit names.
 
-Conversión admitida: destino = fuente × factor positivo declarado. No admite
-traslaciones ni fórmulas afines/no lineales. Una conversión como Celsius a
-Fahrenheit, que requiere desplazamiento, está fuera del contrato; no se debe
-representar con un multiplicador. Tampoco se asumen duración de meses, densidad,
-condiciones de referencia, moneda, tasa/volumen o factores dependientes del dato.
-Es responsabilidad del cliente declarar magnitudes comparables y un factor
-multiplicativo correcto. Las etiquetas son opacas: su validación sintáctica no
-certifica la validez física del factor. El paquete no contiene listas implícitas
-de alias ni un catálogo de unidades de temperatura.
+Admitted conversion: target = source × declared positive factor. It does not
+admit translations or affine/nonlinear formulas. A conversion such as Celsius to
+Fahrenheit, which requires an offset, is outside the contract; it must not be
+represented by a multiplier. Month duration, density, reference conditions,
+currency, rate/volume or datum-dependent factors are not assumed either.
+It is the caller's responsibility to declare comparable magnitudes and a correct
+multiplicative factor. Labels are opaque: syntactic validation does not certify
+physical validity of the factor. The package contains no implicit alias lists or
+temperature unit catalog.
 
-## API y ejemplo
+## Inputs
 
 ```python
 from wellkit._kernels.series.scaling import UnitConversion, convert_series, scale_series
@@ -33,72 +33,80 @@ assert scaled.unit == 'm3'
 assert scaled.values == (-2, None, 0, 5)
 ```
 
-`UnitConversion(source_unit, target_unit, factor)` es un contenedor inmutable
-validado al construir. Las etiquetas deben ser str Python no vacías ni solo
-espacios. Se conservan exactamente, con mayúsculas, espacios y símbolos; no se
-recortan ni resuelven alias. `factor` debe ser int/float Python finito y positivo,
-excluidos bool y subtipos numéricos. Se guarda como float. Su dimensión declarada
-es unidad_destino / unidad_fuente. No hay factor implícito ni inversión automática.
+`UnitConversion(source_unit, target_unit, factor)` is an immutable container
+validated on construction. Labels must be non-empty, non-whitespace-only Python
+strings. They are preserved exactly, with case, spaces and symbols; no trimming
+or alias resolution. `factor` must be a finite positive Python int/float,
+excluding bool and numeric subclasses. It is stored as float. Its declared
+dimension is target_unit / source_unit. There is no implicit factor or automatic
+inversion.
 
-`convert_series(values, *, source_unit, conversion)` exige que source_unit
-coincida **exactamente** con conversion.source_unit y que conversion sea
-UnitConversion. Multiplica cada valor disponible por conversion.factor y devuelve
-`ScaledSeries(values, unit=conversion.target_unit)`. Una fuente mal etiquetada
-falla antes de consumir la serie. Para invertir, el cliente declara otro objeto
-con etiquetas intercambiadas y factor recíproco válido; no se infiere ese contrato.
+`convert_series(values, *, source_unit, conversion)` requires source_unit to
+match conversion.source_unit **exactly** and conversion to be UnitConversion. It
+multiplies each available value by conversion.factor and returns
+`ScaledSeries(values, unit=conversion.target_unit)`. A mislabeled source fails
+before consuming the series. To invert, the caller declares another object with
+swapped labels and a valid reciprocal factor; that contract is not inferred.
 
-`scale_series(values, *, factor, unit)` aplica un factor **adimensional** finito.
-Admite positivo, negativo o cero y conserva unit. El escalado por cero es una
-operación explícita: valores conocidos pasan a cero, pero null sigue null.
+`scale_series(values, *, factor, unit)` applies a finite **dimensionless** factor.
+It admits positive, negative or zero and keeps unit. Scaling by zero is an
+explicit operation: known values become zero, but null remains null.
 
-En ambas funciones `values` es un iterable finito, posiblemente vacío, de None
-o int/float Python finitos (excluidos bool y subtipos). Se aceptan negativos y
-cero. Se convierten a float y se conserva el orden sin ordenar, agrupar, rellenar
-ni inventar una clave/fecha. Un valor None produce None, aunque el factor sea
-cero. El consumidor conserva sus claves y asocia las salidas por posición; no se
-cambian filas ni se comprimen huecos. Entrada vacía devuelve values=().
+In both functions `values` is a finite, possibly empty iterable of None or finite
+Python int/float (excluding bool and subclasses). Negatives and zero are accepted.
+They are converted to float and order is preserved without sorting, grouping,
+filling or inventing a key/date. A None value produces None, even if the factor is
+zero. The consumer keeps its keys and associates outputs by position; rows are
+not changed nor gaps compressed. Empty input returns values=().
 
-## Resultados y dominio numérico
+## Outputs
 
-`ScaledSeries(values, unit)` es inmutable y values es una tupla. No se modifica
-el iterable de entrada. Sus constructores son contenedores de salida; las
-funciones validan valores y metadatos. Los cálculos usan float binaria. Se permiten
-redondeo y resultados subnormales representables. Un resultado infinito o el
-subdesbordamiento de un producto no nulo hasta cero falla con
-result_out_of_range: no se convierte silenciosamente en una observación cero.
-Un factor explícitamente cero sí puede producir cero. Ningún resultado parcial
-se devuelve al fallar una fila. Iteradores que fallen conservan su excepción.
+`ScaledSeries(values, unit)` is immutable and values is a tuple. The input
+iterable is not modified. Its constructors are output containers; functions
+validate values and metadata. Calculations use binary float. Rounding and
+representable subnormal results are allowed. An infinite result or underflow of a
+non-zero product to zero fails with result_out_of_range: it is not silently
+converted into a zero observation. An explicitly zero factor may produce zero.
+No partial result is returned when a row fails. Failing iterators keep their
+exception.
 
-| SeriesError (mensaje estable) | Condición |
+| SeriesError (stable message) | Condition |
 | --- | --- |
-| invalid_unit | Etiqueta inválida |
-| invalid_number | Tipo numérico inválido, no finito o entero fuera de float |
-| invalid_conversion_factor | Factor de conversión no positivo |
-| invalid_conversion | Objeto de conversión incorrecto |
-| source_unit_mismatch | Fuente distinta de la etiqueta declarada |
-| result_out_of_range | Producto no finito o no nulo que se redondea a cero |
+| invalid_unit | Invalid label |
+| invalid_number | Invalid numeric type, non-finite or integer outside float |
+| invalid_conversion_factor | Non-positive conversion factor |
+| invalid_conversion | Incorrect conversion object |
+| source_unit_mismatch | Source different from declared label |
+| result_out_of_range | Non-finite product or non-zero product rounding to zero |
 
-Orden de validación: UnitConversion valida etiquetas y después factor;
-scale_series valida unit y factor antes de valores; convert_series valida fuente,
-tipo de conversión y coincidencia antes de valores. No se normalizan errores
-producidos por el propio iterable. No se aceptan cadenas numéricas, Decimal,
-booleanos, NaN o infinitos.
+Validation order: UnitConversion validates labels then factor; scale_series
+validates unit and factor before values; convert_series validates source,
+conversion type and match before values. Errors produced by the iterable itself
+are not normalized. Numeric strings, Decimal, booleans, NaN or infinities are not
+accepted.
 
-## Casos portables y aceptación
+## Synthetic cases and acceptance
 
-[cases/series-scaling.json](cases/series-scaling.json) contiene casos nuevos y
-resultados manuales: 1000 L×0.001=1 m3; -2500 L×0.001=-2.5 m3; identidad;
-escalado negativo y escalado explícito por cero con null conservado. No usa un
-registro externo ni datos del proveedor.
+[cases/series-scaling.json](cases/series-scaling.json) contains new cases and hand
+results: 1000 L×0.001=1 m3; -2500 L×0.001=-2.5 m3; identity; negative scaling and
+explicit zero scaling with null preserved. It uses no external registry or vendor
+data.
 
-`tests/test_series_scaling.py` consume el fixture y verifica API pública,
-inversión de un factor binario exacto, composición, linealidad, etiquetas exactas,
-no mutación, inmutabilidad, entrada vacía, cero, null, negativos, tipos, límites,
-subnormales y rechazos de desbordamiento/subdesbordamiento total. La igualdad
-exacta se usa en casos binarios exactos; el producto 1e308×1e-308 se compara con
-1 a tolerancia absoluta 1e-15. No se afirma que toda conversión física o
-composición de factores decimales produzca igualdad exacta.
+`tests/test_series_scaling.py` consumes the fixture and verifies the public API,
+inversion of an exact binary factor, composition, linearity, exact labels,
+non-mutation, immutability, empty input, zero, null, negatives, types, limits,
+subnormals and total overflow/underflow rejections. Exact equality is used in
+exact binary cases; product 1e308×1e-308 is compared with 1 at absolute tolerance
+1e-15. It is not claimed that every physical conversion or composition of decimal
+factors produces exact equality.
 
-El PR registra el SHA probado, SHA256 de wheel, suite completa y ejemplos
-instalados en un entorno limpio usando Python -I fuera del checkout. Sin nuevas
-dependencias. No se verifican otras versiones/plataformas ni paridad externa.
+The PR records tested SHA, wheel SHA256, full suite and examples installed in a
+clean environment using Python -I outside the checkout. No new dependencies.
+Other versions/platforms and external parity are not verified.
+
+## Sources and decisions
+
+Method defined by Wellkit: multiplicative scaling and conversion with explicit
+opaque labels and factors, validation order and overflow rules are Wellkit's own
+explicit contract decisions; no external unit standard or vendor conversion table
+is used.

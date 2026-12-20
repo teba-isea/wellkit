@@ -1,61 +1,60 @@
-# Reparto por llegadas de semillas declaradas
+# Allocation by declared seed arrivals
 
-## Estado y alcance
+## Status and scope
 
-Casilla exacta «Factores de reparto productor–inyector a partir del barrido»:
-**parcial**. Este núcleo calcula factores contables a partir de terminaciones
-suministradas y caudales netos explícitos. No ejecuta ni valida el modelo físico
-del barrido. Las líneas del núcleo isotrópico se pueden adaptar explícitamente,
-sin que ello complete el comportamiento general de la casilla.
+Exact item «Producer–injector allocation factors from the sweep»:
+**partial**. This core computes accounting factors from supplied terminations
+and explicit net rates. It does not execute or validate the physical sweep model.
+Lines of the isotropic core can be explicitly adapted, without that completing the
+general behavior of the item.
 
-No hay datos reales, código externo, dependencias nuevas, anisotropía, frentes,
-calendarios, pérdidas, factores volumétricos, selección temporal ni multiplicadores
-implícitos. Los caudales se reciben ya resueltos en una misma unidad. No se
-infieren caudales a partir del número de líneas ni se calibran porcentajes físicos.
-Ninguna otra casilla queda completa.
+There are no real data, external code, new dependencies, anisotropy, fronts,
+calendars, losses, formation-volume factors, time selection or implicit
+multipliers. Rates are received already resolved in the same unit. Rates are not
+inferred from the number of lines nor physical percentages calibrated.
+No other item is completed.
 
-## Fórmulas y significado
+## Rules
 
-Para cada inyector i, el llamador declara N_i semillas equiponderadas. Una semilla
-solo puede tener un resultado. n_ij cuenta llegadas confirmadas al productor j:
+For each injector i, the caller declares N_i equally weighted seeds. A seed can
+have only one outcome. n_ij counts confirmed arrivals at producer j:
 
 ```
 f_ij = n_ij / N_i
-q_asignado_ij = q_inyector_i * f_ij
-factor_productor_ij = q_asignado_ij / (-q_productor_j)
+q_assigned_ij = q_injector_i * f_ij
+factor_productor_ij = q_assigned_ij / (-q_producer_j)
 ```
 
-Convención de signos obligatoria: q_inyector >= 0; q_productor <= 0. Las tasas
-negativas de productores son válidas y su magnitud es el denominador positivo.
-Una tasa positiva en un productor se rechaza, sin corregir su signo. Cero o None
-en el productor deja el factor **indefinido (None)**; la cantidad asignada por
-las llegadas sigue reportada. No se convierte cero/desconocido en un denominador
-ficticio. Un inyector sin tasa conocida se rechaza; un inyector con tasa cero es
-válido y asigna cero, aunque tenga llegadas declaradas.
+Mandatory sign convention: q_injector >= 0; q_producer <= 0. Negative producer
+rates are valid and their magnitude is the positive denominator. A positive
+producer rate is rejected, without correcting its sign. Zero or None at a
+producer leaves the factor **undefined (None)**; the amount assigned by arrivals
+is still reported. Zero/unknown is not turned into a fictitious denominator. An
+injector without a known rate is rejected; a zero-rate injector is valid and
+assigns zero, even with declared arrivals.
 
-El denominador es siempre N_i, no solo las semillas reportadas o exitosas. Las
-terminadas sin llegada, incompletas y ausentes permanecen en la parte sin asignar:
+The denominator is always N_i, not only reported or successful seeds. Terminated
+without arrival, incomplete and absent seeds remain in the unassigned part:
 
 ```
-q_sin_asignar_i = q_inyector_i * (N_i - sum_j n_ij) / N_i
-sum_j q_asignado_ij + q_sin_asignar_i ~= q_inyector_i
+q_unassigned_i = q_injector_i * (N_i - sum_j n_ij) / N_i
+sum_j q_assigned_ij + q_unassigned_i ~= q_injector_i
 ```
 
-El código evalúa primero las fracciones, luego multiplica por el caudal para
-reducir el riesgo de desbordamiento. La suma de tasas asignadas usa math.fsum.
-El balance asignado de cada productor es la suma de aportes de todos los
-inyectores; su factor total divide esa suma por su producción conocida no nula.
-La suma por productores coincide, dentro de precisión float, con la suma de
-partes asignadas por inyectores. No se exige que coincida con toda la producción
-observada: esta operación no cierra ni reajusta un modelo de yacimiento.
+The code evaluates fractions first, then multiplies by rate to reduce overflow
+risk. The sum of assigned rates uses math.fsum. Each producer's assigned balance
+is the sum of contributions from all injectors; its total factor divides that sum
+by its known non-zero production. The sum across producers matches, within float
+precision, the sum of assigned parts by injectors. It is not required to match all
+observed production: this operation does not close or readjust a reservoir model.
 
-Un factor de productor no es una probabilidad ni una fracción de semillas:
-puede superar 1. No se recorta ni normaliza. Los factores totales de productores
-no tienen por qué sumar 1. Fracciones de semillas están entre 0 y 1 y suman como
-máximo 1 por inyector. Declarar llegadas hacia un productor con caudal cero o
-None permite auditar la entrada, pero no demuestra compatibilidad física.
+A producer factor is not a probability or fraction of seeds: it may exceed 1.
+It is not clipped or normalized. Producer total factors need not sum to 1. Seed
+fractions are between 0 and 1 and sum at most 1 per injector. Declaring arrivals
+toward a zero-rate or None producer allows auditing input, but does not prove
+physical compatibility.
 
-## API pública
+## Inputs
 
 ```python
 from wellkit.sweep import EqualSeeds, Injector, Producer, SeedTermination, allocate
@@ -80,119 +79,123 @@ assert result.injectors[0].balance.unassigned_rate == 50
 assert result.injectors[0].balance.missing_seeds == 2
 ```
 
-Todos los registros de entrada/salida son dataclasses inmutables:
+All input/output records are immutable dataclasses:
 
-- `Injector(injector_id, net_rate, seed_count)`: tasa finita no negativa y número
-  entero positivo de semillas planeadas. N_i se declara incluso si el trazado
-  fue cancelado antes de generar todas las líneas.
-- `Producer(producer_id, net_rate)`: tasa finita no positiva o None.
+- `Injector(injector_id, net_rate, seed_count)`: finite non-negative rate and
+  positive integer number of planned seeds. N_i is declared even if tracing was
+  cancelled before generating all lines.
+- `Producer(producer_id, net_rate)`: finite non-positive rate or None.
 - `SeedTermination(injector_id, seed_index, status, producer_id=None)`:
-  seed_index entero en `[0,N_i)`. status es `arrived`, `terminated` o `incomplete`.
-  Solo arrived admite y exige identidad de productor. terminated afirma fin
-  conocido sin llegada; incomplete no afirma el resultado final de esa semilla.
-  Una semilla sin fila es ausente, no una llegada ni una pérdida física conocida.
+  seed_index integer in `[0,N_i)`. status is `arrived`, `terminated` or
+  `incomplete`. Only arrived admits and requires a producer identity. terminated
+  states a known end without arrival; incomplete does not state the final outcome
+  of that seed. A seed without a row is absent, not an arrival or a known
+  physical loss.
 
-Identidades: cadenas no vacías ni solo espacios, conservadas literalmente. El
-llamador debe calificarlas si su origen tiene nombres ambiguos. Cada pozo se
-declara una sola vez y las identidades de inyectores/productores son disjuntas.
-Cada par `(injector_id,seed_index)` aparece como máximo una vez, incluso si se
-repiten resultado o destino, o se pretende reclasificar una fila incompleta.
-No se unen revisiones: se debe proporcionar una instantánea coherente.
+Identities: non-empty, non-whitespace-only strings, kept literally. The caller
+must qualify them if their origin has ambiguous names. Each well is declared once
+and injector/producer identities are disjoint. Each `(injector_id,seed_index)`
+pair appears at most once, even if outcome or target repeat or an incomplete row
+is reclassified. Revisions are not merged: one coherent snapshot must be supplied.
 
-Los números son int o float finitos de Python, sin bool, convertidos a float.
-Las cantidades/índices de semillas son int de Python sin bool. No hay semillas
-ponderadas, intervalos temporales ni series. `allocate(..., EqualSeeds(), rate_unit=..., rate_basis=...)` toma copias de los
-tres iterables. Cada llegada debe referir un inyector y productor declarados.
-No se modifica ninguna entrada ni se mantiene estado.
+Numbers are finite Python int or float, without bool, converted to float.
+Seed quantities/indices are Python int without bool. There are no weighted seeds,
+time intervals or series. `allocate(..., EqualSeeds(), rate_unit=..., rate_basis=...)`
+takes copies of the three iterables. Each arrival must refer to a declared
+injector and producer. No input is modified nor state kept.
 
-`rate_unit` es obligatorio y acepta exactamente `m3/day` o `bbl/day`. Todas las
-tasas usan la misma unidad y base volumétrica declaradas por el llamador. No hay
-conversión automática al cambiar una etiqueta. Un factor positivo común aplicado
-a todos los caudales conserva factores y fracciones, escalando las tasas asignadas.
-No se mezclan barriles/día y metros cúbicos/día dentro de una llamada.
+`rate_unit` is required and accepts exactly `m3/day` or `bbl/day`. All rates use
+the same unit and volumetric basis declared by the caller. There is no automatic
+conversion when changing a label. A common positive factor applied to all rates
+preserves factors and fractions, scaling assigned rates.
+the two declared rate units are not mixed within a call.
 
-## Salida y composición
+## Outputs
 
-`WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)` contiene tuplas:
+`WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)` contains tuples:
 
 - `WeightedPair(injector_id, producer_id, arrivals, flow_fraction, assigned_rate,
-  producer_factor, exact_fraction)`: todos los pares del producto cartesiano, incluso sin llegada,
-  ordenados por inyector y productor. Cero llegadas da tasa/fracción cero; factor
-  cero si la producción es conocida no nula, y None si es cero o desconocida.
-- Cada `WeightedInjectorBalance` contiene `balance` de tipo `InjectorBalance(injector_id, net_rate, seed_count, reported_seeds, arrived_seeds,
+  producer_factor, exact_fraction)`: all pairs of the Cartesian product, even
+  without arrival, ordered by injector and producer. Zero arrivals gives zero
+  rate/fraction; zero factor if production is known non-zero, and None if zero or
+  unknown.
+- Each `WeightedInjectorBalance` contains `balance` of type
+  `InjectorBalance(injector_id, net_rate, seed_count, reported_seeds, arrived_seeds,
   terminated_seeds, incomplete_seeds, missing_seeds, assigned_rate,
-  unassigned_rate)` y fracciones exactas por estado, como en el
-  [reparto ponderado](pattern-weighted-allocation.md). Los balances se ordenan por identidad. arrived+terminated+incomplete es
-  reported; reported+missing es seed_count. assigned_rate suma las filas de pares.
+  unassigned_rate)` and exact fractions by state, as in
+  [weighted allocation](pattern-weighted-allocation.md). Balances are ordered by
+  identity. arrived+terminated+incomplete is reported; reported+missing is
+  seed_count. assigned_rate sums the pair rows.
 - `ProducerBalance(producer_id, net_rate, assigned_rate, producer_factor)`:
-  ordenado por identidad. Mantiene la tasa declarada para identificar el caso
-  cero o desconocido, sin ocultarlo en los factores.
+  ordered by identity. Keeps the declared rate to identify zero or unknown cases,
+  without hiding it in factors.
 
-Sin llegadas, todos los pares son cero y toda la inyección queda sin asignar.
-Sin productores, los pares son vacíos y no puede haber llegadas válidas. Sin
-inyectores, los productores declarados tienen asignación cero. Sin ningún pozo
-ni resultado, las tres tuplas son vacías. El orden de entrada no cambia salidas.
+Without arrivals, all pairs are zero and all injection is unassigned.
+Without producers, pairs are empty and no valid arrivals can exist. Without
+injectors, declared producers have zero assignment. Without any well or result,
+all three tuples are empty. Input order does not change outputs.
 
-La composición con `trace_streamlines` no cambia su API. El llamador puede
-convertir explícitamente `producer_reached` en arrived, copiando source_id,
-seed_index y target_id. Una línea cancelled se representa como incomplete; las
-semillas no generadas no tienen fila y se cuentan como missing. Los demás motivos
-se clasifican explícitamente según la política del llamador. La prueba usa un
-caso de borde terminado y otro cancelado; no se ofrece un adaptador que imponga
-clasificaciones silenciosas para todas las aplicaciones.
+Composition with `trace_streamlines` does not change its API. The caller can
+explicitly convert `producer_reached` to arrived, copying source_id, seed_index
+and target_id. A cancelled line is represented as incomplete; ungenerated seeds
+have no row and count as missing. Other causes are explicitly classified
+according to the caller's policy. The test uses one terminated edge case and one
+cancelled case; no adapter is offered that imposes silent classifications for all
+applications.
 
-## Errores, límites y evidencia
+## Rejections
 
-La asignación usa `WeightedAllocationError` y los constructores de entrada usan
-`SweepAllocationError`. Ambos exponen `.code`.
+Allocation uses `WeightedAllocationError` and input constructors use
+`SweepAllocationError`. Both expose `.code`.
 
-| code | Condición |
+| code | Condition |
 | --- | --- |
-| invalid_identity | Identidad no válida |
-| invalid_rate | Tasa no numérica, bool, no finita o fuera del rango float |
-| invalid_rate_sign | Inyector negativo o productor positivo |
-| invalid_seed_count | Población de semillas no entera positiva |
-| invalid_seed_index | Índice no entero no negativo o fuera de la población |
-| invalid_termination | Estado no admitido o destino en estado sin llegada |
-| invalid_unit | Unidad diferente de m3/day o bbl/day |
-| invalid_rate_basis | Base distinta de reservoir |
-| invalid_record | Entrada no iterable o de tipo de registro incorrecto |
-| duplicate_well | Identidad repetida dentro de un rol |
-| ambiguous_role | Misma identidad como inyector y productor |
-| unknown_injector | Resultado de inyector no declarado |
-| unknown_producer | Llegada a productor no declarado |
-| duplicate_seed | Más de una fila para una semilla de un inyector |
-| nonfinite_result | Suma o factor no representable |
+| invalid_identity | Invalid identity |
+| invalid_rate | Non-numeric, bool, non-finite rate or outside float range |
+| invalid_rate_sign | Negative injector or positive producer |
+| invalid_seed_count | Seed population outside the positive integers |
+| invalid_seed_index | Non-integer or negative index or outside population |
+| invalid_termination | Unadmitted status or target in status without arrival |
+| invalid_unit | Unit other than m3/day or bbl/day |
+| invalid_rate_basis | Basis other than reservoir |
+| invalid_record | Non-iterable input or wrong record type |
+| duplicate_well | Repeated identity within a role |
+| ambiguous_role | Same identity as injector and producer |
+| unknown_injector | Result for undeclared injector |
+| unknown_producer | Arrival at undeclared producer |
+| duplicate_seed | More than one row for a seed of an injector |
+| nonfinite_result | Non-representable sum or factor |
 
-Una llegada sin identidad de destino produce invalid_identity. Omitir `rate_unit` o `rate_basis` produce `TypeError`. Se rechazan errores incluso en filas de tasa cero, sin omitir
-silenciosamente duplicados o destinos desconocidos.
+An arrival without target identity produces invalid_identity. Omitting `rate_unit`
+or `rate_basis` raises `TypeError`. Errors are rejected even in zero-rate rows,
+without silently omitting duplicates or unknown targets.
 
-Fixture sintético: `specs/cases/pattern-sweep-allocation.json`. Inyector I con
-100 y 10 semillas: tres llegan a P1, dos a P2, una termina, dos son incompletas y
-dos faltan. Asigna 30/20 y deja 50. Inyector J con 40 y cuatro semillas: una llega
-a P1, dos a P2, una termina; asigna 10/20 y deja 10. Productores P1/P2 con tasas
--60/-25: totales asignados 40/40, factores 2/3 y 1.6. Total de inyección 140,
-asignado 80 y sin asignar 60. Son oráculos de conteo analítico, no porcentajes
-físicos observados.
+Synthetic fixture: `specs/cases/pattern-sweep-allocation.json`. Injector I with
+100 and 10 seeds: three arrive at P1, two at P2, one terminates, two are
+incomplete and two are missing. Assigns 30/20 and leaves 50. Injector J with 40
+and four seeds: one arrives at P1, two at P2, one terminates; assigns 10/20 and
+leaves 10. Producers P1/P2 with rates -60/-25: assigned totals 40/40, factors
+2/3 and 1.6. Total injection 140, assigned 80 and unassigned 60. They are analytic
+counting oracles, not observed physical percentages.
 
-Las pruebas invocan la API pública, cotejan fixture y cierre, permutan entradas,
-comprueban no doble conteo, resultados parciales, tasa cero/None, signos,
-factores mayores que 1, escala común de unidades, roles vacíos, desbordamientos
-y composición con streamlines. Conteos y ceros exactos; factores y balance con
-fracciones no binarias se cotejan con tolerancia relativa/absoluta 1e-12 según
-prueba. La validación de distribución instala el wheel en venv nuevo, copia
-suite y fixtures fuera del checkout y ejecuta Python `-I`.
+Tests invoke the public API, compare fixture and closure, permute inputs, check
+non-double-counting, partial results, zero/None rate, signs, factors greater than
+1, common unit scaling, empty roles, overflows and composition with streamlines.
+Counts and zeros exact; factors and balance with non-binary fractions compared
+with relative/absolute tolerance 1e-12 per test. Distribution validation installs
+the wheel in a new venv, copies suite and fixtures outside the checkout and runs
+Python `-I`.
 
-La resolución de fracción es 1/N_i: pocas semillas no justifican alta precisión
-física. Equiponderar supone que el conjunto planeado representa porciones iguales
-del caudal; semillas de pesos distintos requieren otro contrato. Llegadas pueden
-ser sensibles al paso, disco de captura y terminación del trazado. No se corrigen
-esos errores aquí. Un origen que duplique físicamente una línea con identidades
-distintas no puede detectarse a partir de estos registros. El llamador garantiza
-identidades estables, instantánea única y caudales netos coherentes.
+Fraction resolution is 1/N_i: few seeds do not justify high physical precision.
+Equal weighting assumes the planned set represents equal portions of rate; seeds
+with different weights require another contract. Arrivals may be sensitive to
+step, capture disk and tracing termination. Those errors are not corrected here.
+An origin that physically duplicates a line with different identities cannot be
+detected from these records. The caller guarantees stable identities, a single
+snapshot and coherent net rates.
 
-Aritmética de doble precisión: sumas y productos redondean; cierre contable se
-interpreta con tolerancia, no igualdad binaria universal. Razones extremas pueden
-subdesbordar a cero; índices/conteos siguen exactos. Desbordamientos en factores
-o totales se rechazan. No hay validación geológica ni paridad externa. Ejecutar
-la suite con `python -m unittest discover -s tests` tras instalar el paquete.
+Double-precision arithmetic: sums and products round; accounting closure is
+interpreted with tolerance, not universal binary equality. Extreme ratios may
+underflow to zero; indices/counts remain exact. Overflows in factors or totals
+are rejected. There is no geological validation or external parity. Run the suite
+with `python -m unittest discover -s tests` after installing the package.

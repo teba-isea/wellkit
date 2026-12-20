@@ -1,29 +1,29 @@
-# <identificador de capacidad>
+# <capability identifier>
 
-## Estado y alcance
+## Status and scope
 
-Indicar estado del contrato y de la implementación por separado, capacidad del inventario, objetivo y límites. Señalar explícitamente si forma parte del primer porte. Una ficha no marca la capacidad como terminada.
+State contract status and implementation status separately, the inventory capability, objective and limits. State explicitly whether it is part of the first port. A spec does not mark the capability as finished.
 
-## Entradas
+## Inputs
 
-Definir cada campo, tipo, obligatoriedad, forma, unidades, dominio numérico y convenciones de orden. Para series: calendario, intervalo, huecos y fechas. Para geometría: CRS, coordenadas y orientación. No inferir unidades ni metadatos ocultos.
+Define each field, type, requiredness, shape, units, numeric domain and ordering conventions. For series: calendar, interval, gaps and dates. For geometry: CRS, coordinates and orientation. Do not infer units or hidden metadata.
 
-## Reglas
+## Rules
 
-Precisar operación, parámetros, valores ausentes, ceros, extremos, igualdad o tolerancia, orden de validación y determinismo. Explicitar decisiones que cambien el resultado. No depender de estado de sesión.
+Specify operation, parameters, missing values, zeros, extremes, equality or tolerance, validation order and determinism. Make explicit any decision that changes the result. Do not depend on session state.
 
-## Salidas
+## Outputs
 
-Definir forma, metadatos conservados, unidades y precisión. Describir si el fallo es total o parcial y cómo se identifica un rechazo.
+Define shape, preserved metadata, units and precision. Describe whether failure is total or partial and how a rejection is identified.
 
-## Rechazos
+## Rejections
 
-Enumerar códigos estables y condiciones, incluidos datos no finitos e incompatibilidades cuando correspondan. Distinguir errores de entrada de resultados ausentes válidos.
+List stable codes and conditions, including non-finite data and incompatibilities where applicable. Distinguish input errors from valid absent results.
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-Enlazar JSON autocontenido con identificadores únicos, entradas explícitas, resultado esperado o código de rechazo. Incluir casos nominales, límites y rechazos. Declarar comparación numérica, procedimiento reproducible y qué se verificó realmente. No sustituir un resultado esperado por la misma implementación que se pretende validar.
+Link self-contained JSON with unique identifiers, explicit inputs, expected result or rejection code. Include nominal cases, limits and rejections. Declare the numeric comparison, reproducible procedure and what was actually verified. Do not replace an expected result with the same implementation being validated.
 
-## Fuentes y decisiones
+## Sources and decisions
 
-Citar fuentes públicas si se usan y registrar las decisiones nuevas del contrato. Usar datos sintéticos; no introducir dependencias de formatos o ejecutables ajenos al proyecto.
+Cite public sources if used and record new contract decisions. Use synthetic data; do not introduce dependencies on formats or executables outside the project.

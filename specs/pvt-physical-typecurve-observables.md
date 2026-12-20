@@ -1,201 +1,202 @@
-# Ajuste físico PSS por presión media o acumulado
+# PSS physical fit by mean pressure or cumulative
 
-## Capacidad cubierta y contraste de contratos
+## Status and scope
 
-Este contrato completa la selección de **objetivos observables** del ajuste
-físico en un dominio útil explícito: tanque cerrado homogéneo monofásico lineal,
-presión de fondo constante, geometría vertical centrada validada y unidades SI.
-J proviene de la productividad radial PSS, con almacenamiento efectivo S
-constante. La selección histórica y cotas son obligatorias. No se estima
-geometría, propiedades PVT ni origen de tiempos.
+This contract completes selection of **observable objectives** of the physical fit
+in an explicit useful domain: homogeneous closed linear single-phase tank, constant
+bottomhole pressure, validated centered vertical geometry and SI units.
+J comes from radial PSS productivity, with constant effective storage S.
+Historical selection and bounds are required. Geometry, PVT properties or time
+origin are not estimated.
 
-| Objetivo | Parámetros libres | Entrada pública |
+| Objective | Free parameters | Public entry |
 | --- | --- | --- |
-| Tasa | S con J fijo | [fit_storage](pvt-physical-typecurve-fit.md), sin cambios |
-| Tasa | J y S | [fit_productivity_storage](pvt-physical-typecurve-joint-fit.md), sin cambios |
-| Presión media absoluta | S con J fijo | `fit_pressure_storage` |
-| Volumen acumulado desde t=0 | J y S | `fit_cumulative_productivity_storage` |
+| Rate | S with fixed J | [fit_storage](pvt-physical-typecurve-fit.md), unchanged |
+| Rate | J and S | [fit_productivity_storage](pvt-physical-typecurve-joint-fit.md), unchanged |
+| Mean absolute pressure | S with fixed J | `fit_pressure_storage` |
+| Cumulative volume from t=0 | J and S | `fit_cumulative_productivity_storage` |
 
-Las dos últimas entradas se importan de
-`wellkit._kernels.pvt.physical_typecurve_observables`. La exclusión de objetivo
-acumulado en las fichas anteriores se supera **para esta nueva API vertical**;
-no se amplía la física ni la API de aquellas implementaciones. Se reutilizan
-`PhysicalFitError`, la [geometría vertical](pvt-vertical-pss.md) y el
-[balance público](pvt-pss-material-balance.md).
+The last two entries are imported from
+`wellkit._kernels.pvt.physical_typecurve_observables`. The exclusion of cumulative
+objective in previous specs is overcome **for this new vertical API**;
+their implementations' physics and API are not widened. `PhysicalFitError`,
+[vertical geometry](pvt-vertical-pss.md) and
+[public balance](pvt-pss-material-balance.md) are reused.
 
-La capacidad «Ajuste de curvas tipo físicas con parámetros y geometría explícitos»
-es **cerrable dentro de este dominio acotado**: hay ajuste verificable de uno o
-dos parámetros identificables por la señal, objetivos de tasa/presión/acumulado,
-selección explícita, pronóstico de los tres observables y diagnósticos. Esto no
-cierra equivalencia con todas las geometrías o formulaciones físicas. Quedan
-excluidos objetivos de volumen de intervalo, señales mezcladas, fechas/offsets,
-cronogramas de presión fluyente, PVT variable, presión inicial desconocida,
-volumen superficial, geometría inferida, fracturas, otras ramas verticales y
-ampliaciones horizontales. El alcance horizontal previo permanece parcial.
-No se cambia TODO. No hay certificado de mínimo global, unicidad, confianza
-estadística ni garantía de aplicabilidad a datos de campo.
+The capability «Physical typecurve fitting with explicit parameters and geometry»
+is **closable within this bounded domain**: verifiable fitting of one or two
+parameters identifiable by the signal, rate/pressure/cumulative objectives,
+explicit selection, forecast of all three observables and diagnostics.
+This does not close equivalence with all geometries or physical formulations.
+Interval-volume objectives, mixed signals, dates/offsets, flowing-pressure
+schedules, variable PVT, unknown initial pressure, surface volume, inferred
+geometry, fractures, other vertical branches and horizontal expansions remain
+excluded. Previous horizontal scope remains partial.
+TODO is not changed. There is no global minimum, uniqueness, statistical confidence
+certificate nor field-data applicability guarantee.
 
-## Modelo e identificación
+## Model and identification
 
-Para H=pi−pwf>0, q=J(p−pwf) y S dp/dt=−q producen, con λ=J/S:
+For H=pi−pwf>0, q=J(p−pwf) and S dp/dt=−q produce, with λ=J/S:
 
-- p(t)=pwf+H exp(−λt), en Pa absolutos medios de yacimiento;
-- q(t)=JH exp(−λt), en m3/s a condiciones de yacimiento;
-- N(t)=SH[1−exp(−λt)], en m3 a las mismas condiciones;
-- N(t)=S[pi−p(t)], con N(0)=0.
+- p(t)=pwf+H exp(−λt), in absolute mean reservoir Pa;
+- q(t)=JH exp(−λt), in reservoir m3/s;
+- N(t)=SH[1−exp(−λt)], in m3 at the same conditions;
+- N(t)=S[pi−p(t)], with N(0)=0.
 
-La presión sola observa **λ**: cambiar J→cJ y S→cS deja p(t) idéntica.
-Por eso `fit_pressure_storage` fija J por el `VerticalPSS` suministrado y solo
-ajusta S. La API no admite cotas J ni dos parámetros. Su pronóstico de tasa y
-volumen depende de ese J externo; no se presenta como inferido de presión.
+Pressure alone observes **λ**: changing J→cJ and S→cS leaves p(t) identical.
+Therefore `fit_pressure_storage` fixes J through supplied `VerticalPSS` and fits
+only S. The API admits no J bounds nor two parameters. Its rate and volume forecast
+depends on that external J; it is not presented as inferred from pressure.
 
-El acumulado observa amplitud SH y forma λ. Con t2=2t1,
+Cumulative observes amplitude SH and shape λ. With t2=2t1,
 e=exp(−λt1)=N(t2)/N(t1)−1, λ=−ln(e)/t1,
-S=N(t1)/[H(1−e)] y J=λS. Esto identifica ambos en datos ideales apropiados,
-pero el acumulado temprano N≈JHt apenas observa S; el tardío N≈SH apenas
-observa J. Una ventana temporal muy corta también puede ser mal condicionada.
-No se convierte una buena SSE en una garantía de identificación.
+S=N(t1)/[H(1−e)] and J=λS. This identifies both in appropriate ideal data,
+but early cumulative N≈JHt barely observes S; late N≈SH barely observes J.
+A very short time window may also be ill-conditioned.
+A good SSE is not turned into an identification guarantee.
 
-La geometría tiene tipo exacto `VerticalPSS`, dimensiones/viscosidad/skin/contexto
-ya validados. Para acumulado, k_ajustado=k_referencia J/J_referencia, pues
-J=2πkh/[μ(F+skin)] con geometría fija. Se construye una geometría nueva mediante
-el constructor público y se conserva la original. Para presión se devuelve la
-misma geometría, sin cambio de k. Los estados finales y el pronóstico se obtienen
-siempre de la geometría y balance públicos, sin duplicar su implementación.
+Geometry has exact type `VerticalPSS`, already validated dimensions/viscosity/skin/
+context. For cumulative, k_fitted=k_reference J/J_reference, since
+J=2πkh/[μ(F+skin)] with fixed geometry. A new geometry is built through the public
+constructor and the original kept. For pressure the same geometry is returned,
+without changing k. Final states and forecast always come from public geometry
+and balance, without duplicating implementation.
 
-## Entrada, unidades, base y selección
+## Inputs
 
-Todas las unidades son obligatorias y exactas: `pressure_unit='Pa'`,
-`volume_unit='m3'`, `time_unit='s'`, `storage_unit='m3/Pa'` y para acumulado
-`productivity_unit='m3/(Pa*s)'`. La geometría declara `m2`, `m`, `Pa*s`.
-Se exige pi>pwf>=0, constantes. El volumen es de referencia en yacimiento;
-no hay conversión de PVT o a superficie.
+All units are required and exact: `pressure_unit='Pa'`, `volume_unit='m3'`,
+`time_unit='s'`, `storage_unit='m3/Pa'` and for cumulative
+`productivity_unit='m3/(Pa*s)'`. Geometry declares `m2`, `m`, `Pa*s`.
+pi>pwf>=0, constant, is required. Volume is reference reservoir volume;
+there is no PVT conversion or surface conversion.
 
-Presión exige `pressure_basis='absolute_reservoir_average'` y filas de tipo
-exacto `PressureObservation(time_s, average_pressure_pa, selected=True)`.
-No acepta presión de fondo, manométrica ni otra base por etiqueta.
+Pressure requires `pressure_basis='absolute_reservoir_average'` and rows of exact
+type `PressureObservation(time_s, average_pressure_pa, selected=True)`.
+It accepts no bottomhole, gauge or other basis by label.
 
-Acumulado exige `volume_basis='reservoir_reference'`,
-`cumulative_origin='model_time_zero'` y filas de tipo exacto
-`CumulativeObservation(time_s, cumulative_m3, selected=True)`. N siempre parte
-de cero en el estado inicial físico: seleccionar una ventana posterior no
-reinicia el acumulado. No son volúmenes por intervalo ni diferencias sucesivas.
-Las etiquetas son declaraciones del consumidor; la forma numérica no permite
-detectar una base falsamente declarada.
+Cumulative requires `volume_basis='reservoir_reference'`,
+`cumulative_origin='model_time_zero'` and rows of exact type
+`CumulativeObservation(time_s, cumulative_m3, selected=True)`. N always starts at
+zero in the physical initial state: selecting a later window does not restart
+cumulative. They are not interval volumes or successive differences.
+Labels are consumer declarations; numerical shape cannot detect a falsely declared
+basis.
 
-Se validan todas las filas, incluso excluidas. Tiempo finito positivo y único,
-selección booleana exacta, valor `None` o número finito no negativo. Se aceptan
-solo `int`/`float` incorporados, sin booleanos ni subtipos numéricos. No se obliga
-a monotonicidad de mediciones ruidosas ni a estar entre los extremos modelados;
-una observación fuera de ese rango conserva su residuo. No se recorta ni rellena.
+All rows are validated, even excluded ones. Finite positive unique time, exact
+boolean selection, value `None` or finite non-negative number. Only incorporated
+`int`/`float` accepted, without booleans or numeric subclasses. No monotonicity is
+required for noisy measurements nor that they lie between modeled extremes;
+an observation outside that range keeps its residual. No clipping or filling.
 
-`fit_start_s` y `fit_stop_s` son finitos, 0<=inicio<fin. Se eligen filas
-seleccionadas con valor no nulo e inicio<=t<fin; se ordenan por tiempo.
-Mínimo tres observaciones de presión o cuatro de acumulado; máximo 1024.
-Cero cuenta como medición, null se excluye, duplicados se rechazan incluso
-fuera de ventana. No hay relleno, cambio de escala/unidades físicas ni inferencia
-histórica. Se conservan historia seleccionada, número de excluidas y entradas.
+`fit_start_s` and `fit_stop_s` are finite, 0<=start<end. Selected rows with non-null
+value and start<=t<end are chosen and sorted by time.
+Minimum three pressure observations or four cumulative; maximum 1024.
+Zero counts as a measurement, null is excluded, duplicates are rejected even
+outside window. No filling, physical scaling/unit change or historical inference.
+Selected history, excluded count and inputs are kept.
 
-## Objetivos y búsqueda acotada
+## Rules
 
-Cada llamada acepta **una sola señal**; no mezcla Pa, m3 o m3/s ni introduce
-pesos implícitos entre señales. SSE=Σ(modelado−observado)², sin pesos y en
-unidades originales: Pa2 para presión, m6 para acumulado. RMSE y residuos usan
-Pa o m3, expuestos en `residual_unit`/`sse_unit`. No se ajusta log(p) o log(N).
+Each call accepts **one signal**; it does not mix Pa, m3 or m3/s nor introduce
+implicit weights between signals. SSE=Σ(modeled−observed)², without weights and in
+original units: Pa2 for pressure, m6 for cumulative. RMSE and residuals use Pa or
+m3, exposed in `residual_unit`/`sse_unit`. log(p) or log(N) is not fitted.
 
-`storage_bounds=(SL,SU)` exige 0<SL<SU finitos. Para presión se busca λ en
-[J_fijo/SU,J_fijo/SL], S=J_fijo/λ, minimizando residuos de presión.
+`storage_bounds=(SL,SU)` requires finite 0<SL<SU. For pressure λ is searched in
+[J_fixed/SU,J_fixed/SL], S=J_fixed/λ, minimizing pressure residuals.
 
-Para acumulado, `productivity_bounds=(JL,JU)` exige 0<JL<JU finitos. Se busca
-λ en [JL/SU,JU/SL]. Para cada λ se tiene g_i=1−exp(−λt_i) y:
+For cumulative, `productivity_bounds=(JL,JU)` requires finite 0<JL<JU.
+λ is searched in [JL/SU,JU/SL]. For each λ, g_i=1−exp(−λt_i) and:
 
 `max(SL,JL/λ) <= S <= min(SU,JU/λ)`.
 
-El óptimo lineal condicionado es S*=Σ(N_i g_i)/(H Σg_i²), proyectado al
-intervalo anterior, con J=λS. La búsqueda no ignora las cotas acopladas.
+Conditioned linear optimum is S*=Σ(N_i g_i)/(H Σg_i²), projected onto the preceding
+interval, with J=λS. Search does not ignore coupled bounds.
 
-Se muestrean 513 nodos en log λ, extremos y cocientes de las cuatro esquinas.
-Nodos a distancia relativa <=1e-12 se agrupan para que coincidencias de redondeo
-entre esquina y malla no formen un falso intervalo diminuto de refinamiento;
-se conserva el extremo superior y, salvo esa sustitución, el menor del grupo.
-En cajas extremadamente estrechas se conservan los dos extremos. Se refinan
-mínimos muestreados con al menos un vecino estrictamente peor mediante 100 pasos
-de sección áurea. Se comparan candidatas y empates eligen menor J y luego menor S.
-No hay prueba de mínimo global para señales arbitrarias; un mínimo más estrecho
-que la malla podría omitirse. `evaluations` cuenta costos distintos en caché.
+513 nodes in log λ, endpoints and four corner ratios are sampled.
+Nodes at relative distance <=1e-12 are grouped so rounding coincidences between
+corner and grid do not form a false tiny refinement interval; upper extreme is
+kept and, except that substitution, the smallest of the group.
+In extremely narrow boxes both extremes are kept. Sampled minima with at least
+one strictly worse neighbor are refined by 100 golden-section steps. Candidates
+are compared and ties choose smaller J then smaller S.
+There is no global-minimum proof for arbitrary signals; a minimum narrower than
+the grid could be missed. `evaluations` counts distinct cached costs.
 
-Solo para proteger aritmética se divide todo el objetivo por una constante común
-C². Para acumulado, C=max(SU H,max N_i). Para presión se resta la misma constante
-pwf a modelo y observaciones y C=max(H,max |p_i−pwf|). Estas operaciones
-algebraicas no cambian los mínimos ni pesos del objetivo original. Se expone C
-como `diagnostic_scale`; métricas finales se recalculan con estados públicos
-y SSE racional exacta de esos estados flotantes. La suma de cuadrados nunca
-retorna infinito ni cero debido únicamente al subdesbordamiento de la métrica.
+Only to protect arithmetic, the whole objective is divided by a common constant C².
+For cumulative, C=max(SU H,max N_i). For pressure, the same constant pwf is
+subtracted from model and observations and C=max(H,max |p_i−pwf|). These algebraic
+operations do not change minima or weights of the original objective. C is exposed
+as `diagnostic_scale`; final metrics are recomputed with public states and exact
+rational SSE of those float states. The sum of squares never returns infinity or
+zero due solely to metric underflow.
 
-## Diagnósticos, errores y límites
+## Diagnostics, errors and limits
 
-`ObservableFit` es inmutable: observable, parámetros libres, geometría original
-y ajustada, J/S/λ, presiones, cotas, filas, estados, residuos, unidades, SSE/RMSE,
-cotas activas, sensibilidades, rango temporal adimensional, estado y evaluaciones.
-`forecast(times_s)` retorna `PSSState` con presión media, tasa y acumulado por las
-APIs públicas. Admite sus tiempos y límites numéricos; el dominio numérico del
-ajuste no constituye una validación física de un pronóstico extrapolado.
+`ObservableFit` is immutable: observable, free parameters, original and fitted
+geometry, J/S/λ, pressures, bounds, rows, states, residuals, units, SSE/RMSE,
+active bounds, sensitivities, dimensionless time range, status and evaluations.
+`forecast(times_s)` returns `PSSState` with mean pressure, rate and cumulative
+through public APIs. It admits their times and numeric limits; the fit's numeric
+domain is not physical validation of an extrapolated forecast.
 
-Jacobianos normalizados por C, respecto de parámetros logarítmicos libres:
+Jacobians normalized by C, with respect to free logarithmic parameters:
 
-- presión: ∂p/∂log S = H x exp(−x), con J fijo;
-- acumulado: ∂N/∂log J = SH x exp(−x),
-  ∂N/∂log S = SH[1−(1+x)exp(−x)], con x=λt.
+- pressure: ∂p/∂log S = H x exp(−x), with fixed J;
+- cumulative: ∂N/∂log J = SH x exp(−x),
+  ∂N/∂log S = SH[1−(1+x)exp(−x)], with x=λt.
 
-Para x pequeño se evalúa el último corchete con su serie convergente desde x²/2.
-Se reportan valores singulares RMS mínimo/máximo y su razón. Para un parámetro
-ambos valores coinciden; esa razón no avala dos parámetros de presión.
-`informative` exige sensibilidad mínima>=1e-6; para acumulado exige además razón
->=1e-4 y `decay_span=λ(tmax−tmin)>=1e-3`. Son avisos locales de este contrato,
-no criterios estadísticos universales ni intervalos de confianza; dependen de C
-y de las cotas. `active_bounds` nombra `J_lower/J_upper/S_lower/S_upper` a distancia
-logarítmica<=1e-8 (solo S en presión). `status` prioriza `weak_identification`,
-luego `active_bounds` o `interior`. Varias cotas pueden estar activas.
+For small x the last bracket is evaluated with its convergent series from x²/2.
+Minimum/maximum RMS singular values and their ratio are reported. For one parameter
+both values coincide; that ratio does not support two pressure parameters.
+`informative` requires minimum sensitivity>=1e-6; for cumulative it additionally
+requires ratio >=1e-4 and `decay_span=λ(tmax−tmin)>=1e-3`. They are local warnings
+of this contract, not universal statistical criteria or confidence intervals; they
+depend on C and bounds. `active_bounds` names `J_lower/J_upper/S_lower/S_upper` at
+logarithmic distance<=1e-8 (only S in pressure). `status` prioritizes
+`weak_identification`, then `active_bounds` or `interior`. Several bounds may be
+active.
 
-Dominio numérico conservador: λ de extremos positivo finito representable y
-distinto; λ_max tmax<=100 y λ_min tmin positivo representable. Todos los modelos
-de esquina, SH y transformación k deben ser representables en las APIs públicas.
-Se exige amplitud/C>=1e-50, para acumulado SL/SU>=1e-50, y para presión
-H/pi>=1e-12 para resolver el diferencial. Un denominador condicionado que
-subdesborda se rechaza. Se tolera redondeo relativo <=1e-14 al comprobar intervalos
-acoplados y J final reconstruido desde k; S se mantiene en sus cotas flotantes.
-No se pretende cubrir todos los números IEEE finitos.
+Conservative numeric domain: extreme λ positive finite representable and distinct;
+λ_max tmax<=100 and λ_min tmin positive representable. All corner models, SH and
+k transformation must be representable in public APIs.
+Amplitude/C>=1e-50 required, for cumulative SL/SU>=1e-50, and for pressure
+H/pi>=1e-12 to resolve the differential. A conditioned denominator that underflows
+is rejected. Relative rounding <=1e-14 is tolerated when checking coupled intervals
+and final J reconstructed from k; S remains at its float bounds.
+Covering all finite IEEE numbers is not intended.
 
-Errores `PhysicalFitError` con `.code`: `unsupported_basis`, `unsupported_units`,
+`PhysicalFitError` errors with `.code`: `unsupported_basis`, `unsupported_units`,
 `unsupported_geometry`, `invalid_pressure`, `invalid_bounds`, `invalid_window`,
 `invalid_observation`, `invalid_time`, `duplicate_time`, `invalid_selection`,
 `invalid_value`, `insufficient_observations`, `history_limit`, `numerical_domain`,
-`metric_range` (SSE no representable, infinita o positiva redondeada a cero).
-Se propagan errores de geometría/balance. Un iterable inválido o argumento no
-admitido puede producir `TypeError` estándar. No se devuelve una solución física
-alternativa cuando falla el dominio declarado.
+`metric_range` (non-representable, infinite or positive-rounded-to-zero SSE).
+Geometry/balance errors propagate. An invalid iterable or unaccepted argument may
+raise standard `TypeError`. No alternative physical solution is returned when the
+declared domain fails.
 
-## Evidencia sintética
+## Synthetic cases and acceptance
 
-El [fixture](cases/pvt-physical-typecurve-observables.json) usa J radial de anillo
-finito calculado independientemente con Decimal80, k=2e-13 m2, S=2e-6 m3/Pa,
-H=1e7 Pa y tiempos t_i=i ln(2) S/J, i=1..6. Entonces p_i=pwf+H/2^i,
-N_i=20(1−2^−i). Oráculos inversos por una presión o dos acumulados recuperan
-los parámetros. Se comprueba además la no identificación separada de J/S por
-presión mediante dos modelos con igual λ y distinto volumen/tasa.
+The [fixture](cases/pvt-physical-typecurve-observables.json) uses finite-annulus
+radial J calculated independently with Decimal80, k=2e-13 m2, S=2e-6 m3/Pa,
+H=1e7 Pa and times t_i=i ln(2) S/J, i=1..6. Then p_i=pwf+H/2^i,
+N_i=20(1−2^−i). Inverse oracles from one pressure or two cumulative values recover
+the parameters. Separate non-identification of J/S by pressure is also checked
+through two models with equal λ and different volume/rate.
 
-Casos ruidosos independientes: perturbaciones explícitas en Pa o m3; Decimal70
-y bisección de 120 pasos de la estacionariedad para presión, y eliminación
-analítica de amplitud más estacionariedad para acumulado. Se cotejan parámetros,
-SSE y una malla rectangular independiente de 441 pares para el caso acumulado.
-Estos oráculos no llaman al código de ajuste ni al pronóstico para generar datos.
+Independent noisy cases: explicit perturbations in Pa or m3; Decimal70 and 120-step
+bisection of stationarity for pressure, and analytic amplitude elimination plus
+stationarity for cumulative. Parameters, SSE and an independent 441-pair
+rectangular grid for the cumulative case are compared. These oracles do not call
+fit or forecast code to generate data.
 
-Las pruebas cubren predicción y conservación exacta/ruidosa, las cuatro cotas,
-ventanas temprana/corta/tardía mal identificadas, Jacobianos por diferencias
-centrales, selección/nulos/cero, duplicados, no mutación, base, unidad, extremos
-representables, métricas rechazadas y compatibilidad de las APIs de tasa.
+Tests cover exact/noisy prediction and conservation, the four bounds, poorly
+identified early/short/late windows, Jacobians by central differences,
+selection/nulls/zero, duplicates, non-mutation, basis, unit, representable extremes,
+rejected metrics and compatibility of rate APIs.
 
-## Ejemplo público
+## Public example
 
 ```python
 from math import exp, expm1

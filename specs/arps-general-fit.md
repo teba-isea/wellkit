@@ -1,30 +1,31 @@
-# Ajuste mensual integrado Arps con b declarado
+# Integrated monthly Arps fit with declared b
 
-Esta especificación es autónoma. La API nueva ajusta q0 y D por mínimos
-cuadrados de volúmenes de meses calendario, para un b fijo elegido por el
-llamador: hiperbólico `0<b<1` o armónico `b=1`. Devuelve un `MonthlyFit` cuyo modelo `Arps` se puede pasar a `wellkit.decline.forecast`.
-Solo usa la biblioteca estándar. No modifica la preparación, ajuste, import ni
-proyección exponenciales existentes. No selecciona familia ni estima b.
+This specification is self-contained. The new API fits q0 and D by least
+squares on calendar-month volumes, for a fixed b chosen by the caller:
+hyperbolic `0<b<1` or harmonic `b=1`. It returns a `MonthlyFit` whose `Arps` model
+can be passed to `wellkit.decline.forecast`.
+It uses only the standard library. It does not modify the existing exponential
+preparation, fit, import or projection. It does not select a family or estimate b.
 
-## Evaluación de las casillas exactas
+## Status and scope
 
-| Casilla | Estado al combinar este cambio con #14 | Motivo |
+| Item | Status when combining this change with #14 | Reason |
 | --- | --- | --- |
-| Arps armónico. | Completa en el alcance mensual integrado | b=1 define la familia; se dispone de tasa, volumen, proyección y ajuste de sus dos parámetros q0 y D, con diagnóstico de fronteras y límites. |
-| Arps hiperbólico. | Ajuste con b fijo en este contrato | Se proyecta cualquier b en (0,1) y se ajustan q0/D con b conocido. El ajuste acotado con b libre se describe en [Arps con b libre](arps-free-b.md). |
+| Harmonic Arps. | Complete in the integrated monthly scope | b=1 defines the family; rate, volume, projection and fitting of its two parameters q0 and D are available, with boundary diagnostics and limits. |
+| Hyperbolic Arps. | Fixed-b fit in this contract | Any b in (0,1) is projected and q0/D are fitted with known b. The bounded fit with free b is described in [Arps with free b](arps-free-b.md). |
 
-Este diagnóstico no cambia TODO, índice ni otros archivos de coordinación.
-«Ajuste clásico tasa–tiempo» y «Ajuste clásico tasa–acumulado» son capacidades
-aparte y no se completan aquí. Tampoco se implementan cortes económicos,
-transiciones terminales, incertidumbre o validación física de pozos reales.
+This diagnosis does not change TODO, the index or other coordination files.
+«Classic rate–time fit» and «Classic rate–cumulative fit» are separate
+capabilities and are not completed here. Economic cutoffs, terminal transitions,
+uncertainty or physical validation on real wells are not implemented either.
 
-## Contrato de entrada y salida
+## Inputs
 
 ```python
 from datetime import date
 from wellkit.decline import Hyperbolic, MonthlyVolume, fit_monthly, forecast
 
-# Sintético armónico; marzo y junio ausentes, no medidos como cero.
+# Synthetic harmonic case: March and June are missing rather than measured as zero.
 history = [
     MonthlyVolume(date(2024, 2, 1), 2364.0909322134125),
     MonthlyVolume(date(2024, 4, 1), 1504.5118561955974),
@@ -39,40 +40,42 @@ print(rows[-1])
 
 `fit(data: Prepared, *, b, start=None, stop=None, max_decline_per_day=1.0)`:
 
-- `Prepared`, `MonthlyVolume` y `prepare` son las estructuras ya existentes en
-  `arps_monthly`. Cada observación es el volumen en bbl de un mes completo,
-  con fecha `datetime.date` de su primer día. No se aceptan horas, parciales,
-  duplicados, negativos o no finitos. Se revalida incluso Prepared manual.
-  Debe estar ordenado y su ancla no puede excluir observaciones almacenadas.
-- La selección opcional `[start,stop)` usa primeros de mes. Se conserva el
-  ancla preparada salvo `start` explícito, que pasa a ser el ancla del modelo
-  ajustado. No se recuperan meses previamente excluidos por `prepare`.
-  Cada mes conserva su duración y separación real. No hay interpolación.
-- `prepare` conserva ceros medidos; `fit` rechaza cualquier cero dentro de su
-  ventana. Los ceros fuera de ella no participan. Se requieren al menos tres
-  meses positivos tras seleccionar, sin exigir contigüidad. Una ventana vacía
-  es un error de validación. Tres meses no garantizan identificación física.
-- b es int/float finito en `(0,1]`, sin bool ni cadenas. b=0 se rechaza: el
-  ajuste exponencial sigue en su API anterior. El límite de D debe ser
-  int/float finito positivo, sin bool. No se convierte porcentaje a fracción.
-- D es nominal **por día en el ancla**, q0 es tasa instantánea en bbl/d al
-  inicio del ancla. No se ajustan tasas promedio ni logaritmos. El resultado
-  contiene `model`, `sse_bbl2` en bbl², `max_decline_per_day`,
-  `at_zero_boundary` e `identification`. Es un dataclass inmutable.
-- `identification='zero_boundary'` y `at_zero_boundary=True` declaran D=0.
-  Este óptimo restringido puede aparecer con datos de tasa creciente: no
-  prueba producción constante del yacimiento. Para un mínimo interior se
-  devuelve `'interior_bounded_profile'`; no certifica unicidad o confianza.
+- `Prepared`, `MonthlyVolume` and `prepare` are the structures already existing in
+  `arps_monthly`. Each observation is the volume in bbl of a complete month,
+  with a `datetime.date` for its first day. Times, partial months, duplicates,
+  negatives or non-finite values are not accepted. It is revalidated even for a
+  manual Prepared. It must be ordered and its anchor cannot exclude stored
+  observations.
+- The optional selection `[start,stop)` uses month starts. The prepared anchor
+  is kept unless `start` is explicit, which becomes the fitted model's anchor.
+  Months previously excluded by `prepare` are not recovered.
+  Each month keeps its actual duration and separation. There is no interpolation.
+- `prepare` preserves measured zeros; `fit` rejects any zero inside its window.
+  Zeros outside it do not participate. At least three positive months are
+  required after selection, without requiring contiguity. An empty window is a
+  validation error. Three months do not guarantee physical identification.
+- b is a finite int/float in `(0,1]`, without bool or strings. b=0 is rejected:
+  the exponential fit remains in its previous API. The D limit must be a
+  positive finite int/float, without bool. Percentages are not converted to fractions.
+- D is nominal **per day at the anchor**, q0 is instantaneous rate in bbl/d at the
+  start of the anchor. Average rates or logarithms are not fitted. The result
+  contains `model`, `sse_bbl2` in bbl², `max_decline_per_day`,
+  `at_zero_boundary` and `identification`. It is an immutable dataclass.
+- `identification='zero_boundary'` and `at_zero_boundary=True` declare D=0.
+  This constrained optimum may appear with growing rate data: it does not prove
+  constant reservoir production. For an interior minimum,
+  `'interior_bounded_profile'` is returned; it does not certify uniqueness or
+  confidence.
 
-El forecast devuelve una fila inicial con volumen/acumulado cero y luego los
-meses completos, en bbl y bbl/d. La etiqueta del último día del mes representa
-el instante de inicio del día siguiente. El acumulado parte de la proyección,
-no del histórico. En el ejemplo se recuperan q0=95 bbl/d y D=0,012/d; agosto
-integra 874,7762265503791 bbl y cierra a 26,71541057367829 bbl/d.
+forecast returns an initial row with zero volume/cumulative and then the complete
+months, in bbl and bbl/d. The label for the last day of the month represents the
+instant at the start of the next day. The cumulative starts from the projection,
+not from history. In the example q0=95 bbl/d and D=0,012/d are recovered; August
+integrates 874,7762265503791 bbl and closes at 26,71541057367829 bbl/d.
 
-## Fórmula y método numérico
+## Formula and numerical method
 
-Para días reales t desde el ancla:
+For actual days t since the anchor:
 
 ```
 q(t) = q0 (1+b D t)^(-1/b)                     [bbl/d]
@@ -85,74 +88,73 @@ q0(D) = sum(A_i Y_i)/sum(A_i²)
 SSE(D) = sum((q0(D) A_i-Y_i)²)                 [bbl²]
 ```
 
-Las integrales se evalúan mediante `Arps.volume`, que integra localmente
-con log1p/expm1 y evita restar acumulados cercanos. La función objetivo es SSE
-sin ponderar: no hay pesos por duración ni transformaciones de las observaciones.
-Para estabilidad se escalan Y por su máximo y A por su máximo. Se recuperan
-q0 y SSE en las unidades originales al finalizar. Para datos positivos, q0
-perfilado es positivo; no se necesita un límite superior arbitrario de q0.
+The integrals are evaluated through `Arps.volume`, which integrates locally
+with log1p/expm1 and avoids subtracting nearby cumulatives. The objective
+function is unweighted SSE: there are no duration weights or observation
+transformations. For stability Y is scaled by its maximum and A by its maximum.
+q0 and SSE are recovered in the original units at the end. For positive data,
+the profiled q0 is positive; no arbitrary upper bound on q0 is needed.
 
-Se explora D en `[0,max_decline_per_day]`: 256 intervalos uniformes más
-`upper*2^-i`, i=1..52, y ambos extremos. Se refinan todos los mínimos locales
-estrictos en al menos un vecino con 100 iteraciones de sección áurea. Se
-comparan los extremos. Si el SSE normalizado en cero es <=1e-28 y el candidato
-solo lo mejora, se conserva exactamente D=0. La variación del perfil muestreado
-<=1e-14 de la energía normalizada de Y se declara numéricamente plana.
-Un óptimo >=`upper*(1-1e-8)` se rechaza como frontera superior, incluso si el
-parámetro sintético verdadero coincide con el límite. Ampliarlo exige que el
-llamador suministre otro límite explícito.
+D is explored on `[0,max_decline_per_day]`: 256 uniform intervals plus
+`upper*2^-i`, i=1..52, and both endpoints. All strict local minima in at least
+one neighbor are refined with 100 golden-section iterations. Endpoints are
+compared. If the normalized SSE at zero is <=1e-28 and the candidate only
+improves it, D=0 is kept exactly. Variation of the sampled profile
+<=1e-14 of the normalized energy of Y is declared numerically flat.
+An optimum >=`upper*(1-1e-8)` is rejected as an upper boundary, even if the true
+synthetic parameter coincides with the limit. Widening it requires the caller
+to supply another explicit limit.
 
-Es una búsqueda numérica finita; la malla no demuestra mínimo global ni
-unicidad. El diagnóstico de perfil plano detecta insensibilidad numérica global
-en el intervalo elegido, no todas las formas de mala identificación local o
-estadística con ruido. No se calculan covarianzas, intervalos de confianza ni
-pruebas de adecuación. No se devuelve un buen SSE como certificado físico.
+It is a finite numerical search; the grid does not prove a global minimum or
+uniqueness. The flat-profile diagnostic detects global numerical insensitivity
+in the chosen interval, not all forms of local or statistical poor
+identification with noise. Covariances, confidence intervals or adequacy tests
+are not computed. A good SSE is not returned as physical certification.
 
-## Errores y límites
+## Rejections
 
-`FitError` hereda de `WellkitError` y comunica el motivo en `code`.
-La preparación usa los [códigos mensuales comunes](arps-monthly.md#códigos-de-rechazo).
+`FitError` inherits from `WellkitError` and reports the reason in `code`.
+Preparation uses the [common monthly codes](arps-monthly.md#códigos-de-rechazo).
 
-| code / error | Condición |
+| code / error | Condition |
 | --- | --- |
-| `measured_zero` | Cualquier volumen cero medido en la ventana de ajuste |
-| `insufficient_data` | Menos de tres meses positivos en ventana no vacía |
-| `unidentifiable` | Perfil numéricamente plano dentro de los límites |
-| `upper_boundary` | Óptimo en/tan cerca del límite superior como 1e-8 relativo |
-| `numeric_range` | Perfil unitario nulo/no finito, integral no evaluable o q0/SSE finales no representables |
-| `invalid_model` | b o límite de D inválidos |
-| `calendar_domain` | Mes sin fin exclusivo representable |
+| `measured_zero` | Any measured zero volume in the fit window |
+| `insufficient_data` | Fewer than three positive months in a non-empty window |
+| `unidentifiable` | Numerically flat profile within the limits |
+| `upper_boundary` | Optimum at/as close to the upper limit as 1e-8 relative |
+| `numeric_range` | Zero/non-finite unit profile, non-evaluable integral or non-representable final q0/SSE |
+| `invalid_model` | Invalid b or D limit |
+| `calendar_domain` | Month without a representable exclusive end |
 
-Se usa binary64, sin garantía para todo parámetro finito extremo. Un ancla muy
-anterior a la primera observación puede hacer subdesbordar todas las integrales
-unitarias en algún punto de búsqueda: se devuelve `numeric_range`, no un ajuste
-aparentemente exitoso ni una reducción silenciosa del dominio. Subdesbordamientos
-parciales y de SSE pueden perder precisión; no hay aritmética de precisión
-arbitraria en producción. Solo se admiten meses con final exclusivo representable
-por datetime.date (por ejemplo diciembre de 9999 no lo tiene).
+binary64 is used, with no guarantee for every extreme finite parameter. An anchor
+far before the first observation may underflow all unit integrals at some search
+point: `numeric_range` is returned, not an apparently successful fit or a silent
+domain reduction. Partial underflows and SSE may lose precision; there is no
+arbitrary-precision arithmetic in production. Only months with an exclusive end
+representable by datetime.date are admitted (for example, December 9999 has none).
 
-## Bibliografía pública y evidencia sintética independiente
+## Sources and decisions
 
-La relación tasa–tiempo es la de J. J. Arps (1945), *Analysis of Decline Curves*,
+The rate–time relation is that of J. J. Arps (1945), *Analysis of Decline Curves*,
 [DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G);
-[resumen público AIME](https://onetunnel.org/documents/petroleum-economics-analysis-of-decline-curves-t-p-1758-petr-tech-sept-1944-).
-Las ecuaciones se pueden consultar en H. Dou et al. (2009), *Analysis and
+[public AIME abstract](https://onetunnel.org/documents/petroleum-economics-analysis-of-decline-curves-t-p-1758-petr-tech-sept-1944-).
+The equations can be consulted in H. Dou et al. (2009), *Analysis and
 Comparison of Decline Models*, SPE RE&E 12(1), 68–78,
 [DOI 10.2118/106440-PA](https://doi.org/10.2118/106440-PA),
-[texto público depositado por el autor](https://www.researchgate.net/publication/250089911_Analysis_and_Comparison_of_Decline_Models_A_Field_Case_Study_for_the_Intercampo_Oil_Field_Venezuela),
-ecuaciones 1, 2, 4 y 6. No se reclama lectura del texto completo original de
-1945, ni se copian datos de campo o código de proveedor. La integral y el perfil
-lineal de q0 se derivan aquí; la búsqueda es implementación propia estándar.
+[public text deposited by the author](https://www.researchgate.net/publication/250089911_Analysis_and_Comparison_of_Decline_Models_A_Field_Case_Study_for_the_Intercampo_Oil_Field_Venezuela),
+equations 1, 2, 4 and 6. No reading of the original 1945 full text is claimed,
+nor are field data or vendor code copied. The integral and the linear profile
+of q0 are derived here; the search is a standard in-house implementation.
 
-`cases/arps-general-fit.json` es portable, sin rutas absolutas ni datos externos.
-Usa ancla 2024-02-01, meses febrero/abril/mayo/julio (marzo y junio faltantes),
-q0=128, D=0,02, b=0,5 y q0=95, D=0,012, b=1. Los volúmenes y agosto proyectado
-se generan con las antiderivadas anteriores en Decimal de 70 dígitos a partir
-de esos parámetros decimales exactos, sin llamar a la API ajustada.
+`cases/arps-general-fit.json` is portable, with no absolute paths or external
+data. It uses anchor 2024-02-01, months February/April/May/July (March and June
+missing), q0=128, D=0,02, b=0,5 and q0=95, D=0,012, b=1. The volumes and the
+projected August are generated with the preceding antiderivatives in 70-digit
+Decimal from those exact decimal parameters, without calling the fitted API.
 
-El caso con ruido suma `[12,-17,9,-3]` bbl a los volúmenes decimales publicados.
-Su oráculo usa bisección de la derivada analítica del SSE perfilado: 220 pasos
-en `[0.001,0.1]`, con Decimal a 70 dígitos. Para reproducirlo, se usan:
+The noisy case adds `[12,-17,9,-3]` bbl to the published decimal volumes.
+Its oracle uses bisection on the analytic derivative of the profiled SSE: 220
+steps on `[0.001,0.1]`, with 70-digit Decimal. To reproduce it, use:
 
 ```
 b=0.5: A=h/[(1+D a/2)(1+D z/2)]
@@ -162,20 +164,20 @@ b=1:   L=ln[(1+D z)/(1+D a)], A=L/D
 SSE'(D)=2 q0(D) sum[(q0(D) A_i-Y_i) A'_i]
 ```
 
-La derivada tiene signos opuestos en los extremos del bracket de esos dos
-casos; no es una afirmación general para cualquier serie. El oráculo no usa
-la sección áurea ni integrales de producción del módulo. Las tolerancias
-relativas de recuperación sin ruido son 2e-12; con ruido 2e-7 para parámetros
-y 1e-11 para SSE, por resolución finita del mínimo binary64.
+The derivative has opposite signs at the bracket endpoints in those two cases;
+it is not a general claim for any series. The oracle does not use golden section
+or the module's production integrals. Relative recovery tolerances without noise
+are 2e-12; with noise 2e-7 for parameters and 1e-11 for SSE, due to the finite
+resolution of the binary64 minimum.
 
-Las pruebas ejercitan fit→forecast, recuperación, SSE sin ponderar con ruido,
-fronteras cero/superior, perfil plano, límites numéricos, selección y ceros en
-ventanas, revalidación, meses faltantes, año bisiesto y límite b→0 frente al
-ajuste exponencial existente. No constituyen validación con datos de campo.
+The tests exercise fit→forecast, recovery, unweighted SSE with noise,
+zero/upper boundaries, flat profile, numeric limits, selection and zeros in
+windows, revalidation, missing months, leap year and the b→0 limit against the
+existing exponential fit. They are not validation with field data.
 
-## Reproducción de la verificación
+## Verification reproduction
 
-Desde el checkout:
+From the checkout:
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
@@ -184,10 +186,10 @@ python -m venv /tmp/arps-fit-venv
 /tmp/arps-fit-venv/bin/python -m pip install --no-deps /tmp/arps-fit-wheel/wellkit-0.3.0-py3-none-any.whl
 ```
 
-Copiar tests y specs/cases fuera del checkout a `/tmp/arps-fit-installed`,
-ejecutar desde allí con `/tmp/arps-fit-venv/bin/python -I -m unittest discover
--s tests -v`. Ejecutar también allí el ejemplo completo de esta especificación
-con Python -I, confirmar import desde site-packages y ausencia de Requires-Dist.
-El SHA exacto del código probado, hash de wheel y resultados reales se registran
-en el PR. Se verifica Linux y el Python disponible en Cloud. Otros sistemas,
-otras versiones y la adecuación a datos reales quedan sin verificar.
+Copy tests and specs/cases outside the checkout to `/tmp/arps-fit-installed`,
+run from there with `/tmp/arps-fit-venv/bin/python -I -m unittest discover
+-s tests -v`. Also run the complete example of this specification there with
+Python -I, confirm import from site-packages and absence of Requires-Dist.
+The exact SHA of the tested code, wheel hash and actual results are recorded
+in the PR. Linux and the Python available in Cloud are verified. Other systems,
+other versions and suitability for real data remain unverified.

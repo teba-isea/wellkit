@@ -1,84 +1,83 @@
-# Geometría fracturada: contrato PSS independiente
+# Fractured geometry: independent PSS contract
 
-## Alcance
+## Status and scope
 
-Este contrato reúne dos modelos independientes de geometría fracturada:
-[fractura ideal entre dos losas cerradas (#71)](pvt-fractured-linear-pss.md) y
-[fractura de conductividad finita en un rectángulo cerrado (#86)](pvt-fractured-rectangle-pss.md).
-Define sus supuestos, entradas, pruebas y exclusiones dentro de esta biblioteca.
-Ambos subcasos están implementados y verificados en el dominio declarado.
-La cobertura se limita a penetración completa y cierre pseudoestacionario (PSS):
-no incluye penetración parcial ni difusión transitoria.
+This contract collects two independent fractured-geometry models:
+[ideal fracture between two sealed slabs (#71)](pvt-fractured-linear-pss.md) and
+[finite-conductivity fracture in a sealed rectangle (#86)](pvt-fractured-rectangle-pss.md).
+It defines their assumptions, inputs, tests and exclusions within this library.
+Both subcases are implemented and verified in the declared domain.
+Coverage is limited to full penetration and pseudo-steady-state (PSS) closure:
+it does not include partial penetration or transient diffusion.
 
-| Modelo | Alcance documentado | Fuera de su contrato |
+| Model | Documented scope | Outside its contract |
 | --- | --- | --- |
-| #71 | Dos losas iguales cerradas y fractura ideal de presión uniforme; perfil lineal PSS declarado. | Drenaje parcial de un rectángulo, presión variable dentro de la fractura y difusión transitoria. |
-| #86 | Rectángulo cerrado completo, conductividad finita, pozo central, dos caras y dos alas; acoplamiento matriz–fractura en PSS. | Fractura que termina antes del límite, altura parcial y flujo bilineal temprano. |
+| #71 | Two equal sealed slabs and ideal uniform-pressure fracture; declared linear PSS profile. | Partial drainage of a rectangle, variable pressure inside the fracture and transient diffusion. |
+| #86 | Complete sealed rectangle, finite conductivity, central well, two faces and two wings; matrix–fracture coupling in PSS. | Fracture ending before the boundary, partial height and early bilinear flow. |
 
-## Familias y significados de penetración
+## Families and penetration meanings
 
-La [geometría vertical](pvt-vertical-pss.md) designa aquí un **pozo vertical**;
-una fractura vertical no convierte al pozo fracturado en ese modelo radial.
-La [geometría horizontal](pvt-horizontal-pss.md) designa un **pozo horizontal**;
-sus correcciones de entrada restringida requieren su propio contrato.
-Tampoco el [pozo vertical en rectángulo](pvt-vertical-rectangle.md) acredita una
-fractura rectangular por compartir la forma del contorno.
+[Vertical geometry](pvt-vertical-pss.md) here designates a **vertical well**;
+a vertical fracture does not turn a fractured well into that radial model.
+[Horizontal geometry](pvt-horizontal-pss.md) designates a **horizontal well**;
+its restricted-entry corrections require their own contract.
+Nor does the [vertical well in a rectangle](pvt-vertical-rectangle.md) certify a
+rectangular fracture by sharing the outline shape.
 
-«Penetración parcial» necesita como mínimo dos precisiones: menor altura de
-fractura que espesor del estrato, o menor longitud en planta que la dimensión
-correspondiente del bloque. Son problemas diferentes y ambos quedan excluidos.
-#86 declara altura completa y longitud que alcanza ambos extremos sellados.
-#71 acredita su geometría de dos losas por A y L; al reducir #86 al límite ideal
-se identifica A=2Hh por cara. A no representa un rectángulo parcialmente drenado.
+«Partial penetration» needs at least two distinctions: fracture height less
+than formation thickness, or plan-view length less than the corresponding block
+dimension. They are different problems and both are excluded.
+#86 declares full height and length reaching both sealed ends.
+#71 certifies its two-slab geometry by A and L; reducing #86 to the ideal limit
+identifies A=2Hh per face. A does not represent a partially drained rectangle.
 
-## Supuestos, entradas y evidencia portable de #71/#86
+## Assumptions, inputs and portable evidence of #71/#86
 
-Ambos subcasos suponen matriz homogénea, monofásica, propiedades constantes,
-Darcy y fronteras cerradas. Se declaran unidades SI, presión media de matriz,
-caudal total y almacenamiento total; no se añaden factores por caras o alas
-después de haberlos contado. No contienen skin radial ni conversión PVT/superficie.
+Both subcases assume homogeneous single-phase matrix, constant properties,
+Darcy flow and closed boundaries. SI units, matrix mean pressure, total rate and
+total storage are declared; no per-face or per-wing factors are added after they
+have been counted. They contain no radial skin nor PVT/surface conversion.
 
-| Subcaso completo dentro de su contrato | Entrada y dominio | Evidencia portable existente |
+| Complete subcase within its contract | Input and domain | Existing portable evidence |
 | --- | --- | --- |
-| Fractura ideal entre dos losas iguales (#71) | k, mu, área A de cada cara y longitud L de cada losa, todos positivos; presión uniforme en fractura y flujo perpendicular PSS declarado. | [Fixture sintético](cases/pvt-fractured-linear-pss.json) y [pruebas](../tests/test_pvt_fractured_linear_pss.py): `test_independent_nested_profile_integration_and_two_faces`, `test_independent_fixture_through_public_geometry_forecast`. Integración independiente del perfil y media espacial. |
-| Fractura finita en conductividad en rectángulo simétrico completo (#86) | Bloque [-L,L]×[-H,H] de altura h, fractura x=0, longitud 2H y pozo central. F=kf*w; 1/4<=L/H<=4, .01<=F/(kH)<=1e6. Ventana propia de verificación numérica, no rango empírico. | [Fixture sintético](cases/pvt-fractured-rectangle-pss.json) y [pruebas](../tests/test_pvt_fractured_rectangle_pss.py): `test_high_precision_integral_oracles_through_public_constructor`, `test_independent_2d_matrix_1d_fracture_conservation_and_refinement`. Cuadratura de alta precisión y discretización independiente de Poisson acoplada a fractura 1D. |
-| Compatibilidad del límite ideal | Con A=2Hh, la resistencia de #86 tiende a la de #71 al aumentar la conductividad. | `test_infinite_conductivity_limit_two_faces_two_wings_and_bounds` en las [pruebas #86](../tests/test_pvt_fractured_rectangle_pss.py). Incluye cotas y muestra que sumar una resistencia alimentada uniformemente no es la solución acoplada. |
-| Estados dinámicos bajo cierre de forma PSS | J constante derivado y S total explícito; presión de fondo constante, tiempos no negativos; tasa/acumulado a condiciones de yacimiento. | `test_forecast_explicit_total_storage_half_life_and_public_composition` en [#86](../tests/test_pvt_fractured_rectangle_pss.py) y `test_exact_public_balance_composition_order_and_zero_head` en [#71](../tests/test_pvt_fractured_linear_pss.py). Composición con el [tanque público](pvt-pss-material-balance.md). |
-| Dominio operacional y errores | Unidades, tipos, ventanas, rangos representables, escalado, no mutación y entradas rechazadas. | Métodos `test_validation_*`, `test_scaling_*`, `test_extreme_products_*` de [#86](../tests/test_pvt_fractured_rectangle_pss.py); `test_validation_context_units_and_no_implicit_skin` y `test_public_balance_errors_and_numerical_range` de [#71](../tests/test_pvt_fractured_linear_pss.py). |
+| Ideal fracture between two equal slabs (#71) | k, mu, area A of each face and length L of each slab, all positive; uniform fracture pressure and declared perpendicular PSS flow. | [Synthetic fixture](cases/pvt-fractured-linear-pss.json) and [tests](../tests/test_pvt_fractured_linear_pss.py): `test_independent_nested_profile_integration_and_two_faces`, `test_independent_fixture_through_public_geometry_forecast`. Independent profile integration and spatial mean. |
+| Finite-conductivity fracture in complete symmetric rectangle (#86) | Block [-L,L]×[-H,H] of height h, fracture x=0, length 2H and central well. F=kf*w; 1/4<=L/H<=4, .01<=F/(kH)<=1e6. Own numerical verification window, not empirical range. | [Synthetic fixture](cases/pvt-fractured-rectangle-pss.json) and [tests](../tests/test_pvt_fractured_rectangle_pss.py): `test_high_precision_integral_oracles_through_public_constructor`, `test_independent_2d_matrix_1d_fracture_conservation_and_refinement`. High-precision quadrature and independent Poisson discretization coupled to 1D fracture. |
+| Compatibility of the ideal limit | With A=2Hh, the #86 resistance tends to that of #71 as conductivity increases. | `test_infinite_conductivity_limit_two_faces_two_wings_and_bounds` in [#86 tests](../tests/test_pvt_fractured_rectangle_pss.py). Includes bounds and shows that summing a uniformly fed resistance is not the coupled solution. |
+| Dynamic states under PSS shape closure | Derived constant J and explicit total S; constant bottomhole pressure, non-negative times; rate/cumulative at reservoir conditions. | `test_forecast_explicit_total_storage_half_life_and_public_composition` in [#86](../tests/test_pvt_fractured_rectangle_pss.py) and `test_exact_public_balance_composition_order_and_zero_head` in [#71](../tests/test_pvt_fractured_linear_pss.py). Composition with the [public tank](pvt-pss-material-balance.md). |
+| Operational domain and errors | Units, types, windows, representable ranges, scaling, non-mutation and rejected inputs. | Methods `test_validation_*`, `test_scaling_*`, `test_extreme_products_*` of [#86](../tests/test_pvt_fractured_rectangle_pss.py); `test_validation_context_units_and_no_implicit_skin` and `test_public_balance_errors_and_numerical_range` of [#71](../tests/test_pvt_fractured_linear_pss.py). |
 
-El criterio de cierre de **este contrato** es que esas entradas, salidas,
-hipótesis, rechazos y comprobaciones permanezcan reproducibles desde el paquete
-instalado. La implementación y la evidencia enlazadas cubren ambos subcasos de
-penetración completa. La prueba por mallas demuestra convergencia con el error declarado en #86, no precisión
-de tabla ni aceptación de campo. La composición de tasa variable con el tanque
-es una aproximación de forma PSS, no difusión transitoria exacta ni una predicción
-del comienzo de PSS.
+The closure criterion of **this contract** is that those inputs, outputs,
+assumptions, rejections and checks remain reproducible from the installed
+package. Linked implementation and evidence cover both full-penetration subcases.
+The grid test demonstrates convergence with the error declared in #86, not table
+precision nor field acceptance. Variable-rate composition with the tank is a PSS
+shape approximation, not exact transient diffusion nor prediction of PSS onset.
 
-## Experimento transitorio propuesto, fuera del contrato implementado
+## Proposed transient experiment outside the implemented contract
 
-Un siguiente experimento concreto, separado del cierre anterior, podría estudiar
-una fractura de conductividad finita y altura completa, medio limitado a su
-longitud en planta e infinito normal a ella, con tasa total constante, estado
-inicial uniforme, puntas sin flujo y almacenamiento de fractura despreciado.
-Es el problema del apéndice A de [Luo et al. (2018), ecuación 1/A-21](https://doi.org/10.1016/j.petrol.2017.11.053),
-cuya formulación pública en Laplace corresponde a ese dominio. La frontera
-normal infinita y el estado inicial lo separan del rectángulo cerrado PSS.
+A concrete next experiment, separate from the preceding closure, could study
+a finite-conductivity fracture of full height, medium limited to its plan length
+and infinite normal to it, with constant total rate, uniform initial state,
+no-flow tips and negligible fracture storage. It is the problem of appendix A of
+[Luo et al. (2018), equation 1/A-21](https://doi.org/10.1016/j.petrol.2017.11.053),
+whose public Laplace formulation corresponds to that domain. The infinite normal
+boundary and initial state separate it from the sealed PSS rectangle.
 
-Oráculo propuesto: contrastar inversión numérica de esa ecuación con integración
-temporal independiente de difusión 2D y conservación Darcy en una fractura 1D.
-Usar k, mu, phi*c_t y H explícitos, C_fD=F/(kH)=1 y
-t_D=k*t/(phi*mu*c_t*H²)=.01/.1/1/10; medir caída de presión en el pozo
-bajo q **total** impuesto, con p_D=2*pi*k*h*(p_initial-pwf)/(q*mu), y
-comprobar conservación q*t. Refinar malla y paso temporal y alejar la frontera
-normal truncada antes de aceptar cifras; verificar escala temporal, dos caras,
-dos alas y condición inicial por separado. No es presión de fondo impuesta,
-ni influjo acumulado de acuífero. Los resultados y tolerancias aún no existen:
-es una propuesta verificable, no evidencia de cobertura ni una API implementada.
+Proposed oracle: compare numerical inversion of that equation with independent
+time integration of 2D diffusion and Darcy conservation in a 1D fracture.
+Use explicit k, mu, phi*c_t and H, C_fD=F/(kH)=1 and
+t_D=k*t/(phi*mu*c_t*H²)=.01/.1/1/10; measure well pressure drawdown under imposed
+**total** q, with p_D=2*pi*k*h*(p_initial-pwf)/(q*mu), and check q*t conservation.
+Refine grid and time step and move the truncated normal boundary away before
+accepting figures; verify time scale, two faces, two wings and initial condition
+separately. It is not imposed bottomhole pressure nor cumulative aquifer influx.
+Results and tolerances do not exist yet: it is a verifiable proposal, not coverage
+evidence nor an implemented API.
 
-## Reproducción
+## Reproduction
 
-Las fichas enlazadas contienen los ejemplos públicos y las unidades de cada API.
-Las pruebas usan únicamente casos sintéticos. La suite y los ejemplos deben
-poder ejecutarse desde el paquete instalado fuera del checkout con Python -I.
-Esta verificación acredita los subcasos PSS declarados; no valida las variantes
-excluidas ni el experimento transitorio propuesto.
+Linked specs contain public examples and units of each API.
+Tests use only synthetic cases. The suite and examples must be runnable from the
+installed package outside the checkout with Python -I.
+This verification certifies the declared PSS subcases; it does not validate
+excluded variants or the proposed transient experiment.

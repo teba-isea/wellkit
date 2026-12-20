@@ -1,19 +1,32 @@
 # grid-coverage-integral
 
-## Alcance y casillas
+## Status and scope
 
-Contrato `grid-coverage-integral/v1`: cobertura válida e integral plana de una superficie constante por celda, restringida a un polígono con huecos, usando **área parcial exacta de intersección**. No usa máscara por centros. Núcleo acotado a 1024 celdas y al dominio de polígonos simples con huecos disjuntos de [grid-polygon-mask-area](grid-polygon-mask-area.md), reutilizado sin modificarlo. Coordenadas cartesianas ya proyectadas; sin dependencias nuevas, bibliotecas nativas, GIS geodésico ni overlay general.
+Contract `grid-coverage-integral/v1`: valid coverage and planar integral of a
+cell-constant surface, clipped to a polygon with holes, using **exact partial
+intersection area**. It does not use a center mask. Core bounded to 1024 cells and
+the simple-polygon-with-disjoint-holes domain of
+[grid-polygon-mask-area](grid-polygon-mask-area.md), reused without modification.
+Already projected Cartesian coordinates; without new dependencies, native
+libraries, geodesic GIS or general overlay.
 
-Base `9376dd8aa78f1bb20f1ec489ad07944e0fd31fd0`, descendiente de `76467e902ee5c4495c23ee160d7c6a15d96a6bf3`. Cubre exclusivamente estas líneas exactas de TODO, conservadas sin editar:
+Base `9376dd8aa78f1bb20f1ec489ad07944e0fd31fd0`, descendant of
+`76467e902ee5c4495c23ee160d7c6a15d96a6bf3`. It covers exclusively these exact TODO
+lines, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:45: - [ ] Área de cobertura válida de una superficie dentro de un polígono.
 TODO.md:46: - [ ] Integral de una superficie en un polígono con celdas parciales y huecos.
 ```
 
-El alcance es superficie escalonada con bordes explícitos y topología poligonal válida acotada. No incluye interpolación de la superficie dentro de una celda, integración bilineal, reparación/unión de polígonos, multipolígonos de entrada ni una API de overlay. Módulos previos, archivos comunes, exportaciones, TODO e infraestructura se conservan sin cambios.
+Scope is a stepped surface with explicit edges and bounded valid polygon topology.
+It does not include interpolation of the surface inside a cell, bilinear
+integration, polygon repair/union, multipolygon input or an overlay API. Previous
+modules, shared files, exports, TODO and infrastructure are kept unchanged.
 
-## API y entradas
+## Inputs
 
 ```python
 from wellkit.spatial import Grid, Polygon, coverage_integral
@@ -26,23 +39,46 @@ result = coverage_integral(grid, polygon, x_edges=(0, 1, 2), y_edges=(0, 1))
 assert result.covered_area == 1 and result.integral == 0
 ```
 
-La entrada pública usa `Grid` y `Polygon`. En el formato de los fixtures,
-`grid` usa exactamente las validaciones heredadas de [grid-subtract-aligned](grid-subtract-aligned.md): forma `[ny,nx]`, centros X/Y crecientes regulares, etiquetas CRS/unidades y valores por filas `row*nx+column`. Se valida toda la grilla, incluidos valores fuera del polígono. Solo `None` representa ausencia; cero, valores negativos y `-99999` son datos válidos. Límite adicional de 1024 celdas.
+The public entry point uses `Grid` and `Polygon`. In fixture format, `grid` uses
+exactly the inherited validations of
+[grid-subtract-aligned](grid-subtract-aligned.md): shape `[ny,nx]`, regular
+increasing X/Y centers, CRS/unit labels and row-major values `row*nx+column`. The
+whole grid is validated, including values outside the polygon. Only `None`
+represents absence; zero, negative values and `-99999` are valid data. Additional
+limit of 1024 cells.
 
-`polygon` usa exactamente el dominio de #36: primer anillo exterior, siguientes huecos, cierre explícito, orientación libre; 3..64 vértices por anillo, hasta 8 huecos y 256 vértices totales. Todos los anillos deben ser simples; los huecos deben ser estrictamente interiores, disjuntos, sin contactos ni anidamientos. Polígonos cóncavos son válidos. No se acepta solapamiento silencioso de huecos. Se reutiliza el validador y los predicados exactos de ese módulo, sin cambiarlos.
+`polygon` uses exactly the #36 domain: first exterior ring, following holes,
+explicit closure, free orientation; 3..64 vertices per ring, up to 8 holes and 256
+total vertices. All rings must be simple; holes must be strictly interior,
+disjoint, without contacts or nesting. Concave polygons are valid. Silent overlap
+of holes is not accepted. That module's validator and exact predicates are reused
+without changing them.
 
-CRS y unidad de coordenadas de grilla y polígono deben coincidir literalmente. El llamador debe suministrar coordenadas **ya proyectadas en un mismo marco cartesiano**, X e Y en unidades homogéneas. No se resuelven proyecciones, no se interpretan grados como longitud métrica ni se infieren equivalencias entre etiquetas. Las cantidades se interpretan como binary64 antes de operar exactamente sobre esos racionales; no se recupera precisión ya perdida en la entrada.
+Grid and polygon CRS and coordinate unit must match literally. The caller must
+supply coordinates **already projected in the same Cartesian frame**, X and Y in
+homogeneous units. Projections are not resolved, degrees are not interpreted as
+metric length nor equivalences between labels inferred. Quantities are interpreted
+as binary64 before operating exactly on those rationals; precision already lost in
+input is not recovered.
 
-La salida pública es un `CoverageIntegral` inmutable con `covered_area`,
-`integral`, `has_coverage`, `crs`, `coordinate_unit` y `value_unit`.
+The public output is an immutable `CoverageIntegral` with `covered_area`,
+`integral`, `has_coverage`, `crs`, `coordinate_unit` and `value_unit`.
 
-## Bordes y regularidad de celdas
+## Cell edges and regularity
 
-`x_edges` e `y_edges` son argumentos obligatorios, también para ejes singleton; no se deduce tamaño de celda a partir de un centro aislado. Son secuencias de `nx+1` y `ny+1` números finitos estrictamente crecientes, sin booleanos, cadenas o null. Una celda ocupa el rectángulo exacto `[x_edges[i],x_edges[i+1]] × [y_edges[j],y_edges[j+1]]`.
+`x_edges` and `y_edges` are required arguments, also for singleton axes; cell size
+is not deduced from an isolated center. They are sequences of `nx+1` and `ny+1`
+strictly increasing finite numbers, without booleans, strings or null. A cell
+occupies the exact rectangle `[x_edges[i],x_edges[i+1]] × [y_edges[j],y_edges[j+1]]`.
 
-Cada centro debe estar estrictamente dentro de sus dos bordes y ser **exactamente el binary64 redondeado del punto medio racional de esos bordes**. No se aplica tolerancia para mover centros ni bordes; un dato incompatible se rechaza. Los bordes explícitos son la geometría autoritativa para recorte e integración, nunca un paso reconstruido desde centros.
+Each center must be strictly inside its two edges and be **exactly the rounded
+binary64 of the rational midpoint of those edges**. No tolerance moves centers or
+edges; incompatible data are rejected. Explicit edges are the authoritative
+geometry for clipping and integration, never a step reconstructed from centers.
 
-Para admitir el redondeo normal de ejes regulares, se comprueba la regularidad de cada lista de bordes con una envolvente acotada. Sean `n` celdas, `s=(last-first)/n`, `e_i=first+i*s`, usando racionales exactos de los binary64 de entrada:
+To admit normal rounding of regular axes, each edge list's regularity is checked
+with a bounded envelope. Let `n` cells, `s=(last-first)/n`, `e_i=first+i*s`, using
+exact rationals of the input binary64:
 
 ```text
 t_i = min(s/4, max(s/10^12,
@@ -50,32 +86,48 @@ t_i = min(s/4, max(s/10^12,
 abs(edge_i - e_i) <= t_i
 ```
 
-La envolvente solo admite desviaciones de redondeo en una grilla regular; no ajusta los bordes. Se usa aritmética racional para evitar desbordamiento de una extensión espacial cuya área final pudiera ser finita. El validador previo de centros conserva su propia política y límites intactos. Las pequeñas diferencias de ancho admitidas por redondeo se integran según los bordes efectivamente suministrados.
+The envelope only admits rounding deviations in a regular grid; it does not adjust
+edges. Rational arithmetic avoids overflow of a spatial extent whose final area
+could be finite. The previous center validator keeps its own policy and limits
+intact. Small width differences admitted by rounding are integrated according to
+the actually supplied edges.
 
-Las fronteras de celdas y polígonos tienen área plana cero. Para recortar se incluyen límites en las comparaciones, pero no se duplica área por bordes compartidos. No se toma una decisión por la posición del centro: un centro fuera del polígono puede tener cobertura positiva, y uno dentro puede tener cobertura parcial.
+Cell and polygon boundaries have zero planar area. Clipping includes limits in
+comparisons, but shared edges do not duplicate area. No decision is taken by
+center position: a center outside the polygon may have positive coverage, and one
+inside may have partial coverage.
 
-## Definición de cobertura e integral
+## Coverage and integral definition
 
-Sea `P` el interior del exterior menos los huecos; `C_i` la celda rectangular y `a_i=area(C_i intersect P)`. La superficie vale `v_i` en toda la celda. Entonces:
+Let `P` be the interior of the exterior minus holes; `C_i` the rectangular cell
+and `a_i=area(C_i intersect P)`. The surface equals `v_i` over the whole cell.
+Then:
 
 ```text
-covered_area = sum(a_i para celdas con v_i distinto de None)
-integral     = sum(a_i*v_i para esas mismas celdas)
+covered_area = sum(a_i for cells where v_i is not None)
+integral     = sum(a_i*v_i for those same cells)
 has_coverage = covered_area_exact > 0
 ```
 
-Una celda con cero observado aporta toda su intersección a cobertura y cero a integral. Una celda ausente no aporta cobertura ni integral, sin invalidar las demás observaciones. Un contacto solo por línea o vértice no aporta área. La cobertura se limita a la extensión de las celdas suministradas, no al polígono completo. No se extrapolan valores fuera de la grilla.
+A cell with observed zero contributes its whole intersection to coverage and zero
+to integral. An absent cell contributes no coverage or integral, without
+invalidating other observations. A line-only or vertex-only contact contributes no
+area. Coverage is limited to the extent of supplied cells, not the complete
+polygon. Values are not extrapolated outside the grid.
 
-Sin cobertura válida positiva, devolver `covered_area=0.0`, `integral=None`, `has_coverage=False`. Con cobertura, devolver `integral=0.0` cuando todos los valores sean cero o la suma se cancele exactamente; `has_coverage=True`. No se representa ausencia mediante una integral cero indistinguible.
+Without positive valid coverage, return `covered_area=0.0`, `integral=None`,
+`has_coverage=False`. With coverage, return `integral=0.0` when all values are zero
+or the sum cancels exactly; `has_coverage=True`. Absence is not represented by an
+indistinguishable zero integral.
 
-## Salida y unidades
+## Outputs
 
-El núcleo guarda el resultado en este formato de fixture:
+The core stores the result in this fixture format:
 
 ```python
 {
     "covered_area": 1.0,
-    "integral": 0.0,             # None solamente si no hay cobertura
+    "integral": 0.0,             # None only when coverage is absent
     "has_coverage": True,
     "crs": "SYNTHETIC:CARTESIAN",
     "area_unit": {"coordinate_unit": "m", "power": 2},
@@ -84,54 +136,105 @@ El núcleo guarda el resultado en este formato de fixture:
 }
 ```
 
-Las unidades se expresan estructuralmente para conservar literalmente etiquetas arbitrarias sin introducir una sintaxis de conversión. Cobertura: unidad de coordenadas al cuadrado. Integral: unidad del valor multiplicada por unidad de coordenadas al cuadrado. No se infiere volumen físico sin conocer el significado de la unidad del valor. CRS y etiquetas proceden de la grilla validada; no se normalizan.
+Units are expressed structurally to keep arbitrary labels literally without
+introducing conversion syntax. Coverage: coordinate unit squared. Integral: value
+unit multiplied by coordinate unit squared. Physical volume is not inferred
+without knowing the meaning of the value unit. CRS and labels come from the
+validated grid; they are not normalized.
 
-## Derivación matemática y algoritmo exacto acotado
+## Mathematical derivation and bounded exact algorithm
 
-Cada anillo simple puede descomponerse en triángulos con interiores disjuntos. Se orienta internamente en sentido positivo, se eliminan solo vértices colineales de área nula y se cortan orejas: un vértice convexo forma un triángulo con sus vecinos siempre que ningún otro vértice esté dentro ni en su borde. Quitar ese triángulo preserva el área del resto. Predicados racionales exactos evitan cambiar signos por cancelación. Se verifica que la suma exacta de áreas trianguladas coincide con la del anillo.
+Each simple ring can be decomposed into triangles with disjoint interiors. It is
+oriented internally positively, only collinear zero-area vertices are removed and
+ears are clipped: a convex vertex forms a triangle with its neighbors provided no
+other vertex lies inside or on its boundary. Removing that triangle preserves the
+rest's area. Exact rational predicates avoid sign changes from cancellation. The
+exact sum of triangulated areas is verified to match the ring's.
 
-Se triangulan **por separado** exterior y huecos. Para cada celda se recorta cada triángulo mediante las cuatro semiplanos de su rectángulo. Un triángulo es convexo; cada recorte conserva convexidad. Para una arista que cruza un límite, se calcula la intersección mediante el parámetro racional exacto `t=(boundary-start_axis)/(end_axis-start_axis)`. No se construye una geometría de overlay general.
+Exterior and holes are triangulated **separately**. For each cell each triangle is
+clipped by the four half-planes of its rectangle. A triangle is convex; each clip
+preserves convexity. For an edge crossing a limit, intersection is computed with
+exact rational parameter `t=(boundary-start_axis)/(end_axis-start_axis)`. No
+general overlay geometry is built.
 
-Por aditividad del área:
+By area additivity:
 
 ```text
 area(C intersect P) = sum(area(C intersect exterior_triangle))
                      - sum(area(C intersect hole_triangle))
 ```
 
-Esto sigue siendo válido si el polígono cóncavo intersecta una celda en **varias componentes desconectadas**. No se recorta el anillo cóncavo como si fuera un único polígono convexo ni se conectan artificialmente las componentes. Los triángulos pueden compartir diagonales, pero esas líneas tienen área cero. Se comprueba exactamente `0 <= a_i <= area(C_i)`.
+This remains valid if the concave polygon intersects a cell in **several
+disconnected components**. The concave ring is not clipped as a single convex
+polygon nor are components artificially connected. Triangles may share diagonals,
+but those lines have zero area. `0 <= a_i <= area(C_i)` is checked exactly.
 
-Áreas, productos por valores y sumas se calculan con `Fraction`, a partir de coordenadas/valores binary64 finitos. Solo los dos resultados agregados se convierten a float. Esto evita desbordamientos intermedios (incluidos productos individualmente enormes que se cancelan), pérdidas al restar huecos y falsas áreas por grandes traslados. No se redondea cada celda antes de sumar.
+Areas, products by values and sums are computed with `Fraction`, from finite
+binary64 coordinates/values. Only the two aggregate results are converted to
+float. This avoids intermediate overflow (including individually huge products
+that cancel), losses subtracting holes and false areas from large translations.
+No cell is rounded before summing.
 
-Un agregado que excede el rango finito se rechaza con `NON_FINITE_RESULT`; un agregado exacto no cero que redondearía a cero se rechaza con `UNREPRESENTABLE_RESULT`. Un subnormal positivo representable es válido. Una integral exacta cero es válida, incluida cancelación de términos de distinto signo. La fiabilidad se refiere a la matemática sobre los binary64 suministrados, no a precisión física ni a decimales anteriores a su conversión.
+An aggregate exceeding finite range is rejected with `NON_FINITE_RESULT`; an exact
+non-zero aggregate that would round to zero is rejected with
+`UNREPRESENTABLE_RESULT`. A representable positive subnormal is valid. An exact
+zero integral is valid, including cancellation of opposite-sign terms. Reliability
+refers to mathematics over supplied binary64, not physical precision or decimals
+before conversion.
 
-## Orden de validación y rechazos
+## Rejections
 
-1. Grilla completa con validador previo; después límite de 1024 celdas.
-2. Polígono completo, incluida topología heredada.
-3. Comparar CRS y luego unidad de coordenadas.
-4. Validar bordes X completos, después Y: estructura/longitud, tipos/finitud, crecimiento, regularidad, centros como puntos medios.
-5. Triangular anillos, recortar celdas y acumular por filas. La geometría se procesa aunque una celda sea ausente; una ausencia no oculta una entrada inválida.
-6. Convertir cobertura y después integral, si existe. Cualquier rechazo invalida la operación completa, sin salida parcial.
+1. Complete grid with previous validator; then 1024-cell limit.
+2. Complete polygon, including inherited topology.
+3. Compare CRS then coordinate unit.
+4. Validate complete X edges, then Y: structure/length, types/finiteness, growth,
+   regularity, centers as midpoints.
+5. Triangulate rings, clip cells and accumulate row-major. Geometry is processed
+   even if a cell is absent; absence does not hide invalid input.
+6. Convert coverage then integral, if present. Any rejection invalidates the whole
+   operation, without partial output.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `INVALID_GRID` | Reglas previas de grilla incumplidas. |
-| `UNSUPPORTED_SIZE` | Más de 1024 celdas. |
-| `INVALID_POLYGON` | Dominio y topología de #36 incumplidos. |
-| `INVALID_EDGES` | Bordes, regularidad o centros incompatibles. |
-| `NON_FINITE_INPUT` | Número de entrada no finito/fuera de rango binary64. |
-| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH` | Primera etiqueta incompatible en ese orden. |
-| `TRIANGULATION_FAILED` | Fallo de descomposición o de una identidad exacta de área; nunca se devuelve un resultado aproximado en su lugar. |
-| `NON_FINITE_RESULT` | Agregado no representable como float finito o aritmética geométrica heredada no finita. |
-| `UNREPRESENTABLE_RESULT` | Agregado exacto no cero que redondearía a cero. |
+| `INVALID_GRID` | Previous grid rules violated. |
+| `UNSUPPORTED_SIZE` | More than 1024 cells. |
+| `INVALID_POLYGON` | #36 domain and topology violated. |
+| `INVALID_EDGES` | Incompatible edges, regularity or centers. |
+| `NON_FINITE_INPUT` | Non-finite input number / outside binary64 range. |
+| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH` | First incompatible label in that order. |
+| `TRIANGULATION_FAILED` | Decomposition or exact area identity failure; an approximate result is never returned instead. |
+| `NON_FINITE_RESULT` | Aggregate not representable as finite float or inherited non-finite geometric arithmetic. |
+| `UNREPRESENTABLE_RESULT` | Exact non-zero aggregate that would round to zero. |
 
-Errores con la clase existente `GridError(ValueError)` y atributo estable `code`. Omitir bordes obligatorios es un error de llamada Python. No se añade dependencia global ni se cambia #36.
+Errors use existing `GridError(ValueError)` class and stable `code` attribute.
+Omitting required edges is a Python call error. No global dependency is added nor
+#36 changed.
 
-## Casos y aceptación
+## Synthetic cases and acceptance
 
-[Fixture sintético](cases/grid-coverage-integral.json): 16 casos con `contract`, `operation`, `cases`, cada uno con `id`, `input: {grid,polygon,x_edges,y_edges}` y `expected: {result: ...}` o `{error: ...}`. Referencias analíticas: medio rectángulo (área 2, integral 6), diagonal (2, 8), hueco parcial (3/4, 3/2), cero/null, sin cobertura, suma negativa, frontera en línea de grilla, contacto sin área, U cóncava con dos componentes dentro de una celda (2, 10), U completa (7, 14), cancelación exacta de productos que excederían float y rechazos de extremos/bordes.
+[Synthetic fixture](cases/grid-coverage-integral.json): 16 cases with `contract`,
+`operation`, `cases`, each with `id`,
+`input: {grid,polygon,x_edges,y_edges}` and `expected: {result: ...}` or
+`{error: ...}`. Analytic references: half rectangle (area 2, integral 6), diagonal
+(2, 8), partial hole (3/4, 3/2), zero/null, no coverage, negative sum, boundary on
+grid line, contact without area, concave U with two components inside one cell
+(2, 10), complete U (7, 14), exact cancellation of products that would exceed
+float and extreme/edge rejections.
 
-Pruebas adicionales por la entrada pública instalada: recorte diagonal con nuevos vértices de intersección, peine de tres componentes desconectadas, colineales permitidos, inversión de orientación/inicio/orden de huecos, aditividad ante cambio de partición para una superficie constante, traslados hasta 2^500, aspecto extremo con diferencia espacial que excedería float pero área finita, agregado subnormal, regularidad decimal y borde por un ULP, CRS/unidades/no mutación, validación de datos escondidos por ausencia/fuera del polígono y límites de tamaño. Expectativas del fixture y metadatos exactos; tolerancia explícita solo en las referencias extremas cuyo resultado analítico es cercano a 2 por la representación binary64 de sus coordenadas.
+Additional tests through the installed public entry point: diagonal clipping with
+new intersection vertices, comb of three disconnected components, allowed
+collinear vertices, orientation/start/hole-order inversion, additivity under
+partition change for a constant surface, translations up to 2^500, extreme aspect
+with spatial difference that would exceed float but finite area, subnormal
+aggregate, decimal regularity and boundary by one ULP, CRS/units/non-mutation,
+validation of data hidden by absence/outside polygon and size limits. Fixture
+expectations and metadata are exact; explicit tolerance only in extreme references
+whose analytic result is close to 2 due to binary64 representation of their
+coordinates.
 
-Construir wheel sin dependencias nuevas, instalar en venv limpio y ejecutar suite completa con `Python -I` desde fuera del checkout, con pruebas/fixtures copiados e importación comprobada desde `site-packages`. SHA exacto, hash wheel y resultados se registran en el PR. No se verifican datos reales, proyecciones suministradas, levantamientos ni superficies con variación dentro de celda. El contrato queda acotado explícitamente; overlay general y GIS geodésico permanecen fuera de alcance.
+Build a wheel without new dependencies, install in a clean venv and run the full
+suite with `Python -I` from outside the checkout, with copied tests/fixtures and
+import verified from `site-packages`. Exact SHA, wheel hash and results are
+recorded in the PR. Real data, supplied projections, surveys or surfaces varying
+within a cell are not verified. The contract is explicitly bounded; general
+overlay and geodesic GIS remain outside scope.

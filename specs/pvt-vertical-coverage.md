@@ -1,105 +1,103 @@
-# Cobertura vertical: contratos centrados independientes
+# Vertical coverage: independent centered contracts
 
-## Decisión de alcance
+## Status and scope
 
-La capacidad «Pronóstico físico para geometría vertical en los casos cotejados»
-es **cerrable dentro de dos contratos independientes acotados**:
+The capability «Physical forecast for vertical geometry in the compared cases»
+is **closable within two bounded independent contracts**:
 
-1. [VerticalPSS](pvt-vertical-pss.md): anillo circular cerrado con pozo vertical
-   centrado, radio finito, resistencia derivada de Darcy y promedio de presión.
-2. [CenteredRectanglePSS](pvt-vertical-rectangle.md): rectángulo cerrado centrado,
-   fuente lineal vertical pequeña, razón de lados entre 1 y 4, resistencia
-   contrastada con el problema de Neumann y factores de forma publicados.
+1. [VerticalPSS](pvt-vertical-pss.md): sealed circular annulus with centered
+   vertical well, finite radius, Darcy-derived resistance and pressure average.
+2. [CenteredRectanglePSS](pvt-vertical-rectangle.md): sealed centered rectangle,
+   small vertical line source, side ratio between 1 and 4, resistance compared with
+   the Neumann problem and published shape factors.
 
-Ambos son homogéneos, isótropos, monofásicos, de penetración completa y propiedades
-constantes. Cada uno compone el [balance público](pvt-pss-material-balance.md)
-con S suministrada y presión de fondo constante. Esta ficha no cambia sus APIs,
-implementaciones, dominios o exactitud declarada. No cambia TODO.
+Both are homogeneous, isotropic, single-phase, fully penetrating and constant
+properties. Each composes the [public balance](pvt-pss-material-balance.md) with
+supplied S and constant bottomhole pressure. This spec does not change their APIs,
+implementations, domains or declared accuracy. It does not change TODO.
 
-El cierre tiene este significado matemático explícito; **no** acredita todas las
-ramas de un motor físico, paridad con un producto externo, transitorios de
-presión, anisotropía, fallas, PVT variable ni geometría arbitraria. La resistencia
-PSS espacial se mantiene como cierre concentrado al variar la tasa; no se afirma
-una solución exacta de la PDE transitoria a presión de fondo constante.
+Closure has this explicit mathematical meaning; it does **not** certify every branch
+of a physical engine, parity with an external product, pressure transients,
+anisotropy, faults, variable PVT or arbitrary geometry. Spatial PSS resistance
+remains a concentrated closure when rate varies; an exact solution of the transient
+PDE at constant bottomhole pressure is not claimed.
 
-## ¿Es necesaria una posición libre del pozo?
+## Is a free well position necessary?
 
-En la revisión descriptiva de alcance no se estableció una entrada radial de
-posición libre ni un conjunto de casos verticales desplazados que deba quedar
-cubierto. Las dimensiones totales X/Y de un rectángulo no especifican una
-posición del pozo. Un campo de posición vertical de otra geometría tampoco
-establece un contrato de desplazamiento horizontal de un pozo vertical.
-La ausencia de esa especificación no demuestra que todo motor externo sea
-centrado: simplemente no permite imponer desplazamiento como criterio de cierre
-para estos dos contratos independientes.
+The descriptive scope review did not establish a free-position radial input nor
+a set of displaced vertical cases that must be covered. Total X/Y dimensions of a
+rectangle do not specify a well position. A vertical-position field from another
+geometry does not establish a horizontal displacement contract for a vertical well
+either.
+The absence of that specification does not prove every external engine is centered:
+it simply does not allow imposing displacement as a closure criterion for these two
+independent contracts.
 
-La fuente pública [Gao et al. (2019), Apéndice A, A9–A12](https://doi.org/10.3390/en12010176)
-expone una función de influencia con coordenadas de fuente y observación. Su
-texto de A9 declara una ubicación centrada al evaluar el factor de forma.
-Disponer de coordenadas en una fórmula general no acredita por sí mismo un
-pronóstico desplazado validado. Las ecuaciones completas son legibles; no se
-presenta su acceso como un bloqueo técnico ni se necesita extenderlas para
-respaldar el contrato centrado existente.
+The public source [Gao et al. (2019), Appendix A, A9–A12](https://doi.org/10.3390/en12010176)
+exposes an influence function with source and observation coordinates. Its A9 text
+declares a centered location when evaluating the shape factor.
+Having coordinates in a general formula does not by itself certify a validated
+displaced forecast. The complete equations are readable; access is not presented
+as a technical blocker nor is extending them needed to support the existing centered
+contract.
 
-Por tanto no se añade posición libre, ni se ignora una posición proporcionada.
-Los constructores actuales no aceptan parámetros `well_x_m`/`well_y_m` y los
-rechazan con `TypeError`. Eso es un límite visible de API, no una aproximación
-silenciosa al centro. Una ampliación futura sería un contrato separado con
-coordenadas, distancia a paredes y radio de corte definidos, convención de
-presión media y regularización, y oráculo desplazado publicado o de PDE con
-convergencia comprobada. Esa ampliación queda **excluida**, no supuestamente
-validada por los casos centrados ni por el nombre de una función de influencia.
+Therefore no free position is added, nor is a supplied position ignored.
+Current constructors do not accept `well_x_m`/`well_y_m` parameters and reject them
+with `TypeError`. That is a visible API limit, not a silent approximation to center.
+A future extension would be a separate contract with coordinates, wall distance and
+cut radius defined, pressure-average convention and regularization, and a published
+displaced or PDE oracle with checked convergence. That extension is **excluded**,
+not supposedly validated by centered cases or by the name of an influence function.
 
-## Diferencias físicas que se conservan
+## Physical differences preserved
 
-| Contrato | Área/promedio espacial | Radio y resistencia | Exclusiones específicas |
+| Contract | Area/spatial average | Radius and resistance | Specific exclusions |
 | --- | --- | --- | --- |
-| Circular | Área de roca del anillo π(re²−rw²) para el promedio de presión | Cavidad finita en el perfil PSS radial; corrección finita explícita | Pozo excéntrico, borde rectangular, transitorio |
-| Rectangular | Área completa X·Y; fuente de área cero | Radio como corte logarítmico; rw/min(X,Y)≤1e−3 | Cavidad finita exacta, desplazamiento, razón de lados>4 |
+| Circular | Annulus rock area π(re²−rw²) for pressure average | Finite cavity in radial PSS profile; explicit finite correction | Eccentric well, rectangular boundary, transient |
+| Rectangular | Complete X·Y area; zero-area source | Radius as logarithmic cut; rw/min(X,Y)≤1e−3 | Exact finite cavity, displacement, side ratio>4 |
 
-En el circular, la resistencia no se sustituye por ln(re/rw)−3/4 sin su límite de
-radio pequeño. En el rectangular, el radio equivalente sqrt(A/π) es un descriptor
-de área; no convierte el borde en círculo. Igual área no significa igual
-resistencia, J o constante de tiempo. Tampoco basta para deducir S: el llamador
-la suministra según su almacenamiento físico.
+In circular, resistance is not replaced by ln(re/rw)−3/4 without its small-radius
+limit. In rectangular, equivalent radius sqrt(A/π) is an area descriptor; it does
+not turn the boundary into a circle. Equal area does not mean equal resistance, J
+or time constant. Nor is it enough to deduce S: the caller supplies it according
+to their physical storage.
 
-Las unidades de ambos constructores son m2, m y Pa*s, con etiquetas exactas;
-las de forecast son Pa absolutos, m3 de referencia en yacimiento y segundos
-transcurridos. No hay factor B ni volumen de superficie implícito. Skin es un
-salto efectivo declarado y la resistencia total debe ser positiva. Se mantienen
-los límites de representabilidad de los contratos originales.
+Both builder units are m2, m and Pa*s, with exact labels; forecast units are
+absolute Pa, reservoir-reference m3 and elapsed seconds. There is no B factor or
+implicit surface volume. Skin is a declared effective jump and total resistance
+must be positive. Representability limits of original contracts are kept.
 
-## Evidencia portable cruzada
+## Crossed portable evidence
 
-[cases/pvt-vertical-coverage.json](cases/pvt-vertical-coverage.json) contiene solo
-geometrías y resultados **sintéticos**: k=1e−12 m2, h=10 m, μ=0.001 Pa*s,
-rw=0.1 m y skin=1. Se eligen tres áreas iguales de 1e6 m2:
+[cases/pvt-vertical-coverage.json](cases/pvt-vertical-coverage.json) contains only
+**synthetic** geometries and results: k=1e−12 m2, h=10 m, μ=0.001 Pa*s,
+rw=0.1 m and skin=1. Three equal areas of 1e6 m2 are chosen:
 
-- anillo circular con re=sqrt(1e6/π+rw²), de modo que su área de roca sea 1e6;
-- cuadrado 1000×1000 m;
-- rectángulo 500×2000 m.
+- circular annulus with re=sqrt(1e6/π+rw²), so its rock area is 1e6;
+- square 1000×1000 m;
+- rectangle 500×2000 m.
 
-La referencia circular se calculó con Decimal80 a partir de la expresión de
-promedio finito derivada del balance radial. Las referencias rectangulares usan
-las partes regulares independientes del oráculo de Neumann ya documentado en
-la ficha rectangular: −1.3105329259115095 para el cuadrado y
-0.25651803600817313 para razón 4, normalizando por el lado corto. No se genera
-ninguna referencia llamando a las implementaciones.
+The circular reference was computed with Decimal80 from the finite-average
+expression derived from radial balance. Rectangular references use the independent
+regular parts of the Neumann oracle already documented in the rectangular spec:
+−1.3105329259115095 for the square and 0.25651803600817313 for ratio 4,
+normalizing by the short side. No reference is generated by calling the
+implementations.
 
-Se computaron J y estados analíticos con Decimal80 en t=0,1000,2000 s. La prueba
-cruzada llama a los **dos puntos de entrada públicos** y compara resistencias,
-J y estados contra esas constantes. Para los tres casos se declara el mismo
-S=1e−5 m3/Pa, pi=3e7 Pa, pwf=1e7 Pa; no se infiere S de áreas iguales.
-Cada J produce un tiempo de caída distinto, mientras que en su propio tiempo
-S·ln(2)/J cada modelo tiene pmedia=2e7 Pa y N=100 m3. La capacidad asintótica
-común es SH=200 m3 por elección de S/H, no por una equivalencia geométrica.
-Se comprueba N=S(pi−pmedia), preservación de entradas y diferencia de J a igual
-área. Intercambiar ejes conserva el rectángulo; razón>4 y radio no pequeño se
-rechazan. Los intentos de suministrar una posición no admitida fallan.
+J and analytic states were computed with Decimal80 at t=0,1000,2000 s.
+The cross-test calls **both public entry points** and compares resistances, J and
+states against those constants. For all three cases the same S=1e−5 m3/Pa,
+pi=3e7 Pa, pwf=1e7 Pa are declared; S is not inferred from equal areas.
+Each J produces a different fall time, while at its own time S·ln(2)/J each model
+has pmean=2e7 Pa and N=100 m3. The common asymptotic capacity is SH=200 m3 by
+choice of S/H, not by geometric equivalence.
+N=S(pi−pmean), input preservation and J difference at equal area are checked.
+Swapping axes preserves the rectangle; ratio>4 and non-small radius are rejected.
+Attempts to supply an unadmitted position fail.
 
-Estos dos tests nuevos complementan las verificaciones espaciales independientes
-de las fichas originales; no sustituyen el oráculo de Neumann por un balance de
-tanque ni convierten el ensayo de dos geometrías en prueba de todas las posiciones.
-La suite instalada y el PR registran SHA, digest de wheel y omisiones verificadas.
-No se incluyen mediciones, material privado, referencias privadas o código de
-otros motores. No se modifican los modelos ni se añaden dependencias.
+These two new tests complement the independent spatial verifications of the
+original specs; they neither replace the Neumann oracle with a tank balance nor
+turn the two-geometry test into a proof of all positions.
+Installed suite and PR record SHA, wheel digest and verified omissions.
+No measurements, private material, private references or other-engine code are
+included. Models are not modified nor dependencies added.

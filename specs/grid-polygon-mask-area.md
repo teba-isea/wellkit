@@ -1,108 +1,200 @@
 # grid-polygon-mask-area
 
-## Alcance y casillas
+## Status and scope
 
-Contrato `grid-polygon-mask-area/v1`: área geométrica de un polígono plano simple con huecos y máscara por **centros** de una grilla. Coordenadas cartesianas ya proyectadas, sin dependencias nuevas ni biblioteca nativa. Predicados geométricos y área exactos sobre las coordenadas de entrada una vez interpretadas como binary64. Datos y casos enteramente sintéticos; derivación matemática propia, sin reutilizar implementaciones o datos ajenos.
+Contract `grid-polygon-mask-area/v1`: geometric area of a simple planar polygon
+with holes and mask by grid **centers**. Already projected Cartesian coordinates,
+without new dependencies or native library. Exact geometric predicates and area
+over input coordinates once interpreted as binary64. Fully synthetic data and
+cases; own mathematical derivation, without reusing external implementations or
+data.
 
-Base `48d9e2b162d4d185ead5517c4b06cb0538543cbd`. Cubre exclusivamente estas líneas exactas, conservadas sin editar:
+Base `48d9e2b162d4d185ead5517c4b06cb0538543cbd`. It covers exclusively these exact
+lines, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:38: - [ ] Máscara poligonal con huecos aplicada a una grilla.
 TODO.md:44: - [ ] Área geométrica de un polígono.
 ```
 
-No calcula fracciones de cobertura de celdas, área de cobertura válida de una superficie ni integral raster. No resuelve overlays, uniones, reparaciones, multipolígonos o islas dentro de huecos. Módulos previos y archivos comunes permanecen sin cambios.
+It does not compute cell coverage fractions, valid coverage area of a surface or
+raster integral. It does not resolve overlays, unions, repairs, multipolygons or
+islands inside holes. Previous modules and shared files remain unchanged.
 
-## API, unidades y grilla
+## Inputs
 
 ```python
 from wellkit._kernels.grid.polygon_mask import GridError, mask_polygon, polygon_area
 
-area = polygon_area(polygon)      # float, unidad de coordenadas al cuadrado
+area = polygon_area(polygon)      # float, squared coordinate units
 masked = mask_polygon(grid, polygon)
 ```
 
-`polygon` es un diccionario con exactamente:
+`polygon` is a dictionary with exactly:
 
-| Campo | Regla |
+| Field | Rule |
 | --- | --- |
-| `crs` | Cadena explícita no vacía, sin espacios exteriores. |
-| `coordinate_unit` | Cadena explícita no vacía, sin espacios exteriores. |
-| `rings` | Lista de 1 a 9 anillos: primero exterior, luego hasta 8 huecos. |
+| `crs` | Explicit non-empty string, without outer spaces. |
+| `coordinate_unit` | Explicit non-empty string, without outer spaces. |
+| `rings` | List of 1 to 9 rings: first exterior, then up to 8 holes. |
 
-Cada anillo es una lista de 4 a 65 pares `[x,y]`, **cerrada explícitamente** por repetición de su primer punto al final. Son 3..64 vértices únicos sin contar el cierre; límite conjunto de 256 vértices. Pares y anillos deben ser listas, no tuplas. Coordenadas Python `int` o `float` finitas interpretadas como binary64; booleanos, cadenas numéricas y `None` se rechazan. Los puntos coincidentes se comparan después de la conversión binary64, con `0` y `-0.0` equivalentes.
+Each ring is a list of 4 to 65 `[x,y]` pairs, **explicitly closed** by repeating
+its first point at the end. There are 3..64 unique vertices without counting the
+closing point; joint limit 256 vertices. Pairs and rings must be lists, not tuples.
+Finite Python `int` or `float` coordinates interpreted as binary64; booleans,
+numeric strings and `None` are rejected. Coincident points are compared after
+binary64 conversion, with `0` and `-0.0` equivalent.
 
-El primer anillo siempre define el exterior, independientemente de su orientación. Los siguientes son huecos, también con orientación libre; pueden ordenarse entre sí de cualquier manera. Cambiar el punto inicial de un anillo no cambia el resultado. No se deduce el papel de un anillo a partir de su área firmada.
+The first ring always defines the exterior, regardless of orientation. The
+following ones are holes, also with free orientation; they may be ordered among
+themselves in any way. Changing a ring's starting point does not change the
+result. A ring's role is not deduced from its signed area.
 
-El llamador debe suministrar coordenadas **ya proyectadas en un marco cartesiano plano**, con X e Y en unidades homogéneas. No se interpretan identificadores CRS ni se transforman coordenadas; no se usan grados como longitud métrica. El área se devuelve en **la unidad declarada al cuadrado**: con coordenadas en metros, el resultado representa metros cuadrados. La API devuelve un escalar, no convierte unidades y no afirma área geodésica.
+The caller must supply coordinates **already projected in a flat Cartesian
+frame**, with X and Y in homogeneous units. CRS identifiers are not interpreted
+nor coordinates transformed; degrees are not used as metric length. Area is
+returned in **the declared unit squared**: with coordinates in meters, the result
+represents square meters. The API returns a scalar, does not convert units and
+does not claim geodesic area.
 
-`grid` sigue exactamente el formato y las validaciones de [grid-subtract-aligned/v1](grid-subtract-aligned.md), reutilizadas sin cambiar el módulo previo. Sus etiquetas `crs` y `coordinate_unit` deben coincidir literalmente con las del polígono. No se infieren equivalencias semánticas ni precisiones físicas. `value_unit` pertenece a la grilla y se conserva. Geometría, forma y metadatos se conservan exactamente después de la conversión binary64 heredada, con listas nuevas. No hay mutación de entradas.
+`grid` follows exactly the format and validations of
+[grid-subtract-aligned/v1](grid-subtract-aligned.md), reused without changing the
+previous module. Its `crs` and `coordinate_unit` labels must match the polygon
+literally. No semantic equivalence or physical precision is inferred. `value_unit`
+belongs to the grid and is kept. Geometry, shape and metadata are kept exactly
+after the inherited binary64 conversion, with new lists. There is no input mutation.
 
-## Dominio válido y topología
+## Valid domain and topology
 
-Los anillos deben ser simples y tener área positiva en valor absoluto. Se rechazan vértices repetidos salvo el cierre, aristas de longitud cero, retrocesos de aristas adyacentes, cruces o contactos entre aristas no adyacentes, autointersecciones y degeneración colineal. Se permiten vértices colineales consecutivos que avanzan sobre la misma arista sin retroceder.
+Rings must be simple and have positive absolute area. Repeated vertices except
+closure, zero-length edges, reversals of adjacent edges, crossings or contacts
+between non-adjacent edges, self-intersections and collinear degeneration are
+rejected. Consecutive collinear vertices advancing on the same edge without
+reversing are allowed.
 
-Cada hueco debe estar **estrictamente dentro** del exterior; ninguna arista ni vértice puede tocarlo o cruzarlo. Los huecos deben tener interiores y bordes disjuntos: no se permiten solapamientos, contactos, bordes compartidos, duplicación ni anidamiento. No se suman huecos solapados silenciosamente ni se intenta convertirlos a una unión. Se valida toda la topología antes de calcular área o aplicar máscara.
+Each hole must be **strictly inside** the exterior; no edge or vertex may touch or
+cross it. Holes must have disjoint interiors and boundaries: overlaps, contacts,
+shared edges, duplication or nesting are not allowed. Overlapping holes are not
+silently summed nor converted to a union. All topology is validated before
+computing area or applying the mask.
 
-Validación exacta: comprobar todas las parejas de aristas no adyacentes de cada anillo; luego todas las parejas de aristas entre anillos. Detectados los cruces/contactos, comprobar un representante de cada hueco dentro del exterior y fuera de todos los otros huecos, en ambas direcciones para impedir anidamiento. En anillos simples sin cruces entre sí esto determina la relación de sus interiores. Los límites de vértices acotan el coste cuadrático; no se promete rendimiento de una biblioteca de geometría general ni de un raster grande.
+Exact validation: check all non-adjacent edge pairs of each ring; then all edge
+pairs between rings. Once crossings/contacts are detected, check a representative
+of each hole inside the exterior and outside every other hole, in both directions
+to prevent nesting. In simple rings without crossings between them this determines
+the relation of their interiors. Vertex limits bound quadratic cost; general
+geometry library or large raster performance is not promised.
 
-## Política de centros y bordes
+## Center and boundary policy
 
-La máscara usa la coordenada exacta del centro de cada celda, sin ampliar a bordes de celda ni aplicar tolerancias:
+The mask uses the exact coordinate of each cell center, without extending to cell
+edges or applying tolerances:
 
-- Interior del exterior y **borde exterior**, incluidos sus vértices: conservar valor.
-- Interior o **borde de cualquier hueco**, incluidos sus vértices: excluir.
-- Fuera del exterior: excluir.
+- Interior of exterior and **exterior boundary**, including its vertices: keep value.
+- Interior or **boundary of any hole**, including its vertices: exclude.
+- Outside exterior: exclude.
 
-Un centro excluido recibe `None`; un centro conservado mantiene su valor original interpretado como binary64. Cero, `-99999` y `None` ya existentes no se reinterpretan. Todos los valores de entrada se validan, incluso los que posteriormente se excluirán. La salida sigue el orden por filas `row*nx+column` del contrato previo. El rechazo no devuelve una salida parcial.
+An excluded center receives `None`; a kept center keeps its original value
+interpreted as binary64. Existing zero, `-99999` and `None` are not reinterpreted.
+All input values are validated, even those later excluded. Output follows the
+previous contract's row-major order `row*nx+column`. Rejection returns no partial
+output.
 
-La inclusión/exclusión de un borde es una decisión reproducible de este contrato; no afecta al área continua de un polígono, pues sus segmentos tienen área plana cero. La máscara no permite deducir un área contando celdas: no es cobertura fraccional.
+Boundary inclusion/exclusion is a reproducible decision of this contract; it does
+not affect the continuous area of a polygon, since its segments have zero planar
+area. The mask cannot deduce an area by counting cells: it is not fractional
+coverage.
 
-## Aritmética y derivación independiente
+## Arithmetic and independent derivation
 
-Cada coordenada se convierte primero a float finito y después a `fractions.Fraction.from_float`, usando solo la biblioteca estándar. Se conserva exactamente el racional de ese binary64; no se recuperan decimales ni información ya perdida al redondear la entrada. No se usa tolerancia para trasladar vértices o centros.
+Each coordinate is first converted to finite float and then to
+`fractions.Fraction.from_float`, using only the standard library. It preserves
+exactly the rational of that binary64; decimals or information already lost when
+rounding the input are not recovered. No tolerance is used to move vertices or
+centers.
 
-Para tres puntos, el determinante:
+For three points, the determinant:
 
 ```text
 orient(a,b,c) = (bx-ax)*(cy-ay) - (by-ay)*(cx-ax)
 ```
 
-determina lado, colinealidad y contactos con segmentos mediante comparaciones exactas. Los cruces de segmentos se determinan por signos opuestos en ambas parejas de orientaciones, además de contactos colineales sobre sus cajas de extremos. La localización de un centro comprueba primero el borde y después cuenta cruces de una semirrecta horizontal con intervalos Y semiabiertos, evitando contar dos veces un vértice. No necesita dividir por pendientes.
+determines side, collinearity and contacts with segments through exact comparisons.
+Segment crossings are determined by opposite signs in both orientation pairs, plus
+collinear contacts on their endpoint boxes. Center location first checks the
+boundary and then counts crossings of a horizontal half-line with half-open Y
+intervals, avoiding counting a vertex twice. It does not need to divide by slopes.
 
-El área firmada se deriva sumando las áreas orientadas de triángulos con un mismo origen o, equivalentemente, aplicando la fórmula de cordones. Para un anillo:
+Signed area is derived by summing oriented triangle areas with a common origin or,
+equivalently, applying the shoelace formula. For a ring:
 
 ```text
 ring_area = abs(sum(orient(origin, a_i, a_(i+1)))) / 2
 polygon_area_exact = outer_area - sum(hole_areas)
 ```
 
-Las orientaciones de los triángulos se suman **antes** del valor absoluto, por lo que los polígonos cóncavos quedan cubiertos sin sumar áreas exteriores artificiales. Las restas y productos son racionales exactos; tampoco se redondean por separado las áreas de exterior y huecos. Esto evita cancelación por traslados grandes, diferencias de coordenadas que excederían el rango float y productos extremos cuyo área final sí es representable.
+Triangle orientations are summed **before** absolute value, so concave polygons
+are covered without summing artificial exterior areas. Subtractions and products
+are exact rationals; exterior and hole areas are not rounded separately either.
+This avoids cancellation from large translations, coordinate differences that
+would exceed float range, and extreme products whose final area is representable.
 
-Solo al devolver el área se redondea el racional final a binary64. Si desborda, `NON_FINITE_RESULT`; si un área positiva redondea a cero, `UNREPRESENTABLE_AREA`. Un área subnormal positiva representable es válida. La máscara puede operar sobre un polígono cuyo área no cabe en un float, ya que solo necesita predicados exactos y no solicita la conversión del área. Las coordenadas no finitas siguen siendo inválidas en ambas operaciones.
+Only on return is the final rational rounded to binary64. If it overflows,
+`NON_FINITE_RESULT`; if a positive area rounds to zero, `UNREPRESENTABLE_AREA`.
+A representable positive subnormal area is valid. The mask can operate on a polygon
+whose area does not fit in a float, because it only needs exact predicates and
+does not request area conversion. Non-finite coordinates remain invalid in both
+operations.
 
-## Orden de validación y errores
+## Rejections
 
-`polygon_area`: validar campos/etiquetas; número de anillos; por anillo, longitud, forma de pares y todos sus números X/Y; límite total; cierre y simplicidad de cada anillo; intersecciones entre anillos; interioridad y separación de huecos; área y conversión final. Todos los números de todos los anillos se convierten antes de evaluar su topología.
+`polygon_area`: validate fields/labels; ring count; per ring, length, pair shape
+and all X/Y numbers; total limit; closure and simplicity of each ring; intersections
+between rings; hole interiority and separation; area and final conversion. All
+numbers of all rings are converted before evaluating topology.
 
-`mask_polygon`: validar por completo la grilla con el validador previo, después el polígono completo; comparar `crs`, después `coordinate_unit`; evaluar centros. Un dato inválido no se oculta detrás de `null` o de una exclusión espacial.
+`mask_polygon`: fully validate the grid with the previous validator, then the
+whole polygon; compare `crs`, then `coordinate_unit`; evaluate centers. Invalid
+data are not hidden behind `null` or spatial exclusion.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `INVALID_POLYGON` | Estructura, etiquetas, límites o topología fuera del dominio admitido. |
-| `INVALID_GRID` | Reglas heredadas de grilla incumplidas. |
-| `NON_FINITE_INPUT` | Coordenada o valor de entrada no finitos/fuera del rango binary64. |
-| `CRS_MISMATCH` | Etiquetas CRS distintas entre grilla y polígono. |
-| `COORDINATE_UNIT_MISMATCH` | Etiquetas de unidad de coordenadas distintas. |
-| `NON_FINITE_RESULT` | Área no representable como float finito, o aritmética geométrica heredada de grilla no finita. |
-| `UNREPRESENTABLE_AREA` | Área exacta positiva que redondearía a cero. |
+| `INVALID_POLYGON` | Structure, labels, limits or topology outside admitted domain. |
+| `INVALID_GRID` | Inherited grid rules violated. |
+| `NON_FINITE_INPUT` | Non-finite input coordinate or value / outside binary64 range. |
+| `CRS_MISMATCH` | Different CRS labels between grid and polygon. |
+| `COORDINATE_UNIT_MISMATCH` | Different coordinate-unit labels. |
+| `NON_FINITE_RESULT` | Area not representable as finite float, or inherited non-finite grid geometric arithmetic. |
+| `UNREPRESENTABLE_AREA` | Exact positive area that would round to zero. |
 
-Se usa la clase existente `GridError(ValueError)` con atributo estable `code`. No hay reparación silenciosa ni normalización de etiquetas. Las entradas públicas son `wellkit.spatial.mask_centers` y `wellkit.spatial.polygon_area`. El ejemplo de arriba usa los diccionarios que recibe el núcleo.
+The existing `GridError(ValueError)` class with stable `code` attribute is used.
+There is no silent repair or label normalization. Public entry points are
+`wellkit.spatial.mask_centers` and `wellkit.spatial.polygon_area`. The above
+example uses the dictionaries received by the core.
 
-## Casos y aceptación
+## Synthetic cases and acceptance
 
-[Fixture sintético](cases/grid-polygon-mask-area.json): `contract`, `cases`, cada uno con `id`, `operation: "area"|"mask"`, `input` y `expected: {area: ...}`, `{grid: ...}` o `{error: ...}`. Sus 17 casos incluyen rectángulo (16), triángulo (6), cóncavo (5), hueco (12), dos huecos (95), orientación invertida, centros en exterior/hueco/bordes/vértices, conservación de cero/null, autointersecciones con y sin área firmada nula, huecos superpuestos/anidados/en contacto/fuera y extremos del área.
+[Synthetic fixture](cases/grid-polygon-mask-area.json): `contract`, `cases`, each
+with `id`, `operation: "area"|"mask"`, `input` and `expected: {area: ...}`,
+`{grid: ...}` or `{error: ...}`. Its 17 cases include rectangle (16), triangle
+(6), concave (5), hole (12), two holes (95), reversed orientation, centers on
+exterior/hole/boundaries/vertices, preservation of zero/null, self-intersections
+with and without zero signed area, overlapping/nested/touching/outside holes and
+area extremes.
 
-Pruebas adicionales por las APIs públicas: orientación independiente de exterior/huecos, rotación del inicio y permutación de huecos, borde por un ULP, vértice cóncavo, traslados hasta 2^500, coordenadas con diferencias que excederían float pero área finita, área subnormal 5e-324, resta de hueco casi igual al exterior, máscara sobre área no representable, no mutación, metadatos, retrocesos y autotoques, campos/tipos/límites/no finitos y precedencia. Todas las expectativas del fixture se comparan exactamente; las referencias son constantes analíticas independientes, no resultados recalculados por la implementación.
+Additional public-API tests: orientation independence of exterior/holes, start
+rotation and hole permutation, boundary by one ULP, concave vertex, translations
+up to 2^500, coordinates with differences that would exceed float but finite area,
+subnormal area 5e-324, hole subtraction nearly equal to exterior, mask on
+non-representable area, non-mutation, metadata, reversals and self-touches,
+fields/types/limits/non-finite values and precedence. All fixture expectations are
+compared exactly; references are independent analytic constants, not results
+recomputed by the implementation.
 
-Verificar wheel instalada en venv limpio, importación con `Python -I` desde fuera del checkout y suite completa con tests/fixtures copiados. Registrar SHA exacto, hash wheel y resultados en el PR. Fuera de lo verificado: geometrías reales, precisión del levantamiento o CRS suministrado, área geodésica, overlay y cobertura raster fraccional. No se declara paridad con otras herramientas.
+Verify installed wheel in a clean venv, import with `Python -I` from outside the
+checkout and full suite with copied tests/fixtures. Record exact SHA, wheel hash
+and results in the PR. Outside verified scope: real geometries, survey or supplied
+CRS precision, geodesic area, overlay and fractional raster coverage. No parity
+with other tools is claimed.

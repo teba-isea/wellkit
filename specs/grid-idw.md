@@ -1,18 +1,26 @@
 # grid-idw
 
-## Alcance y procedencia
+## Status and scope
 
-Contrato `grid-idw/v1`: interpolación por distancia inversa de muestras puntuales finitas en los centros de una grilla destino. Se define explícitamente el algoritmo matemático público de media ponderada por inversa de potencia de distancia, con datos sintéticos y sin dependencias nuevas. No incluye reproyección, resolución de CRS, distancias geodésicas, ajuste de superficies ni inferencia física del soporte.
+Contract `grid-idw/v1`: inverse-distance interpolation of finite point samples at
+the centers of a destination grid. The public mathematical algorithm of weighted
+average with inverse distance power is explicitly defined, with synthetic data
+and no new dependencies. It does not include reprojection, CRS resolution,
+geodesic distances, surface fitting or physical inference of support.
 
-Base: `1f1ff34f0507157eccc594bf9d37cd812e4d4897`. Cubre exclusivamente `TODO.md:34`, cuya línea exacta es:
+Base: `1f1ff34f0507157eccc594bf9d37cd812e4d4897`. It covers exclusively
+`TODO.md:34`, whose exact line is:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 - [ ] Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.
 ```
 
-La casilla y todos los módulos previos se conservan sin cambios. Las demás capacidades permanecen abiertas.
+The item and all previous modules are kept unchanged. Other capabilities remain
+open.
 
-## API, coordenadas y metadatos
+## Inputs
 
 ```python
 from wellkit.spatial import IDW, GridGeometry, Sample, SampleSet, interpolate
@@ -25,89 +33,159 @@ destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
 result = interpolate(source, destination, IDW(power=2.0, radius=None, min_neighbors=1, max_neighbors=None))
 ```
 
-La API pública devuelve un `Grid` con el `value_unit` de `SampleSet`.
-El núcleo valida el formato de los fixtures que se describe a continuación.
+The public API returns a `Grid` with the `SampleSet` `value_unit`.
+The core validates the fixture format described below.
 
-`source` tiene exactamente `crs`, `coordinate_unit`, `value_unit` y `samples`. Las etiquetas son cadenas no vacías, sin espacios exteriores. `samples` es una lista, posiblemente vacía, de diccionarios con exactamente `x`, `y`, `value`: números Python `int` o `float` finitos, sin booleanos. No se aceptan muestras con valor ausente: deben omitirse explícitamente antes de llamar a la API. `null`, cadenas numéricas, campos extra y tipos incorrectos son errores. La API no descarta muestras inválidas.
+`source` has exactly `crs`, `coordinate_unit`, `value_unit` and `samples`. Labels
+are non-empty strings without outer spaces. `samples` is a possibly empty list of
+dictionaries with exactly `x`, `y`, `value`: finite Python `int` or `float`
+numbers, without booleans. Samples with missing value are not accepted: they must
+be explicitly omitted before calling the API. `null`, numeric strings, extra
+fields and wrong types are errors. The API does not discard invalid samples.
 
-`destination` es una grilla completa con las mismas reglas y validación de [grid-subtract-aligned/v1](grid-subtract-aligned.md), reutilizadas sin modificar aquel módulo. Incluye `shape: [ny,nx]`, ejes regulares de centros crecientes `x`, `y`, las tres etiquetas y `values` por filas. `destination.values` se valida y luego se reemplaza; puede ser una lista de `null`.
+`destination` is a complete grid with the same rules and validation as
+[grid-subtract-aligned/v1](grid-subtract-aligned.md), reused without modifying
+that module. It includes `shape: [ny,nx]`, regular increasing-center axes `x`, `y`,
+the three labels and row-major `values`. `destination.values` is validated and
+then replaced; it may be a list of `null`.
 
-Todas las coordenadas deben estar **ya resueltas en el mismo marco cartesiano**, con X e Y en unidades homogéneas. Las etiquetas CRS y unidades se comparan literalmente; no se interpretan para validar la proyección. El llamador debe garantizar esa precondición. La API no convierte longitud/latitud en distancia métrica, ni considera grados como metros. El radio usa la misma unidad de coordenadas.
+All coordinates must be **already resolved in the same Cartesian frame**, with X
+and Y in homogeneous units. CRS and unit labels are compared literally; they are
+not interpreted to validate the projection. The caller must guarantee that
+precondition. The API does not convert longitude/latitude to metric distance nor
+consider degrees as meters. Radius uses the same coordinate unit.
 
-La salida conserva exactamente los metadatos y geometría destino después de la interpretación binary64 definida por el contrato de grilla. También se exige coincidencia de `value_unit` para no etiquetar resultados con otra unidad. Los valores destino no influyen en la interpolación. No se modifican entradas ni se comparten listas de salida con ellas.
+The output keeps exactly the destination metadata and geometry after the binary64
+interpretation defined by the grid contract. Matching `value_unit` is also
+required so as not to label results with another unit. Destination values do not
+influence interpolation. Inputs are not modified and output lists are not shared
+with them.
 
-## Opciones y soporte
+## Options and support
 
-| Opción | Regla |
+| Option | Rule |
 | --- | --- |
-| `power` | Número finito estrictamente positivo, obligatorio en `IDW`. El núcleo lo recibe como `exponent`. |
-| `radius` | `None` (sin límite) o número finito >= 0; **límite inclusivo** `distance <= radius`. Cero solo admite coincidencia exacta. |
-| `min_neighbors` | Entero estricto >= 1; por defecto 1. |
-| `max_neighbors` | `None` (sin límite) o entero estricto >= `min_neighbors`. |
+| `power` | Strictly positive finite number, required in `IDW`. The core receives it as `exponent`. |
+| `radius` | `None` (no limit) or finite number >= 0; **inclusive bound** `distance <= radius`. Zero admits only exact match. |
+| `min_neighbors` | Strict integer >= 1; default 1. |
+| `max_neighbors` | `None` (no limit) or strict integer >= `min_neighbors`. |
 
-Las distancias son euclídeas: `hypot(sample.x - x, sample.y - y)`, con diferencias y resultado binary64 finitos. Se calculan todas las distancias para cada centro antes de aplicar radio, coincidencia exacta o mínimo. Una distancia desbordada produce error aunque esa muestra quedara fuera del radio o hubiera una muestra exacta.
+Distances are Euclidean: `hypot(sample.x - x, sample.y - y)`, with finite
+binary64 differences and result. All distances for each center are computed before
+applying radius, exact match or minimum. An overflowed distance produces an error
+even if that sample would fall outside the radius or an exact sample existed.
 
-Las coordenadas duplicadas en las muestras se rechazan globalmente con `DUPLICATE_SAMPLE`, incluso si los valores coinciden o las muestras están fuera del radio. La detección ocurre después de convertir todos los números a binary64; `0` y `-0.0` coinciden. No se deduplican ni promedian implícitamente.
+Duplicate sample coordinates are rejected globally with `DUPLICATE_SAMPLE`, even
+if values coincide or samples are outside the radius. Detection occurs after
+converting all numbers to binary64; `0` and `-0.0` coincide. They are not
+implicitly deduplicated or averaged.
 
-Para cada centro:
+For each center:
 
-1. Filtrar distancias por radio inclusivo y ordenar por `(distancia, x, y)` creciente, sobre valores binary64 reales. Así, ante empates se prefiere menor X y luego menor Y, independientemente del orden de entrada. No se aplica tolerancia al radio, a empates ni a coincidencias.
-2. Si existe una muestra de distancia cero, devolver exactamente su valor. La coincidencia exacta **prevalece sobre el mínimo de vecinos**, incluso si el mínimo es mayor que el número total de muestras. La validación completa anterior sigue siendo obligatoria.
-3. Tomar hasta `max_neighbors` muestras de la lista ordenada, sin ampliar el cupo para incluir empates. Si quedan menos de `min_neighbors`, devolver `null`.
-4. En otro caso, aplicar la media IDW normalizada descrita abajo.
+1. Filter distances by inclusive radius and sort by increasing
+   `(distance, x, y)` over actual binary64 values. Thus ties prefer smaller X then
+   smaller Y, regardless of input order. No tolerance is applied to radius, ties or
+   matches.
+2. If a zero-distance sample exists, return its value exactly. Exact match
+   **prevails over the minimum neighbor count**, even if the minimum is greater
+   than the total number of samples. Full preceding validation is still required.
+3. Take up to `max_neighbors` samples from the sorted list, without widening the
+   quota to include ties. If fewer than `min_neighbors` remain, return `null`.
+4. Otherwise apply the normalized IDW average described below.
 
-Solo falta de soporte devuelve `null`. Una lista vacía produce `null` en todos los centros. No se fabrica una muestra ni se sustituye un error por ausencia. El soporte se define exclusivamente por radio y conteo, no por envolvente convexa: con radio ilimitado, todas las muestras finitas son candidatas incluso fuera de su envolvente. Para limitar el alcance debe suministrarse un radio; no se afirma validez física fuera de los datos.
+Only lack of support returns `null`. An empty list produces `null` at all centers.
+No sample is fabricated and no error is replaced by absence. Support is defined
+exclusively by radius and count, not by convex hull: with unlimited radius, all
+finite samples are candidates even outside their hull. To limit scope a radius
+must be supplied; physical validity outside the data is not claimed.
 
-## Fórmula y estabilidad numérica
+## Rules
 
-Para distancias positivas seleccionadas `d_i`, exponente `p > 0` y valores `v_i`, la definición real es:
+For selected positive distances `d_i`, exponent `p > 0` and values `v_i`, the
+real definition is:
 
 ```text
 f = sum(v_i * d_i**(-p)) / sum(d_i**(-p))
 ```
 
-No se calculan esas potencias directas, ni se elevan diferencias al cuadrado. Se usa `hypot` para distancia y se normalizan pesos respecto de `d_min`:
+Those direct powers are not computed, nor are differences squared. `hypot` is used
+for distance and weights are normalized against `d_min`:
 
 ```text
 w_i = exp(p * log(d_min / d_i))
 ```
 
-Cada peso está entre 0 y 1 y al menos uno es exactamente 1. Si el cociente binary64 `d_min / d_i` subdesborda a cero, se calcula su logaritmo como `log(d_min) - log(d_i)`; esto conserva pesos significativos para exponentes pequeños. Un producto logarítmico que desborda hacia negativo representa un peso despreciable y se convierte en cero por `exp(-inf)`; no es un error geométrico ni ausencia. Un peso que subdesborda sigue contando como vecino del soporte geométrico.
+Each weight is between 0 and 1 and at least one is exactly 1. If the binary64
+ratio `d_min / d_i` underflows to zero, its logarithm is computed as
+`log(d_min) - log(d_i)`; this preserves meaningful weights for small exponents. A
+logarithmic product that overflows negative represents a negligible weight and
+becomes zero through `exp(-inf)`; it is not a geometric error or absence. An
+underflowed weight still counts as a neighbor of geometric support.
 
-Para evitar desbordamiento de sumas de valores grandes se usa `scale = max(abs(v_i))`, suma compensada `math.fsum`, y:
+To avoid overflow in sums of large values, use `scale = max(abs(v_i))`,
+compensated `math.fsum`, and:
 
 ```text
 f = (fsum((v_i / scale) * w_i) / fsum(w_i)) * scale
 ```
 
-Si todos los valores son cero, devolver cero. La suma de pesos es positiva. El resultado debe ser finito o se rechaza la operación completa. Es una política binary64, no una promesa de aritmética real exacta: términos muy pequeños pueden redondearse o subdesbordarse; la cancelación extrema puede perder precisión relativa. No cambia el soporte ni introduce `null`. El signo de cero no forma parte del contrato. IDW no reproduce en general un plano affine; la aceptación usa un plano en una configuración simétrica calculable a mano, donde sí se conoce su valor central.
+If all values are zero, return zero. The sum of weights is positive. The result
+must be finite or the whole operation is rejected. It is a binary64 policy, not a
+promise of exact real arithmetic: very small terms may round or underflow; extreme
+cancellation may lose relative precision. It does not change support or introduce
+`null`. The sign of zero is not part of the contract. IDW does not in general
+reproduce an affine plane; acceptance uses a plane in a symmetric hand-computable
+configuration, where its central value is known.
 
-## Orden de validación y errores
+## Rejections
 
-1. Validar estructura y etiquetas de `source`; después estructura, tipos y finitud de cada muestra en orden de entrada (`x`, `y`, `value`). Luego detectar duplicados.
-2. Validar completamente `destination` con el validador existente, con su orden, tolerancias de regularidad interna y códigos intactos.
-3. Validar tipos y finitud de `exponent`, luego `radius` si existe; después positividad y restricciones de conteos. Los booleanos no son números ni enteros válidos.
-4. Comparar etiquetas en orden `crs`, `coordinate_unit`, `value_unit`.
-5. Evaluar centros por filas, con el Y menor primero. Un error rechaza toda la operación, sin salida parcial.
+1. Validate `source` structure and labels; then structure, types and finiteness of
+   each sample in input order (`x`, `y`, `value`). Then detect duplicates.
+2. Fully validate `destination` with the existing validator, with its order,
+   internal regularity tolerances and intact codes.
+3. Validate type and finiteness of `exponent`, then `radius` if present; then
+   positivity and count constraints. Booleans are not valid numbers or integers.
+4. Compare labels in order `crs`, `coordinate_unit`, `value_unit`.
+5. Evaluate centers row-major, smaller Y first. An error rejects the whole
+   operation, without partial output.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `INVALID_SAMPLES` | Estructura, etiquetas o tipos inválidos en fuente/muestras. |
-| `DUPLICATE_SAMPLE` | Dos muestras coinciden en coordenadas binary64. |
-| `INVALID_GRID` | Destino inválido según el contrato de grillas. |
-| `INVALID_OPTIONS` | Tipo, rango o relación entre opciones inválidos. |
-| `NON_FINITE_INPUT` | Número de entrada no finito o fuera del rango binary64. |
-| `CRS_MISMATCH` | Etiquetas CRS distintas. |
-| `COORDINATE_UNIT_MISMATCH` | Etiquetas de unidad de coordenadas distintas. |
-| `VALUE_UNIT_MISMATCH` | Etiquetas de unidad de valores distintas. |
-| `NON_FINITE_RESULT` | Geometría interna, distancia o resultado no finitos con entradas finitas. |
+| `INVALID_SAMPLES` | Invalid structure, labels or types in source/samples. |
+| `DUPLICATE_SAMPLE` | Two samples coincide in binary64 coordinates. |
+| `INVALID_GRID` | Invalid destination under the grid contract. |
+| `INVALID_OPTIONS` | Invalid type, range or relation among options. |
+| `NON_FINITE_INPUT` | Non-finite input number or outside binary64 range. |
+| `CRS_MISMATCH` | Different CRS labels. |
+| `COORDINATE_UNIT_MISMATCH` | Different coordinate-unit labels. |
+| `VALUE_UNIT_MISMATCH` | Different value-unit labels. |
+| `NON_FINITE_RESULT` | Non-finite internal geometry, distance or result with finite inputs. |
 
-Todos los rechazos usan la clase existente `GridError(ValueError)` y su atributo estable `code`. No se normalizan etiquetas ni se ocultan datos inválidos por filtros de vecinos.
+All rejections use the existing `GridError(ValueError)` class and its stable `code`
+attribute. Labels are not normalized nor are invalid data hidden by neighbor
+filters.
 
-## Aceptación sintética
+## Synthetic cases and acceptance
 
-[Fixture](cases/grid-idw.json): `contract`, `operation`, lista `cases` con `id`, `input: {source, destination, options}` y `expected: {grid: ...}` o `{error: ...}`. Los 20 casos tienen expectativas independientes: plano simétrico, dos puntos con potencias 1 y 2 (40/3 y 12), constante rectangular, radio inclusivo, exclusión, mínimo/cupo, vacío, exacta, empates X/Y, duplicados, no finitos, distancia desbordada, valores grandes y cancelación.
+[Fixture](cases/grid-idw.json): `contract`, `operation`, list `cases` with `id`,
+`input: {source, destination, options}` and `expected: {grid: ...}` or
+`{error: ...}`. The 20 cases have independent expectations: symmetric plane, two
+points with powers 1 and 2 (40/3 and 12), rectangular constant, inclusive radius,
+exclusion, minimum/quota, empty, exact, X/Y ties, duplicates, non-finite values,
+overflowed distance, large values and cancellation.
 
-El lector JSON estricto rechaza `NaN`/`Infinity`; el número JSON legal `1e309` comprueba `NON_FINITE_INPUT`. La prueba ejecuta la entrada pública y compara metadatos, listas, `null` y ceros exactamente; los otros valores deben ser finitos con error relativo <= `1e-12`, sin piso absoluto. Regresiones adicionales verifican todas las permutaciones de empates, radio por un ULP, muestra exacta, metadatos, no mutación, tipos, orden de errores, magnitudes 1e-200/1e200 y exponentes extremos. Un cálculo independiente con `Decimal` a 80 dígitos comprueba el peso relativo entre distancias `5e-324` y `1e308` para exponente 0.001, cuyo cociente directo subdesborda.
+The strict JSON reader rejects `NaN`/`Infinity`; the legal JSON number `1e309`
+checks `NON_FINITE_INPUT`. The test runs the public entry point and compares
+metadata, lists, `null` and zeros exactly; other values must be finite with
+relative error <= `1e-12`, without absolute floor. Additional regressions verify
+all permutations of ties, radius by one ULP, exact sample, metadata, non-mutation,
+types, error order, 1e-200/1e200 magnitudes and extreme exponents. An independent
+80-digit `Decimal` calculation checks the relative weight between distances
+`5e-324` and `1e308` for exponent 0.001, whose direct ratio underflows.
 
-Verificación de distribución: construir wheel sin dependencias nuevas, instalar en un venv limpio y ejecutar `python -I -m unittest discover -s tests -v` desde fuera del checkout con copias de tests y fixtures. Comprobar que la importación procede del `site-packages` de ese venv. El SHA exacto y los resultados se registran en el PR. Esto verifica el contrato sintético y la API distribuida; quedan sin verificar datos reales, validez de proyecciones suministradas y precisión física del soporte.
+Distribution verification: build a wheel without new dependencies, install in a
+clean venv and run `python -I -m unittest discover -s tests -v` from outside the
+checkout with copies of tests and fixtures. Check that import comes from that
+venv's `site-packages`. Exact SHA and results are recorded in the PR. This
+verifies the synthetic contract and distributed API; real data, validity of
+supplied projections and physical support precision remain unverified.

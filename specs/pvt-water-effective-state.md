@@ -1,20 +1,20 @@
-# Estado de agua con Cw efectivo bajo Pb
+# Water state with effective Cw below Pb
 
-## Alcance y fuente
+## Status and scope
 
-`wellkit.fluids.water` articula las API de #21, #79 y #84 sin
-modificarlas. Usa [McCain1991, SPE18571](https://doi.org/10.2118/18571-PA),
-[original público TAMU, p270, Eqs59–61](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
-Se verificó visualmente: el texto permite estimar el primer término de Eq60 con
-Eq59; el segundo usa Bg/Bw y la derivada de Rsw corregida por salinidad.
-La precisión bajo Pb se describe como desconocida y de orden de magnitud.
-No se adopta la estimación de Bg mediante gravedad de gas propuesta allí.
+`wellkit.fluids.water` articulates the APIs of #21, #79 and #84 without modifying
+them. It uses [McCain1991, SPE18571](https://doi.org/10.2118/18571-PA),
+[public TAMU original, p270, Eqs. 59–61](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
+Visually verified: the text allows estimating the first term of Eq. 60 with
+Eq. 59; the second uses Bg/Bw and the salinity-corrected Rsw derivative.
+Accuracy below Pb is described as unknown and order-of-magnitude.
+The gas-gravity Bg estimate proposed there is not adopted.
 
-Para volúmenes/densidades y bases véase [#79](pvt-water-equilibrium.md);
-para viscosidad Kestin y su fuente primaria véase [#84](pvt-water-state.md).
-No se añade correlación, ajuste, dependencia, dato de campo ni código de proveedor.
+For volumes/densities and bases see [#79](pvt-water-equilibrium.md);
+for Kestin viscosity and its primary source see [#84](pvt-water-state.md).
+No correlation, fit, dependency, field data or vendor code is added.
 
-## API y datos declarados
+## Inputs
 
 ```python
 from wellkit.fluids import FreeGasVolumeFactor, water
@@ -29,107 +29,108 @@ state = water(
 )
 ```
 
-Los argumentos de `water` se pasan por nombre. `gas_volume_factor` tiene valor por defecto `None`. La base de salinidad es `wt_percent_mccain_stock_density` y la de viscosidad es `methane_free_nacl_surrogate`.
-`FreeGasVolumeFactor` es un registro inmutable validado al entrar a esa función:
+`water` arguments are keyword-only. `gas_volume_factor` defaults to `None`. The
+salinity basis is `wt_percent_mccain_stock_density` and the viscosity basis is
+`methane_free_nacl_surrogate`.
+`FreeGasVolumeFactor` is an immutable record validated on entering that function:
 
-- Valor finito positivo, unidad exactamente `RB/scf`: barriles de **gas** a p/T
-  de la fila por pie cúbico estándar de gas seco. No volumen de agua o mezcla,
-  gas húmedo, ft3/scf ni m3/m3. No se convierten unidades automáticamente.
-- T y presión de evaluación deben coincidir exactamente con la fila, sin
-  tolerancia que permita reutilizar Bg de otra condición. Presión en psia,
-  nunca psig. La metadata declara la procedencia; no puede detectar una etiqueta falsa.
-- Base estándar exactamente 60 F y 14.65 psia, la misma de Rsw y del barril de
-  agua de Bw. No se normalizan 14.7 psia, 1 atm, 15 C ni otras referencias.
-- El llamador proporciona Bg del gas pertinente al equilibrio de Rsw; esta API
-  comprueba metadata, no composición, medición, modelo ni plausibilidad de campo.
-  No predice Pb, gas ideal, Z, gravedad o una EOS incompleta.
+- Positive finite value, unit exactly `RB/scf`: barrels of **gas** at row p/T per
+  standard cubic foot of dry gas. Not water or mixture volume, wet gas, ft3/scf or
+  m3/m3. Units are not converted automatically.
+- Evaluation T and pressure must match the row exactly, with no tolerance allowing
+  reuse of Bg from another condition. Pressure in psia, never psig. Metadata declares
+  provenance; it cannot detect a false label.
+- Standard base exactly 60 F and 14.65 psia, the same as Rsw and the water barrel
+  of Bw. 14.7 psia, 1 atm, 15 C or other references are not normalized.
+- The caller supplies Bg of the gas pertinent to Rsw equilibrium; this API checks
+  metadata, not composition, measurement, model or field plausibility.
+  It does not predict Pb, ideal gas, Z, gravity or an incomplete EOS.
 
-Sobre/en Pb se exige `gas_volume_factor=None`; un Bg sobrante se rechaza.
-Bajo Pb es obligatorio el registro completo. Una propiedad externa explícita
-no cuenta como recuperación de una correlación de gas faltante.
+At/above Pb `gas_volume_factor=None` is required; a leftover Bg is rejected.
+Below Pb the complete record is required. An explicit external property does not
+count as recovery of a missing gas correlation.
 
-## Dominio conjunto y regímenes
+## Joint domain and regimes
 
-T=200–250 F; p y Pb=1000 psia hasta 30 MPa absolutos (~4351.13 psia), inclusive.
-Se heredan las restricciones de #79/#84: 0–26 wt% **NaCl** y conversión de stock
-<=200000 mg/L para Osif, además de molalidad <=5.4 mol/kg H2O para Kestin.
-El porcentaje no es ppm ni mg/L; la conversión stock usa la densidad de #79.
+T=200–250 F; p and Pb=1000 psia up to 30 MPa absolute (~4351.13 psia), inclusive.
+The restrictions of #79/#84 are inherited: 0–26 wt% **NaCl** and stock conversion
+<=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O for Kestin.
+Percentage is not ppm or mg/L; stock conversion uses the density of #79.
 
-Un rectángulo conjunto no vacío, más conservador, es **200–250 F, p/Pb entre
-1000–4000 psia, S entre 0–15 wt%**. Sus temperaturas son 93.333–121.111 C,
-presiones 6.895–27.579 MPa y salinidad stock hasta 166529.26 mg/L; la molalidad
-máxima es menor de 3.020 mol/kg H2O. Por tanto cruza los límites de Bw, Rsw,
-Osif y Kestin en ambos regímenes. Se prueban vértices e interiores.
+A narrower non-empty joint rectangle is **200–250 F, p/Pb between 1000–4000 psia,
+S between 0–15 wt%**. Its temperatures are 93.333–121.111 C, pressures
+6.895–27.579 MPa and stock salinity up to 166529.26 mg/L; maximum molality is
+less than 3.020 mol/kg H2O. Therefore it crosses the Bw, Rsw, Osif and Kestin
+limits in both regimes. Vertices and interiors are tested.
 
-Bajo Pb se obtiene Bw/rho/Rsw saturados a p con #79. Se evalúa #84 con una
-**referencia de componente** Pb_ref=p para reutilizar Osif a p y Kestin. Esto
-no sustituye el Pb físico suministrado: solo calcula el término líquido que
-McCain autoriza usar bajo Pb. El resultado conserva el Pb físico y se ensambla
-mediante la API pública de #21:
+Below Pb, saturated Bw/rho/Rsw at p are obtained with #79. #84 is evaluated with
+a **component reference** Pb_ref=p to reuse Osif at p and Kestin. This does not
+replace supplied physical Pb: it only computes the liquid term McCain authorizes
+below Pb. The result keeps physical Pb and is assembled through public API of #21:
 
 ```
 Cl = 1/(7.033*p + .5415*S_mgL - 537*T + 403300)
 Cw_effective = Cl + (Bg/Bw)*(dRsw/dp)_T
 ```
 
-Cl es una aproximación de la compresibilidad del componente líquido; **no** es
-la derivada total del Bw saturado de Eq49 que también se devuelve. El Cw efectivo
-incluye liberación de gas y tampoco es −d ln(Bw_saturado)/dp. Se mantienen las
-correlaciones empíricas separadas; no se promete una EOS termodinámica conjunta.
+Cl is an approximation of liquid-component compressibility; it is **not** the
+total derivative of saturated Bw of Eq. 49 that is also returned. Effective Cw
+includes gas release and is not −d ln(Bw_saturated)/dp either. Separate empirical
+correlations are kept; a joint thermodynamic EOS is not promised.
 
-En/sobre Pb se delega íntegramente a #84: Rsw queda fijo en Rsw(Pb), Bw/rho
-siguen la rama líquida integrada desde Pb. Allí Cl coincide con −d ln Bw/dp.
-En Pb se devuelve el valor líquido **por la derecha**. No se aplica Eq60 en la
-igualdad ni se fuerza continuidad de compresibilidades. Los valores Bw/rho/Rsw
-sí conservan la frontera de #79.
+At/above Pb it delegates entirely to #84: Rsw is fixed at Rsw(Pb), Bw/rho follow
+the liquid branch integrated from Pb. There Cl coincides with −d ln Bw/dp.
+At Pb the liquid value is returned **from the right**. Eq. 60 is not applied at
+equality nor is continuity of compressibilities forced. Bw/rho/Rsw values do keep
+the #79 boundary.
 
-La salida inmutable `WaterState` contiene `equilibrium` (#79), Cl y Cw
-(ambos psi^-1), `compressibility_kind` (`effective_below_pb`,
-`liquid_right_at_pb` o `liquid_above_pb`), viscosidad cP, molalidad, Pb físico y
-el registro Bg suministrado (None sobre/en Pb). Conserva etiqueta explícita de
-viscosidad `methane_free_nacl_surrogate`: consentimiento obligatorio, sin efecto
-de metano disuelto ni promesa de otras sales.
+Immutable output `WaterState` contains `equilibrium` (#79), Cl and Cw (both
+psi^-1), `compressibility_kind` (`effective_below_pb`, `liquid_right_at_pb` or
+`liquid_above_pb`), viscosity cP, molality, physical Pb and the supplied Bg record
+(None at/above Pb). It keeps explicit viscosity label
+`methane_free_nacl_surrogate`: mandatory acknowledgement, without dissolved
+methane effect or promise for other salts.
 
-## Unidades, ejemplos y verificación independiente
+## Units, examples and independent verification
 
-Dimensionalmente `(RB/scf)/(RB/STB)*(scf/STB/psi) = psi^-1`. El volumen relevante
-es el barril de gas en Bg y el barril de agua en Bw, ambos a p/T de la fila;
-los denominadores estándar coinciden con Rsw. Las pruebas repiten la cancelación
-en SI usando m3 y Pa, sin introducir una EOS. El cálculo es isotermo: no produce
-energía, entalpía o balance térmico ni requiere una conversión de energía.
+Dimensionally `(RB/scf)/(RB/STB)*(scf/STB/psi) = psi^-1`. The relevant volume is
+the gas barrel in Bg and water barrel in Bw, both at row p/T; standard denominators
+match Rsw. Tests repeat the cancellation in SI using m3 and Pa, without introducing
+an EOS. The calculation is isothermal: it produces no energy, enthalpy or thermal
+balance nor requires an energy conversion.
 
-Fixture sintética de cuatro estados con Decimal de 65 dígitos, sin imports del
-módulo: diferencias simétricas de Rsw y cuadratura de punto medio con 20000 celdas
-para la integral de Cl (en vez de la primitiva log1p de producción).
-Tolerancia relativa 2e-12 para la fixture y 1e-10 para derivada/unidades.
+Synthetic fixture of four states with 65-digit Decimal, without module imports:
+symmetric Rsw differences and midpoint quadrature with 20000 cells for the Cl
+integral (instead of production log1p antiderivative).
+Relative tolerance 2e-12 for fixture and 1e-10 for derivative/units.
 
-Con T=220 F, Pb=3000 psia, S=10 wt%:
+With T=220 F, Pb=3000 psia, S=10 wt%:
 
 | p psia | Bg RB/scf | Bw RB/STB | Cl psi^-1 | Cw psi^-1 |
 |---|---|---|---|---|
-| 2000 | .0012 explícito | 1.04324504722 | 2.79902486553e-6 | 6.18676127929e-6 efectivo |
-| 4000 | None | 1.03821622709 | 2.69299859239e-6 | 2.69299859239e-6 líquido |
+| 2000 | .0012 explicit | 1.04324504722 | 2.79902486553e-6 | 6.18676127929e-6 effective |
+| 4000 | None | 1.03821622709 | 2.69299859239e-6 | 2.69299859239e-6 liquid |
 
-Las pruebas cubren ambas ramas/Pb, saltos de Cw, continuidad de valores, relación
-con las API previas, factor dos en Bg, unidades, registros incompatibles,
-no finitos y consentimiento de viscosidad. No son validación de campo.
+Tests cover both branches/Pb, Cw jumps, value continuity, relation to previous
+APIs, factor two in Bg, units, incompatible records, non-finite values and
+viscosity acknowledgement. They are not field validation.
 
-Rechazos públicos `WaterInputError` con code/field: `INVALID_NUMBER`,
-`OUTSIDE_DOMAIN` y errores heredados; además `MISSING_GAS_VOLUME_FACTOR`,
+Public rejections `WaterInputError` with code/field: `INVALID_NUMBER`,
+`OUTSIDE_DOMAIN` and inherited errors; also `MISSING_GAS_VOLUME_FACTOR`,
 `INCOMPATIBLE_STANDARD_BASE`,
 `GAS_STATE_MISMATCH`, `UNUSED_GAS_VOLUME_FACTOR`, `NONFINITE_RESULT`.
-No hay resultados parciales; argumentos ausentes/desconocidos dan TypeError.
+No partial results; missing/unknown arguments give TypeError.
 
-## Evaluación de la casilla de agua
+## Water item evaluation
 
-En el dominio declarado y con los insumos/consentimientos explícitos, #21/#79/#84
-y este ensamblaje cubren las cinco propiedades solicitadas, Bw/rho/Rsw/Cw/mu,
-en ambas ramas. Esto satisface «Correlaciones PVT de agua en los dominios
-cotejados» **como contrato de correlaciones aproximadas acotadas**, no como cierre
-termodinámico autónomo o paridad legacy. No se modifica TODO ni catálogo.
+In the declared domain and with explicit inputs/acknowledgements, #21/#79/#84
+and this assembly cover the five requested properties, Bw/rho/Rsw/Cw/mu, in both
+branches. This satisfies «Water PVT correlations in the compared domains» **as a
+bounded approximate-correlation contract**, not as autonomous thermodynamic
+closure or legacy parity. TODO and catalog are not modified.
 
-Exclusiones: predicción de Bg/Pb/composición, viscosidad con gas disuelto,
-soluciones de otras sales o CO2/H2S, vapor/precipitación, gas atrapado o cinética,
-energía, balance multifásico, extrapolación y rangos ajenos al contrato.
-Cl bajo Pb es la aproximación publicada, no una derivada ajustada para hacer
-coincidir Eq49; el ensamblaje efectivo conserva su incertidumbre publicada.
+Exclusions: prediction of Bg/Pb/composition, viscosity with dissolved gas,
+solutions of other salts or CO2/H2S, vapor/precipitation, trapped gas or kinetics,
+energy, multiphase balance, extrapolation and ranges outside the contract.
+Cl below Pb is the published approximation, not a derivative adjusted to match
+Eq. 49; the effective assembly keeps its published uncertainty.

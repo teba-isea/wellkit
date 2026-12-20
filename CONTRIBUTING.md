@@ -57,7 +57,7 @@ Follow the conventions in the [Python API reference](docs/python-api/README.md).
 
 ## Documentation languages
 
-Keep the English and Spanish READMEs in sync. The guides and API reference are in English, and the specs are in Spanish. Edit each in its current language.
+The guides, API reference and specifications are in English. Keep the English and Spanish READMEs in sync, and edit each in its current language.
 
 ## Branches and releases
 

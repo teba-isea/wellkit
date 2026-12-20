@@ -1,26 +1,27 @@
-# Gas: pseudocríticos de McCain y Bg desde Z impuesto
+# Gas: McCain pseudocriticals and Bg from imposed Z
 
-## Estado y alcance
+## Status and scope
 
-Implementación parcial de «Propiedades de gas a partir de gravedad específica».
-Entrega presión y temperatura pseudocríticas, transformación a coordenadas
-pseudorreducidas y Bg desde Z impuesto. La casilla amplia permanece abierta: no calcula Z, densidad,
-viscosidad, compresibilidad ni correcciones por impurezas. No promete paridad de
-selectores ni aptitud de campo. No modifica ni conecta automáticamente el módulo
-PVT de agua.
+Partial implementation of «Gas properties from specific gravity».
+It delivers pseudocritical pressure and temperature, transformation to
+pseudoreduced coordinates and Bg from imposed Z. The broad item remains open: it
+does not compute Z, density, viscosity, compressibility or impurity corrections.
+It does not promise selector parity or field suitability. It does not modify or
+automatically connect the water PVT module.
 
-## Fuente primaria y versión de la ecuación
+## Sources and decisions
 
 W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
-1991, p. 267, ecuaciones 23–25, [original TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
-[DOI](https://doi.org/10.2118/18571-PA). Se inspeccionó la página original, no solo OCR.
-El artículo atribuye las relaciones a R.P. Sutton, *Compressibility Factors for
-High-Molecular-Weight Reservoir Gases*, SPE 14265 (1985), ecuaciones 14–15.
-El original de Sutton se pudo leer en [reproducción textual pública](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS)
-para contexto y rango de gravedad de sus muestras (0.571–1.679). El PDF de OnePetro
-no fue accesible; no se tomaron coeficientes de fórmulas truncadas en esa transcripción.
+1991, p. 267, equations 23–25, [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
+[DOI](https://doi.org/10.2118/18571-PA). The original page was inspected, not only OCR.
+The article attributes the relations to R.P. Sutton, *Compressibility Factors for
+High-Molecular-Weight Reservoir Gases*, SPE 14265 (1985), equations 14–15.
+Sutton's original could be read in a [public textual reproduction](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS)
+for context and gravity range of its samples (0.571–1.679). The OnePetro PDF was
+not accessible; coefficients were not taken from truncated formulas in that
+transcription.
 
-La fórmula implementada es exactamente la impresa en McCain:
+The implemented formula is exactly the one printed in McCain:
 
 ```text
 Ppc [psia] = 756.8 - 131.0 gamma - 3.6 gamma²
@@ -29,15 +30,15 @@ Ppr = p [psia] / Ppc [psia]
 Tpr = T [°R] / Tpc [°R]
 ```
 
-Se nombra `mccain`, porque el coeficiente impreso es 131.0; no se sustituye por
-131.07 de otras reproducciones de Sutton. No se mezclan ambas versiones. Los
-pseudocríticos son parámetros de correlación, no un punto crítico físico del gas.
-El alcance superior 1.6 de gravedad figura en la evaluación de McCain; este contrato
-adopta 0.6–1.6 inclusive como subconjunto conservador de las gravedades documentadas,
-no como un nuevo límite físico. Las cifras de precisión de Z del artículo no se
-atribuyen a esta API, que no calcula Z.
+It is named `mccain`, because the printed coefficient is 131.0; it is not replaced
+by 131.07 from other reproductions of Sutton. Neither version is mixed.
+Pseudocriticals are correlation parameters, not a physical critical point of the
+gas. The upper gravity scope 1.6 appears in McCain's evaluation; this contract
+adopts 0.6–1.6 inclusive as a conservative subset of documented gravities,
+not as a new physical limit. The article's Z precision figures are not attributed
+to this API, which does not compute Z.
 
-## Entradas y reglas
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_gravity import pseudocritical_mccain, pseudoreduced_mccain
@@ -50,93 +51,90 @@ reduced = pseudoreduced_mccain(
 )
 ```
 
-Todos los argumentos son obligatorios y solo por nombre. Los números aceptan
-`int` o `float` finitos, excepto booleanos. No se infieren unidades.
+All arguments are required and keyword-only. Numbers accept finite `int` or `float`,
+except booleans. Units are not inferred.
 
-`gas_specific_gravity_air` es la gravedad de gas relativa al aire=1, no gravedad
-API, de líquido o relativa al hidrógeno. Se requiere 0.6–1.6 inclusive. La gravedad
-es una entrada, sin calcular composición ni masa molecular de una mezcla. Si se
-obtiene de densidades, deben corresponder al mismo estado de referencia apropiado
-para la definición de gravedad del gas, no a condiciones distintas o a una mezcla
-bifásica.
+`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.6–1.6 inclusive is required. Gravity
+is an input, without computing mixture composition or molar mass. If obtained
+from densities, they must correspond to the same reference state appropriate for
+the gas gravity definition, not different conditions or a two-phase mixture.
 
-`dry_hydrocarbon_gas` debe ser exactamente `True`. Es una afirmación del llamador:
-gas natural hidrocarburo seco, sin aportes de CO2, H2S, N2, agua u otros no
-hidrocarburos que requieran correcciones. No se interpreta «sweet» como permiso para
-ignorar N2 o CO2. Seco excluye gas asociado rico en condensado; no se efectúa flash
-ni se deduce sequedad a partir de gamma. La API no comprueba una composición ausente.
-La fórmula puede producir números para otros fluidos, pero no están admitidos por
-este contrato. El llamador debe establecer una fase gas para interpretar el estado.
+`dry_hydrocarbon_gas` must be exactly `True`. It is a caller statement: dry
+hydrocarbon natural gas, without CO2, H2S, N2, water or other non-hydrocarbons
+requiring corrections. «Sweet» is not interpreted as permission to ignore N2 or
+CO2. Dry excludes condensate-rich associated gas; no flash is performed nor is
+dryness deduced from gamma. The API does not check an absent composition.
+The formula may produce numbers for other fluids, but they are not admitted by
+this contract. The caller must establish a gas phase to interpret the state.
 
-En `pseudoreduced_mccain`, p es absoluta en psia y T es absoluta en °Rankine; ambas
-estrictamente positivas. No se acepta psig, °F o °C ni se añaden offsets. Se validan
-números en orden gamma,p,T, después dominio de gamma, afirmación de gas y positividad
-de p,T. No hay un modelo termodinámico ni un rango de validez de Z asociado al
-resultado: cualquier uso posterior debe validar su propio dominio. Esta función
-solo divide coordenadas; aceptar un p,T positivo no acredita estabilidad de fase.
+In `pseudoreduced_mccain`, p is absolute in psia and T is absolute in °Rankine;
+both strictly positive. psig, °F or °C are not accepted nor are offsets added.
+Numbers are validated in order gamma,p,T, then gamma domain, gas statement and
+p,T positivity. There is no thermodynamic model or Z validity range associated
+with the result: any later use must validate its own domain. This function only
+divides coordinates; accepting positive p,T does not certify phase stability.
 
-Las API de pseudocríticos y coordenadas reducidas no usan volúmenes estándar.
-El contrato separado de Bg, definido a continuación, exige la referencia explícita;
-no se toman las condiciones estándar del agua.
+Pseudocritical and reduced-coordinate APIs do not use standard volumes.
+The separate Bg contract defined below requires the explicit reference;
+water standard conditions are not taken.
 
-## Salidas y rechazos
+## Outputs
 
-`pseudocritical_mccain` devuelve `PseudocriticalProperties` inmutable con
-`pressure_psia` y `temperature_rankine`. `pseudoreduced_mccain` devuelve
-`PseudoreducedState` inmutable con `pressure_reduced` y `temperature_reduced`,
-adimensionales. Los campos son `float` sin redondeo añadido; no existe estado global.
+`pseudocritical_mccain` returns immutable `PseudocriticalProperties` with
+`pressure_psia` and `temperature_rankine`. `pseudoreduced_mccain` returns
+immutable `PseudoreducedState` with `pressure_reduced` and `temperature_reduced`,
+dimensionless. Fields are `float` without added rounding; there is no global state.
 
-`GasGravityInputError` deriva de `ValueError` y expone `code` y `field` estables.
-El fallo es total, sin resultado parcial.
+`GasGravityInputError` derives from `ValueError` and exposes stable `code` and
+`field`. Failure is total, without partial result.
 
-| Código | Condición |
-|---|---|
-| `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | gamma fuera del intervalo o estado absoluto no positivo |
-| `UNSUPPORTED_GAS` | Afirmación de gas distinta del booleano True |
-| `UNREPRESENTABLE_RESULT` | Una coordenada reducida no puede representarse como float positivo finito |
+| Code | Condition |
+| --- | --- |
+| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | gamma outside interval or non-positive absolute state |
+| `UNSUPPORTED_GAS` | Gas statement other than boolean True |
+| `UNREPRESENTABLE_RESULT` | A reduced coordinate cannot be represented as finite positive float |
 
-Un argumento ausente o desconocido produce `TypeError`. En la API de pseudocríticos
-se valida primero gamma numérica, después dominio y afirmación de gas.
+A missing or unknown argument raises `TypeError`. In the pseudocritical API,
+numeric gamma is validated first, then domain and gas statement.
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-La [fixture interoperable](cases/pvt-gas-gravity.json) incluye cuatro estados
-propios, extremos e interiores y cinco rechazos. El oráculo independiente usa
-Decimal de 60 dígitos, polinomios Horner y división; los resultados se conservan
-como cadenas decimales y se comparan con tolerancia relativa 1e-12. El caso gamma=1
-se comprueba además a mano: Ppc=622.2 psia y Tpc=444.7 °R.
+The [interoperable fixture](cases/pvt-gas-gravity.json) includes four own states,
+extremes and interiors and five rejections. The independent oracle uses 60-digit
+Decimal, Horner polynomials and division; results are kept as decimal strings and
+compared with relative tolerance 1e-12. The gamma=1 case is also hand-checked:
+Ppc=622.2 psia and Tpc=444.7 °R.
 
-Las pruebas invocan ambas API desde el paquete instalado, verifican límites y el
-float inmediatamente exterior, tipos/no finitos, afirmación de composición,
-positividad absoluta, subdesbordamiento, inmutabilidad y reconstrucción de p,T.
-Se ejecuta la suite completa y el ejemplo público existente usando una wheel
-instalada en un venv limpio fuera del checkout, con Python -I y comprobación de la
-ruta de importación. La prueba numérica acredita transcripción y aritmética, no
-precisión experimental ni un oráculo de campo.
+Tests invoke both APIs from the installed package, verify limits and the immediately
+exterior float, types/non-finite values, composition statement, absolute positivity,
+underflow, immutability and p,T reconstruction. The full suite and existing public
+example are run using a wheel installed in a clean venv outside the checkout, with
+Python -I and import path check. Numerical proof certifies transcription and
+arithmetic, not experimental precision or a field oracle.
 
-## Pendientes
+## Pending work
 
-Z exige una formulación identificada, selección de raíz, dominio reducido y
-comprobación numérica propios. Bg se calcula únicamente desde Z impuesto en el contrato siguiente.
-También quedan pendientes las demás propiedades de gas,
-correcciones/composición y casos fuera de este subconjunto. No se consultan ni
-incorporan código, datos, formatos o binarios de software legacy.
+Z requires its own identified formulation, root selection, reduced domain and
+numerical check. Bg is computed only from imposed Z in the following contract.
+Other gas properties, corrections/composition and cases outside this subset also
+remain pending. Legacy software code, data, formats or binaries are neither
+consulted nor incorporated.
 
-## Bg desde Z impuesto: contrato independiente
+## Bg from imposed Z: independent contract
 
-Se leyó la ecuación de gas real `pV=ZnRT` en McCain, p. 267, ecuación 20. Para el
-mismo número de moles de la misma composición en dos estados gaseosos:
+The real gas equation `pV=ZnRT` was read in McCain, p. 267, equation 20. For the
+same number of moles of the same composition in two gaseous states:
 
 ```text
 Bg [reservoir ft³ / standard ft³] = (Z T Psc) / (Zsc Tsc P)
 Bg [reservoir bbl / standard ft³] = Bg [ft³/ft³] * 96/539
 ```
 
-El barril petrolero tiene 42 galones US ([EIA, definición](https://www.eia.gov/tools/glossary/index.php?id=barrel));
-1 galón US = 231 in³ y 1 ft³ = 1728 in³, de modo que 1 bbl = 539/96 ft³.
-No se emplean los coeficientes redondeados 0.0282 o 0.00504, que incorporan una
-referencia particular. La conversión es geométrica, sin dependencia del fluido.
+The oil barrel has 42 US gallons ([EIA, definition](https://www.eia.gov/tools/glossary/index.php?id=barrel));
+1 US gallon = 231 in³ and 1 ft³ = 1728 in³, so 1 bbl = 539/96 ft³.
+Rounded coefficients 0.0282 or 0.00504, which incorporate a particular reference,
+are not used. The conversion is geometric, fluid-independent.
 
 ```python
 from wellkit._kernels.pvt.gas_gravity import bg_from_z
@@ -148,58 +146,58 @@ result = bg_from_z(
 # result.bg_rcf_scf = 0.006, result.bg_rb_scf = 0.006 * 96/539
 ```
 
-Todos los argumentos son obligatorios y solo por nombre. Los seis números deben
-ser `int` o `float` finitos, no booleanos, estrictamente positivos. Ambas presiones
-son absolutas en psia y ambas temperaturas absolutas en °Rankine. Z y Zsc son
-adimensionales suministrados por el llamador: no se calculan por gravedad y no se
-supone Zsc=1. La referencia estándar puede variar entre llamadas y se conserva en
-la salida. Aquí `scf` significa ft³ en esa referencia explícita, sin valor universal
-implícito. No se puede cambiar la referencia omitiendo Zsc ni reutilizando un Bg
-sin sus metadatos.
+All arguments are required and keyword-only. The six numbers must be finite
+`int` or `float`, not booleans, strictly positive. Both pressures are absolute in
+psia and both temperatures absolute in °Rankine. Z and Zsc are dimensionless
+supplied by the caller: they are not computed from gravity and Zsc=1 is not
+assumed. The standard reference may vary between calls and is kept in output.
+Here `scf` means ft³ at that explicit reference, without an implicit universal
+value. The reference cannot be changed by omitting Zsc nor Bg reused without its
+metadata.
 
-`dry_hydrocarbon_gas is True` exige el mismo gas hidrocarburo seco, de composición
-constante, en una fase gas en ambos estados. El llamador establece esas condiciones;
-la API no infiere fase/composición de gravedad ni valida el origen de los Z.
-No se representan condensación, liberación/disolución de gas ni cambio de cantidad
-de moles. Esta identidad no tiene un dominio empírico de correlación T,p: su dominio
-computacional son los números positivos finitos cuyos dos cocientes de salida sean
-representables. Eso no acredita validez física para un Z o estado arbitrario.
+`dry_hydrocarbon_gas is True` requires the same dry hydrocarbon gas, of constant
+composition, in a gas phase at both states. The caller establishes those
+conditions; the API does not infer phase/composition from gravity nor validate
+the origin of Z. Condensation, gas release/dissolution or mole-count change are not
+represented. This identity has no empirical correlation T,p domain: its
+computational domain is finite positive numbers whose two output ratios are
+representable. That does not certify physical validity for arbitrary Z or state.
 
-La dataclass inmutable `GasFormationVolumeFactor` devuelve `bg_rcf_scf` (reservoir
+Immutable dataclass `GasFormationVolumeFactor` returns `bg_rcf_scf` (reservoir
 ft³/scf), `bg_rb_scf` (reservoir bbl/scf), `standard_pressure_psia`,
-`standard_temperature_rankine` y `standard_z_factor`. No se conecta con Cw del agua.
-Para suministrar `bg_rb_scf` a otro contrato, el llamador debe comprobar que las
-referencias coinciden y pasar el campo explícitamente; no hay adaptación automática.
+`standard_temperature_rankine` and `standard_z_factor`. It is not connected to
+water Cw. To supply `bg_rb_scf` to another contract, the caller must check
+references match and pass the field explicitly; there is no automatic adapter.
 
-Se validan primero los seis tipos/finitud en el orden de la firma; después sus
-positividades, en el mismo orden; finalmente la afirmación de gas. Se conservan
-`INVALID_NUMBER`, `OUTSIDE_DOMAIN`, `UNSUPPORTED_GAS`, y `TypeError` para argumentos
-ausentes/desconocidos. `UNREPRESENTABLE_RESULT` identifica `bg_rcf_scf` o `bg_rb_scf`
-si una salida desborda o redondea a cero. El fallo es total. La evaluación separa
-mantisas y exponentes binarios para evitar que productos intermedios desbordados
-destruyan un cociente final representable; se verifican ambas unidades por separado.
+The six types/finiteness are validated first in signature order; then their
+positivities, in the same order; finally the gas statement. `INVALID_NUMBER`,
+`OUTSIDE_DOMAIN`, `UNSUPPORTED_GAS`, and `TypeError` for missing/unknown
+arguments are kept. `UNREPRESENTABLE_RESULT` identifies `bg_rcf_scf` or `bg_rb_scf`
+if an output overflows or rounds to zero. Failure is total. Evaluation separates
+binary mantissas and exponents to avoid overflowed intermediate products
+destroying a representable final ratio; both units are verified separately.
 
-La sección `bg_from_z` de la fixture agrega seis estados sintéticos y cuatro
-rechazos sin cambiar los casos aceptados. Su oráculo Decimal de 80 dígitos construye
-los dos volúmenes molares independientemente y divide, con conversión exacta de
-unidades; tolerancia relativa 1e-12 para esos casos. El ejemplo manual produce
-`.8*(600/500)*(15/2400)=.006` ft³/scf. Se prueban Zsc no ideal, referencias diferentes,
-estados idénticos, cancelación de productos extremos, unidades, campos ausentes,
-no finitos, booleanos y resultados no representables. No se verifica experimentalmente
-ningún Z suministrado ni se promete aptitud de campo.
+The `bg_from_z` section of the fixture adds six synthetic states and four rejections
+without changing accepted cases. Its 80-digit Decimal oracle builds both molar
+volumes independently and divides, with exact unit conversion; relative tolerance
+1e-12 for those cases. The manual example produces
+`.8*(600/500)*(15/2400)=.006` ft³/scf. Non-ideal Zsc, different references,
+identical states, cancellation of extreme products, units, missing fields,
+non-finite values, booleans and non-representable results are tested. No supplied
+Z is experimentally verified nor field suitability promised.
 
-## Estado de las fuentes para calcular Z
+## Source status for computing Z
 
-Se evaluó la vía DAK (Dranchuk y Abou-Kassem, 1975,
-[DOI 10.2118/75-03-03](https://doi.org/10.2118/75-03-03)) y Hall–Yarborough.
-El PDF original de DAK en OnePetro no fue accesible; la reproducción textual pública
-en Academia no contiene las ecuaciones legibles. El [artículo original de Yarborough
-y Hall (1974), subido por Hall](https://www.researchgate.net/publication/279648344_How_to_solve_equation_of_state_for_Z-factors)
-se localizó, pero su enlace de PDF devolvió HTML, no el artículo inspeccionable.
-No se infieren coeficientes de OCR truncado ni de páginas secundarias. La formulación
-DAK reproducida en McCain se identificó, pero no se implementa en esta entrega sin
-el contraste pedido con las páginas originales.
+The DAK route (Dranchuk and Abou-Kassem, 1975,
+[DOI 10.2118/75-03-03](https://doi.org/10.2118/75-03-03)) and Hall–Yarborough
+were evaluated. The original DAK PDF on OnePetro was not accessible; the public
+textual reproduction on Academia lacks readable equations. The [original
+Yarborough and Hall (1974) article, uploaded by Hall](https://www.researchgate.net/publication/279648344_How_to_solve_equation_of_state_for_Z-factors)
+was located, but its PDF link returned HTML, not the inspectable article.
+Coefficients are not inferred from truncated OCR or secondary pages. The DAK
+formulation reproduced in McCain was identified, but it is not implemented in this
+delivery without the requested comparison with original pages.
 
-Queda pendiente calcular Z, definir y validar su raíz física en un dominio acotado
-y comprobar resultados independientes. Bg desde Z impuesto sí queda implementado;
-la casilla amplia de propiedades por gravedad específica permanece parcial.
+Computing Z, defining and validating its physical root in a bounded domain and
+checking independent results remains pending. Bg from imposed Z is implemented;
+the broad specific-gravity gas-property item remains partial.

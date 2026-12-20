@@ -1,33 +1,40 @@
-# Anclaje y reanclaje explícitos de curvas Arps
+# Explicit anchoring and re-anchoring of Arps curves
 
-Entrega parcial de «Anclaje y reanclaje de una curva al histórico»: traslado
-matemático hacia delante para Arps exponencial/hiperbólico/armónico y reescalado
-a una observación positiva declarada, de tasa instantánea o volumen mensual
-completo. No hay ajuste ni selección de observaciones/familia. No se reciben ni
-modifican series históricas. No incluye pronóstico por tramos ni límites.
+## Status and scope
 
-## Alcance documental pendiente
+Partial delivery of «Anchoring and re-anchoring of a curve to history»: forward
+mathematical translation for exponential/hyperbolic/harmonic Arps and rescaling
+to a declared positive observation, either instantaneous rate or complete
+monthly volume. There is no fitting or selection of observations/family.
+Historical series are neither received nor modified. It does not include
+piecewise forecasting or limits.
 
-Se solicitó consultar exclusivamente el alcance de
-`dca-schedule-closure/docs/final-history-proof.json`. Ese archivo no estaba en el
-workspace y no se pudo recuperar de la ubicación GitHub inferida ni por búsqueda
-del nombre. Se pidió un localizador accesible mientras se implementaba el núcleo
-matemático independiente. **No se considera completada la casilla amplia sin
-contrastar ese documento.** No se atribuyen al documento requisitos o semánticas
-no leídos, ni se importa comportamiento de UI o de estados singulares. La
-pendiente es la validación de alcance, no una petición de cambios de infraestructura.
+## Pending documentary scope
 
-El contrato siguiente es propio, explícito y limitado a los dos tipos modelo Arps
-ya existentes. No se extiende a Duong/SEPD/PLE, ni se promete un reanclaje inverso
-fuera del dominio anterior. No se modifica código de modelos, TODO ni archivos
-comunes, y no hay dependencias nuevas o datos/código de proveedor.
+Only the scope of `dca-schedule-closure/docs/final-history-proof.json` was
+requested for consultation. That file was not in the workspace and could not be
+recovered from the inferred GitHub location or by name search. An accessible
+locator was requested while the independent mathematical core was being
+implemented. **The broad item is not considered complete without checking that
+document.** Requirements or semantics not read from the document are not
+attributed to it, and UI behavior or singular states are not imported. What is
+pending is scope validation, not a request for infrastructure changes.
 
-## Derivación: traslado matemático del origen
+The following contract is Wellkit's own, explicit and limited to the two existing
+Arps model types. It does not extend to Duong/SEPD/PLE, nor does it promise
+inverse re-anchoring outside the previous domain. No model code, TODO or shared
+files are modified, and there are no new dependencies or vendor data/code.
 
-Fuente de las ecuaciones: contratos existentes `arps-monthly.md` y
-`arps-general.md`. Esta operación es una identidad algebraica, no necesita
-observar ni ajustar datos. Con origen/ancla original A, qA en bbl/d, D_A nominal
-en 1/día, b en [0,1] y nuevo origen B>=A, delta=(B-A).days:
+## Sources and decisions
+
+The re-anchoring identity follows algebraically from the decline models of
+[J. J. Arps, *Analysis of Decline Curves*](https://doi.org/10.2118/945228-G). See the equations in
+[monthly Arps](arps-monthly.md) and [general Arps](arps-general.md). Re-anchoring
+requires neither observing nor fitting data. Method defined by Wellkit: the API
+allows forward-only re-anchoring and specifies the normalization used for
+explicit rescaling. With
+original origin/anchor A, qA in bbl/d, nominal D_A in 1/day, b in [0,1] and new
+origin B>=A, delta=(B-A).days:
 
 ```
 q(t) = qA (1+b D_A t)^(-1/b)             b>0
@@ -40,52 +47,53 @@ b_B = b
 1+b D_A(delta+s) = (1+b D_A delta)*(1+b D_B s)
 ```
 
-La última identidad prueba `q_nueva(B+s)=q_original(B+s)`. Para b=0 se usa
-`exp[-D_A(delta+s)]=exp(-D_A delta)*exp(-D_A s)`. Por integración, todos los
-volúmenes [start,stop) con start>=B permanecen iguales, y también la declinación
-instantánea D en cualquier fecha futura. b=1 es el armónico; D=0 mantiene la
-curva constante. La operación no conserva un acumulado histórico como estado:
-forecast siempre acumula desde su propia referencia explícita.
+The last identity proves `q_new(B+s)=q_original(B+s)`. For b=0 it uses
+`exp[-D_A(delta+s)]=exp(-D_A delta)*exp(-D_A s)`. By integration, all volumes
+[start,stop) with start>=B remain the same, as does the instantaneous decline D
+at any future date. b=1 is harmonic; D=0 keeps the curve constant. The operation
+does not preserve a historical cumulative as state: forecast always accumulates
+from its own explicit reference.
 
-`reanchor(model, *, at)` devuelve un nuevo modelo **del mismo tipo exacto**
-(exponencial anterior o general). El modelo original permanece intacto. at es
-el inicio de una fecha, no un cierre implícito. Solo se permite at>=model.anchor:
-no se extrapola hacia un origen anterior ni se atraviesan polos matemáticos.
-El parámetro original model.anchor debe conservarse por el llamador si necesita
-proveniencia; el nuevo modelo contiene únicamente su nuevo origen y parámetros.
+`reanchor(model, *, at)` returns a new model **of the exact same type**
+(previous exponential or general). The original model remains intact. at is the
+start of a date, not an implicit close. Only at>=model.anchor is allowed: it
+does not extrapolate to an earlier origin or cross mathematical poles.
+The original model.anchor parameter must be kept by the caller if provenance
+is needed; the new model contains only its new origin and parameters.
 
-## Reescalado explícito: cambia la curva, no ajusta datos
+## Explicit rescaling: changes the curve, does not fit data
 
-`scale_to_rate(model, *, at, rate_bbl_day)` traslada primero a at, mantiene D_B
-y b, y sustituye qB por la tasa instantánea positiva declarada Y en bbl/d.
-Equivale a multiplicar la curva futura por alpha=Y/q_original(at). La forma y
-la declinación instantánea se conservan; tasas y volúmenes cambian por alpha.
-No se llama a fit ni se altera el histórico o el modelo de entrada.
+`scale_to_rate(model, *, at, rate_bbl_day)` first translates to at, keeps D_B
+and b, and replaces qB with the declared positive instantaneous rate Y in bbl/d.
+It is equivalent to multiplying the future curve by alpha=Y/q_original(at). The
+shape and instantaneous decline are preserved; rates and volumes change by
+alpha. fit is not called and the history or input model is not altered.
 
-`scale_to_monthly_volume(model, *, observation)` exige un `MonthlyVolume` mensual
-existente de arps_monthly: month primer día, volume_bbl positivo y complete=True.
-Se traslada al inicio de ese mes M y se calcula la integral mensual A_M con
-q0=1 y los D_M/b conservados:
+`scale_to_monthly_volume(model, *, observation)` requires an existing monthly
+`MonthlyVolume` from arps_monthly: month first day, positive volume_bbl and
+complete=True. It translates to the start of that month M and computes the
+monthly integral A_M with q0=1 and the preserved D_M/b:
 
 ```
-q_nuevo(M) = volumen_observado_bbl / A_M
-A_M = integral_[M,siguiente_inicio) curva_con_q0_unitario
+q_new(M) = observed_volume_bbl / A_M
+A_M = integral_[M,next_month_start) curve_with_unit_q0
 ```
 
-Es una normalización explícita del modelo a una **integral**, sin convertir
-silenciosamente una medición en otra. `V/días` es la tasa promedio mensual, no la
-tasa instantánea al inicio o al cierre de un mes con declinación. Solo con D=0
-coinciden. Se devuelve un modelo cuyo origen es M, desde el que pueden proyectarse
-meses futuros. El mes observado puede evaluarse retrospectivamente, pero no se
-sobrescribe la observación ni se añade producción al histórico.
+It is an explicit normalization of the model to an **integral**, without
+silently converting one measurement into another. `V/days` is the average
+monthly rate, not the instantaneous rate at the start or close of a month with
+decline. They coincide only with D=0. A model is returned whose origin is M,
+from which future months can be projected. The observed month can be evaluated
+retrospectively, but the observation is not overwritten nor is production added
+to the history.
 
-Las dos funciones son distintas, con unidades en sus nombres/argumentos. Pasar
-MonthlyVolume como tasa, o un escalar como MonthlyVolume, se rechaza. No se puede
-detectar que el llamador etiquete falsamente como instantánea una tasa promedio:
-el contrato exige que declare correctamente qué ha observado. No se escoge
-«último mes», no se comprimen ausencias ni se fabrican ceros.
+The two functions are distinct, with units in their names/arguments. Passing
+MonthlyVolume as a rate, or a scalar as MonthlyVolume, is rejected. It cannot
+detect a caller falsely labeling an average rate as instantaneous: the contract
+requires the caller to state correctly what was observed. No «last month» is
+chosen, absences are not compressed and zeros are not fabricated.
 
-## Ejemplo de API y cierres
+## Inputs
 
 ```python
 from datetime import date
@@ -103,61 +111,63 @@ print(volume_scaled.volume(date(2024, 3, 1), date(2024, 4, 1)))
 print(forecast(volume_scaled, as_of=date(2024, 3, 31), months=1)[-1])
 ```
 
-Todas las fechas son datetime.date sin hora y los tiempos días naturales reales.
-Las tasas se evalúan al inicio del día; para observar el **cierre de 29 de febrero**
-se debe pasar explícitamente at=1 de marzo. No se suma un día implícitamente a
-los argumentos del anclaje. En forecast, por su contrato anterior, las etiquetas
-sí son cierres: la primera fila as_of tiene volumen/acumulado cero y tasa de
-as_of+1 día. Luego integra meses completos con sus días reales, años bisiestos y
-cambio de año. Un modelo anclado el 1 de marzo no puede proyectarse desde una
-referencia de enero. Un ancla a mitad de mes no admite normalizar una observación
-del mes completo cuyo inicio sea anterior a ese ancla.
+All dates are datetime.date without time and the times are actual calendar days.
+Rates are evaluated at the start of the day; to observe the **close of 29
+February** one must explicitly pass at=1 March. No day is implicitly added to
+the anchoring arguments. In forecast, by its previous contract, labels are
+closes: the first as_of row has zero volume/cumulative and rate at as_of+1 day.
+Then it integrates complete months with their actual days, leap years and year
+change. A model anchored on 1 March cannot be projected from a January
+reference. A mid-month anchor does not allow normalizing a complete-month
+observation whose start precedes that anchor.
 
-## Validaciones y precisión
+## Validations and precision
 
-Entradas numéricas int/float finitas, sin bool/cadenas. q0/observaciones deben
-ser estrictamente positivos; D>=0 y b∈[0,1]. D=0 es válido; una observación cero
-no lo es: no se infieren cierres operativos o un ajuste nulo. None, ausencia,
-volumen parcial y fechas no iniciales de mes se rechazan. Meses con inicio
-exclusivo siguiente no representable (diciembre de 9999) también se rechazan.
-Tipos modelo ajenos, subclases y objetos con API parecida no se interpretan.
+Finite int/float numeric inputs, without bool/strings. q0/observations must
+be strictly positive; D>=0 and b∈[0,1]. D=0 is valid; a zero observation is
+not: operational shut-ins or a null fit are not inferred. None, absence,
+partial volume and non-month-start dates are rejected. Months with a
+non-representable next exclusive start (December 9999) are also rejected.
+Foreign model types, subclasses and objects with a similar API are not
+interpreted.
 
-AnchoringError(ValueError) tiene un code estable:
+AnchoringError(ValueError) has a stable code:
 
-| code | Condición |
+| code | Condition |
 | --- | --- |
-| unsupported_model | Tipo distinto de los dos modelo Arps concretos |
-| invalid_date | Hora/cadena, mes no inicial o final exclusivo no representable |
-| before_anchor | Solicitud fuera del dominio temporal del modelo original |
-| invalid_number | Medición/parámetro no finito, nulo, negativo, ausente o tipo incorrecto |
-| invalid_observation | Observación mensual no explícita o incompleta |
-| numeric_range | Fuente no evaluable, tasa subdesbordada a cero, declinación perdida, integral unitaria nula/no finita o nuevos parámetros no representables |
+| unsupported_model | Type other than the two concrete Arps models |
+| invalid_date | Time/string, non-start month or non-representable exclusive end |
+| before_anchor | Request outside the original model's time domain |
+| invalid_number | Measurement/parameter non-finite, null, negative, absent or wrong type |
+| invalid_observation | Monthly observation not explicit or incomplete |
+| numeric_range | Non-evaluable source, rate underflowed to zero, lost decline, zero/non-finite unit integral or non-representable new parameters |
 
-No se transforma una tasa predicha subdesbordada a cero en un ajuste exitoso a
-una observación positiva. Se rechaza el traslado que no puede representar su
-curva fuente. El reescalado mensual usa integral unitaria para evitar dividir
-observación por un volumen predicho enorme y después multiplicar tasas.
-Los cambios de unidades/fecha no están inferidos. Tolerancia ensayada 3e-12
-relativa/1e-10 absoluta, no garantía universal para parámetros extremos binary64.
-Evaluaciones futuras y acumulado/calendario conservan los límites y errores de
-los modelos originales. No se devuelve evidencia de ajuste o calidad estadística.
+An underflowed predicted rate is not turned into a successful fit to a positive
+observation. Translation that cannot represent its source curve is rejected.
+Monthly rescaling uses the unit integral to avoid dividing the observation by a
+huge predicted volume and then multiplying rates. Unit/date changes are not
+inferred. Tolerance exercised: 3e-12 relative/1e-10 absolute, not a universal
+guarantee for extreme binary64 parameters. Future evaluations and cumulative/
+calendar preserve the limits and errors of the original models. No fit or
+statistical quality evidence is returned.
 
-## Casos y verificación
+## Synthetic cases and acceptance
 
-`cases/anchoring.json` es sintético portable. Origen 2024-02-01, nuevo origen
-2024-03-01 (29 días bisiestos), q0=128. Casos: exponencial D=ln(2)/29,
-hiperbólico b=0,5 y D=2/29, armónico b=1 y D=1/29. El oráculo Decimal a 70
-dígitos deriva tasa local, D local e integral de marzo directamente de las
-fórmulas; no llama al módulo. Incluye reescalados a 200 bbl/d instantáneos y
-1500 bbl mensuales, con resultados diferentes del promedio mensual.
+`cases/anchoring.json` is synthetic and portable. Origin 2024-02-01, new origin
+2024-03-01 (29 leap days), q0=128. Cases: exponential D=ln(2)/29,
+hyperbolic b=0,5 and D=2/29, harmonic b=1 and D=1/29. The 70-digit Decimal
+oracle derives local rate, local D and March integral directly from the
+formulas; it does not call the module. It includes rescaling to 200 bbl/d
+instantaneous and 1500 bbl monthly, with results different from the monthly
+average.
 
-Pruebas de API: identidad de tasa/integral y D instantáneo, composición de dos
-traslados, forecast, b→0/b→1, constante, no mutación, escalado explícito por
-integral vs tasa, cero/ausencia/parcial/fechas y rechazo numérico.
+API tests: rate/integral identity and instantaneous D, composition of two
+translations, forecast, b→0/b→1, constant, non-mutation, explicit scaling by
+integral vs rate, zero/absence/partial/dates and numeric rejection.
 
-Ejecutar suite del checkout, construir wheel sin deps, instalar con --no-deps en
-venv limpio, copiar tests/specs/cases fuera del repo y ejecutar allí
-`python -I -m unittest discover -s tests -v`. Ejecutar también el ejemplo anterior
-con -I, comprobar site-packages, hash fuente/instalado y Requires-Dist vacío.
-SHA y hash de wheel quedan en el PR. No verificados otros sistemas/Python ni
-series de campo. Sigue pendiente contrastar el JSON de alcance solicitado.
+Run the checkout suite, build a wheel without deps, install with --no-deps in a
+clean venv, copy tests/specs/cases outside the repo and run there
+`python -I -m unittest discover -s tests -v`. Also run the previous example
+with -I, check site-packages, source/installed hash and empty Requires-Dist.
+SHA and wheel hash are recorded in the PR. Other systems/Python and field
+series were not verified. Checking the requested scope JSON remains pending.

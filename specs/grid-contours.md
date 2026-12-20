@@ -1,20 +1,20 @@
-# Curvas de nivel por Marching Squares en centros cartesianos
+# Contour lines by Marching Squares on Cartesian centers
 
-## Alcance y trazabilidad
+## Status and scope
 
-Implementación independiente de TODO.md línea 39 en la base
+Independent implementation of TODO.md line 39 at base
 `c17699446405ebbd02430b5aa3658dd9c06176c5`:
-`- [ ] Trazado de curvas de nivel con cierre de líneas y huecos sin datos.`
-Solo biblioteca estándar y casos nuevos sintéticos. No modifica TODO, módulos
-existentes, máscaras poligonales, CI ni configuración de empaquetado.
+`- [ ] Contour line tracing with line closure and no-data gaps.`
+Standard library only and new synthetic cases. It modifies no TODO, existing
+modules, polygon masks, CI or packaging configuration.
 
-Marching Squares conecta intersecciones de nivel entre **centros de muestras**
-adyacentes en ejes cartesianos explícitos. No supone bordes externos a esos
-centros, proyección, CRS, unidades geográficas, remuestreo, relleno o continuidad
-por datos desconocidos. No reconstruye una superficie única a partir de muestras
-ni certifica que las líneas sean polígonos simples aptos para operaciones GIS.
+Marching Squares connects level intersections between adjacent **sample centers**
+on explicit Cartesian axes. It assumes no outer edges beyond those centers,
+projection, CRS, geographic units, resampling, filling or continuity through
+unknown data. It does not reconstruct a unique surface from samples nor certify
+that lines are simple polygons suitable for GIS operations.
 
-## API y ejemplo ejecutable
+## Inputs
 
 ```python
 from wellkit._kernels.grid.contours import contours
@@ -28,139 +28,139 @@ assert lines[0].closed
 assert lines[0].points == ((0.5, 1), (1, 0.5), (1.5, 1), (1, 1.5), (0.5, 1))
 ```
 
-`contours(values, *, x, y, levels, saddle="high")` recibe:
+`contours(values, *, x, y, levels, saddle="high")` receives:
 
-- `x`, `y`: iterables finitos de al menos dos int/float Python finitos, excluidos
-  bool y subtipos. Se convierten a float y deben ser estrictamente crecientes.
-  Coordenadas duplicadas o colapsadas por conversión a float se rechazan. No se
-  exige separación uniforme: es una malla rectangular con ejes independientes.
-- `values`: iterable de filas de longitud len(x), con exactamente len(y) filas.
-  `values[j][i]` corresponde al centro (x[i],y[j]); j aumenta hacia y creciente.
-  Cada valor es int/float finito, None o NaN float Python. Negativos y cero son
-  valores válidos. None y NaN significan **ausencia**, no cero. Infinitos, bool,
-  cadenas y números fuera del dominio float se rechazan.
-- `levels`: iterable finito de niveles int/float finitos, sin duplicados después
-  de convertir a float. Se procesan en orden ascendente, independientemente del
-  orden suministrado. Vacío devuelve tupla vacía tras validar la malla.
-- `saddle`: high o low, elige explícitamente qué clase se conecta por diagonal
-  en la celda ambigua. No se evalúa un valor central inferido ni un decider bilineal.
+- `x`, `y`: finite iterables of at least two finite Python int/float, excluding
+  bool and subclasses. They are converted to float and must be strictly increasing.
+  Duplicate coordinates or coordinates collapsed by float conversion are rejected.
+  Uniform spacing is not required: it is a rectangular mesh with independent axes.
+- `values`: iterable of rows of length len(x), with exactly len(y) rows.
+  `values[j][i]` corresponds to center (x[i],y[j]); j increases toward increasing y.
+  Each value is finite int/float, None or Python float NaN. Negatives and zero are
+  valid values. None and NaN mean **absence**, not zero. Infinities, bool, strings
+  and numbers outside float domain are rejected.
+- `levels`: finite iterable of finite int/float levels, without duplicates after
+  float conversion. They are processed in ascending order, regardless of supplied
+  order. Empty returns an empty tuple after validating the mesh.
+- `saddle`: high or low, explicitly chooses which class is connected diagonally in
+  the ambiguous cell. No inferred center value or bilinear decider is evaluated.
 
-Los ejes pueden generarse antes de llamar, por ejemplo `x=(10+2*i for i in
-range(3))`; el cliente resuelve origen y espaciado. No se incorpora otro contrato
-de grilla ni se importan módulos GIS existentes. El cliente suministra x e y en
-una misma unidad cartesiana coherente; puntos de salida conservan esas unidades.
-levels tiene la unidad de values. No se comprueba dimensionalidad ni se convierte.
+Axes may be generated before calling, for example `x=(10+2*i for i in
+range(3))`; the caller resolves origin and spacing. No other grid contract is
+incorporated nor existing GIS modules imported. The caller supplies x and y in a
+coherent Cartesian unit; output points keep those units.
+levels has the unit of values. Dimensionality is neither checked nor converted.
 
-## Reglas de celda, silla, igualdad y planicie
+## Cell, saddle, equality and flatness rules
 
-Cada cuadrilátero entre centros usa sus cuatro muestras. Si cualquiera falta,
-se descarta el cuadrilátero **completo**, sin estimar las esquinas ni cruzarlo.
-Puede perderse más superficie que un único punto desconocido: es una política
-conservadora y explícita. No se añade borde artificial ni se puentea el hueco.
+Each quadrilateral between centers uses its four samples. If any is missing, the
+**entire** quadrilateral is discarded, without estimating corners or crossing it.
+More area may be lost than a single unknown point: it is a conservative explicit
+policy. No artificial border is added nor gap bridged.
 
-Se clasifica alta una muestra v >= level y baja una muestra v < level. No hay
-epsilon ni tolerancia de igualdad. Una arista tiene cruce solo si sus clases
-son distintas. Para a != b, la intersección usa t=(level-a)/(b-a) y la coordenada
-(1-t)P_a+tP_b. Si a o b coincide exactamente con level, se usa su centro exacto.
+A sample v >= level is classified high and v < level low. There is no equality
+epsilon or tolerance. An edge has a crossing only if its classes differ. For
+a != b, the intersection uses t=(level-a)/(b-a) and coordinate
+(1-t)P_a+tP_b. If a or b exactly equals level, its exact center is used.
 
-- Cero o cuatro esquinas de clase alta: ningún segmento.
-- Dos cruces: un segmento entre ambos.
-- Cuatro cruces (esquinas alternas altas/bajas): con saddle=high se emparejan
-  las dos aristas alrededor de **cada esquina baja**, conectando las regiones
-  altas por la diagonal. Con saddle=low se emparejan alrededor de cada alta.
-  Las dos políticas producen geometrías distintas válidas por contrato.
-- Una arista con ambos extremos iguales al nivel no genera un cruce propio.
-  Una celda constante igual al nivel no produce líneas. Un área plana igual se
-  clasifica como alta; su frontera con muestras bajas puede producir trazos.
-  No se intenta enumerar los infinitos puntos de una región plana de nivel.
-- Una tangencia que solo genera una línea colapsada a un punto se omite.
+- Zero or four high corners: no segment.
+- Two crossings: one segment between both.
+- Four crossings (alternating high/low corners): with saddle=high the two edges
+  around **each low corner** are paired, connecting high regions diagonally. With
+  saddle=low they are paired around each high corner. Both policies produce
+  distinct geometries valid by contract.
+- An edge with both endpoints equal to level generates no crossing of its own.
+  A constant cell equal to level produces no lines. A flat area equal to level is
+  classified high; its boundary with low samples may produce traces.
+  Enumeration of the infinite points of a flat level region is not attempted.
+- A tangency that only produces a line collapsed to a point is omitted.
 
-Son decisiones deterministas de discretización, no garantía de la topología
-exacta de una superficie continua entre centros. Igualdad exacta y planicies
-pueden generar contactos o trazos coincidentes; no se promete una representación
-única de esas degeneraciones ni invariancia al cambiar valores dentro del
-redondeo. Para evaluar una isla binaria se recomienda un nivel intermedio si
-se desea evitar la degeneración en los valores extremos, sin cambiarlo por el
-cliente automáticamente.
+They are deterministic discretization decisions, not a guarantee of exact
+topology of a continuous surface between centers. Exact equality and flat areas
+may produce contacts or coincident traces; no unique representation of those
+degeneracies nor invariance when changing values within rounding is promised. To
+evaluate a binary island, an intermediate level is recommended if degeneration
+at extreme values is to be avoided, without changing it automatically for the
+caller.
 
-## Conectividad, cierre y orden de salida
+## Connectivity, closure and output order
 
-Se conectan los segmentos por la **identidad de su arista de malla compartida**.
-Una posición redondeada igual o próxima no fusiona aristas diferentes. Esto
-conserva las decisiones de celda incluso en vértices exactos y evita uniones por
-proximidad que podrían unir componentes separados. Cada nodo de arista tiene
-como máximo dos segmentos incidentes: uno por cada celda conocida adyacente.
-Se recorren primero componentes con extremos abiertos y después ciclos.
+Segments are connected by the **identity of their shared mesh edge**.
+An equal or nearby rounded position does not merge different edges. This
+preserves cell decisions even at exact vertices and avoids proximity joins that
+could connect separate components. Each edge node has at most two incident
+segments: one for each known adjacent cell.
+Components with open ends are traversed first, then cycles.
 
-Solo se marca `closed=True` al retornar al **mismo nodo topológico de inicio**.
-No se añade un segmento para cerrar una línea que termina en el borde del dominio
-entre centros o de una celda descartada. Un anillo devuelto repite su primer
-punto al final porque el recorrido ya ha regresado allí. La coincidencia
-geométrica entre extremos no sustituye esa prueba topológica.
+`closed=True` is marked only on returning to the **same starting topological
+node**. No segment is added to close a line ending at the boundary of the domain
+between centers or of a discarded cell. A returned ring repeats its first point at
+the end because the traversal already returned there. Geometric coincidence
+between ends does not replace that topological test.
 
-Se eliminan puntos consecutivos duplicados producidos por intersecciones
-exactas en vértices. Una línea abierta necesita al menos dos puntos distintos;
-un ciclo necesita al menos tres puntos distintos para emitirse. No se simplifican
-los demás puntos, no se suaviza y no se agrupan segmentos por cercanía.
-Trazos de aristas distintas pueden coincidir geométricamente en casos planos:
-no se realiza una unión booleana de esas geometrías.
+Consecutive duplicate points produced by exact intersections at vertices are
+removed. An open line needs at least two distinct points; a cycle needs at least
+three distinct points to be emitted. Other points are not simplified, no smoothing
+is applied and segments are not grouped by proximity. Traces of different edges
+may coincide geometrically in flat cases: no boolean union of those geometries is
+performed.
 
-Devuelve una tupla de `ContourLine(level, points, closed)` inmutables:
-points es tupla de pares (x,y). Primero niveles crecientes, después orden
-lexicográfico por secuencia de puntos y closed. Se elige entre los dos sentidos
-la secuencia lexicográficamente menor; para ciclos se inicia en la coordenada
-mínima y también se comparan rotaciones empatadas. Es orden canónico reproducible,
-**no** una garantía de lado alto/izquierdo, orientación física ni clasificación de
-huecos interiores/exteriores. closed no identifica por sí mismo una máscara.
-Los constructores dataclass son contenedores; contours aplica las validaciones.
-No se modifica ninguna entrada. Iterables válidos se consumen una vez.
+Returns a tuple of immutable `ContourLine(level, points, closed)`: points is a
+tuple of (x,y) pairs. First ascending levels, then lexicographic order by point
+sequence and closed. The lexicographically smaller sequence is chosen between the
+two directions; for cycles it starts at the minimum coordinate and also compares
+tied rotations. It is a reproducible canonical order, **not** a guarantee of
+high/left side, physical orientation or inner/outer hole classification. closed
+alone does not identify a mask.
+Dataclass constructors are containers; contours applies validations.
+No input is modified. Valid iterables are consumed once.
 
-## Dominio numérico y rechazos
+## Rejections
 
-Todos los datos finitos se convierten a float al entrar. Las posiciones de cruces
-se calculan mediante Fraction de biblioteca estándar sobre esos float exactos:
-se evita desbordar b-a y diferencias entre coordenadas extremas. El resultado
-final se convierte a float. Si una intersección estrictamente interior se redondea
-a uno de los centros extremos, se rechaza con coordinate_resolution; no se
-inventa igualdad ni una conexión distinta. Una igualdad real de muestra/nivel
-sí admite ese extremo. No se admiten ejes cuyo crecimiento no es representable.
-No se certifica geometría exacta a escalas menores que la resolución float.
+All finite data are converted to float on entry. Crossing positions are computed
+using standard-library Fraction over those exact floats: this avoids overflowing
+b-a and differences between extreme coordinates. The final result is converted to
+float. If a strictly interior intersection rounds to one of the center endpoints,
+it is rejected with coordinate_resolution; equality or a different connection is
+not invented. A true sample/level equality does admit that endpoint. Axes whose
+growth is not representable are not admitted. Exact geometry below float
+resolution is not certified.
 
-| ValueError (mensaje estable) | Condición |
+| ValueError (stable message) | Condition |
 | --- | --- |
-| invalid_saddle | Política distinta de high/low |
-| invalid_axis | Eje insuficiente, tipo inválido, no finito o no creciente en float |
-| invalid_value | Muestra inválida distinta de None/NaN |
-| invalid_shape | Número de filas/columnas incompatible con los ejes |
-| invalid_level | Nivel no numérico finito |
-| duplicate_level | Niveles repetidos en float |
-| coordinate_resolution | Cruce interior colapsa a centro por redondeo de coordenadas |
-| topology_error | Recorrido inconsistente con componentes de grado máximo dos |
+| invalid_saddle | Policy other than high/low |
+| invalid_axis | Insufficient axis, invalid type, non-finite or non-increasing in float |
+| invalid_value | Invalid sample other than None/NaN |
+| invalid_shape | Row/column count incompatible with axes |
+| invalid_level | Non-numeric or non-finite level |
+| duplicate_level | Repeated levels in float |
+| coordinate_resolution | Interior crossing collapses to center due to coordinate rounding |
+| topology_error | Traversal inconsistent with degree-at-most-two components |
 
-Se valida política, ejes x/y, filas con valores, altura, niveles y duplicados;
-luego se trazan niveles ascendentes y celdas por y/x. No se devuelven resultados
-parciales. Argumentos no iterables o iteradores rotos conservan errores Python.
+Policy, x/y axes, rows with values, height, levels and duplicates are validated;
+then levels are traced ascending and cells by y/x. No partial results are returned.
+Non-iterable arguments or broken iterators keep Python errors.
 
-## Oráculos y aceptación
+## Synthetic cases and acceptance
 
-[cases/grid-contours.json](cases/grid-contours.json) contiene entradas y geometría
-esperada nuevas: plano z=x → x=level; isla con centro 2 rodeado de 0 → diamante
-a nivel 1; silla alterna con ambas políticas; hueco que corta un plano en dos
-líneas abiertas; vértices exactos; planicie constante y máximo tangente aislado.
-Las posiciones son intersecciones manuales a mitad de arista, sin consultar al
-algoritmo probado para generar expectativas.
+[cases/grid-contours.json](cases/grid-contours.json) contains new inputs and
+expected geometry: plane z=x → x=level; island with center 2 surrounded by 0 →
+diamond at level 1; alternating saddle with both policies; gap cutting a plane
+into two open lines; exact vertices; constant flat area and isolated tangent
+maximum. Positions are manual mid-edge intersections, without consulting the
+tested algorithm to generate expectations.
 
-`tests/test_grid_contours.py` consume el fixture por API pública y comprueba
-reflexión, trasposición, cambio de signo con inversión de política, ejes generados
-y no uniformes, niveles permutados, inmutabilidad, no mutación, ausencia/NaN,
-anillo cortado, huecos sin puentes, igualdad y planicies, extremos ±1e308,
-subnormales y rechazo cuando una arista no admite un cruce interior representable.
-Para los casos racionales binarios exactos se compara geometría exacta. Ningún
-test necesita librerías externas ni datos/proyección del proveedor.
+`tests/test_grid_contours.py` consumes the fixture through the public API and
+checks reflection, transposition, sign change with policy inversion, generated and
+non-uniform axes, permuted levels, immutability, non-mutation, absence/NaN, cut
+ring, gaps without bridges, equality and flat areas, ±1e308 extremes, subnormals
+and rejection when an edge cannot admit a representable interior crossing.
+For exact binary rational cases exact geometry is compared. No test needs external
+libraries or vendor data/projection.
 
-La descripción general de la ambigüedad diagonal y de líneas abiertas al tocar
-regiones excluidas se contrasta con la [documentación pública de find_contours](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.find_contours).
-No se importa esa biblioteca, no se copia su código y no se afirma igualdad de
-contratos, orientación o degeneraciones. Las políticas anteriores son propias.
-El PR registra SHA probado, wheel y suite con Python -I instalado fuera del
-checkout. No se verificaron otras versiones/plataformas ni paridad externa.
+The general description of diagonal ambiguity and open lines touching excluded
+regions is compared with the [public find_contours documentation](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.find_contours).
+That library is not imported, its code is not copied, and equality of contracts,
+orientation or degeneracies is not claimed. The preceding policies are our own.
+The PR records tested SHA, wheel and suite with Python -I installed outside the
+checkout. Other versions/platforms and external parity were not verified.

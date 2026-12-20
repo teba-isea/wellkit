@@ -1,20 +1,22 @@
-# Revisión cruzada de los dos modos radiales de exterior infinito
+# Cross-check of the two infinite-exterior radial modes
 
-Revisión de las APIs públicas integradas por #99 y #106, sin cambiar sus
-núcleos ni ampliar sus dominios. Los dos problemas tienen radio interior
-finito, exterior infinito, difusión lineal, propiedades constantes y caída
-positiva; sus condiciones interiores y magnitudes de salida son distintas.
-No es el problema de exterior finito sellado ni una acreditación de la casilla
-amplia Wd o de los 13 casos Pressure/Rate.
+## Status and scope
 
-## Fuente y relación exacta
+Review of the public APIs integrated by #99 and #106, without changing their
+cores or widening their domains. Both problems have finite inner radius, infinite
+exterior, linear diffusion, constant properties and positive drawdown; their
+inner conditions and output magnitudes are distinct.
+It is not the sealed finite-exterior problem nor accreditation of the broad Wd
+item or the 13 Pressure/Rate cases.
 
-A.F. van Everdingen y W. Hurst (1949), T.P.2732,
-[original TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf).
-Se cotejó visualmente VI-31, PDF p.11 (impresa 315), su derivación desde
-IV-4/IV-11 y VI-32 en p.12 (impresa 316). PDF SHA256:
+## Sources and decisions
+
+A.F. van Everdingen and W. Hurst (1949), T.P.2732,
+[TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf).
+VI-31 was visually checked, PDF p.11 (printed 315), its derivation from
+IV-4/IV-11 and VI-32 on p.12 (printed 316). PDF SHA256:
 `322a7846582e037878c5b5891ce5e1982d9f2a879d130e41f7b74313101a6020`.
-Con P=pD, Q=Wd y tiempo adimensional común:
+With P=pD, Q=Wd and common dimensionless time:
 
 ```text
 VI-31: integral_0^t Q(t-s) dP(s) = t
@@ -24,42 +26,41 @@ Laplace[Q] = K1(sqrt(z))/(z*sqrt(z)*K0(sqrt(z)))
 z*Laplace[P]*Laplace[Q] = 1/z²   (P(0)=0)
 ```
 
-La relación es de convolución, no P(t)=Q(t), Q(t)=1/P(t) ni producto
-puntual P(t)*Q(t)=1. Integrándola una vez también se obtiene
-`integral_0^t P(s)*Q(t-s) ds = t²/2`; aquí se contrasta directamente
-VI-31 en forma de Stieltjes, sin derivar numéricamente P.
+The relation is convolution, not P(t)=Q(t), Q(t)=1/P(t) nor pointwise product
+P(t)*Q(t)=1. Integrating it once also gives
+`integral_0^t P(s)*Q(t-s) ds = t²/2`; here VI-31 is compared directly in
+Stieltjes form, without numerically differentiating P.
 
-## Normalización y unidades
+## Normalization and units
 
-| Modo | Condición en rD=1 | Salida y escala física |
+| Mode | Condition at rD=1 | Output and physical scale |
 | --- | --- | --- |
-| Caudal fijo, #106 | derivada radial pD_r=-1 | P=pD; caída Δp=q*mu*P/(2*pi*k*h) |
-| Presión fija, #99 | caída normalizada u=1 | Q=Wd; volumen W=2*pi*phi*c*h*rb²*Δp*Q |
+| Fixed rate, #106 | Radial derivative pD_r=-1 | P=pD; drawdown Δp=q*mu*P/(2*pi*k*h) |
+| Fixed pressure, #99 | Normalized drawdown u=1 | Q=Wd; volume W=2*pi*phi*c*h*rb²*Δp*Q |
 
-Ambos usan `tD=k*T/(phi*mu*c*rb²)` y estado inicial cero para la caída;
-la perturbación tiende a cero en el exterior infinito. En SI: k[m²], T[s],
-mu[Pa*s], c[Pa^-1], rb/h[m], phi fraccional, Δp[Pa], q[m³/s] y W[m³].
-q y W son a condiciones de yacimiento. No hay B oculto, caudal estándar,
-elección de almacenamiento efectivo ni inferencia de propiedades.
+Both use `tD=k*T/(phi*mu*c*rb²)` and zero initial drawdown state;
+perturbation tends to zero at infinite exterior. In SI: k[m²], T[s],
+mu[Pa*s], c[Pa^-1], rb/h[m], fractional phi, Δp[Pa], q[m³/s] and W[m³].
+q and W are at reservoir conditions. There is no hidden B, standard rate,
+effective-storage choice or property inference.
 
-Sustituyendo la caída a caudal fijo en la respuesta de presión y usando
-VI-31, el acumulado físico es
-`W = (q*phi*mu*c*rb²/k)*tD = q*T`.
-El test verifica esa cancelación con insumos SI sintéticos explícitos y dos
-caudales, usando el intervalo de la convolución. No interpreta pD como volumen
-ni suma ambas condiciones de frontera en un mismo problema.
+Substituting fixed-rate drawdown into the pressure response and using VI-31, the
+physical cumulative is `W = (q*phi*mu*c*rb²/k)*tD = q*T`.
+The test verifies that cancellation with explicit synthetic SI inputs and two
+rates, using the convolution interval. It does not interpret pD as volume nor
+sum both boundary conditions in one problem.
 
-## Cuadratura por monotonía y tratamiento de extremos
+## Quadrature by monotonicity and endpoint treatment
 
-[Prueba reproducible](../tests/test_pvt_aquifer_infinite_crosscheck.py), solo
-biblioteca estándar y APIs públicas. Tiempos propios t={0.37,3.7,37}, sin
-valores de tablas. Los resultados esperados son t por VI-31, no resultados
-generados por uno de los núcleos para hacer pasar el otro.
+[Reproducible test](../tests/test_pvt_aquifer_infinite_crosscheck.py), standard
+library and public APIs only. Own times t={0.37,3.7,37}, without table values.
+Expected results are t by VI-31, not results generated by one core to pass the
+other.
 
-Se corta el intervalo en a=1e-4 y b=t-1e-4. En [a,b], nodos
-`s_i=a+(b-a)*sin(pi*i/(2*N))²`, N=128. Se calculan P(s_i), Q(t-s_i)
-y los incrementos exactos de los valores evaluados de P. En cada subintervalo,
-para los kernels matemáticos monótonos:
+The interval is cut at a=1e-4 and b=t-1e-4. On [a,b], nodes
+`s_i=a+(b-a)*sin(pi*i/(2*N))²`, N=128. P(s_i), Q(t-s_i) and exact increments of
+the evaluated P values are computed. In each subinterval, for the monotone
+mathematical kernels:
 
 ```text
 Q(t-s_i)*[P(s_i)-P(s_(i-1))]
@@ -67,79 +68,75 @@ Q(t-s_i)*[P(s_i)-P(s_(i-1))]
  <= Q(t-s_(i-1))*[P(s_i)-P(s_(i-1))]
 ```
 
-No se toma una diferencia finita como aproximación puntual de P'(s), no se
-interpola una fila ni se extrapola un núcleo debajo de su dominio. Los
-extremos completos se conservan como intervalos:
+No finite difference is taken as pointwise approximation of P'(s), no row is
+interpolated nor a kernel extrapolated below its domain. Complete endpoints are
+kept as intervals:
 
 ```text
 Q(t-a)*P(a) <= integral_0^a Q(t-s) dP(s) <= Q(t)*P(a)
 0 <= integral_b^t Q(t-s) dP(s) <= Q(t-b)*[P(t)-P(b)]
 ```
 
-P(0)=Q(0)=0; sus derivadas iniciales son singulares, con límite acumulado
-plano `P(t),Q(t) ~ 2*sqrt(t/pi)`. Las cotas usan monotonía, no sustituyen el
-intervalo inicial por cero ni por una prolongación asintótica. Su aporte
-inicial es apreciable (aproximadamente 2.6% del total en t=0.37); no se omite.
-La cola usa t-b calculado, evitando asumir una resta decimal exacta en float.
+P(0)=Q(0)=0; their initial derivatives are singular, with planar cumulative
+limit `P(t),Q(t) ~ 2*sqrt(t/pi)`. Bounds use monotonicity, neither replacing the
+initial interval by zero nor by asymptotic extension. Its initial contribution
+is appreciable (approximately 2.6% of total at t=0.37); it is not omitted.
+The tail uses computed t-b, avoiding assuming an exact decimal subtraction in float.
 
-El mismo conjunto de evaluaciones permite sumar N=64 y 128 paneles. Se exige
-que ambos intervalos numéricos contengan t, que el ancho relativo final sea
-<0.008 y que se reduzca por un factor <0.51 al refinar. Se registra además el
-residuo del punto medio, con aceptación absoluta relativa <5e-4. La incertidumbre
-de los extremos es el ancho inicial más la cota de cola: relativa <6.1e-6 en
-estos tres casos. No se confunde ese ancho pequeño con el error de la suma
-interior, que se informa por separado.
+The same evaluation set allows summing N=64 and 128 panels. Both numerical
+intervals are required to contain t, final relative width <0.008 and reduction by
+a factor <0.51 on refinement. Midpoint residual is also recorded, with relative
+absolute acceptance <5e-4. Endpoint uncertainty is initial width plus tail bound:
+relative <6.1e-6 in these three cases. That small width is not confused with the
+inner-sum error, which is reported separately.
 
-**Las desigualdades son matemáticas para funciones exactas.** Se evalúan aquí
-con APIs numéricas: pD tiene aceptación previa 2e-9 en sus puntos cotejados y
-Wd usa cambio de malla por defecto 1e-4. El máximo de ese diagnóstico también
-se registra; no es una cota rigurosa del error de Wd. Por tanto, los intervalos
-calculados son evidencia de consistencia/refinamiento, no un encerramiento
-certificado que incluya todo redondeo y error de los núcleos. No se ajusta
-ningún resultado para colocar t dentro del intervalo.
+**The inequalities are mathematical for exact functions.** They are evaluated here
+with numerical APIs: pD has prior acceptance 2e-9 at its compared points and Wd
+uses default grid change 1e-4. That diagnostic maximum is also recorded; it is
+not a rigorous Wd error bound. Therefore calculated intervals are consistency/
+refinement evidence, not a certified enclosure including all core rounding and
+error. No result is adjusted to place t inside the interval.
 
-## Dominios, límites y rechazos
+## Domains, limits and rejections
 
-| API | Tiempo positivo admitido | Cero |
+| API | Admitted positive time | Zero |
 | --- | --- | --- |
-| `constant_rate_pressure_dimensionless` | [1e-4,1e3] | 0 exacto |
-| `wd_infinite_pressure` | [1e-8,1e6] | 0 exacto |
+| `constant_rate_pressure_dimensionless` | [1e-4,1e3] | exact 0 |
+| `wd_infinite_pressure` | [1e-8,1e6] | exact 0 |
 
-El helper de revisión solo acepta los tres tiempos y 128 paneles anteriores;
-no se publica como nueva API de convolución general. Todas sus consultas P
-y Q permanecen dentro de sus respectivos dominios, comprobado en la prueba.
-Las cotas de los extremos hacen posible revisar VI-31 sin consultar P en
-0<s<1e-4. No se afirma una prueba para todo el intervalo de ambas APIs.
+The review helper only accepts the three preceding times and 128 panels;
+it is not published as a new general convolution API. All its P and Q queries
+remain within their respective domains, checked in the test.
+Endpoint bounds make it possible to review VI-31 without querying P on
+0<s<1e-4. No proof is claimed for the whole interval of both APIs.
 
-Se comprueban ambos extremos positivos de cada API con controles por defecto,
-ceros, límite temprano común en t=1e-4 y distinción de salidas en t=1.
-Se conserva la asimetría de dominios: Wd admite t=1e-5 y un tiempo apenas
-superior a 1e3, mientras pD los rechaza. Ambos rechazan negativos, tiempos
-positivos bajo sus mínimos, bool, textos, None, NaN e infinito. No se exige
-igualdad de códigos de error de contratos distintos. Se verifica también el
-rechazo de presupuesto insuficiente de Wd. No se extiende el límite tardío
-de pD más allá de 1e3 ni se identifica como line-source todo tiempo del contrato.
+Both positive endpoints of each API are checked with default controls, zeros,
+common early limit at t=1e-4 and distinct outputs at t=1.
+Domain asymmetry is kept: Wd admits t=1e-5 and a time barely above 1e3, while pD
+rejects them. Both reject negatives, positive times below their minima, bool,
+texts, None, NaN and infinity. Equal error codes are not required across distinct
+contracts. Insufficient Wd budget rejection is also verified. pD late limit is
+not extended beyond 1e3 nor every contract time identified as line-source.
 
-## Reproducción y alcance documental
+## Reproduction and documentary scope
 
-Con una wheel instalada --no-deps en venv limpio, copiar tests y specs/cases
-fuera del checkout y ejecutar con PYTHONPATH inactivo:
+With a wheel installed --no-deps in a clean venv, copy tests and specs/cases
+outside the checkout and run with PYTHONPATH inactive:
 
 ```sh
 python -I -m unittest discover -s tests -p test_pvt_aquifer_infinite_crosscheck.py -v
 ```
 
-La suite completa y los ejemplos se ejecutan también contra esa instalación;
-SHA de fuente, digest wheel y resultados en el PR. La función interna
-`convolution_review` devuelve intervalos, residuo, incertidumbre de extremos
-y diagnóstico de malla para registrar la evidencia sin archivos de datos nuevos.
-No necesita SciPy, mpmath ni un fixture de tabla.
+The full suite and examples are also run against that installation; source SHA,
+wheel digest and results in the PR. Internal function `convolution_review` returns
+intervals, residual, endpoint uncertainty and grid diagnostic to record evidence
+without new data files. It needs no SciPy, mpmath or table fixture.
 
-No se hace un nuevo cotejo de Table I. Los selectores y discrepancias agregadas
-del modo de presión fija permanecen en su [ficha](wd-infinite-pressure.md);
-la causa de sus discrepancias sigue sin establecerse y ese cotejo no es gold.
-La [ficha de pD](pvt-aquifer-rate-pressure.md) mantiene su oráculo sintético.
-Esta revisión no resuelve esas discrepancias mediante una identidad forzada.
-Sin cambios a núcleos, TODO, índice, dependencias, datos previos ni al problema
-finito sellado. No acredita historiales generales, campo, multifase o los demás
-casos Pressure/Rate.
+No new Table I comparison is made. Selectors and aggregate discrepancies of the
+fixed-pressure mode remain in its [spec](wd-infinite-pressure.md); the cause of its
+discrepancies still has not been established and that comparison is not gold.
+The [pD spec](pvt-aquifer-rate-pressure.md) keeps its synthetic oracle.
+This review does not resolve those discrepancies through a forced identity.
+No changes to cores, TODO, index, dependencies, previous data or the sealed finite
+problem. It does not accredit general histories, field, multiphase or the other
+Pressure/Rate cases.

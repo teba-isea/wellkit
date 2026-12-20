@@ -1,74 +1,75 @@
-# Radial transitorio temprano: umbral positivo verificado
+# Early transient radial: verified positive threshold
 
-## Alcance
+## Status and scope
 
-Interfaz separada `wellkit._kernels.pvt.fetkovich_early_radial` para la tasa
-instantánea en **0.01 <= t_D <= 1**. No cambia #83, su API, rechazos ni dominio
-1<=t_D<=1e6. Las dos interfaces se cotejan en t_D=1; no hay selector automático.
-No se afirma cobertura de todos los tiempos positivos: **0<t_D<0.01 queda abierto**.
+Separate interface `wellkit._kernels.pvt.fetkovich_early_radial` for instantaneous
+rate in **0.01 <= t_D <= 1**. It changes neither #83, its API, rejections nor
+domain 1<=t_D<=1e6. Both interfaces are compared at t_D=1; there is no automatic
+selector. Coverage of all positive times is not claimed: **0<t_D<0.01 remains
+open**.
 
-Se conserva el problema físico de [#83](fetkovich-transient.md): presión de fondo
-constante después de un salto, radio de pozo finito r_D=1 y exterior infinito,
-fluido monofásico homogéneo ligeramente compresible, sin skin/almacenamiento de
-pozo ni PVT variable. La interfaz no identifica el régimen de un campo.
+The physical problem of [#83](fetkovich-transient.md) is kept: constant bottomhole
+pressure after a step, finite well radius r_D=1 and infinite exterior, homogeneous
+slightly compressible single-phase fluid, without well skin/storage or variable
+PVT. The interface does not identify a field regime.
 
-Fuentes primarias consultadas:
+Primary sources consulted:
 
 - [Fetkovich, SPE4629](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P648_17A/P648_17A_Lectures/20170412_P648_17A_Lec_18_SPE_004629_PA_%5BPDF%5D.pdf),
-  JPT1980, Eqs6–8: normalización radial y presión impuesta.
-- [Van Everdingen–Hurst1949, TP2732](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf),
-  EqsVI25–28, pp313–314: transformada del gradiente para presión constante.
-- [DLMF10.2.2](https://dlmf.nist.gov/10.2.E2),
-  [10.8.2](https://dlmf.nist.gov/10.8.E2): series de J0/Y0;
-  [10.40.2](https://dlmf.nist.gov/10.40.E2): expansión de K para argumento grande.
+  JPT1980, Eqs. 6–8: radial normalization and imposed pressure.
+- [Van Everdingen–Hurst 1949, TP2732](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf),
+  Eqs. VI25–28, pp. 313–314: gradient transform for constant pressure.
+- [DLMF 10.2.2](https://dlmf.nist.gov/10.2.E2),
+  [10.8.2](https://dlmf.nist.gov/10.8.E2): J0/Y0 series;
+  [10.40.2](https://dlmf.nist.gov/10.40.E2): K expansion for large argument.
 
-No se digitalizan curvas ni se usan datos medidos, privados o de proveedor.
+No curves are digitized nor measured, private or vendor data used.
 
-## Solución y singularidad
+## Solution and singularity
 
-Se evalúa el mismo flujo de #83, no la recíproca de una presión line-source:
+The same flow of #83 is evaluated, not the reciprocal of a line-source pressure:
 
 ```
 qbar_D(s) = K1(sqrt(s))/(sqrt(s)*K0(sqrt(s)))
 q_D(t) = 4/pi² integral_0^infinity exp(-t*u²)/(u*(J0²+Y0²)) du
 ```
 
-Dividir las expansiones de K1/K0 y aplicar la inversa de potencias de s da
+Dividing the K1/K0 expansions and applying the inverse of powers of s gives
 `q_D(t) ~ 1/sqrt(pi*t) + 1/2 - sqrt(t)/(4*sqrt(pi)) + t/8 + O(t^1.5)`.
-Es una derivación matemática, no un ajuste. El flujo ideal diverge al acercarse
-a cero. La expansión se usa solo para contraste, nunca como sustitución numérica
-o permiso para evaluar debajo del umbral. En t=.01 el error de los cuatro
-primeros términos es aproximadamente 2.11e-5 relativo; el término principal solo
-no tiene esa precisión. No se devuelve una tasa inicial finita inventada.
+It is a mathematical derivation, not a fit. Ideal flow diverges as it approaches
+zero. The expansion is used only for comparison, never as numerical replacement
+or permission to evaluate below the threshold. At t=.01 the error of the first
+four terms is approximately 2.11e-5 relative; the leading term alone lacks that
+precision. No invented finite initial rate is returned.
 
-## Núcleo y presupuesto numérico
+## Core and numerical budget
 
-Se integra con u=exp(v), v entre −24 y log(sqrt(45/t)). La cola inferior usa el
-mismo término analítico de #83, con J0≈1 e Y0≈2/pi*(log(u/2)+gamma).
-Aquí t*exp(−48)<=1.43e-21 y u²<=1.43e-21 en esa cola. La cola superior se
-trunca con exp(−45). Ambas son cortes numéricos, no fronteras espaciales.
+Integration uses u=exp(v), v between −24 and log(sqrt(45/t)). The lower tail uses
+the same analytic term of #83, with J0≈1 and Y0≈2/pi*(log(u/2)+gamma).
+Here t*exp(−48)<=1.43e-21 and u²<=1.43e-21 in that tail. The upper tail is
+truncated with exp(−45). Both are numerical cuts, not spatial boundaries.
 
-El intervalo temprano lleva u hasta sqrt(4500)<68, donde sumar las series en
-binary64 pierde dígitos por cancelación. Por eso se suman con **Decimal80**,
-constantes pi/gamma de más de 60 dígitos y contexto local fijo independiente del
-contexto Decimal del llamador. Los términos dominantes son del orden de exp(68)
-(menos de 10^30); quedan amplios dígitos de guarda antes de convertir J/Y a float.
-La suma termina con `abs(term)*(1+harmonic)<1e-65` después de 40 términos, o falla
-al llegar a 400. Esto y el límite u<68 motivan un umbral conservador explícito;
-no se amplía por coincidencias aisladas fuera del dominio.
+The early interval carries u up to sqrt(4500)<68, where summing series in binary64
+loses digits through cancellation. Therefore they are summed with **Decimal80**,
+pi/gamma constants of more than 60 digits and a fixed local context independent
+of the caller's Decimal context. Dominant terms are of order exp(68) (less than
+10^30); ample guard digits remain before converting J/Y to float.
+The sum ends with `abs(term)*(1+harmonic)<1e-65` after 40 terms, or fails upon
+reaching 400. This and the limit u<68 motivate a conservative explicit threshold;
+it is not widened by isolated coincidences outside the domain.
 
-Simpson adaptativo inicia con 16 paneles, subdivide hasta profundidad24 y usa
-presupuesto global de evaluaciones. `relative_tolerance` acepta 1e-10–1e-4;
-es control numérico, no incertidumbre física. El objetivo absoluto total de
-paneles es tol/10 antes del factor 4/pi². En este dominio q_D>=0.98, de modo
-que es conservador respecto al control relativo solicitado.
+Adaptive Simpson starts with 16 panels, subdivides to depth 24 and uses a global
+evaluation budget. `relative_tolerance` accepts 1e-10–1e-4; it is a numerical
+control, not physical uncertainty. The total absolute panel target is tol/10
+before the factor 4/pi². In this domain q_D>=0.98, so it is conservative relative
+to the requested relative control.
 
-El resultado informa **solo estimación del error de cuadratura**. Las series,
-colas y redondeo no están incluidas en ese campo; no se afirma una cota rigurosa
-uniforme. La aceptación se basa además en el oráculo independiente indicado abajo.
-Si se agota el presupuesto, falla sin tasa parcial.
+The result reports **only a quadrature error estimate**. Series, tails and rounding
+are not included in that field; no uniform rigorous bound is claimed. Acceptance
+also relies on the independent oracle indicated below.
+If the budget is exhausted, it fails without partial rate.
 
-## API y unidades
+## Inputs
 
 ```
 early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)
@@ -76,9 +77,9 @@ reservoir.radial_surface_rate(elapsed_s, *, scales, relative_tolerance=1e-8,
                               max_evaluations=20000)
 ```
 
-La primera devuelve el `RadialRate` inmutable de #83: t_D, q_D adimensional,
-estimación de cuadratura y evaluaciones. La segunda exige `RadialScales` público
-ya validado por #83 y devuelve su `PhysicalRate`. Reutiliza las escalas existentes:
+The first returns the immutable `RadialRate` of #83: t_D, dimensionless q_D,
+quadrature estimate and evaluations. The second requires public `RadialScales`
+already validated by #83 and returns its `PhysicalRate`. It reuses existing scales:
 
 ```
 tau_s = phi*mu*c_t*r_w²/k
@@ -86,49 +87,49 @@ t_D = elapsed_s/tau_s
 q_surface_m3_s = 2*pi*k*h*(p_i-p_wf)/(mu*B) * q_D
 ```
 
-La entrada pública `wellkit.reservoir.radial_surface_rate` elige este núcleo
-para t_D<1. Los parámetros físicos y el dominio de presión son los de #83; no se infiere PVT ni una
-fecha de transición. Se verifica por separado escala de permeabilidad, espesor,
-drawdown, B y radio manteniendo el mismo tiempo adimensional. No hay conversión
-implícita de bbl/d, presión manométrica o unidades de campo.
+The public entry point `wellkit.reservoir.radial_surface_rate` chooses this core
+for t_D<1. Physical parameters and pressure domain are those of #83; no PVT or
+transition date is inferred. Permeability, thickness, drawdown, B and radius
+scaling are verified separately at the same dimensionless time. There is no
+implicit conversion of bbl/d, gauge pressure or field units.
 
-Tipos int/float Python exactos y finitos; bool y subclases no se aceptan. El
-presupuesto es un entero 64–100000. Errores `TransientError.code` existentes:
-invalid_number, outside_time_domain, invalid_tolerance, invalid_budget,
-quadrature_not_converged, bessel_not_converged, positive_required, numeric_range;
-se añade invalid_scales para un objeto físico incompatible.
+Exact finite Python int/float types; bool and subclasses are not accepted. Budget
+is an integer 64–100000. Existing `TransientError.code`: invalid_number,
+outside_time_domain, invalid_tolerance, invalid_budget, quadrature_not_converged,
+bessel_not_converged, positive_required, numeric_range; invalid_scales is added
+for an incompatible physical object.
 
 ```python
 from wellkit._kernels.pvt.fetkovich_early_radial import early_radial_rate
 assert abs(early_radial_rate(.01).q_d - 6.12891178495) < 1e-8
 ```
 
-## Aceptación y exclusiones
+## Synthetic cases and acceptance
 
-La fixture sintética separa el oráculo de la implementación: inversión de Laplace
-de K1/(sqrt(s)*K0) con mpmath, sin usar el integrador ni las series del módulo.
-Almacena controles de convergencia por grado, una malla logarítmica inclusiva,
-contraste independiente del módulo J0²+Y0² y de la cola superior mediante scipy.
-Se usaron grados Stehfest24/32 (33/44 dígitos de trabajo), y48 (66 dígitos)
-en .01/.1/1. En los 13 puntos logarítmicos, la discrepancia24/32 máxima fue
-2.40e-12 relativa; los anclajes32/48 difieren menos de 3.27e-16. Contra grado32,
-producción con tol=1e-10 difiere menos de 6.73e-15. El módulo de Bessel se cotejó
-en 501 puntos hasta u=67.083: error relativo máximo 3.78e-15 frente a scipy.
-La contribución de la cola entre exp(−45) y exp(−90) fue menor de 1.35e-20
-en esa malla. Son observaciones reproducibles, no cotas para todos los reales.
+The synthetic fixture separates oracle from implementation: Laplace inversion of
+K1/(sqrt(s)*K0) with mpmath, without using the module's integrator or series.
+It stores convergence controls by degree, an inclusive logarithmic grid,
+independent comparison of J0²+Y0² and of the upper tail through scipy.
+Stehfest degrees 24/32 (33/44 working digits) and 48 (66 digits) were used at
+.01/.1/1. At the 13 logarithmic points, maximum 24/32 discrepancy was 2.40e-12
+relative; 32/48 anchors differ by less than 3.27e-16. Against degree 32,
+production with tol=1e-10 differs by less than 6.73e-15. The Bessel module was
+compared at 501 points up to u=67.083: maximum relative error 3.78e-15 against
+scipy. The tail contribution between exp(−45) and exp(−90) was less than 1.35e-20
+on that grid. They are reproducible observations, not bounds for all reals.
 
-Las bibliotecas externas se usan solo al generar evidencia, no como dependencias
-ni como requisitos de las pruebas instaladas. Los valores son matemáticos
-sintéticos, no tablas de producción ni influjo Wd.
+External libraries are used only when generating evidence, not as dependencies or
+requirements of installed tests. Values are synthetic mathematical values, not
+production tables or Wd influx.
 
-Los contrastes asintóticos con tiempos menores del umbral son **solo evidencia
-del límite matemático de la transformada**. No son evaluaciones permitidas de la
-API y no completan la brecha inicial. La tolerancia de aceptación de tasa es 1e-8
-relativa; refinamiento y unión con #83 se cotejan también. Las pruebas incluyen
-extremos y vecinos float, tiempos físicos extremos, rechazos y presión/escalado.
+Asymptotic comparisons with times below the threshold are **only evidence of the
+mathematical transform limit**. They are not permitted API evaluations and do not
+close the initial gap. Rate acceptance tolerance is 1e-8 relative; refinement and
+union with #83 are also compared. Tests include endpoints and float neighbors,
+extreme physical times, rejections and pressure/scaling.
 
-Sin tasas medias, acumulado desde cero, Wd, radio exterior finito, superposición,
-selector de régimen, ajuste ni acoplamiento con declinación tardía. La casilla
-transitoria amplia sigue parcial. No se verifican datos de campo o paridad legacy.
-La distribución se prueba instalada --no-deps en venv limpio con Python -I fuera
-del checkout; SHA exacto, digest y recuentos se registran en el PR.
+No mean rates, cumulative from zero, Wd, finite outer radius, superposition, regime
+selector, fitting or coupling with late decline. The broad transient item remains
+partial. Field data or legacy parity are not verified.
+Distribution is tested installed --no-deps in a clean venv with Python -I outside
+the checkout; exact SHA, digest and counts are recorded in the PR.

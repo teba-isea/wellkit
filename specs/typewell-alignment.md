@@ -1,15 +1,15 @@
-# Alineación mensual y normalización de completaciones
+# Monthly alignment and completion normalization
 
-## Estado y alcance
+## Status and scope
 
-Contrato e implementación nuevos e independientes, Python >=3.11, biblioteca
-estándar y datos sintéticos. Cubre las cuatro capacidades de alineación por
-primera observación válida, pico, evento suministrado y normalización por factor
-fijo. No declara paridad con productos de terceros. No calcula percentiles,
-pronósticos, relleno, resolución de identidades, conversión de unidades ni
-promedios entre completaciones. Una ficha no cambia el estado de TODO.md.
+New independent contract and implementation, Python >=3.11, standard library
+and synthetic data. It covers the four capabilities of alignment by first valid
+observation, peak, supplied event and normalization by fixed factor. It does not
+claim parity with third-party products. It does not compute percentiles,
+forecasts, filling, identity resolution, unit conversion or averages across
+completions. A spec does not change TODO.md status.
 
-## Entradas y API
+## Inputs
 
 ```python
 from datetime import date
@@ -23,90 +23,92 @@ rows = align(
 assert [(r.offset_months, r.normalized_value) for r in rows] == [(-1, 0), (1, 6)]
 ```
 
-`align(observations, anchor, *, factors)` recibe
-un iterable finito no vacío de `MonthlyValue(completion_id, month, value)`.
-El identificador es un `str` no vacío ni de solo espacios. Se conserva exacto,
-sensible a mayúsculas; no se recortan espacios ni se resuelven alias. `month`
-es estrictamente `datetime.date` en día 1, sin hora. Representa el mes calendario
-completo, de ese inicio hasta el siguiente (extremo excluido), incluso febrero
-bisiesto. No se aceptan filas parciales o fechas de cierre. El mes 9999-12 se
-permite como etiqueta sin construir su sucesor fuera del dominio de `date`.
+`align(observations, anchor, *, factors)` receives
+a finite non-empty iterable of `MonthlyValue(completion_id, month, value)`.
+The identifier is a non-empty, non-whitespace-only `str`. It is preserved
+exactly, case-sensitive; spaces are not trimmed and aliases are not resolved.
+`month` is strictly `datetime.date` on day 1, without time. It represents the
+complete calendar month, from that start to the next (exclusive endpoint),
+including leap February. Partial rows or close dates are not accepted. Month
+9999-12 is allowed as a label without constructing its successor outside the
+`date` domain.
 
-`value` es `None` o un `int`/`float` finito no negativo, excluyendo booleanos y
-subtipos numéricos. El cliente suministra una única magnitud y unidad comparable
-para todas las filas; no hay inferencia ni validación dimensional. El pico se
-calcula sobre esos valores mensuales, sin dividir por días calendario. Un cero
-es medido y válido; `None` es un dato explícitamente desconocido. Un mes sin fila
-permanece ausente. No se inventan filas para completar un rango.
+`value` is `None` or a finite non-negative `int`/`float`, excluding booleans and
+numeric subclasses. The caller supplies a single magnitude and comparable unit
+for all rows; there is no dimensional inference or validation. The peak is
+computed on those monthly values, without dividing by calendar days. A zero is
+measured and valid; `None` is explicitly unknown data. A month without a row
+remains absent. Rows are not invented to complete a range.
 
-`EventMonth(months=...)` recibe un `dict` con exactamente una fecha de inicio de mes por cada ID
-presente. Se admite un evento antes, después o dentro de
-un hueco del historial; no necesita una observación coincidente. Fechas de evento
-intramensuales se rechazan: el cliente debe resolver explícitamente su mes.
-`factors` es `None` o un `dict` que cubre exactamente los IDs presentes,
-con un número `int`/`float` finito estrictamente positivo por ID (no booleano).
-Con `factors=None`, cada factor es 1. No se aceptan claves adicionales ni faltantes.
+`EventMonth(months=...)` receives a `dict` with exactly one month-start date per
+present ID. An event before, after or inside a history gap is allowed; it does
+not need a matching observation. Intra-month event dates are rejected: the
+caller must explicitly resolve its month.
+`factors` is `None` or a `dict` covering exactly the present IDs, with a strictly
+positive finite `int`/`float` number per ID (not boolean).
+With `factors=None`, each factor is 1. Additional or missing keys are not accepted.
 
-## Reglas y salidas
+## Rules
 
-- `FirstValid()`: ancla en el primer mes cronológico con valor distinto de `None`,
-  incluido cero. Conserva filas null anteriores con offsets negativos.
-- `Peak()`: máximo valor mensual medido; empate exacto se resuelve por el mes
-  cronológicamente más antiguo. No hay tolerancia de empate ni suavizado.
-- `EventMonth(months=...)`: ancla en la fecha suministrada. Conserva todos los meses anteriores
-  y posteriores, aunque ninguno tenga valor medido.
-- Si una completación solo tiene null, las dos primeras anclas fallan y `EventMonth`
-  permite conservarla. El fallo es total, sin devolver resultados parciales.
-- `offset_months = 12 * (año_mes - año_ancla) + mes_mes - mes_ancla`.
-  El calendario no comprime huecos. No es una duración en días ni meses de 30 días.
-- `normalized_value = value / factor`, o `None` si el valor es null. Es división,
-  no multiplicación. No se modifica la elección del ancla. La unidad resultante
-  es unidad del valor / unidad del factor (el fixture usa factor adimensional).
+- `FirstValid()`: anchors at the first chronological month with a value other than
+  `None`, including zero. Previous null rows with negative offsets are kept.
+- `Peak()`: maximum measured monthly value; exact ties are resolved by the
+  chronologically oldest month. There is no tie tolerance or smoothing.
+- `EventMonth(months=...)`: anchors at the supplied date. All earlier and later
+  months are kept, even if none has a measured value.
+- If a completion has only nulls, the first two anchors fail and `EventMonth`
+  allows keeping it. Failure is total, without returning partial results.
+- `offset_months = 12 * (year_month - year_anchor) + month_month - month_anchor`.
+  The calendar does not compress gaps. It is not a duration in days nor 30-day
+  months.
+- `normalized_value = value / factor`, or `None` if the value is null. It is
+  division, not multiplication. The anchor choice is not modified. The resulting
+  unit is value unit / factor unit (the fixture uses a dimensionless factor).
 
-Se devuelve una tupla de `AlignedObservation` inmutables ordenada por ID
-(orden de cadenas de Python) y luego por mes. Cada fila conserva `completion_id`,
-`month`, `value`, `anchor`, `offset_months`, `factor` y `normalized_value`.
-No se mutan las entradas. La división usa precisión de `float` de Python;
-se rechaza resultado no finito y se permite su redondeo/subdesbordamiento normal.
-Para datos válidos, cualquier permutación de entrada da la misma salida.
+A tuple of immutable `AlignedObservation` is returned ordered by ID
+(Python string order) and then by month. Each row keeps `completion_id`,
+`month`, `value`, `anchor`, `offset_months`, `factor` and `normalized_value`.
+Inputs are not mutated. Division uses Python `float` precision; a non-finite
+result is rejected and its normal rounding/underflow is allowed.
+For valid data, any permutation of input gives the same output.
 
-## Rechazos
+## Rejections
 
-`AlignmentError` hereda de `ValueError` y expone `.code` estable. El texto del
-mensaje es informativo. Se valida primero modo; luego cada fila en orden de
-entrada (tipo, ID, fecha, duplicado, valor); luego entrada vacía, eventos,
-factores y, finalmente, anclas/salidas en orden de ID. Cuando hay múltiples
-fallos simultáneos se informa el primero según ese orden. Un argumento no
-iterable en `observations` conserva el `TypeError` normal de Python; errores
-producidos por el propio iterador se propagan.
+`AlignmentError` inherits from `ValueError` and exposes a stable `.code`. The
+message text is informative. Mode is validated first; then each row in input
+order (type, ID, date, duplicate, value); then empty input, events, factors and,
+finally, anchors/outputs in ID order. When there are multiple simultaneous
+failures, the first in that order is reported. A non-iterable argument in
+`observations` keeps normal Python `TypeError`; errors raised by the iterator
+itself propagate.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `invalid_mode` | Modo distinto de los tres admitidos |
-| `invalid_observation` | Elemento no es MonthlyValue |
-| `invalid_completion` | ID inválido |
-| `invalid_month` | Fecha de fila/evento no es date de inicio de mes |
-| `duplicate_month` | Par ID/mes repetido, incluso si ambas filas son null o cero |
-| `invalid_value` | Valor negativo, no finito, no numérico o fuera del dominio finito |
-| `empty_input` | Ninguna fila |
-| `event_keys` | Eventos ausentes, tipo incorrecto o claves no exactas en modo event |
-| `factor_keys` | Factores con tipo o claves incorrectos |
-| `invalid_factor` | Factor no numérico, no finito o no positivo |
-| `no_valid_observation` | Completación sin valor medido para FirstValid o Peak |
-| `normalization_overflow` | División produce resultado no finito |
+| `invalid_mode` | Mode other than the three admitted ones |
+| `invalid_observation` | Element is not MonthlyValue |
+| `invalid_completion` | Invalid ID |
+| `invalid_month` | Row/event date is not a month-start date |
+| `duplicate_month` | Repeated ID/month pair, even if both rows are null or zero |
+| `invalid_value` | Negative, non-finite, non-numeric value or outside finite domain |
+| `empty_input` | No rows |
+| `event_keys` | Missing events, wrong type or non-exact keys in event mode |
+| `factor_keys` | Factors with wrong type or keys |
+| `invalid_factor` | Non-numeric, non-finite or non-positive factor |
+| `no_valid_observation` | Completion without a measured value for FirstValid or Peak |
+| `normalization_overflow` | Division produces a non-finite result |
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-[cases/typewell-alignment.json](cases/typewell-alignment.json) es JSON estándar
-sin NaN/Infinity, con fechas ISO, unidades explícitas, IDs de caso, entradas,
-resultados calculados manualmente y rechazos esperados. A conserva diciembre
-null, enero cero, febrero ausente y marzo/abril con pico empatado de 12.
-B muestra otra completación con factor distinto. Los eventos cubren huecos y
-ambos extremos externos. Los tests consumen estos resultados, comparan offsets,
-anclas, valores, factores y orden exactos y comprueban la permutación inversa.
-Los cocientes del fixture son exactos; el test de división por 3 usa 14 decimales.
-Además se prueban tipos, duplicados, IDs, claves, null completo, no finitos,
-desbordamiento, límites de calendario e inmutabilidad de la lista de entrada.
+[cases/typewell-alignment.json](cases/typewell-alignment.json) is standard JSON
+without NaN/Infinity, with ISO dates, explicit units, case IDs, inputs,
+hand-calculated results and expected rejections. A keeps null December, zero
+January, absent February and March/April with a tied peak of 12.
+B shows another completion with a different factor. Events cover gaps and both
+external endpoints. Tests consume these results, compare offsets, anchors,
+values, factors and order exactly and check reverse permutation.
+Fixture ratios are exact; the division-by-3 test uses 14 decimals.
+Types, duplicates, IDs, keys, all-null completion, non-finite values, overflow,
+calendar limits and input-list immutability are also tested.
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
@@ -114,17 +116,17 @@ PYTHONPATH=src python -m unittest discover -s tests -p test_typewell_alignment.p
 git diff --check
 ```
 
-La validación instalada usa un wheel sin dependencias de ejecución, un venv
-nuevo y `python -I` desde fuera del checkout; consulta evidencia en el PR.
-Verificación local en Linux y Python disponible en Cloud. No se cotejó contra
-software/datos del proveedor ni se verificaron Windows/macOS.
+The installed validation uses a wheel without runtime dependencies, a new venv
+and `python -I` from outside the checkout; it consults evidence in the PR.
+Local verification on Linux and the Python available in Cloud. Not compared
+against vendor software/data, and Windows/macOS were not verified.
 
-## Fuentes y decisiones
+## Sources and decisions
 
-La representación de fechas utiliza el calendario gregoriano de
-[datetime.date, documentación primaria de Python](https://docs.python.org/3/library/datetime.html#date-objects).
-La selección de ancla, el desempate, la división por factor y los eventos fuera
-del historial son decisiones explícitas de este contrato; no se atribuyen a
-ningún proveedor. La aritmética de offsets sale de la diferencia de índices
-enteros de mes, independiente de la duración del mes. Todo el código y los
-casos son nuevos; no requieren software legacy ni dependencias adicionales.
+The date representation uses the Gregorian calendar of
+[datetime.date, primary Python documentation](https://docs.python.org/3/library/datetime.html#date-objects).
+Method defined by Wellkit: anchor selection, tie-breaking, division by factor
+and events outside the history are explicit Wellkit contract decisions, not
+attributed to any vendor. Offset arithmetic comes from the difference of integer
+month indices, independent of month length. All code and cases are new; they
+require no legacy software or additional dependencies.

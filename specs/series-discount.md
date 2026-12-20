@@ -1,16 +1,16 @@
-# Descuento de flujos con tasa efectiva y período explícitos
+# Flow discounting with explicit effective rate and period
 
-## Alcance y trazabilidad
+## Status and scope
 
-Implementación independiente de TODO.md línea 81 en la base
+Independent implementation of TODO.md line 81 at base
 `aaf6e71455a3768a92cb11e83cc201fc4d083246`:
-`- [ ] Descuento de flujos con período y tasa explícitos.`
-Realiza aritmética sobre flujos sintéticos, con biblioteca estándar. No calcula
-una decisión financiera, recomendación, tasa de retorno, ranking, impuestos,
-inflación, total de cartera o tratamiento de riesgo. No modifica TODO ni módulos
-compartidos. No presupone moneda, fechas ni tasa anual.
+`- [ ] Flow discounting with explicit period and rate.`
+It performs arithmetic on synthetic flows, with standard library. It does not
+compute a financial decision, recommendation, rate of return, ranking, taxes,
+inflation, portfolio total or risk treatment. It does not modify TODO or shared
+modules. It does not assume currency, dates or annual rate.
 
-## API y ejemplo
+## Inputs
 
 ```python
 from wellkit.series import CashFlow, discount_flows
@@ -28,104 +28,111 @@ assert result.flows[3].present_value is None
 assert result.flows[4].present_value == 0
 ```
 
-`discount_flows(flows, *, effective_rate, period_unit, value_unit)` recibe un iterable
-finito de `CashFlow(time, amount)` y devuelve `DiscountedSeries` inmutable.
-Todos los argumentos de tasa, período y unidad son explícitos, sin valores por
-defecto. No se aceptan pares sin tipo CashFlow como sustitutos implícitos.
+`discount_flows(flows, *, effective_rate, period_unit, value_unit)` receives a
+finite iterable of `CashFlow(time, amount)` and returns immutable
+`DiscountedSeries`. All rate, period and unit arguments are explicit, without
+defaults. Pairs without a CashFlow type are not accepted as implicit substitutes.
 
-- `effective_rate`: int/float Python finito, estrictamente mayor que -1. Es una
-  **fracción efectiva por un período**, no nominal, continua ni porcentaje.
-  0.1 significa 10% por período; 10 significa 1000%, y es válido. No se divide
-  silenciosamente por 100 ni se convierte una tasa anual a mensual. Se permiten
-  tasas negativas en (-1,0), además de cero y positivas; r=-1 queda fuera.
-- `period_unit`: etiqueta str Python no vacía ni solo espacios, conservada exactamente.
-  Identifica el período de la tasa y de time. No hay calendario ni interpretación
-  especial de month/year: cambiar solo la etiqueta no cambia los números.
-- `value_unit`: etiqueta str Python no vacía ni solo espacios, conservada exacta.
-  Identifica la unidad común de todos los flujos, por ejemplo una moneda
-  sintética. No se hace conversión ni validación dimensional automática.
-- `time`: int/float Python finito no negativo. Es el número explícito de períodos
-  desde el origen de valoración t=0, incluido cero y tiempos fraccionarios.
-  No es índice de fila, datetime.date, timestamp ni duración inferida de una fecha.
-- `amount`: int/float Python finito o None. Se permiten flujos negativos y cero.
-  None es flujo desconocido y produce valor presente None. Nunca se interpreta
-  como cero. Todos los números excluyen bool, subtipos y enteros fuera de float.
+- `effective_rate`: finite Python int/float, strictly greater than -1. It is an
+  **effective fraction per one period**, not nominal, continuous or a percentage.
+  0.1 means 10% per period; 10 means 1000%, and is valid. It is not silently
+  divided by 100 nor is an annual rate converted to monthly. Negative rates in
+  (-1,0) are allowed, besides zero and positive; r=-1 is outside.
+- `period_unit`: non-empty, non-whitespace-only Python str label, preserved
+  exactly. It identifies the period of the rate and of time. There is no calendar
+  or special interpretation of month/year: changing only the label does not change
+  the numbers.
+- `value_unit`: non-empty, non-whitespace-only Python str label, preserved
+  exactly. It identifies the common unit of all flows, for example a synthetic
+  currency. No automatic conversion or dimensional validation is performed.
+- `time`: finite non-negative Python int/float. It is the explicit number of
+  periods from valuation origin t=0, including zero and fractional times.
+  It is not a row index, datetime.date, timestamp or duration inferred from a date.
+- `amount`: finite Python int/float or None. Negative and zero flows are allowed.
+  None is an unknown flow and produces None present value. It is never interpreted
+  as zero. All numbers exclude bool, subclasses and integers outside float.
 
-El cliente declara una base temporal y una unidad comparables. Para una tasa
-anual efectiva y flujos mensuales debe suministrar tiempos en fracciones del año
-que haya definido, o convertir explícitamente a otra tasa efectiva equivalente
-fuera de esta función. No se deduce una regla de conteo de días ni se convierte
-una fecha usando 30/360, días naturales u otra convención implícita.
+The caller declares comparable time basis and unit. For an effective annual rate
+and monthly flows, the caller must supply times in fractions of the defined year,
+or explicitly convert to another equivalent effective rate outside this function.
+No day-count rule is deduced nor is a date converted using 30/360, calendar days
+or another implicit convention.
 
-## Fórmula, orden y resultados
+## Rules
 
-Con tasa constante r y tiempo t:
+With constant rate r and time t:
 
 `PV = amount / (1+r)**t = amount * exp(-t * log1p(r))`.
 
-El valor presente tiene la misma unidad que amount y se refiere al origen t=0.
-Se conserva el signo del flujo. A tiempo cero, tasa cero o flujo cero, se devuelve
-el amount validado sin cambios aritméticos; se conserva incluso el signo de -0.0.
-Un null conserva amount=None y present_value=None, pero su time se valida igual.
+Present value has the same unit as amount and refers to origin t=0.
+The flow sign is preserved. At zero time, zero rate or zero flow, the validated
+amount is returned without arithmetic changes; even the sign of -0.0 is kept.
+A null keeps amount=None and present_value=None, but its time is validated equally.
 
-No se ordena ni agrupa: `flows` de salida es una tupla en el orden de entrada de
-`DiscountedFlow(time, amount, present_value)`. Tiempos repetidos son flujos
-separados válidos, no duplicados ambiguos que deban eliminarse. Un hueco temporal
-no crea una fila. Entrada vacía devuelve flows=(), con metadatos validados.
-`DiscountedSeries` conserva effective_rate (float), period_unit y value_unit. Los
-constructores dataclass son contenedores; discount_flows valida la entrada.
+There is no sorting or grouping: output `flows` is a tuple in input order of
+`DiscountedFlow(time, amount, present_value)`. Repeated times are valid separate
+flows, not ambiguous duplicates to be removed. A time gap does not create a row.
+Empty input returns flows=(), with validated metadata.
+`DiscountedSeries` keeps effective_rate (float), period_unit and value_unit.
+Dataclass constructors are containers; discount_flows validates input.
 
-No se modifica la lista ni los flujos de entrada. Un fallo impide devolver salida
-parcial. Iteradores rotos y argumentos no iterables conservan su error Python.
+Input list and flows are not modified. A failure prevents returning partial
+output. Broken iterators and non-iterable arguments keep their Python error.
 
-## Precisión y límites
+## Precision and limits
 
-Para amount no nulo y r,t distintos de cero se evalúa la magnitud final como
-`exp(log(abs(amount)) - t*log1p(r))` y se restituye el signo. Esto evita exigir que
-un factor de descuento aislado sea representable: por ejemplo, 1e300 con r=1e200
-y t=2 da aproximadamente 1e-100, aunque el factor aislado sea del orden de 1e-400.
-También permite un factor aislado muy grande multiplicado por un flujo pequeño.
-`log1p` conserva tasas pequeñas que se perderían al calcular primero 1+r.
+For non-null amount and r,t non-zero, the final magnitude is evaluated as
+`exp(log(abs(amount)) - t*log1p(r))` and the sign is restored. This avoids
+requiring an isolated discount factor to be representable: for example, 1e300
+with r=1e200 and t=2 gives approximately 1e-100, although the isolated factor is
+of order 1e-400. It also allows a very large isolated factor multiplied by a
+small flow. `log1p` preserves small rates that would be lost by first computing 1+r.
 
-Se usan float binarios y funciones matemáticas de la plataforma; no es aritmética
-decimal exacta. Se permiten redondeo y subnormales representables. Si el valor
-presente de un flujo no nulo se desborda o se redondea a cero, se rechaza con
-result_out_of_range, en lugar de inventar un cero. Ningún respaldo ajusta la tasa,
-el tiempo o la cantidad para evitar el fallo. Cero y None no necesitan evaluar
-un factor potencialmente desbordado, aunque la tasa y el tiempo deben ser válidos.
+Binary float and platform math functions are used; it is not exact decimal
+arithmetic. Rounding and representable subnormals are allowed. If the present
+value of a non-null flow overflows or rounds to zero, it is rejected with
+result_out_of_range, instead of inventing a zero. No fallback adjusts rate, time
+or amount to avoid failure. Zero and None do not need to evaluate a potentially
+overflowed factor, although rate and time must be valid.
 
-## Rechazos
+## Rejections
 
-| SeriesError (mensaje estable) | Condición |
+| SeriesError (stable message) | Condition |
 | --- | --- |
-| invalid_period | Etiqueta de período inválida |
-| invalid_unit | Etiqueta de unidad inválida |
-| invalid_rate | Tasa no finita, tipo inválido o r <= -1 |
-| invalid_flow | Fila no es CashFlow |
-| invalid_time | Tiempo no finito, negativo o tipo inválido (incluida fecha) |
-| invalid_amount | Cantidad no finita o tipo inválido |
-| result_out_of_range | Valor presente no finito o no nulo que se redondea a cero |
+| invalid_period | Invalid period label |
+| invalid_unit | Invalid unit label |
+| invalid_rate | Non-finite rate, invalid type or r <= -1 |
+| invalid_flow | Row is not CashFlow |
+| invalid_time | Non-finite, negative time or invalid type (including date) |
+| invalid_amount | Non-finite amount or invalid type |
+| result_out_of_range | Non-finite present value or non-zero value rounding to zero |
 
-Validación en orden: period_unit, value_unit, effective_rate; luego cada fila por
-orden de entrada: tipo, tiempo, cantidad, resultado. NaN e infinitos no equivalen
-a null. No hay coerción de porcentajes/cadenas numéricas ni fechas.
+Validation order: period_unit, value_unit, effective_rate; then each row in
+input order: type, time, amount, result. NaN and infinities are not equivalent to
+null. There is no coercion of percentages/numeric strings or dates.
 
-## Casos manuales e invariancias
+## Synthetic cases and acceptance
 
-[cases/series-discount.json](cases/series-discount.json) contiene solo entradas y
-expectativas nuevas sintéticas: 110/1.1=100; 121/1.1²=100; signo negativo;
-20/√4=10 para r=3 y t=0.5; tasa -0.5 con 5/0.5=10; tasa cero; null y cero.
-Las expectativas no se generan mediante el método probado.
+[cases/series-discount.json](cases/series-discount.json) contains only new
+synthetic inputs and expectations: 110/1.1=100; 121/1.1²=100; negative sign;
+20/√4=10 for r=3 and t=0.5; rate -0.5 with 5/0.5=10; zero rate; null and zero.
+Expectations are not generated by the tested method.
 
-`tests/test_series_discount.py` comprueba el fixture por API pública con tolerancia
-absoluta 1e-12, linealidad de los importes, cambio explícito equivalente de período
-(21% anual en t=1 y 10% semestral en t=2), conservación por permutación y ausencia
-de mutación. También prueba r=10 sin reinterpretación porcentual, tiempos
-repetidos/fraccionarios, signos, null, cero, r=-1, tipos, fechas rechazadas,
-subnormales, tasas pequeñas y extremos cuyo producto final sí es representable.
-Los casos extremos tienen tolerancia relativa 2e-12 y no afirman precisión
-financiera decimal. El caso r=1e-16,t=1e16 contrasta con exp(-1) a 1e-15 absoluto.
+`tests/test_series_discount.py` checks the fixture through the public API with
+absolute tolerance 1e-12, linearity in amounts, explicit equivalent period change
+(21% annual at t=1 and 10% semiannual at t=2), permutation invariance and absence
+of mutation. It also tests r=10 without percentage reinterpretation, repeated/
+fractional times, signs, null, zero, r=-1, types, rejected dates, subnormals,
+small rates and extremes whose final product is representable. Extreme cases have
+relative tolerance 2e-12 and do not claim decimal financial precision. The case
+r=1e-16,t=1e16 compares with exp(-1) at 1e-15 absolute.
 
-El PR registra SHA exacto, SHA256 de wheel y suite completa con API instalada en
-venv limpio, Python -I fuera del checkout. No se verifican otras versiones de
-Python/plataformas ni equivalencia con software externo. Sin nuevas dependencias.
+The PR records exact SHA, wheel SHA256 and full suite with installed API in a
+clean venv, Python -I outside the checkout. Other Python versions/platforms and
+equivalence with external software are not verified. No new dependencies.
+
+## Sources and decisions
+
+The equation is standard present-value discounting at a constant effective rate.
+Method defined by Wellkit: the API’s rate and period inputs, log-space
+evaluation, labels and rejection rules are specific to this contract.

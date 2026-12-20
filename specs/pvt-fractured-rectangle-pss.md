@@ -1,73 +1,73 @@
-# Rectángulo cerrado con fractura de conductividad finita: cierre PSS
+# Sealed rectangle with finite-conductivity fracture: PSS closure
 
-## Alcance y procedencia
+## Status and scope
 
-Ampliación independiente y **parcial** de «Pronóstico físico para geometría
-fracturada en los casos cotejados» (TODO.md:90 en la base del PR). Se elige solo **conductividad finita**, sin penetración
-parcial: fractura vertical de espesor hidráulico despreciable, plenamente
-penetrante en altura y que atraviesa el rectángulo completo de extremo a extremo.
-Matriz homogénea isótropa, fluido monofásico ligeramente compresible, Darcy,
-propiedades constantes, sin gravedad, sin almacenamiento de fractura ni pozo.
-No cambia #71 ni sus validaciones. No se afirma paridad con un selector o núcleo
-histórico. La evidencia descriptiva anterior delimita escenarios; no constituye
-un oráculo del efecto de conductividad finita ni se incorporan sus expresiones,
-constantes, datos o software.
+Independent and **partial** extension of «Physical forecast for fractured geometry
+in the compared cases» (TODO.md:90 at the PR base). Only **finite conductivity** is
+chosen, without partial penetration: vertical fracture of negligible hydraulic
+thickness, fully penetrating in height and crossing the complete rectangle from end
+to end. Homogeneous isotropic matrix, single-phase slightly compressible fluid,
+Darcy, constant properties, without gravity, fracture storage or well storage.
+It does not change #71 or its validations. No parity with a historical selector or
+core is claimed. The preceding descriptive evidence delimits scenarios; it is not
+an oracle of the finite-conductivity effect nor are its expressions, constants,
+data or software incorporated.
 
-Fuente primaria pública del problema acoplado: [Luo, Wang, Liu y Tian (2018),
+Primary public source of the coupled problem: [Luo, Wang, Liu and Tian (2018),
 *A simple and accurate calculation method for finite-conductivity fracture*,
 DOI 10.1016/j.petrol.2017.11.053](https://www.sciencedirect.com/science/article/pii/S0920410517309415),
-ecuación 1 y apéndice A, A-1–A-12, consultables en el HTML indexado. Ese apéndice
-considera el medio ilimitado **normal** a la fractura y acotado a su longitud;
-no se le atribuye la fórmula cerrada rectangular siguiente. El PDF editorial
-no fue accesible (HTTP 403). Se deriva aquí la variante de **frontera normal
-cerrada finita**, desde Darcy y conservación, y se contrasta por otro método.
-No se utiliza la corrección aproximada para otras geometrías ni un punto de
-presión equivalente de flujo uniforme del artículo. El dominio PSS cerrado
-también se distingue del transitorio en [Xing et al. (2019), sección 2 y
-apéndice A](https://www.mdpi.com/1996-1073/12/12/2449); se consultó su PDF público,
-pero no se implementan sus fórmulas de azimut, anisotropía o pseudo-skin.
+equation 1 and appendix A, A-1–A-12, consultable in indexed HTML. That appendix
+considers the medium infinite **normal** to the fracture and bounded along its
+length; the following rectangular closed-form is not attributed to it. The
+publisher PDF was not accessible (HTTP 403). The **finite closed normal boundary**
+variant is derived here from Darcy and conservation and compared by another
+method. Neither the approximate correction for other geometries nor an equivalent
+uniform-flow pressure point from the article is used. The closed PSS domain is
+also distinguished from transient in [Xing et al. (2019), section 2 and
+appendix A](https://www.mdpi.com/1996-1073/12/12/2449); its public PDF was
+consulted, but its azimuth, anisotropy or pseudo-skin formulas are not implemented.
 
-## Geometría, caras y condiciones de borde
+## Geometry, faces and boundary conditions
 
-En planta, el bloque es [-L,L] en dirección normal x, [-H,H] en dirección y a lo
-largo de la fractura, y tiene altura h. La fractura es x=0, -H<=y<=H; el pozo de
-ancho cero está en (0,0), comunicado con toda la altura h. Las dos alas iguales
-y las dos caras son explícitas. L=half_width_m, H=half_length_m y h=thickness_m.
-El área de **cada cara completa** es 2Hh. El volumen de matriz idealizado es
-4LHh; no se suma volumen/almacenamiento de una apertura finita.
+In plan, the block is [-L,L] in normal direction x, [-H,H] in direction y along the
+fracture, and has height h. The fracture is x=0, -H<=y<=H; the zero-width well is
+at (0,0), communicating with the full height h. Both equal wings and both faces
+are explicit. L=half_width_m, H=half_length_m and h=thickness_m.
+The area of **each complete face** is 2Hh. The idealized matrix volume is
+4LHh; no finite aperture volume/storage is added.
 
-k [m²] es permeabilidad de matriz. F=kf*w [m³] es el producto de permeabilidad
-axial de fractura por apertura, constante y positivo, no kf solo ni un caudal.
-No se infiere w, porosidad o almacenamiento. mu [Pa*s] es viscosidad. En la
-simetría 0<x<L, 0<y<H, para q>0 **total** retirado por el pozo:
+k [m²] is matrix permeability. F=kf*w [m³] is the product of axial fracture
+permeability and aperture, constant and positive, not kf alone nor a rate.
+w, porosity or storage are not inferred. mu [Pa*s] is viscosity. In symmetry
+0<x<L, 0<y<H, for total q>0 withdrawn by the well:
 
 ```
 C = mu*q/(4*k*h*L*H)
-p_xx+p_yy = -C                         (PSS: descenso temporal uniforme)
-p_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (matriz cerrada/simetría)
-p(0,y)=pf(y)                           (continuidad de presión)
-F*pf_yy + 2*k*p_x(0,y) = 0             (dos caras alimentan cada ala)
-pf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (cada ala lleva q/2 al pozo)
+p_xx+p_yy = -C                         (PSS: uniform decline over time)
+p_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (sealed matrix/symmetry)
+p(0,y)=pf(y)                           (pressure continuity)
+F*pf_yy + 2*k*p_x(0,y) = 0             (both faces feed each wing)
+pf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (each wing sends q/2 to the well)
 pwf=pf(0)
 ```
 
-La segunda ecuación de fractura se obtiene de Qf(y)=F*h*pf_y/mu hacia el pozo
-y Qf'(y)=-2*k*h*p_x/mu. No se introduce skin radial, presión de borde en lugar
-de media, ni un factor extra por alas después de utilizar q total.
+The second fracture equation comes from Qf(y)=F*h*pf_y/mu toward the well and
+Qf'(y)=-2*k*h*p_x/mu. No radial skin, boundary pressure instead of mean, or extra
+factor for wings after using total q is introduced.
 
-## Derivación espectral del cierre
+## Spectral closure derivation
 
-Utilizar coeficientes coseno fn=(1/H) integral_0^H pf(y)cos(n*pi*y/H)dy y
-pf=f0+2 sum fn cos(n*pi*y/H). Para lambda_n=n*pi/H:
+Use cosine coefficients fn=(1/H) integral_0^H pf(y)cos(n*pi*y/H)dy and
+pf=f0+2 sum fn cos(n*pi*y/H). For lambda_n=n*pi/H:
 
 ```
 p0(x) = f0+C*(L*x-x²/2)
 pn(x) = fn*cosh(lambda_n*(L-x))/cosh(lambda_n*L), n>=1
-pbar = f0+C*L²/3                       (media de volumen de toda la matriz)
+pbar = f0+C*L²/3                       (volume average of the whole matrix)
 ```
 
-Al integrar pf_yy por partes queda el término de borde -g/H, g=mu*q/(2Fh).
-Omitirlo impondría por error flujo cero en el pozo. Por continuidad y conservación:
+Integrating pf_yy by parts leaves the boundary term -g/H, g=mu*q/(2Fh).
+Omitting it would wrongly impose zero flow at the well. By continuity and conservation:
 
 ```
 fn = -g/[H*(lambda_n²+(2k/F)*lambda_n*tanh(lambda_n*L))], n>=1
@@ -78,32 +78,32 @@ b = r/12 + sum_{n=1}^infinity 1/[c*pi²*n²+2*pi*n*tanh(pi*n*r)]
 R=(pbar-pwf)/q=mu*b/(k*h); J=1/R
 ```
 
-b es una resistencia sin dimensión con **esta** normalización, no un skin.
-El término r/12 es el límite de conductividad infinita. En #71, A=2Hh por
-cara y L por losa dan R=mu*L/(6kA)=mu*L/(12kHh), exactamente el mismo límite.
-La suma es positiva y decrece estrictamente con c:
+b is a dimensionless resistance with **this** normalization, not a skin.
+Term r/12 is the infinite-conductivity limit. In #71, A=2Hh per face and L per
+slab give R=mu*L/(6kA)=mu*L/(12kHh), exactly the same limit.
+The sum is positive and strictly decreases with c:
 
 ```
 r/12 < b < r/12+1/(6c),  0<c<infinity
 lim_{c->infinity} b = r/12
 ```
 
-La cota superior corresponde a sumar una resistencia de fractura alimentada
-uniformemente. Es **solo una cota**, no la solución acoplada: el flujo de la
-matriz se redistribuye cuando pf varía. El límite c=0 es singular; no se simula
-con un J pequeño o un parámetro infinito. Tampoco se simula conductividad
-infinita suministrando float('inf'); #71 conserva ese modelo separado.
+The upper bound corresponds to summing a uniformly fed fracture resistance.
+It is **only a bound**, not the coupled solution: matrix flow redistributes when
+pf varies. The c=0 limit is singular; it is not simulated with tiny J or an
+infinite parameter. Nor is infinite conductivity simulated by supplying
+float('inf'); #71 keeps that separate model.
 
-## Evaluación numérica y ventana conservadora
+## Numerical evaluation and conservative window
 
-Se admiten 1/4<=r<=4 y 1/100<=c<=1e6. Son límites **propios de verificación
-numérica**, no rangos empíricos de una roca ni restricciones extraídas de las
-fuentes. Fuera se rechaza el contexto numérico; no se extrapola ni recorta.
-Los cocientes se comparan como fracciones exactas de los floats suministrados;
-una combinación dimensional redondeada al límite puede quedar fuera incluso
-si su cociente redondeado parecería igual al límite.
+1/4<=r<=4 and 1/100<=c<=1e6 are admitted. They are **own numerical verification
+limits**, not empirical rock ranges nor constraints extracted from sources.
+Outside them the numerical context is rejected; no extrapolation or clipping.
+Ratios are compared as exact fractions of supplied floats; a dimensional
+combination rounded to the limit may fall outside even if its rounded ratio seems
+equal to the limit.
 
-Para evitar una cola 1/n² costosa, se suma analíticamente la parte tanh=1:
+To avoid a costly 1/n² tail, the tanh=1 part is summed analytically:
 
 ```
 a=2/(pi*c)
@@ -113,21 +113,21 @@ z=pi*n; t=tanh(z*r)
 delta_n=2*(1-t)/[z*(c*z+2*t)*(c*z+2)] > 0
 ```
 
-Se evalúan 32 correcciones usando exp(-2zr) y expm1; no se resta tanh de uno.
-La cola después de N está acotada por
-4*exp(-2*pi*r*(N+1))/(c²*pi³*(N+1)³*(1-exp(-2*pi*r))). En la ventana, N=32
-la hace menor que 2e-23 (cota conservadora). No es una cota del redondeo total.
+32 corrections are evaluated using exp(-2zr) and expm1; tanh is not subtracted
+from one. The tail after N is bounded by
+4*exp(-2*pi*r*(N+1))/(c²*pi³*(N+1)³*(1-exp(-2*pi*r))). In the window, N=32 makes
+it less than 2e-23 (conservative bound). It is not a total rounding bound.
 
-psi se evalúa por recurrencia hasta x>=16 y expansión de Bernoulli hasta x^-14:
-[recurrencia DLMF 5.5.2](https://dlmf.nist.gov/5.5.E2),
-[expansión y resto DLMF 5.11.2/ii](https://dlmf.nist.gov/5.11).
-El primer término omitido tiene magnitud <=3617/(8160*16^16)<2.5e-20.
-La biblioteca estándar basta. Las fracciones exactas evitan productos
-intermedios desbordados al formar R y J, pero b utiliza binary64. Se exige
-R y J positivos finitos representables. No se acredita precisión física por
-el número de dígitos del resultado.
+psi is evaluated by recurrence to x>=16 and Bernoulli expansion to x^-14:
+[DLMF recurrence 5.5.2](https://dlmf.nist.gov/5.5.E2),
+[expansion and remainder DLMF 5.11.2/ii](https://dlmf.nist.gov/5.11).
+The first omitted term has magnitude <=3617/(8160*16^16)<2.5e-20.
+Standard library suffices. Exact fractions avoid overflowed intermediate products
+when forming R and J, but b uses binary64. Positive finite representable R and J
+are required. Physical accuracy is not certified by the number of digits of the
+result.
 
-## API y composición dinámica
+## Inputs
 
 ```python
 from math import log
@@ -141,7 +141,7 @@ g = FracturedRectanglePSS(
     permeability_unit='m2', fracture_conductivity_unit='m3',
     length_unit='m', viscosity_unit='Pa*s',
 )
-S = 0.001  # almacenamiento TOTAL de la matriz, m3/Pa, declarado
+S = 0.001  # declared TOTAL matrix storage, m3/Pa
 half_life = S*g.resistance_pa_s_per_m3*log(2)
 rows = g.forecast(
     [0, half_life, 2*half_life],
@@ -153,74 +153,74 @@ for row in rows:
     print(row.time_s, row.average_pressure_pa, row.rate_m3_per_s, row.cumulative_m3)
 ```
 
-Objeto inmutable; etiquetas exactas SI. Expone r, c, b, R [Pa*s/m³] y J
-[m³/(Pa*s)] con los nombres de la API. Int/float Python finitos positivos;
-no bool, subtipos, texto, None o infinitos. No hace conversiones ni comprueba
-que el usuario haya rotulado correctamente una magnitud física.
+Immutable object; exact SI labels. Exposes r, c, b, R [Pa*s/m³] and J
+[m³/(Pa*s)] with API names. Positive finite Python int/float; no bool, subclasses,
+text, None or infinities. It makes no conversions nor checks that the user
+correctly labeled a physical magnitude.
 
-El cierre espacial se deriva para tasa constante y descenso uniforme ya en
-PSS. `forecast` compone sin duplicación el tanque público `pss_material_balance`:
-S*pbar'=-q, q=J*(pbar-pwf). Con pwf constante y tasa variable es una
-**aproximación de forma PSS**, no solución exacta de difusión transitoria.
-No determina el comienzo de PSS ni describe flujo bilineal temprano. t=0 es
-el origen elegido dentro del cierre, no una matriz inicialmente uniforme.
-S>0 total se declara explícitamente; no se multiplica de nuevo por caras/alas.
-Si se justifica S=4LHh*phi*c_eff, corresponde al llamador hacerlo coherente.
+Spatial closure is derived for constant rate and uniform drawdown already in PSS.
+`forecast` composes without duplication the public tank `pss_material_balance`:
+S*pbar'=-q, q=J*(pbar-pwf). With constant pwf and variable rate it is a **PSS
+shape approximation**, not an exact transient diffusion solution.
+It does not determine PSS onset nor describe early bilinear flow. t=0 is the
+chosen origin within closure, not an initially uniform matrix.
+Total S>0 is explicitly declared; it is not multiplied again by faces/wings.
+If S=4LHh*phi*c_eff is justified, the caller makes it coherent.
 
-Presiones medias y de fondo en Pa absolutos, 0<=pwf<=pi. Tasa y acumulado son
-m³/s y m³ a condiciones de yacimiento, en una base fija compatible con S. No
-son stock-tank ni se añade B, correlación PVT, acuífero o cambio de fase. Se
-conservan orden/repetidos, tiempos fraccionarios no negativos, entrada vacía,
-pi=pwf y errores MaterialBalanceError del núcleo público.
+Mean and bottomhole pressures in absolute Pa, 0<=pwf<=pi. Rate and cumulative are
+m³/s and m³ at reservoir conditions, on a fixed basis compatible with S. They are
+not stock-tank nor are B, PVT correlation, aquifer or phase change added.
+Order/repeats, non-negative fractional times, empty input, pi=pwf and public-core
+MaterialBalanceError errors are preserved.
 
-## Errores y exclusiones
+## Rejections
 
-FracturedRectanglePSSError(ValueError) expone `code`:
+FracturedRectanglePSSError(ValueError) exposes `code`:
 
-| code | condición |
+| code | condition |
 | --- | --- |
-| unsupported_context | hipótesis diferentes del rectángulo declarado |
-| unsupported_units | etiquetas distintas de m2/m3/m/Pa*s |
-| invalid_<campo numérico> | tipo, finitud o positividad inválidos |
-| aspect_window / conductivity_window | cociente exacto fuera de la ventana |
-| resistance_range / productivity_range | R/J infinito o redondeado a cero |
+| unsupported_context | assumptions other than declared rectangle |
+| unsupported_units | labels other than m2/m3/m/Pa*s |
+| invalid_<numeric field> | invalid type, finiteness or positivity |
+| aspect_window / conductivity_window | exact ratio outside window |
+| resistance_range / productivity_range | R/J infinite or rounded to zero |
 
-No hay parámetros ignorados de skin: argumentos desconocidos dan TypeError.
-Quedan fuera penetración parcial, fractura que termina antes del límite,
-altura parcial, anisotropía, pozo desplazado o radio finito, otras fronteras,
-múltiples fracturas, apertura con almacenamiento, daño/no-Darcy, interferencia
-y todo transitorio. La casilla general permanece parcial.
+There are no ignored skin parameters: unknown arguments give TypeError.
+Partial penetration, fracture ending before boundary, partial height, anisotropy,
+displaced well or finite radius, other boundaries, multiple fractures, aperture
+with storage, damage/non-Darcy, interference and all transient behavior remain
+outside. The general item remains partial.
 
-## Oráculos independientes y verificación
+## Synthetic cases and acceptance
 
-Fixture nueva `cases/pvt-fractured-rectangle-pss.json`: 15 combinaciones de
-r=.25/1/4 y c=.01/.1/1/100/1e6. Se generaron con aritmética de 80 dígitos,
-cuadratura de integral_0^1 (1-x^a)/(1-x)dx, dividida entre 2*pi, y 200
-correcciones positivas. La [identidad integral DLMF 5.9.16](https://dlmf.nist.gov/5.9.E16)
-permite verificar psi sin usar la recurrencia/expansión de la implementación.
-La cola de 200 correcciones es inferior a 1e-137 en esos casos. Se comparan
-con tolerancia relativa 3e-13; no se instala mpmath ni se requiere en las pruebas.
+New fixture `cases/pvt-fractured-rectangle-pss.json`: 15 combinations of
+r=.25/1/4 and c=.01/.1/1/100/1e6. They were generated with 80-digit arithmetic,
+quadrature of integral_0^1 (1-x^a)/(1-x)dx divided by 2*pi, and 200 positive
+corrections. The [integral identity DLMF 5.9.16](https://dlmf.nist.gov/5.9.E16)
+allows verifying psi without the implementation's recurrence/expansion.
+The tail of 200 corrections is below 1e-137 in those cases. They are compared with
+relative tolerance 3e-13; mpmath is not installed nor required in tests.
 
-Otra prueba resuelve Poisson en una malla de volúmenes finitos 2D, conectada
-a una fractura 1D por conductancias Darcy. No contiene funciones espectrales.
-El cuarto de bloque tiene fuente uniforme y descarga q/4; asignar F/2 a su
-fractura comparte la conductancia axial entre las dos caras, evitando contarla
-dos veces. Gradientes conjugados precondicionados verifican residual absoluto
-<1e-9, relativo iterativo 1e-11. Para r=1,c=1 las resistencias sin dimensión en
-mallas 12²/24²/48² son .203392606376/.201231243322/.200563451520, hacia el
-oráculo .200280535929. Para r=.25,c=.1, el error fino sigue siendo .009765
-(aprox. 2.03%); para r=4,c=10 es .00009151. Se exige reducción del error
-por un factor <.4 con cada refinamiento, sin afirmar precisión de muchos dígitos
-de estas mallas. La singularidad de la esquina pozo/fractura limita la convergencia.
+Another test solves Poisson on a 2D finite-volume grid, connected to a 1D fracture
+by Darcy conductances. It contains no spectral functions.
+The quarter-block has uniform source and discharge q/4; assigning F/2 to its
+fracture shares axial conductance between both faces, avoiding double counting.
+Preconditioned conjugate gradients verify absolute residual <1e-9, iterative
+relative 1e-11. For r=1,c=1 dimensionless resistances on 12²/24²/48² grids are
+.203392606376/.201231243322/.200563451520, toward oracle .200280535929.
+For r=.25,c=.1, fine error remains .009765 (approx. 2.03%); for r=4,c=10 it is
+.00009151. Error reduction by a factor <.4 per refinement is required, without
+claiming many-digit accuracy of these grids. The well/fracture corner singularity
+limits convergence.
 
-También se comprueban el límite #71, dos caras y dos alas, cotas/monotonía con
-conductividad, que la suma de resistencias uniformes no es exacta, invariancia
-de r/c por escalado, estados de vida media y conservación del tanque, unidades,
-fronteras de la ventana, inmutabilidad, entradas inválidas y productos extremos.
+The #71 limit, two faces and two wings, bounds/monotonicity with conductivity,
+that summing uniform resistances is not exact, r/c scaling invariance, half-life
+states and tank conservation, units, window boundaries, immutability, invalid
+inputs and extreme products are also checked.
 
-El PR registra SHA exacto, digest de wheel y suite instalada: wheel sin nuevas
-deps, venv limpio sin system-site-packages, tests/fixtures fuera del checkout y
-`python -I -m unittest discover -s tests -v`. Se ejecuta además el ejemplo público
-con -I, verificando importación desde site-packages e identidad del módulo.
-No se verifican datos de campo, otras versiones/plataformas, transitorios ni
-geometrías excluidas. Ninguna equivalencia histórica queda acreditada.
+PR records exact SHA, wheel digest and installed suite: wheel without new deps,
+clean venv without system-site-packages, tests/fixtures outside checkout and
+`python -I -m unittest discover -s tests -v`. The public example is also run
+with -I, verifying import from site-packages and module identity.
+Field data, other versions/platforms, transients or excluded geometries are not
+verified. No historical equivalence is certified.

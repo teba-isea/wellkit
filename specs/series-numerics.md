@@ -1,33 +1,33 @@
-# Raíz acotada y calidad de ajuste R² sin estado
+# Bounded root and R² fit quality without state
 
-## Alcance
+## Status and scope
 
-Especificación autónoma con biblioteca estándar Python >=3.11, sin dependencias
-nuevas ni código/datos de proveedor. Base exacta:
-`67a5f6f062f89256eb364a7266ef10536a7f74f6`. Completa estas casillas de TODO.md,
-sin editarlo:
+Autonomous standard-library Python >=3.11 specification, without new
+dependencies or vendor code/data. Exact base:
+`67a5f6f062f89256eb364a7266ef10536a7f74f6`. It completes these TODO.md items,
+without editing it:
 
-- L78: `Búsqueda de raíz con función e intervalo explícitos.`
-- L80: `Cálculo de calidad del ajuste (R²) sin estado de sesión.`
+- L78: `Root search with explicit function and interval.`
+- L80: `Fit quality calculation (R²) without session state.`
 
-No quedan partes parciales de estas dos casillas dentro de este contrato.
-No implementa ajuste de curvas, optimizador global, selección de modelos o
-búsqueda automática de intervalos. Solo añade numerics.py y pruebas/ficha/fixture
-propios; no modifica otras series, infraestructura, índices o configuración.
+No partial parts of these two items remain within this contract.
+It does not implement curve fitting, global optimization, model selection or
+automatic interval search. It only adds numerics.py and its own tests/spec/fixture;
+it modifies no other series, infrastructure, indices or configuration.
 
-## Dominio numérico y unidades
+## Numeric domain and units
 
-Entradas numéricas son int/float Python exactos, excluidos bool y subtipos,
-finitos y dentro del rango float. Rechaza NaN, infinitos, cadenas y enteros fuera
-de ese rango. None solo representa valor faltante en los pares de R². Cero y
-negativos son válidos. Las llamadas no leen estado de sesión ni mutan entradas.
+Numeric inputs are exact Python int/float, excluding bool and subclasses, finite
+and within float range. Rejects NaN, infinities, strings and integers outside
+that range. None only represents a missing value in R² pairs. Zero and negatives
+are valid. Calls do not read session state or mutate inputs.
 
-En raíz, x, lower, upper y x_atol comparten unidad; x_rtol es adimensional;
-f(x) y f_atol comparten otra unidad. En R², observado y predicho de todos los
-pares deben tener la misma magnitud/unidad, resuelta por el cliente. R² es
-adimensional. No hay análisis dimensional ni conversiones implícitas de unidades.
+For root, x, lower, upper and x_atol share a unit; x_rtol is dimensionless;
+f(x) and f_atol share another unit. For R², observed and predicted of all pairs
+must have the same magnitude/unit, resolved by the caller. R² is dimensionless.
+There is no dimensional analysis or implicit unit conversion.
 
-## Bisección con función e intervalo explícitos
+## Bisection with explicit function and interval
 
 ```python
 from wellkit._kernels.series.numerics import bisect_root
@@ -37,82 +37,81 @@ assert r.converged
 assert abs(r.root - 1.4142135623730951) < 4e-12
 ```
 
-`bisect_root(function, *, lower, upper, x_atol, x_rtol, f_atol, max_iter)` requiere
-una función callable escalar, determinista y **continua** en el intervalo cerrado.
-La continuidad es una precondición del cliente: no puede verificarse con un
-número finito de evaluaciones. Un salto de signo discontinuo puede satisfacer el
-criterio de ancho sin tener una raíz matemática. Tampoco se garantiza unicidad,
-raíz global, menor raíz o detección de raíces sin cambio de signo.
+`bisect_root(function, *, lower, upper, x_atol, x_rtol, f_atol, max_iter)` requires
+a scalar, deterministic callable **continuous** on the closed interval.
+Continuity is a caller precondition: it cannot be verified with a finite number
+of evaluations. A discontinuous sign jump can satisfy the width criterion without
+a mathematical root. Uniqueness, global root, smallest root or detection of roots
+without sign change is not guaranteed either.
 
-La búsqueda opera en floats: lower/upper se convierten a float finito y deben
-satisfacer lower < upper **tras la conversión**. Por ejemplo, enteros consecutivos
-que redondean al mismo float no forman un intervalo válido. Se evalúan ambos
-extremos una vez, incluso si el primero devuelve cero. La función recibe floats
-y debe devolver un int/float finito del dominio común; se normaliza su salida a
-float. Sus errores/redondeo/subdesbordamiento son responsabilidad de la función.
-No acepta None como respuesta ni recupera automáticamente un punto inválido.
+The search operates on floats: lower/upper are converted to finite float and must
+satisfy lower < upper **after conversion**. For example, consecutive integers that
+round to the same float do not form a valid interval. Both endpoints are evaluated
+once, even if the first returns zero. The function receives floats and must return
+a finite int/float in the common domain; its output is normalized to float. Its
+errors/rounding/underflow are the function's responsibility.
+It does not accept None as an answer or automatically recover an invalid point.
 
-Un extremo que devuelve **exactamente cero** es una raíz aceptada con status
-`endpoint` (precedencia del izquierdo). En otro caso se exigen signos opuestos
-estrictos; si no los hay, falla con `not_bracketed`, incluso si un residuo cabe en
-f_atol. Así una tolerancia grande no sustituye un bracket válido. No multiplica
-los valores para comprobar signo, evitando desbordamiento/subdesbordamiento.
+An endpoint returning **exactly zero** is an accepted root with status
+`endpoint` (left precedence). Otherwise strictly opposite signs are required; if
+there are none, it fails with `not_bracketed`, even if a residual fits f_atol.
+Thus a large tolerance does not replace a valid bracket. It does not multiply
+values to check sign, avoiding overflow/underflow.
 
-Las tres tolerancias son explícitas, finitas y no negativas; x_atol y x_rtol no
-pueden ser ambas cero. f_atol=0 exige cero exacto para el criterio de residuo.
-`max_iter` es un entero positivo, sin bool. No se establecen defaults ocultos.
-Después de validar el bracket, acepta un extremo cuyo |f| ≤ f_atol, primero el
-izquierdo, con status `residual`. Esto garantiza solo el residuo declarado, no
-una cota de error en x independiente de la pendiente.
+The three tolerances are explicit, finite and non-negative; x_atol and x_rtol
+cannot both be zero. f_atol=0 requires exact zero for the residual criterion.
+`max_iter` is a positive integer, without bool. No hidden defaults are set.
+After validating the bracket, it accepts an endpoint with |f| ≤ f_atol, left
+first, with status `residual`. This guarantees only the declared residual, not an
+x error bound independent of slope.
 
-En cada paso, calcula un punto medio float a partir del punto medio racional
-exacto de los extremos, sin sumar/restar primero en float. Evalúa ese candidato
-y acepta con las siguientes prioridades:
+In each step it computes a float midpoint from the exact rational midpoint of the
+endpoints, without adding/subtracting in float first. It evaluates that candidate
+and accepts with these priorities:
 
 1. f(mid)=0: `exact`.
 2. |f(mid)| ≤ f_atol: `residual`.
 3. max(mid−lower, upper−mid) ≤ x_atol + x_rtol*|mid|: `interval`.
 
-El tercer criterio usa el radio **real del candidato redondeado** al bracket,
-no supone un punto medio exactamente representable. Bajo continuidad, acota su
-distancia a alguna raíz contenida en el bracket; no promete residuo pequeño.
-Las comparaciones de distancias/tolerancias usan aritmética racional para evitar
-desbordamientos con extremos como ±1e308. Si no converge, sustituye el extremo
-que tiene el mismo signo que f(mid), conservando el bracket.
+The third criterion uses the **actual radius of the rounded candidate** to the
+bracket, not an exactly representable midpoint assumption. Under continuity it
+bounds its distance to some root contained in the bracket; it does not promise a
+small residual. Distance/tolerance comparisons use rational arithmetic to avoid
+overflow with extremes such as ±1e308. If it does not converge, it replaces the
+endpoint with the same sign as f(mid), preserving the bracket.
 
-## Resultado y fallos de raíz
+## Rejections
 
-Devuelve dataclass inmutable `RootResult(root, value, bracket, endpoint_values,
-iterations, evaluations, status)`. bracket y endpoint_values son pares de floats
-que conservan los extremos y valores del bracket vigente. `iterations` cuenta
-solo evaluaciones nuevas del punto medio; `evaluations` incluye los dos extremos,
-de modo que evaluations=iterations+2 en resultados normales. No cuenta como
-iteración un estancamiento que reutiliza un extremo. La propiedad `converged`
-es True si root no es None.
+Returns immutable dataclass `RootResult(root, value, bracket, endpoint_values,
+iterations, evaluations, status)`. bracket and endpoint_values are pairs of floats
+that keep the endpoints and values of the current bracket. `iterations` counts
+only new midpoint evaluations; `evaluations` includes both endpoints, so
+evaluations=iterations+2 in normal results. A stagnation reusing an endpoint is
+not counted as an iteration. Property `converged` is True if root is not None.
 
-| status | root/value | Significado |
+| status | root/value | Meaning |
 | --- | --- | --- |
-| endpoint | float/float | Un extremo devolvió cero exacto |
-| exact | float/float | Un punto medio devolvió cero exacto |
-| residual | float/float | Residuo dentro de f_atol, tras validar bracket |
-| interval | float/float | Candidato dentro del criterio explícito en x |
-| max_iterations | None/None | Agotó las evaluaciones interiores permitidas |
-| stagnated | None/None | Punto medio redondea a un extremo y no satisface criterio en x |
+| endpoint | float/float | An endpoint returned exact zero |
+| exact | float/float | A midpoint returned exact zero |
+| residual | float/float | Residual within f_atol, after validating bracket |
+| interval | float/float | Candidate within explicit x criterion |
+| max_iterations | None/None | Exhausted allowed interior evaluations |
+| stagnated | None/None | Midpoint rounds to an endpoint and does not satisfy x criterion |
 
-Si el punto medio redondea a un extremo pero su radio cumple el criterio en x,
-devuelve `interval` usando el valor ya evaluado, sin repetir la función. En
-max_iterations se devuelve el bracket después de la última reducción; no se
-consume una evaluación adicional para proponer una raíz. En max_iterations y
-stagnated **no se presenta una estimación como raíz**. El diagnóstico permite al
-cliente decidir si cambia tolerancias o presupuesto, sin reintentos implícitos.
+If the midpoint rounds to an endpoint but its radius meets the x criterion, it
+returns `interval` using the already evaluated value, without repeating the
+function. On max_iterations it returns the bracket after the last reduction; an
+additional evaluation is not consumed to propose a root. On max_iterations and
+stagnated **no estimate is presented as a root**. The diagnostic lets the caller
+decide whether to change tolerances or budget, without implicit retries.
 
-Una función inválida, no finita, no callable, una excepción durante su evaluación
-o un intervalo sin bracket producen SeriesError, no un resultado numérico
-inventado. `function_evaluation_failed` conserva la excepción original como
-`__cause__`. No intercepta KeyboardInterrupt/SystemExit. Ningún error devuelve
-un resultado parcial ni intenta explorar fuera del intervalo.
+An invalid, non-finite, non-callable function, an exception during evaluation or
+an interval without a bracket produces SeriesError, not an invented numeric
+result. `function_evaluation_failed` keeps the original exception as `__cause__`.
+It does not intercept KeyboardInterrupt/SystemExit. No error returns a partial
+result or explores outside the interval.
 
-## R² sobre pares explícitos
+## R² on explicit pairs
 
 ```python
 from wellkit._kernels.series.numerics import r_squared
@@ -121,82 +120,90 @@ assert (r.score, r.count, r.omitted, r.status) == (0.5, 2, 1, "ok")
 assert r_squared([(1, 0), (2, 0), (3, 0)], missing="raise", min_pairs=2).score == -6
 ```
 
-`r_squared(pairs, *, missing, min_pairs)` recibe un iterable finito de pares
-**(observado, predicho)** ya emparejados por el cliente. No recibe dos secuencias
-que puedan alinearse accidentalmente por posición, ni infiere claves o filas.
-Cada ocurrencia completa pesa igual; duplicados explícitos conservan su peso.
-No reordena, normaliza, ajusta un intercepto ni estima parámetros. Usa R² centrado,
-no correlación al cuadrado ni R² ajustado o variante sin centrar.
+`r_squared(pairs, *, missing, min_pairs)` receives a finite iterable of
+**(observed, predicted)** pairs already paired by the caller. It does not receive
+two sequences that could accidentally align by position, nor infer keys or rows.
+Each complete occurrence weighs the same; explicit duplicates keep their weight.
+It does not reorder, normalize, fit an intercept or estimate parameters. It uses
+centered R², not squared correlation or adjusted or uncentered R² variants.
 
-Para n pares completos, μ=Σobservado/n,
-SST=Σ(observado−μ)², SSE=Σ(observado−predicho)² y R²=1−SSE/SST.
-La media y ambos sumatorios usan **exactamente el mismo conjunto de pares**.
-Un predicho faltante no deja el observado dentro del denominador.
-R² puede ser negativo sin límite inferior finito: el predictor puede ser peor
-que la media. R²=1 es ajuste perfecto para observados no constantes, R²=0 iguala
-el error de predecir su media. No se recorta a [0,1] ni se interpretan causalidad,
-validez del modelo, incertidumbre o calidad fuera de muestra.
+For n complete pairs, μ=Σobserved/n,
+SST=Σ(observed−μ)², SSE=Σ(observed−predicted)² and R²=1−SSE/SST.
+Mean and both sums use **exactly the same set of pairs**.
+A missing predicted value does not leave the observed value in the denominator.
+R² can be negative without a finite lower bound: the predictor can be worse than
+the mean. R²=1 is perfect fit for non-constant observed values, R²=0 matches the
+error of predicting their mean. It is not clipped to [0,1] nor interpreted as
+causality, model validity, uncertainty or out-of-sample quality.
 
-`min_pairs` debe ser entero >=2, excluido bool. Null es exclusivamente None;
-valores inválidos se rechazan incluso en un par cuyo otro elemento es None.
-Políticas explícitas:
+`min_pairs` must be an integer >=2, excluding bool. Null is exclusively None;
+invalid values are rejected even in a pair whose other element is None.
+Explicit policies:
 
-- `missing="omit"`: elimina el par completo si falta cualquiera de sus valores.
-- `missing="propagate"`: si hay pares incompletos devuelve score=None,
-  status=`missing_pairs`, conservando conteos.
-- `missing="raise"`: cualquier par incompleto falla con `incomplete_pair`.
+- `missing="omit"`: discards the entire pair if either value is missing.
+- `missing="propagate"`: if there are incomplete pairs, returns score=None,
+  status=`missing_pairs`, keeping counts.
+- `missing="raise"`: any incomplete pair fails with `incomplete_pair`.
 
-Valida toda la entrada antes de decidir cobertura o política de faltantes.
-Devuelve `R2Result(count, omitted, score, status)`, dataclass inmutable. count
-cuenta pares completos; omitted cuenta pares incompletos (también bajo propagate,
-aunque no se calcule el score). Si ambos son None, cuenta una omisión, no dos.
+It validates the whole input before deciding coverage or missing policy.
+Returns `R2Result(count, omitted, score, status)`, immutable dataclass. count
+counts complete pairs; omitted counts incomplete pairs (also under propagate,
+even though no score is computed). If both are None, it counts one omission, not
+two.
 
-Tras aplicar política de faltantes, count < min_pairs produce
-`insufficient_pairs` con score=None, incluida entrada vacía. Con muestra
-suficiente y SST=0 devuelve `constant_observed` y score=None, **también si SSE=0**:
-un ajuste perfecto constante no inventa R²=1 y uno imperfecto no inventa R²=0.
-Esta condición se evalúa después del mínimo y no usa un epsilon de varianza.
-En otro caso devuelve score float y status=`ok`.
+After applying the missing policy, count < min_pairs produces
+`insufficient_pairs` with score=None, including empty input. With a sufficient
+sample and SST=0 it returns `constant_observed` and score=None, **also if SSE=0**:
+a perfect constant fit does not invent R²=1 and an imperfect one does not invent
+R²=0. This condition is evaluated after the minimum and uses no variance epsilon.
+Otherwise it returns a float score and status=`ok`.
 
-## Estabilidad y errores
+## Stability and errors
 
-R² usa Fraction para preservar enteros y floats binarios suministrados: no
-redondea enteros grandes antes de centrar, ni usa la resta inestable de cuadrados
-de momentos. SST y SSE pueden exceder o estar por debajo del rango float;
-solo se convierte el cociente final. Prueba observados ±1e308 y ±1e−300 y
-centros 10**16 con incrementos de una unidad. Si el score final queda fuera de
-float finito, falla con `result_out_of_range`; no devuelve −infinito. Admite
-redondeo/subdesbordamiento normal de la salida. La bisección no puede recuperar
-información perdida por el propio callback al evaluar f.
+R² uses Fraction to preserve supplied integers and binary floats: it does not
+round large integers before centering, nor use unstable subtraction of sums of
+squares. SST and SSE may exceed or fall below float range; only the final quotient
+is converted. It tests observed ±1e308 and ±1e−300 and centers 10**16 with
+one-unit increments. If the final score falls outside finite float, it fails with
+`result_out_of_range`; it does not return −infinity. Normal output rounding/
+underflow is admitted. Bisection cannot recover information lost by the callback
+itself when evaluating f.
 
-SeriesError con texto estable: `invalid_number`, `function_required`,
+SeriesError with stable text: `invalid_number`, `function_required`,
 `invalid_bracket`, `invalid_tolerance`, `invalid_max_iter`,
 `function_evaluation_failed`, `invalid_function_value`, `not_bracketed`,
 `invalid_missing_policy`, `invalid_min_pairs`, `incomplete_pair`,
-`result_out_of_range`. Valida opciones antes de invocar callback o consumir
-pares. Iterables rotos y pares mal formados conservan su error Python original.
-Los constructores dataclass son contenedores, sin validación manual adicional.
-La aritmética racional/materialización de pares puede ser costosa; no se ofrece
-API streaming o rendimiento de optimizadores especializados.
+`result_out_of_range`. It validates options before invoking callback or consuming
+pairs. Broken iterables and malformed pairs keep their original Python error.
+Dataclass constructors are containers, without additional manual validation.
+Rational arithmetic/materialization of pairs may be expensive; no streaming API
+or specialized optimizer performance is offered.
 
-## Evidencia independiente
+## Synthetic cases and acceptance
 
-[cases/series-numerics.json](cases/series-numerics.json) tiene expectativas
-sintéticas constantes: raíces de rectas, x²−2 y x³−8, extremos exactos y R²
-perfecto, baseline, negativo, constante, null y vacío. Para observados [1,2,3] y
-predichos [0,0,0], μ=2, SST=2, SSE=14 y R²=−6. Las expectativas no se generan
-llamando a la implementación.
+[cases/series-numerics.json](cases/series-numerics.json) has constant synthetic
+expectations: line roots, x²−2 and x³−8, exact endpoints and R² perfect,
+baseline, negative, constant, null and empty. For observed [1,2,3] and predicted
+[0,0,0], μ=2, SST=2, SSE=14 and R²=−6. Expectations are not generated by calling
+the implementation.
 
-`tests/test_series_numerics.py` verifica la API pública, raíces analíticas,
-criterios separados, llamadas y bracket, estancamiento entre floats adyacentes,
-fallos del callback/no bracket, números grandes/pequeños y rechazo de overflow.
-El oráculo independiente de R² usa Decimal y la identidad de diferencias por
-pares SST=Σ_iΣ_j(y_i−y_j)²/(2n), distinta del cálculo centrado implementado.
+`tests/test_series_numerics.py` verifies the public API, analytic roots, separate
+criteria, calls and bracket, stagnation between adjacent floats, callback/no-
+bracket failures, large/small numbers and overflow rejection.
+The independent R² oracle uses Decimal and the pairwise-difference identity
+SST=Σ_iΣ_j(y_i−y_j)²/(2n), different from the implemented centered calculation.
 
-El PR registra SHA exacto, versión Python, hash del wheel y resultados separados
-de suite completa en fuente y contra wheel instalada en venv nuevo sin paquetes
-del sistema. La suite instalada usa copias portables de tests y specs fuera del
-checkout con `python -I`, verificando importación desde site-packages y ausencia
-del checkout en sys.path. No se han verificado otras versiones de Python,
-sistemas operativos o evaluadores proveedores; la continuidad de una función
-arbitraria permanece una precondición que no puede comprobarse por muestreo.
+The PR records exact SHA, Python version, wheel hash and separate results of the
+full source suite and against a wheel installed in a new venv without system
+packages. The installed suite uses portable copies of tests and specs outside the
+checkout with `python -I`, verifying import from site-packages and absence of the
+checkout on sys.path. Other Python versions, operating systems or vendor
+evaluators have not been verified; continuity of an arbitrary function remains a
+precondition that cannot be checked by sampling.
+
+## Sources and decisions
+
+Method defined by Wellkit: bisection with explicit tolerances and statuses,
+centered R-squared on explicit pairs and rational intermediate arithmetic are Wellkit's
+own explicit numerical contract definitions; no vendor software or external
+standard is attributed.

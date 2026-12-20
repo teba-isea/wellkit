@@ -1,26 +1,27 @@
-# Ajuste clásico sobre tasas instantáneas y tiempos explícitos
+# Classic fit on instantaneous rates and explicit times
 
-## Alcance y fuentes
+## Status and scope
 
-Base `0e32e4814613aa1c0084703c896c9ebbd5fb142b`, Python >=3.11, biblioteca estándar.
-Casilla L11 de TODO.md: `Ajuste clásico tasa–tiempo en las familias y restricciones
-cotejadas.` **Permanece parcial.** Este PR aporta ajustes exponencial, armónico
-e hiperbólico con b fijo mediante el criterio transformado y las dos restricciones
-que se definen abajo. No afirma paridad con todas las familias/restricciones del
-cierre, ni que su objetivo coincida con el de un evaluador anterior.
+Base `0e32e4814613aa1c0084703c896c9ebbd5fb142b`, Python >=3.11, standard library.
+TODO.md item L11: `Classic rate–time fit in the compared families and
+constraints.` It **remains partial.** This PR provides exponential, harmonic
+and hyperbolic fits with fixed b through the transformed criterion and the two
+constraints defined below. It does not claim parity with every family/constraint
+of the closure, nor that its objective matches that of a previous evaluator.
 
-El objetivo y las restricciones de aceptación son los declarados en esta ficha.
-El fixture y sus oráculos son nuevos y sintéticos; no requieren archivos ni
-resultados externos. No se añaden dependencias ni se modifican otros Arps,
-TODO o infraestructura.
+The objective and acceptance constraints are those declared in this
+specification. The fixture and its oracles are new and synthetic; they require
+no files or external results. No dependencies are added and other Arps, TODO or
+infrastructure are not modified.
 
-Como contexto primario de las familias, [Gentry, 1972, Decline-Curve Analysis,
-SPE-3356-PA](https://doi.org/10.2118/3356-PA) describe exponencial, hiperbólica y
-armónica y el uso semilogarítmico de la exponencial. No se atribuye a ese artículo
-el estimador restringido diseñado aquí; las fórmulas y el criterio siguientes
-son un contrato autónomo derivado algebraicamente.
+As primary context for the families, [Gentry, 1972, Decline-Curve Analysis,
+SPE-3356-PA](https://doi.org/10.2118/3356-PA) describes exponential, hyperbolic
+and harmonic decline and the semilogarithmic use of the exponential. The
+restricted estimator designed here is not attributed to that article; the
+following formulas and criterion are an autonomous contract derived
+algebraically.
 
-## API, pares y unidades
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_time import fit_rate_time
@@ -33,165 +34,165 @@ rates = model.rates([0, 1, 3, 5])
 ```
 
 `fit_rate_time(pairs, *, anchor, b, reference_rate, rate_bounds, decline_bounds,
-missing)` recibe pares numéricos `(tiempo, tasa instantánea)` ya emparejados,
-de una sola magnitud/serie. **No** son volúmenes mensuales ni tasas promedio de
-un intervalo. No integra volúmenes, no interpreta fechas ni comprime huecos.
-Los tiempos pueden ser dispersos, desordenados o repetidos. Cada fila completa
-pesa igual: no pondera por duración y no fusiona duplicados.
+missing)` receives already paired numeric `(time, instantaneous rate)` values,
+for a single magnitude/series. They are **not** monthly volumes or average rates
+over an interval. It does not integrate volumes, interpret dates or compress gaps.
+Times may be sparse, unordered or repeated. Each complete row weighs the same:
+no duration weighting and no merging of duplicates.
 
-El cliente declara unidades compatibles: tiempo y anchor en la misma unidad,
-q y reference_rate en una unidad de tasa, D en inversa de la unidad temporal.
-Ejemplo: t en días, q en m³/día, D nominal en día⁻¹. b y las transformaciones
-son adimensionales. No convierte declinación efectiva, porcentajes o calendario.
-La tasa inicial se refiere exactamente a anchor, que puede preceder la primera
-observación y es fijo; no es un parámetro de inicio ajustable.
+The caller declares compatible units: time and anchor in the same unit, q and
+reference_rate in a rate unit, D in the inverse of the time unit.
+Example: t in days, q in m³/day, nominal D in day⁻¹. b and the transformations
+are dimensionless. It does not convert effective decline, percentages or
+calendar. The initial rate refers exactly to anchor, which may precede the first
+observation and is fixed; it is not an adjustable start parameter.
 
-Numéricos: int/float Python exactos, sin bool ni subtipos, finitos y dentro del
-rango float. Se conservan enteros y floats binarios como Fraction al operar en
-ejes/sistemas. None es faltante solo en pares. Rechaza NaN, infinitos y cadenas.
-`missing="omit"` omite un par con cualquiera de sus miembros None;
-`"raise"` falla. Un cero medido se reconoce como observación, pero **se rechaza**
-con `nonpositive_rate`: estas transformaciones exigen q>0 y no pueden usarlo.
-No se omite como null ni se convierte a epsilon. También rechaza q<0.
-Valores no-null se validan incluso cuando su compañero es None. Un tiempo
-anterior a anchor se rechaza incluso si su q falta.
+Numeric: exact Python int/float, without bool or subclasses, finite and within
+float range. Integer and binary floats are kept as Fraction when operating on
+axes/systems. None is missing only in pairs. It rejects NaN, infinities and
+strings. `missing="omit"` omits a pair with either member None;
+`"raise"` fails. A measured zero is recognized as an observation, but is
+**rejected** with `nonpositive_rate`: these transformations require q>0 and
+cannot use it. It is not omitted as null nor converted to epsilon. q<0 is also
+rejected. Non-null values are validated even when their companion is None. A
+time before anchor is rejected even if its q is missing.
 
-Necesita al menos dos pares completos y dos tiempos distintos; si no falla con
-`insufficient_points` o `unidentifiable_time_axis`. Se mantiene este requisito
-incluso con parámetros fijados por límites iguales. No produce incertidumbre ni
-afirma identificabilidad práctica ante ruido, escasa amplitud temporal o b libre.
+It requires at least two complete pairs and two distinct times; otherwise it
+fails with `insufficient_points` or `unidentifiable_time_axis`. This requirement
+is kept even with parameters fixed by equal bounds. It produces no uncertainty
+nor claims practical identifiability under noise, scarce time amplitude or free b.
 
-## Familias y criterio de error explícito
+## Families and explicit error criterion
 
-Para τ=t−anchor ≥0 y D≥0:
+For τ=t−anchor ≥0 and D≥0:
 
-- b=0: q(t)=q0*exp(−Dτ), exponencial.
-- b=1: q(t)=q0/(1+Dτ), armónica.
-- 1e−6 ≤ b <1: q(t)=q0/(1+bDτ)^(1/b), hiperbólica con b **fijo**.
+- b=0: q(t)=q0*exp(−Dτ), exponential.
+- b=1: q(t)=q0/(1+Dτ), harmonic.
+- 1e−6 ≤ b <1: q(t)=q0/(1+bDτ)^(1/b), hyperbolic with **fixed** b.
 
-Se rechaza cualquier otro b. El corte explícito 1e−6 evita ofrecer aquí el
-límite numérico cercano a cero de la potencia inversa como si fuera una regresión
-logarítmica estable. No hay transición automática a exponencial, optimización de
-b, búsqueda de familia ni soporte de b>1. La sensibilidad de una transformación
-para tasas casi iguales no desaparece con ese corte.
+Any other b is rejected. The explicit cutoff 1e−6 avoids offering the numerical
+limit near zero of the inverse power here as if it were a stable logarithmic
+regression. There is no automatic transition to exponential, b optimization,
+family search or b>1 support. The sensitivity of a transformation for nearly
+equal rates does not disappear with that cutoff.
 
-Sea s=max(t−anchor)>0, x=τ/s. La referencia qref>0 es obligatoria y explícita.
-Se ajusta una recta y=A+C*x, donde las observaciones transformadas son:
+Let s=max(t−anchor)>0, x=τ/s. The reference qref>0 is required and explicit.
+A line y=A+C*x is fitted, where the transformed observations are:
 
-- Exponencial: y=ln(q/qref), A=ln(q0/qref), C=−D*s.
+- Exponential: y=ln(q/qref), A=ln(q0/qref), C=−D*s.
 - b>0: y=(q/qref)^(−b), A=(q0/qref)^(−b), C=b*D*s*A.
 
-El objetivo es **Σ(y_observado−A−C*x)²**, sin pesos y sobre el mismo conjunto
-completo. No minimiza Σ(q_observado−q_predicho)², error relativo en tasa, error de
-volumen ni residuo porcentual. No es el ajuste de volúmenes integrados de otros
-módulos Arps. Este criterio supone errores comparables en el espacio transformado;
-no se afirma que sean homocedásticos en tasa original ni apropiados para cualquier
-histórico. Cambiar b cambia la métrica: no se comparan SSE entre distintas b para
-seleccionar automáticamente familia.
+The objective is **Σ(y_observed−A−C*x)²**, unweighted and over the same complete
+set. It does not minimize Σ(q_observed−q_predicted)², relative rate error, volume
+error or percentage residual. It is not the integrated-volume fit of other Arps
+modules. This criterion assumes comparable errors in transformed space; it does
+not claim they are homoscedastic in original rate or suitable for any history.
+Changing b changes the metric: SSEs at different b are not compared to select a
+family automatically.
 
-Se calcula ln(q/qref) mediante log1p para cocientes cercanos a uno y diferencia
-de logaritmos para el resto, evitando cocientes float que desborden. Para b>0
-aplica exp(−b*ln(q/qref)); si resulta cero/no finito se rechaza con
-`transform_out_of_range`. Transformaciones son float y se conservan después como
-Fraction; no se garantiza recuperar distinciones que esas transformaciones hayan
-redondeado. El rango temporal se evalúa exactamente, sin un epsilon de rank.
+ln(q/qref) is computed via log1p for ratios near one and difference of logarithms
+otherwise, avoiding float ratios that overflow. For b>0 it applies
+exp(−b*ln(q/qref)); if the result is zero/non-finite it is rejected with
+`transform_out_of_range`. Transformations are float and are then kept as
+Fraction; recovering distinctions rounded by those transformations is not
+guaranteed. The time range is evaluated exactly, without a rank epsilon.
 
-## Límites y solución restringida fundamentada
+## Bounds and grounded constrained solution
 
-`rate_bounds=(qmin,qmax)` exige 0<qmin≤qmax finitos en la tasa **inicial q0**,
-no en cada observación. `decline_bounds=(Dmin,Dmax)` exige 0≤Dmin≤Dmax finitos
-para la declinación nominal inicial. Igualdad fija ese parámetro; no hay límites
-implícitos/infinito. Las observaciones pueden quedar fuera de los límites de q0;
-no se recortan tasas, tiempos ni observaciones para forzarlas a entrar.
+`rate_bounds=(qmin,qmax)` requires finite 0<qmin≤qmax on the **initial rate q0**,
+not on each observation. `decline_bounds=(Dmin,Dmax)` requires finite
+0≤Dmin≤Dmax for the initial nominal decline. Equality fixes that parameter; there
+are no implicit/infinite bounds. Observations may lie outside the q0 bounds;
+rates, times or observations are not clipped to force them inside.
 
-En exponencial la región en (A,C) es el rectángulo:
+In exponential, the region in (A,C) is the rectangle:
 ln(qmin/qref)≤A≤ln(qmax/qref), −Dmax*s≤C≤−Dmin*s.
-En b>0 es el cuadrilátero convexo:
+In b>0 it is the convex quadrilateral:
 (qmax/qref)^(−b)≤A≤(qmin/qref)^(−b),
-b*Dmin*s*A≤C≤b*Dmax*s*A. A siempre es positivo.
-Si límites de q distintos colapsan a la misma transformación float, falla con
-`collapsed_rate_bounds` en lugar de afirmar que el intervalo se conservó.
+b*Dmin*s*A≤C≤b*Dmax*s*A. A is always positive.
+If distinct q bounds collapse to the same float transformation, it fails with
+`collapsed_rate_bounds` instead of claiming the interval was preserved.
 
-Con dos x distintos, la suma de cuadrados es una cuadrática estrictamente
-convexa en (A,C). Su único mínimo factible se encuentra en el punto estacionario
-interior o en la frontera. La implementación resuelve la regresión sin restricciones
-en forma cerrada; la incluye solo si es factible. Después minimiza exactamente
-sobre cada uno de los cuatro lados: para P=P0+w*v, calcula
-w=Σ[(y−P0·[1,x])*(v·[1,x])]/Σ(v·[1,x])² y lo limita al intervalo [0,1].
-Un lado de longitud cero aporta su vértice. Evalúa todos los candidatos y escoge
-el de menor SSE; empates exactos usan orden lexicográfico de (A,C).
+With two distinct x, the sum of squares is a strictly convex quadratic in (A,C).
+Its unique feasible minimum lies at the interior stationary point or on the
+boundary. The implementation solves the unconstrained regression in closed form;
+it includes it only if feasible. Then it minimizes exactly over each of the four
+sides: for P=P0+w*v, it computes
+w=Σ[(y−P0·[1,x])*(v·[1,x])]/Σ(v·[1,x])² and clamps it to [0,1].
+A zero-length side contributes its vertex. It evaluates all candidates and picks
+the lowest SSE; exact ties use lexicographic order of (A,C).
 
-Esto cubre también límites iguales, segmentos degenerados y esquinas. No usa
-iteraciones, tolerancia de convergencia, malla como optimizador o clipping posterior
-de parámetros. El recorte de w es la solución analítica del mínimo unidimensional
-en un segmento. Optimiza nuevamente A cuando D está limitado y viceversa: limitar
-D después de ajustar q0 libre no sería el mismo problema.
-Sumas, región y candidatos se calculan racionalmente sobre transformaciones
-float, evitando cancelación/desbordamiento intermedio; no hay dependencias nuevas.
+This also covers equal bounds, degenerate segments and corners. It uses no
+iterations, convergence tolerance, grid optimizer or later clipping of
+parameters. Clamping w is the analytic solution of the one-dimensional minimum
+on a segment. It reoptimizes A when D is bounded and vice versa: bounding D
+after fitting free q0 would not be the same problem.
+Sums, region and candidates are computed rationally on float transformations,
+avoiding intermediate cancellation/overflow; there are no new dependencies.
 
-## Resultado, predicción y errores
+## Result, prediction and errors
 
-Dataclass inmutable `RateTimeFit`:
+Immutable dataclass `RateTimeFit`:
 
-- anchor, time_scale, reference_rate, intercept=A y slope=C son Fraction.
-- b es float fijo; initial_rate y decline son parámetros físicos float derivados.
-- transformed_sse es Fraction del objetivo definido, no error cuadrático en tasa.
-- active_constraints enumera igualdades exactas de la solución con rate_lower,
-  rate_upper, decline_lower y decline_upper, en ese orden. Un parámetro fijo
-  puede activar ambos extremos. No usa una tolerancia para etiquetar límites.
-- count cuenta pares completos usados; omitted cuenta pares incompletos omitidos.
+- anchor, time_scale, reference_rate, intercept=A and slope=C are Fraction.
+- b is fixed float; initial_rate and decline are derived physical float parameters.
+- transformed_sse is Fraction of the defined objective, not rate squared error.
+- active_constraints lists exact equalities of the solution with rate_lower,
+  rate_upper, decline_lower and decline_upper, in that order. A fixed parameter
+  may activate both ends. It does not use a tolerance to label bounds.
+- count counts complete pairs used; omitted counts incomplete pairs omitted.
 
-La representación autoritativa es (A,C,s,qref,b,anchor), reproducible ante
-permutación de filas con los mismos valores de entrada. Los parámetros físicos
-float y predicciones incorporan redondeo de log/exp, de modo que su comparación
-con límites requiere tolerancia de redondeo; no se fuerza una equivalencia de
-bits con otro software ni se presenta precisión exacta en las transformaciones.
-Si un D racional positivo se redondea a cero, se rechaza como parámetro fuera de
-rango en lugar de presentarlo como D=0.
+The authoritative representation is (A,C,s,qref,b,anchor), reproducible under
+row permutation with the same input values. Float physical parameters and
+predictions carry log/exp rounding, so comparison with bounds requires rounding
+tolerance; bit equivalence with other software is not forced nor is exact
+precision in the transformations presented. If a positive rational D rounds to
+zero, it is rejected as a parameter out of range instead of presenting it as D=0.
 
-`model.rates(times)` devuelve tupla de tasas instantáneas float en el orden pedido.
-Exige tiempos finitos ≥anchor, permite extrapolación del modelo y queries vacíos.
-No asegura aplicabilidad física fuera de los datos, no añade tasa terminal ni
-cortes económicos. Evalúa la representación transformada con log/exp; si una
-predicción desborda **o subdesborda a cero**, falla con `prediction_out_of_range`.
-No devuelve un cero que pueda confundirse con tasa medida. No hay volumen mensual,
-pronóstico por calendario, R² implícito, sesgo corregido de logaritmos ni estado global.
+`model.rates(times)` returns a tuple of instantaneous float rates in the requested
+order. It requires finite times ≥anchor, allows model extrapolation and empty
+queries. It does not ensure physical applicability outside the data, nor add a
+terminal rate or economic cutoffs. It evaluates the transformed representation
+with log/exp; if a prediction overflows **or underflows to zero**, it fails with
+`prediction_out_of_range`. It does not return a zero that could be confused with
+a measured rate. There is no monthly volume, calendar forecast, implicit R²,
+bias-corrected logs or global state.
 
-ValueError con texto estable: `invalid_number`, `unsupported_b`,
+ValueError with stable text: `invalid_number`, `unsupported_b`,
 `invalid_reference_rate`, `invalid_missing_policy`, `invalid_bounds`,
 `time_before_anchor`, `nonpositive_rate`, `incomplete_pair`, `insufficient_points`,
 `unidentifiable_time_axis`, `transform_out_of_range`, `collapsed_rate_bounds`,
 `parameter_out_of_range`, `invalid_model_domain`, `prediction_out_of_range`.
-Opciones se validan antes de pares; cada fila se valida antes de omitirla.
-Pares mal formados y no iterables conservan errores Python. No hay resultados
-parciales ante error. Los constructores de resultado son contenedores; no validan
-instancias manuales. Materializa pares y usa fracciones potencialmente costosas.
+Options are validated before pairs; each row is validated before omitting it.
+Malformed and non-iterable pairs keep Python errors. There are no partial results
+on error. Result constructors are containers; they do not validate manual
+instances. It materializes pairs and uses potentially expensive fractions.
 
-## Oráculos independientes, evidencia y partes abiertas
+## Independent oracles, evidence and open parts
 
-[cases/decline-classic-rate-time.json](cases/decline-classic-rate-time.json) es
-sintético, sin datos de proveedor. En tiempos [0,1,3], la transformación [1,2,5]
-tiene recta 6/7+(19/14)t y SSE=1/14. Con qref=12, b=1 corresponde a tasas
-[12,6,2.4], q0=14, D=19/12. Con b=1/2 las tasas [12,3,0.48] dan q0=49/3 y
-D=19/6. La transformación exponencial [3,2,−1] da A=22/7, D=19/14 y el mismo
-SSE=1/14. Expectativas son constantes analíticas, no generadas por la función.
+[cases/decline-classic-rate-time.json](cases/decline-classic-rate-time.json) is
+synthetic, without vendor data. At times [0,1,3], transformation [1,2,5] has
+line 6/7+(19/14)t and SSE=1/14. With qref=12, b=1 corresponds to rates
+[12,6,2.4], q0=14, D=19/12. With b=1/2 rates [12,3,0.48] give q0=49/3 and
+D=19/6. Exponential transformation [3,2,−1] gives A=22/7, D=19/14 and the same
+SSE=1/14. Expectations are analytic constants, not generated by the function.
 
-Con D≤1 para el armónico, el óptimo de frontera es A=25/21, q0=252/25=10.08,
-D=1 y SSE=5/21. Con q0 fijo en 12, óptimo D=13/10 y SSE=1/10. Con ambos fijados
-q0=12, D=1, SSE=1. Una referencia por momentos brutos y proyección escalar
-independiente comprueba esos parámetros; una malla factible sirve solo como cota
-de verificación de SSE, no como algoritmo de ajuste. Las pruebas cubren ruido,
-tiempos dispersos, distintas b fijas, reparametrización de unidades, permutaciones,
-repeticiones, null/cero, fronteras y magnitudes extremas/rechazos.
+With D≤1 for harmonic, the boundary optimum is A=25/21, q0=252/25=10.08,
+D=1 and SSE=5/21. With q0 fixed at 12, optimum D=13/10 and SSE=1/10. With both
+fixed q0=12, D=1, SSE=1. A raw-moment reference and independent scalar projection
+check those parameters; a feasible grid serves only as an SSE verification
+bound, not as a fitting algorithm. The tests cover noise, sparse times, different
+fixed b, unit reparameterization, permutations, repetitions, null/zero, boundaries
+and extreme magnitudes/rejections.
 
-Quedan abiertos otros criterios de error, ajuste libre de b, restricciones o
-familias adicionales y paridad caso por caso con otros evaluadores. Los
-resúmenes consultados no establecen aquí esos contratos: no se infiere su detalle
-a partir de conteos. No es necesaria una decisión irreversible para entregar
-este subconjunto; no se amplía el claim de la casilla completa.
+Other error criteria, free b fitting, additional constraints or families and
+case-by-case parity with other evaluators remain open. The consulted summaries
+do not establish those contracts here: their detail is not inferred from counts.
+No irreversible decision is needed to deliver this subset; the claim of the full
+item is not widened.
 
-El PR registra SHA exacto, versión de Python, hash del wheel y suite completa en
-fuente y contra wheel instalada. Esta última usa venv nuevo sin paquetes del
-sistema, copias de tests/specs fuera del checkout y Python -I, verificando que el
-módulo se importa desde site-packages sin fuente en sys.path. No se verifica el
-evaluador proveedor, otras versiones Python ni sistemas operativos.
+The PR records exact SHA, Python version, wheel hash and the full suite in source
+and against the installed wheel. The latter uses a new venv without system
+packages, copies of tests/specs outside the checkout and Python -I, verifying that
+the module is imported from site-packages without source on sys.path. The vendor
+evaluator, other Python versions and operating systems are not verified.

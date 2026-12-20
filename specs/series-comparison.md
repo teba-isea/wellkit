@@ -1,36 +1,36 @@
-# Comparación y selección explícita de series
+# Explicit series comparison and selection
 
-## Alcance y casillas
+## Status and scope
 
-Contrato autónomo de biblioteca estándar Python >=3.11, con fixture sintético
-independiente y sin código/datos de proveedor. Base:
-`90c0ab2e2f3657cae2ba552038c174ab8b4a7da0`. Completa estas cuatro casillas de
-TODO.md sin editarlo:
+Autonomous standard-library Python >=3.11 contract, with independent synthetic
+fixture and no vendor code/data. Base:
+`90c0ab2e2f3657cae2ba552038c174ab8b4a7da0`. It completes these four TODO.md
+items without editing it:
 
-- L71: `Correlación de series con observaciones emparejadas.`
-- L72: `Suma y promedio entre series con columnas explícitas.`
-- L73: `Selección de observaciones por posición o fecha sobre una serie ya resuelta.`
-- L74: `Cambio absoluto y porcentual entre observaciones.`
+- L71: `Series correlation with paired observations.`
+- L72: `Sum and mean across series with explicit columns.`
+- L73: `Selection of observations by position or date on an already resolved series.`
+- L74: `Absolute and percentage change between observations.`
 
-No quedan partes pendientes de estas casillas dentro de este contrato. No
-implementa otras operaciones de series ni modifica reducciones o calendario.
-No introduce dependencias, infraestructura, inferencia de unidades o sesiones.
+No pending parts remain for these items within this contract. It does not
+implement other series operations nor modify reductions or calendar.
+It introduces no dependencies, infrastructure, unit inference or sessions.
 
-## Dominio numérico común
+## Common numeric domain
 
-Los valores son int/float Python exactos (sin bool ni subclases) o None. Cero es
-medido y los negativos son válidos. Rechaza NaN, infinitos, cadenas y enteros
-fuera del rango finito float. Null se expresa exclusivamente como None (`null`
-en JSON). No reemplaza null por cero ni genera filas. La selección conserva
-los valores originales; la aritmética devuelve float. El cliente debe resolver
-magnitud, unidades, identidades y fechas antes de invocar estas funciones.
+Values are exact Python int/float (without bool or subclasses) or None. Zero is
+measured and negatives are valid. Rejects NaN, infinities, strings and integers
+outside finite float range. Null is expressed exclusively as None (`null`
+in JSON). It neither replaces null with zero nor generates rows. Selection keeps
+original values; arithmetic returns float. The caller must resolve magnitude,
+units, identities and dates before invoking these functions.
 
-Todas las funciones materializan las salidas, consumen iterables finitos una vez
-y no mutan la entrada. No hay resultados parciales ante error. Salvo columnas no
-seleccionadas, se validan todos los valores, incluso filas sin pareja, muestras
-insuficientes y observaciones no seleccionadas. No hay estado compartido.
+All functions materialize outputs, consume finite iterables once and do not
+mutate input. There are no partial results on error. Except unselected columns,
+all values are validated, even rows without a pair, insufficient samples and
+unselected observations. There is no shared state.
 
-## Correlación por clave explícita
+## Correlation by explicit key
 
 ```python
 from wellkit._kernels.series.comparison import pearson
@@ -39,40 +39,40 @@ r = pearson([("a", 0), ("b", 2), ("c", 4)],
 assert (r.count, r.coefficient, r.status) == (3, 1.0, "ok")
 ```
 
-`pearson(left, right, *, min_pairs)` recibe dos iterables de pares `(key, value)`.
-Cada clave es str no vacía/no solo espacios, int o datetime.date exactos; no
-acepta bool, datetime, subclases u objetos arbitrarios. Claves str se conservan
-sin trim, sensibles a mayúsculas. Tipos distintos no se convierten: 1 y "1" son
-claves distintas. La clave puede incluir una identidad y fecha en una cadena
-resuelta por el cliente. No construye claves compuestas implícitas.
+`pearson(left, right, *, min_pairs)` receives two iterables of `(key, value)`
+pairs. Each key is a non-empty/non-whitespace-only string, exact int or
+datetime.date; it accepts no bool, datetime, subclasses or arbitrary objects.
+String keys are kept untrimmed, case-sensitive. Different types are not
+converted: 1 and "1" are different keys. The key may include an identity and date
+in a caller-resolved string. It does not build implicit composite keys.
 
-Rechaza cualquier clave duplicada dentro de una entrada, incluso con null. Las
-dos entradas se cruzan por igualdad de clave, nunca por posición, proximidad,
-fecha implícita o orden. Solo se incluyen claves presentes en ambas entradas
-con ambos valores no-null. Cada par completo pesa igual. Las claves de salida
-siguen el orden de la entrada izquierda; reordenar la derecha no cambia nada.
+It rejects any duplicate key within one input, even with null. The two inputs are
+joined by key equality, never by position, proximity, implicit date or order.
+Only keys present in both inputs with both values non-null are included. Each
+complete pair weighs the same. Output keys follow the left input order; reordering
+the right changes nothing.
 
-`min_pairs` debe ser entero >=2 excluyendo bool. Devuelve `PearsonResult(keys,
-coefficient, status)`, dataclass inmutable, con propiedad `count=len(keys)`.
-`keys` contiene únicamente claves de pares completos realmente usados, también
-en resultados no identificables. Estados:
+`min_pairs` must be an integer >=2 excluding bool. Returns `PearsonResult(keys,
+coefficient, status)`, immutable dataclass, with property `count=len(keys)`.
+`keys` contains only keys of complete pairs actually used, also in unidentifiable
+results. States:
 
-| status | coefficient | Condición |
+| status | coefficient | Condition |
 | --- | --- | --- |
-| insufficient_pairs | None | count < min_pairs, incluidos cero o un par |
-| constant_left | None | Varianza izquierda cero, derecha positiva |
-| constant_right | None | Varianza derecha cero, izquierda positiva |
-| constant_both | None | Ambas varianzas cero |
-| ok | float en [-1,1] | Muestra suficiente y dos varianzas positivas |
+| insufficient_pairs | None | count < min_pairs, including zero or one pair |
+| constant_left | None | Zero left variance, positive right |
+| constant_right | None | Zero right variance, positive left |
+| constant_both | None | Both variances zero |
+| ok | float in [-1,1] | Sufficient sample and two positive variances |
 
-La insuficiencia se evalúa antes de varianza cero. Para n pares completos,
+Insufficiency is checked before zero variance. For n complete pairs,
 μx=Σx/n, μy=Σy/n; Sxx=Σ(x−μx)², Syy=Σ(y−μy)²,
-Sxy=Σ(x−μx)(y−μy). Pearson r=Sxy/√(Sxx*Syy). No hay inferencia causal, valor p,
-intervalo de confianza, interpolación, ponderación o corrección por n. Los
-factores población/muestra se cancelan en r. Dos pares distintos pueden dar ±1.
-Salida adimensional; cada serie debe tener internamente unidades comparables.
+Sxy=Σ(x−μx)(y−μy). Pearson r=Sxy/√(Sxx*Syy). There is no causal inference,
+p-value, confidence interval, interpolation, weighting or correction by n.
+Population/sample factors cancel in r. Two distinct pairs can give ±1.
+Output is dimensionless; each series must be internally in comparable units.
 
-## Suma y promedio entre columnas resueltas
+## Sum and mean across resolved columns
 
 ```python
 from wellkit._kernels.series.comparison import combine_columns
@@ -81,25 +81,25 @@ assert combine_columns(rows, columns=["oil", "water"], operation="mean",
                        null_policy="omit", min_points=1) == (3, 4)
 ```
 
-`combine_columns(rows, *, columns, operation, null_policy, min_points)` recibe
-filas Mapping. Cada fila ya representa una observación resuelta con columnas
-alineadas por el cliente; no alinea filas entre series. `columns` es iterable
-ordenado, no vacío de nombres str únicos, no vacíos ni solo espacios. No acepta
-una cadena como contenedor de nombres. Conserva orden de filas; evalúa columnas
-en el orden explícito. Operaciones son `sum` y `mean`; la suma exacta hace que el
-resultado sea independiente de la permutación de columnas, aunque su selección
-se mantiene explícita. Columnas extra se ignoran sin validar sus valores.
+`combine_columns(rows, *, columns, operation, null_policy, min_points)` receives
+Mapping rows. Each row already represents one resolved observation with columns
+aligned by the caller; it does not align rows across series. `columns` is an
+ordered, non-empty iterable of unique, non-empty/non-whitespace-only string names.
+It does not accept a string as a container of names. It keeps row order; evaluates
+columns in explicit order. Operations are `sum` and `mean`; exact summation makes
+the result independent of column permutation, although selection remains explicit.
+Extra columns are ignored without validating their values.
 
-Cada columna solicitada debe existir en toda fila; ausencia es un error, distinta
-de None explícito. `null_policy="omit"` excluye null; `"propagate"` produce None
-si hay cualquier null seleccionado. `min_points` es entero positivo, sin bool,
-y cuenta solo columnas seleccionadas no-null. Si no alcanza el mínimo, devuelve
-None. Todas null producen None incluso para suma. El promedio divide por número
-de columnas no-null; no usa denominador fijo ni ponderaciones. Devuelve tupla de
-float/None con una salida por fila, o () si no hay filas. Las columnas deben
-representar la misma magnitud/unidad; resultado conserva esa unidad.
+Each requested column must exist in every row; absence is an error, different
+from explicit None. `null_policy="omit"` excludes null; `"propagate"` produces
+None if there is any selected null. `min_points` is a positive integer, without
+bool, and counts only selected non-null columns. If it does not reach the minimum,
+it returns None. All null produce None even for sum. Mean divides by the number
+of non-null columns; it uses no fixed denominator or weights. Returns a tuple of
+float/None with one output per row, or () if no rows. Columns must represent the
+same magnitude/unit; the result keeps that unit.
 
-## Selección de una serie ya resuelta
+## Selection of an already resolved series
 
 ```python
 from datetime import date
@@ -112,90 +112,99 @@ assert select_dates(rows, dates=[at], duplicates="all", missing="raise") == (
     ((at, 0), (at, None)),)
 ```
 
-Ambas funciones reciben pares `(datetime.date, value)`, con fechas exactas,
-ordenadas no decrecientemente. Rechazan datetime, cadenas, None y secuencias
-fuera de orden. Una fecha repetida conserva cada observación y el orden original;
-no se resuelve la duplicidad automáticamente. No procesa zonas horarias, horas,
-meses implícitos, intervalos ni fechas aproximadas. Los selectores se ejecutan en
-el orden solicitado, admitiendo repeticiones, sin reordenar la entrada.
+Both functions receive `(datetime.date, value)` pairs, with exact dates, ordered
+non-decreasingly. They reject datetime, strings, None and out-of-order sequences.
+A repeated date keeps each observation and original order; duplicates are not
+resolved automatically. It does not process time zones, hours, implicit months,
+intervals or approximate dates. Selectors run in requested order, allowing
+repetitions, without reordering input.
 
-`select_positions(observations, *, positions, missing)` usa índices base cero,
-enteros no negativos sin bool. No admite índices negativos, rangos o slices.
-Devuelve tupla con observaciones `(date, value)` seleccionadas. Un índice >= n
-produce error con `missing="raise"`, o None con `missing="null"`. El None de
-ausencia se distingue de una observación existente `(date, None)`; no inventa
-una fecha. El orden posicional incluye observaciones null y fechas duplicadas.
+`select_positions(observations, *, positions, missing)` uses zero-based
+non-negative integer indices without bool. It does not admit negative indices,
+ranges or slices. Returns a tuple of selected `(date, value)` observations. An
+index >= n produces an error with `missing="raise"`, or None with
+`missing="null"`. The None from absence is distinguished from an existing
+observation `(date, None)`; it does not invent a date. Positional order includes
+null observations and duplicate dates.
 
-`select_dates(observations, *, dates, duplicates, missing)` hace igualdad exacta
-con cada date solicitado. Devuelve **una tupla de coincidencias por consulta**,
-incluso cuando hay una sola coincidencia. Con `duplicates="all"` conserva todas;
-`"first"`/`"last"` selecciona la primera/última, incluyendo valor null; `"raise"`
-rechaza múltiples coincidencias **en fechas consultadas**, sin rechazar duplicados
-que no se consultan. Si no hay coincidencias, `missing="raise"` falla y
-`"empty"` produce (). Una fecha ausente queda distinta de una presente con null.
-Entrada y consultas vacías son válidas; una consulta sobre entrada vacía sigue
-la política de ausencia. No rellena huecos.
+`select_dates(observations, *, dates, duplicates, missing)` performs exact
+equality with each requested date. Returns **a tuple of matches per query**, even
+when there is a single match. With `duplicates="all"` it keeps all;
+`"first"`/`"last"` selects the first/last, including null value; `"raise"`
+rejects multiple matches **on queried dates**, without rejecting duplicates that
+are not queried. If there are no matches, `missing="raise"` fails and
+`"empty"` produces (). An absent date remains distinct from one present with
+null. Empty input and queries are valid; a query on empty input follows the
+absence policy. It does not fill gaps.
 
-## Cambio entre dos observaciones explícitas
+## Change between two explicit observations
 
-`observation_change(*, base, current)` recibe valores de dos observaciones elegidas
-explícitamente por el cliente. Puede encadenarse con la selección anterior; no
-supone adyacencia o dirección temporal. Devuelve dataclass inmutable
+`observation_change(*, base, current)` receives values of two observations chosen
+explicitly by the caller. It can be chained with the previous selection; it does
+not assume adjacency or temporal direction. Returns immutable dataclass
 `Change(absolute, percentage, status)`:
 
-- Si cualquiera es None: ambos resultados None, status `missing`.
-- Si base=0 (incluido −0.0): absolute=current−base, percentage=None, `zero_base`.
-  También 0→0 tiene porcentaje indefinido; no inventa 0% o infinito.
-- En otro caso: absolute=current−base, percentage=100*(current−base)/base, `ok`.
+- If either is None: both results None, status `missing`.
+- If base=0 (including −0.0): absolute=current−base, percentage=None, `zero_base`.
+  Also 0→0 has undefined percentage; it does not invent 0% or infinity.
+- Otherwise: absolute=current−base, percentage=100*(current−base)/base, `ok`.
 
-«Absoluto» significa diferencia en unidades originales, **con signo**, no valor
-absoluto matemático. Porcentaje usa denominador **firmado**, no |base|. Ejemplos:
-−10→−5 da +5 y −50%; −10→−15 da −5 y +50%; −10→10 da +20 y −200%;
-10→0 da −10 y −100%. Con bases negativas el signo porcentual no expresa por sí
-solo mejora o deterioro. El cambio absoluto conserva unidad y el porcentaje es
-adimensional expresado como porcentaje de cambio, sin anualización ni tasa temporal.
-Las dos observaciones deben ser comparables en magnitud/unidad.
+«Absolute» means difference in original units, **signed**, not mathematical
+absolute value. Percentage uses **signed** denominator, not |base|. Examples:
+−10→−5 gives +5 and −50%; −10→−15 gives −5 and +50%; −10→10 gives +20 and
+−200%; 10→0 gives −10 and −100%. With negative bases the percentage sign alone
+does not express improvement or deterioration. Absolute change keeps unit and
+percentage is dimensionless expressed as percentage change, without annualization
+or time rate. The two observations must be comparable in magnitude/unit.
 
-## Aritmética, errores y límites
+## Arithmetic, errors and limits
 
-Se usa Fraction para preservar int exactos y floats binarios recibidos, sin
-convertir primero int a float, evitando pérdida por cancelación y centros grandes.
-Pearson calcula el cuadrado de r exactamente y toma raíz con Decimal a 80 dígitos
-antes de convertir a float, asignando el signo de Sxy. No necesita que covarianza
-o varianzas intermedias sean representables en float. No se garantiza redondeo
-correcto en todos los casos límite de raíz; se admite redondeo/subdesbordamiento
-normal de salidas float. Si una diferencia, suma o porcentaje excede float finito,
-la llamada entera falla con `result_out_of_range`; no devuelve resultados parciales
-ni satura a infinito. Ejemplos: suma de dos 1e308 o cambio −1e308→1e308.
-Pearson sí admite escalas ±1e308 y ±1e−300 sin desbordar intermediarios.
-El coste de aritmética racional puede ser alto; no se ofrece API streaming.
+Fraction is used to preserve exact ints and received binary floats, without first
+converting int to float, avoiding cancellation loss and large centering.
+Pearson computes r squared exactly and takes the root with 80-digit Decimal
+before converting to float, assigning the sign of Sxy. Intermediate covariance or
+variances need not be representable in float. Correct rounding is not guaranteed
+at all root edge cases; normal rounding/underflow of float outputs is admitted.
+If a difference, sum or percentage exceeds finite float, the whole call fails with
+`result_out_of_range`; it returns no partial results and does not saturate to
+infinity. Examples: sum of two 1e308 or change −1e308→1e308.
+Pearson does admit ±1e308 and ±1e−300 scales without overflowing intermediates.
+Rational arithmetic cost may be high; no streaming API is offered.
 
-SeriesError con texto estable para dominio numérico y opciones:
+SeriesError with stable text for numeric domain and options:
 `invalid_value`, `result_out_of_range`, `invalid_key`, `duplicate_key`,
 `invalid_min_pairs`, `invalid_columns`, `invalid_operation`, `invalid_null_policy`,
 `invalid_min_points`, `mapping_required`, `missing_column`, `date_required`,
 `unordered_observations`, `invalid_missing_policy`, `invalid_duplicates_policy`,
 `invalid_position`, `position_absent`, `date_absent`, `duplicate_date`.
-Opciones se validan antes de consumir filas (columns se materializa primero).
-Selección valida toda la serie antes de consultas; Pearson valida izquierda y
-derecha antes de decidir cobertura. Iterables rotos, no iterables y filas mal
-formadas conservan su error Python original. Los constructores dataclass son
-contenedores, sin validación adicional de instancias construidas manualmente.
+Options are validated before consuming rows (columns is materialized first).
+Selection validates the whole series before queries; Pearson validates left and
+right before deciding coverage. Broken iterables, non-iterables and malformed rows
+keep their original Python error. Dataclass constructors are containers, without
+additional validation of manually constructed instances.
 
-## Oráculos y validación
+## Synthetic cases and acceptance
 
-[cases/series-comparison.json](cases/series-comparison.json) contiene expectativas
-sintéticas constantes, sin generar resultados mediante la implementación. Incluye
-claves desordenadas, cero, null, ausencias, duplicados, negativos y denominador cero.
-`tests/test_series_comparison.py` usa API pública, Pearson contra la identidad
-independiente de momentos brutos `(nΣxy−ΣxΣy)/sqrt((nΣx²−(Σx)²)(nΣy²−(Σy)²))`
-en casos pequeños, permutaciones de la entrada derecha y cambios contra Decimal.
-Prueba magnitudes extremas, incrementos enteros pequeños sobre centros grandes,
-rechazos por desbordamiento e integración selección→cambio.
+[cases/series-comparison.json](cases/series-comparison.json) contains constant
+synthetic expectations, without generating results through the implementation.
+It includes unordered keys, zero, null, absences, duplicates, negatives and zero
+denominator.
+`tests/test_series_comparison.py` uses the public API, Pearson against the
+independent raw-moments identity `(nΣxy−ΣxΣy)/sqrt((nΣx²−(Σx)²)(nΣy²−(Σy)²))`
+in small cases, permutations of right input and changes against Decimal.
+It tests extreme magnitudes, small integer increments over large centers,
+overflow rejections and selection→change integration.
 
-La evidencia del PR distingue suite desde fuente (`PYTHONPATH=src`) de suite
-completa instalada: wheel sin dependencias, venv nuevo sin site-packages del
-sistema, copia externa de tests y fixtures, y `python -I` desde fuera del checkout.
-También verifica que ambos módulos importan desde el venv y no desde la fuente.
-El PR registra SHA exacto, versión Python y hash del wheel. No se ha cotejado con
-software proveedor, otras versiones de Python o sistemas operativos.
+The PR evidence distinguishes source suite (`PYTHONPATH=src`) from the complete
+installed suite: wheel without dependencies, new venv without system site-packages,
+external copy of tests and fixtures, and `python -I` from outside the checkout.
+It also verifies that both modules import from the venv and not from source.
+The PR records exact SHA, Python version and wheel hash. Not compared with vendor
+software, other Python versions or operating systems.
+
+## Sources and decisions
+
+Method defined by Wellkit: explicit-key Pearson correlation, column combination,
+position/date selection and signed observation change are Wellkit's own explicit
+series contract definitions; no vendor software or external standard is
+attributed.

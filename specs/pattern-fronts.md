@@ -1,21 +1,21 @@
-# Frentes en tiempos solicitados sobre trayectorias ya temporizadas
+# Fronts at requested times on already timed trajectories
 
-## Alcance y estado
+## Status and scope
 
-Casilla exacta «Frentes de avance del barrido a tiempos solicitados»: **parcial**.
-Este núcleo autónomo interpola posiciones sobre trayectorias con tiempos
-suministrados; no calcula tiempos de viaje. No asume un modelo de campo ni una
-relación entre caudal y velocidad. Espesor, porosidad y flujo físico quedan fuera.
-No incluye reparto, anisotropía, frentes poligonales, unión de puntos en un
-contorno, geodesia ni inferencia de llegada por proximidad. No completa ninguna
-otra casilla. Geometría WGS84 y las partes físicas del barrido siguen pendientes.
+Exact item «Advancing sweep fronts at requested times»: **partial**.
+This autonomous core interpolates positions on trajectories with supplied times;
+it does not compute travel times. It assumes neither a field model nor a
+relation between rate and velocity. Thickness, porosity and physical flow are
+outside. It includes no allocation, anisotropy, polygon fronts, joining points
+into a contour, geodesy or proximity arrival inference. It completes no other
+item. WGS84 geometry and the physical sweep parts remain pending.
 
-La salida es un conjunto de posiciones por tiempo, identificado por trayectoria.
-Ordenar por identidad solo hace determinista la salida; **no** es un orden
-espacial para conectar puntos en un frente. Contrato, fixture y resultados son
-sintéticos; no se necesita código, datos ni comportamiento de un motor externo.
+Output is a set of positions per time, identified by trajectory.
+Sorting by identity only makes output deterministic; it is **not** a spatial order
+for connecting points into a front. Contract, fixture and results are synthetic;
+no external engine code, data or behavior is required.
 
-## API pública
+## Inputs
 
 ```python
 from wellkit._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
@@ -30,154 +30,152 @@ assert [f.positions[0].status for f in result.fronts] == [
     "not_started", "interpolated", "interpolated", "arrived", "after_arrival"]
 ```
 
-`TimedPoint(time, x, y)` es inmutable. time es tiempo transcurrido finito no
-negativo. x/y son ambos finitos conocidos o ambos `None` (posición desconocida
-a ese tiempo). No se admite un tiempo desconocido: no se podría ordenar ni
-interpretar su segmento. Números: int/float de Python, sin bool, convertidos a
-float; no se aceptan cadenas numéricas, NaN o infinito. `.point` devuelve el par
-(x,y) o None.
+`TimedPoint(time, x, y)` is immutable. time is finite non-negative elapsed time.
+x/y are either both finite known values or both `None` (position unknown at that
+time). Unknown time is not admitted: its segment could not be ordered or
+interpreted. Numbers: Python int/float, without bool, converted to float; numeric
+strings, NaN or infinity are not accepted. `.point` returns pair (x,y) or None.
 
-`TimedPath(path_id, samples, end_kind, target_id=None)` toma una copia inmutable
-del iterable de TimedPoint. Identidad no vacía ni solo espacios, conservada
-literalmente. Los tiempos de muestras deben ser **estrictamente crecientes
-después de convertir a float**; no se ordenan, deduplican ni reparan. No se exige
-monotonía espacial: segmentos estacionarios, curvas y retrocesos son válidos.
+`TimedPath(path_id, samples, end_kind, target_id=None)` takes an immutable copy of
+the TimedPoint iterable. Non-empty, non-whitespace-only identity, kept literally.
+Sample times must be **strictly increasing after float conversion**; they are not
+sorted, deduplicated or repaired. Spatial monotonicity is not required: stationary
+segments, curves and reversals are valid.
 
-end_kind es una declaración obligatoria del llamador:
+end_kind is a required caller declaration:
 
-- `arrived`: la última muestra es una llegada confirmada. Requiere una última
-  posición conocida y target_id no vacío. El tiempo final es el tiempo de llegada.
-- `terminated`: la última muestra es un final confirmado por otro motivo
-  (por ejemplo, borde o cancelación). Requiere posición final conocida y
-  target_id=None. No se presenta como llegada.
-- `incomplete`: fin de los datos disponibles, sin afirmar llegada ni final.
-  Admite muestras vacías o última posición desconocida y exige target_id=None.
+- `arrived`: the last sample is a confirmed arrival. Requires a known last
+  position and non-empty target_id. Final time is arrival time.
+- `terminated`: the last sample is an end confirmed for another reason
+  (for example boundary or cancellation). Requires known final position and
+  target_id=None. Not presented as arrival.
+- `incomplete`: end of available data, claiming neither arrival nor end.
+  Admits empty samples or unknown last position and requires target_id=None.
 
-No hay inferencia automática a partir de la forma o longitud de la trayectoria.
-Una trayectoria de una muestra conocida es válida: solo permite conocer ese
-instante; en él la condición final tiene prioridad sobre el inicio.
+There is no automatic inference from trajectory shape or length.
+A one-sample trajectory is valid: it only allows knowing that instant; at it, the
+final condition takes precedence over start.
 
 `fronts_at_times(paths, times, *, coordinate_space, length_unit, time_unit)`:
 
-- Copia los iterables de trayectorias y tiempos. Exige identidades únicas.
-- Los tiempos solicitados también son no negativos, finitos y estrictamente
-  crecientes tras conversión a float. Lista vacía válida. No se aceptan repetidos
-  ni se ordenan silenciosamente.
-- `coordinate_space="projected"` declara coordenadas planas ya proyectadas en un
-  mismo sistema. No transforma ni detecta lat/lon numéricas mal etiquetadas.
-- `length_unit`: exactamente `m`, `km` o `ft` (pie internacional).
-- `time_unit`: exactamente `s`, `h` o `day`. Todos los tiempos usan la misma
-  unidad y origen temporal común, incluidas muestras y solicitudes. No son
-  fechas calendario. Un día en este contrato representa 24 horas.
-- Las declaraciones son obligatorias, sin conversiones implícitas. Cambiar
-  solo la etiqueta no modifica ningún número. El llamador garantiza coherencia
-  de proyección, unidades y origen temporal en todas las trayectorias.
+- Copies trajectory and time iterables. Requires unique identities.
+- Requested times are also non-negative, finite and strictly increasing after
+  float conversion. Empty list valid. Duplicates are not accepted nor silently
+  sorted.
+- `coordinate_space="projected"` declares planar coordinates already projected in
+  the same system. It neither transforms nor detects mislabeled numeric lat/lon.
+- `length_unit`: exactly `m`, `km` or `ft` (international foot).
+- `time_unit`: exactly `s`, `h` or `day`. All times use the same unit and common
+  temporal origin, including samples and requests. They are not calendar dates.
+  One day in this contract represents 24 hours.
+- Declarations are required, without implicit conversions. Changing only the label
+  modifies no number. The caller guarantees coherent projection, units and temporal
+  origin across all trajectories.
 
-No se modifica la API de streamlines ni se le agrega un reloj. Para componer
-ambas APIs, el llamador construye TimedPoint con cada punto y su tiempo ya
-calculado y declara end_kind según información externa. La prueba de composición
-usa una tabla temporal sintética explícita: no constituye un modelo físico.
+The streamlines API is not modified nor given a clock. To compose both APIs, the
+caller builds TimedPoint with each point and its already computed time and declares
+end_kind according to external information. The composition test uses an explicit
+synthetic time table: it does not constitute a physical model.
 
-## Regla de interpolación y límites
+## Rules
 
-Para `t_a < t < t_b` en el segmento de muestras adyacentes a/b, ambas conocidas:
+For `t_a < t < t_b` in the segment of adjacent samples a/b, both known:
 
 ```
 f = (t - t_a) / (t_b - t_a)
 p(t) = (1-f)*p_a + f*p_b
 ```
 
-Se interpola **por tiempo en ese segmento**, sin repartir por distancia global ni
-asumir velocidad constante para toda la trayectoria. La regla supone movimiento
-lineal uniforme solo dentro del intervalo observado; no reconstruye trayectorias
-no muestreadas. Un tiempo exacto de muestra devuelve esa posición exacta, sin
-recalcularla. La combinación convexa evita desbordar la resta entre coordenadas
-opuestas grandes; usa math.fsum para sumar sus términos.
+It interpolates **by time in that segment**, without distributing by global
+distance or assuming constant speed for the whole trajectory. The rule assumes
+uniform linear motion only inside the observed interval; it does not reconstruct
+unsampled trajectories. An exact sample time returns that exact position, without
+recomputing it. The convex combination avoids overflowing the subtraction between
+large opposite coordinates; it uses math.fsum to sum its terms.
 
-Una muestra desconocida bloquea la interpolación en sus dos intervalos
-adyacentes. No se salta el hueco hacia otras muestras conocidas. En su instante
-exacto devuelve posición ausente. Las muestras conocidas que rodean un hueco
-siguen siendo válidas en sus propios instantes.
+An unknown sample blocks interpolation in its two adjacent intervals. It does not
+skip the gap to other known samples. At its exact instant it returns absent
+position. Known samples surrounding a gap remain valid at their own instants.
 
-Para t menor que el primer tiempo, no se inventa posición inicial. Para t mayor
-que el último tiempo, no se extrapola, no se prolonga un segmento y no se mantiene
-el extremo como si fuera una observación del frente. Esto también rige después
-de una llegada confirmada: se conserva el hecho histórico, no una posición.
+For t less than the first time, no initial position is invented. For t greater
+than the last time, no extrapolation, segment extension or endpoint holding as if
+it were a front observation. This also applies after a confirmed arrival: the
+historical fact is kept, not a position.
 
-## Salida y estados
+## Outputs
 
-`FrontResult(fronts, time_unit, length_unit)` es inmutable. fronts es tupla de
-`Front(time, positions)` en el orden de tiempos solicitados. positions es tupla
-de `FrontPosition(path_id, point, status, target_id)` ordenada por path_id.
-Cada trayectoria aparece en todos los tiempos pedidos, incluso si está ausente.
+`FrontResult(fronts, time_unit, length_unit)` is immutable. fronts is a tuple of
+`Front(time, positions)` in requested-time order. positions is a tuple of
+`FrontPosition(path_id, point, status, target_id)` ordered by path_id.
+Each trajectory appears at every requested time, even if absent.
 
-| status | point y significado |
+| status | point and meaning |
 | --- | --- |
-| missing_path | None: trayectoria sin muestras |
-| not_started | None: t anterior a la primera muestra |
-| start | Primera posición conocida, si no es además la última |
-| sample | Posición exacta conocida de una muestra interior |
-| interpolated | Posición interpolada entre muestras adyacentes conocidas |
-| missing_position | None: muestra desconocida o segmento adyacente a ella |
-| arrived | Última posición conocida, en tiempo exacto de llegada declarada |
-| terminated | Última posición conocida, en tiempo exacto del final declarado |
-| last_sample | Última posición conocida, sin final ni llegada confirmados |
-| after_arrival | None: t posterior a llegada confirmada |
-| after_termination | None: t posterior al final confirmado |
-| beyond_data | None: t posterior al último dato de trayectoria incompleta |
+| missing_path | None: trajectory without samples |
+| not_started | None: t before first sample |
+| start | First known position, if not also the last |
+| sample | Exact known position of an interior sample |
+| interpolated | Position interpolated between adjacent known samples |
+| missing_position | None: unknown sample or segment adjacent to it |
+| arrived | Last known position, at exact declared arrival time |
+| terminated | Last known position, at exact declared end time |
+| last_sample | Last known position, without confirmed end or arrival |
+| after_arrival | None: t after confirmed arrival |
+| after_termination | None: t after confirmed end |
+| beyond_data | None: t after last datum of incomplete trajectory |
 
-En el último instante, una posición desconocida da missing_position; una
-conocida usa arrived/terminated/last_sample según la declaración. En trayectoria
-de una muestra, esta regla prevalece sobre start. target_id se expone únicamente
-en arrived y after_arrival: en este último es información histórica, no una
-posición extrapolada. En los demás estados es None. No hay confusión entre
-posición válida (0,0), ausencia None y trayectoria vacía.
+At the last instant, an unknown position gives missing_position; a known one uses
+arrived/terminated/last_sample according to the declaration. In a one-sample
+trajectory this rule prevails over start. target_id is exposed only in arrived and
+after_arrival: in the latter it is historical information, not extrapolated
+position. In other states it is None. There is no confusion between a valid
+position (0,0), absence None and an empty trajectory.
 
-Sin trayectorias, cada frente tiene positions vacías. Sin tiempos pedidos,
-fronts es vacío, pero igual se validan las trayectorias recibidas. No hay estado
-persistente ni resultados parciales ante error.
+Without trajectories, each front has empty positions. Without requested times,
+fronts is empty, but received trajectories are still validated. There is no
+persistent state or partial results on error.
 
-## Errores y precisión
+## Rejections
 
-`FrontError(ValueError)` expone `.code`:
+`FrontError(ValueError)` exposes `.code`:
 
-| code | Condición |
+| code | Condition |
 | --- | --- |
-| invalid_identity | Identidad de trayectoria o destino de llegada no válida |
-| invalid_time | Tiempo no numérico, bool, no finito, negativo o fuera de rango |
-| invalid_coordinate | Coordenada no válida o par parcialmente desconocido |
-| invalid_sample | Muestras no iterables o elementos diferentes de TimedPoint |
-| nonincreasing_time | Tiempos de muestras o solicitudes repetidos/decrecientes |
-| invalid_termination | Declaración final incoherente, vacía o sin posición final |
-| invalid_coordinate_space | Declaración diferente de projected |
-| invalid_unit | Unidad no admitida |
-| invalid_input | Trayectorias o solicitudes no iterables |
-| invalid_path | Elemento diferente de TimedPath |
-| duplicate_path | Identidad de trayectoria repetida |
-| nonfinite_result | Interpolación fuera del rango float |
+| invalid_identity | Invalid trajectory or arrival target identity |
+| invalid_time | Non-numeric, bool, non-finite, negative time or outside range |
+| invalid_coordinate | Invalid coordinate or partially unknown pair |
+| invalid_sample | Non-iterable samples or elements other than TimedPoint |
+| nonincreasing_time | Repeated/decreasing sample or request times |
+| invalid_termination | Incoherent or empty final declaration or without final position |
+| invalid_coordinate_space | Declaration other than projected |
+| invalid_unit | Unadmitted unit |
+| invalid_input | Non-iterable trajectories or requests |
+| invalid_path | Element other than TimedPath |
+| duplicate_path | Repeated trajectory identity |
+| nonfinite_result | Interpolation outside float range |
 
-Omitir argumentos obligatorios produce TypeError. Las comparaciones de tiempos
-son exactas sobre float, sin tolerancia ni agrupación. Enteros muy próximos
-pueden colapsar tras conversión y se rechazan si rompen el orden. Las posiciones
-interpoladas usan doble precisión, sin redondeo decimal. No se garantiza precisión
-relativa cerca de cancelación espacial ni se recuperan detalles perdidos en las
-entradas. No hay estimación del error físico o de muestreo temporal.
+Omitting required arguments raises TypeError. Time comparisons are exact on float,
+without tolerance or grouping. Very close integers may collapse after conversion
+and are rejected if they break order. Interpolated positions use double precision,
+without decimal rounding. Relative precision near spatial cancellation is not
+guaranteed nor detail lost in inputs recovered. There is no estimate of physical
+or temporal sampling error.
 
-## Evidencia reproducible
+## Synthetic cases and acceptance
 
-Fixture: `specs/cases/pattern-fronts.json`, sin datos reales. Trayectoria angular
-(0,0) en día 2, (6,0) en día 5 y (6,8) en día 9: velocidades de segmento
-sintéticas (2,0) y (0,2) m/día. Día 3 da (2,0), día 7 da (6,4). Incluye trayectoria
-con posición faltante, final por terminación y trayectoria ausente. Antes y
-después del intervalo válido se comprueban posición None y estado específico.
+Fixture: `specs/cases/pattern-fronts.json`, without real data. Angular trajectory
+(0,0) on day 2, (6,0) on day 5 and (6,8) on day 9: synthetic segment velocities
+(2,0) and (0,2) m/day. Day 3 gives (2,0), day 7 gives (6,4). It includes a
+trajectory with missing position, terminated end and absent trajectory. Before and
+after the valid interval, None position and specific status are checked.
 
-Las pruebas de API cotejan exactamente fixture y extremos; prueban tiempos no
-uniformes, huecos, segmento estacionario, trayectoria de una muestra, transformación
-coherente de unidades/origen, composición con streamlines, inmutabilidad,
-coordenadas extremas y rechazos. La conversión manual a km/ft usa tolerancia
-absoluta 1e-12 en estos casos. No se valida ni atribuye un modelo físico de viaje.
+API tests compare fixture and endpoints exactly; they test non-uniform times,
+gaps, stationary segment, one-sample trajectory, coherent unit/origin
+transformation, composition with streamlines, immutability, extreme coordinates
+and rejections. Manual km/ft conversion uses absolute tolerance 1e-12 in these
+cases. No physical travel model is validated or attributed.
 
-Tras instalar el paquete, ejecutar `python -m unittest discover -s tests`.
-La validación de distribución instala el wheel sin dependencias en venv nuevo,
-copia suite y fixtures fuera del checkout y ejecuta Python con `-I`. El paquete
-no requiere los fixtures como recursos de ejecución.
+After installing the package, run `python -m unittest discover -s tests`.
+Distribution validation installs the wheel without dependencies in a new venv,
+copies suite and fixtures outside the checkout and runs Python with `-I`. The
+package does not require fixtures as runtime resources.

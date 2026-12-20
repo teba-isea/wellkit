@@ -1,30 +1,29 @@
-# Consulta y relleno de eventos numéricos sobre calendario explícito
+# Query and filling of numeric events on an explicit calendar
 
-## Alcance
+## Status and scope
 
-Contrato nuevo, independiente, biblioteca estándar y casos sintéticos. Delimita
-la capacidad de TODO.md línea 27 en la base
+New independent contract, standard library and synthetic cases. It delimits the
+capability of TODO.md line 27 at base
 `f7652ef3d95ece93511828f4d7ca0b404c15e699`:
-`- [ ] Relleno de eventos numéricos en el alcance mensual documentado.`
-No modifica el inventario ni afirma paridad completa con otro producto.
+`- [ ] Filling of numeric events in the documented monthly scope.`
+It does not modify the inventory nor claim complete parity with another product.
 
-Implementa consultas puntuales de eventos por completación en fechas calendario
-suministradas. Para uso mensual se suministran, por ejemplo, los días 1 de los
-meses deseados: son **valores puntuales a medianoche**, no volúmenes mensuales,
-promedios ni sumas. No genera meses ni agrupa eventos en un mes. No altera fechas,
-no alinea completaciones, no comprime huecos, no interpreta índices de UI.
-El consumidor selecciona las completaciones y todas las fechas de consulta.
+It implements point queries of events per completion at supplied calendar dates.
+For monthly use one supplies, for example, day 1 of the desired months: they are
+**point values at midnight**, not monthly volumes, averages or sums. It does not
+generate months or group events into a month. It does not alter dates, align
+completions, compress gaps or interpret UI indices. The consumer selects
+completions and all query dates.
 
-El cotejo de comportamiento permite delimitar las direcciones anterior/siguiente,
-la prioridad siguiente del modo combinado y el uso de distancia temporal para
-interpolar. Este contrato hace explícitas sus propias reglas de consulta,
-validación, extremos y duplicados. Quedan fuera el calendario automático de grupo,
-selección de registros por índice, comportamiento dependiente de cursor,
-conversiones de zona horaria y cualquier
-certificación de paridad completa. No convierte valores condicionales a cero:
-no admite expresiones condicionales ni infiere sus resultados.
+Behavior comparison delimits previous/next directions, next priority in the
+combined mode and use of time distance for interpolation. This contract makes its
+own query, validation, extreme and duplicate rules explicit. Automatic group
+calendar, record selection by index, cursor-dependent behavior, time-zone
+conversions and any complete parity certification are outside scope. It does not
+convert conditional values to zero: it does not admit conditional expressions or
+infer their results.
 
-## API y unidades
+## Inputs
 
 ```python
 from datetime import date, datetime
@@ -41,107 +40,109 @@ assert [(r.completion_id, r.value) for r in rows] == [
 ```
 
 `fill_events(events, queries, *, completion_ids, mode, linear_fallback="none")`
-recibe iterables finitos:
+receives finite iterables:
 
-- `events`: `NumericEvent(completion_id, at, value)` inmutables. `completion_id`
-  es str Python no vacío ni solo espacios; se conserva exacto y distingue
-  mayúsculas. Debe estar en la cohorte explícita.
-- `at`: estrictamente datetime.datetime sin tzinfo, con hora y microsegundos.
-  Todos los eventos pertenecen al mismo calendario definido por el cliente.
-  No se mezclan zonas, no se resuelve horario estacional ni se truncan horas.
-- `value`: int/float Python finito (no bool ni subtipos) o None. Se permiten
-  negativos y cero. None es desconocido e indisponible como candidato; NaN,
-  infinitos, tipos no numéricos y enteros fuera del dominio float se rechazan.
-- `queries`: fechas estrictamente datetime.date, sin hora, sin duplicados.
-  Cada fecha se evalúa a las 00:00:00; no se admite datetime como sustituto.
-  Se permite una lista vacía: devuelve tupla vacía tras validar las entradas.
-- `completion_ids`: cohorte explícita no vacía de IDs únicos; puede incluir
-  completaciones sin eventos. Eventos para IDs no incluidos se rechazan.
-- `mode`: obligatorio, uno de none, forward, backward, next_then_previous, linear.
-- `linear_fallback`: none por defecto; admite next, previous o next_then_previous
-  solo si mode es linear. Ningún respaldo se activa implícitamente.
+- `events`: immutable `NumericEvent(completion_id, at, value)`. `completion_id`
+  is a non-empty, non-whitespace-only Python str; preserved exactly and case-
+  sensitive. It must be in the explicit cohort.
+- `at`: strictly datetime.datetime without tzinfo, with time and microseconds.
+  All events belong to the same calendar defined by the caller.
+  Zones are not mixed, daylight saving time is not resolved and hours are not
+  truncated.
+- `value`: finite Python int/float (not bool or subclasses) or None. Negatives and
+  zero are allowed. None is unknown and unavailable as a candidate; NaN,
+  infinities, non-numeric types and integers outside float domain are rejected.
+- `queries`: strictly datetime.date dates, without time, without duplicates.
+  Each date is evaluated at 00:00:00; datetime is not accepted as a substitute.
+  An empty list is allowed: it returns an empty tuple after validating inputs.
+- `completion_ids`: non-empty explicit cohort of unique IDs; it may include
+  completions without events. Events for IDs not included are rejected.
+- `mode`: required, one of none, forward, backward, next_then_previous, linear.
+- `linear_fallback`: none by default; admits next, previous or next_then_previous
+  only if mode is linear. No fallback is activated implicitly.
 
-El cliente suministra una magnitud y unidad coherentes para cada serie y sus
-consultas. El resultado conserva la unidad del valor; el peso de interpolación
-es adimensional. No se infieren ni convierten unidades. En particular, una
-presión interpolada sigue siendo presión; una tasa puntual sigue siendo tasa.
-No debe pasarse directamente a forecast_p50 como si fuera volumen mensual bbl.
+The caller supplies one coherent magnitude and unit for each series and its
+queries. The result keeps the value unit; the interpolation weight is
+dimensionless. Units are not inferred or converted. In particular, an
+interpolated pressure is still pressure; a point rate is still rate.
+It must not be passed directly to forecast_p50 as if it were monthly bbl volume.
 
-## Reglas y extremos sin respaldo
+## Rules
 
-Se ordenan los eventos disponibles de cada completación por timestamp completo.
-Eventos None no son candidatos en ningún modo, tampoco reinician un estado
-arrastrado. Esto se aplica también a nulls iniciales, interiores y finales.
-La consulta exacta de un evento numérico siempre devuelve ese valor, incluido
-cero, en los cinco modos. Un evento None exacto se trata como ausencia de candidato
-numérico y cada modo aplica su regla habitual. No se generan valores cero por
-ausencia de eventos.
+Available events of each completion are ordered by full timestamp.
+None events are not candidates in any mode, nor do they reset a carried state.
+This also applies to initial, interior and final nulls.
+An exact query of a numeric event always returns that value, including zero, in
+all five modes. An exact None event is treated as absence of a numeric candidate
+and each mode applies its usual rule. Zero values are not generated by absence of
+events.
 
-| Modo | Entre eventos numéricos | Antes del primero | Después del último |
+| Mode | Between numeric events | Before the first | After the last |
 | --- | --- | --- | --- |
-| none | None salvo coincidencia exacta | None | None |
-| forward | Valor anterior | None | Último valor |
-| backward | Valor siguiente | Primer valor | None |
-| next_then_previous | Siguiente; anterior solo si no hay siguiente | Primer valor | Último valor |
-| linear | Interpolación de ambos extremos | None | None |
+| none | None unless exact match | None | None |
+| forward | Previous value | None | Last value |
+| backward | Next value | First value | None |
+| next_then_previous | Next; previous only if no next | First value | Last value |
+| linear | Interpolation of both endpoints | None | None |
 
-`none` es una **consulta exacta** sobre las fechas solicitadas. No elimina ni
-crea fechas de consulta. Una fecha con evento al mediodía no coincide con la
-consulta a medianoche de ese mismo día. No es un algoritmo de generación del
-calendario ni de conservación selectiva de registros null de una tabla original.
+`none` is an **exact query** on the requested dates. It neither removes nor
+creates query dates. A date with an event at noon does not match the midnight
+query of that same day. It is not a calendar generation algorithm or selective
+preservation of null records from an original table.
 
-Para `linear`, con t0 < t < t1 y valores v0,v1 disponibles:
-w=(t−t0)/(t1−t0), v=(1−w)v0+w*v1. Las diferencias son temporales en segundos
-con resolución de microsegundos. No se usan distancias de índices ni meses
-uniformes. Con linear_fallback="none" no hay extrapolación ni respaldo. Con un único evento
-numérico solo su coincidencia exacta devuelve valor. Un null posterior no crea
-un extremo numérico para interpolar. En febrero bisiesto se cuenta su duración
-real, sin comprimir meses ausentes.
+For `linear`, with t0 < t < t1 and available values v0,v1:
+w=(t−t0)/(t1−t0), v=(1−w)v0+w*v1. Differences are temporal in seconds with
+microsecond resolution. No index distances or uniform months are used.
+With linear_fallback="none" there is no extrapolation or fallback. With a single
+numeric event only its exact match returns a value. A later null does not create
+a numeric endpoint for interpolation. Leap February uses its actual duration,
+without compressing absent months.
 
-La interpolación usa suma convexa de float para evitar el desbordamiento de
-v1−v0 con signos opuestos. Se permite el redondeo/subdesbordamiento de float;
-una separación muy grande puede perder resolución relativa. Se rechaza un
-resultado no finito. No se mutan entradas; permutaciones válidas dan igual salida.
+Interpolation uses a convex float sum to avoid overflow of v1−v0 with opposite
+signs. Float rounding/underflow is allowed; a very large separation may lose
+relative resolution. A non-finite result is rejected. Inputs are not mutated;
+valid permutations give the same output.
 
-## Respaldo lineal explícito y acotado
+## Explicit bounded linear fallback
 
-El respaldo solo se considera si no hay coincidencia numérica exacta ni dos
-vecinos numéricos que permitan interpolar. Conserva los cinco modos y sus
-salidas por defecto. Esta extensión selecciona un valor, nunca prolonga una
-recta más allá de sus dos puntos.
+Fallback is considered only when there is no exact numeric match and no two
+numeric neighbors that allow interpolation. It keeps the five modes and their
+default outputs. This extension selects a value, never extends a line beyond its
+two points.
 
-Cada completación tiene un intervalo **observado cerrado** [primero, último],
-usando todos sus timestamps suministrados, incluidos eventos None. No usa las
-fechas de otras completaciones ni las consultas para ampliarlo. Dentro de ese
-intervalo, si falta un vecino numérico para interpolar:
+Each completion has a **closed observed** interval [first, last], using all its
+supplied timestamps, including None events. It does not use other completions'
+dates or the queries to widen it. Inside that interval, if a numeric neighbor is
+missing for interpolation:
 
-| linear_fallback | Regla de selección |
+| linear_fallback | Selection rule |
 | --- | --- |
 | none | None |
-| next | Primer valor numérico siguiente; si no existe, None |
-| previous | Último valor numérico anterior; si no existe, None |
-| next_then_previous | Prueba siguiente; si falta, prueba anterior; si faltan ambos, None |
+| next | First following numeric value; if none, None |
+| previous | Last preceding numeric value; if none, None |
+| next_then_previous | Try next; if missing, try previous; if both missing, None |
 
-Antes del primer timestamp observado y después del último, **linear devuelve
-None con cualquier política**. Los modos forward/backward/next_then_previous
-mantienen sus propios extremos históricos sin esta cota. No se aplica un
-respaldo de linear a otro modo.
+Before the first observed timestamp and after the last, **linear returns None
+under any policy**. forward/backward/next_then_previous modes keep their own
+historical extremes without this bound. A linear fallback is not applied to
+another mode.
 
-Un evento null terminal observado no vale cero ni es un extremo numérico de
-interpolación. Puede recibir el valor anterior con previous o next_then_previous
-hasta su timestamp inclusive. Después de él, linear devuelve None. Si se quita
-ese null terminal, se acorta el intervalo observado: ya no autoriza ese respaldo.
-Un null inicial permite el respaldo next desde su timestamp inclusive; antes
-sigue faltante. Nulls interiores entre valores numéricos no impiden interpolar.
-Una serie sin eventos o solo con nulls siempre devuelve None. Con un único valor
-numérico se permite seleccionarlo por respaldo dentro del intervalo observado,
-pero no se inventa una pendiente.
+An observed terminal null event is not zero nor an interpolation numeric
+endpoint. It may receive the previous value with previous or next_then_previous
+up to its timestamp inclusive. After it, linear returns None. If that terminal
+null is removed, the observed interval shortens: it no longer authorizes that
+fallback. An initial null allows next fallback from its timestamp inclusive;
+before it remains missing. Interior nulls between numeric values do not prevent
+interpolation. A series with no events or only nulls always returns None. With a
+single numeric value it may be selected by fallback inside the observed interval,
+but no slope is invented.
 
-Ejemplo mensual nuevo: eventos null el 1 de enero, cero el 1 de febrero, 60 el
-1 de abril y null el 1 de mayo de 2024. Con linear y respaldo next_then_previous,
-enero=0 por siguiente, febrero=0 exacto, marzo=29 por interpolación (29/60 del
-intervalo febrero–abril), abril=60 exacto, mayo=60 por anterior y junio=None por
-estar fuera del intervalo observado. No se crean consultas para meses omitidos.
+New monthly example: null events on 1 January, zero on 1 February, 60 on 1 April
+and null on 1 May 2024. With linear and next_then_previous fallback,
+January=0 by next, February=0 exact, March=29 by interpolation (29/60 of the
+February–April interval), April=60 exact, May=60 by previous and June=None
+because it is outside the observed interval. Queries are not created for omitted
+months.
 
 ```python
 monthly = fill_events(
@@ -155,79 +156,79 @@ monthly = fill_events(
 assert [r.value for r in monthly] == [0, 0, 29, 60, 60, None]
 ```
 
-La cota por timestamps es una decisión explícita de este contrato para expresar
-un límite reproducible. El comportamiento útil del null terminal y las
-selecciones anterior/siguiente están delimitados; no se reproduce un cursor ni
-un estado de UI. Una consulta aislada y la misma consulta dentro de un lote dan
-igual resultado. No se atribuyen estas reglas nuevas a paridad exhaustiva con
-otro programa. No queda una modalidad mensual requerida pendiente de definición
-dentro de este alcance explícito; permanecen fuera compresión, formatos y UI.
-La aceptación o cierre global de la casilla del inventario no se modifica aquí.
+Method defined by Wellkit: timestamp bounds, terminal-null handling and
+previous/next selections are this contract's own explicit definitions to
+express a reproducible limit; no cursor or UI state is reproduced. An isolated
+query and the same query inside a batch give the same result. These new rules are
+not attributed to exhaustive parity with another program. No required monthly
+modality remains pending definition within this explicit scope; compression,
+formats and UI remain outside. Acceptance or global closure of the inventory
+item is not modified here.
 
-## Duplicados y salidas
+## Outputs
 
-Dos eventos de la misma completación en el **mismo timestamp** se rechazan,
-incluso si tienen igual valor, ambos null o uno null. No hay desempate por índice,
-orden de entrada, promedio ni último escrito. Distintas horas del mismo día son
-eventos distintos permitidos y se utilizan con su distancia temporal completa.
-Un timestamp compartido por completaciones distintas es válido. Se rechazan
-fechas de consulta repetidas e IDs de cohorte repetidos para evitar ambigüedad.
+Two events of the same completion at the **same timestamp** are rejected, even if
+they have equal value, both null or one null. There is no tie-break by index,
+input order, average or last write. Different hours of the same day are distinct
+allowed events and use their full temporal distance. A timestamp shared by
+different completions is valid. Repeated query dates and repeated cohort IDs are
+rejected to avoid ambiguity.
 
-Se devuelve tupla de `EventValue(completion_id, date, value)` inmutables, ordenada
-por ID de cadena Python y luego fecha. Hay exactamente una fila por par de la
-cohorte y fechas consultadas. Una completación sin eventos o solo con nulls tiene
-None en todas las consultas, para cualquier modo. El resultado no distingue
-medición exacta, valor calculado y null explícito de ausencia; el cliente conserva
-los eventos de entrada para trazabilidad. Los constructores dataclass son
-contenedores; fill_events valida el contrato.
+A tuple of immutable `EventValue(completion_id, date, value)` is returned, ordered
+by Python string ID and then date. There is exactly one row per cohort/query-date
+pair. A completion without events or with only nulls has None in all queries, for
+any mode. The result does not distinguish exact measurement, computed value and
+explicit null from absence; the client keeps input events for traceability.
+Dataclass constructors are containers; fill_events validates the contract.
 
-## Rechazos
+## Rejections
 
-`EventError(ValueError)` expone `.code` estable; el mensaje es informativo.
-Orden de validación: modo, política de respaldo y compatibilidad, cohorte (ID/duplicado/vacío), consultas (tipo/duplicado),
-eventos (tipo/ID/pertenencia/timestamp/duplicado/valor), resultados por ID y fecha.
-No se devuelve salida parcial. Iteradores rotos y argumentos no iterables
-conservan sus excepciones Python. Se valida todo aunque queries esté vacío.
+`EventError(ValueError)` exposes a stable `.code`; the message is informative.
+Validation order: mode, fallback policy and compatibility, cohort (ID/duplicate/
+empty), queries (type/duplicate), events (type/ID/membership/timestamp/duplicate/
+value), results by ID and date. No partial output is returned. Broken iterators
+and non-iterable arguments keep their Python exceptions. Everything is validated
+even if queries is empty.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| invalid_mode | Modo fuera de los cinco admitidos |
-| invalid_fallback | Política fuera de none/next/previous/next_then_previous |
-| unexpected_fallback | Respaldo distinto de none fuera de modo linear |
-| invalid_completion | ID inválido en cohorte o evento |
-| duplicate_completion | ID de cohorte repetido |
-| empty_completions | Cohorte vacía |
-| invalid_query | Consulta no es date estricta |
-| duplicate_query | Fecha de consulta repetida |
-| invalid_event | Elemento no es NumericEvent |
-| unknown_completion | Evento para ID fuera de la cohorte |
-| invalid_time | Timestamp no es datetime estricto sin zona |
-| duplicate_event | ID/timestamp repetido, incluso null |
-| invalid_value | Valor fuera del dominio numérico finito o None |
-| interpolation_domain | Resultado interpolado no finito |
+| invalid_mode | Mode outside the five admitted ones |
+| invalid_fallback | Policy outside none/next/previous/next_then_previous |
+| unexpected_fallback | Fallback other than none outside linear mode |
+| invalid_completion | Invalid ID in cohort or event |
+| duplicate_completion | Repeated cohort ID |
+| empty_completions | Empty cohort |
+| invalid_query | Query is not strict date |
+| duplicate_query | Repeated query date |
+| invalid_event | Element is not NumericEvent |
+| unknown_completion | Event for ID outside the cohort |
+| invalid_time | Timestamp is not strict timezone-free datetime |
+| duplicate_event | Repeated ID/timestamp, even null |
+| invalid_value | Value outside finite numeric domain or None |
+| interpolation_domain | Non-finite interpolated result |
 
-## Casos y aceptación
+## Synthetic cases and acceptance
 
-[cases/typewell-events.json](cases/typewell-events.json) es nuevo y sintético.
-Los eventos numéricos son 0 a las 12:00 del 2 de enero y 16 a las 12:00 del 4:
-entre ellos hay 48 horas. Las consultas del 3 y 4 a medianoche están a 12 y 36
-horas del primero, por lo que dan 4 y 12 en linear. Los otros modos se comprueban
-por selección directa de vecinos. Hay nulls inicial, interior y final y una
-completación sin eventos; las salidas esperadas son constantes del fixture.
-La matriz adicional comprueba los cuatro respaldos: next selecciona cero en el
-extremo inicial, previous selecciona 16 en el null terminal y todas las políticas
-lineales devuelven None después del último timestamp observado. Las consultas
-interiores siguen dando 4 y 12, incluso si hay respaldo configurado.
+[cases/typewell-events.json](cases/typewell-events.json) is new and synthetic.
+Numeric events are 0 at 12:00 on 2 January and 16 at 12:00 on 4 January: between
+them there are 48 hours. Queries on the 3rd and 4th at midnight are 12 and 36
+hours from the first, so they give 4 and 12 in linear. The other modes are checked
+by direct neighbor selection. There are initial, interior and final nulls and one
+completion without events; expected outputs are fixture constants.
+The additional matrix checks the four fallbacks: next selects zero at the initial
+extreme, previous selects 16 at the terminal null and all linear policies return
+None after the last observed timestamp. Interior queries still give 4 and 12,
+even if fallback is configured.
 
-`tests/test_typewell_events.py` prueba los cinco modos por API pública, cero,
-valores negativos, prioridades, extremos, nulls, ausencia, duplicados, horas
-distintas en un día, microsegundos, fechas mensuales con huecos y año bisiesto,
-tipos, valores no finitos, calendario mínimo/máximo, inmutabilidad y permutación.
-Añade oráculos mensuales bisiestos, cota observada inclusiva con horas, null
-terminal frente a consulta posterior, eliminación del null terminal, único
-valor disponible, series vacías/solo nulls, duplicados con respaldo, validación
-de políticas y compatibilidad de las salidas anteriores por defecto.
-La suite también vuelve a probar el pronóstico P50 independiente. El PR registra
-SHA exacto, wheel y suite desde la API instalada con Python -I fuera del checkout.
-No se declara cotejo exhaustivo con software externo ni verificación de otras
-versiones de Python o sistemas operativos.
+`tests/test_typewell_events.py` tests the five modes through the public API, zero,
+negative values, priorities, extremes, nulls, absence, duplicates, different hours
+in one day, microseconds, monthly dates with gaps and leap year, types,
+non-finite values, minimum/maximum calendar, immutability and permutation.
+It adds leap-monthly oracles, inclusive observed bound with hours, terminal null
+vs later query, removal of terminal null, single available value, empty/only-null
+series, duplicates with fallback, policy validation and compatibility of previous
+default outputs.
+The suite also re-tests independent P50 forecasting. The PR records exact SHA,
+wheel and suite from the installed API with Python -I outside the checkout.
+Exhaustive comparison with external software and verification of other Python
+versions or operating systems are not claimed.

@@ -1,65 +1,63 @@
-# Conjuntos explícitos y agregación mensual por patrón
+# Explicit sets and monthly aggregation by pattern
 
-## Alcance y procedencia
+## Status and scope
 
-Contrato independiente `pattern-aggregation-v1`, Python >=3.11, biblioteca estándar.
-Cubre las líneas 52–54 de `TODO.md` en la base
-`8fbb5d2174df8f89710f2903d774a92b836ea4cb`: combinación y filtrado explícitos,
-suma mensual y promedio mensual con tratamiento explícito del cero.
-No modifica las casillas del archivo compartido.
+Independent contract `pattern-aggregation-v1`, Python >=3.11, standard library.
+It covers lines 52–54 of `TODO.md` at base
+`8fbb5d2174df8f89710f2903d774a92b836ea4cb`: explicit combination and filtering,
+monthly sum and monthly mean with explicit zero treatment.
+It does not modify items in the shared file.
 
-Los casos de prueba son nuevos y sintéticos. La API define selección y filtrado
-explícitos, patrones de conjuntos distintos, series mensuales y suma/promedio
-**por aporte**. Se omiten faltantes; la política de cero del promedio se declara,
-y se admiten negativos y cancelación. El contrato limita la selección a cinco
-patrones no vacíos. Solo implementa suma y promedio; otras reducciones quedan
-fuera del alcance.
+Test cases are new and synthetic. The API defines explicit selection and
+filtering, distinct set patterns, monthly series and sum/mean **per contribution**.
+Missing values are omitted; the mean zero policy is declared, and negatives and
+cancellation are admitted. The contract limits selection to five non-empty
+patterns. It implements only sum and mean; other reductions are outside scope.
 
-## Decisiones explícitas de la API
+## Inputs
 
-Usa álgebra de pares `(PatternKey, completion_id)`, sin búsquedas por nombre,
-precedencia implícita, resurrección de completaciones filtradas ni cambio a
-volumen bruto. Una llamada anidada define el árbol; `union` es asociativa e
-idempotente. Se puede unir e intersectar en cualquier árbol, sin parser de texto
-ni operadores sobrecargados. Los modos de promedio `include` y `exclude`
-seleccionan explícitamente el tratamiento del cero. Estas reglas y sus fixtures
-no dependen de un catálogo o ejecutable externo.
+It uses algebra of pairs `(PatternKey, completion_id)`, without name lookup,
+implicit precedence, resurrection of filtered completions or switch to gross
+volume. A nested call defines the tree; `union` is associative and idempotent.
+Any tree may be unioned and intersected, without text parser or overloaded
+operators. Mean modes `include` and `exclude` explicitly select zero treatment.
+These rules and their fixtures do not depend on an external catalog or executable.
 
-Quedan fuera geometría, barrido, inferencia de membresía, factores, pérdidas,
-reparto, conversiones, calendarios continuos y otras frecuencias. Los aportes
-llegan ya resueltos por el llamador, por ejemplo desde `allocate_monthly`.
+Geometry, sweep, membership inference, factors, losses, allocation, conversions,
+continuous calendars and other frequencies are outside scope. Contributions arrive
+already resolved by the caller, for example from `allocate_monthly`.
 
-## API pública
+## Public API
 
-Importar de `wellkit.patterns`:
+Import from `wellkit.patterns`:
 
-- `PatternKey(set_id, pattern_id)` identifica un patrón sin confundir nombres
-  iguales de conjuntos distintos. Identidades y unidades son cadenas no vacías
-  ni solo espacios; se conservan literalmente, incluidas mayúsculas y espacios.
-- `select_pattern(key, completion_ids)` devuelve una `Selection` inmutable.
-  Las completaciones son explícitas; repetidas se colapsan. Selección vacía válida.
-- `union(left, right)` une pares patrón/completación.
-- `intersect(left, right)` conserva pares presentes en ambas selecciones.
-- `filter_completions(selection, completion_ids)` restringe cada patrón a las
-  completaciones suministradas. No cambia la semántica de la agregación.
-- `Selection(members)` permite construir una selección con pares
-  `(PatternKey, iterable_de_completaciones)`; toma una copia inmutable canónica,
-  ordenada, unifica patrones repetidos y elimina patrones sin completaciones.
-- `MonthlyContribution(month, pattern, completion_id, record_id, value)` es un
-  aporte de **una sola variable**, ya repartido si corresponde. `month` es
-  `datetime.date` exactamente, primer día del mes. `record_id` distingue aportes
-  de una misma completación dentro de un mes: el promedio es por aporte, no por
-  completación ni por cantidad de días. La misma variable, unidad y revisión
-  deben ser coherentes en toda llamada; el llamador garantiza esa procedencia.
-  `value` admite `int` o `float` finitos de Python, positivos, cero y negativos,
-  o `None` (desconocido). Excluye bool, cadenas numéricas, Decimal y no finitos.
-- `aggregate_monthly(contributions, selection, Sum(), *, unit)` suma valores conocidos.
-- `aggregate_monthly(contributions, selection, Mean(zero_policy=...), *, unit)` requiere
-  `zero_policy="include"` o `"exclude"`, sin valor por defecto. Ambos omiten
-  `None`; `exclude` también omite ceros del numerador y denominador. Los negativos
-  cuentan; la cancelación de aportes no nulos puede producir cero válido.
+- `PatternKey(set_id, pattern_id)` identifies a pattern without confusing equal
+  names from different sets. Identities and units are non-empty,
+  non-whitespace-only strings; kept literally, including case and spaces.
+- `select_pattern(key, completion_ids)` returns an immutable `Selection`.
+  Completions are explicit; duplicates are collapsed. Empty selection is valid.
+- `union(left, right)` unions pattern/completion pairs.
+- `intersect(left, right)` keeps pairs present in both selections.
+- `filter_completions(selection, completion_ids)` restricts each pattern to the
+  supplied completions. It does not change aggregation semantics.
+- `Selection(members)` allows constructing a selection with
+  `(PatternKey, completion_iterable)` pairs; it takes a canonical ordered
+  immutable copy, unifies repeated patterns and removes patterns without completions.
+- `MonthlyContribution(month, pattern, completion_id, record_id, value)` is a
+  contribution of **one variable**, already allocated if applicable. `month` is
+  exactly `datetime.date`, first day of the month. `record_id` distinguishes
+  contributions of one completion within a month: mean is per contribution, not
+  per completion or number of days. The same variable, unit and revision must be
+  coherent throughout the call; the caller guarantees that provenance.
+  `value` admits finite Python `int` or `float`, positive, zero and negative, or
+  `None` (unknown). Excludes bool, numeric strings, Decimal and non-finite values.
+- `aggregate_monthly(contributions, selection, Sum(), *, unit)` sums known values.
+- `aggregate_monthly(contributions, selection, Mean(zero_policy=...), *, unit)`
+  requires `zero_policy="include"` or `"exclude"`, without default. Both omit
+  `None`; `exclude` also omits zeros from numerator and denominator. Negatives
+  count; cancellation of non-null contributions can yield a valid zero.
 
-Ejemplo con precedencia explícita:
+Example with explicit precedence:
 
 ```python
 from datetime import date
@@ -75,79 +73,79 @@ result = aggregate_monthly(rows, selection, Mean(zero_policy="exclude"), unit="m
 assert result[0].value == 10
 ```
 
-## Ausencia, cero y condición de no doble conteo
+## Absence, zero and double-counting condition
 
-Una fila no seleccionada se omite. Un mes sin filas seleccionadas no aparece.
-Un mes con filas seleccionadas todas desconocidas aparece con valor `None`.
-Una suma de ceros conocidos da cero. Un promedio de solo ceros da cero con
-`include` y `None` con `exclude`. No hay relleno de huecos temporales.
+An unselected row is omitted. A month without selected rows does not appear.
+A month with selected rows all unknown appears with value `None`.
+A sum of known zeros gives zero. A mean of only zeros gives zero with
+`include` and `None` with `exclude`. There is no filling of temporal gaps.
 
-La identidad de aporte es `(month, PatternKey, completion_id, record_id)`.
-Las funciones rechazan duplicados **globalmente**, incluso fuera de selección
-y aunque coincidan los valores. La unión guarda cada par patrón/completación
-una sola vez y cada fila seleccionada se recorre una sola vez. Condición
-verificable: `reduce(rows, union(s, s)) == reduce(rows, s)`; duplicar una fila
-produce `duplicate_contribution`. Distintos patrones pueden recibir aportes de
-la misma completación, pero salen en agregados diferentes: no se ofrece un
-«total de todos los patrones» ni se presume conservación de factores. Si un
-origen reetiqueta el mismo aporte con otro `record_id`, esta API no puede detectar
-el duplicado semántico: la unicidad estable del origen es responsabilidad del
-llamador.
+Contribution identity is `(month, PatternKey, completion_id, record_id)`.
+Functions reject duplicates **globally**, even outside selection and even if
+values coincide. Union keeps each pattern/completion pair once and each selected
+row is traversed once. Verifiable condition:
+`reduce(rows, union(s, s)) == reduce(rows, s)`; duplicating a row produces
+`duplicate_contribution`. Different patterns may receive contributions from the
+same completion, but they leave in different aggregates: no "total of all
+patterns" is offered nor is factor conservation presumed. If a source relabels
+the same contribution with another `record_id`, this API cannot detect the
+semantic duplicate: stable source uniqueness is the caller's responsibility.
 
-## Salida, errores y precisión
+## Outputs
 
-Ambas reducciones devuelven tupla de `MonthlyAggregate`, ordenada por
-`(month, PatternKey)`, con `value`, `unit`, `valid_contributions` (denominador en
-promedio; conocidos en suma), `missing_contributions` y `zero_contributions`
-(ceros observados, incluso excluidos). No se modifica la entrada ni hay estado.
-La suma usa `math.fsum`; el promedio divide por aportes válidos. Si la suma
-intermedia desborda, el promedio intenta sumar valores divididos por el número
-de aportes. Se rechazan resultados no finitos. No hay redondeo decimal adicional.
-Tolerancia numérica de fixture: relativa y absoluta `1e-12`; identidades,
-selecciones, fechas, contadores y `None` se comparan exactamente.
+Both reductions return a tuple of `MonthlyAggregate`, ordered by
+`(month, PatternKey)`, with `value`, `unit`, `valid_contributions` (denominator
+in mean; known in sum), `missing_contributions` and `zero_contributions`
+(observed zeros, even excluded). Input is not modified and there is no state.
+Sum uses `math.fsum`; mean divides by valid contributions. If the intermediate sum
+overflows, mean attempts to sum values divided by the number of contributions.
+Non-finite results are rejected. No additional decimal rounding.
+Fixture numeric tolerance: relative and absolute `1e-12`; identities, selections,
+dates, counters and `None` are compared exactly.
 
-`AggregationError(ValueError)` expone `.code`. Rechazo total sin salida parcial:
+`AggregationError(ValueError)` exposes `.code`. Total rejection without partial
+output:
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `invalid_identity` | Identidad/unidad vacía o tipo de patrón incorrecto en aporte |
-| `invalid_selection` | No es Selection/PatternKey donde se exige o IDs como cadena |
-| `selection_scope` | Más de cinco patrones no vacíos |
-| `invalid_month` | No es date sin hora o no es primer día |
-| `invalid_number` | Número de tipo incorrecto o no finito |
-| `invalid_record` | No es MonthlyContribution |
-| `invalid_zero_policy` | Política distinta de include/exclude |
-| `duplicate_contribution` | Identidad de aporte repetida |
-| `nonfinite_result` | Desborde o resultado no finito |
+| `invalid_identity` | Empty identity/unit or wrong pattern type in contribution |
+| `invalid_selection` | Not Selection/PatternKey where required or IDs as a string |
+| `selection_scope` | More than five non-empty patterns |
+| `invalid_month` | Not time-free date or not first day |
+| `invalid_number` | Number of wrong type or non-finite |
+| `invalid_record` | Not MonthlyContribution |
+| `invalid_zero_policy` | Policy other than include/exclude |
+| `duplicate_contribution` | Repeated contribution identity |
+| `nonfinite_result` | Overflow or non-finite result |
 
-Dataclasses validan al construirse. En reducción se valida selección, unidad,
-política; después filas y duplicados en orden de entrada; finalmente cálculo
-ordenado por mes/patrón. No se define diagnóstico estable para contenedores
-malformados que no se puedan iterar o desempaquetar.
+Dataclasses validate on construction. In reduction, selection, unit and policy
+are validated; then rows and duplicates in input order; finally calculation
+ordered by month/pattern. No stable diagnostic is defined for malformed containers
+that cannot be iterated or unpacked.
 
-## Pruebas portables
+## Portable tests
 
-[Fixture JSON](cases/pattern-aggregation.json) especifica campos y resultados
-esperados. Fechas ISO se convierten a date al cargar; JSON no es una entrada
-especial del motor. Incluye nombres iguales en conjuntos distintos, aportes
-repetidos de una completación, negativos, cancelación, cero, faltantes y huecos.
-Las pruebas ejercitan la API y la integración con asignación/reparto, selección
-vacía, filtro, precedencia de llamadas, solapamiento idempotente, duplicados,
-cinco patrones, límites numéricos y orden inverso.
+[JSON fixture](cases/pattern-aggregation.json) specifies fields and expected
+results. ISO dates are converted to date on load; JSON is not a special engine
+input. It includes equal names in different sets, repeated contributions of one
+completion, negatives, cancellation, zero, missing values and gaps.
+Tests exercise the API and integration with assignment/allocation, empty
+selection, filter, call precedence, idempotent overlap, duplicates, five patterns,
+numeric limits and reverse order.
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
 python -m pip wheel . --no-deps --no-build-isolation -w /tmp/pattern-wheels
 ```
 
-Para verificar instalación, crear un venv fuera del checkout, instalar la wheel,
-copiar `tests/` y `specs/cases/` a un directorio externo y ejecutar desde allí:
+To verify installation, create a venv outside the checkout, install the wheel,
+copy `tests/` and `specs/cases/` to an external directory and run from there:
 
 ```sh
 /tmp/pattern-venv/bin/python -I -c 'import wellkit._kernels.patterns.aggregation as a; print(a.__file__)'
 /tmp/pattern-venv/bin/python -I -m unittest discover -s tests -v
 ```
 
-SHA exacto, conteo de pruebas y hash de wheel quedan en el PR. La aceptación
-cubre Python/Linux y casos sintéticos; no se ejecutaron bancos propietarios,
-Windows/macOS ni datos reales.
+Exact SHA, test count and wheel hash are recorded in the PR. Acceptance covers
+Python/Linux and synthetic cases; no proprietary benchmarks, Windows/macOS or
+real data were run.

@@ -1,53 +1,54 @@
-# Fetkovich: rama tardía de declinación declarada BDF
+# Fetkovich: late decline branch declared BDF
 
-## Estado y fuente primaria
+## Status and scope
 
-Entrega **parcial** de «Fetkovich en régimen tardío». Implementa evaluación,
-integración, escalado por punto de cotejo y ajuste de tasas con **b fijado**.
-No completa selección/estimación libre de familia, identificación física de
-escalas o el procedimiento gráfico completo. TODO.md no se modifica.
+**Partial** delivery of «Fetkovich in late regime». It implements evaluation,
+integration, scaling by matching point and rate fitting with **fixed b**.
+It does not complete free family selection/estimation, physical identification
+of scales or the complete graphical procedure. TODO.md is not modified.
 
 M.J. Fetkovich, *Decline Curve Analysis Using Type Curves*, SPE 4629, JPT,
-junio de 1980, pp. 1065–1077. Se descargó el
-[original completo alojado en TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P648_17A/P648_17A_Lectures/20170412_P648_17A_Lec_18_SPE_004629_PA_%5BPDF%5D.pdf).
-Se inspeccionaron visualmente pp. 1066–1068 y 1071 (PDF pp. 2–4 y 7), además
-del texto y nomenclatura. No se digitalizaron curvas ni se copiaron casos de
-campo, figuras, código o datos ajenos. El fixture es sintético e independiente.
+June 1980, pp. 1065–1077. The
+[full original hosted at TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P648_17A/P648_17A_Lectures/20170412_P648_17A_Lec_18_SPE_004629_PA_%5BPDF%5D.pdf)
+was downloaded. Pages 1066–1068 and 1071 (PDF pp. 2–4 and 7) were visually
+inspected, besides text and nomenclature. No curves digitized nor field cases,
+figures, code or external data copied. The fixture is synthetic and independent.
 
-Ecuaciones 1–5 y Fig. 1: familia Arps, `0 <= b <= 1`, con
-`q_Dd=q/q_i`, `t_Dd=D_i*t`. Ecuaciones 9–22, Fig. 3 y discusión de Fig. 4:
-el modelo finito monofásico ligeramente compresible a presión de fondo constante
-converge a la rama exponencial de agotamiento. No se deduce que toda rama con
-b>0 sea una solución monofásica de esa geometría. La API distingue dos bases:
+Equations 1–5 and Fig. 1: Arps family, `0 <= b <= 1`, with
+`q_Dd=q/q_i`, `t_Dd=D_i*t`. Equations 9–22, Fig. 3 and Fig. 4 discussion:
+the finite homogeneous slightly compressible model at constant bottomhole
+pressure converges to the exponential depletion branch. It does not follow that
+every branch with b>0 is a single-phase solution of that geometry. The API
+distinguishes two bases:
 
-- `single_phase_constant_pwf`: rama exponencial, exige b=0. El cliente afirma
-  el régimen BDF y la adecuación de productividad/almacenamiento constantes.
-- `empirical_arps_bdf`: familia tardía empírica b en [0,1], declarada por el
-  cliente. No infiere mecanismo, gas disuelto ni exponente de contrapresión.
+- `single_phase_constant_pwf`: exponential branch, requires b=0. The caller states
+  BDF regime and suitability of constant productivity/storage.
+- `empirical_arps_bdf`: empirical late family b in [0,1], declared by the caller.
+  It infers neither mechanism, dissolved gas nor backpressure exponent.
 
-Las curvas transitorias radiales de Figs. 2–4 **no se implementan ni conectan**.
-No se estima `r_e/r_w`, tiempo de transición o régimen a partir de los datos.
-`bdf_since` es una afirmación del llamador, nunca un resultado del ajuste.
+Radial transient curves of Figs. 2–4 are **not implemented or connected**.
+`r_e/r_w`, transition time or regime are not estimated from data.
+`bdf_since` is a caller statement, never a fitting result.
 
-## Escalas, origen y dominio
+## Scales, origin and domain
 
-Las entradas públicas son `wellkit.decline.late_from_match` y
-`wellkit.decline.fit_late` con `RateTimeFixedB`.
+Public inputs are `wellkit.decline.late_from_match` and
+`wellkit.decline.fit_late` with `RateTimeFixedB`.
 
 `LateBDF(origin, bdf_since, rate_scale_bbl_day, decline_scale_per_day, b, basis)`:
 
-- Fechas exactamente `datetime.date`, sin datetime ni conversión implícita.
-- `origin` es el origen matemático de la curva de declinación; no es un origen
-  radial `t_D`, el inicio inferido de producción ni necesariamente el comienzo
-  de BDF. `bdf_since >= origin`; se prohíbe evaluar/integrar antes de esa fecha.
-- `rate_scale_bbl_day = q_i > 0`: tasa instantánea de petróleo de superficie
-  en bbl/day extrapolada matemáticamente al origen declarado.
-- `decline_scale_per_day = D_i > 0`: declinación nominal inicial por día;
-  no efectiva, porcentaje, constante de tiempo ni declinación local posterior.
-- b es adimensional en [0,1], sin selección automática. `basis` es obligatorio.
-- Números: int/float exactos Python finitos; no bool, subclases, None o textos.
+- Dates exactly `datetime.date`, without datetime or implicit conversion.
+- `origin` is the mathematical origin of the decline curve; it is not a radial
+  origin `t_D`, inferred production start or necessarily the beginning of BDF.
+  `bdf_since >= origin`; evaluating/integrating before that date is forbidden.
+- `rate_scale_bbl_day = q_i > 0`: instantaneous surface oil rate in bbl/day
+  extrapolated mathematically to the declared origin.
+- `decline_scale_per_day = D_i > 0`: initial nominal decline per day;
+  not effective, percentage, time constant or later local decline.
+- b is dimensionless in [0,1], without automatic selection. `basis` is required.
+- Numbers: finite exact Python int/float; no bool, subclasses, None or texts.
 
-Con `elapsed=(at-origin).days`, la familia es
+With `elapsed=(at-origin).days`, the family is
 
 ```text
 t_Dd = D_i * elapsed
@@ -56,39 +57,40 @@ q_Dd = (1 + b*t_Dd)^(-1/b)               0<b<=1
 q(at) = q_i * q_Dd
 ```
 
-`dimensionless(at)` devuelve `(t_Dd,q_Dd)`. Se usa log1p y el límite continuo
-en cero. `rate(at)` y `volume(start,stop)` delegan en la API pública
-`Arps`, sin reimplementar su integración de calendario.
-La integral cubre [start,stop) y devuelve bbl; stop debe ser posterior a start.
-No se ajusta un volumen mensual como si fuese una tasa instantánea.
-El contrato rechaza escalas no representables y producción positiva que
-subdesborde a cero; no interpreta esos fallos como un corte físico.
+`dimensionless(at)` returns `(t_Dd,q_Dd)`. log1p and the continuous limit at zero
+are used. `rate(at)` and `volume(start,stop)` delegate to the public `Arps` API,
+without reimplementing its calendar integration.
+The integral covers [start,stop) and returns bbl; stop must be after start.
+A monthly volume is not fitted as if it were instantaneous rate.
+The contract rejects non-representable scales and positive production that
+underflows to zero; it does not interpret those failures as physical cutoff.
 
-### Punto de cotejo explícito
+### Explicit matching point
 
-`wellkit.decline.late_from_match` exige origin, bdf_since, at, rate_bbl_day, t_dd, q_dd, b y basis.
-El punto debe estar en BDF y después del origen, con tasa, t_dd y q_dd positivos.
-Comprueba q_dd contra la familia elegida (tolerancia relativa 1e-10, absoluta 0).
-No elige un punto ni estima b. Devuelve las dos escalas:
+`wellkit.decline.late_from_match` requires origin, bdf_since, at, rate_bbl_day,
+t_dd, q_dd, b and basis.
+The point must be in BDF and after origin, with positive rate, t_dd and q_dd.
+It checks q_dd against the chosen family (relative tolerance 1e-10, absolute 0).
+It does not choose a point or estimate b. It returns the two scales:
 
 ```text
 q_i = rate_bbl_day / q_dd
 D_i = t_dd / (at-origin).days
 ```
 
-Una sola coincidencia aporta escalas **condicionadas** a b y a los orígenes
-declarados; no identifica la familia ni demuestra que el histórico esté en BDF.
-La tolerancia admite redondeo numérico, no una lectura gráfica arbitraria.
+A single match provides scales **conditioned** on b and declared origins; it does
+not identify the family nor prove the history is in BDF.
+The tolerance admits numerical rounding, not arbitrary graphical reading.
 
-### Diferencia con parámetros físicos y variables radiales
+### Difference from physical parameters and radial variables
 
-En el original, `q_D` de Eq. 6 y `t_D` de Eq. 7 incluyen k, h, mu, B, phi,
-c_t, r_w y presiones. Las Eqs. 20–22 relacionan esas variables radiales con
-q_Dd/t_Dd usando `r_e/r_w`. No son intercambiables: estas API no reciben q_D/t_D.
-No incluyen radios, permeabilidad, porosidad ni propiedades PVT ocultas.
+In the original, `q_D` of Eq. 6 and `t_D` of Eq. 7 include k, h, mu, B, phi,
+c_t, r_w and pressures. Eqs. 20–22 relate those radial variables to q_Dd/t_Dd
+using `r_e/r_w`. They are not interchangeable: these APIs do not receive q_D/t_D.
+They include no hidden radii, permeability, porosity or PVT properties.
 
-Para el ejemplo monofásico, el cliente aporta S (bbl/psi), J (bbl/day/psi),
-p_i y p_wf absolutos (psia). De almacenamiento lineal y productividad constante:
+For the single-phase example, the caller supplies S (bbl/psi), J (bbl/day/psi),
+p_i and p_wf absolute (psia). From linear storage and constant productivity:
 
 ```text
 S * dp/dt = -J * (p-p_wf)
@@ -96,56 +98,57 @@ q_i = J * (p_i-p_wf),  D_i = J/S
 q(t) = J*(p_i-p_wf)*exp(-J*t/S)
 ```
 
-Esto corresponde a las Eqs. 9–16 con `N_pi=S*p_i` y
-`(q_i)_max=J*p_i`. `N_pi` en el artículo es la producción acumulada idealizada
-hasta presión cero, no una estimación universal de reservas recuperables.
-`q_i/D_i=S*(p_i-p_wf)` depende de esos supuestos y no se entrega como reservas.
-El ejemplo **suministra** S/J/p_i/p_wf: no los deduce de las escalas ajustadas.
-Inferir k o volumen de drenaje exigiría geometría, propiedades y presión
-independientes, además de un contrato y validación propios. Esa inversión queda
-fuera del módulo. Tampoco se extrapola este tanque a gas/PVT variables o multifase.
+This corresponds to Eqs. 9–16 with `N_pi=S*p_i` and
+`(q_i)_max=J*p_i`. `N_pi` in the article is idealized cumulative production to
+zero pressure, not a universal estimate of recoverable reserves.
+`q_i/D_i=S*(p_i-p_wf)` depends on those assumptions and is not delivered as
+reserves. The example **supplies** S/J/p_i/p_wf: it does not deduce them from
+fitted scales. Inferring k or drainage volume would require independent geometry,
+properties and pressure, plus its own contract and validation. That inversion is
+outside the module. This tank is also not extrapolated to variable PVT/gas or
+multiphase.
 
-## Ajuste tardío de b fijado
+## Late fixed-b fitting
 
-El núcleo `wellkit._kernels.pvt.fetkovich_late` recibe
+The `wellkit._kernels.pvt.fetkovich_late` core receives
 `fit_late(observations, *, origin, bdf_since, b, basis,
-reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` consume
-pares `(date, tasa instantánea positiva en bbl/day)`. Exige al menos tres fechas
-distintas dentro de BDF, ordena sin mutar y rechaza duplicados, ausencias y cero.
-No selecciona silenciosamente una ventana ni filtra datos transitorios.
+reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` and consumes
+`(date, positive instantaneous rate in bbl/day)` pairs. It requires at least three
+distinct dates inside BDF, sorts without mutating and rejects duplicates,
+absences and zero. It does not silently select a window or filter transient data.
 
-Reutiliza **sin modificar** `decline.classic_rate_time.fit_rate_time`:
+It reuses **without modification** `decline.classic_rate_time.fit_rate_time`:
 
-- b=0: mínimos cuadrados de `ln(q/qref)`.
-- b fijo en [1e-6,1]: mínimos cuadrados de `(q/qref)^(-b)`.
-- qref positivo explícito; límites q_i positivos finitos y D_i no negativos
-  finitos obligatorios, cada par cerrado y ordenado; parámetros fijados permitidos.
-- El solver público resuelve las restricciones en el objetivo transformado.
-  Los objetivos de distintas b no se comparan para seleccionar familia.
-- Un resultado D_i=0 se rechaza: no define una escala temporal de declinación.
-  Una curva constante puede requerir otro contrato; no se inventa D_i.
+- b=0: least squares of `ln(q/qref)`.
+- fixed b in [1e-6,1]: least squares of `(q/qref)^(-b)`.
+- explicit positive qref; finite positive q_i bounds and finite non-negative D_i
+  bounds required, each pair closed and ordered; fixed parameters allowed.
+- The public solver resolves constraints in the transformed objective.
+  Objectives at different b are not compared to select a family.
+- A D_i=0 result is rejected: it does not define a decline time scale.
+  A constant curve may require another contract; D_i is not invented.
 
-`LateFit` conserva modelo, `RateTimeFit` original (SSE transformada, restricciones
-activas y conteos), SSE adicional en tasa original en `(bbl/day)^2` y diagnósticos
-de b/origen/BDF declarados. La SSE de tasa original es informativa, **no** el
-objetivo minimizado. No hay confianza estadística o prueba de identificación.
-Para evaluación se acepta todo b en [0,1]; para ajuste se conserva el dominio
-del solver público, sin extender su comportamiento a `0<b<1e-6`.
+`LateFit` keeps model, original `RateTimeFit` (transformed SSE, active constraints
+and counts), additional original-rate SSE in `(bbl/day)^2` and declared b/origin/
+BDF diagnostics. Original-rate SSE is informative, **not** the minimized objective.
+There is no statistical confidence or identification test.
+For evaluation all b in [0,1] are accepted; for fitting the public solver domain is
+kept, without extending its behavior to `0<b<1e-6`.
 
-El ajuste numérico es una decisión de este contrato nuevo; no se atribuye al
-artículo un algoritmo de regresión automática. Fetkovich advierte en p. 1066
-que las familias son difíciles de distinguir en el tramo t_Dd pequeño (Fig. 1),
-y el ejemplo de p. 1072 muestra interpretaciones no únicas. Fijar b evita
-presentar una escala condicional como identificación libre de la familia.
+Numerical fitting is a decision of this new contract; no automatic regression
+algorithm is attributed to the article. Fetkovich warns on p. 1066 that families
+are hard to distinguish in the small t_Dd range (Fig. 1), and the example on
+p. 1072 shows non-unique interpretations. Fixing b avoids presenting a
+conditional scale as free family identification.
 
-## Ejemplo BDF sintético reproducible
+## Reproducible synthetic BDF example
 
 ```python
 from datetime import date
 from math import exp
 from wellkit.decline import RatePoint, RateTimeFixedB, fit_late, late_from_match
 
-# Entradas físicas declaradas, no resultados del ajuste:
+# Declared physical inputs, independent of the fit:
 pi, pwf = 3000.0, 1000.0       # psia absolutas
 J, S = 2.0, 200.0             # bbl/day/psi y bbl/psi
 origin, since = date(2024, 2, 1), date(2024, 2, 11)
@@ -167,29 +170,28 @@ print(result.model.rate(date(2024, 5, 11)))
 print(result.model.volume(since, date(2024, 5, 11)))
 ```
 
-## Rechazos y evidencia
+## Rejections
 
-`FetkovichError(ValueError).code` es uno de: `invalid_number`,
+`FetkovichError(ValueError).code` is one of: `invalid_number`,
 `positive_required`, `date_required`, `bdf_before_origin`, `invalid_b`,
 `invalid_basis`, `single_phase_requires_exponential`, `outside_declared_bdf`,
 `numeric_range`, `invalid_interval`, `positive_match_elapsed_required`,
 `inconsistent_match`, `unsupported_fit_b`, `insufficient_points`,
-`duplicate_date`, `zero_decline_no_time_scale`. Argumentos obligatorios ausentes
-y pares mal formados conservan errores Python; validación de límites y errores
-numéricos del ajustador público conservan sus `ValueError` documentados.
+`duplicate_date`, `zero_decline_no_time_scale`. Missing required arguments
+and malformed pairs keep Python errors; limit validation and numeric errors of
+the public fitter keep its documented `ValueError`.
 
-[Fixture JSON](cases/fetkovich-late.json): exponencial, hiperbólica b=1/2 y
-armónica con tasas/integrales calculadas por antiderivadas Decimal de 80 dígitos,
-más el tanque exponencial con S/J/presiones explícitos. Incluye febrero bisiesto
-y fechas irregulares. El fixture no reproduce mediciones del artículo.
-Pruebas adicionales: ajuste ruidoso contra regresión Decimal independiente,
-restricciones activas, cotejo público Arps, aditividad, límites b→0, dominio
-BDF, punto de cotejo inconsistente, datos constantes y rangos de float.
+[JSON fixture](cases/fetkovich-late.json): exponential, hyperbolic b=1/2 and
+harmonic with rates/integrals computed by 80-digit Decimal antiderivatives,
+plus the exponential tank with explicit S/J/pressures. It includes leap February
+and irregular dates. The fixture does not reproduce article measurements.
+Additional tests: noisy fit against independent Decimal regression, active
+constraints, public Arps comparison, additivity, b→0 limits, BDF domain,
+inconsistent matching point, constant data and float ranges.
 
-Entrega: wheel sin dependencias de ejecución nuevas, venv limpio fuera del
-checkout, tests/fixtures copiados sin fuentes, Python -I, imports en
-site-packages, suite completa y ejemplo público. SHA, versiones, wheel/hash,
-comandos, resultados y artefactos de validación en el PR de entrega, sin una
-ruta de workspace requerida.
-No se verifican campo, transitorios radiales, transición, inversión física,
-selección libre de b o paridad con otro evaluador. La casilla amplia queda parcial.
+Delivery: wheel without new runtime dependencies, clean venv outside the checkout,
+tests/fixtures copied without sources, Python -I, imports in site-packages, full
+suite and public example. SHA, versions, wheel/hash, commands, results and
+validation artifacts in the delivery PR, without a required workspace path.
+Field, radial transients, transition, physical inversion, free b selection or
+parity with another evaluator are not verified. The broad item remains partial.

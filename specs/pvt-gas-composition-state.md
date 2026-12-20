@@ -1,25 +1,27 @@
-# Estado de gas por composición con Peng–Robinson original
+# Gas state by composition with original Peng–Robinson
+
+## Status and scope
 
 API: `wellkit.fluids.gas_from_composition`.
-Compone la EOS aceptada de [Peng–Robinson 1976](pvt-gas-composition-eos.md) con
-masas molares de componente y un estado de referencia explícitos. Devuelve Z,
-densidad, factor volumétrico Bg, dZ/dp y compresibilidad isotérmica Cg.
-Ambos estados son gas homogéneo **supuesto por el llamador**; no se calcula
-estabilidad, equilibrio ni flash. Una raíz única no demuestra fase gaseosa.
+It composes the accepted [Peng–Robinson 1976](pvt-gas-composition-eos.md) EOS with
+component molar masses and an explicit reference state. It returns Z, density,
+volume factor Bg, dZ/dp and isothermal compressibility Cg.
+Both states are homogeneous gas **assumed by the caller**; stability, equilibrium
+or flash are not computed. A unique root does not prove a gas phase.
 
-## Fuente y derivación
+## Sources and decisions
 
-Peng y Robinson, *A New Two-Constant Equation of State*, I&EC Fundamentals
+Peng and Robinson, *A New Two-Constant Equation of State*, I&EC Fundamentals
 15(1), 59–64 (1976), [DOI](https://doi.org/10.1021/i160057a011),
-[copia visual del original, p.60](https://www.slideshare.net/slideshow/peng-amp-robinson-1976/67750123):
-Ec.5 (cúbica), 6–8 (A, B, Z), 9–10, 12–13, 17–18 y 20–22 (parámetros y
-mezcla). La [especificación oficial NIST](https://trc.nist.gov/TDE/Help/TDE103b/Model_Fitting_Control_Center/Activity_Coefficient_Model_Fitting/BinaryEOS-Peng-Robinson.htm)
-confirma la EOS dimensional, los coeficientes originales y la mezcla
-cuadrática simétrica. No se usan Kay, Wichert–Aziz, Kareem ni Lee.
+[visual copy of the original, p.60](https://www.slideshare.net/slideshow/peng-amp-robinson-1976/67750123):
+Eq. 5 (cubic), 6–8 (A, B, Z), 9–10, 12–13, 17–18 and 20–22 (parameters and
+mixing). The [official NIST specification](https://trc.nist.gov/TDE/Help/TDE103b/Model_Fitting_Control_Center/Activity_Coefficient_Model_Fitting/BinaryEOS-Peng-Robinson.htm)
+confirms the dimensional EOS, original coefficients and symmetric quadratic
+mixing. Kay, Wichert–Aziz, Kareem or Lee are not used.
 
-Las siguientes relaciones son derivaciones algebraicas de esa EOS, no una
-nueva correlación empírica. A T y composición constantes, con propiedades
-de componente y k_ij constantes respecto a p:
+The following relations are algebraic derivations of that EOS, not a new empirical
+correlation. At constant T and composition, with component properties and k_ij
+constant with respect to p:
 
 ```
 F = Z³ + (B-1)*Z² + (A-3B²-2B)*Z - AB+B²+B³ = 0
@@ -34,46 +36,45 @@ rho = (M/1000)/v
 Bg = v_reservoir/v_reference
 ```
 
-La implementación calcula primero `p*dZ/dp` y después
-`Cg=(1-p*dZ/dp/Z)/p` para evitar dividir términos intermedios por p.
-`math.fsum` reduce cancelación al formar la pendiente y el numerador.
-No evalúa presiones desplazadas ni deriva fuera del dominio.
+The implementation first computes `p*dZ/dp` and then
+`Cg=(1-p*dZ/dp/Z)/p` to avoid dividing intermediate terms by p.
+`math.fsum` reduces cancellation when forming the slope and numerator.
+It does not evaluate shifted pressures or differentiate outside the domain.
 
-## Entradas, unidades y referencia
+## Inputs
 
-`components` e `interactions` tienen el contrato completo de la EOS base:
-`PRComponent` exige fracción molar, Tc K, Pc kPa absolutos, factor acéntrico,
-clase y referencia; `PRInteraction` exige k_ij y referencia para cada par,
-incluso para CO2/H2S/N2 y ceros. Fracciones con `math.fsum(y)==1.0` exacto,
-sin normalización. Se conservan las identidades de las tres impurezas.
-La regla de mezcla es la de PR, sin corrección adicional por ácido.
+`components` and `interactions` have the complete contract of the base EOS:
+`PRComponent` requires mole fraction, Tc K, absolute Pc kPa, acentric factor,
+class and reference; `PRInteraction` requires k_ij and reference for each pair,
+even for CO2/H2S/N2 and zeros. Fractions with exact `math.fsum(y)==1.0`,
+without normalization. The identities of the three impurities are kept.
+The mixing rule is PR, without additional acid correction.
 
-`molar_masses` es obligatorio: una fila
-`ComponentMolarMass(name, molar_mass_g_mol, source)` para **cada** componente,
-incluidas fracciones cero, sin nombres extra ni duplicados. Masa positiva
-finita en g/mol y referencia no vacía; no hay catálogo ni masa inferida de
-gravedad. Las referencias se conservan, sin autenticar su validez física.
-El cambio de masa modifica M y rho, no la EOS, Bg ni Cg.
+`molar_masses` is required: one row `ComponentMolarMass(name, molar_mass_g_mol, source)`
+for **each** component, including zero fractions, without extra or duplicate
+names. Positive finite mass in g/mol and non-empty reference; there is no catalog
+or mass inferred from gravity. References are kept, without authenticating their
+physical validity. Changing mass modifies M and rho, not the EOS, Bg or Cg.
 
-Se exige `pressure_kpa`, `temperature_k`, `reference_pressure_kpa`,
-`reference_temperature_k`. La API aplica la hipótesis de fase gaseosa
-en ambos estados. Ambas presiones son **absolutas** y las
-temperaturas están en K. No hay estado estándar predeterminado. El llamador
-elige y declara el estado que utilizará como estándar o referencia; la API
-resuelve allí otra raíz con la misma composición y los mismos datos.
-No supone Z de referencia igual a uno, ni pérdida de componentes o condensado.
+`pressure_kpa`, `temperature_k`, `reference_pressure_kpa`,
+`reference_temperature_k` are required. The API applies the gas-phase hypothesis
+at both states. Both pressures are **absolute** and temperatures are in K.
+There is no default standard state. The caller chooses and declares the state to
+use as standard or reference; the API solves another root there with the same
+composition and data.
+It does not assume reference Z equal to one, nor component or condensate loss.
 
-`CompositionGasState` es inmutable y contiene `reservoir` y `reference` (resultados
-`PRGasVolume` con sus entradas y raíces), masas ordenadas por nombre,
-`molar_mass_g_mol`, `density_kg_m3`, `bg_m3_m3`, `dz_dp_per_kpa` y
-`cg_per_kpa`. Las propiedades `z_factor` y `reference_z_factor` acceden a
-cada raíz. Bg expresa m³ en el estado de yacimiento por m³ en la referencia;
-Cg y dZ/dp están en kPa⁻¹. No se convierten automáticamente a psi, scf o bbl.
+`CompositionGasState` is immutable and contains `reservoir` and `reference`
+(`PRGasVolume` results with their inputs and roots), masses ordered by name,
+`molar_mass_g_mol`, `density_kg_m3`, `bg_m3_m3`, `dz_dp_per_kpa` and
+`cg_per_kpa`. Properties `z_factor` and `reference_z_factor` access each root.
+Bg expresses reservoir-state m³ per reference m³; Cg and dZ/dp are in kPa⁻¹.
+They are not automatically converted to psi, scf or bbl.
 
 ```python
 from wellkit.fluids import ComponentMolarMass, PRComponent, gas_from_composition
 
-# Valores sintéticos; HC-A no designa un componente físico de catálogo.
+# Synthetic values; HC-A does not designate a physical catalog component.
 rows = [PRComponent("HC-A", "hydrocarbon", 1.0, 200.0, 4500.0, 0.01,
                     "Synthetic EOS parameters")]
 state = gas_from_composition(
@@ -89,39 +90,39 @@ assert abs(state.bg_m3_m3 - 0.09919995280636104) < 2e-13
 assert abs(state.cg_per_kpa - 0.0010086844820427683) < 2e-15
 ```
 
-## Dominio y rechazos
+## Domain and rejections
 
-Cada estado debe superar por separado el dominio de la EOS base: 1–32
-componentes, w en [-0.5,0.5], k_ij en [-1,1], T/Tc_i en [0.2,5], raíz de
-alfa positiva, A en [1e-5,5], B en [1e-5,0.5], discriminante de raíz única
-bien separado, Z>B y controles de residuo. Estos límites son un sobre
-numérico implementado, **no rangos experimentales de validación de gas ácido**.
+Each state must separately pass the base EOS domain: 1–32 components, w in
+[-0.5,0.5], k_ij in [-1,1], T/Tc_i in [0.2,5], positive alpha root, A in
+[1e-5,5], B in [1e-5,0.5], well-separated unique-root discriminant, Z>B and
+residual checks. These limits are an implemented numeric envelope, **not
+experimental acid-gas validation ranges**.
 
-Esta composición añade un margen más estricto en **ambas** raíces:
+This composition adds a stricter margin on **both** roots:
 
 ```
 F_Z > 1e-3*max(1, 3Z² + abs(2(B-1)Z) + abs(A-3B²-2B))
 ```
 
-Se rechaza el estado completo si falla una raíz, incluso la de referencia.
-No se devuelve derivada cerca de degeneración ni un Bg apoyado en una raíz
-mal condicionada. Se exige dZ/dp finita, sin subdesbordamiento de un resultado
-no nulo, Cg finita positiva y M/rho/Bg finitos positivos representables.
-No se promete éxito para todo punto del sobre.
+The whole state is rejected if either root fails, including the reference one.
+No derivative is returned near degeneracy nor Bg supported by an ill-conditioned
+root. Finite dZ/dp, no underflow of a non-zero result, finite positive Cg and
+representable finite positive M/rho/Bg are required. Success at every point of
+the envelope is not promised.
 
-`GasCompositionStateError(ValueError)` expone `code` y `field`. Los errores
-heredados de EOS conservan su código con prefijo `reservoir.` o `reference.`
-en el campo. Códigos propios: `INVALID_COLLECTION`, `INVALID_TEXT`,
-`INVALID_NUMBER`, `OUTSIDE_DOMAIN`, `INVALID_MOLAR_MASS`,
-`DUPLICATE_MOLAR_MASS`, `MOLAR_MASS_NAMES_MISMATCH`, `ILL_CONDITIONED_ROOT`,
-`UNREPRESENTABLE_RESULT`, `NONPOSITIVE_COMPRESSIBILITY`.
+`GasCompositionStateError(ValueError)` exposes `code` and `field`. Errors inherited
+from EOS keep their code with prefix `reservoir.` or `reference.` in the field.
+Own codes: `INVALID_COLLECTION`, `INVALID_TEXT`, `INVALID_NUMBER`,
+`OUTSIDE_DOMAIN`, `INVALID_MOLAR_MASS`, `DUPLICATE_MOLAR_MASS`,
+`MOLAR_MASS_NAMES_MISMATCH`, `ILL_CONDITIONED_ROOT`, `UNREPRESENTABLE_RESULT`,
+`NONPOSITIVE_COMPRESSIBILITY`.
 
-## Evidencia y alcance pendiente
+## Evidence and pending scope
 
-[Fixture JSON](cases/pvt-gas-composition-state.json): cuatro casos sintéticos
-(puro, diluido, denso y mezcla con CO2/H2S/N2) y rechazos portátiles. El
-oráculo reproducible en las pruebas usa Decimal90, parámetros dimensionales,
-bisección de p(v) y su derivada independiente:
+[JSON fixture](cases/pvt-gas-composition-state.json): four synthetic cases (pure,
+dilute, dense and mixture with CO2/H2S/N2) and portable rejections. The reproducible
+oracle in the tests uses Decimal90, dimensional parameters, bisection of p(v) and
+its independent derivative:
 
 ```
 dp/dv = -RT/(v-b)² + a*(2v+2b)/(v²+2vb-b²)²
@@ -129,20 +130,20 @@ Cg = -1/(v*dp/dv)
 dZ/dp = [v+p/(dp/dv)]/(RT)
 ```
 
-También contrasta diferencias finitas de cinco puntos en Z con pasos 0.001
-y 0.0005 kPa, una malla p/T, condicionamiento cerca del punto triple de la
-cúbica y fallos independientes de cada raíz. Casos fixture: tolerancia
-relativa 5e-12 para estados, diferencia absoluta <=2e-15 kPa⁻¹ para dZ/dp
-frente a diferencias finitas. Malla y caso cerca del margen: tolerancia
-relativa 2e-9 en Cg; esto es evidencia numérica en esos casos, no una garantía
-uniforme de error empírico. Se verifican identidad Bg=1 en estados iguales,
-consistencia de masa y conversión g/kg, y generadores/permutaciones.
+It also compares five-point finite differences of Z with steps 0.001 and
+0.0005 kPa, a p/T grid, conditioning near the cubic triple point and independent
+failures of each root. Fixture cases: relative tolerance 5e-12 for states,
+absolute difference <=2e-15 kPa⁻¹ for dZ/dp against finite differences. Grid and
+near-margin case: relative tolerance 2e-9 in Cg; this is numerical evidence in
+those cases, not a uniform empirical error guarantee. Identity Bg=1 in equal
+states, mass consistency and g/kg conversion, and generators/permutations are
+verified.
 
-La casilla `Propiedades de gas por composición, con impurezas en los rangos
-cotejados.` sigue **parcial**. No se ha cotejado un rango empírico para Z,
-rho, Bg o Cg de mezclas ácidas reales con datos de componente/k_ij calibrados.
-La viscosidad ácida sigue sin fuente/casos/rango experimental verificados:
-esta API no devuelve viscosidad ni acepta un valor para presentarlo como
-correlación. No hay estabilidad, flash, composiciones de equilibrio ni
-aptitud de campo validada. Los datos sintéticos verifican implementación y
-unidades; no son datos experimentales ni reproducen material legacy.
+The item `Gas properties by composition, with impurities in the compared ranges.`
+remains **partial**. No empirical range for Z, rho, Bg or Cg of real acid mixtures
+with calibrated component/k_ij data has been compared. Acid viscosity still lacks
+verified source/cases/experimental range: this API returns no viscosity nor
+accepts a value to present it as a correlation. There is no stability, flash,
+equilibrium composition or validated field suitability. Synthetic data verify
+implementation and units; they are not experimental data nor reproduce legacy
+material.

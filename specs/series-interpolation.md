@@ -1,71 +1,71 @@
-# Interpolación, escalones e integración sobre soporte XY explícito
+# Interpolation, steps and integration on explicit XY support
 
-## Alcance y trazabilidad
+## Status and scope
 
-Contrato autónomo de biblioteca estándar Python >=3.11; casos sintéticos, sin
-código/datos de proveedor ni supuestos de evaluadores anteriores. Completa estas
-casillas de TODO.md en la base `3db70f63e0529fc2007f1968c4d06d0952367fa4`:
+Autonomous standard-library Python >=3.11 contract; synthetic cases, without
+vendor code/data or assumptions from previous evaluators. It completes these
+TODO.md items at base `3db70f63e0529fc2007f1968c4d06d0952367fa4`:
 
-- L75: `Interpolación de series con pares XY explícitos.`
-- L76: `Evaluación de series escalonadas.`
-- L77: `Integración de área bajo una serie.`
+- L75: `Series interpolation with explicit XY pairs.`
+- L76: `Evaluation of stepped series.`
+- L77: `Area integration under a series.`
 
-Las tres están completas dentro del alcance descrito, sin partes pendientes.
-Solo añade interpolation.py, pruebas, ficha y fixture propios. No cambia otras
-series, calendario, TODO, índices, dependencias ni infraestructura. No ofrece
-paridad con software de terceros ni interpreta formatos heredados.
+All three are complete within the described scope, without pending parts.
+It only adds interpolation.py, tests, spec and fixture of its own. It changes no
+other series, calendar, TODO, indices, dependencies or infrastructure. It offers
+no parity with third-party software and does not interpret legacy formats.
 
-## Dominio común, unidades y orden
+## Inputs
 
-`points` es un iterable finito no vacío de pares `(x, y)` de **una única serie**.
-x es int/float Python exacto (no bool ni subtipos), finito y dentro del rango
-float. y tiene el mismo dominio numérico o None. Rechaza NaN, infinitos, cadenas,
-fechas, objetos arbitrarios y enteros fuera del rango finito float. Null solo se
-expresa como None (`null` en JSON); cero, negativos y −0.0 son valores medidos.
-No hay coerción, selección de series o mezcla de identidades.
+`points` is a finite non-empty iterable of `(x, y)` pairs of **one series**.
+x is an exact Python int/float (not bool or subclasses), finite and within float
+range. y has the same numeric domain or None. Rejects NaN, infinities, strings,
+dates, arbitrary objects and integers outside finite float range. Null is only
+expressed as None (`null` in JSON); zero, negatives and −0.0 are measured values.
+There is no coercion, series selection or identity mixing.
 
-Los x deben ser **estrictamente crecientes** en el orden suministrado. Se rechaza
-cualquier duplicado, incluso 0 y 0.0 o un y null, y cualquier inversión. No ordena
-ni deduplica. Una sola observación define un dominio de un punto; no permite
-interpolar segmentos o área de ancho positivo. La entrada vacía es inválida.
-Todos los puntos se validan, incluso fuera del intervalo/consulta seleccionada.
-No muta entradas, consume cada iterable una vez y devuelve salidas materializadas.
+x values must be **strictly increasing** in supplied order. Any duplicate, even
+0 and 0.0 or a null y, and any inversion is rejected. It does not sort or
+deduplicate. A single observation defines a one-point domain; it does not allow
+interpolating segments or area of positive width. Empty input is invalid.
+All points are validated, even outside the selected interval/query.
+It does not mutate inputs, consumes each iterable once and returns materialized
+outputs.
 
-El cliente declara ejes numéricos y unidades compatibles antes de invocar la API.
-No hace análisis dimensional ni convierte fechas a tiempo. x y queries/start/stop
-comparten unidad; y y valores evaluados comparten otra. La integral tiene unidad
-**unidad de x × unidad de y**. Por ejemplo, días y m³/día producen m³. No elimina
-huecos ni sustituye la duración por índices ordinales. Si un hueco debe impedir
-soporte, el cliente debe declararlo con un nodo null; dos nodos consecutivos
-finitos declaran el segmento entre ellos, sea cual sea su distancia.
+The caller declares numeric axes and compatible units before invoking the API.
+It does no dimensional analysis or date-to-time conversion. x and queries/start/
+stop share a unit; y and evaluated values share another. The integral has unit
+**x unit × y unit**. For example, days and m³/day produce m³. It does not remove
+gaps or replace duration with ordinal indices. If a gap must prevent support, the
+caller must declare it with a null node; two consecutive finite nodes declare the
+segment between them, whatever their distance.
 
-## Modelos y soporte
+## Models and support
 
-`method` es obligatorio en ambas funciones:
+`method` is required in both functions:
 
-| method | Interior del segmento (x[i], x[i+1]) | Soporte necesario |
+| method | Segment interior (x[i], x[i+1]) | Required support |
 | --- | --- | --- |
-| linear | (1−w)y[i] + w y[i+1], w=(q−x[i])/(x[i+1]−x[i]) | Ambos y no-null |
-| previous | y[i], valor del nodo izquierdo | Solo y[i] no-null |
-| next | y[i+1], valor del nodo derecho | Solo y[i+1] no-null |
+| linear | (1−w)y[i] + w y[i+1], w=(q−x[i])/(x[i+1]−x[i]) | Both y non-null |
+| previous | y[i], left node value | Only y[i] non-null |
+| next | y[i+1], right node value | Only y[i+1] non-null |
 
-En cualquier **nodo exacto**, los tres modelos devuelven su propio y, incluso
-None, sin tomar un valor vecino. No usa tolerancia, redondeo de eje o búsqueda
-aproximada: 1.0 coincide con 1, pero un float vecino distinto no coincide. Enteros
-se conservan exactamente, incluidos x consecutivos por encima de 2**53.
-Los queries float se interpretan con su valor binario suministrado, no con su
-representación decimal ideal.
+At any **exact node**, all three models return their own y, including None,
+without taking a neighbor value. It uses no tolerance, axis rounding or
+approximate search: 1.0 matches 1, but a distinct neighboring float does not.
+Integers are preserved exactly, including consecutive x above 2**53.
+Float queries are interpreted with their supplied binary value, not their ideal
+decimal representation.
 
-`previous` conserva el valor hacia la derecha: es continuo por la derecha en
-nodos interiores con valores finitos. `next` conserva hacia la izquierda y es
-continuo por la izquierda. En ambos casos se aplica la regla de nodo exacto en
-los extremos del dominio. La diferencia en un nodo aislado no altera el área.
-Un nodo null no se elimina para unir los nodos finitos a sus lados. Con linear
-invalida los dos segmentos adyacentes; con previous solo el que sale a la derecha,
-y con next solo el que llega desde la izquierda. Son soportes distintos por
-contrato, no un relleno automático.
+`previous` carries the value to the right: it is right-continuous at interior
+nodes with finite values. `next` carries to the left and is left-continuous. In
+both cases the exact-node rule applies at domain endpoints. The difference at an
+isolated node does not alter the area. A null node is not removed to join finite
+nodes on its sides. With linear it invalidates both adjacent segments; with
+previous only the one leaving to the right, and with next only the one arriving
+from the left. They are distinct supports by contract, not automatic filling.
 
-## Evaluación pública
+## Public evaluation
 
 ```python
 from wellkit._kernels.series.interpolation import evaluate
@@ -78,22 +78,22 @@ assert evaluate(points, queries=[1, 2], method="next",
                 outside="raise", missing="raise") == (2, 2)
 ```
 
-`evaluate(points, *, queries, method, outside, missing)` devuelve tupla de
-float/None con una salida por query, en el orden solicitado y reteniendo
-repeticiones. Queries pueden llegar desordenados y ser negativos si pertenecen
-al dominio; deben cumplir el dominio numérico de x y no ser None.
+`evaluate(points, *, queries, method, outside, missing)` returns a tuple of
+float/None with one output per query, in requested order and retaining
+repetitions. Queries may arrive unordered and be negative if within the domain;
+they must satisfy the numeric domain of x and not be None.
 
-- `outside="raise"`: consulta fuera de [x[0], x[-1]] falla.
-- `outside="null"`: consulta fuera devuelve None, sin extrapolar ni saturar al
-  extremo. Esta política se aplica independientemente de missing.
-- `missing="raise"`: nodo exacto null o interior sin soporte falla.
-- `missing="null"`: falta de soporte devuelve None, sin puente ni relleno.
+- `outside="raise"`: query outside [x[0], x[-1]] fails.
+- `outside="null"`: outside query returns None, without extrapolating or
+  saturating to the endpoint. This policy applies independently of missing.
+- `missing="raise"`: exact null node or interior without support fails.
+- `missing="null"`: missing support returns None, without bridging or filling.
 
-Queries vacíos devuelven (), después de validar opciones y toda la serie.
-Una consulta exacta válida no requiere que los vecinos tengan soporte. Con una
-sola observación, solo su x pertenece al dominio.
+Empty queries return (), after validating options and the whole series.
+A valid exact query does not require neighbors to have support. With a single
+observation, only its x belongs to the domain.
 
-## Integración pública y cobertura explícita
+## Public integration and explicit coverage
 
 ```python
 from wellkit._kernels.series.interpolation import integrate
@@ -104,93 +104,101 @@ assert r.supported_segments == (0, 3)
 assert r.missing_segments == (1, 2)
 ```
 
-`integrate(points, *, start, stop, method, missing)` integra el intervalo explícito
-[start, stop]. Ambos límites deben ser numéricos válidos y **estar dentro del
-dominio**; rechaza cualquier parte exterior, incluso con missing=omit. No recorta
-al dominio ni extrapola. Exige start ≤ stop; rechaza dirección inversa en lugar
-de invertir signo implícitamente. El área es algebraica/con signo de y, no el
-área geométrica de |y|. Las contribuciones negativas pueden cancelar positivas.
+`integrate(points, *, start, stop, method, missing)` integrates the explicit
+interval [start, stop]. Both limits must be valid numbers and **inside the
+domain**; it rejects any exterior part, even with missing=omit. It does not clip
+to the domain or extrapolate. It requires start ≤ stop; it rejects reverse
+direction instead of implicitly flipping sign. Area is algebraic/signed in y,
+not geometric area of |y|. Negative contributions may cancel positive ones.
 
-Para cada segmento i, toma su intersección de ancho positivo [a,b] con el intervalo
-solicitado. Linear evalúa sus extremos con el mismo interpolante y aplica el
-**trapecio** (b−a)*(f(a)+f(b))/2. Es la integral exacta del modelo lineal por
-tramos, no una cuadratura adaptativa de una función desconocida. Previous/next
-aplican **rectángulos** de ancho b−a y altura izquierda/derecha del segmento
-original, respectivamente. Los límites parciales no cambian la dirección del
-escalón. No integra usando solo la lista de queries de evaluate.
+For each segment i, it takes its positive-width intersection [a,b] with the
+requested interval. Linear evaluates its endpoints with the same interpolant and
+applies the **trapezoid** (b−a)*(f(a)+f(b))/2. It is the exact integral of the
+piecewise linear model, not adaptive quadrature of an unknown function.
+Previous/next apply **rectangles** of width b−a and left/right height of the
+original segment, respectively. Partial limits do not change step direction.
+It does not integrate using only the evaluate query list.
 
-Retorna `AreaResult(area, complete, supported_segments, missing_segments)`, dataclass
-inmutable. `area` es float o None; `complete` indica que no faltan intersecciones
-de ancho positivo. Las tuplas contienen índices i del nodo izquierdo original,
-en orden creciente. La porción de ese segmento incluida en el cálculo es
-[max(start,x[i]), min(stop,x[i+1])]. No fusiona ni renumera segmentos al omitirlos.
+Returns `AreaResult(area, complete, supported_segments, missing_segments)`, immutable
+dataclass. `area` is float or None; `complete` indicates no positive-width
+intersections are missing. The tuples contain indices i of the original left node,
+in increasing order. The portion of that segment included in the calculation is
+[max(start,x[i]), min(stop,x[i+1])]. It does not merge or renumber segments when
+omitting them.
 
-Políticas obligatorias de segmentos faltantes:
+Required missing-segment policies:
 
-| missing | Falta al menos una porción de ancho positivo |
+| missing | At least one positive-width portion is missing |
 | --- | --- |
-| raise | SeriesError missing_support, sin devolver área parcial |
-| propagate | area=None y complete=False; conserva diagnóstico de todos los segmentos |
-| omit | Suma solo porciones soportadas; complete=False y diagnóstico explícito |
+| raise | SeriesError missing_support, without returning partial area |
+| propagate | area=None and complete=False; keeps diagnostics of all segments |
+| omit | Sums only supported portions; complete=False and explicit diagnostics |
 
-Con omit, si **ninguna** porción positiva tiene soporte, area=None: nunca devuelve
-un cero que simule medición. Si el soporte conocido tiene y=0, su área cero sí es
-válida y su índice queda registrado. Si no faltan porciones, las tres políticas
-dan la misma área completa. No redistribuye el ancho faltante ni normaliza una
-suma parcial al ancho total. `area` con complete=False no representa la integral
-total del intervalo: el cliente debe conservar su diagnóstico de cobertura.
+With omit, if **no** positive portion has support, area=None: it never returns a
+zero simulating measurement. If known support has y=0, its zero area is indeed
+valid and its index is recorded. If no portions are missing, all three policies
+give the same complete area. It does not redistribute missing width or normalize
+a partial sum to total width. `area` with complete=False does not represent the
+total integral of the interval: the caller must keep its coverage diagnostics.
 
-Un intervalo start=stop dentro del dominio tiene medida cero: area=0,
-complete=True y ambas tuplas vacías, incluso si ese punto es null. No afirma
-soporte de ancho positivo. Un null aislado en la frontera de un rectángulo que
-usa el otro nodo tiene medida cero y no invalida ese rectángulo; evaluate en esa
-frontera exacta sigue devolviendo null. Segmentos que solo tocan un límite y
-null fuera del intervalo solicitado no afectan el área.
+An interval start=stop inside the domain has zero measure: area=0,
+complete=True and both tuples empty, even if that point is null. It does not
+claim positive-width support. An isolated null at the boundary of a rectangle
+that uses the other node has zero measure and does not invalidate that rectangle;
+evaluate at that exact boundary still returns null. Segments that only touch a
+limit and nulls outside the requested interval do not affect area.
 
-## Precisión y errores
+## Precision and errors
 
-Se usa Fraction de biblioteca estándar para conservar enteros exactos y el valor
-binario recibido de cada float. Diferencias de x, interpolantes y áreas parciales
-se calculan racionalmente antes de redondear **la salida final** a float. Así se
-admite x=±1e308 sin exigir que la distancia 2e308 sea un float, y áreas parciales
-muy grandes pueden cancelarse antes de convertir. No introduce dependencias.
-Se permite redondeo y subdesbordamiento normales de float; no se garantiza un
-resultado no-cero cuando su magnitud es menor que la representable.
+Standard-library Fraction is used to preserve exact integers and the received
+binary value of each float. Differences of x, interpolants and partial areas are
+computed rationally before rounding **the final output** to float. Thus x=±1e308
+is admitted without requiring the distance 2e308 to be a float, and very large
+partial areas may cancel before conversion. It introduces no dependencies.
+Normal float rounding and underflow are allowed; a non-zero result is not
+guaranteed when its magnitude is below the representable value.
 
-Una salida final fuera del rango float finito falla con `result_out_of_range`,
-sin infinito ni saturación. Por ejemplo, integrar y=1e308 en [0,2] falla en los
-tres modelos. La evaluación es convexa entre valores finitos, pero conserva la
-comprobación de rango final. Bajo propagate sin área identificable no convierte
-un subtotal a float ni exige que ese subtotal sea representable.
+A final output outside finite float range fails with `result_out_of_range`,
+without infinity or saturation. For example, integrating y=1e308 on [0,2] fails in
+all three models. Evaluation is convex between finite values, but keeps the
+final range check. Under propagate without an identifiable area, it does not
+convert a subtotal to float nor require that subtotal to be representable.
 
-SeriesError con texto estable: `invalid_number`, `empty_points`,
+SeriesError with stable text: `invalid_number`, `empty_points`,
 `axis_not_strictly_increasing`, `invalid_method`, `invalid_outside_policy`,
 `invalid_missing_policy`, `query_outside_domain`, `missing_support`,
 `reversed_interval`, `interval_outside_domain`, `result_out_of_range`.
-Valida opciones, puntos, queries/límites, dominio y soporte. Filas mal formadas,
-no iterables o iterables rotos conservan su error Python original. No hay salida
-parcial ante error. Los constructores de resultado son contenedores, sin validar
-instancias manuales. Materializa puntos/queries de salida y usa aritmética
-racional potencialmente costosa; no es una API streaming para volúmenes masivos.
+It validates options, points, queries/limits, domain and support. Malformed rows,
+non-iterables or broken iterables keep their original Python error. No partial
+output on error. Result constructors are containers, without validating manual
+instances. It materializes output points/queries and uses potentially expensive
+rational arithmetic; it is not a streaming API for massive volumes.
 
-## Casos y evidencia
+## Synthetic cases and acceptance
 
-[cases/series-interpolation.json](cases/series-interpolation.json) contiene casos
-analíticos sintéticos constantes: y=2x−2 en [0,2], seguido de y=2 en [2,5], tiene
-área lineal 0+6=6; previous da −4+6=2 y next da 4+6=10. En [0.5,3], lineal da
-0.75+2=2.75. Los casos null registran explícitamente los índices de soporte.
-Las expectativas no se generan llamando a la implementación.
+[cases/series-interpolation.json](cases/series-interpolation.json) contains
+constant synthetic analytic cases: y=2x−2 on [0,2], followed by y=2 on [2,5], has
+linear area 0+6=6; previous gives −4+6=2 and next gives 4+6=10. On [0.5,3], linear
+gives 0.75+2=2.75. Null cases explicitly record support indices.
+Expectations are not generated by calling the implementation.
 
-`tests/test_series_interpolation.py` verifica la API pública y usa el oráculo
-independiente F(x)=m*x²/2+b*x con Decimal para integrar rectas y la fórmula
-m*x+b para consultas. Los escalones se cotejan con sumas de rectángulos conocidas.
-Comprueba null frente a cero, recorte por límites internos, discontinuidades,
-soporte totalmente ausente, intervalo nulo, singleton, orden/duplicados, queries
-exactos, cancelación, enteros consecutivos grandes, x extremos y rechazo de área
-no representable.
+`tests/test_series_interpolation.py` verifies the public API and uses the
+independent oracle F(x)=m*x²/2+b*x with Decimal to integrate lines and the formula
+m*x+b for queries. Steps are compared with sums of known rectangles.
+It checks null versus zero, clipping by internal limits, discontinuities,
+completely absent support, null interval, singleton, order/duplicates, exact
+queries, cancellation, large consecutive integers, extreme x and rejection of
+non-representable area.
 
-El PR registra SHA exacto y resultados separados de suite completa en fuente y
-suite completa contra wheel instalada en venv nuevo sin paquetes del sistema,
-con `python -I` y copias portables de tests/fixtures **fuera del checkout**. Verifica
-importación desde site-packages sin código fuente en sys.path. No verifica software
-proveedor, otros sistemas operativos o versiones de Python.
+The PR records exact SHA and separate results of the source full suite and the
+full suite against a wheel installed in a new venv without system packages, with
+`python -I` and portable copies of tests/fixtures **outside the checkout**. It
+verifies import from site-packages without source code on sys.path. Vendor
+software, other operating systems or Python versions are not verified.
+
+## Sources and decisions
+
+The linear model uses standard linear interpolation. The previous and next
+models use piecewise-constant steps. Method defined by Wellkit: the API’s
+exact-node behavior, support and gap policies, diagnostics and rational
+integration are specific to this contract.

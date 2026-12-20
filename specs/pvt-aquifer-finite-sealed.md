@@ -1,43 +1,43 @@
-# Difusión radial en un anillo con exterior sellado
+# Radial diffusion in an annulus with sealed exterior
 
-## Contrato independiente y fuente
+## Status and scope
 
-Dos problemas lineales diferentes sobre 1<r<R: presión interior fija produce
-**acumulado adimensional Wd**; caudal interior fijo produce **caída de presión
-adimensional en r=1**. Exterior impermeable en ambos. No son el mismo observable,
-ni se obtiene uno invirtiendo punto a punto el otro.
+Two different linear problems on 1<r<R: fixed inner pressure produces
+**dimensionless cumulative Wd**; fixed inner rate produces **dimensionless pressure
+drawdown at r=1**. Impermeable exterior in both. They are not the same observable,
+nor is one obtained by pointwise inversion of the other.
 
-Fuente primaria pública: A.F. van Everdingen y W. Hurst (1949), *The Application
+Public primary source: A.F. van Everdingen and W. Hurst (1949), *The Application
 of the Laplace Transformation to Flow Problems in Reservoirs*, Transactions AIME
 186, 305–324, [DOI 10.2118/949305-G](https://doi.org/10.2118/949305-G),
-[PDF público legible](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_19C/P620_19C_Reading_Portfolio_%28Refs%29/12_SPE_949305-G_%28van_Everdingen_Hurst%29.pdf).
-Se verificaron las definiciones de las secciones II/IV, el límite temprano de VI,
-el borde sellado y las transformadas de VII, y visualmente Tables II–III en
-páginas impresas 315–316. VII-11–13, página 321, permiten cotejar la solución
-tardía del modo de caudal. Las tablas solo reciben la comparación agregada
-indicada al final; no son fixtures ni datos de ajuste.
+[readable public PDF](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_19C/P620_19C_Reading_Portfolio_%28Refs%29/12_SPE_949305-G_%28van_Everdingen_Hurst%29.pdf).
+Definitions of sections II/IV, early VI limit, sealed boundary and VII transforms
+were verified, and Tables II–III visually on printed pages 315–316.
+VII-11–13, page 321, allow comparing the late solution of the rate mode.
+Tables only receive the aggregate comparison indicated at the end; they are not
+fixtures or fitting data.
 
-Se supone medio radial homogéneo, monofásico ligeramente compresible, propiedades
-constantes y Darcy lineal. No hay gravedad, almacenamiento/daño de pozo, variación
-PVT ni cambio de fase. Esta entrega solo cubre el anillo sellado y los dos
-escalones unitarios declarados; no acredita una familia general de acuíferos.
-No modifica otros módulos, TODO, índice, dependencias o infraestructura.
+Homogeneous slightly compressible single-phase radial medium, constant properties
+and linear Darcy are assumed. No gravity, well storage/damage, PVT variation or
+phase change. This delivery only covers the sealed annulus and the two declared
+unit steps; it does not certify a general aquifer family.
+It modifies no other modules, TODO, index, dependencies or infrastructure.
 
-## Normalización y condiciones de borde
+## Normalization and boundary conditions
 
-Usar un sistema dimensional coherente: radio interior a>0, radio exterior Ra,
-espesor h, k, mu, porosidad phi y compresibilidad/almacenamiento efectivo c_t
-constantes positivos. El cliente resuelve esos datos físicos; esta API solo
-recibe r, R y t_D adimensionales:
+Use a coherent dimensional system: inner radius a>0, outer radius Ra,
+thickness h, k, mu, porosity phi and effective compressibility/storage c_t
+positive constants. The client resolves those physical data; this API only
+receives dimensionless r, R and t_D:
 
 ```
 r=radio/a; R=radio_exterior/a
-t_D=k*T/(phi*mu*c_t*a²)                 (sin factor 4)
+t_D=k*T/(phi*mu*c_t*a²)                 (without a factor of 4)
 u_t = (r*u_r)_r/r; u(r,0)=0; u_r(R,t)=0
 ```
 
-**pressure_step**: u=(p_initial-p)/Delta_p, Delta_p>0 constante,
-u(1,t>0)=1. El salto en el borde en t=0 no es una masa inicial:
+**pressure_step**: u=(p_initial-p)/Delta_p, Delta_p>0 constant,
+u(1,t>0)=1. The boundary jump at t=0 is not an initial mass:
 
 ```
 Wd(t)=integral_1^R r*u(r,t)dr
@@ -46,10 +46,10 @@ W(T)=2*pi*phi*c_t*h*a²*Delta_p*Wd(t_D)
 mean_drawdown_D=Wd/C; C=(R²-1)/2
 ```
 
-W es volumen a condiciones de yacimiento en una base fija compatible con el
-almacenamiento. No es stock-tank ni requiere un factor de volumen inferido.
+W is reservoir-conditions volume on a fixed basis compatible with storage.
+It is not stock-tank nor does it require an inferred volume factor.
 
-**constant_rate**: q>0 total constante hacia el pozo desde T=0,
+**constant_rate**: constant total q>0 toward the well from T=0,
 u=2*pi*k*h*(p_initial-p)/(q*mu), u_r(1,t)=-1:
 
 ```
@@ -58,16 +58,16 @@ integral_1^R r*u(r,t)dr=t_D
 mean_drawdown_D=t_D/C
 ```
 
-El factor 2*pi ya cuenta toda la circunferencia; no se multiplica de nuevo por
-caras. El volumen retirado es q*T; P_D es presión normalizada, no ese volumen.
-La normalización no se estima ni se ajusta con las tablas. La API no convierte
-unidades y no puede detectar tiempo físico etiquetado erróneamente como t_D.
+Factor 2*pi already accounts for the whole circumference; it is not multiplied
+again by faces. Withdrawn volume is q*T; P_D is normalized pressure, not that
+volume. The normalization is neither estimated nor adjusted with the tables. The
+API does not convert units and cannot detect physical time mislabeled as t_D.
 
-## Controles analíticos derivados
+## Derived analytic controls
 
-La conservación y el principio del máximo dan 0<=Wd<=C y Wd→C. En el modo de
-caudal, la media crece exactamente con pendiente 1/C=2/(R²-1). Para el régimen
-tardío escribir u=t_D/C+v(r), con media de v igual a cero:
+Conservation and the maximum principle give 0<=Wd<=C and Wd→C. In rate mode, the
+mean rises exactly with slope 1/C=2/(R²-1). For the late regime write
+u=t_D/C+v(r), with mean of v equal to zero:
 
 ```
 A=R²-1
@@ -77,55 +77,54 @@ I(R)=v(1)=R^4*log(R)/A²-(3*R²-1)/(4*A)
 P_D(t_D)=t_D/C+I(R)+transitorios decrecientes
 ```
 
-La prueba integra numéricamente el perfil logarítmico para comprobar I(R),
-independientemente de la expresión cerrada. Para tiempo pequeño frente a la
-escala del borde exterior, ambos observables tienen término principal
-2*sqrt(t_D/pi). El término siguiente difiere por modo: este límite no es una
-fórmula exacta para tiempos finitos. Las pruebas comprueban la aproximación
-progresiva al reducir t_D hasta .001; allí la diferencia relativa es inferior
-a 1.5%, incluyendo la tolerancia numérica del núcleo.
+The test numerically integrates the logarithmic profile to check I(R),
+independently of the closed expression. For time small relative to the outer
+boundary scale, both observables have leading term 2*sqrt(t_D/pi). The next term
+differs by mode: this limit is not an exact formula for finite times. Tests check
+progressive approximation when reducing t_D to .001; there relative difference is
+below 1.5%, including core numerical tolerance.
 
-## Método y criterio de convergencia
+## Method and convergence criterion
 
-Biblioteca estándar, sin funciones especiales externas. Volúmenes finitos en
-anillos de paso radial uniforme: centro c_i, masa m_i=dr*c_i, conductancia
-entre centros g_i=1/log(c_(i+1)/c_i). En presión fija se añade la conductancia
-interior 1/log(c_0); en caudal fijo se añade una fuente unitaria, sin conductancia
-hacia un reservorio de presión. En el exterior no se añade flujo ni presión fija.
+Standard library, without external special functions. Finite volumes on uniform
+radial-step annuli: center c_i, mass m_i=dr*c_i, conductance between centers
+g_i=1/log(c_(i+1)/c_i). In fixed pressure, inner conductance 1/log(c_0) is added;
+in fixed rate, a unit source is added, without conductance to a pressure reservoir.
+At the exterior neither flow nor fixed pressure is added.
 
-La matriz simétrica M^-1/2 L M^-1/2 es tridiagonal. Se localizan autovalores
-por conteos de Sturm y bisección; se refinan por disparo conservativo de flujo
-con derivada analítica para Newton. Se rechazan raíces no fiables; se exige además residual normalizado del sistema
-<=1e-7*max(1,lambda). Los vectores
-se normalizan con la masa de anillos. En caudal se separa el modo cero exacto;
-no se divide por un autovalor próximo a cero.
+The symmetric matrix M^-1/2 L M^-1/2 is tridiagonal. Eigenvalues are located by
+Sturm counts and bisection; they are refined by conservative flux shooting with
+analytic derivative for Newton. Unreliable roots are rejected; normalized system
+residual <=1e-7*max(1,lambda) is also required. Vectors are normalized with ring
+mass. In rate mode the exact zero mode is separated; no division by a near-zero
+eigenvalue.
 
 ```
-presión: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C
-caudal:  P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0
+pressure: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C
+rate:     P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0
 ```
 
-I_mesh se obtiene de la solución estacionaria discreta con media nula y la
-reconstrucción logarítmica de la media celda interior. Converge hacia I(R);
-no se fuerza el intercepto continuo ni una fila de tabla en la solución discreta.
-Su reconstrucción tiene un salto de media celda a tiempo cero en una malla
-finita; la API define el valor inicial exacto cero y solo evalúa tiempos positivos
-a partir de .001, sujetos a convergencia de malla.
+I_mesh is obtained from the discrete steady solution with zero mean and
+logarithmic reconstruction of the inner-cell average. It converges to I(R); the
+continuous intercept or a table row is not forced in the discrete solution.
+Its reconstruction has a half-cell mean jump at time zero on a finite grid; the
+API defines exact initial zero and only evaluates positive times from .001,
+subject to grid convergence.
 
-Se acota la cola del espectro **discreto** por peso total positivo multiplicado
-por exp(-lambda_siguiente*t_min). Se refina la malla 32,64,128,..., como máximo
-1024 celdas. Hacen falta al menos tres niveles; en cada muestra el cambio entre
-las dos últimas mallas más ambas colas debe ser <=atol+rtol*abs(respuesta), y
-el cambio debe contraerse (factor .6, con margen de redondeo .05 de la tolerancia).
-Se devuelve la malla fina, sin extrapolación ni recorte a un benchmark.
+The **discrete** spectrum tail is bounded by total positive weight multiplied by
+exp(-lambda_next*t_min). The grid is refined 32,64,128,..., at most 1024 cells.
+At least three levels are needed; at each sample, change between the last two
+grids plus both tails must be <=atol+rtol*abs(response), and change must contract
+(factor .6, with rounding margin .05 of tolerance). The fine grid is returned,
+without extrapolation or clipping to a benchmark.
 
-La cola es una cota matemática para la descomposición discreta exacta; no incluye
-el redondeo del cálculo espectral. El cambio de malla es una **estimación
-observada**, no una cota rigurosa del error continuo. Los diagnósticos informan
-ambos por separado. No se garantiza un número universal de cifras físicas.
-Si las tolerancias o presupuestos no se satisfacen, toda la llamada falla.
+The tail is a mathematical bound for the exact discrete decomposition; it does not
+include rounding of the spectral calculation. Grid change is an **observed
+estimate**, not a rigorous continuous error bound. Diagnostics report both
+separately. A universal number of physical digits is not guaranteed.
+If tolerances or budgets are not satisfied, the whole call fails.
 
-## API y dominio numérico propio
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
@@ -143,87 +142,86 @@ for result in (wd, pd):
         print(row.time_D, row.response_D, row.mean_drawdown_D)
 ```
 
-R entre 1.5 y 3 inclusive; t_D=0 o .001<=t_D<=100. Es una ventana propia de
-verificación y coste numérico, no un rango empírico publicado. No se calcula
-R→1, R→infinito ni se cambia la frontera para aceptar entradas fuera del dominio.
+R between 1.5 and 3 inclusive; t_D=0 or .001<=t_D<=100. It is an own verification
+and numerical cost window, not a published empirical range. R→1, R→infinity are
+not computed nor is the boundary changed to accept out-of-domain inputs.
 
-atol=3e-5 y rtol=1e-5 por defecto; se admite 1e-10<=atol<=1e-3 y
-0<=rtol<=1e-3. max_cells es 128/256/512/1024 (defecto 1024) y max_modes es
-entero entre 1 y 128 (defecto 128). Una tolerancia admisible puede exceder la
-capacidad del presupuesto: eso produce error de convergencia, no una respuesta
-con precisión fingida. No se extrapola a tiempo positivo inferior al mínimo.
+atol=3e-5 and rtol=1e-5 by default; 1e-10<=atol<=1e-3 and 0<=rtol<=1e-3 admitted.
+max_cells is 128/256/512/1024 (default 1024) and max_modes is an integer between
+1 and 128 (default 128). An admissible tolerance may exceed budget capability:
+that produces convergence error, not a response with pretended precision. No
+extrapolation to positive time below the minimum.
 
-Entradas numéricas int/float Python finitas, sin bool, texto, subtipos ni conversiones
-implícitas. Las filas de salida y el resultado son inmutables. Se conserva orden
-y repetidos, sin mutar el iterable; vacío y tiempos todos cero devuelven estados
-analíticos sin malla. Un iterable ausente o no iterable conserva TypeError Python.
-quantity identifica la magnitud; response_D tiene ese significado y
-mean_drawdown_D corresponde a la normalización de **su propio modo**.
-capacity_D y los diagnósticos rate_late_slope_D/rate_late_intercept_D describen
-el anillo; estos últimos son del modo de caudal aunque se consulte presión.
-No se expone el campo espacial ni la derivada singular inicial.
+Finite Python int/float numerical inputs, without bool, text, subclasses or implicit
+conversions. Output rows and result are immutable. Order and repeats are kept,
+without mutating the iterable; empty and all-zero times return analytic states
+without grid. A missing or non-iterable iterable keeps Python TypeError.
+quantity identifies the magnitude; response_D has that meaning and
+mean_drawdown_D corresponds to the normalization of **its own mode**.
+capacity_D and diagnostics rate_late_slope_D/rate_late_intercept_D describe the
+annulus; the latter are from rate mode even when pressure is queried.
+The spatial field and singular initial derivative are not exposed.
 
-SealedAnnulusError(ValueError) expone code:
+SealedAnnulusError(ValueError) exposes code:
 
-| code | condición |
+| code | condition |
 | --- | --- |
-| invalid_radius_ratio / invalid_time | tipo o finitud inválidos |
-| radius_window / time_window | fuera de la ventana declarada |
-| unsupported_mode | condición interior distinta de las dos admitidas |
-| invalid_tolerance / invalid_budget | tolerancia o presupuesto inadmisible |
-| eigensystem_not_converged | raíz o vector numérico no fiable |
-| spectral_not_converged | presupuesto de modos insuficiente para la cola |
-| mesh_not_converged | presupuesto de malla insuficiente para el criterio |
+| invalid_radius_ratio / invalid_time | Invalid type or finiteness |
+| radius_window / time_window | Outside declared window |
+| unsupported_mode | Inner condition other than the two admitted ones |
+| invalid_tolerance / invalid_budget | Inadmissible tolerance or budget |
+| eigensystem_not_converged | Unreliable numeric root or vector |
+| spectral_not_converged | Insufficient mode budget for tail |
+| mesh_not_converged | Insufficient grid budget for criterion |
 
-No hay null, resultados parciales, conversión a otro borde, ajuste de parámetros,
-historias variables, superposición, acuífero abierto ni selección general de casos.
+There is no null, partial result, conversion to another boundary, parameter
+fitting, variable history, superposition, open aquifer or general case selection.
 
-## Oráculos sintéticos y cotejo público honesto
+## Synthetic cases and acceptance
 
-[Fixture sintético independiente](cases/pvt-aquifer-finite-sealed.json): 24
-referencias para R=1.5/2/3, t_D=.001/.1/1/10 y ambos modos, generadas por inversión
-Talbot de las transformadas de Laplace con mpmath ya disponible como herramienta
-de investigación; no es dependencia de la biblioteca o pruebas. Con z=sqrt(s):
+[Independent synthetic fixture](cases/pvt-aquifer-finite-sealed.json): 24
+references for R=1.5/2/3, t_D=.001/.1/1/10 and both modes, generated by Talbot
+inversion of the Laplace transforms with mpmath already available as a research
+tool; it is not a library/test dependency. With z=sqrt(s):
 
 ```
 N=K1(R*z)*I0(z)+I1(R*z)*K0(z)
 D=I1(R*z)*K1(z)-K1(R*z)*I1(z)
 Pbar=N/(s*z*D); Wbar=D/(s*z*N)
-Pbar*Wbar=1/s³                         (relación en Laplace, no en tiempo)
+Pbar*Wbar=1/s³                         (relation in the Laplace domain)
 ```
 
-No se importó el módulo para generar las referencias. Talbot grado 24, con
-40 dígitos solicitados, se redondeó a 16 cifras significativas sin afirmar
-exactitud de 40 dígitos. Tres controles a grado 36 (presión: R3/t.5 y R1.5/t.1;
-caudal: R3/t1) cambiaron menos de 9e-17. Otra resolución por diagonalización
-tridiagonal independiente comprobó refinamientos de 128 a 1024 celdas frente
-a la inversión; ambas formulaciones convergen al mismo resultado. El mayor
-error del refinamiento 1024 en esos 24 casos es aproximadamente 8.51e-6.
+The module was not imported to generate references. Talbot degree 24, with
+40 requested digits, was rounded to 16 significant figures without claiming
+40-digit accuracy. Three degree-36 controls (pressure: R3/t.5 and R1.5/t.1;
+rate: R3/t1) changed by less than 9e-17. Another resolution by independent
+tridiagonal diagonalization checked refinements from 128 to 1024 cells against
+inversion; both formulations converge to the same result. Maximum 1024
+refinement error in those 24 cases is approximately 8.51e-6.
 
-Las [pruebas](../tests/test_pvt_aquifer_finite_sealed.py) usan la API pública,
-los oráculos de Laplace, capacidad, pendiente/intercepto, el límite temprano,
-conservación por otra integración temporal explícita de flujos, ambos tipos de
-presión media, orden/repetidos, no mutación y errores de presupuesto/dominio.
-La integración explícita es una comprobación separada de conservación y
-consistencia de malla gruesa, no la fuente de las referencias de 16 cifras.
+The [tests](../tests/test_pvt_aquifer_finite_sealed.py) use the public API,
+Laplace oracles, capacity, slope/intercept, early limit, conservation by another
+explicit time integration of fluxes, both mean-pressure types, order/repeats,
+non-mutation and budget/domain errors. Explicit integration is a separate coarse-
+grid conservation and consistency check, not the source of 16-digit references.
 
-Cotejo visual de Tables II–III: solo se conservan selectores y diferencias
-agregadas; no se transcriben filas ni se usan como expectativas de pruebas.
-Se comparó con una malla independiente de 2048 celdas, sin modificar la escala:
+Visual comparison of Tables II–III: only selectors and aggregate differences are
+kept; rows are not transcribed nor used as test expectations.
+Comparison used an independent 2048-cell grid, without modifying scale:
 
-| Tabla/modo | Selectores (R; tiempos t_D) | Diferencia absoluta máxima | RMS de diferencias | Dentro de media unidad de .001 |
+| Table/mode | Selectors (R; times t_D) | Maximum absolute difference | RMS difference | Within half a unit of .001 |
 | --- | --- | --- | --- | --- |
-| II / presión | 1.5: .05/.1/.2; 2: .1/.5/1; 3: .5/1/3 | .001327545 (R3,t.5) | .000602596 | 5 de 9 |
-| III / caudal | 1.5: .1/.3/.6; 2: .3/1/3; 3: .6/1/3 | .000498302 (R3,t1) | .000299400 | 9 de 9 |
+| II / pressure | 1.5: .05/.1/.2; 2: .1/.5/1; 3: .5/1/3 | .001327545 (R3,t.5) | .000602596 | 5 of 9 |
+| III / rate | 1.5: .1/.3/.6; 2: .3/1/3; 3: .6/1/3 | .000498302 (R3,t1) | .000299400 | 9 of 9 |
 
-La Tabla II no se reproduce uniformemente a la última cifra impresa: cuatro
-selectores exceden media unidad de .001, y el máximo supera una unidad. No se
-atribuye una causa no demostrada ni se amplía la tolerancia para ocultarlo.
-El núcleo se fundamenta en conservación y en la concordancia independiente de
-PDE/Laplace, no en paridad tabular. Ese límite de cotejo queda explícitamente
-abierto. La Tabla III cumple el umbral de redondeo en los selectores indicados,
-sin afirmar que todos sus valores o radios estén cubiertos.
+Table II is not uniformly reproduced to the last printed digit: four selectors
+exceed half a unit of .001, and maximum exceeds one unit. No undemonstrated cause
+is attributed nor tolerance widened to hide it.
+The core is grounded in conservation and independent PDE/Laplace agreement, not
+tabular parity. That comparison limit remains explicitly open. Table III meets the
+rounding threshold at indicated selectors, without claiming all its values or radii
+are covered.
 
-La entrega registra SHA, digest de wheel y suite instalada en venv limpio con
-Python -I fuera del checkout. No verifica campo, no linealidad, otras fronteras,
-otros sistemas/Python ni compatibilidad con otras implementaciones.
+Delivery records SHA, wheel digest and installed suite in a clean venv with
+Python -I outside the checkout. Field, nonlinearity, other boundaries, other
+systems/Python or compatibility with other implementations are not verified.

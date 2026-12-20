@@ -1,60 +1,59 @@
-# Tiempo de poro multipozo sobre polilíneas suministradas
+# Multi-well pore time on supplied polylines
 
-## Modelo explícito y estado
+## Status and scope
 
-Núcleo autónomo de caudales volumétricos **firmados en yacimiento**, uniformes
-en el tiempo, en un plano homogéneo e isotrópico con espesor h y porosidad phi
-constantes suministrados. Fluido único incompresible y transporte advectivo, sin
-dispersión ni efectos de saturación. q>0 emite y q<0 absorbe. El campo es la
-superposición radial en el plano abierto, sin condiciones de borde de presión
-ni barreras; el rectángulo del trazador solo limita sus líneas, no el campo físico.
-No se exige balance de tasas; un caudal neto total puede fluir hacia el infinito.
+Autonomous core of **signed reservoir** volumetric rates, uniform in time, on a
+homogeneous isotropic plane with constant supplied thickness h and porosity phi.
+Single incompressible fluid and advective transport, without dispersion or
+saturation effects. q>0 emits and q<0 absorbs. The field is radial superposition
+on the open plane, without pressure boundary conditions or barriers; the tracer
+rectangle only limits its lines, not the physical field.
+Rate balance is not required; a total net rate may flow to infinity.
 
-Se conecta la API pública del trazador con tiempos, frentes y reparto mediante
-un adaptador explícito. No se modifica ninguna de esas APIs. No se infiere
-espesor, porosidad, base volumétrica, pérdidas ni conversiones de superficie.
-No hay anisotropía, geodesia, calendario, flujo multifásico o calibración de campo.
+The public tracer API is connected to times, fronts and allocation through an
+explicit adapter. None of those APIs is modified. Thickness, porosity, volumetric
+basis, losses or surface conversions are not inferred.
+There is no anisotropy, geodesy, calendar, multiphase flow or field calibration.
 
-En el alcance discreto declarado, la cadena isotrópica probada entrega posiciones
-a tiempos solicitados y factores por conteo de semillas, incluida una terminación
-sin llegada. **No cierra las casillas generales** «Líneas de corriente de un
-barrido productor–inyector», «Frentes de avance del barrido a tiempos solicitados»
-y «Factores de reparto productor–inyector a partir del barrido»: siguen parciales.
-Frentes es interpolación de muestras, y reparto sigue siendo la convención de
-semillas equiponderadas, no integración del flujo por tubo. Semillas angulares
-uniformes a radio finito no garantizan pesos físicos iguales bajo influencia de
-otros pozos. Anisotropía queda fuera incluso de este modelo. Ninguna casilla
-adicional se marca completa; tampoco geometría WGS84.
+In the declared discrete scope, the tested isotropic chain delivers positions at
+requested times and factors by seed counting, including termination without
+arrival. It **does not close the general items** «Streamlines of a
+producer–injector sweep», «Advancing sweep fronts at requested times» and
+«Producer–injector allocation factors from the sweep»: they remain partial.
+Fronts is sample interpolation, and allocation remains the equal-weight seed
+convention, not per-tube flow integration. Uniform angular seeds at finite radius
+do not guarantee equal physical weights under influence of other wells.
+Anisotropy is outside even this model. No additional item is marked complete;
+nor WGS84 geometry.
 
-## Velocidad y tiempo
+## Velocity and time
 
-Conservación volumétrica sobre un cilindro de radio r alrededor de un pozo
-radial aislado: área bruta `2*pi*r*h`, área de poro `phi*2*pi*r*h`. Su contribución
-de velocidad de poro es q dividido por esa última área, en dirección radial con
-el signo de q. La superposición isotrópica adoptada es:
+Volumetric conservation on a cylinder of radius r around an isolated radial well:
+gross area `2*pi*r*h`, pore area `phi*2*pi*r*h`. Its pore-velocity contribution is
+q divided by that latter area, in radial direction with the sign of q. The adopted
+isotropic superposition is:
 
 ```
 v(p) = sum_i q_i*(p-p_i)/(2*pi*h*phi*|p-p_i|²)
 T = integral_path ds/|v(p)|
 ```
 
-El campo formal del trazador tiene la misma dirección si todos los caudales y
-coordenadas son coherentes con este modelo: el factor positivo común
-`1/(2*pi*h*phi)` no altera direcciones. Aquí sí se conserva la escala física de
-velocidad, no se usa la dirección normalizada como si tuviera unidades L/T.
-Tasa: L³/T; velocidad de poro: L/T; ds: L; tránsito: T. No se suman tiempos
-radiales individuales ni magnitudes de velocidad: primero se suman los vectores.
+The tracer's formal field has the same direction if all rates and coordinates are
+coherent with this model: the common positive factor
+`1/(2*pi*h*phi)` does not alter directions. Here the physical velocity scale is
+conserved, not the normalized direction used as if it had L/T units.
+Rate: L³/T; pore velocity: L/T; ds: L; transit: T. Individual radial times or
+velocity magnitudes are not summed: vectors are summed first.
 
-El tiempo es cero en el primer punto suministrado (normalmente la semilla),
-no en el centro singular del inyector. Integrar ds/|v| sobre una polilínea
-aproxima un tiempo de tránsito físico solo si esa polilínea aproxima una línea
-de corriente hacia adelante. No resuelve la trayectoria verdadera ni el campo
-de presiones. El chequeo angular descrito abajo detecta incompatibilidades,
-pero no sustituye estudiar convergencia del trazado.
+Time is zero at the first supplied point (normally the seed), not at the singular
+injector center. Integrating ds/|v| over a polyline approximates a physical
+transit time only if that polyline approximates a forward streamline. It does not
+solve the true trajectory or pressure field. The angular check described below
+detects incompatibilities, but does not replace studying tracer convergence.
 
-## API pública y contrato de unidades
+## Inputs
 
-Importar de `wellkit._kernels.patterns.multiwell_time`:
+Import from `wellkit._kernels.patterns.multiwell_time`:
 
 ```python
 from math import pi
@@ -72,132 +71,131 @@ timing = integrate_path(model, [(1, 0), (9, 0)], **settings)
 assert abs(timing.elapsed_time - 118/15) < 1e-12
 ```
 
-`MultiwellModel` es inmutable, con todos sus argumentos nombrados y obligatorios.
-Copia y ordena wells por identidad; exige RadialWell de la API pública, identidades
-únicas y al menos una tasa no nula. Pozos coincidentes de identidades distintas
-se suman por separado; pueden anular el campo. Un pozo de tasa cero se ignora
-tanto en velocidad como en exclusiones. h>0 y phi en (0,1], como fracción, sin
-porcentajes. Números int/float finitos de Python sin bool, convertidos a float.
+`MultiwellModel` is immutable, with all keyword arguments required.
+It copies and orders wells by identity; requires RadialWell from the public API,
+unique identities and at least one non-zero rate. Coincident wells of distinct
+identities are summed separately; they may cancel the field. A zero-rate well is
+ignored in both velocity and exclusions. h>0 and phi in (0,1], as a fraction,
+without percentages. Finite Python int/float numbers without bool, converted to
+float.
 
-coordinate_space debe ser projected y rate_basis debe ser reservoir.
-length_unit admite m o ft; time_unit admite s, h o day. rate_unit debe ser
-exactamente longitud³/tiempo (`m3/day`, `ft3/s`, etc.). Todas las coordenadas,
-longitudes y tasas deben ser coherentes, en condiciones de yacimiento. No se
-convierten números al cambiar etiquetas; bbl/day o mezclas incompatibles se
-rechazan. Un pie internacional es .3048 m; un día son 86400 s. Los tests convierten
-manualmente tanto volumen como longitud y tiempo en las seis combinaciones.
-No se pueden detectar coordenadas o tasas de superficie mal etiquetadas.
+coordinate_space must be projected and rate_basis must be reservoir.
+length_unit admits m or ft; time_unit admits s, h or day. rate_unit must be
+exactly length³/time (`m3/day`, `ft3/s`, etc.). All coordinates, lengths and rates
+must be coherent, at reservoir conditions. Numbers are not converted when labels
+change; bbl/day or incompatible mixes are rejected. An international foot is .3048
+m; a day is 86400 s. Tests manually convert both volume and length and time in all
+six combinations. Mislabeled coordinates or surface rates cannot be detected.
 
-`velocity_at(model, point)` devuelve PoreVelocity(vx,vy,speed,length_unit,time_unit).
-Es inspección del campo: puede mostrar speed=0 en un estancamiento; evaluar un
-centro activo falla. No aplica por sí sola límites de exclusión o velocidad.
+`velocity_at(model, point)` returns PoreVelocity(vx,vy,speed,length_unit,time_unit).
+It inspects the field: it may show speed=0 at a stagnation point; evaluating an
+active center fails. It does not by itself apply exclusion or velocity limits.
 
 `integrate_path(model, points, *, max_panel_length, max_panels, exclusion_radius,
-minimum_speed, stagnation_tolerance, minimum_forward_cosine)` requiere todos los
-controles explícitos:
+minimum_speed, stagnation_tolerance, minimum_forward_cosine)` requires all
+controls explicit:
 
-- points: iterable no vacío de pares planos finitos. No admite huecos. Una sola
-  posición válida da tiempo/distancia cero; puntos consecutivos iguales se rechazan.
-- max_panel_length > 0: longitud máxima deseada de panel, en length_unit.
-- max_panels: entero de 1 a 1000000, presupuesto total para esa trayectoria.
-- exclusion_radius > 0: disco común de exclusión de **todos** los pozos activos.
-  La trayectoria puede tocar su frontera, pero no entrar. No es un radio de
-  captura ni se elige automáticamente desde el trazador.
-- minimum_speed >= 0: umbral absoluto en length_unit/time_unit.
-- stagnation_tolerance en [0,1): umbral relativo de anulación de vectores,
-  comparado con la suma de magnitudes de sus contribuciones en cada nodo.
-- minimum_forward_cosine en [0,1): coseno mínimo entre segmento y velocidad,
-  comprobado en inicio, mitad y fin de cada panel. .9 admite aproximadamente
-  25,8 grados de desviación local; no se selecciona una tolerancia implícita.
+- points: non-empty iterable of finite planar pairs. No gaps. A single valid
+  position gives zero time/distance; equal consecutive points are rejected.
+- max_panel_length > 0: desired maximum panel length, in length_unit.
+- max_panels: integer from 1 to 1000000, total budget for that trajectory.
+- exclusion_radius > 0: common exclusion disk of **all** active wells.
+  The trajectory may touch its boundary but not enter. It is not a capture radius
+  nor chosen automatically from the tracer.
+- minimum_speed >= 0: absolute threshold in length_unit/time_unit.
+- stagnation_tolerance in [0,1): relative vector-cancellation threshold, compared
+  with the sum of contribution magnitudes at each node.
+- minimum_forward_cosine in [0,1): minimum cosine between segment and velocity,
+  checked at start, midpoint and end of each panel. .9 admits approximately
+  25,8 degrees of local deviation; no implicit tolerance is selected.
 
-## Exclusiones, estancamiento y cuadratura
+## Exclusions, stagnation and quadrature
 
-Antes de integrar se examina cada segmento **completo**: la distancia mínima
-geométrica al centro de cualquier pozo activo debe ser al menos exclusion_radius.
-No basta comprobar extremos. Esto evita cruzar pozos o singularidades con un paso
-grande. En datos del trazador se recomienda exclusión menor que el radio de
-captura declarado: no se ajusta en secreto una tolerancia para compensar redondeos.
-Las comparaciones geométricas usan float, sin predicados exactos.
+Before integrating, each **complete** segment is examined: minimum geometric
+distance to any active well center must be at least exclusion_radius.
+Checking endpoints is not enough. This avoids crossing wells or singularities
+with a large step. On tracer data exclusion smaller than the declared capture
+radius is recommended: no tolerance is secretly adjusted to compensate rounding.
+Geometric comparisons use float, without exact predicates.
 
-Cada segmento de longitud l se divide en `ceil(l/max_panel_length)` paneles
-iguales. Se valida presupuesto global antes de la cuadratura. En cada panel
-se evalúan v y |v| en extremos y punto medio. Se rechaza velocidad <=minimum_speed,
-anulación relativa `|v| <= stagnation_tolerance*sum_i |v_i|` o dirección por debajo
-del coseno mínimo. Invertir una trayectoria no produce tiempo de tránsito válido.
+Each segment of length l is divided into `ceil(l/max_panel_length)` equal panels.
+The global budget is validated before quadrature. In each panel v and |v| are
+evaluated at endpoints and midpoint. Velocity <=minimum_speed, relative
+cancellation `|v| <= stagnation_tolerance*sum_i |v_i|` or direction below the
+minimum cosine are rejected. Reversing a trajectory does not produce valid
+transit time.
 
-No se confía solo en los nodos para evitar un cero de velocidad. La norma del
-Jacobiano de la contribución radial de un pozo está acotada por
-`|q_i|/(2*pi*h*phi*r²)` (sus autovalores radiales/tangenciales tienen igual
-magnitud). Para la distancia mínima d_i de todo el panel a cada pozo:
+Nodes alone are not trusted to avoid a zero velocity. The Jacobian norm of a
+well's radial contribution is bounded by `|q_i|/(2*pi*h*phi*r²)` (its radial/
+tangential eigenvalues have equal magnitude). For minimum distance d_i from the
+whole panel to each well:
 
 ```
 B = sum_i |q_i|/(2*pi*h*phi*d_i²)
 |v(p)| >= |v(mid)| - B*panel_length/2
 ```
 
-Se exige que esta cota inferior sea estrictamente mayor que minimum_speed.
-Si no se certifica, se rechaza con uncertified_panel; el llamador puede refinar
-max_panel_length. Es una condición conservadora: un panel seguro pero grueso
-puede fallar. En aritmética exacta, la cota descarta ceros dentro del panel;
-la implementación conserva las limitaciones geométricas y aritméticas float.
-La tolerancia relativa y la alineación angular se comprueban en nodos, no son
-certificados continuos adicionales. Un estancamiento real no se atraviesa ni se
-reemplaza por una velocidad mínima inventada.
+This lower bound is required to be strictly greater than minimum_speed.
+If not certified, it is rejected with uncertified_panel; the caller may refine
+max_panel_length. It is a conservative condition: a safe but thick panel may fail.
+In exact arithmetic the bound rules out zeros inside the panel; the implementation
+keeps float geometric and arithmetic limitations. Relative tolerance and angular
+alignment are checked at nodes, not additional continuous certificates. Real
+stagnation is not crossed or replaced by an invented minimum velocity.
 
-El tiempo de panel se aproxima por Simpson:
+Panel time is approximated by Simpson:
 `dt=(panel_length/6)*(1/|v_left|+4/|v_mid|+1/|v_right|)`.
-Se suman tiempos positivos, guardando muestras en cada extremo de panel,
-incluidos todos los vértices originales. No hay adaptación oculta, estimador
-de error garantizado ni extrapolación al centro del pozo. Cada tiempo acumulado
-debe aumentar estrictamente como float; una contribución que no cambia el reloj
-produce error en lugar de muestras con tiempos repetidos.
+Positive times are summed, storing samples at each panel endpoint, including all
+original vertices. There is no hidden adaptation, guaranteed error estimator or
+extrapolation to the well center. Each cumulative time must increase strictly as
+float; a contribution that does not change the clock produces an error instead of
+samples with repeated times.
 
-`PathTiming(samples,distance,elapsed_time,panels,length_unit,time_unit)` es
-inmutable. samples es tupla de TimedPoint de la API de frentes, empezando en t=0;
-distance suma longitudes geométricas, elapsed_time suma cuadraturas. Se conservan
-como magnitudes separadas. No se devuelve resultado parcial ante error.
+`PathTiming(samples,distance,elapsed_time,panels,length_unit,time_unit)` is
+immutable. samples is a tuple of TimedPoint from the fronts API, starting at t=0;
+distance sums geometric lengths, elapsed_time sums quadratures. They are kept as
+separate magnitudes. No partial result is returned on error.
 
-## Adaptador al trazador, frentes y reparto
+## Adapter to tracer, fronts and allocation
 
-`time_streamline(model,line,*,path_id,**integration_settings)` requiere Streamline
-de la API pública y una identidad de trayectoria explícita no vacía. Valida
-fuente positiva declarada, índice no negativo y destino con signo correcto.
-Devuelve TimedSweepLine(path,outcome,timing): path es TimedPath para fronts;
-outcome es SeedTermination para `sweep.allocate`. Política explícita del adaptador:
+`time_streamline(model,line,*,path_id,**integration_settings)` requires Streamline
+from the public API and an explicit non-empty path identity. It validates declared
+positive source, non-negative index and correctly signed target.
+Returns TimedSweepLine(path,outcome,timing): path is TimedPath for fronts;
+outcome is SeedTermination for `sweep.allocate`. Explicit adapter policy:
 
-| Terminación del trazador | end_kind/status |
+| Tracer termination | end_kind/status |
 | --- | --- |
-| producer_reached | arrived; conserva target_id negativo declarado |
-| boundary, outside_bounds, source_encounter | terminated; no destino productor |
-| cancelled, max_steps, stagnation, no_progress | incomplete; no destino productor |
+| producer_reached | arrived; keeps declared negative target_id |
+| boundary, outside_bounds, source_encounter | terminated; no producer target |
+| cancelled, max_steps, stagnation, no_progress | incomplete; no producer target |
 
-source_encounter valida destino positivo. Los demás estados sin encuentro no
-pueden declarar target_id. Una clasificación no autoriza violar exclusiones o
-estancamiento: si no se puede temporizar toda la línea, el adaptador falla.
-Una línea que termina en un punto de velocidad cero no recibe un tiempo ficticio.
+source_encounter validates positive target. Other states without encounter cannot
+declare target_id. A classification does not authorize violating exclusions or
+stagnation: if the whole line cannot be timed, the adapter fails.
+A line ending at a zero-velocity point does not receive a fictitious time.
 
-El llamador garantiza que tasas, coordenadas y unidades del trazador corresponden
-al modelo físico: Streamline no contiene toda esa procedencia, por lo que el
-adaptador no puede verificarla retrospectivamente. Tampoco revalida el criterio
-de captura del trazador a partir de un radio de llegada oculto. Las unidades
-admitidas por cada API previa siguen intactas: para el ejemplo extremo a extremo
-se usa m, day y m3/day; otras unidades pueden necesitar conversiones explícitas
-antes de entregar caudales a reparto.
+The caller guarantees that tracer rates, coordinates and units correspond to the
+physical model: Streamline does not contain all that provenance, so the adapter
+cannot verify it retrospectively. It also does not revalidate the tracer capture
+criterion from a hidden arrival radius. Units admitted by each previous API remain
+intact: the end-to-end example uses m, day and m3/day; other units may need explicit
+conversions before delivering rates to allocation.
 
-Se pasa path a `fronts_at_times` con unidades coherentes y tiempos pedidos. Esa
-API interpola linealmente en tiempo entre muestras, no integra una nueva curva;
-conserva ausencia antes/después de su intervalo. Para extremos exactos se usan
-los tiempos float devueltos, no versiones redondeadas. Se pasan los outcome a
-``sweep.allocate`` junto a tasas netas y población **total** de semillas declaradas.
-Una integración fallida no se omite silenciosamente ni se vuelve llegada.
-Semillas no trazadas por cancelación permanecen ausentes para el denominador.
-El reloj no altera el conteo, los factores o el cierre contable de reparto.
+path is passed to `fronts_at_times` with coherent units and requested times. That
+API interpolates linearly in time between samples, does not integrate a new curve;
+it keeps absence before/after its interval. For exact endpoints, returned float
+times are used, not rounded versions. Outcomes are passed to `sweep.allocate` with
+net rates and **total** declared seed population.
+A failed integration is not silently omitted or turned into arrival.
+Seeds not traced due to cancellation remain absent for the denominator.
+The clock does not alter counting, factors or allocation accounting closure.
 
-## Oráculos independientes y convergencia
+## Synthetic cases and acceptance
 
-Fixture `specs/cases/pattern-multiwell-time.json`: fuente (0,0), sumidero (L,0),
-tasas +q/-q, L=10, q=10*pi, h=10 y phi=.25; `k=q/(2*pi*h*phi)=2`.
-En el eje interior, la superposición es positiva:
+Fixture `specs/cases/pattern-multiwell-time.json`: source (0,0), sink (L,0),
+rates +q/-q, L=10, q=10*pi, h=10 and phi=.25; `k=q/(2*pi*h*phi)=2`.
+On the interior axis, the superposition is positive:
 
 ```
 v_x = k*(1/x+1/(L-x)); v_y=0
@@ -205,13 +203,13 @@ v_x = k*(1/x+1/(L-x)); v_y=0
 T(a,b) = [L*x²/2-x³/3]_a^b/(k*L)
 ```
 
-Entre a=1 y b=9, tiempo 118/15 días, distancia 8 m, velocidad .8 m/day en x=5
-y 20/9 m/day en los extremos. La prueba usa una primitiva racional independiente
-(Fraction), además de los valores del fixture. Simpson integra ese polinomio
-exactamente salvo redondeo; también se coteja cada tiempo acumulado de panel.
+Between a=1 and b=9, time 118/15 days, distance 8 m, velocity .8 m/day at x=5
+and 20/9 m/day at the extremes. The test uses an independent rational
+antiderivative (Fraction), besides fixture values. Simpson integrates that
+polynomial exactly up to rounding; each cumulative panel time is also compared.
 
-Hay además un oráculo curvo independiente. Sobre el semicírculo superior
-`p(theta)=(R+R*cos(theta),R*sin(theta))`, R=L/2, theta decreciente:
+There is also an independent curved oracle. On the upper semicircle
+`p(theta)=(R+R*cos(theta),R*sin(theta))`, R=L/2, decreasing theta:
 
 ```
 v = (k/R, -k*cot(theta)/R)
@@ -219,50 +217,51 @@ v = (k/R, -k*cot(theta)/R)
 T = (R²/k)*(cos(theta_end)-cos(theta_start))
 ```
 
-La velocidad es tangente a ese círculo hacia el productor. Con theta_start=pi-.3
-y theta_end=.3, el tiempo es `25*cos(.3)=23.88341222814015` días.
-Al aproximar el arco con 8/16/32/64 segmentos y panel máximo .1, los errores de
-tiempo son aproximadamente .298734/.075168/.018823/.004708 días: se reducen
-cerca de un factor 4 al refinar la geometría.
+Velocity is tangent to that circle toward the producer. With theta_start=pi-.3
+and theta_end=.3, time is `25*cos(.3)=23.88341222814015` days.
+Approximating the arc with 8/16/32/64 segments and maximum panel .1, time errors
+are approximately .298734/.075168/.018823/.004708 days: they decrease about a factor 4
+when refining geometry.
 
-Sobre la **misma** polilínea de 16 segmentos, paneles máximos
-.8/.4/.2/.1/.05/.025 reducen diferencias sucesivas cerca de un factor 16, como
-Simpson en este dominio suave. Los dos últimos tiempos difieren menos de 5e-10
-días, pero aún difieren del arco real en más de .07 días. Convergencia de
-cuadratura no elimina error geométrico ni prueba exactitud de cualquier trazado.
+On the **same** 16-segment polyline, maximum panels
+.8/.4/.2/.1/.05/.025 reduce successive differences about 16 times, like Simpson
+in this smooth domain. The last two times differ by less than 5e-10 days, but
+still differ from the real arc by more than .07 days. Quadrature convergence does
+not eliminate geometric error nor prove exactness of any trace.
 
-El ensayo extremo a extremo genera dos semillas con trace_streamlines: una llega
-a x=9.5 y otra sale por borde. Se temporizan ambas; se valida un frente interior
-contra el oráculo polinómico (error <.001 m), llegada exacta y ausencia posterior
-para llegada y terminación. Reparto recibe una llegada de dos semillas: fracción
-.5, factor .5 y mitad de inyección sin asignar, con cierre contable. No se inventa
-una llegada para la salida por borde. También se comprueba clasificación incompleta.
+The end-to-end test generates two seeds with trace_streamlines: one reaches
+x=9.5 and another exits through the boundary. Both are timed; an interior front
+is validated against the polynomial oracle (error <.001 m), exact arrival and
+subsequent absence for arrival and termination. Allocation receives one arrival
+from two seeds: fraction .5, factor .5 and half injection unassigned, with
+accounting closure. No arrival is invented for the boundary exit. Incomplete
+classification is also checked.
 
-Pruebas adicionales: reducción al caso radial analítico, aditividad, una muestra,
-exclusiones que cruzan el interior del segmento, estancamiento/anulación, panel
-no certificado y su refinamiento, dirección inversa, cero caudal, unidades,
-traslación, escala de espesor, presupuesto y entradas inválidas.
+Additional tests: reduction to the analytic radial case, additivity, one sample,
+exclusions crossing segment interior, stagnation/cancellation, uncertified panel
+and its refinement, reverse direction, zero rate, units, translation, thickness
+scale, budget and invalid inputs.
 
-## Errores y límites numéricos
+## Rejections
 
-MultiwellTimeError(ValueError) expone `.code`:
+MultiwellTimeError(ValueError) exposes `.code`:
 invalid_coordinate_space, invalid_rate_basis, invalid_unit, incompatible_units,
 invalid_parameter, invalid_well, duplicate_well, empty_field, invalid_model,
 invalid_point, empty_path, degenerate_segment, invalid_setting, invalid_limit,
 budget_exceeded, singularity, exclusion_crossing, stagnation, misaligned_path,
-uncertified_panel, nonincreasing_time, invalid_line, invalid_identity y
-nonfinite_result. Argumentos obligatorios ausentes producen TypeError.
+uncertified_panel, nonincreasing_time, invalid_line, invalid_identity and
+nonfinite_result. Missing required arguments raise TypeError.
 
-Los códigos describen rechazos totales, no una simulación parcialmente válida.
-La aritmética es float, con math.fsum en sumas vectoriales y cuadraturas. Se
-rechazan resultados o intermediarios no finitos; no se garantiza aprovechar todo
-el rango representable cuando intermediarios desbordan. Escalas extremas pueden
-perder contribuciones por underflow o resolución en coordenadas: no se recupera
-esa información. El umbral de velocidad no sustituye validación física.
+Codes describe total rejections, not a partially valid simulation.
+Arithmetic is float, with math.fsum in vector sums and quadratures. Non-finite
+results or intermediates are rejected; using the whole representable range when
+intermediates overflow is not guaranteed. Extreme scales may lose contributions
+through underflow or coordinate resolution: that information is not recovered.
+The velocity threshold does not replace physical validation.
 
-Las tolerancias analíticas ordinarias son 1e-12, las de unidades 1e-12 relativas;
-los umbrales de convergencia indicados arriba corresponden solo a esos ensayos.
-No se valida precisión global cerca de separatrices ni con cualquier configuración
-de pozos. Las entradas no son datos de campo ni resultados de un motor externo.
-La verificación de distribución instala el wheel en venv nuevo y ejecuta la
-suite copiada con fixtures fuera del checkout usando Python `-I`.
+Ordinary analytic tolerances are 1e-12, unit tolerances 1e-12 relative; the
+convergence thresholds indicated above correspond only to those tests.
+Global precision near separatrices or with any well configuration is not
+validated. Inputs are not field data or results from an external engine.
+Distribution validation installs the wheel in a new venv and runs the copied
+suite with fixtures outside the checkout using Python `-I`.

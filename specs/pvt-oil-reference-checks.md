@@ -1,37 +1,75 @@
-# Cotejo de referencias de petróleo (#68/#73)
+# Oil reference checks (#68/#73)
 
-## Resultado y evidencia primaria
+## Sources and decisions
 
-Esta revisión **no valida empíricamente** Pb/Rs/Bo/co/viscosidad. En las fuentes accesibles revisadas no se obtuvo un ejemplo de petróleo que reuniera todas esas propiedades, ambos lados de Pb, identidad de la muestra y Bg con estado/base trazables. Observaciones elegibles para un error contra laboratorio: **0**; error empírico: **no calculable**, nunca cero. No se cierra ninguna capacidad ni se ajustan coeficientes.
+This review **does not empirically validate** Pb/Rs/Bo/co/viscosity. In the
+accessible reviewed sources no oil example was obtained that combined all those
+properties, both sides of Pb, sample identity and Bg with traceable state/basis.
+Eligible observations for an error against laboratory: **0**; empirical error:
+**not computable**, never zero. No capability is closed nor coefficients fitted.
 
-Fuente revisada: W. D. McCain Jr. (1991), [SPE 18571-PA](https://doi.org/10.2118/18571-PA), [copia pública TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf), SHA256 `eef2e2e679e3cf56b9c73d656164d659def29559a282bbae347fe06ecc6582dd`. Se renderizaron e inspeccionaron visualmente las siete páginas, impresas 266–272; el PDF escaneado carece de texto extraíble útil. No se distribuyen PDF, imágenes ni filas medidas.
+Source reviewed: W. D. McCain Jr. (1991), [SPE 18571-PA](https://doi.org/10.2118/18571-PA), [public TAMU copy](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf), SHA256 `eef2e2e679e3cf56b9c73d656164d659def29559a282bbae347fe06ecc6582dd`. All seven pages, printed 266–272, were rendered and visually inspected; the scanned PDF lacks useful extractable text. No PDF, images or measured rows are distributed.
 
-McCain es fuente primaria de su evaluación comparativa; atribuye las correlaciones a otros autores. En p.266, ecuaciones 2–5, el límite térmico declarado es 325 °F. En p.267, ecuación 14: datos de 5–58 °API y 60–175 °F; ecuaciones 15–17: datos hasta 295 °F/5250 psig; ecuaciones 11 y 18–19: hasta 9500 psig, sin intervalo térmico informado. Advierte subestimación de co superior, hasta 50% a presiones altas, y estimaciones de viscosidad de orden de magnitud. P.268, ecuaciones 31–32, explicita gas seco y estándar 14.65 psia/60 °F; p.271 distingue °F/°R según ecuación y define p absoluta. Las tablas visibles no contienen un ejemplo de aceptación de petróleo completo; la tabla 1 es nomenclatura de agua.
+McCain is the primary source for its comparative evaluation; it attributes the
+correlations to other authors. On p. 266, equations 2–5, the declared thermal
+limit is 325 °F. On p. 267, equation 14: data from 5–58 °API and 60–175 °F;
+equations 15–17: data up to 295 °F/5250 psig; equations 11 and 18–19: up to
+9500 psig, without a reported thermal interval. It warns of co underestimation
+of up to 50% at high pressures and viscosity estimates of order of magnitude.
+On p. 268, equations 31–32, it specifies dry gas and standard 14.65 psia/60 °F;
+p. 271 distinguishes °F/°R by equation and defines absolute p. The visible tables
+do not contain a complete oil acceptance example; table 1 is water nomenclature.
 
-También se localizaron las publicaciones originales [Beggs–Robinson, SPE 5434-PA](https://doi.org/10.2118/5434-PA) y [Vazquez–Beggs, SPE 6719-PA](https://doi.org/10.2118/6719-PA). Sus páginas públicas bibliográficas/resúmenes no resolvieron el ejemplo conjunto. No se presenta ese acceso como inspección de sus PDF completos. La búsqueda no demuestra inexistencia de ejemplos en toda la literatura. Sigue pendiente verificar directamente las bases de separación y estándar originales de Standing; no se asimila la base del gas de McCain a toda su calibración original.
+The original publications [Beggs–Robinson, SPE 5434-PA](https://doi.org/10.2118/5434-PA) and [Vazquez–Beggs, SPE 6719-PA](https://doi.org/10.2118/6719-PA) were also located. Their public bibliographic pages/abstracts did not resolve the joint example. That access is not presented as inspection of their full PDFs. The search does not prove nonexistence of examples in the entire literature. Direct verification of Standing's original separation and standard bases remains pending; McCain's gas basis is not equated with its entire original calibration.
 
-## Dominio que realmente se sostiene
+## Domain actually supported
 
-La intersección implementada sigue siendo una **ventana operativa**, no un nuevo rango empírico: T100–175 °F, p130–5000 psia, Pb correlacionado130–5000 psia, API16.5..<45, gravedad .59...95 y Rsb20–1425. Véanse los contratos de [equilibrio](pvt-oil-equilibrium.md) y [transporte](pvt-oil-transport.md). Que un estado pase esos límites no acredita validez para una muestra real. No se han establecido rangos conjuntos primarios de todas las ramas ni exactitud de campo.
+The implemented intersection remains an **operating window**, not a new empirical
+range: T100–175 °F, p130–5000 psia, correlated Pb130–5000 psia, API16.5..<45,
+gravity .59...95 and Rsb20–1425. See the contracts of [equilibrium](pvt-oil-equilibrium.md) and [transport](pvt-oil-transport.md). A state passing those limits does not certify validity for a real sample. Joint primary ranges of all branches and field accuracy have not been established.
 
-#68 requiere co constante suministrada sobre Pb; #73 integra su co=K/p. Por ello sus Bo superiores no deben cotejarse como si fueran idénticos. Bajo Pb, co de #73 emplea la identidad de Martin con Bg, no una medida independiente. La viscosidad muerta es una referencia a temperatura del yacimiento/una atmósfera, distinta del estado vivo y del estándar volumétrico.
+#68 requires constant supplied co above Pb; #73 integrates its co=K/p. Therefore
+their upper Bo should not be compared as if identical. Below Pb, #73 co uses
+Martin's identity with Bg, not an independent measurement. Dead viscosity is a
+reference at reservoir temperature/one atmosphere, distinct from the live state
+and volumetric standard.
 
-## Procedimiento reproducible y errores agregados
+## Reproducible procedure and aggregate errors
 
-El [fixture nuevo](cases/pvt-oil-reference-checks.json) contiene exclusivamente 12 estados inventados: tres fluidos por cuatro presiones, 0.5/0.999/1.001/1.2 veces Pb. El [test](../tests/test_pvt_oil_reference_checks.py) invoca las APIs públicas de ambos módulos. Un oráculo Decimal de 80 dígitos, sin invocar esas APIs, evalúa las expresiones publicadas y la integral K/p. Las presiones del oráculo son exactamente los inputs binary64 utilizados. Para #68 superior se declara co=1e-5/psi constante; no se sustituye co(p) local.
+The [new fixture](cases/pvt-oil-reference-checks.json) contains exclusively 12
+invented states: three fluids by four pressures, 0.5/0.999/1.001/1.2 times Pb.
+The [test](../tests/test_pvt_oil_reference_checks.py) invokes the public APIs of
+both modules. An 80-digit Decimal oracle, without invoking those APIs, evaluates
+the published expressions and the K/p integral. Oracle pressures are exactly the
+binary64 inputs used. For upper #68, co=1e-5/psi constant is declared; local
+co(p) is not substituted.
 
-Para los seis estados inferiores, se construye **gas ideal sintético**, Z=Zsc=1 explícitos: Bg=(T+459.67)/519.67 * 14.65/p * (1728/9702) RB/scf. La conversión exacta es 42 galones US por barril. No es un EOS de gas real, una correlación basada en gravedad ni una propiedad inferida de campo. Cada Bg lleva presión, temperatura, ambas condiciones estándar y unidad, contrastadas antes de suministrar el valor. Se prueban cinco discordancias de estado/base/unidad. Ese control pertenece al procedimiento de prueba: la API existente solo recibe valor/unidad y **no puede detectar procedencia o metadatos erróneos**. Un futuro cotejo medido debe aportar esos datos independientemente, incluidos Zsc y definición de volumen estándar.
+For the six lower states, **synthetic ideal gas** is constructed, explicit
+Z=Zsc=1: Bg=(T+459.67)/519.67 * 14.65/p * (1728/9702) RB/scf. The exact conversion
+is 42 US gallons per barrel. It is not a real-gas EOS, gravity correlation or
+field-inferred property. Each Bg carries pressure, temperature, both standard
+conditions and unit, checked before supplying the value. Five state/basis/unit
+mismatches are tested. That control belongs to the test procedure: the existing
+API only receives value/unit and **cannot detect wrong provenance or metadata**.
+A future measured comparison must independently supply those data, including
+Zsc and standard-volume definition.
 
-Error relativo máximo observado frente al oráculo, 12 evaluaciones por propiedad (no error contra laboratorio):
+Maximum relative error observed against the oracle, 12 evaluations per property
+(not error against laboratory):
 
-| Propiedad/API | Máximo relativo |
+| Property/API | Maximum relative |
 | --- | ---: |
 | Pb | 4.980e-16 |
-| Rs transporte / equilibrio | 7.028e-16 |
-| Bo transporte | 2.107e-16 |
-| co transporte | 6.877e-16 |
-| viscosidad muerta | 5.483e-16 |
-| viscosidad viva | 8.794e-16 |
-| Bo equilibrio | 1.331e-16 |
+| Rs transport / equilibrium | 7.028e-16 |
+| Bo transport | 2.107e-16 |
+| co transport | 6.877e-16 |
+| dead viscosity | 5.483e-16 |
+| live viscosity | 8.794e-16 |
+| Bo equilibrium | 1.331e-16 |
 
-Se informan cotas redondeadas hacia arriba de la ejecución de referencia; aceptación portable 3e-12. Los resultados sostienen coherencia algebraica y precisión numérica en esos estados sintéticos, sin calibración ni garantía en toda la ventana. Reproducción: suite unittest sobre wheel instalada, desde fuera del checkout con Python -I; SHA, digest y resultado completo en el PR. No hay cambio de código productivo, infraestructura, dependencias o TODO.
+Rounded-up bounds from the reference run are reported; portable acceptance
+3e-12. Results support algebraic consistency and numerical precision in those
+synthetic states, without calibration or guarantee across the window.
+Reproduction: unittest suite on installed wheel, from outside the checkout with
+Python -I; SHA, digest and full result in the PR. No production code,
+infrastructure, dependency or TODO change.

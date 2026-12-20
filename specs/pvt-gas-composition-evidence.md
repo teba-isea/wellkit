@@ -1,184 +1,179 @@
-# Comparaciones independientes del estado PR por composición
+# Independent comparisons of PR state by composition
 
-Esta ficha describe cómo contrastar `gas_state_peng_robinson1976` con ocho
-puntos publicados que el lector debe obtener por su cuenta. **No contiene
-filas medidas, fixture experimental ni prueba distribuida con esas filas.**
-Los fixtures del paquete permanecen exclusivamente sintéticos. Los resultados
-agregados no establecen un rango continuo ni validación de campo.
+## Status and scope
 
-## Fuentes de las mediciones
+This specification describes how to compare `gas_state_peng_robinson1976` with eight
+published points that the reader must obtain independently. **It contains no
+measured rows, experimental fixture or distributed test with those rows.**
+Package fixtures remain exclusively synthetic. Aggregate results do not establish
+a continuous range or field validation.
 
-Se utiliza la extracción oficial NIST/TRC ThermoML de artículos originales:
+## Sources and decisions
+
+The official NIST/TRC ThermoML extraction from original articles is used:
 
 - Chamorro et al. (2006), CH4/N2, *J. Chem. Thermodyn.* 38, 916–922,
   [DOI](https://doi.org/10.1016/j.jct.2005.10.004),
-  [registro NIST](https://trc.nist.gov/ThermoML/10.1016/j.jct.2005.10.004.html),
+  [NIST record](https://trc.nist.gov/ThermoML/10.1016/j.jct.2005.10.004.html),
   [XML](https://trc.nist.gov/ThermoML/10.1016/j.jct.2005.10.004.xml).
 - Liu et al. (2018), CH4/CO2, *J. Chem. Eng. Data* 63, 4368–4380,
   [DOI](https://doi.org/10.1021/acs.jced.8b00433),
-  [registro NIST](https://trc.nist.gov/ThermoML/10.1021/acs.jced.8b00433.html),
+  [NIST record](https://trc.nist.gov/ThermoML/10.1021/acs.jced.8b00433.html),
   [XML](https://trc.nist.gov/ThermoML/10.1021/acs.jced.8b00433.xml).
 - Gonzalez Perez et al. (2016), CH4/H2S, *Fluid Phase Equilib.* 427, 371–383,
   [DOI](https://doi.org/10.1016/j.fluid.2016.08.002),
-  [registro NIST](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.html),
+  [NIST record](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.html),
   [XML](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.xml).
 
-La evaluación se realizó leyendo XML, no curvas ni OCR. No se afirma haber
-inspeccionado las tablas originales de los tres artículos. NIST es una
-extracción curada que puede contener errores; su [descripción del archivo](https://trc.nist.gov/ThermoML/)
-explica esta limitación. Para reproducirla, el lector debe obtener los XML
-desde esos enlaces oficiales, conservarlos en un directorio propio externo
-al checkout y verificar los hashes siguientes (bytes del archivo completo):
+Evaluation was performed by reading XML, not curves or OCR. It is not claimed
+that the original tables of the three articles were inspected. NIST is a curated
+extraction that may contain errors; its [file description](https://trc.nist.gov/ThermoML/)
+explains this limitation. To reproduce it, the reader must obtain the XML from
+those official links, keep them in their own directory outside the checkout and
+verify the following hashes (complete-file bytes):
 
-| Artículo | SHA256 XML |
+| Article | XML SHA256 |
 |---|---|
 | CH4/N2, 2006 | `39e9fa7a4d33175ca26c1a9151ca15fdb928ab2bc253b17db6c77210af0e1166` |
 | CH4/CO2, 2018 | `c716f937064ed26f6114f4d3c928f111014f2cd026a0adfd192f833e88c3a501` |
 | CH4/H2S, 2016 | `c584e010d99cd8d58311f9939e5bfdfe6857a65d39a3c2b3163bf2c0fa6235bd` |
 
-No se descarga nada automáticamente ni se agregan esos archivos a la suite
-o a los fixtures. Un hash distinto requiere revisar la versión y los
-selectores; no debe aceptarse silenciosamente como la misma evidencia.
+Nothing is downloaded automatically nor are those files added to the suite or
+fixtures. A different hash requires reviewing version and selectors; it must not
+be silently accepted as the same evidence.
 
-La propiedad es `Mass density, kg/m3`; las variables son fracción molar,
-`Temperature, K` y `Pressure, kPa` (presión absoluta termodinámica). En los
-tres conjuntos elegidos la fase está etiquetada `Gas`. Se conserva esa
-etiqueta como metadato de la fuente: no es una certificación propia de
-estabilidad ni un resultado de flash. `U` es la incertidumbre expandida
-de densidad registrada por el compilador NIST (nivel de confianza 95 %),
-leída de cada punto aportado por el lector; aquí no se transcriben sus valores.
+The property is `Mass density, kg/m3`; variables are mole fraction,
+`Temperature, K` and `Pressure, kPa` (thermodynamic absolute pressure). In the
+three chosen sets the phase is labeled `Gas`. That label is kept as source
+metadata: it is not our own stability certification nor a flash result.
+`U` is the expanded density uncertainty recorded by the NIST compiler (95 %
+confidence level), read from each point supplied by the reader; its values are
+not transcribed here.
 
-## Parámetros fijados y selección
+## Fixed parameters and selection
 
-Se fijan antes de calcular las desviaciones: k_ij=0 explícito para cada
-binario; no es un valor calibrado ni una recomendación para gas ácido.
-No se usan parámetros ajustados por los autores a los puntos de prueba.
-La formulación y selección de raíz son las de la
-[EOS aceptada](pvt-gas-composition-eos.md) y del
-[estado aceptado](pvt-gas-composition-state.md).
+Fixed before computing deviations: explicit k_ij=0 for each binary; it is not a
+calibrated value nor a recommendation for acid gas.
+Author parameters fitted to test points are not used. Formulation and root
+selection are those of the [accepted EOS](pvt-gas-composition-eos.md) and
+[accepted state](pvt-gas-composition-state.md).
 
-Las constantes de entrada siguientes son una elección pública, redondeada,
-de las tablas `Fluid Information` de la documentación oficial de CoolProp;
-son datos de configuración del ensayo, no un nuevo catálogo incorporado a
-la biblioteca. No se instala ni ejecuta CoolProp y sus predicciones no son
-el oráculo experimental. En particular, estos factores acéntricos se toman
-de esa documentación, **no** se atribuyen a una medición primaria nueva ni
-se deducen de una gráfica del original PR.
+The following input constants are a public, rounded choice from the
+`Fluid Information` tables of official CoolProp documentation; they are test
+configuration data, not a new catalog incorporated into the library. CoolProp is
+neither installed nor executed and its predictions are not the experimental
+oracle. In particular, these acentric factors are taken from that documentation,
+**not** attributed to new primary measurement nor deduced from a plot of the
+original PR.
 
-| Componente y fuente de parámetros | Tc K | Pc kPa abs | w | M g/mol |
+| Component and parameter source | Tc K | Pc kPa abs | w | M g/mol |
 |---|---:|---:|---:|---:|
 | [CH4](https://coolprop.org/fluid_properties/fluids/Methane.html) | 190.564 | 4599.2 | 0.01142 | 16.0428 |
 | [N2](https://coolprop.org/fluid_properties/fluids/Nitrogen.html) | 126.192 | 3395.8 | 0.0372 | 28.01348 |
 | [CO2](https://coolprop.org/fluid_properties/fluids/CarbonDioxide.html) | 304.1282 | 7377.3 | 0.22394 | 44.0098 |
 | [H2S](https://coolprop.org/fluid_properties/fluids/HydrogenSulfide.html) | 373.1 | 8999 | 0.1005 | 34.08088 |
 
-Estas páginas citan las formulaciones originales de Setzmann–Wagner,
-Span et al., Span–Wagner y Lemmon–Span respectivamente. No se confunden sus
-EOS de referencia con PR. Los resultados dependen de las constantes y del
-k_ij declarado; no se ha hecho análisis de sensibilidad o propagación de
-incertidumbre de esos parámetros.
+These pages cite original formulations by Setzmann–Wagner, Span et al.,
+Span–Wagner and Lemmon–Span respectively. Their reference EOS are not confused
+with PR. Results depend on constants and declared k_ij; sensitivity analysis or
+uncertainty propagation of those parameters has not been done.
 
-Regla de selección independiente del resultado: primer conjunto XML
-etiquetado `Gas`; ordenar las composiciones distintas de su variable 1;
-usarlas todas si hay hasta tres y, si hay más, tomar primera, índice
-`len//2` y última. Para cada composición, tomar la primera fila en orden
-XML con p>=3000 kPa y T>=300 K (T>=290 K para H2S). El resultado es 2, 3 y
-3 filas respectivamente. La regla se fijó antes de evaluar PR y no se
-eliminaron puntos por su desviación. No es una muestra estadística.
+Result-independent selection rule: first XML set labeled `Gas`; sort the distinct
+compositions of its variable 1; use all if up to three and, if more, take first,
+index `len//2` and last. For each composition, take the first row in XML order
+with p>=3000 kPa and T>=300 K (T>=290 K for H2S). The result is 2, 3 and 3 rows
+respectively. The rule was fixed before evaluating PR and no points were removed
+for deviation. It is not a statistical sample.
 
-Para componer el estado se elige referencia **de cálculo** 100 kPa abs y
-400 K, igual composición; se resuelve su propia raíz. No es un estándar de
-industria implícito. No se validan experimentalmente Bg o Cg con estas
-mediciones de densidad.
+To compose the state, calculation reference is chosen as 100 kPa abs and 400 K,
+same composition; its own root is solved. It is not an implicit industry standard.
+Bg or Cg are not experimentally validated with these density measurements.
 
-## Procedimiento con archivos aportados por el lector
+## Procedure with files supplied by the reader
 
-Los selectores no contienen densidades ni coordenadas medidas:
+The selectors contain no measured densities or coordinates:
 
-| XML | `nPureOrMixtureDataNumber` | Índices `NumValues`, desde 1 |
+| XML | `nPureOrMixtureDataNumber` | `NumValues` indices, from 1 |
 |---|---:|---|
 | CH4/N2 | 2 | 97, 204 |
 | CH4/CO2 | 1 | 1, 85, 142 |
 | CH4/H2S | 1 | 468, 319, 139 |
 
-1. Verificar SHA256 y DOI del XML local. Procesar con
-   `xml.etree.ElementTree`, usando el namespace
-   `http://www.iupac.org/namespaces/ThermoML`. Seleccionar el conjunto por su
-   número explícito, no por la posición de un elemento XML.
-2. Confirmar `Property` número 1: `Mass density, kg/m3`, y `PhaseID/ePhase`
-   igual a `Gas`. Comprobar `VariableID`: variable 1 es fracción molar,
-   variable 2 temperatura K y variable 3 presión kPa. La fracción variable
-   corresponde al componente `nOrgNum=1`: CH4 en N2/H2S y CO2 en el otro
-   XML. Verificar la identidad en `Compound`, sin asumirla por el orden.
-3. Leer exclusivamente las filas indicadas de la lista `NumValues`. Asociar
-   cada `VariableValue` mediante `nVarNumber`; leer `nPropValue` de propiedad
-   1 y su `CombinedUncertainty/nCombExpandUncertValue`. Comprobar el nivel
-   de confianza 95 % en los metadatos de `Property`. Mantener las cadenas
-   decimales originales en el experimento local del lector.
-4. Construir las dos fracciones, x y `Decimal(1)-Decimal(x)`, según la
-   identidad anterior. No normalizar ni redondear la composición. Crear
-   `PRComponent` con las constantes de la tabla anterior y las fuentes
-   explícitas; crear `ComponentMolarMass` para ambos componentes.
-5. Llamar a `gas_state_peng_robinson1976` con `PRInteraction` explícito de
-   k_ij=0 y fuente `Explicit zero-interaction baseline; not fitted`, p y T
-   de cada fila, referencia 100 kPa/400 K y ambas afirmaciones de fase
-   `True`. Registrar cualquier rechazo del contrato, sin cambiar parámetros
-   o eliminar el punto para mejorar la comparación.
-6. Calcular `delta_rho=100*(rho_PR/rho_exp-1)` y contar los puntos donde
-   `abs(rho_PR-rho_exp)>U`. Agregar conteo y extremos; no guardar las filas
-   obtenidas en `specs/cases`, en la suite ni en artefactos distribuidos.
+1. Verify SHA256 and DOI of the local XML. Process with
+   `xml.etree.ElementTree`, using namespace
+   `http://www.iupac.org/namespaces/ThermoML`. Select the set by its explicit
+   number, not by an XML element position.
+2. Confirm `Property` number 1: `Mass density, kg/m3`, and `PhaseID/ePhase`
+   equal to `Gas`. Check `VariableID`: variable 1 is mole fraction,
+   variable 2 temperature K and variable 3 pressure kPa. The fraction variable
+   corresponds to component `nOrgNum=1`: CH4 in N2/H2S and CO2 in the other
+   XML. Verify identity in `Compound`, without assuming it from order.
+3. Read exclusively the indicated `NumValues` rows. Associate each `VariableValue`
+   through `nVarNumber`; read `nPropValue` of property 1 and its
+   `CombinedUncertainty/nCombExpandUncertValue`. Check 95 % confidence level in
+   `Property` metadata. Keep original decimal strings in the reader's local
+   experiment.
+4. Build both fractions, x and `Decimal(1)-Decimal(x)`, according to the preceding
+   identity. Do not normalize or round composition. Create `PRComponent` with the
+   preceding table constants and explicit sources; create `ComponentMolarMass`
+   for both components.
+5. Call `gas_state_peng_robinson1976` with explicit `PRInteraction` k_ij=0 and
+   source `Explicit zero-interaction baseline; not fitted`, p and T of each row,
+   reference 100 kPa/400 K and both phase statements `True`. Record any contract
+   rejection, without changing parameters or removing the point to improve the
+   comparison.
+6. Compute `delta_rho=100*(rho_PR/rho_exp-1)` and count points where
+   `abs(rho_PR-rho_exp)>U`. Aggregate count and extremes; do not store obtained
+   rows in `specs/cases`, the suite or distributed artifacts.
 
-No se incluye un descargador o script de experimento en el paquete. Este
-procedimiento utiliza solo XML que el lector obtiene y proporciona de forma
-explícita. No depende de red en pruebas, ni modifica dependencias o APIs.
+No downloader or experiment script is included in the package. This procedure
+uses only XML the reader obtains and explicitly provides. It does not depend on
+network in tests nor modify dependencies or APIs.
 
-## Resultados agregados y significado
+## Aggregate results and meaning
 
-En la evaluación de estos ocho puntos, todos superaron los controles
-numéricos del contrato, incluidas ambas raíces y el margen de
-condicionamiento. El intervalo de desviaciones de densidad fue
-**−6.31604 % a +4.26772 %**. En **7 de 8** puntos la discrepancia absoluta
-superó U registrada. No se declara acuerdo dentro de incertidumbre
-experimental ni un rango físico validado. Las incertidumbres de parámetros
-y composición no se propagaron; la comparación con U tampoco constituye
-una prueba estadística de validación.
+In the evaluation of these eight points, all passed the contract's numerical
+checks, including both roots and the conditioning margin. The density deviation
+interval was **−6.31604 % to +4.26772 %**. In **7 of 8** points the absolute
+discrepancy exceeded recorded U. Agreement within experimental uncertainty or a
+validated physical range is not claimed. Parameter and composition uncertainties
+were not propagated; comparison with U is also not a statistical validation test.
 
-Solo se comparó densidad. Un Z deducido de densidad experimental y la misma
-masa molar no sería otra medición independiente. No se validan Bg, Cg,
-viscosidad ni estabilidad mediante esos resultados agregados. No se
-redescriben las mediciones como datos sintéticos: permanecen fuera de los
-fixtures y de la suite distribuida.
+Only density was compared. A Z deduced from experimental density and the same
+molar mass would not be another independent measurement. Bg, Cg, viscosity or
+stability are not validated through those aggregate results. Measurements are not
+re-described as synthetic data: they remain outside distributed fixtures and suite.
 
-## Evaluación de viscosidad y brechas
+## Viscosity evaluation and gaps
 
-Hay evidencia primaria relevante, pero no una implementación nueva verificada
-en esta entrega:
+Relevant primary evidence exists, but not a new verified implementation in this
+delivery:
 
 - Humberg et al. (2018), [DOI 10.1016/j.jct.2018.01.015](https://doi.org/10.1016/j.jct.2018.01.015),
   [NIST](https://trc.nist.gov/ThermoML/10.1016/j.jct.2018.01.015.html):
-  datos de N2/CO2 entre 253.15 y 473.15 K y hasta 2 MPa, y un modelo Enskog
-  modificado. Es un candidato para comparación futura de ese binario;
-  no aporta por sí solo validación de CH4/H2S ni de alta presión de yacimiento.
-  No se implementan coeficientes a partir del resumen.
+  N2/CO2 data between 253.15 and 473.15 K and up to 2 MPa, and a modified Enskog
+  model. It is a candidate for future comparison of that binary; alone it does not
+  provide validation of CH4/H2S or high reservoir pressure. Coefficients are not
+  implemented from the abstract.
 - Vogel (2011), [DOI 10.1021/je200371n](https://doi.org/10.1021/je200371n),
   [NIST](https://trc.nist.gov/ThermoML/10.1021/je200371n.html):
-  mediciones a baja densidad de CH4 y H2S **puros**, 292–682 K. No constituyen
-  una ley de mezcla validada. La existencia de una correlación de H2S puro,
+  low-density measurements of **pure** CH4 and H2S, 292–682 K. They do not
+  constitute a validated mixing law. The existence of a pure-H2S correlation,
   [Quiñones-Cisneros et al. (2012)](https://doi.org/10.1021/je300601h),
-  tampoco cierra esa brecha.
+  does not close that gap either.
 - Wilke (1950), [DOI 10.1063/1.1747673](https://doi.org/10.1063/1.1747673):
-  candidato de mezcla diluida con viscosidades puras explícitas. El PDF del
-  editor no fue accesible en esta sesión y no se verificaron visualmente sus
-  ecuaciones/tablas originales. No se convierte una reproducción secundaria
-  en implementación ni se extrapola a alta presión.
+  dilute-mixture candidate with explicit pure viscosities. The publisher PDF was
+  not accessible in this session and its original equations/tables were not
+  visually verified. A secondary reproduction is not turned into an
+  implementation nor extrapolated to high pressure.
 
-No se reutiliza Lee de gas dulce. Sigue abierta una correlación de viscosidad
-con fórmula primaria inspeccionada, viscosidades puras consistentes y un
-oráculo de mezcla independiente en composición/T/p delimitados.
+Sweet-gas Lee is not reused. A viscosity correlation with inspected primary
+formula, consistent pure viscosities and an independent mixture oracle in bounded
+composition/T/p remains open.
 
-La casilla `Propiedades de gas por composición, con impurezas en los rangos
-cotejados.` permanece **parcial**. Se han cotejado estos ocho estados binarios
-con sus desviaciones, no un intervalo continuo ni una mezcla ternaria
-CH4/CO2/N2 o con las tres impurezas simultáneas. Faltan validación empírica
-más amplia de rho/Z y de Bg/Cg, viscosidad de mezcla, estabilidad y equilibrio;
-no se promete aptitud de campo ni paridad con selectores históricos.
+The item `Gas properties by composition, with impurities in the compared ranges.`
+remains **partial**. These eight binary states have been compared with their
+deviations, not a continuous interval nor a ternary CH4/CO2/N2 mixture or one
+with all three impurities simultaneously. Broader empirical validation of rho/Z
+and Bg/Cg, mixture viscosity, stability and equilibrium are missing; field
+suitability or parity with historical selectors is not promised.

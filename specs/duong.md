@@ -1,56 +1,58 @@
-# Pronóstico Duong con parámetros explícitos
+# Duong forecast with explicit parameters
 
-Completa «Pronóstico Duong.» en el alcance declarado: modelo base de Duong,
-término aditivo q∞=0, tasa e integral analítica y proyección mensual. No hay
-ajuste, selección automática de familia, correlación a–m, corte económico,
-EUR ni extensión con tasa aditiva. No se modifica TODO ni Arps. Biblioteca
-estándar, sin código, datos o dependencias de proveedor.
+## Status and scope
 
-## Fuente primaria pública y fórmula
+Completes «Duong forecast.» in the declared scope: base Duong model, additive
+term q∞=0, instantaneous rate and analytic integral and monthly projection. There
+is no fitting, automatic family selection, a–m correlation, economic cutoff, EUR
+or extension with additive rate. TODO and Arps are not modified. Standard
+library, without vendor code, data or dependencies.
+
+## Sources and decisions
 
 A. N. Duong (2011), *Rate-Decline Analysis for Fracture-Dominated Shale
 Reservoirs*, SPE Reservoir Evaluation & Engineering 14(3), 377–387,
 [DOI 10.2118/137748-PA](https://doi.org/10.2118/137748-PA),
-[texto público del artículo](https://www.academia.edu/120530863/Rate_Decline_Analysis_for_Fracture_Dominated_Shale_Reservoirs),
-ecuación 5 y apéndice A (A-9). Se usa su relación tasa–tiempo base, sin copiar
-casos de campo. La ecuación 10 con q∞ distinto de cero no está implementada.
-La normalización al ancla y la integral local siguientes se derivan aquí.
+[public text of the article](https://www.academia.edu/120530863/Rate_Decline_Analysis_for_Fracture_Dominated_Shale_Reservoirs),
+equation 5 and appendix A (A-9). Its base rate–time relation is used, without
+copying field cases. Equation 10 with nonzero q∞ is not implemented.
+The anchor normalization and following local integral are derived here.
 
-Sea u=edad/(1 día), uA=edad del ancla/(1 día). a y m son adimensionales bajo
-esta convención fija diaria; no se pueden trasladar parámetros definidos con
-meses a esta API sin conversión. El origen define edad cero y el ancla declara
-una tasa instantánea qA en bbl/d, no un volumen ni la tasa del día uno:
+Let u=age/(1 day), uA=anchor_age/(1 day). a and m are dimensionless under this
+fixed daily convention; parameters defined with months cannot be transferred to
+this API without conversion. The origin defines age zero and the anchor declares
+an instantaneous rate qA in bbl/d, not a volume or the day-one rate:
 
 ```
 q(u) = qA (u/uA)^(-m) exp[a/(1-m) (u^(1-m)-uA^(1-m))]
-G(u) = qA uA^m / a * exp[a/(1-m) (u^(1-m)-uA^(1-m))] * (1 día)
+G(u) = qA uA^m / a * exp[a/(1-m) (u^(1-m)-uA^(1-m))] * (1 day)
 V(start,stop) = G(u_stop)-G(u_start)                    [bbl]
 ```
 
-G es una primitiva con una constante arbitraria; no se devuelve como histórico.
-En la forma de día uno del artículo q1 sustituye qA y uA=1. El dominio
-implementado es a>0, m>1 y edad>=edad del ancla>0. La expresión es singular en
-u=0 y la parametrización original divide por 1-m: se rechazan origen/ancla
-coincidentes y m<=1. No se evalúan sus extensiones de límite en u=0 o m=1.
-Para m próximo a 1 se usa una evaluación continua estable. Antes del máximo
-la curva puede crecer: no se fuerza monotonía ni se infiere dónde empieza el
-régimen de declinación. El llamador selecciona origen, ancla y parámetros.
+G is an antiderivative with an arbitrary constant; it is not returned as history.
+In the article's day-one form q1 replaces qA and uA=1. The implemented domain is
+a>0, m>1 and age>=anchor_age>0. The expression is singular at u=0 and the
+original parameterization divides by 1-m: coincident origin/anchor and m<=1 are
+rejected. Its limit extensions at u=0 or m=1 are not evaluated.
+For m near 1 a stable continuous evaluation is used. Before the maximum the
+curve may grow: monotonicity is not forced nor is the start of the decline regime
+inferred. The caller selects origin, anchor and parameters.
 
-Para no restar primitivas próximas, en un intervalo de h días desde edad u:
+To avoid subtracting nearby antiderivatives, in h days from age u:
 
 ```
 L = log1p(h/u)
 z = (1-m) L
 R(x) = expm1(x)/x, R(0)=1
 H = a u^(1-m) L R(z)
-V = q(start) u L R(z) R(H) * (1 día)
+V = q(start) u L R(z) R(H) * (1 day)
 ```
 
-La tasa también usa el cambio de exponente desde el ancla y log1p. Se conserva
-qA exactamente en el ancla. La integral es aditiva; el acumulado del forecast
-solo representa producción futura desde la referencia.
+The rate also uses the exponent change from the anchor and log1p. qA is preserved
+exactly at the anchor. The integral is additive; the forecast cumulative represents
+only future production from the reference.
 
-## API, fechas y unidades
+## Inputs
 
 ```python
 from datetime import date
@@ -62,45 +64,45 @@ rows = forecast(model, as_of=date(2024, 1, 31), months=2)
 print(rows[-1])
 ```
 
-Duong es inmutable. Fechas datetime.date sin hora; parámetros numéricos int/float
-finitos, sin bool/cadenas; qA>0, a>0 y m>1. `rate(at)` devuelve bbl/d al inicio
-de la fecha, `volume(start,stop)` devuelve bbl en el intervalo semiabierto con
-stop>start. Ambos rechazan fechas anteriores al ancla. La elección de origen
-es independiente del ancla: mover el ancla conservando la edad y normalizando
-qA conserva la curva, pero esta API no estima ni elige el origen.
+Duong is immutable. Dates datetime.date without time; numeric int/float parameters
+finite, without bool/strings; qA>0, a>0 and m>1. `rate(at)` returns bbl/d at the
+start of the date, `volume(start,stop)` returns bbl over the half-open interval
+with stop>start. Both reject dates before the anchor. The origin choice is
+independent of the anchor: moving the anchor while keeping age and normalizing
+qA preserves the curve, but this API does not estimate or choose the origin.
 
-`forecast` y ForecastRow se reutilizan sin modificar el módulo mensual anterior.
-Referencia as_of de fin de mes, months entero no negativo excluido bool. La fila
-inicial tiene volumen/acumulado cero y tasa de as_of+1 día. Las siguientes
-integran meses completos con duraciones reales, bisiestos y cambio de año. El
-cierre de 29-02-2024 representa el instante de 01-03-2024. months=0 devuelve
-solo la fila inicial. Cada mes debe empezar en o después del ancla.
+`forecast` and ForecastRow are reused without modifying the previous monthly
+module. Reference as_of month-end, months non-negative integer excluding bool.
+The initial row has zero volume/cumulative and rate at as_of+1 day. The following
+ones integrate complete months with actual durations, leap days and year change.
+The close of 29-02-2024 represents the instant 01-03-2024. months=0 returns only
+the initial row. Each month must start on or after the anchor.
 
-## Evidencia y límites
+## Evidence and limits
 
-`cases/duong.json`: origen 2024-01-02, ancla 2024-02-01 (edad 30 días),
-qA=100 bbl/d, a=60, m=2. Un oráculo Decimal de 70 dígitos usa directamente la
-primitiva independiente `1500 exp(2) exp(-60/u)`, sin llamar al modelo.
-Febrero bisiesto integra 2508,8962560611885 bbl y cierra a 69,09904491918165
-bbl/d; marzo integra 1681,6055859635778 bbl. Las pruebas entran por forecast,
-verifican también ancla, aditividad, normalización a otra ancla, cuadratura de
-puntos medios independiente, a diminuto y m→1, fechas y errores.
+`cases/duong.json`: origin 2024-01-02, anchor 2024-02-01 (age 30 days),
+qA=100 bbl/d, a=60, m=2. A 70-digit Decimal oracle uses the independent
+antiderivative `1500 exp(2) exp(-60/u)` directly, without calling the model.
+Leap February integrates 2508,8962560611885 bbl and closes at 69,09904491918165
+bbl/d; March integrates 1681,6055859635778 bbl. The tests enter through forecast,
+and also verify anchor, additivity, normalization to another anchor, independent
+midpoint quadrature, tiny a and m→1, dates and errors.
 
-Tolerancia ordinaria 2e-12 relativa/1e-10 absoluta; cuadratura independiente
-2e-8 relativa y límite m→1 a distancia 1e-10 con tolerancia 1e-9. Son evidencias
-de esos casos, no garantía universal binary64. Crecimiento o parámetros extremos
-pueden desbordar exponentes, tasas o volúmenes; ValueError con prefijo
-numeric_range lo declara. Validaciones también son ValueError. Subdesbordamientos
-pueden dar cero y perder contribuciones pequeñas. No se cubre todo float finito.
-El acumulado y el calendario reutilizados pueden lanzar OverflowError/ValueError
-si desbordan; los años soportados por date son 1–9999.
+Ordinary tolerance 2e-12 relative/1e-10 absolute; independent quadrature 2e-8
+relative and m→1 limit at distance 1e-10 with tolerance 1e-9. They are evidence
+for those cases, not a universal binary64 guarantee. Growth or extreme parameters
+may overflow exponents, rates or volumes; ValueError with prefix numeric_range
+declares it. Validations also raise ValueError. Underflow may give zero and lose
+small contributions. Not every finite float is covered. Reused cumulative and
+calendar may raise OverflowError/ValueError if they overflow; years supported by
+date are 1–9999.
 
-## Reproducción
+## Reproduction
 
-Ejecutar `PYTHONPATH=src python -m unittest discover -s tests -v`. Construir wheel
-con `python -m pip wheel --no-deps`, instalarla con --no-deps en venv limpio,
-copiar tests y specs/cases fuera del checkout y ejecutar allí `python -I -m
-unittest discover -s tests -v`. Ejecutar allí también el bloque Python anterior
-con -I; comprobar import de site-packages y ausencia de Requires-Dist. SHA exacto
-y hash de wheel quedan en el PR. No verificados otros sistemas/Python, datos
-reales, identificación de parámetros ni idoneidad física del modelo en un pozo.
+Run `PYTHONPATH=src python -m unittest discover -s tests -v`. Build a wheel
+with `python -m pip wheel --no-deps`, install it --no-deps in a clean venv, copy
+tests and specs/cases outside the checkout and run there `python -I -m
+unittest discover -s tests -v`. Also run the previous Python block there with -I;
+check import from site-packages and absence of Requires-Dist. Exact SHA and wheel
+hash are recorded in the PR. Other systems/Python, real data, parameter
+identification and physical suitability of the model in a well are not verified.

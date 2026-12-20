@@ -58,6 +58,7 @@ Use the [serialization API](https://github.com/teba-isea/wellkit/blob/main/docs/
 - **Use it.** Start from a question in the [engineering guides](https://github.com/teba-isea/wellkit/blob/main/docs/methods.md), or run the [forecast workflow example](https://github.com/teba-isea/wellkit/blob/main/examples/production_forecast.py) to inspect fit diagnostics and monthly rows.
 - **Look up a calculation.** The [Python API reference](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) covers the public modules, model options, units, and limits.
 - **Improve it.** Show a confusing input, a missing capability, or an unexpected result with a small synthetic case. The [contribution guide](https://github.com/teba-isea/wellkit/blob/main/CONTRIBUTING.md#from-a-use-case-to-a-library-change) explains how to test an idea before adding it to the public API.
+- **Verify the wheel.** See the [public benchmark and evaluation results](https://github.com/teba-isea/wellkit/blob/main/docs/benchmark.md).
 
 ## Contributing
 

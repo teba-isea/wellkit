@@ -1,67 +1,66 @@
-# Horizontal centrado e isótropo, penetración completa y cierre PSS rectangular
+# Centered isotropic horizontal: full penetration and rectangular PSS closure
 
-## Alcance y estado
+## Status and scope
 
-Núcleo independiente para parte de TODO.md línea 91 de la base
-`cc41248866ee58edf7c2d27dc8c4a480c64e2b4c` o descendiente:
-`- [ ] Pronóstico físico para geometría horizontal en los casos cotejados.`
-La casilla permanece **parcial**. Se implementa solo un pozo centrado, paralelo
-a Y, que atraviesa toda la dimensión Y de una caja sellada homogénea/isótropa,
-con fluido monofásico ligeramente compresible y cierre PSS. No son ecuaciones
-de Joshi estacionario ni una solución transitoria de la difusión con fronteras
-abiertas. No cambia otros módulos, inventario, dependencias o infraestructura.
+Independent core for part of TODO.md line 91 at base
+`cc41248866ee58edf7c2d27dc8c4a480c64e2b4c` or descendant:
+`- [ ] Physical forecast for horizontal geometry in the compared cases.`
+The item remains **partial**. Only a centered well, parallel to Y, crossing the
+entire Y dimension of a homogeneous/isotropic sealed box is implemented, with
+single-phase slightly compressible fluid and PSS closure. These are not Joshi
+steady equations nor a transient diffusion solution with open boundaries.
+It changes no other modules, inventory, dependencies or infrastructure.
 
-Brecha concreta para ampliar: penetración parcial necesita un contrato y
-oráculos de skin de entrada restringida; anisotropía y ubicación excéntrica
-necesitan otros factores geométricos/presiones representativas; también faltan
-PVT variable, cronogramas y escenarios de campo. No se estiman coeficientes de
-figuras, ni se atribuye a este subcaso el alcance de una familia completa.
+Concrete gap to widen: partial penetration needs a restricted-entry skin contract
+and oracles; anisotropy and eccentric location need other geometric factors/
+representative pressures; variable PVT, schedules and field scenarios are also
+missing. Figure coefficients are not estimated, nor is the scope of a complete
+family attributed to this subcase.
 
-## Fuente primaria y reducción verificada
+## Sources and decisions
 
-Referencia primaria: D.K. Babu y A.S. Odeh, *Productivity of a Horizontal Well*,
+Primary reference: D.K. Babu and A.S. Odeh, *Productivity of a Horizontal Well*,
 SPE Reservoir Engineering (1989), DOI
 [10.2118/18298-PA](https://doi.org/10.2118/18298-PA),
-[copia visible, ecuaciones 3–4 y Tabla 1](https://studylib.net/doc/28408081/productivity-od-a-horizontal-well-babu-1989).
-La geometría cerrada usa una aproximación PSS con factor CH y corrección por
-penetración sR. Para L=b, sR=0. No se implementan las otras correcciones.
+[visible copy, equations 3–4 and Table 1](https://studylib.net/doc/28408081/productivity-od-a-horizontal-well-babu-1989).
+The closed geometry uses a PSS approximation with factor CH and penetration
+correction sR. For L=b, sR=0. Other corrections are not implemented.
 
-En isotropía, centro X=a/2 y Z=h/2, la ecuación 4 se reduce a
+In isotropy, with center X=a/2 and Z=h/2, equation 4 reduces to
 
 `ln(CH) = 6.28*(a/h)/12 - 0.5*ln(a/h) - 1.088`.
 
-Con A=a*h, la resistencia adimensional de la ecuación 3 es
+With A=a*h, dimensionless resistance of equation 3 is
 
 `D = ln(sqrt(a*h)/rw) + ln(CH) - 0.75`.
 
-Los números 6.28 y 1.088 se conservan como coeficientes redondeados de la
-aproximación publicada: no se reemplaza 6.28 por 2*pi para aparentar mayor exactitud.
-La Tabla 1 proporciona valores aproximados y exactos del factor; se contrastan
-los aspectos 5,10,20. No se copian figuras ni se invierte una gráfica para obtener
-parámetros. Este es el único subcaso de la referencia que se atribuye al módulo.
+Numbers 6.28 and 1.088 are kept as rounded coefficients of the published
+approximation: 6.28 is not replaced by 2*pi to appear more accurate.
+Table 1 provides approximate and exact factor values; aspects 5,10,20 are
+compared. Figures are not copied nor a graph inverted to obtain parameters.
+This is the only subcase of the reference attributed to the module.
 
-## Normalización SI y composición independiente
+## SI normalization and independent composition
 
-Se usa volumen en condiciones de yacimiento. Para una línea cilíndrica de longitud
-b, la integral local de Darcy sobre la superficie cilíndrica da la escala de
-presión `mu*q/(2*pi*k*b)`. El coeficiente geométrico D multiplica esa escala;
-por dimensionalidad y esa normalización,
+Reservoir volume is used. For a cylindrical line of length b, the local Darcy
+integral over the cylindrical surface gives pressure scale `mu*q/(2*pi*k*b)`.
+Geometric coefficient D multiplies that scale; by dimensionality and that
+normalization,
 
-`J = 2*pi*k*b / (mu*D)` en m3/(Pa*s).
+`J = 2*pi*k*b / (mu*D)` in m3/(Pa*s).
 
-No se emplea un coeficiente de unidades de campo ni un factor de formación B
-implícito. A partir de las dos fórmulas anteriores se cancela el semilogaritmo
-del aspecto y se evalúa de forma equivalente
+No field-unit coefficient or implicit formation factor B is used. From the two
+preceding formulas the aspect semilogarithm cancels and equivalently
 
 `D = ln(h/rw) + 6.28*(a/h)/12 - 1.838`.
 
-Esta reducción algebraica propia se coteja en Decimal contra la forma no
-simplificada. La productividad es una aproximación de resistencia espacial; no
-se presenta como una identidad exacta de Darcy en toda la caja ni se sustituye
-el flujo uniforme de la formulación por condiciones de pozo distintas.
+This own algebraic reduction is compared in Decimal with the unsimplified form.
+Productivity is a spatial-resistance approximation; it is not presented as an
+exact Darcy identity over the whole box nor is uniform flow in the formulation
+replaced by different well conditions.
 
-`CenteredHorizontalPSS.forecast` compone exclusivamente la API pública de
-[pss_material_balance](pvt-pss-material-balance.md), suministrando J y S declarada:
+`CenteredHorizontalPSS.forecast` composes exclusively the public API of
+[pss_material_balance](pvt-pss-material-balance.md), supplying J and declared S:
 
 ```
 pbar(t)=pwf+(pi-pwf)*exp(-J*t/S)
@@ -69,16 +68,16 @@ q(t)=J*(pi-pwf)*exp(-J*t/S)
 N(t)=S*(pi-pwf)*(1-exp(-J*t/S))
 ```
 
-Es el mismo cierre concentrado/cuasiestático del balance #59: conserva volumen
-frente a presión media dentro de las hipótesis constantes. No es una resolución
-transitoria de la PDE ni certifica una distribución de presión uniforme a lo
-largo del pozo o un resultado de campo. t=0 es el origen de ese pronóstico ya
-situado en su régimen supuesto; no calcula una fase inicial hasta alcanzar PSS.
-S>0 en m3/Pa es almacenamiento efectivo del volumen cerrado y fase declarados.
-No se obtiene de k/geometría sin porosidad y compresibilidad. No se interpreta el
-acumulado de yacimiento como volumen de superficie ni reserva económica.
+It is the same concentrated/quasi-static closure of balance #59: it conserves
+volume versus mean pressure within constant assumptions. It is not a transient
+PDE resolution nor does it certify uniform pressure distribution along the well
+or a field result. t=0 is the origin of that forecast already situated in its
+assumed regime; it does not compute an initial phase until reaching PSS.
+S>0 in m3/Pa is effective storage of the declared closed volume and phase.
+It is not obtained from k/geometry without porosity and compressibility.
+Reservoir cumulative is not interpreted as surface volume or economic reserve.
 
-## API y dominio acotado
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
@@ -100,86 +99,86 @@ assert rows[0].rate_m3_per_s > rows[-1].rate_m3_per_s
 assert abs(rows[-1].cumulative_m3 - 1e-5*(3e7-rows[-1].average_pressure_pa)) < 1e-10
 ```
 
-`CenteredHorizontalPSS` es una dataclass inmutable validada al construir. Parámetros:
-k en m2, mu en Pa*s; a=box_x_m, b=box_y_m, h=thickness_m, L=well_length_m y
-rw=well_radius_m en m. Todos son int/float Python positivos finitos, sin bool ni
-subtipos, convertidos a float. Se exige exactamente L=b en float, sin aproximar
-una penetración incompleta a completa. El centro X=a/2,Z=h/2 y la isotropía son
-parte del contexto, no parámetros libres que se ignoren silenciosamente.
+`CenteredHorizontalPSS` is an immutable dataclass validated on construction.
+Parameters: k in m2, mu in Pa*s; a=box_x_m, b=box_y_m, h=thickness_m,
+L=well_length_m and rw=well_radius_m in m. All are positive finite Python int/float,
+without bool or subclasses, converted to float. Exactly L=b is required in float,
+without approximating incomplete penetration as complete. The center X=a/2, Z=h/2 and
+isotropy are part of the context, not free parameters silently ignored.
 
-Dominio elegido para este porte: `5 <= a/h <= 20`, `b/h >= 10`,
-`1e-6 <= rw/h <= 1e-3`. Es una restricción explícita de evaluación y aceptación,
-no un nuevo límite universal de la referencia. Asegura suficiente separación
-geométrica en el subcaso elegido y conserva una resistencia positiva. Se validan
-los cocientes de float suministrados; no se encaja una entrada a la frontera.
-No se modela skin adicional de daño/estimulación en esta API. No hay parámetros
-para anisotropía, longitud parcial o posición; contextos distintos se rechazan.
+Domain chosen for this port: `5 <= a/h <= 20`, `b/h >= 10`,
+`1e-6 <= rw/h <= 1e-3`. It is an explicit evaluation and acceptance restriction,
+not a new universal limit of the reference. It ensures sufficient geometric
+separation in the chosen subcase and keeps positive resistance. Ratios of supplied
+floats are validated; an input is not snapped to the boundary.
+No additional damage/stimulation skin is modeled in this API. There are no
+parameters for anisotropy, partial length or position; other contexts are rejected.
 
-Contexto obligatorio exacto:
+Required exact context:
 babu_odeh_1989_centered_isotropic_full_penetration_pss.
-Unidades obligatorias exactas: m2,m,Pa*s. No convierte md,ft,cP ni decide si una
-etiqueta corresponde a la unidad real del número. El cliente convierte y justifica
-sus datos antes de entrar. Propiedades derivadas: log_shape_factor=ln(CH),
-resistance=D y productivity_m3_per_pa_s=J. No se permiten como argumentos de entrada.
+Required exact units: m2,m,Pa*s. It does not convert md,ft,cP nor decide whether
+a label matches the number's real unit. The client converts and justifies data
+before entry. Derived properties: log_shape_factor=ln(CH), resistance=D and
+productivity_m3_per_pa_s=J. They are not allowed as input arguments.
 
 `forecast(times_s, *, initial_pressure_pa, bottomhole_pressure_pa,
-storage_m3_per_pa, pressure_unit, volume_unit, time_unit)` exige Pa,m3,s y devuelve
-la tupla de PSSState de #59. Presión media y pwf son absolutos; pi>=pwf>=0, S>0.
-Tasa m3/s y acumulado m3 se refieren a una base fija de condiciones de yacimiento.
-Se conservan orden, tiempos repetidos/fraccionarios y vacío; no se mutan entradas.
-Cero de gradiente produce tasa/acumulado cero. Los rechazos de tiempo, S, presión,
-unidades o productos no representables se propagan del balance público.
+storage_m3_per_pa, pressure_unit, volume_unit, time_unit)` requires Pa,m3,s and
+returns the PSSState tuple of #59. Mean and pwf pressures are absolute;
+pi>=pwf>=0, S>0. Rate m3/s and cumulative m3 refer to a fixed reservoir-conditions
+basis. Order, repeated/fractional times and empty input are kept; inputs are not
+mutated. Zero gradient produces zero rate/cumulative. Rejections of time, S,
+pressure, units or non-representable products propagate from the public balance.
 
-## Aritmética y rechazos
+## Arithmetic and rejections
 
-El logaritmo del radio relativo se usa directamente; no se forma sqrt(a*h) en
-la implementación, evitando desbordamientos de área innecesarios. El producto
-final de J se calcula con Fraction de los float y 2*pi de math antes de redondear;
-no desborda primero k*b si mu cancela ese tamaño. J no finito o positivo que se
-redondea a cero se rechaza. La precisión es float y la aproximación geométrica
-publicada domina muchas diferencias; no se transforma una comparación numérica
-estrecha con la fórmula en una afirmación de precisión física.
+The relative-radius logarithm is used directly; sqrt(a*h) is not formed in the
+implementation, avoiding unnecessary area overflow. The final J product is
+computed with Fraction of the floats and math 2*pi before rounding; it does not
+overflow k*b first if mu cancels that size. Non-finite J or positive J rounding to
+zero is rejected. Precision is float and the published geometric approximation
+dominates many differences; a narrow numerical comparison with the formula is not
+turned into a physical precision claim.
 
-`HorizontalPSSError(ValueError)` expone .code. Orden: contexto, etiquetas, números
-en orden k/mu/a/b/h/L/rw, penetración, aspecto, longitud, radio y J.
+`HorizontalPSSError(ValueError)` exposes .code. Order: context, labels, numbers
+in order k/mu/a/b/h/L/rw, penetration, aspect, length, radius and J.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| unsupported_context | Otro régimen/geometría/contexto |
-| unsupported_units | Etiquetas distintas de m2/m/Pa*s |
-| invalid_permeability_m2, invalid_viscosity_pa_s | k o mu no positivo/finito o tipo inválido |
-| invalid_box_x_m, invalid_box_y_m, invalid_thickness_m | Dimensión inválida |
-| invalid_well_length_m, invalid_well_radius_m | Longitud o radio inválido |
-| unsupported_penetration | L distinto de b |
-| aspect_domain | a/h fuera de [5,20] |
-| length_domain | b/h menor que 10 |
-| radius_domain | rw/h fuera de [1e-6,1e-3] |
-| productivity_range | J fuera de float finito positivo |
+| unsupported_context | Other regime/geometry/context |
+| unsupported_units | Labels other than m2/m/Pa*s |
+| invalid_permeability_m2, invalid_viscosity_pa_s | Non-positive/non-finite k or mu or invalid type |
+| invalid_box_x_m, invalid_box_y_m, invalid_thickness_m | Invalid dimension |
+| invalid_well_length_m, invalid_well_radius_m | Invalid length or radius |
+| unsupported_penetration | L different from b |
+| aspect_domain | a/h outside [5,20] |
+| length_domain | b/h less than 10 |
+| radius_domain | rw/h outside [1e-6,1e-3] |
+| productivity_range | J outside positive finite float |
 
-MaterialBalanceError de #59 se propaga desde forecast. No se cambian coeficientes,
-S, radio, unidades o contexto para recuperar una llamada fallida.
+MaterialBalanceError of #59 propagates from forecast. Coefficients, S, radius,
+units or context are not changed to recover a failed call.
 
-## Oráculos y aceptación
+## Synthetic cases and acceptance
 
-[cases/pvt-horizontal-pss.json](cases/pvt-horizontal-pss.json) contiene un caso
-nuevo sintético SI y tres filas de la Tabla 1 pública, con procedencia explícita.
-La fórmula aproximada reproduce la columna ln(CH) publicada con tolerancia
-absoluta 3e-4 (valores tabulados redondeados). Usando la columna exacta para
-construir otra productividad, la diferencia relativa de J es menor que 5e-4 en
-los tres aspectos y dimensiones probados. Es un resultado de esos tres casos,
-no una cota universal sobre toda geometría, ni una prueba de penetración parcial.
+[cases/pvt-horizontal-pss.json](cases/pvt-horizontal-pss.json) contains one new
+synthetic SI case and three rows of public Table 1, with explicit provenance.
+The approximate formula reproduces the published ln(CH) column with absolute
+tolerance 3e-4 (rounded tabulated values). Using the exact column to build another
+productivity, relative J difference is less than 5e-4 for the three tested aspects
+and dimensions. It is a result for those three cases, not a universal bound over
+all geometry nor a partial-penetration test.
 
-Para el caso SI se usa Decimal a 80 dígitos, ln, pi matemática de referencia y
-la forma no simplificada de D, sin llamar al método probado. Se comprueban J,
-resistencia y el pronóstico: a tiempos S*ln(2)/J y el doble, gradiente y tasa se
-reducen a mitad/cuarto; para S=1e-5 y pi-pwf=2e7 los acumulados son 100 y 150 m3.
-Se comparan además ambas formas algebraicas a 70 dígitos. Tolerancias numéricas:
-1e-14 para factores, 1e-14 relativo en J sintético, 1e-7 Pa, 1e-13 m3/s y
-1e-12 m3. Se verifica composición pública con #59, conservación, cero, escalado
-de k/mu y longitud completa, dilatación espacial, inmutabilidad/no mutación,
-fronteras del dominio, rechazos y productos extremos representables.
+For the SI case, 80-digit Decimal, ln, reference math pi and unsimplified form of
+D are used, without calling the tested method. J, resistance and forecast are
+checked: at times S*ln(2)/J and double, drawdown and rate reduce to half/quarter;
+for S=1e-5 and pi-pwf=2e7 cumulatives are 100 and 150 m3.
+Both algebraic forms are also compared at 70 digits. Numerical tolerances:
+1e-14 for factors, 1e-14 relative in synthetic J, 1e-7 Pa, 1e-13 m3/s and
+1e-12 m3. Public composition with #59, conservation, zero, scaling of k/mu and full
+length, spatial dilation, immutability/non-mutation, domain boundaries, rejections
+and representable extreme products are verified.
 
-El PR registra SHA exacto, SHA256 de wheel, suite y ejemplo con API instalada en
-venv limpio usando Python -I fuera del checkout. No se verifican pozos parciales,
-fuera de centro, anisótropos, fluidos variables, campo ni otras versiones/plataformas.
-Sin nuevas dependencias, código/datos de proveedor o cambios a otros módulos.
+The PR records exact SHA, wheel SHA256, suite and example with API installed in a
+clean venv using Python -I outside the checkout. Partial, off-center, anisotropic,
+variable-fluid, field or other versions/platforms are not verified.
+No new dependencies, vendor code/data or changes to other modules.
