@@ -10,6 +10,8 @@ All dates are `datetime.date` values without a time. Rates are instantaneous sur
 
 The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
 
+The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental free-b paths in this stable module.
+
 ## Records
 
 **Inputs**
@@ -65,7 +67,7 @@ used and excluded at a calendar cutoff.
 | `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
 | `WeightedExponential(half_life_months=H)` | Required positive finite H. A month H calendar months older than the latest usable month has half the weight. D is bounded by 1/day. | q0 and D, b = 0. [Spec](../../specs/monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia) |
 | `Hyperbolic(b, max_decline_per_day=1.0)` | Declared `0 < b <= 1`, no default. `b=1` is harmonic. | q0 and D at that b. [Spec](../../specs/arps-general-fit.md) |
-| `FreeB(b_bounds, decline_bounds_per_day)` | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
+| `FreeB(b_bounds, decline_bounds_per_day)` (experimental) | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
 
 `MonthlyFit` (Exponential and Hyperbolic):
 
@@ -79,7 +81,7 @@ used and excluded at a calendar cutoff.
 
 `WeightedMonthlyFit` returns the same `Arps` model type and identification labels, along with `half_life_months` and `weighted_sse_bbl2`. Use a single criterion on reserved data to compare methods fitted with different weights.
 
-`FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
+The experimental `FreeBMonthlyFit` adds the profile evidence for b: `b_bounds`, `decline_bounds_per_day`, `observations`, `volume_scale_bbl`, `normalized_sse`, `profile_interval_b` (the b range whose SSE stays within `profile_delta_bbl2` of the best), `profile_delta_bbl2`, `quality` (always `"resolved_interior_profile"` on success) and `context`. The interval is a numerical screen, not a confidence interval.
 
 ```python
 from datetime import date
@@ -167,11 +169,11 @@ Fits Arps to dated instantaneous rates. Time counts calendar days from `origin`,
 | Spec | Objective | Controls |
 | --- | --- | --- |
 | `RateTimeFixedB(b, reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` | Least squares in `log(q/q_ref)` for b = 0, or in `(q/q_ref)^-b` for `1e-6 <= b <= 1`, solved exactly inside the bounds. Needs two distinct dates and positive rates. [Spec](../../specs/decline-classic-rate-time.md) | All required. |
-| `RateTimeFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls())` | Normalized rate error `sum(((q - q_fit)/q_ref)^2)` for every b, profiled on a grid then refined by bounded multistart pattern search. Needs three distinct dates. Zero rates are allowed. [Spec](../../specs/decline-rate-time-refinement.md) | Bounds required, controls defaulted. |
+| `RateTimeFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls())` (experimental) | Normalized rate error `sum(((q - q_fit)/q_ref)^2)` for every b, profiled on a grid then refined by bounded multistart pattern search. Needs three distinct dates. Zero rates are allowed. [Spec](../../specs/decline-rate-time-refinement.md) | Bounds required, controls defaulted. |
 
 The two objectives are not comparable: never compare a fixed-b loss with a free-b loss to choose a family.
 
-`RefinementControls` defaults, verified against both refinement and Fetkovich oracles: `decline_steps=4`, `b_steps=4`, `profile_atol=1e-12`, `profile_rtol=0.0`, `starts=3`, `parameter_atol=1e-6`, `loss_atol=1e-20`, `loss_rtol=1e-12`, `ambiguity_distance=0.02`, `max_iter=3000`, `max_evaluations=50000`.
+The experimental `RefinementControls` record sets the solver defaults. The refinement and Fetkovich oracles verify `decline_steps=4`, `b_steps=4`, `profile_atol=1e-12`, `profile_rtol=0.0`, `starts=3`, `parameter_atol=1e-6`, `loss_atol=1e-20`, `loss_rtol=1e-12`, `ambiguity_distance=0.02`, `max_iter=3000` and `max_evaluations=50000`.
 
 `RateTimeFit`:
 
@@ -211,7 +213,7 @@ Fits the late boundary-dominated branch of Fetkovich (1980) to dated surface oil
 | Spec | Behavior |
 | --- | --- |
 | `RateTimeFixedB(...)` | Same fixed-b objective as `fit_rate_time`. At least three distinct dates. |
-| `LateFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls(), b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8)` | Same refinement as `RateTimeFreeB`, `empirical_arps_bdf` only, at least four distinct dates. The two floors flag weak b sensitivity and correlated parameters. |
+| `LateFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls(), b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8)` (experimental) | Same refinement as `RateTimeFreeB`, `empirical_arps_bdf` only, at least four distinct dates. The two floors flag weak b sensitivity and correlated parameters. |
 
 `LateFit`:
 
