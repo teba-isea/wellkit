@@ -13,7 +13,7 @@ an autonomous Cg preparation by derivative of a validated model remain. Selector
 are not recovered nor parity or field suitability guaranteed.
 Composition and impurities are another capability and are not implemented here.
 
-## Original sources and version
+## Sources and decisions
 
 1. Lee, A.L., Gonzalez, M.H. and Eakin, B.E., *The Viscosity of Natural Gases*, JPT
    18(8), 997–1000 (1966), [DOI](https://doi.org/10.2118/1340-PA).
@@ -151,7 +151,7 @@ statement. Finite `int`/`float` are accepted, not booleans.
 A missing or unknown argument raises `TypeError`. Failure is total, without global
 state or partial result. Outputs add no rounding.
 
-## Synthetic fixture and acceptance
+## Synthetic cases and acceptance
 
 The [portable fixture](cases/pvt-gas-transport.json) contains four own density
 states, four viscosity states, three Cg states and five rejections. An additional

@@ -1,6 +1,6 @@
 # Conservative single-phase PSS with tabulated storage and productivity
 
-## Scope and PSS_MB
+## Status and scope
 
 Base `e90e81b5dd68dc3cc2e3c72ab5290b9d7c0f666d`. Extends TODO.md item L94,
 `Material balance in pseudo-steady state (PSS_MB).`, with an independent model of
@@ -26,14 +26,14 @@ another time unit or implicit conversion.
 
 Accounting inventory is defined by a supplied reference pressure:
 
-`I(p) = integral desde p_ref hasta p de S(u) du`, with `I(p_ref)=0`.
+`I(p) = integral from p_ref to p of S(u) du`, with `I(p_ref)=0`.
 
 It is stored volume-equivalent on that effective basis, **not** remaining geometric
 volume, absolute fluid mass or EOS result. It may be negative if p<p_ref: its zero
 is an accounting gauge, not absence of fluid. Net produced relative to initial
 state is
 
-`N(p)=integral desde p hasta p_initial de S(u)du = I(p_initial)-I(p)`.
+`N(p)=integral from p to p_initial of S(u)du = I(p_initial)-I(p)`.
 
 Therefore `I(p)+N(p)=I(p_initial)` and `dN/dt=q` in the model. The client provides
 S=dI/dp and J already consistent with the same q basis. Any volume/density correction
@@ -41,7 +41,7 @@ required by their physical interpretation must be incorporated in **both effecti
 coefficients** before calling; a PVT correlation or volume factor is not inferred.
 Reference pressure of I only fixes its zero and does not convert surface to reservoir.
 
-## API and explicit tables
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.pss_variable import ConstitutivePoint, variable_pss
@@ -101,7 +101,7 @@ fluid/reservoir is resolved by the client, without universal EOS claim.
 To avoid direct time singularity at p=pwf, use
 `y=ln((p_initial-pwf)/(p-pwf))`, `p(y)=pwf+(p_initial-pwf)exp(-y)`. Then
 
-`t(y)=integral desde 0 hasta y de S(p(v))/J(p(v)) dv`.
+`t(y)=integral from 0 to y of S(p(v))/J(p(v)) dv`.
 
 This integrand is positive and finite on the table. It is integrated in y by
 adaptive Simpson with 80-digit Decimal, also splitting exactly at constitutive-node
@@ -130,7 +130,7 @@ independent oracles. It is not parameter fitting or statistical confidence.
 
 - T_tol=time_atol_s+time_rtol*|t|.
 - P_tol=pressure_atol_pa+pressure_rtol*|p_initial| (declared fixed reference).
-- Converges only if `abs(t_calculado-t)+error_estimado <= T_tol` and remaining
+- Converges only if `abs(t_calculated-t)+estimated_error <= T_tol` and remaining
   pressure interval width ≤P_tol.
 - Initial quadrature receives T_tol/8 distributed proportionally over its segments;
   its tolerance may be tightened if the bracket is ambiguous.
@@ -214,7 +214,7 @@ temperature, aquifers, all geometry, PVT correlations or inferred volumetric
 conversion remain outside. They are not presented as migrated capabilities nor is
 the claim extended to other PSS_MB contracts without their coefficients.
 
-## Cases and independent oracles
+## Synthetic cases and acceptance
 
 [cases/pvt-pss-variable.json](cases/pvt-pss-variable.json) is synthetic. It includes
 an independent 70-digit mpmath oracle, version recorded, that integrates

@@ -1,6 +1,6 @@
 # Physical radial transit of an isolated injector
 
-## Scope and item status
+## Status and scope
 
 Autonomous model for a single injector with constant volumetric rate **at
 reservoir conditions**, in a homogeneous, isotropic and incompressible medium,
@@ -57,7 +57,7 @@ the injection start instant at r=0. The r=0 singularity is excluded; the caller
 chooses a positive r0 where the continuous radial model applies. There is no well
 radius or hidden correction.
 
-## API and coherent units
+## Inputs
 
 Import from `wellkit.sweep`:
 

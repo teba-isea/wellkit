@@ -1,6 +1,6 @@
 # Centered vertical well: finite radial PSS productivity and closed balance
 
-## Scope and traceability
+## Status and scope
 
 New standard-library implementation for a subset of TODO.md line 89 at base
 `3142a6e6ee82a8bf539d99a2cd49bbc26c5f6651`:
@@ -90,7 +90,7 @@ not obtain porosity, compressibility or formation volume. k/h/radii are not enou
 to infer S. Both rate and cumulative are **volumes at reservoir conditions**,
 without hidden surface conversion or assumed B factor.
 
-## Explicit API and units
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.vertical_pss import VerticalPSS
@@ -143,7 +143,7 @@ Let z=1-exp(-2L), evaluated through -expm1(-2L). Then
 When z<=1/2, cancellation is avoided with the convergent series derived from
 `L=-log(1-z)/2`:
 
-`F = sum(n=1..infinito) z^n/[2*(n+2)]`.
+`F = sum(n=1..∞) z^n/[2*(n+2)]`.
 
 80 terms are summed with fsum; for z<=1/2 the tail is less than
 `(1/2)^81/[2*83*(1-1/2)]`, far below float rounding of F at the most demanding
@@ -157,7 +157,7 @@ cancel with mu. Non-finite J or positive J rounding to zero is rejected.
 Results remain float, not arbitrary exact geometry or physics. Tail/small-cumulative
 precautions of #59 are inherited.
 
-## Errors
+## Rejections
 
 `VerticalPSSError(ValueError)` exposes stable .code. Validation: context, labels,
 positive parameters in order k/h/mu/rw/re, skin, radius order, resistance and J.
@@ -177,7 +177,7 @@ Public MaterialBalanceError errors of #59 propagate from forecast without retry
 with another S/unit/context. There is no partial output or silent correction of
 radii, skin, pressure or negative rates.
 
-## Oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/pvt-vertical-pss.json](cases/pvt-vertical-pss.json) contains new synthetic
 SI parameters, without attribution to an asset. Expectations calculated by the

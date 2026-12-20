@@ -1,5 +1,7 @@
 # Gas volume by composition: original Peng–Robinson (1976)
 
+## Status and scope
+
 Independent contract: `wellkit._kernels.pvt.gas_composition_eos`. It computes Z and
 molar volume for a supplied composition, under the caller's explicit
 assumption of homogeneous gas. It accepts only one real root separated
@@ -7,7 +9,7 @@ numerically. It does not determine phase, stability, equilibrium, dew point or
 flash. A unique root of the cubic does not certify stability or that the state
 is gaseous.
 
-## Sources and formulation
+## Sources and decisions
 
 Peng, D.-Y. and Robinson, D. B., *A New Two-Constant Equation of State*, Industrial
 & Engineering Chemistry Fundamentals 15(1), 59–64 (1976),
@@ -40,14 +42,14 @@ product of the exact SI constants `k_B` and `N_A` divided by 1000;
 There is no implicit standard state. Volumes correspond to the supplied absolute
 pressure and temperature, without using Zsc=1.
 
-## Inputs and required data
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_composition_eos import (
     PRComponent, PRInteraction, gas_volume_peng_robinson1976,
 )
 
-# Propiedades deliberadamente sintéticas; no son un catálogo de metano.
+# Deliberately synthetic properties, independent of any methane catalog.
 components = [PRComponent(
     name="HC-A", species_class="hydrocarbon", mole_fraction=1.0,
     critical_temperature_k=200.0, critical_pressure_kpa=4500.0,
@@ -119,7 +121,7 @@ not automatically select a liquid or gas branch in coexistence.
 `MISSING_PAIR`, `OUTSIDE_DOMAIN`, `GAS_ASSUMPTION_REQUIRED`,
 `AMBIGUOUS_ROOT`, `NON_UNIQUE_ROOT`, `NUMERICAL_FAILURE`.
 
-## Cases and evidence limits
+## Synthetic cases and acceptance
 
 [Portable JSON fixture](cases/pvt-gas-composition-eos.json): five cases,
 pure, dilute and a synthetic mixture with all three impurities; two states of

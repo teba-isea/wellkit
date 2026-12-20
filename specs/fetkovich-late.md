@@ -1,6 +1,6 @@
 # Fetkovich: late decline branch declared BDF
 
-## Status and primary source
+## Status and scope
 
 **Partial** delivery of «Fetkovich in late regime». It implements evaluation,
 integration, scaling by matching point and rate fitting with **fixed b**.
@@ -148,7 +148,7 @@ from datetime import date
 from math import exp
 from wellkit.decline import RatePoint, RateTimeFixedB, fit_late, late_from_match
 
-# Entradas físicas declaradas, no resultados del ajuste:
+# Declared physical inputs, independent of the fit:
 pi, pwf = 3000.0, 1000.0       # psia absolutas
 J, S = 2.0, 200.0             # bbl/day/psi y bbl/psi
 origin, since = date(2024, 2, 1), date(2024, 2, 11)
@@ -170,7 +170,7 @@ print(result.model.rate(date(2024, 5, 11)))
 print(result.model.volume(since, date(2024, 5, 11)))
 ```
 
-## Rejections and evidence
+## Rejections
 
 `FetkovichError(ValueError).code` is one of: `invalid_number`,
 `positive_required`, `date_required`, `bdf_before_origin`, `invalid_b`,

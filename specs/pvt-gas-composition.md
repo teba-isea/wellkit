@@ -38,11 +38,11 @@ Computed pseudocriticals are mixing parameters, not a physical critical point of
 the mixture. Arithmetic accuracy of an average does not certify accuracy of a
 corresponding-states model for a concrete composition.
 
-## Inputs and units
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_composition import GasComponent, mix_kay
-# Propiedades deliberadamente sintéticas; no son datos de una base física.
+# Deliberately synthetic properties, independent of any physical database.
 rows = [
     GasComponent('HC-A', 'hydrocarbon', .8, 16, 600, 350),
     GasComponent('HC-B', 'hydrocarbon', .2, 30, 700, 550),
@@ -97,7 +97,7 @@ the caller's choice does not certify that a physical analysis is complete.
 No second correction is applied to force exactly 1 after binary rounding.
 The sum actually used is reported.
 
-## Output, impurities and determinism
+## Outputs
 
 Immutable dataclass `KayMixture` contains:
 

@@ -1,6 +1,6 @@
 # Vertical coverage: independent centered contracts
 
-## Scope decision
+## Status and scope
 
 The capability «Physical forecast for vertical geometry in the compared cases»
 is **closable within two bounded independent contracts**:

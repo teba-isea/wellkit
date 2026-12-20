@@ -1,5 +1,7 @@
 # Hyperbolic and harmonic Arps: projection with declared parameters
 
+## Status and scope
+
 Delivered scope: instantaneous rate and analytic monthly integral for `0<b<1`
 (hyperbolic), `b=1` (harmonic) and the `b=0` limit (exponential). No external
 dependencies or proprietary library. No fitting of q0, D or b, family
@@ -9,7 +11,7 @@ terminal decline or economic cutoff is implemented. Therefore the broad items
 its identification limits remain to be defined and validated. TODO and the
 previous exponential API are not touched.
 
-## Primary public sources and derivation
+## Sources and decisions
 
 - J. J. Arps (1945), *Analysis of Decline Curves*, Transactions of the AIME
   160, 228–247, [DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G).
@@ -75,7 +77,7 @@ and D = 0,001 d⁻¹. It subtracts the values of N(t) = 100000(1 − exp(−t/10
 for b = 0 and of N(t) = 100t/(1 + t/2000) for b = 0,5.
 D is nominal fraction per day at the anchor, never a percentage, effective loss
 or monthly decline. It is consistent with `conventions.nominal_to_effective`
-from #9 using `interval=días, b=b, convention='secant'`. The local D changes
+from #9 using `interval=days, b=b, convention='secant'`. The local D changes
 with time for b>0. b outside the domain is rejected, not clipped.
 
 `model.rate(at)` returns bbl/d at the start of that date. `model.volume(start,
@@ -85,13 +87,13 @@ Both reject dates before the anchor with `WellkitError` and code `before_anchor`
 `forecast` and `ForecastRow` are reused from the monthly module without
 modifying it: `as_of` must be month-end and `months` a non-negative integer
 excluding bool. The first row has zero volume and cumulative; its rate is that
-of `as_of+1 día`. The following ones integrate complete calendar months.
+of `as_of+1 day`. The following ones integrate complete calendar months.
 Close label of 29 February 2024 = instant of 1 March. The cumulative starts at
 the projection and does not include history. Anchors on any day are allowed,
 although the first projected window must start on or after the anchor.
 `months=0` returns only the initial row. Rates and volumes are not rounded.
 
-## Cases and limits
+## Synthetic cases and acceptance
 
 `cases/arps-general.json` declares interoperable inputs and results:
 q0=100 bbl/d, D=2/29 per day, anchor 2024-02-01, reference 2024-01-31.

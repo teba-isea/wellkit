@@ -6,7 +6,7 @@ length L<=b in a homogeneous isotropic sealed box. **Penetration means L/b along
 Y**, not perforated height or vertical layer penetration.
 Its endpoints are Y1=(b-L)/2 and Y2=(b+L)/2. It is not linked to #89 anisotropy.
 
-## Original and scope correspondence
+## Status and scope
 
 Babu and Odeh, *Productivity of a Horizontal Well*, SPE Reservoir Engineering
 (1989), pp.417–421, [DOI 10.2118/18298-PA](https://doi.org/10.2118/18298-PA),
@@ -28,8 +28,8 @@ In isotropy the anisotropic angular-average convention or equivalent radius of
 Let p=L/b and r=p/2. The original defines, with natural logarithms:
 
 ```
-F(x) = -x*[0.145+ln(x)-0.137*x²]                para 0<x<=1
-F(x) = (2-x)*[0.145+ln(2-x)-0.137*(2-x)²]      para 1<x<2
+F(x) = -x*[0.145+ln(x)-0.137*x²]                for 0<x<=1
+F(x) = (2-x)*[0.145+ln(2-x)-0.137*(2-x)²]      for 1<x<2
 Pxyz = (b/L-1)*[ln(h/rw)-1.84]
 Pxy' = 2*b²/(L*h)*{F(L/(2b)) + [F(1+p/2)-F(1-p/2)]/2}
 sR = Pxyz + Pxy'
@@ -67,7 +67,7 @@ Only L=b enters the exact full branch. A float length smaller than b is not snap
 to full penetration by tolerance. Property p may round in float; the difference
 for skin keeps the rational ratio.
 
-## API, pressure and domain
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
@@ -116,7 +116,7 @@ concentrated/quasi-static closure conserves volume, but is not the transient PDE
 solution of the original at constant rate nor does it compute entry into PSS.
 It does not estimate storage, surface reserve or variable PVT from this geometry.
 
-## Rejections and independent evidence
+## Rejections
 
 `PartialHorizontalPSSError(ValueError)` exposes `.code`. First it validates context,
 then propagates full geometry #69 codes as this error type. Then it validates length,

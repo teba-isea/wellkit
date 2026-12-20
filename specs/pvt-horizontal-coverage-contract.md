@@ -1,5 +1,7 @@
 # Coverage contract: horizontal PSS forecast in three domains
 
+## Status and scope
+
 The verified capability consists of obtaining geometric resistance, productivity
 and closed-balance forecast for the **union of three explicit domains**. This
 contract closes coverage of those domains; it does not promise every variant of an

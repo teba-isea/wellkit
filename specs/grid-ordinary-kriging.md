@@ -1,6 +1,6 @@
 # grid-ordinary-kriging
 
-## Scope and mathematical sources
+## Status and scope
 
 Contract `grid-ordinary-kriging/v1`: isotropic ordinary kriging local Cartesian
 core, with linear semivariogram without sill and spherical models. It returns
@@ -15,6 +15,8 @@ kriging constraint, and [Kozubal et al., Non-Deterministic Assessment… (2020),
 
 Base `11c8b6c18a7006b1d7311f4d8a2c042f1778d2bb`. It covers only these exact
 lines, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:36: - [ ] Kriging ordinario con semivariograma lineal.
@@ -41,9 +43,9 @@ In both models **`gamma(0)=0`**, including nugget: matrix diagonal is zero.
 For `h > 0`:
 
 ```text
-lineal: gamma(h) = nugget + slope*h
+linear: gamma(h) = nugget + slope*h
 
-esférico: t=h/range
+spherical: t=h/range
   gamma(h) = nugget + partial_sill * (3*t/2 - t³/2),  0<h<range
   gamma(h) = nugget + partial_sill,                  h>=range
 ```
@@ -101,7 +103,7 @@ slope 1 without nugget gives by symmetry `w1=w2` and
 and a common multiplier through the original equations, without reusing the
 implementation's matrix or solver.
 
-## API, data and neighbor selection
+## Inputs
 
 ```python
 from wellkit.spatial import Kriging, SphericalVariogram, GridGeometry, Sample, SampleSet, interpolate
@@ -157,7 +159,7 @@ use longitude/latitude as metric distance. Radius uses the coordinate unit.
 
 Absence only means lack of support by radius/count; errors are not transformed
 into `null`. No convex hull is computed. An unlimited radius allows distant points
-and estimation outside it, without claiming physical support. Local selection may
+and estimation outside the convex hull of observed samples, without claiming physical support. Local selection may
 change between centers; continuity between different neighborhoods is not
 promised.
 
@@ -195,7 +197,7 @@ universal forward-precision guarantee. Cancellations of values or very small ter
 may lose relative precision or underflow. No unlimited global API is frozen nor
 is stability claimed outside the tested scope.
 
-## Validation and errors
+## Rejections
 
 Order: complete source (structure/labels, all X/Y/value samples, duplicates);
 complete destination per the previous validator; model structure and numbers in
@@ -219,7 +221,7 @@ never hidden by absence or exact match.
 All rejections use the previous `GridError(ValueError)` class and its `code`
 attribute. The public entry point is `wellkit.spatial.interpolate` with `Kriging`.
 
-## Acceptance
+## Synthetic cases and acceptance
 
 [Synthetic fixture](cases/grid-ordinary-kriging.json): 20 cases with `contract`,
 `operation`, `cases`, each with `id`,

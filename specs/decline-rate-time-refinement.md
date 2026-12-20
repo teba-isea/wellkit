@@ -1,12 +1,12 @@
 # Rate–time estimator with bounded refinement of D and b
 
-## Item, scope and acceptance
+## Status and scope
 
 Base `84cabd3152f962fee6b07639fedc52d6d0dc6a48`, Python >=3.11 and standard
 library. It covers L11: `Classic rate–time fit in the compared families and
 constraints.` under the explicit Arps contract 0≤b≤1, D≥0, q0≥0, independent
 q0/D/b bounds and normalized rate squared error. The estimator refines solutions
-off-grid and on boundaries; it does not remain at the discrete minimum of the
+away from grid nodes and boundaries; it does not remain at the discrete minimum of the
 previous PR. That scope is complete. It does not claim migration of unspecified
 historical constraints or result/UI parity with another evaluator.
 
@@ -22,7 +22,7 @@ polling tolerances and budgets are this contract's own numerical procedure on
 the normalized rate objective. Only this module and its spec/test/fixture are
 added, without touching previous APIs, TODO, infrastructure or dependencies.
 
-## API and inherited contract
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_time_refinement import refine_rate_time
@@ -68,7 +68,7 @@ q(t)=q0*g(D,b,t−anchor), with g=exp(−Dτ) for b=0 and
 It does not compare SSE of different transformations or classify families.
 
 For each D/b, a=q0/qref is profiled through
-`a=clip(Σ(g*q_observado/qref)/Σg², qmin/qref, qmax/qref)`.
+`a=clip(Σ(g*q_observed/qref)/Σg², qmin/qref, qmax/qref)`.
 It is the exact minimum in q0 of that subproblem, not a later clip of a
 three-parameter fit. It uses Fraction over float g to preserve sums, profiling
 and loss comparison. Rounding of g itself remains.
@@ -136,7 +136,7 @@ and completed runs remain as explicit diagnostics, without fallback to a grid
 model. An invalid input keeps validation errors; an exhausted budget is a
 diagnosed numeric result, not a success or generic exception.
 
-## Result and identification
+## Outputs
 
 `RateTimeSolution` contains anchor, reference_rate, q0=`initial_rate`, D=`decline`,
 b and loss as Fraction, plus `active_constraints`. `rates(times)` keeps the

@@ -7,7 +7,7 @@ can be passed to `wellkit.decline.forecast`.
 It uses only the standard library. It does not modify the existing exponential
 preparation, fit, import or projection. It does not select a family or estimate b.
 
-## Evaluation of the exact items
+## Status and scope
 
 | Item | Status when combining this change with #14 | Reason |
 | --- | --- | --- |
@@ -19,13 +19,13 @@ This diagnosis does not change TODO, the index or other coordination files.
 capabilities and are not completed here. Economic cutoffs, terminal transitions,
 uncertainty or physical validation on real wells are not implemented either.
 
-## Input and output contract
+## Inputs
 
 ```python
 from datetime import date
 from wellkit.decline import Hyperbolic, MonthlyVolume, fit_monthly, forecast
 
-# Sintético armónico; marzo y junio ausentes, no medidos como cero.
+# Synthetic harmonic case: March and June are missing rather than measured as zero.
 history = [
     MonthlyVolume(date(2024, 2, 1), 2364.0909322134125),
     MonthlyVolume(date(2024, 4, 1), 1504.5118561955974),
@@ -111,7 +111,7 @@ in the chosen interval, not all forms of local or statistical poor
 identification with noise. Covariances, confidence intervals or adequacy tests
 are not computed. A good SSE is not returned as physical certification.
 
-## Errors and limits
+## Rejections
 
 `FitError` inherits from `WellkitError` and reports the reason in `code`.
 Preparation uses the [common monthly codes](arps-monthly.md#códigos-de-rechazo).
@@ -133,7 +133,7 @@ domain reduction. Partial underflows and SSE may lose precision; there is no
 arbitrary-precision arithmetic in production. Only months with an exclusive end
 representable by datetime.date are admitted (for example, December 9999 has none).
 
-## Public bibliography and independent synthetic evidence
+## Sources and decisions
 
 The rate–time relation is that of J. J. Arps (1945), *Analysis of Decline Curves*,
 [DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G);

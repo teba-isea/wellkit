@@ -1,6 +1,6 @@
 # pvt-oil-equilibrium
 
-## Partial status and verifiable provenance
+## Status and scope
 
 Contract `pvt-oil-equilibrium/v1`: Pb, Rs and Bo of black oil using a single
 published equation set, Standing as presented in McCain (1991). Above Pb, Bo
@@ -11,6 +11,8 @@ not claimed.
 
 Base `8a43265166db5e4d57499dc8de690162d7f344f6`. It partially covers the exact
 line, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:85: - [ ] Correlaciones PVT de petróleo en los dominios cotejados.
@@ -105,7 +107,7 @@ zone/layer or calibration against measured Pb are not admitted. Rsb must include
 tank gas in addition to separator gas; it is not inferred from a production GOR
 that omits a stream.
 
-## API and state declaration
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.oil_equilibrium import bubblepoint_pressure, oil_equilibrium
@@ -153,7 +155,7 @@ rounding of an externally calculated Pb may fall in another branch. At p<=Pb
 supplied co that would not participate is not accepted. All non-finite data are
 rejected before those branches.
 
-## Output, errors and order
+## Outputs
 
 `bubblepoint_pressure` returns float in psia. `oil_equilibrium` returns a new
 dictionary with exactly: `correlation`, `bubblepoint_pressure_psia`,
@@ -187,7 +189,7 @@ Own class `OilEquilibriumError(ValueError)` with `code` and `field`. Bounded
 windows avoid enormous powers; outside domain is rejected before correlation
 arithmetic. No other PVT module or shared export is changed.
 
-## Synthetic acceptance and pending work
+## Synthetic cases and acceptance
 
 [Fixture](cases/pvt-oil-equilibrium.json): 12 cases with `contract`,
 `status: partial`, `cases`, helper/equilibrium operation and numeric/error

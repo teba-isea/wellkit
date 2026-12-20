@@ -1,5 +1,7 @@
 # Gas state by composition with original Peng–Robinson
 
+## Status and scope
+
 API: `wellkit.fluids.gas_from_composition`.
 It composes the accepted [Peng–Robinson 1976](pvt-gas-composition-eos.md) EOS with
 component molar masses and an explicit reference state. It returns Z, density,
@@ -7,7 +9,7 @@ volume factor Bg, dZ/dp and isothermal compressibility Cg.
 Both states are homogeneous gas **assumed by the caller**; stability, equilibrium
 or flash are not computed. A unique root does not prove a gas phase.
 
-## Source and derivation
+## Sources and decisions
 
 Peng and Robinson, *A New Two-Constant Equation of State*, I&EC Fundamentals
 15(1), 59–64 (1976), [DOI](https://doi.org/10.1021/i160057a011),
@@ -39,7 +41,7 @@ The implementation first computes `p*dZ/dp` and then
 `math.fsum` reduces cancellation when forming the slope and numerator.
 It does not evaluate shifted pressures or differentiate outside the domain.
 
-## Inputs, units and reference
+## Inputs
 
 `components` and `interactions` have the complete contract of the base EOS:
 `PRComponent` requires mole fraction, Tc K, absolute Pc kPa, acentric factor,
@@ -72,7 +74,7 @@ They are not automatically converted to psi, scf or bbl.
 ```python
 from wellkit.fluids import ComponentMolarMass, PRComponent, gas_from_composition
 
-# Valores sintéticos; HC-A no designa un componente físico de catálogo.
+# Synthetic values; HC-A does not designate a physical catalog component.
 rows = [PRComponent("HC-A", "hydrocarbon", 1.0, 200.0, 4500.0, 0.01,
                     "Synthetic EOS parameters")]
 state = gas_from_composition(

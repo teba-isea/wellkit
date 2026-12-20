@@ -1,6 +1,6 @@
 # Water in equilibrium: saturated Bw/density and integrated liquid branch
 
-## Review result and scope
+## Status and scope
 
 TODO, `water.py` and `pvt-water.md` were reviewed: #4 provides liquid viscosity,
 #15 saturated Bw/density and #21 Rsw/Cw with their explicit bases. No previous API
@@ -23,7 +23,7 @@ anchored to saturated Bw. No adjusted coefficients or external data, legacy
 implementation/data or dependencies are added. There is no viscosity in this
 output.
 
-## Verified primary evidence
+## Sources and decisions
 
 W.D. McCain Jr. (1991), *Reservoir-Fluid Property Correlations—State of the Art*,
 SPE18571, [DOI10.2118/18571-PA](https://doi.org/10.2118/18571-PA),
@@ -53,7 +53,7 @@ public APIs of #15 and #21 are called at pressure p. Volume or density of a free
 liquid–gas mixture is not modeled. For p>Pb Rsw(Pb) is kept and the brine is
 undersaturated; its fixed liquid mass/composition allows integrating Cw.
 
-With `B_b=Bw_saturado(T,Pb)` and `rho_b=rho_st/B_b`:
+With `B_b=Bw_saturated(T,Pb)` and `rho_b=rho_st/B_b`:
 
 ```
 I = integral_Pb^p Cw(u) du = ln[H(p)/H(Pb)]/7.033
@@ -93,7 +93,7 @@ correlation is part of this chosen conversion; it does not replace measured
 composition or density analysis. Previous APIs requiring mg/L keep their contract,
 without new conversions or hidden changes.
 
-## API and joint domain
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
@@ -142,7 +142,7 @@ Missing/unknown arguments produce TypeError; for example there is no ignored
 external_cw_per_psi. Alternative units are not received nor are Pb or gas
 speciation, CO2/H2S, precipitation or vapor computed.
 
-## Synthetic oracles and acceptance
+## Synthetic cases and acceptance
 
 `cases/pvt-water-equilibrium.json` uses 80-digit Decimal, independent polynomial
 expansion and `ln H(p)-ln H(Pb)` for integration, not production log1p/Cw(Pb)

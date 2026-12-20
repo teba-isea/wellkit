@@ -1,6 +1,6 @@
 # Planar pattern geometry
 
-## Independent status and scope
+## Status and scope
 
 Exact item: «Pattern geometry: contours, areas and distances»:
 **partial**. This core resolves the case of already projected planar coordinates.
@@ -13,7 +13,7 @@ suffice to obtain positive triangular area, without an additional four-vertex
 threshold. This specification and its fixture are autonomous and synthetic.
 Geographic geometry has its own [separate contract](pattern-geodesic.md).
 
-## Inputs and public API
+## Inputs
 
 ```python
 from wellkit.patterns import ProjectedMember, planar_geometry
@@ -84,7 +84,7 @@ exact geometric predicates. Overflow or non-finite intermediate results are
 rejected, even when a solution with higher-precision arithmetic might exist. No
 invariance guarantee for translations that destroy input resolution.
 
-## Errors and portable validation
+## Rejections
 
 `GeometryError(ValueError)` exposes `.code`, without partial results:
 

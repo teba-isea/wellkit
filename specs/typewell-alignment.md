@@ -9,7 +9,7 @@ claim parity with third-party products. It does not compute percentiles,
 forecasts, filling, identity resolution, unit conversion or averages across
 completions. A spec does not change TODO.md status.
 
-## Inputs and API
+## Inputs
 
 ```python
 from datetime import date
@@ -48,7 +48,7 @@ caller must explicitly resolve its month.
 positive finite `int`/`float` number per ID (not boolean).
 With `factors=None`, each factor is 1. Additional or missing keys are not accepted.
 
-## Rules and outputs
+## Rules
 
 - `FirstValid()`: anchors at the first chronological month with a value other than
   `None`, including zero. Previous null rows with negative offsets are kept.
@@ -58,7 +58,7 @@ With `factors=None`, each factor is 1. Additional or missing keys are not accept
   months are kept, even if none has a measured value.
 - If a completion has only nulls, the first two anchors fail and `EventMonth`
   allows keeping it. Failure is total, without returning partial results.
-- `offset_months = 12 * (año_mes - año_ancla) + mes_mes - mes_ancla`.
+- `offset_months = 12 * (year_month - year_anchor) + month_month - month_anchor`.
   The calendar does not compress gaps. It is not a duration in days nor 30-day
   months.
 - `normalized_value = value / factor`, or `None` if the value is null. It is

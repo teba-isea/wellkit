@@ -1,6 +1,6 @@
 # Comparison of monthly oil forecasts
 
-## Scope
+## Status and scope
 
 `production.compare_monthly(history, model, *, as_of, months, start=None)`
 allows separating two questions. How much does the forecast change when matching
@@ -9,7 +9,7 @@ rate of that month without decline? The operation is explicit. The user chooses
 the model and keeps the three results. The contract covers calculation and
 calendar. The convenience of each scenario requires out-of-sample validation.
 
-## Data and calendar
+## Inputs
 
 The same windows and rejections as in
 [monthly forecasting](../docs/python-api/production.md) apply. Each
@@ -27,7 +27,7 @@ The last month used M is the latest date within the window, even when the
 history includes measurements after the cutoff. The user must check which data
 and revisions were known at that time.
 
-## Calculation and outputs
+## Outputs
 
 The immutable record `MonthlyComparison` keeps the original `MonthlyForecast`
 in `fitted`, including the cutoff row and its diagnostics.

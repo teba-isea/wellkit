@@ -55,7 +55,7 @@ This tolerance only checks internal regularity: **across grids the binary64
 coordinates must be exactly equal**, even with a one-ULP shift. Equivalences
 between CRS or unit identifiers are not deduced.
 
-## Rules and validation
+## Rules
 
 1. Validate shape, fields and types of `a`, then `b`: `INVALID_GRID` on a missing
    or extra field, wrong length, non-increasing or irregular axis, empty unit or
@@ -74,7 +74,7 @@ All inputs are validated before propagating `null`: a non-finite datum is reject
 even if its pair is absent. Output zero is compared as zero, without distinguishing
 IEEE 754 sign. Operands are not modified.
 
-## Outputs and rejections
+## Outputs
 
 A successful case result is `expected: {grid: ...}`: it keeps exactly `shape`, `x`,
 `y`, `crs`, `coordinate_unit` and `value_unit` of `a`, with the difference vector.
@@ -125,9 +125,9 @@ file constants, not results recomputed by the implementation under test.
 from wellkit._kernels.grid.subtract_aligned import GridError, subtract_aligned
 
 try:
-    result = subtract_aligned(a, b)  # dict de grilla, listas nuevas
+    result = subtract_aligned(a, b)  # grid dictionary, new lists
 except GridError as exc:
-    print(exc.code)  # código estable de rechazo; subclase de ValueError
+    print(exc.code)  # stable rejection code; subclass of ValueError
 ```
 
 `a` and `b` are dictionaries with lists for `shape`, `x`, `y` and `values`, and

@@ -12,7 +12,7 @@ It does not include per-pattern aggregation, set filtering, geometry, sweep, uni
 conversion, membership inference, balances or factor calculation.
 A supplied factor does not prove physical connectivity.
 
-## Inputs and API
+## Inputs
 
 Import from `wellkit._kernels.patterns.allocation`:
 
@@ -43,7 +43,7 @@ Input classes are immutable dataclasses validated on construction.
 JSON is not received directly; the fixture uses ISO dates `YYYY-MM-DD`, which the
 caller converts with `date.fromisoformat` before constructing rows.
 
-## Rules and conflicts
+## Rules
 
 Only validity at the first day of the month is consulted:
 `start <= month < stop`, omitting the upper comparison when `stop=None`.
@@ -80,7 +80,7 @@ membership, so its volume is not silently discarded. It rejects duplicate
 observations by `(month, completion_id)`, even if values coincide.
 It does not require observations for all completions in the memberships.
 
-## Outputs and errors
+## Outputs
 
 Both functions return tuples ordered by `(month, completion_id, pattern_id)`,
 independently of input order. `Assignment` contains those three fields, `factor`

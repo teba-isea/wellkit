@@ -1,6 +1,6 @@
 # Linear and quadratic polynomial fit on explicit pairs
 
-## Scope and item
+## Status and scope
 
 Autonomous contract with standard-library Python >=3.11, without new
 dependencies or vendor data/code. Base: `d94140d398b92ae5cbebc381d19d15a912546e4e`.
@@ -17,7 +17,7 @@ special flags, automatic family selection or session state.
 It modifies no TODO, Common, other series or infrastructure. It adds only
 series/fit.py, this spec, its fixture and its tests.
 
-## Minimal API and input
+## Inputs
 
 ```python
 from wellkit._kernels.series.fit import fit_polynomial
@@ -165,7 +165,7 @@ samples, global optimization or non-polynomial families.
 It does not need to widen degrees to cover the compared cases; any widening would
 require a contract, independent reference and additional tests.
 
-## Cases and independent evidence
+## Synthetic cases and acceptance
 
 [cases/series-polynomial-fit.json](cases/series-polynomial-fit.json) is synthetic,
 portable and has constant expectations in fractions or float. It includes exact

@@ -1,6 +1,6 @@
 # Flowing-pressure schedules in a linear single-phase PSS tank
 
-## Items, scope and composition
+## Status and scope
 
 Completes in this domain the TODO.md items at the requested base
 `dbf55f801102b73a39aab3579fb46f351e4a4506`:
@@ -20,7 +20,7 @@ fluid or geometry. It only adds pressure_schedule.py and its own test/spec/fixtu
 without changes to TODO, neighboring modules, infrastructure, dependencies or
 legacy material.
 
-## Physical model, units and hydrodynamic limits
+## Inputs
 
 Storage S>0 and productivity J>0 are supplied constant:
 
@@ -184,7 +184,7 @@ ValueError with stable text: `invalid_number`, `unit_required`,
 `result_out_of_range`. Malformed query rows or broken iterables keep their original
 Python error. It returns no partial results on error.
 
-## Reproducible evidence and limits
+## Synthetic cases and acceptance
 
 [cases/pvt-pressure-schedules.json](cases/pvt-pressure-schedules.json) contains new
 synthetic SI cases, without vendor data. An independent 80-digit Decimal oracle uses

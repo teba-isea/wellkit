@@ -1,6 +1,6 @@
 # Regularized polygon overlay with rational boundaries
 
-## Status and traceability
+## Status and scope
 
 New core with standard library, synthetic geometries and bounded domain.
 Base `ebb4a195961fe982dd4c99cdf2c2125e4f2d8738`. The four capabilities are
@@ -25,7 +25,7 @@ TODO is kept unedited so its acceptance is done separately. No parity with
 vendor, formats, UI or external projections is claimed. It does not modify the
 #36 mask/area implementation or other modules, infrastructure or catalog.
 
-## API, units and input
+## Inputs
 
 ```python
 from wellkit.spatial import Polygon, overlay, polygon_area
@@ -123,7 +123,7 @@ result distinction are compared with the
 CGAL is not imported, its implementation is not copied; its general scope is not
 claimed either.
 
-## Output, precision and resource limits
+## Outputs
 
 The core returns `tuple[dict, ...]` of real polygons in #36 format. Empty is ().
 Each exterior is counterclockwise and each hole clockwise, with the first vertex
@@ -157,7 +157,7 @@ rings or arbitrary collections, designing a representation and evaluating a
 specialized geometry backend remains pending; this implementation stops at
 explicit rejection and adds no dependency for that scope.
 
-## Errors
+## Rejections
 
 Input errors from polygon_area propagate as the public GridError of #36.
 `GridError` exposes stable .code for the new adapter:
@@ -176,7 +176,7 @@ Operation is validated first, then A, B and labels; then construction, limit/
 topology checks, rounding and output validation. It returns no partial results.
 Invalid inputs are not repaired nor labels changed.
 
-## Oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/grid-overlay.json](cases/grid-overlay.json) fixes new inputs and expected
 rings computed by hand. Squares of area 4 overlapping by area 1 give intersection
@@ -217,7 +217,7 @@ The surface is constant per cell, unit synthetic-u, coordinates m.
 | difference | 2 | 2 | 4 |
 | symmetric_difference | 4 | 3 | 6 |
 
-These numbers come from manual column selection and value×unit-area summation,
+These numbers come from manual column selection and summation of value×area for unit-area cells,
 not from the algorithm. Additionally valid areas per cell are compared with public
 single-cell calls and across all parts. The zero in the lower-left cell contributes
 area, while both null cells contribute none. Changing all known values to zero

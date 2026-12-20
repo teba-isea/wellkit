@@ -1,6 +1,6 @@
 # P50 forecast of monthly volumes in bbl
 
-## Scope and traceability
+## Status and scope
 
 Independent implementation for the capability in TODO.md line 28 at base
 `ccf407d892ef1231eb63a18408c25ac2774be57e`:
@@ -21,13 +21,13 @@ dependencies or vendor data. Method defined by Wellkit: the monthly median calen
 and deterministic forecast are defined in this contract; the exponential engine
 and its public sources are in arps-monthly.md.
 
-## Input and runnable example
+## Inputs
 
 ```python
 from datetime import date
 from wellkit.typewell import OffsetValue, forecast_p50
 
-# 10 bbl/d constantes; febrero bisiesto=290, abril=300 y mayo=310 bbl.
+# Constant 10 bbl/d; leap-year February=290, April=300 and May=310 bbl.
 rows = [OffsetValue(c, offset, factor * volume)
         for offset, volume in [(1, 290), (3, 300), (4, 310)]
         for c, factor in [('A', 0.8), ('B', 1), ('C', 1.2)]]
@@ -74,7 +74,7 @@ history may be chosen, without adding intermediate historical rows.
 finite int/float (not bool); it is passed to the engine without altering its
 restrictions.
 
-## Rules, outputs and conservation
+## Rules
 
 1. Unit, input dates, window, horizon and decline limit are validated.
 2. `monthly_percentiles(observations, min_count=min_count)` is called.
@@ -112,7 +112,7 @@ projection instant must be representable, even with zero horizon. Input is not
 modified. Output constructors are dataclass containers; the function applies
 validations.
 
-## Errors and inherited limits
+## Rejections
 
 `ForecastError(ValueError)` exposes a stable `.code` for the adapter:
 
@@ -134,9 +134,9 @@ A failing iterator keeps its Python exception.
 A window without valid P50 values fails in prepare. Fewer than three positive
 volumes, any zero inside the window, an upper limit or an unidentifiable profile
 fail in fit. The numerical search limitations and absence of confidence intervals
-documented by Arps are kept.
+specified in the [monthly Arps contract](arps-monthly.md) still apply.
 
-## Analytic cases and acceptance
+## Synthetic cases and acceptance
 
 [cases/typewell-forecast.json](cases/typewell-forecast.json) fixes synthetic
 inputs and results with units. Median of 0.8V,V,1.2V is V; for constant rate

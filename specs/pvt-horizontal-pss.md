@@ -17,7 +17,7 @@ representative pressures; variable PVT, schedules and field scenarios are also
 missing. Figure coefficients are not estimated, nor is the scope of a complete
 family attributed to this subcase.
 
-## Primary source and verified reduction
+## Sources and decisions
 
 Primary reference: D.K. Babu and A.S. Odeh, *Productivity of a Horizontal Well*,
 SPE Reservoir Engineering (1989), DOI
@@ -26,7 +26,7 @@ SPE Reservoir Engineering (1989), DOI
 The closed geometry uses a PSS approximation with factor CH and penetration
 correction sR. For L=b, sR=0. Other corrections are not implemented.
 
-In isotropy, X center a/2 and Z h/2, equation 4 reduces to
+In isotropy, with center X=a/2 and Z=h/2, equation 4 reduces to
 
 `ln(CH) = 6.28*(a/h)/12 - 0.5*ln(a/h) - 1.088`.
 
@@ -77,7 +77,7 @@ S>0 in m3/Pa is effective storage of the declared closed volume and phase.
 It is not obtained from k/geometry without porosity and compressibility.
 Reservoir cumulative is not interpreted as surface volume or economic reserve.
 
-## API and bounded domain
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
@@ -103,7 +103,7 @@ assert abs(rows[-1].cumulative_m3 - 1e-5*(3e7-rows[-1].average_pressure_pa)) < 1
 Parameters: k in m2, mu in Pa*s; a=box_x_m, b=box_y_m, h=thickness_m,
 L=well_length_m and rw=well_radius_m in m. All are positive finite Python int/float,
 without bool or subclasses, converted to float. Exactly L=b is required in float,
-without approximating incomplete penetration as complete. X center a/2, Z h/2 and
+without approximating incomplete penetration as complete. The center X=a/2, Z=h/2 and
 isotropy are part of the context, not free parameters silently ignored.
 
 Domain chosen for this port: `5 <= a/h <= 20`, `b/h >= 10`,
@@ -158,7 +158,7 @@ in order k/mu/a/b/h/L/rw, penetration, aspect, length, radius and J.
 MaterialBalanceError of #59 propagates from forecast. Coefficients, S, radius,
 units or context are not changed to recover a failed call.
 
-## Oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/pvt-horizontal-pss.json](cases/pvt-horizontal-pss.json) contains one new
 synthetic SI case and three rows of public Table 1, with explicit provenance.

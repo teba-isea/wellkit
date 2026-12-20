@@ -1,6 +1,6 @@
 # Radial response: independent coverage of cumulative Wd and pressure pD
 
-## Bounded functional boundary
+## Status and scope
 
 The library computes **cumulative Wd under fixed inner pressure** in two explicit
 contracts: infinite exterior and sealed finite outer ring. Their complementary

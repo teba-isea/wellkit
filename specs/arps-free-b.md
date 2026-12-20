@@ -1,5 +1,7 @@
 # Monthly hyperbolic Arps: bounded fit of q0, D and b
 
+## Status and scope
+
 The public entry point is `wellkit.decline.fit_monthly` with `FreeB`. It fits
 three parameters from integrated monthly volumes, without choosing a family.
 It reuses `arps_general.Arps.volume` and returns that same Arps for `forecast`.
@@ -10,13 +12,13 @@ classic rate–time or rate–cumulative fitting, economic cutoffs or other item
 It does not modify TODO or previous APIs. «Harmonic Arps.» was already complete
 with b=1 in #20.
 
-## Contract and public entry point
+## Inputs
 
 ```python
 from datetime import date
 from wellkit.decline import FreeB, MonthlyVolume, fit_monthly, forecast
 
-# Sintético: meses naturales ausentes, nunca sustituidos por cero.
+# Synthetic case: missing calendar months are never filled with zeros.
 history = [
     MonthlyVolume(date(2024, 2, 1), 3043.086694516491),
     MonthlyVolume(date(2024, 4, 1), 1536.7541243515234),
@@ -71,7 +73,7 @@ For t in days since the anchor and q0>0, D>=0, 0<b<1:
 q(t) = q0 (1+b D t)^(-1/b)                            [bbl/d]
 F(t) = q0/[D(1-b)] [1-(1+b D t)^((b-1)/b)]            [bbl], D>0
 F(t) = q0 t                                         [bbl], D=0
-A_i(D,b) = integral mensual con q0=1
+A_i(D,b) = monthly integral with q0=1
 q0(D,b) = sum(A_i Y_i)/sum(A_i²)
 SSE(D,b) = sum((q0(D,b) A_i-Y_i)²)                    [bbl²]
 ```
@@ -154,7 +156,7 @@ finite float is not promised. No successful model is returned together with a
 rejection. The interface remains marked experimental so as not to promise a
 universal quality policy.
 
-## Bibliography and synthetic oracles
+## Sources and decisions
 
 J. J. Arps (1945), *Analysis of Decline Curves*,
 [DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G),

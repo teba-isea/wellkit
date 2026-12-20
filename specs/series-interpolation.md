@@ -1,6 +1,6 @@
 # Interpolation, steps and integration on explicit XY support
 
-## Scope and traceability
+## Status and scope
 
 Autonomous standard-library Python >=3.11 contract; synthetic cases, without
 vendor code/data or assumptions from previous evaluators. It completes these
@@ -15,7 +15,7 @@ It only adds interpolation.py, tests, spec and fixture of its own. It changes no
 other series, calendar, TODO, indices, dependencies or infrastructure. It offers
 no parity with third-party software and does not interpret legacy formats.
 
-## Common domain, units and order
+## Inputs
 
 `points` is a finite non-empty iterable of `(x, y)` pairs of **one series**.
 x is an exact Python int/float (not bool or subclasses), finite and within float
@@ -174,7 +174,7 @@ output on error. Result constructors are containers, without validating manual
 instances. It materializes output points/queries and uses potentially expensive
 rational arithmetic; it is not a streaming API for massive volumes.
 
-## Cases and evidence
+## Synthetic cases and acceptance
 
 [cases/series-interpolation.json](cases/series-interpolation.json) contains
 constant synthetic analytic cases: y=2x−2 on [0,2], followed by y=2 on [2,5], has
@@ -198,7 +198,7 @@ software, other operating systems or Python versions are not verified.
 
 ## Sources and decisions
 
-Method defined by Wellkit: linear/previous/next models, exact-node semantics,
-support diagnostics and rational integration on an explicit XY axis are Wellkit's
-own explicit series contract definitions; no external interpolation standard or
-vendor code is attributed.
+The linear model uses standard linear interpolation. The previous and next
+models use piecewise-constant steps. Method defined by Wellkit: the API’s
+exact-node behavior, support and gap policies, diagnostics and rational
+integration are specific to this contract.

@@ -18,7 +18,7 @@ and the explicit domains of this specification.
 API contracts and synthetic cases are independent of external formats, selectors
 or executables.
 
-## Source and equations
+## Sources and decisions
 
 W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
 SPE Reservoir Engineering, May 1991, pp. 266–272, [DOI](https://doi.org/10.2118/18571-PA).
@@ -42,7 +42,7 @@ arithmetic tolerances. The implementation uses the more conservative intersectio
 100–167 °F and pressure up to 10000 psia, including extremes as a contract decision.
 It does not extrapolate to the rest of the thermal range of the atmospheric equation.
 
-## API, inputs and outputs
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.water import viscosity_mccain
@@ -69,7 +69,7 @@ published pressure factor is applied as is, also near 1 atm: it is not normalize
 to force a unit factor. The viscosity API requires no standard volume conditions;
 the separate Bw/density contract is defined later.
 
-## Rejections and determinism
+## Rejections
 
 `WaterInputError` inherits from `ValueError`, with stable `code` and `field`
 attributes. Type and finiteness of all fields are checked first, in order temperature,
@@ -142,9 +142,9 @@ result = volumetrics_mccain(
     temperature_f=150, pressure_psia=2500,
     salinity_weight_percent=5, gas_saturated=True,
 )
-# result.bw_rb_stb: barriles a T,p por barril a 60 °F / 14.65 psia
-# result.density_lbm_ft3: densidad a T,p
-# result.stock_tank_density_lbm_ft3: densidad de referencia
+# result.bw_rb_stb: barrels at T,p per barrel at 60 °F / 14.65 psia
+# result.density_lbm_ft3: density at T,p
+# result.stock_tank_density_lbm_ft3: reference density
 ```
 
 Output `WaterVolumetrics` is an immutable dataclass with those three `float`s and

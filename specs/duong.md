@@ -1,12 +1,14 @@
 # Duong forecast with explicit parameters
 
+## Status and scope
+
 Completes «Duong forecast.» in the declared scope: base Duong model, additive
 term q∞=0, instantaneous rate and analytic integral and monthly projection. There
 is no fitting, automatic family selection, a–m correlation, economic cutoff, EUR
 or extension with additive rate. TODO and Arps are not modified. Standard
 library, without vendor code, data or dependencies.
 
-## Primary public source and formula
+## Sources and decisions
 
 A. N. Duong (2011), *Rate-Decline Analysis for Fracture-Dominated Shale
 Reservoirs*, SPE Reservoir Evaluation & Engineering 14(3), 377–387,
@@ -16,20 +18,20 @@ equation 5 and appendix A (A-9). Its base rate–time relation is used, without
 copying field cases. Equation 10 with nonzero q∞ is not implemented.
 The anchor normalization and following local integral are derived here.
 
-Let u=age/(1 day), uA=anchor age/(1 day). a and m are dimensionless under this
+Let u=age/(1 day), uA=anchor_age/(1 day). a and m are dimensionless under this
 fixed daily convention; parameters defined with months cannot be transferred to
 this API without conversion. The origin defines age zero and the anchor declares
 an instantaneous rate qA in bbl/d, not a volume or the day-one rate:
 
 ```
 q(u) = qA (u/uA)^(-m) exp[a/(1-m) (u^(1-m)-uA^(1-m))]
-G(u) = qA uA^m / a * exp[a/(1-m) (u^(1-m)-uA^(1-m))] * (1 día)
+G(u) = qA uA^m / a * exp[a/(1-m) (u^(1-m)-uA^(1-m))] * (1 day)
 V(start,stop) = G(u_stop)-G(u_start)                    [bbl]
 ```
 
 G is an antiderivative with an arbitrary constant; it is not returned as history.
 In the article's day-one form q1 replaces qA and uA=1. The implemented domain is
-a>0, m>1 and age>=anchor age>0. The expression is singular at u=0 and the
+a>0, m>1 and age>=anchor_age>0. The expression is singular at u=0 and the
 original parameterization divides by 1-m: coincident origin/anchor and m<=1 are
 rejected. Its limit extensions at u=0 or m=1 are not evaluated.
 For m near 1 a stable continuous evaluation is used. Before the maximum the
@@ -43,14 +45,14 @@ L = log1p(h/u)
 z = (1-m) L
 R(x) = expm1(x)/x, R(0)=1
 H = a u^(1-m) L R(z)
-V = q(start) u L R(z) R(H) * (1 día)
+V = q(start) u L R(z) R(H) * (1 day)
 ```
 
 The rate also uses the exponent change from the anchor and log1p. qA is preserved
 exactly at the anchor. The integral is additive; the forecast cumulative represents
 only future production from the reference.
 
-## API, dates and units
+## Inputs
 
 ```python
 from datetime import date

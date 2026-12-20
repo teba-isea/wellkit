@@ -1,12 +1,14 @@
 # Oil state with checked external Bg
 
+## Status and scope
+
 Contract `pvt-oil-checked-state/v1`. It composes the public APIs of
 [equilibrium #68](pvt-oil-equilibrium.md) and [transport #73](pvt-oil-transport.md),
 without modifying them. It brings to production the Bg metadata check that
 [#91](pvt-oil-reference-checks.md) performed only in tests. The result contains
 Pb/Rs/Bo/co and dead/live viscosities, plus derivatives and their explicit side.
 
-## Public API and metadata
+## Inputs
 
 ```python
 from wellkit.fluids import BlackOil, FreeGasVolumeFactor, oil, oil_bubblepoint
@@ -15,7 +17,7 @@ fluid = BlackOil(
     temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
     solution_gor_at_bubblepoint_scf_stb=600,
 )
-# Valor inventado y declarado por el llamador.
+# Synthetic value declared by the caller.
 bg = FreeGasVolumeFactor(
     bg_rb_scf=.003, pressure_psia=1000, temperature_f=150,
     standard_pressure_psia=14.65, standard_temperature_f=60,
@@ -79,7 +81,7 @@ and labeled without requesting Bg. Rs/Bo/mu are algebraically continuous at the
 junction. Continuity of derivatives nor a left co without Bg of that state is not
 promised.
 
-## Errors and verification
+## Rejections
 
 `OilEquilibriumError` with `code`/`field` from #68/#73 is kept. New codes:
 `MISSING_GAS_VOLUME_FACTOR`, `INVALID_GAS_VOLUME_FACTOR`,

@@ -1,6 +1,6 @@
 # grid-idw
 
-## Scope and provenance
+## Status and scope
 
 Contract `grid-idw/v1`: inverse-distance interpolation of finite point samples at
 the centers of a destination grid. The public mathematical algorithm of weighted
@@ -11,6 +11,8 @@ geodesic distances, surface fitting or physical inference of support.
 Base: `1f1ff34f0507157eccc594bf9d37cd812e4d4897`. It covers exclusively
 `TODO.md:34`, whose exact line is:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 - [ ] Interpolación por distancia inversa (IDW), con reglas de vecindad y radio explícitas.
 ```
@@ -18,7 +20,7 @@ Base: `1f1ff34f0507157eccc594bf9d37cd812e4d4897`. It covers exclusively
 The item and all previous modules are kept unchanged. Other capabilities remain
 open.
 
-## API, coordinates and metadata
+## Inputs
 
 ```python
 from wellkit.spatial import IDW, GridGeometry, Sample, SampleSet, interpolate
@@ -97,7 +99,7 @@ exclusively by radius and count, not by convex hull: with unlimited radius, all
 finite samples are candidates even outside their hull. To limit scope a radius
 must be supplied; physical validity outside the data is not claimed.
 
-## Formula and numeric stability
+## Rules
 
 For selected positive distances `d_i`, exponent `p > 0` and values `v_i`, the
 real definition is:
@@ -135,7 +137,7 @@ cancellation may lose relative precision. It does not change support or introduc
 reproduce an affine plane; acceptance uses a plane in a symmetric hand-computable
 configuration, where its central value is known.
 
-## Validation order and errors
+## Rejections
 
 1. Validate `source` structure and labels; then structure, types and finiteness of
    each sample in input order (`x`, `y`, `value`). Then detect duplicates.
@@ -163,7 +165,7 @@ All rejections use the existing `GridError(ValueError)` class and its stable `co
 attribute. Labels are not normalized nor are invalid data hidden by neighbor
 filters.
 
-## Synthetic acceptance
+## Synthetic cases and acceptance
 
 [Fixture](cases/grid-idw.json): `contract`, `operation`, list `cases` with `id`,
 `input: {source, destination, options}` and `expected: {grid: ...}` or

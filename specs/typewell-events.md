@@ -1,6 +1,6 @@
 # Query and filling of numeric events on an explicit calendar
 
-## Scope
+## Status and scope
 
 New independent contract, standard library and synthetic cases. It delimits the
 capability of TODO.md line 27 at base
@@ -23,7 +23,7 @@ conversions and any complete parity certification are outside scope. It does not
 convert conditional values to zero: it does not admit conditional expressions or
 infer their results.
 
-## API and units
+## Inputs
 
 ```python
 from datetime import date, datetime
@@ -67,7 +67,7 @@ dimensionless. Units are not inferred or converted. In particular, an
 interpolated pressure is still pressure; a point rate is still rate.
 It must not be passed directly to forecast_p50 as if it were monthly bbl volume.
 
-## Rules and extremes without fallback
+## Rules
 
 Available events of each completion are ordered by full timestamp.
 None events are not candidates in any mode, nor do they reset a carried state.
@@ -165,7 +165,7 @@ modality remains pending definition within this explicit scope; compression,
 formats and UI remain outside. Acceptance or global closure of the inventory
 item is not modified here.
 
-## Duplicates and outputs
+## Outputs
 
 Two events of the same completion at the **same timestamp** are rejected, even if
 they have equal value, both null or one null. There is no tie-break by index,
@@ -207,7 +207,7 @@ even if queries is empty.
 | invalid_value | Value outside finite numeric domain or None |
 | interpolation_domain | Non-finite interpolated result |
 
-## Cases and acceptance
+## Synthetic cases and acceptance
 
 [cases/typewell-events.json](cases/typewell-events.json) is new and synthetic.
 Numeric events are 0 at 12:00 on 2 January and 16 at 12:00 on 4 January: between

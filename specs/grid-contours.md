@@ -1,6 +1,6 @@
 # Contour lines by Marching Squares on Cartesian centers
 
-## Scope and traceability
+## Status and scope
 
 Independent implementation of TODO.md line 39 at base
 `c17699446405ebbd02430b5aa3658dd9c06176c5`:
@@ -14,7 +14,7 @@ projection, CRS, geographic units, resampling, filling or continuity through
 unknown data. It does not reconstruct a unique surface from samples nor certify
 that lines are simple polygons suitable for GIS operations.
 
-## API and runnable example
+## Inputs
 
 ```python
 from wellkit._kernels.grid.contours import contours
@@ -115,7 +115,7 @@ alone does not identify a mask.
 Dataclass constructors are containers; contours applies validations.
 No input is modified. Valid iterables are consumed once.
 
-## Numeric domain and rejections
+## Rejections
 
 All finite data are converted to float on entry. Crossing positions are computed
 using standard-library Fraction over those exact floats: this avoids overflowing
@@ -141,7 +141,7 @@ Policy, x/y axes, rows with values, height, levels and duplicates are validated;
 then levels are traced ascending and cells by y/x. No partial results are returned.
 Non-iterable arguments or broken iterators keep Python errors.
 
-## Oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/grid-contours.json](cases/grid-contours.json) contains new inputs and
 expected geometry: plane z=x → x=level; island with center 2 surrounded by 0 →

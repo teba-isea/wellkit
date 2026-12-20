@@ -1,6 +1,6 @@
 # Water state with effective Cw below Pb
 
-## Scope and source
+## Status and scope
 
 `wellkit.fluids.water` articulates the APIs of #21, #79 and #84 without modifying
 them. It uses [McCain1991, SPE18571](https://doi.org/10.2118/18571-PA),
@@ -14,7 +14,7 @@ For volumes/densities and bases see [#79](pvt-water-equilibrium.md);
 for Kestin viscosity and its primary source see [#84](pvt-water-state.md).
 No correlation, fit, dependency, field data or vendor code is added.
 
-## API and declared data
+## Inputs
 
 ```python
 from wellkit.fluids import FreeGasVolumeFactor, water

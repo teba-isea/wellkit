@@ -48,7 +48,7 @@ Geometry already requires its k/length/mu units. Conversions, phase or reference
 condition are not inferred from history. Mislabeled numbers remain the caller's
 responsibility; labels do not certify physical suitability.
 
-## API and historical selection
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.vertical_pss import VerticalPSS
@@ -60,7 +60,7 @@ geometry = VerticalPSS(
     context='closed_disk_centered_single_phase_pss',
     permeability_unit='m2', length_unit='m', viscosity_unit='Pa*s',
 )
-# Datos sintéticos por solución analítica independiente q=q0*exp(-J*t/S).
+# Synthetic data from the independent analytical solution q=q0*exp(-J*t/S).
 from math import exp
 j = geometry.productivity_m3_per_pa_s
 observed = [RateObservation(t, j*1e7*exp(-j*t/1e-6)) for t in (500,1000,2000,4000)]
@@ -158,7 +158,7 @@ be presented as a determined physical estimate. A boundary solution does not
 certify the true value lies inside the interval either.
 No confidence intervals are computed nor field decision suggested.
 
-## Errors and scope not inferred
+## Rejections
 
 `PhysicalFitError(ValueError)` exposes .code:
 
@@ -183,7 +183,7 @@ validated in that order; then search and metrics. Public geometry/balance errors
 propagate. Broken or non-iterable iterators keep Python errors. No partial results
 nor silenced failures. History, geometry or bound lists are not modified.
 
-## Independent oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/pvt-physical-typecurve-fit.json](cases/pvt-physical-typecurve-fit.json)
 contains own data from fixed SI vertical geometry, J computed with finite radial

@@ -1,6 +1,6 @@
 # Classic fit on instantaneous rates and explicit times
 
-## Scope and sources
+## Status and scope
 
 Base `0e32e4814613aa1c0084703c896c9ebbd5fb142b`, Python >=3.11, standard library.
 TODO.md item L11: `Classic rate–time fit in the compared families and
@@ -21,7 +21,7 @@ restricted estimator designed here is not attributed to that article; the
 following formulas and criterion are an autonomous contract derived
 algebraically.
 
-## Inputs, pairs and units
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_time import fit_rate_time

@@ -15,7 +15,7 @@ The separate composition/impurities capability is not covered. Selector parity,
 phase stability determined by the library or field suitability are not claimed.
 All previous APIs and their independent domains are preserved.
 
-## Sources and method composition
+## Sources and decisions
 
 Existing APIs are composed without changing their formulas or units:
 
@@ -36,7 +36,7 @@ in McCain's equation 26. It is a choice of admitted numerical conventions,
 not an air composition calculation. There is no default air molar mass.
 The caller must use a relative gravity coherent with their supplied Mair.
 
-## Inputs and common domain
+## Inputs
 
 ```python
 from wellkit.fluids import gas_from_gravity
@@ -125,7 +125,7 @@ that pin the formula version. Properties are returned only if derivative and Cg
 are finite and Cg>0. Lack of precision or an invalid result is not turned into
 another default model.
 
-## Output and rejections
+## Outputs
 
 Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°R,
 Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`,
@@ -151,7 +151,7 @@ Original rejections are converted preserving code and field, with traceable caus
 Missing or unknown arguments raise `TypeError`. There is no session state,
 automatic phase estimation or dependency on a legacy format.
 
-## Acceptance and independent derivative evidence
+## Synthetic cases and acceptance
 
 [Portable synthetic fixture](cases/pvt-gas-state.json) contains seven complete
 states and seven rejections. It compares all computed physical fields with a

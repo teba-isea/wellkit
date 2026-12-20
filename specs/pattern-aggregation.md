@@ -1,6 +1,6 @@
 # Explicit sets and monthly aggregation by pattern
 
-## Scope and provenance
+## Status and scope
 
 Independent contract `pattern-aggregation-v1`, Python >=3.11, standard library.
 It covers lines 52–54 of `TODO.md` at base
@@ -14,7 +14,7 @@ Missing values are omitted; the mean zero policy is declared, and negatives and
 cancellation are admitted. The contract limits selection to five non-empty
 patterns. It implements only sum and mean; other reductions are outside scope.
 
-## Explicit API decisions
+## Inputs
 
 It uses algebra of pairs `(PatternKey, completion_id)`, without name lookup,
 implicit precedence, resurrection of filtered completions or switch to gross
@@ -91,7 +91,7 @@ patterns" is offered nor is factor conservation presumed. If a source relabels
 the same contribution with another `record_id`, this API cannot detect the
 semantic duplicate: stable source uniqueness is the caller's responsibility.
 
-## Output, errors and precision
+## Outputs
 
 Both reductions return a tuple of `MonthlyAggregate`, ordered by
 `(month, PatternKey)`, with `value`, `unit`, `valid_contributions` (denominator

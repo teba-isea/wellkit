@@ -1,6 +1,6 @@
 # Oil reference checks (#68/#73)
 
-## Result and primary evidence
+## Sources and decisions
 
 This review **does not empirically validate** Pb/Rs/Bo/co/viscosity. In the
 accessible reviewed sources no oil example was obtained that combined all those

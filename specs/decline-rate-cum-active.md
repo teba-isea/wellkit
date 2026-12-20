@@ -1,6 +1,6 @@
 # decline-rate-cum-active
 
-## Status and closed scope of the complement
+## Status and scope
 
 Contract `decline-rate-cum-active/v1`: instantaneous rate–cumulative fit by
 explicit family with active constraints **solved inside the objective**, not
@@ -23,6 +23,8 @@ depend on imitating a selector or undefined cases.
 Base `2fbccbb6507efd2173ade8705e4b6c484179aefd`. It extends the reproducible
 cases of this line, kept without editing:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 TODO.md:12: - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
 ```
@@ -31,7 +33,7 @@ It changes no other modules, exports, TODO, CI, infrastructure or dependencies.
 Own data, oracles and mathematics; it does not incorporate or execute historical
 material.
 
-## Unambiguous API and constraints
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_cumulative_active import fit_rate_cumulative
@@ -46,7 +48,7 @@ result = fit_rate_cumulative(
     fixed_b=0, q0_bounds_bbl_day=[1, 9], decline_bounds_per_day=[0, 3],
     minimum_fitted_rate_bbl_day=0.1,
 )
-# q0=9, D=1.2; q0_upper activa. No es q0=9,D=2 por clipping de OLS.
+# q0=9, D=1.2; q0_upper is active. Clipping OLS instead gives q0=9,D=2.
 ```
 
 Data and units keep the domain of [#57](decline-rate-cum-bounds.md): list of
@@ -175,7 +177,7 @@ Growing data may have constrained optimum D=0, even though the earlier free inpu
 rejects its slope; the core solves that boundary instead of rejecting OLS before
 imposing constraints.
 
-## Output and compatibility
+## Outputs
 
 The normalized result fields of #57 are returned: parameters, origin/b,
 transformation reference, dimensionless objective, rate SSE with unit `(bbl/d)^2`,
@@ -203,7 +205,7 @@ The #51/#57 APIs and other models remain intact. No b selection is added; doing 
 would require defining and verifying a common vector objective, different from
 comparing transformed objectives for convenience.
 
-## Errors and validation
+## Rejections
 
 Order: units; origin and b types/finiteness/range; structure and all pair numbers;
 domain; degeneracy; order; q0 interval, D interval, floor; supported combination;
@@ -225,7 +227,7 @@ inverted bounds are invalid, while individually valid bounds incompatible with
 the floor are infeasible. Previous-class errors `RateCumulativeError(ValueError)`
 with `code` attribute, without partial output.
 
-## Acceptance and pending limits
+## Synthetic cases and acceptance
 
 [Fixture](cases/decline-rate-cum-active.json): 12 synthetic cases with `contract`,
 `cases`, `id`, `input`, parameter/rate/bound expectations or error. It covers

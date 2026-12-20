@@ -1,6 +1,6 @@
 # Water liquid state: bounded NaCl viscosity composition (partial)
 
-## Scope and sources
+## Status and scope
 
 `wellkit._kernels.pvt.water_state` adds two keyword-only entry points; it changes
 none of the existing water APIs. No dependencies, fit, EOS, field calibration,

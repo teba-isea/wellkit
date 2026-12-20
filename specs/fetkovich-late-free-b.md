@@ -1,6 +1,6 @@
 # Declared late Fetkovich: optional b fit with common objective
 
-## Stable scope
+## Status and scope
 
 The `wellkit._kernels.pvt.fetkovich_late_free_b` core does not modify
 fetkovich_late, Arps, their exports, TODO or the transient work. It reuses only
@@ -53,7 +53,7 @@ initial nominal decline, not local decline at window start.
 t_Dd=D_i*t and q_Dd=q/q_i of LateBDF are kept. They are not interpreted as radial
 t_D/q_D nor are fitted scales converted into physical properties.
 
-## API and required controls
+## Inputs
 
 ```python
 from datetime import date
@@ -74,7 +74,7 @@ result = fit_late(
     origin=date(2024, 1, 1), bdf_since=date(2024, 1, 11),
     bdf_until=date(2024, 8, 1), basis="empirical_arps_bdf",
 )
-# Consultar status, identification y diagnostics antes de usar result.model.
+# Check status, identification and diagnostics before using result.model.
 ```
 
 The public entry point `wellkit.decline.fit_late` with `LateFreeB` returns
@@ -133,7 +133,7 @@ not interpreted as a free statistical rank.
 
 Additional flags:
 
-- weak_b_rate_sensitivity: RMS of the b column <=b_sensitivity_floor.
+- weak_b_rate_sensitivity: RMS of column b <=b_sensitivity_floor.
 - correlated_parameter_sensitivities: determinant <=sensitivity_det_floor.
 - b_unresolved_on_declared_grid: the grid profile admits several b at the given
   threshold.
@@ -175,7 +175,7 @@ outside the window. Evaluating/projecting with that model outside the fitted ran
 is conditional extrapolation under its existing contract; it is not a prediction
 of regime change. Origin or window are not fitted together with b.
 
-## Oracles and reproducible evidence
+## Synthetic cases and acceptance
 
 Synthetic fixture [JSON](cases/fetkovich-late-free-b.json), independent rates
 computed with 80-digit Decimal: exponential q_i=1000,D_i=.01,b=0;

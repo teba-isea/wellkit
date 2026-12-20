@@ -2,7 +2,7 @@
 
 > **Historical since 0.2.0.** To evaluate the current API, use [the active contract](decline-rate-cum-bounds.md). The historical rejection of b=1 no longer applies after the harmonic logarithmic limit was incorporated.
 
-## Status: partial item
+## Status and scope
 
 Independent core for fitting explicit **instantaneous rate bbl/d versus cumulative
 bbl** pairs, with a supplied cumulative origin. Contract
@@ -14,6 +14,8 @@ undefined output. It does not fit time, average monthly rate or monthly volumes.
 Base `0182e4bc9f5257a1ce48da000a2f7710aadec1ee`. Only this exact line is
 **partially** covered, kept without editing:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 TODO.md:12: - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
 ```
@@ -24,7 +26,7 @@ Rate–time fitting and anchoring belong to separate work; their modules and sha
 files are not modified. No new dependencies or external executable material
 incorporated into the package.
 
-## Primary source and independent provenance
+## Sources and decisions
 
 The fit and its acceptance criteria are derived from Arps's public relations and
 the explicit objectives of this specification. The fixture input pairs and
@@ -70,7 +72,7 @@ not evaluated beyond that, nor is the square of a negative linear root allowed
 to produce artificial growth. This module returns only the fit to the supplied
 pairs, without generating a forecast or declaring reserves.
 
-## API, pairs, origin and units
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_cumulative import (
@@ -149,7 +151,7 @@ valid data whose diagnostics do not fit in binary64. Reliability refers to
 binary64 inputs, without recovering measurement precision or promising exact
 real values of irrational roots.
 
-## Output and diagnostics
+## Outputs
 
 A new dictionary is returned with exactly:
 
@@ -169,7 +171,7 @@ with explicit relative tolerance. No R², inherited score, uncertainty or
 best-model label is returned. Inputs are not modified and lists are not shared
 with them.
 
-## Validation order and codes
+## Rejections
 
 First unit labels; origin and b type/finiteness; origin range and supported b;
 pair structure/limit; all their types/numbers in cumulative and rate order;
@@ -197,7 +199,7 @@ Own-class errors `RateCumulativeError(ValueError)` with stable `code` attribute.
 The public entry point is only in `wellkit._kernels.decline.classic_rate_cumulative`;
 it does not modify previous modules or exports.
 
-## Independent synthetic cases and acceptance
+## Synthetic cases and acceptance
 
 [Fixture](cases/decline-classic-rate-cumulative.json): 18 new cases, `contract`,
 partial `scope`, `cases`, each with `id`, `input` and `expected: {result: ...}`

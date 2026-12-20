@@ -1,5 +1,7 @@
 # Explicit anchoring and re-anchoring of Arps curves
 
+## Status and scope
+
 Partial delivery of «Anchoring and re-anchoring of a curve to history»: forward
 mathematical translation for exponential/hyperbolic/harmonic Arps and rescaling
 to a declared positive observation, either instantaneous rate or complete
@@ -23,11 +25,14 @@ Arps model types. It does not extend to Duong/SEPD/PLE, nor does it promise
 inverse re-anchoring outside the previous domain. No model code, TODO or shared
 files are modified, and there are no new dependencies or vendor data/code.
 
-## Derivation: mathematical translation of the origin
+## Sources and decisions
 
-Method defined by Wellkit: re-anchoring is an algebraic identity on the Arps
-models defined in the existing `arps-monthly.md` and `arps-general.md` contracts;
-it requires neither observing nor fitting data. With
+The re-anchoring identity follows algebraically from the decline models of
+[J. J. Arps, *Analysis of Decline Curves*](https://doi.org/10.2118/945228-G). See the equations in
+[monthly Arps](arps-monthly.md) and [general Arps](arps-general.md). Re-anchoring
+requires neither observing nor fitting data. Method defined by Wellkit: the API
+allows forward-only re-anchoring and specifies the normalization used for
+explicit rescaling. With
 original origin/anchor A, qA in bbl/d, nominal D_A in 1/day, b in [0,1] and new
 origin B>=A, delta=(B-A).days:
 
@@ -42,7 +47,7 @@ b_B = b
 1+b D_A(delta+s) = (1+b D_A delta)*(1+b D_B s)
 ```
 
-The last identity proves `q_nueva(B+s)=q_original(B+s)`. For b=0 it uses
+The last identity proves `q_new(B+s)=q_original(B+s)`. For b=0 it uses
 `exp[-D_A(delta+s)]=exp(-D_A delta)*exp(-D_A s)`. By integration, all volumes
 [start,stop) with start>=B remain the same, as does the instantaneous decline D
 at any future date. b=1 is harmonic; D=0 keeps the curve constant. The operation
@@ -70,12 +75,12 @@ complete=True. It translates to the start of that month M and computes the
 monthly integral A_M with q0=1 and the preserved D_M/b:
 
 ```
-q_nuevo(M) = volumen_observado_bbl / A_M
-A_M = integral_[M,siguiente_inicio) curva_con_q0_unitario
+q_new(M) = observed_volume_bbl / A_M
+A_M = integral_[M,next_month_start) curve_with_unit_q0
 ```
 
 It is an explicit normalization of the model to an **integral**, without
-silently converting one measurement into another. `V/días` is the average
+silently converting one measurement into another. `V/days` is the average
 monthly rate, not the instantaneous rate at the start or close of a month with
 decline. They coincide only with D=0. A model is returned whose origin is M,
 from which future months can be projected. The observed month can be evaluated
@@ -88,7 +93,7 @@ detect a caller falsely labeling an average rate as instantaneous: the contract
 requires the caller to state correctly what was observed. No «last month» is
 chosen, absences are not compressed and zeros are not fabricated.
 
-## API and close example
+## Inputs
 
 ```python
 from datetime import date
@@ -146,7 +151,7 @@ guarantee for extreme binary64 parameters. Future evaluations and cumulative/
 calendar preserve the limits and errors of the original models. No fit or
 statistical quality evidence is returned.
 
-## Cases and verification
+## Synthetic cases and acceptance
 
 `cases/anchoring.json` is synthetic and portable. Origin 2024-02-01, new origin
 2024-03-01 (29 leap days), q0=128. Cases: exponential D=ln(2)/29,

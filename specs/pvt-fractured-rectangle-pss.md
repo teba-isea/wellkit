@@ -1,6 +1,6 @@
 # Sealed rectangle with finite-conductivity fracture: PSS closure
 
-## Scope and provenance
+## Status and scope
 
 Independent and **partial** extension of «Physical forecast for fractured geometry
 in the compared cases» (TODO.md:90 at the PR base). Only **finite conductivity** is
@@ -45,9 +45,9 @@ w, porosity or storage are not inferred. mu [Pa*s] is viscosity. In symmetry
 C = mu*q/(4*k*h*L*H)
 p_xx+p_yy = -C                         (PSS: descenso temporal uniforme)
 p_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (matriz cerrada/simetría)
-p(0,y)=pf(y)                           (continuidad de presión)
-F*pf_yy + 2*k*p_x(0,y) = 0             (dos caras alimentan cada ala)
-pf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (cada ala lleva q/2 al pozo)
+p(0,y)=pf(y)                           (pressure continuity)
+F*pf_yy + 2*k*p_x(0,y) = 0             (both faces feed each wing)
+pf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (each wing sends q/2 to the well)
 pwf=pf(0)
 ```
 
@@ -63,7 +63,7 @@ pf=f0+2 sum fn cos(n*pi*y/H). For lambda_n=n*pi/H:
 ```
 p0(x) = f0+C*(L*x-x²/2)
 pn(x) = fn*cosh(lambda_n*(L-x))/cosh(lambda_n*L), n>=1
-pbar = f0+C*L²/3                       (media de volumen de toda la matriz)
+pbar = f0+C*L²/3                       (volume average of the whole matrix)
 ```
 
 Integrating pf_yy by parts leaves the boundary term -g/H, g=mu*q/(2Fh).
@@ -127,7 +127,7 @@ when forming R and J, but b uses binary64. Positive finite representable R and J
 are required. Physical accuracy is not certified by the number of digits of the
 result.
 
-## API and dynamic composition
+## Inputs
 
 ```python
 from math import log
@@ -141,7 +141,7 @@ g = FracturedRectanglePSS(
     permeability_unit='m2', fracture_conductivity_unit='m3',
     length_unit='m', viscosity_unit='Pa*s',
 )
-S = 0.001  # almacenamiento TOTAL de la matriz, m3/Pa, declarado
+S = 0.001  # declared TOTAL matrix storage, m3/Pa
 half_life = S*g.resistance_pa_s_per_m3*log(2)
 rows = g.forecast(
     [0, half_life, 2*half_life],
@@ -173,7 +173,7 @@ not stock-tank nor are B, PVT correlation, aquifer or phase change added.
 Order/repeats, non-negative fractional times, empty input, pi=pwf and public-core
 MaterialBalanceError errors are preserved.
 
-## Errors and exclusions
+## Rejections
 
 FracturedRectanglePSSError(ValueError) exposes `code`:
 
@@ -191,7 +191,7 @@ displaced well or finite radius, other boundaries, multiple fractures, aperture
 with storage, damage/non-Darcy, interference and all transient behavior remain
 outside. The general item remains partial.
 
-## Independent oracles and verification
+## Synthetic cases and acceptance
 
 New fixture `cases/pvt-fractured-rectangle-pss.json`: 15 combinations of
 r=.25/1/4 and c=.01/.1/1/100/1e6. They were generated with 80-digit arithmetic,

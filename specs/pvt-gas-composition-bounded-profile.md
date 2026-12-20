@@ -1,6 +1,6 @@
 # Bounded gas-property profile by composition
 
-## Available outputs and contracts
+## Status and scope
 
 The descriptive coverage review asks to distinguish composition/preparation,
 Z, volume factor, compressibility and viscosity. Density is derived from molar
@@ -78,7 +78,7 @@ Reproducible procedure, with files the reader obtains outside the repo:
    the PR spec; they are not changed to reduce residuals. Transport API receives
    kg/mol and row temperature K, `regime='zero_density_limit'`.
 5. Call `binary_dilute_viscosity`, retain every rejection and compute
-   `100*(μ_calculada/μ_retenida-1)`. Report only aggregates; do not store
+   `100*(μ_calculated/μ_retained-1)`. Report only aggregates; do not store
    measured compositions/T/viscosities in distributed fixtures or suite.
 
 Consulted HTML captures (SHA256 of complete bytes; web presentation may change

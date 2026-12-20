@@ -1,6 +1,6 @@
 # grid-coverage-integral
 
-## Scope and items
+## Status and scope
 
 Contract `grid-coverage-integral/v1`: valid coverage and planar integral of a
 cell-constant surface, clipped to a polygon with holes, using **exact partial
@@ -14,6 +14,8 @@ Base `9376dd8aa78f1bb20f1ec489ad07944e0fd31fd0`, descendant of
 `76467e902ee5c4495c23ee160d7c6a15d96a6bf3`. It covers exclusively these exact TODO
 lines, kept without editing:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 TODO.md:45: - [ ] Área de cobertura válida de una superficie dentro de un polígono.
 TODO.md:46: - [ ] Integral de una superficie en un polígono con celdas parciales y huecos.
@@ -24,7 +26,7 @@ It does not include interpolation of the surface inside a cell, bilinear
 integration, polygon repair/union, multipolygon input or an overlay API. Previous
 modules, shared files, exports, TODO and infrastructure are kept unchanged.
 
-## API and inputs
+## Inputs
 
 ```python
 from wellkit.spatial import Grid, Polygon, coverage_integral
@@ -102,8 +104,8 @@ and `a_i=area(C_i intersect P)`. The surface equals `v_i` over the whole cell.
 Then:
 
 ```text
-covered_area = sum(a_i para celdas con v_i distinto de None)
-integral     = sum(a_i*v_i para esas mismas celdas)
+covered_area = sum(a_i for cells where v_i is not None)
+integral     = sum(a_i*v_i for those same cells)
 has_coverage = covered_area_exact > 0
 ```
 
@@ -118,14 +120,14 @@ Without positive valid coverage, return `covered_area=0.0`, `integral=None`,
 or the sum cancels exactly; `has_coverage=True`. Absence is not represented by an
 indistinguishable zero integral.
 
-## Output and units
+## Outputs
 
 The core stores the result in this fixture format:
 
 ```python
 {
     "covered_area": 1.0,
-    "integral": 0.0,             # None solamente si no hay cobertura
+    "integral": 0.0,             # None only when coverage is absent
     "has_coverage": True,
     "crs": "SYNTHETIC:CARTESIAN",
     "area_unit": {"coordinate_unit": "m", "power": 2},
@@ -180,7 +182,7 @@ zero integral is valid, including cancellation of opposite-sign terms. Reliabili
 refers to mathematics over supplied binary64, not physical precision or decimals
 before conversion.
 
-## Validation order and rejections
+## Rejections
 
 1. Complete grid with previous validator; then 1024-cell limit.
 2. Complete polygon, including inherited topology.
@@ -208,7 +210,7 @@ Errors use existing `GridError(ValueError)` class and stable `code` attribute.
 Omitting required edges is a Python call error. No global dependency is added nor
 #36 changed.
 
-## Cases and acceptance
+## Synthetic cases and acceptance
 
 [Synthetic fixture](cases/grid-coverage-integral.json): 16 cases with `contract`,
 `operation`, `cases`, each with `id`,

@@ -1,5 +1,7 @@
 # Centered horizontal, full penetration and X/Z anisotropy
 
+## Status and scope
+
 Independent extension of [#69](pvt-horizontal-pss.md), without modifying it:
 `CenteredAnisotropicHorizontalPSS` in
 `wellkit._kernels.pvt.horizontal_anisotropic_pss`. It adds only diagonal X/Z
@@ -8,7 +10,7 @@ single-phase slightly compressible PSS closure. It adds no partial penetration o
 eccentric position. The item `Physical forecast for horizontal geometry in the
 compared cases.` remains **partial**.
 
-## Source, geometry and representative pressure
+## Sources and decisions
 
 D.K. Babu and A.S. Odeh, *Productivity of a Horizontal Well*, SPE Reservoir
 Engineering (1989), pp.417–421, [DOI 10.2118/18298-PA](https://doi.org/10.2118/18298-PA),
@@ -31,7 +33,7 @@ The uniform-flow spatial formula is used as quasi-static PSS resistance. Composi
 it with concentrated balance does not turn the forecast into the original transient
 PDE solution at constant rate, nor validate real well conditions.
 
-## Formula and normalization
+## Rules
 
 For x0=a/2 and z0=h/2, define R=kx/kz and u=(a/h)*sqrt(kz/kx). Eq. 4 becomes:
 
@@ -55,7 +57,7 @@ The implementation evaluates h'=h*R**0.25 and
 physical radius nor promises an equivalent isopotential solution. Setting R=1
 exactly recovers resistance, J and forecast of #69.
 
-## API and acceptance envelope
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
@@ -120,7 +122,7 @@ Codes `unsupported_context`, `unsupported_units`, `invalid_<field_name>`,
 errors propagate as `MaterialBalanceError` of the public balance API. Units,
 radii, skin or storage are not changed to rescue a rejected call.
 
-## Oracles, fixtures and exclusions
+## Synthetic cases and acceptance
 
 [JSON fixture](cases/pvt-horizontal-anisotropic-pss.json): three **only synthetic**
 SI cases, R=1,4,100. It contains no table rows or primary numerical examples. An

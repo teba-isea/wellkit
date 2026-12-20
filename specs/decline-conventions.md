@@ -11,7 +11,7 @@ any product. `b>1`, growing production, mixed conversions, regime changes, data
 fitting and volume-averaged rates are outside scope. These limits are contract
 decisions, not universal restrictions of decline methods.
 
-## Inputs and API
+## Inputs
 
 Import from `wellkit._kernels.decline.conventions`:
 
@@ -20,10 +20,10 @@ from wellkit._kernels.decline.conventions import (
     nominal_to_effective, effective_to_nominal,
 )
 
-# Nominal diario fraccional, pérdida efectiva secante de una ventana de 30 días.
+# Fractional daily nominal decline and secant effective loss over a 30-day window.
 e = nominal_to_effective(0.01, interval=30, b=0.5)
 d = effective_to_nominal(e, interval=30, b=0.5)
-# d ≈ 0.01 por día; e ≈ 0.2438563327032136 (fracción de pérdida).
+# d ≈ 0.01 per day; e ≈ 0.2438563327032136 (fractional loss).
 percent = nominal_to_effective(0.01, interval=30, b=0.5,
                                effective_unit="percent")
 ```
@@ -73,7 +73,7 @@ changes to `D(t)=D(0)/(1+b*D(0)*t)`; the initial nominal rate must not be reused
 without shifting it. The effective value is not annualized by multiplying by
 duration nor divided by T to produce an effective rate per time.
 
-## Outputs, precision and rejections
+## Outputs
 
 Each call returns a single `float`, with no state or partial results.
 It uses `log1p` and `expm1`; it evaluates the ratios `log1p(x)/x` and
@@ -103,7 +103,7 @@ Relative accuracy of recovered nominal rates is also not guaranteed when e is so
 close to 1 that its original precision was lost. Rounding and subnormals depend
 on the platform's float arithmetic.
 
-## Fixture and acceptance
+## Synthetic cases and acceptance
 
 [cases/decline-conventions.json](cases/decline-conventions.json) is standard JSON
 without NaN/Infinity. It contains complete inputs, unique identifiers, synthetic

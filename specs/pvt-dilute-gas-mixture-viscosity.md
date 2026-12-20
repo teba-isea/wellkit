@@ -1,6 +1,6 @@
 # Dilute binary viscosity with supplied interaction
 
-## Verified primary scientific source
+## Sources and decisions
 
 [Vogel, Bich and Hellmann (2023), International Journal of Thermophysics
 44:129](https://doi.org/10.1007/s10765-023-03233-y) is used, open-access full text
@@ -100,7 +100,7 @@ mixture measurements outside the package, separating input uncertainty, model
 truncation and numerical rounding. Repeating this formula as a physical oracle
 would not suffice.
 
-## Scope and remaining gap
+## Status and scope
 
 **Algebraic binary zero-density evaluation with explicit external pair transport**
 is implemented and checked. It is not a viscosity prediction from composition and
@@ -121,7 +121,7 @@ provides a testable dilute mixture; it does not replace a viscosity validated at
 reservoir pressure/T/composition. It modifies no previous APIs or specs, TODO,
 dependencies or infrastructure.
 
-## Errors and extremes
+## Rejections
 
 `DiluteViscosityError(ValueError)` exposes stable `.code`:
 `unsupported_units`, `unsupported_basis`, `binary_required`, `invalid_component`,
@@ -135,7 +135,7 @@ substitute artificial limits. Tested finite extremes are algebraic stress, not
 physical ranges. An invalid iterable may raise standard `TypeError`.
 There are no dependencies or network access in API or tests.
 
-## Synthetic public example
+## Synthetic cases and acceptance
 
 ```python
 from wellkit._kernels.pvt.dilute_gas_mixture_viscosity import (

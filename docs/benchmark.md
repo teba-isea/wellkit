@@ -43,11 +43,10 @@ check passes and 1 otherwise. Importing experimental modules emits
 result on stdout. Replace the Python version and temporary paths as appropriate
 for your environment.
 
-## Results at 8df5387 (Wellkit 0.6.0)
+## Results (Wellkit 0.6.0)
 
-Run on Python 3.11.15 in a clean virtual environment outside the checkout, using
-the installed wheel `wellkit-0.6.0-py3-none-any.whl` (SHA256
-`648fd5e8d42751a47e295a417ac090152a57a0f8bee4c07446d63b5c45a6a527`).
+Reproduced at the PR head on Python 3.11.15 using the installed wheel and the
+`python -I /path/to/wellkit/evaluation/evaluate.py` command above.
 Protocol `wellkit-public-v2`: **41/41 checks passed**;
 overall `passed` is `true`.
 
@@ -105,14 +104,14 @@ will be published here.
 
 ## Open gaps
 
-The following experimental specifications have no citation of their own (no
-external DOI or URL); several inherit sources through linked stable or
-experimental contracts, and several describe Wellkit-defined arithmetic or
-geometry contracts:
+These experimental specifications have open citation gaps. Some inherit
+sources through linked contracts or cite a comparison without sourcing their
+implemented policies.
 
 - `specs/fetkovich-late-free-b.md`
 - `specs/fetkovich-radial.md`
 - `specs/grid-bilinear-resample.md`
+- `specs/grid-contours.md` (comparison documentation covers ambiguity and open contours, while the implemented contour policies lack a primary source)
 - `specs/grid-coverage-integral.md`
 - `specs/grid-idw.md`
 - `specs/grid-polygon-mask-area.md`

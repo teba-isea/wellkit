@@ -15,7 +15,7 @@ Sorting by identity only makes output deterministic; it is **not** a spatial ord
 for connecting points into a front. Contract, fixture and results are synthetic;
 no external engine code, data or behavior is required.
 
-## Public API
+## Inputs
 
 ```python
 from wellkit._kernels.patterns.fronts import TimedPoint, TimedPath, fronts_at_times
@@ -77,7 +77,7 @@ caller builds TimedPoint with each point and its already computed time and decla
 end_kind according to external information. The composition test uses an explicit
 synthetic time table: it does not constitute a physical model.
 
-## Interpolation rule and limits
+## Rules
 
 For `t_a < t < t_b` in the segment of adjacent samples a/b, both known:
 
@@ -102,7 +102,7 @@ than the last time, no extrapolation, segment extension or endpoint holding as i
 it were a front observation. This also applies after a confirmed arrival: the
 historical fact is kept, not a position.
 
-## Output and states
+## Outputs
 
 `FrontResult(fronts, time_unit, length_unit)` is immutable. fronts is a tuple of
 `Front(time, positions)` in requested-time order. positions is a tuple of
@@ -135,7 +135,7 @@ Without trajectories, each front has empty positions. Without requested times,
 fronts is empty, but received trajectories are still validated. There is no
 persistent state or partial results on error.
 
-## Errors and precision
+## Rejections
 
 `FrontError(ValueError)` exposes `.code`:
 
@@ -161,7 +161,7 @@ without decimal rounding. Relative precision near spatial cancellation is not
 guaranteed nor detail lost in inputs recovered. There is no estimate of physical
 or temporal sampling error.
 
-## Reproducible evidence
+## Synthetic cases and acceptance
 
 Fixture: `specs/cases/pattern-fronts.json`, without real data. Angular trajectory
 (0,0) on day 2, (6,0) on day 5 and (6,8) on day 9: synthetic segment velocities

@@ -1,5 +1,7 @@
 # Verified transient radial public contract
 
+## Status and scope
+
 `wellkit.reservoir` provides access to instantaneous rate
 for **0.01 <= t_D <= 1e6**, keeping the two previous APIs unchanged.
 Selection at t_D=1 is exclusively numerical: both bands solve the same
@@ -7,7 +9,7 @@ problem of imposed bottomhole pressure, finite well radius and infinite outer
 boundary. It does not classify a physical regime nor detect when a field
 satisfies its assumptions.
 
-## API
+## Inputs
 
 ```python
 from wellkit.reservoir import RadialScales, radial_rate, radial_surface_rate
@@ -67,7 +69,7 @@ documented in the specs of
 [the band from t_D=1](fetkovich-transient.md). This composition introduces no new
 physical approximations or new integration core.
 
-## Splice, conservation and reproducible acceptance
+## Synthetic cases and acceptance
 
 Tests use the independent synthetic oracles already incorporated by both bands.
 The unified interface is compared with the early-band Laplace inversion anchors

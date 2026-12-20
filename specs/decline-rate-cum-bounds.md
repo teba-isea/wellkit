@@ -1,6 +1,6 @@
 # decline-rate-cum-bounds
 
-## Scope by explicit family
+## Status and scope
 
 Contract `decline-rate-cum-bounds/v1`: independent fit to explicit instantaneous
 rate `bbl/d` versus cumulative `bbl` pairs, with **b fixed and supplied over all
@@ -11,6 +11,8 @@ dependencies.
 
 Base `817d4b58ca757b1c529fc367b698ba355f2a77e8`. It extends the mathematical
 coverage per family of this exact line, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:12: - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
@@ -74,7 +76,7 @@ If a rate or parameter cannot be represented as positive binary64, the output is
 rejected. D0=0 gives constant rate and b remains a supplied choice, not identified
 by those data.
 
-## API, data and compatibility
+## Inputs
 
 ```python
 from wellkit._kernels.decline.classic_rate_cumulative_bounds import fit_rate_cumulative
@@ -175,7 +177,7 @@ diagnostic produces `NON_FINITE_RESULT` rejection. Very small losses of
 transcendental transformations must not be interpreted as evidence of real noise
 either.
 
-## Output
+## Outputs
 
 New dictionary with:
 
@@ -191,7 +193,7 @@ New dictionary with:
 Inputs are not mutated and output lists/dictionaries are independent. No
 forecast, uncertainty, family comparison or inherited state is returned.
 
-## Errors and order
+## Rejections
 
 Order: units; origin and b type/finiteness; origin and b range; pair
 structure/limit; all their numbers, cumulative and rate; domain; degeneracy;

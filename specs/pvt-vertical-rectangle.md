@@ -1,6 +1,6 @@
 # Centered vertical in sealed rectangle: shape factor and PSS closure
 
-## Independent scope
+## Status and scope
 
 Base `1e7126bc6be02ee2530120d74a40c12117b1c10f`. Extends the vertical case of
 TODO.md L89, `Physical forecast for vertical geometry in the compared cases.`
@@ -16,7 +16,7 @@ dimensions and the well is at its center. Equivalence with another evaluator is 
 presumed. The finite circular annulus of #63 is not turned into a rectangle by
 changing its radius; its implementation remains intact.
 
-## Readable primary source and convention
+## Sources and decisions
 
 [Gao, Hu, Duan and Ai (2019), Energies 12(1),176](https://doi.org/10.3390/en12010176),
 Appendix A, equations A9–A12, publishes CA through a rectangle influence function
@@ -84,7 +84,7 @@ The geometry satisfies **no-flow** outer boundary, not constant external pressur
 For the PSS profile of uniform drawdown and constant extraction, write
 p(x)=pbar−[q*mu/(2*pi*k*h)]*G(x), with mean(G)=0. Then
 
-`-laplaciano(G)=2*pi*(delta_pozo-1/A)`, `derivada_normal(G)=0` at the boundary.
+`-laplacian(G)=2*pi*(well_delta-1/A)`, `normal_derivative(G)=0` at the boundary.
 
 The regular part at center defines the logarithmic radius and F above. It is not a
 steady solution with boundary feed. PSS arrival time is not determined here nor is
@@ -107,7 +107,7 @@ not** claim the complete profile is an exact transient PDE solution for that pwf
 There is no aquifer, injection, other phases, anisotropy, partial penetration,
 variable PVT, fracture, inclined geometry or non-Darcy correction.
 
-## Explicit API and validation
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS

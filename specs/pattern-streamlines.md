@@ -37,7 +37,7 @@ singular point. This model imposes no impermeable border: the rectangle only
 limits tracing, and all active wells influence even if outside it.
 There is no neighbor cutoff by radius.
 
-## API and units
+## Inputs
 
 Import from `wellkit._kernels.patterns.streamlines`:
 
@@ -77,7 +77,7 @@ All keyword arguments except `cancel` are required:
 - `seed_radius > stop_radius > 0`: explicit finite lengths.
 - `step > 0`: finite length of each Euler segment, unless clipped by event.
 - `max_steps`: integer from 1 to 100000 per line. The planned budget
-  `numero_fuentes * seed_count * max_steps` cannot exceed 1000000.
+  `source_count * seed_count * max_steps` cannot exceed 1000000.
 - `cancellation_tolerance`: finite number in [0,1). It declares when relative
   cancellation of contributions makes direction too weak.
 - `cancel=None`: optional no-argument callable returning exactly bool.
@@ -124,7 +124,7 @@ Events are detected on the **numeric** segment, not on the exact curve:
 a large step can capture a disk that the continuous solution would avoid.
 Convergence under step reduction must be studied for a concrete use case.
 
-## Output, cancellation and errors
+## Outputs
 
 `StreamlineResult(lines, cancelled, length_unit, rate_unit)` and its lines are
 immutable records. `lines` is a tuple ordered by source then seed_index;

@@ -1,200 +1,169 @@
-"""Language and numerical preservation checks for the specification set."""
+"""Check the English specification set against the Spanish source revision."""
 
 import json
 import re
+import tokenize
 import unittest
 from collections import Counter
+from io import StringIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECS = ROOT / "specs"
 FIXTURE = ROOT / "tests/fixtures/specs_baseline.json"
+NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*(?:[eE][+\-−]?\d+)?|[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*(\w*)[^\n]*\n.*?^[ \t]*\1[ \t]*(?:\n|$)", re.M | re.S)
+URL_RE = re.compile(r"https?://[^\s`<>)}\]]+|(?<=\]\()[^\s`)]+")
+TAG_RE = re.compile(r'<a id="[^"]+"></a>')
+WORD_RE = re.compile(r"[^\W\d]\w*")
+SPANISH_WORDS = set(
+    "de la el que los las del por con para una un se en es son lo su sus como "
+    "más pero sin entre cada desde hasta sobre este esta estos estas ese esa si "
+    "le ya días día infinito entonces donde todo todos".split()
+)
+# Exact names, units, and notation that also contain a Spanish function word.
+LANGUAGE_ALLOWLIST = re.compile(r"\b(?:de Hoog|de Ghetto|De Ghetto)\b|\bsin(?=\s*[(\/])")
+TOKEN_ALLOWLIST = {"TODO", "SI", "SU", "si_units_required"}
 
-# Common Spanish function words that are not ordinary English words or math
-# identifiers. Single-letter variables (y, e, o, a) and English collisions such
-# as "no" and "al" (from "et al.") are deliberately absent.
-SPANISH_FUNCTION_WORDS = {
-    "de", "la", "el", "que", "los", "las", "del", "por", "con", "para",
-    "una", "un", "se", "en", "es", "son", "lo", "su", "sus", "como", "más",
-    "pero", "sin", "entre", "cada", "desde", "hasta", "sobre", "este", "esta",
-    "estos", "estas", "ese", "esa", "si", "le", "ya",
-}
-
-NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*(?:[eE][+-−]?\d+)?")
 LATEX_RE = re.compile(r"\$\$?[^$\n]+\$\$?")
+# An atom starts at a word, number, or bracketed expression. Compact arithmetic
+# permits adjoining operands so the whole relation can be tokenized. Spaced
+# comparison operators also occur in prose (for example, "b >= 0").
+NUMERIC_ATOM = r"\d+(?:[.,]\d+)*(?:[eE][+\-−]?\d+)?(?!\w)"
+ATOM = rf"(?:{NUMERIC_ATOM}|[\w∞πΦΣ±][\w.∞πΦΣ]*|[\[(][\w.∞πΦΣ±−+*/^()[\],]+[\])])"
+RELATION = r"(?:<=|>=|==|!=|[=≤≥<>≠≈≃])"
+OP = rf"(?:{RELATION}|\*\*|->|[±−+*/^×÷→])"
+OPERAND = rf"{ATOM}(?:\([^\s]*?\))?"
+COMPACT_FORMULA_RE = re.compile(
+    rf"{OPERAND}(?:{OP}[+\-−]?{OPERAND})+"
+)
+SPACED_RELATION_RE = re.compile(
+    rf"{OPERAND}(?:[ \t]*{RELATION}[ \t]*[+\-−]?{OPERAND})+"
+)
+FORMULA_TOKEN_RE = re.compile(r"\*\*|<=|>=|==|!=|->|[^\W\d]\w*|\d+(?:[.,]\d+)*(?:[eE][+\-−]?\d+)?|[^\s]")
+INLINE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.S)
+# The equals and minus symbols are meaningful; this list normalizes typography
+# for equivalent comparisons and Unicode minus only.
+EQUIVALENT = {"<=": "≤", ">=": "≥", "!=": "≠", "−": "-"}
 
 
-def _without_fences(text):
-    lines = text.splitlines(keepends=True)
-    out = []
-    inside = False
-    fence = None
-    for line in lines:
-        match = re.match(r"^\s*(`{3,}|~{3,})", line)
-        if match:
-            token = match.group(1)[0]
-            length = len(match.group(1))
-            if not inside:
-                inside = True
-                fence = (token, length)
-                out.append("\n" * line.count("\n"))
+def _public_api_names():
+    names = set()
+    for path in (ROOT / "src/wellkit").rglob("*.py"):
+        if path.relative_to(ROOT / "src/wellkit").parts[0].startswith("_"):
+            if path.name != "__init__.py":
                 continue
-            if (
-                token == fence[0]
-                and length >= fence[1]
-                and line.strip().strip(token) == ""
-            ):
-                inside = False
-                fence = None
-                out.append("\n" * line.count("\n"))
-                continue
-        out.append("\n" * line.count("\n") if inside else line)
-    return "".join(out)
+        names.update(
+            token.string
+            for token in tokenize.generate_tokens(StringIO(path.read_text()).readline)
+            if token.type == tokenize.NAME and "_" in token.string
+        )
+    return names
 
 
-def _fenced_blocks(text):
-    blocks = []
-    lines = text.splitlines(keepends=True)
-    index = 0
-    while index < len(lines):
-        match = re.match(r"^\s*(`{3,}|~{3,})", lines[index])
-        if not match:
-            index += 1
+def _prose(text):
+    return URL_RE.sub(" ", TAG_RE.sub(" ", FENCE_RE.sub("\n", text)))
+
+
+def _spanish_words(text, public_api_names):
+    prose = LANGUAGE_ALLOWLIST.sub(" ", _prose(text))
+    for match in WORD_RE.finditer(prose):
+        token = match.group()
+        if token in TOKEN_ALLOWLIST or ("_" in token and token in public_api_names):
             continue
-        token = match.group(1)[0]
-        length = len(match.group(1))
-        end = index + 1
-        while end < len(lines):
-            closing = re.match(
-                r"^\s*(" + re.escape(token) + r"{%d,})\s*$" % length, lines[end]
-            )
-            if closing:
-                end += 1
-                break
-            end += 1
-        blocks.append("".join(lines[index:end]))
-        index = end
-    return blocks
+        for word in token.casefold().split("_"):
+            if word in SPANISH_WORDS:
+                context = prose[max(0, match.start() - 30):match.end() + 30]
+                yield f"{word!r} in {context!r}"
 
 
-def _code_spans(text):
-    text = _without_fences(text)
-    spans = []
-    index = 0
-    length = len(text)
-    while index < length:
-        if text[index] != "`":
-            index += 1
-            continue
-        start = index
-        while start < length and text[start] == "`":
-            start += 1
-        run = start - index
-        scan = start
-        while scan < length:
-            if text[scan] != "`":
-                scan += 1
-                continue
-            end = scan
-            while end < length and text[end] == "`":
-                end += 1
-            if end - scan == run:
-                spans.append(text[start:scan])
-                index = end
-                break
-            scan = end
-        else:
-            index = start
-    return spans
+def _formula_tokens(expression):
+    return " ".join(EQUIVALENT.get(token, token) for token in FORMULA_TOKEN_RE.findall(expression))
 
 
-def _without_code_spans(text):
-    spans = _code_spans(text)
-    result = []
-    index = 0
-    length = len(text)
-    while index < length:
-        if text[index] != "`":
-            result.append(text[index])
-            index += 1
-            continue
-        start = index
-        while start < length and text[start] == "`":
-            start += 1
-        run = start - index
-        scan = start
-        while scan < length:
-            if text[scan] != "`":
-                scan += 1
-                continue
-            end = scan
-            while end < length and text[end] == "`":
-                end += 1
-            if end - scan == run:
-                result.append(" ")
-                index = end
-                break
-            scan = end
-        else:
-            result.append(text[index])
-            index += 1
-    return "".join(result)
+def _math_atom(token):
+    token = token.rstrip(".")
+    return bool(re.fullmatch(r"[A-Za-zα-ωΑ-Ω]|(?:0|[1-9]\d*)(?:[.,]\d+)?(?:[eE][+\-−]?\d+)?", token)
+                or "_" in token or re.search(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]", token))
 
 
-def _is_prose_span(span):
+def _is_inline_formula(span):
     stripped = span.strip()
-    if not stripped:
+    if stripped.startswith(("- [ ]", "invalid_<")) or ".<" in stripped:
+        return False
+    if re.fullmatch(r"[\w.\-/]+(?:\.md|\.py|\.json)", stripped):
+        return False
+    if re.search(r"[=≤≥<>≠≈≃−±^*×÷]", stripped):
         return True
-    if stripped.startswith("- [ ] "):
+    if stripped.startswith("integral "):
         return True
-    if re.search(r"\s", stripped) and stripped.endswith("."):
-        return True
-    if re.search(r"<[^>]+>", stripped):
-        return True
-    if re.match(r"^\d+ - [A-Za-zÁ-ÿ]+$", stripped):
-        return True
-    if (
-        stripped.startswith("(")
-        and stripped.endswith(")")
-        and "," in stripped
-        and not re.search(r"[=*+^]", stripped)
-        and not re.search(r"\d", stripped)
-        and not re.search(r"[/*]", stripped)
-    ):
-        return True
-    if (
-        stripped.startswith("(")
-        and stripped.endswith(")")
-        and "," in stripped
-        and " " in stripped
-        and not re.search(r"[=*+^]", stripped)
-        and not re.search(r"\d", stripped)
-    ):
-        return True
-    if " " in stripped and not re.search(r"[0-9=*/_^+*]", stripped):
-        return True
-    return False
-
-
-def _prose_for_language(text):
-    text = _without_fences(text)
-    text = _without_code_spans(text)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"https?://\S+", " ", text)
-    text = re.sub(r"\]\([^)]*\)", "] ", text)
-    text = re.sub(r"«[^»]*»", " ", text)
-    text = re.sub(r"\bet al\.", " ", text)
-    text = re.sub(r"\bde Hoog\b", " ", text, flags=re.IGNORECASE)
-    # sin(phi), sin/cos are mathematical functions, not the Spanish word.
-    text = re.sub(r"\bsin(?=\s*[(/])", " ", text)
-    return text
-
-
-def _formula_spans(text):
-    return sorted(
-        [span for span in _code_spans(text) if not _is_prose_span(span)]
-        + LATEX_RE.findall(text)
+    tokens = FORMULA_TOKEN_RE.findall(stripped)
+    return (
+        any(op in tokens for op in ("/", "+", "-"))
+        and (all(_math_atom(token) or token in "/+-()." for token in tokens)
+             or ("/" in tokens and any("_" in token for token in tokens)))
     )
+
+
+def _is_prose_formula(expression, compact):
+    if re.search(RELATION, expression):
+        if compact:
+            return True
+        parts = re.split(RELATION, expression)
+        return all(_math_atom(part.strip()) or "(" in part for part in parts)
+    if re.search(r"[−^*±×÷]", expression):
+        return True
+    tokens = FORMULA_TOKEN_RE.findall(expression)
+    return (
+        not all(re.fullmatch(r"\d+(?:[.,]\d+)*|[/+→]", token) for token in tokens)
+        and ("/" not in tokens or not any(re.fullmatch(r"\d+(?:[.,]\d+)?", token) for token in tokens))
+        and all(_math_atom(token) or token in "/+-().→" for token in tokens)
+    )
+
+
+def _formulas(text):
+    prose = _prose(text)
+    formulas = [_formula_tokens(match.group()) for match in LATEX_RE.finditer(prose)]
+    prose = LATEX_RE.sub(" ", prose)
+    for match in INLINE_RE.finditer(prose):
+        if _is_inline_formula(match[2]):
+            formulas.append(_formula_tokens(match[2]))
+    prose = INLINE_RE.sub(" ", prose)
+    formulas.extend(
+        _formula_tokens(match.group().rstrip("."))
+        for match in COMPACT_FORMULA_RE.finditer(prose)
+        if _is_prose_formula(match.group(), compact=True)
+    )
+    formulas.extend(
+        _formula_tokens(match.group().rstrip("."))
+        for match in SPACED_RELATION_RE.finditer(prose)
+        if re.search(r"[ \t]", match.group()) and _is_prose_formula(match.group(), compact=False)
+    )
+    return sorted(formulas)
+
+
+def _fence_code(match):
+    fence = match.group()
+    if match[2] != "python":
+        return fence
+    lines = fence.splitlines(keepends=True)
+    body = "".join(lines[1:-1])
+    # Remove comment text only. The marker, whitespace, lines, indentation and
+    # all other Python tokens remain compared byte-for-byte.
+    for token in tokenize.generate_tokens(StringIO(body).readline):
+        if token.type == tokenize.COMMENT:
+            line, column = token.start
+            source = lines[line]
+            lines[line] = source[:column + 1] + source[len(source.rstrip("\r\n")):]
+    return "".join(lines)
+
+
+def _snapshot(text):
+    return {
+        "numbers": sorted(NUMBER_RE.findall(URL_RE.sub(" ", text))),
+        "formulas": _formulas(text),
+        "fences": [_fence_code(match) for match in FENCE_RE.finditer(text)],
+    }
 
 
 class SpecificationLanguageTests(unittest.TestCase):
@@ -205,44 +174,42 @@ class SpecificationLanguageTests(unittest.TestCase):
         self.assertNotIn("template.es.md", names)
 
     def test_specs_have_no_spanish_function_words_in_prose(self):
-        failures = []
-        for path in sorted(SPECS.glob("*.md")):
-            prose = _prose_for_language(path.read_text())
-            for match in re.finditer(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", prose):
-                word = match.group(0)
-                if word != word.lower():
-                    continue
-                if word not in SPANISH_FUNCTION_WORDS:
-                    continue
-                context = prose[max(0, match.start() - 40): match.start() + 40]
-                failures.append(f"{path.name}: {word!r} in {context!r}")
+        api_names = _public_api_names()
+        failures = [
+            f"{path.name}: {failure}"
+            for path in sorted(SPECS.glob("*.md"))
+            for failure in _spanish_words(path.read_text(), api_names)
+        ]
         self.assertEqual(failures, [], "Spanish function words found:\n" + "\n".join(failures))
+
+    def test_language_check_detects_uppercase_spanish(self):
+        self.assertTrue(list(_spanish_words("ESTE ES EL RESULTADO DE LA PRUEBA.", set())))
+
+    def test_language_check_detects_spanish_in_backticks(self):
+        self.assertTrue(list(_spanish_words("`este es el resultado`", set())))
+
+    def test_language_check_detects_spanish_in_guillemets(self):
+        self.assertTrue(list(_spanish_words("«este es el resultado»", set())))
+
+    def test_formula_check_detects_prose_operator_mutation(self):
+        path = SPECS / "decline-rate-time-refinement.md"
+        baseline = json.loads(FIXTURE.read_text())["specs"][f"specs/{path.name}"]
+        original = path.read_text()
+        mutated = original.replace("q_observed−q0", "q_observed+q0", 1)
+        self.assertEqual(_snapshot(original)["formulas"], baseline["formulas"])
+        self.assertNotEqual(_snapshot(mutated)["formulas"], baseline["formulas"])
 
     def test_numbers_formulas_and_code_blocks_match_baseline(self):
         baseline = json.loads(FIXTURE.read_text())["specs"]
-        names = sorted(path.name for path in SPECS.glob("*.md"))
-        self.assertEqual(sorted(f"specs/{name}" for name in names), sorted(baseline))
-
+        files = sorted(SPECS.glob("*.md"))
+        self.assertEqual([f"specs/{path.name}" for path in files], sorted(baseline))
         failures = []
-        for name in names:
-            key = f"specs/{name}"
-            text = (SPECS / name).read_text()
-            actual = {
-                "numbers": sorted(NUMBER_RE.findall(text)),
-                "formulas": _formula_spans(text),
-                "fences": sorted(_fenced_blocks(text)),
-            }
-            expected = baseline[key]
-            for kind in ("numbers", "formulas", "fences"):
-                actual_counts = Counter(actual[kind])
-                expected_counts = Counter(expected[kind])
-                if actual_counts == expected_counts:
-                    continue
-                missing = dict(expected_counts - actual_counts)
-                extra = dict(actual_counts - expected_counts)
-                failures.append(f"{key} {kind}: missing={missing!r} extra={extra!r}")
+        for path in files:
+            key = f"specs/{path.name}"
+            for kind, values in _snapshot(path.read_text()).items():
+                expected = baseline[key][kind]
+                if values != expected:
+                    missing = list((Counter(expected) - Counter(values)).elements())
+                    extra = list((Counter(values) - Counter(expected)).elements())
+                    failures.append(f"{key} {kind}: missing={missing!r} extra={extra!r}")
         self.assertEqual(failures, [], "Baseline drift:\n" + "\n".join(failures))
-
-
-if __name__ == "__main__":
-    unittest.main()

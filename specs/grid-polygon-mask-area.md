@@ -1,6 +1,6 @@
 # grid-polygon-mask-area
 
-## Scope and items
+## Status and scope
 
 Contract `grid-polygon-mask-area/v1`: geometric area of a simple planar polygon
 with holes and mask by grid **centers**. Already projected Cartesian coordinates,
@@ -12,6 +12,8 @@ data.
 Base `48d9e2b162d4d185ead5517c4b06cb0538543cbd`. It covers exclusively these exact
 lines, kept without editing:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 TODO.md:38: - [ ] Máscara poligonal con huecos aplicada a una grilla.
 TODO.md:44: - [ ] Área geométrica de un polígono.
@@ -21,12 +23,12 @@ It does not compute cell coverage fractions, valid coverage area of a surface or
 raster integral. It does not resolve overlays, unions, repairs, multipolygons or
 islands inside holes. Previous modules and shared files remain unchanged.
 
-## API, units and grid
+## Inputs
 
 ```python
 from wellkit._kernels.grid.polygon_mask import GridError, mask_polygon, polygon_area
 
-area = polygon_area(polygon)      # float, unidad de coordenadas al cuadrado
+area = polygon_area(polygon)      # float, squared coordinate units
 masked = mask_polygon(grid, polygon)
 ```
 
@@ -146,7 +148,7 @@ whose area does not fit in a float, because it only needs exact predicates and
 does not request area conversion. Non-finite coordinates remain invalid in both
 operations.
 
-## Validation order and errors
+## Rejections
 
 `polygon_area`: validate fields/labels; ring count; per ring, length, pair shape
 and all X/Y numbers; total limit; closure and simplicity of each ring; intersections
@@ -172,7 +174,7 @@ There is no silent repair or label normalization. Public entry points are
 `wellkit.spatial.mask_centers` and `wellkit.spatial.polygon_area`. The above
 example uses the dictionaries received by the core.
 
-## Cases and acceptance
+## Synthetic cases and acceptance
 
 [Synthetic fixture](cases/grid-polygon-mask-area.json): `contract`, `cases`, each
 with `id`, `operation: "area"|"mask"`, `input` and `expected: {area: ...}`,

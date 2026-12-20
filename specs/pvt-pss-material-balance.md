@@ -58,7 +58,7 @@ They are explicit balances and a constitutive law, not constants fitted to anoth
 product. Spatial regime and physical parameter validity are supplied by the client;
 the solution alone does not certify single-phase state over the whole range.
 
-## API and units
+## Inputs
 
 ```python
 from math import log
@@ -137,7 +137,7 @@ cancelled subtractions. At very small times, p may round to pi while N is
 representable positive. Tests use decimal solution and explicit absolute
 tolerances; field physical precision is not certified.
 
-## Errors and validation order
+## Rejections
 
 `MaterialBalanceError(ValueError)` exposes stable .code:
 
@@ -155,7 +155,7 @@ then each time in order. Even with empty iterable the model is validated.
 Missing arguments or using a broken iterable keep Python exception. Failure returns
 no partial results nor replaces invalid values with zero.
 
-## Synthetic oracles and acceptance
+## Synthetic cases and acceptance
 
 [cases/pvt-pss-material-balance.json](cases/pvt-pss-material-balance.json) contains
 only new cases. With pi=300, pwf=100 Pa, S=2 m3/Pa and J=2 m3/(Pa*s), λ=1/s:

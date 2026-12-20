@@ -1,5 +1,7 @@
 # Cross-check of the two infinite-exterior radial modes
 
+## Status and scope
+
 Review of the public APIs integrated by #99 and #106, without changing their
 cores or widening their domains. Both problems have finite inner radius, infinite
 exterior, linear diffusion, constant properties and positive drawdown; their
@@ -7,7 +9,7 @@ inner conditions and output magnitudes are distinct.
 It is not the sealed finite-exterior problem nor accreditation of the broad Wd
 item or the 13 Pressure/Rate cases.
 
-## Source and exact relation
+## Sources and decisions
 
 A.F. van Everdingen and W. Hurst (1949), T.P.2732,
 [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf).

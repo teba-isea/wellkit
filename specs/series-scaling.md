@@ -1,6 +1,6 @@
 # Explicit scaling and multiplicative conversion of series
 
-## Scope and traceability
+## Status and scope
 
 Independent implementation of TODO.md line 66 at base
 `aaf6e71455a3768a92cb11e83cc201fc4d083246`:
@@ -19,7 +19,7 @@ multiplicative factor. Labels are opaque: syntactic validation does not certify
 physical validity of the factor. The package contains no implicit alias lists or
 temperature unit catalog.
 
-## API and example
+## Inputs
 
 ```python
 from wellkit._kernels.series.scaling import UnitConversion, convert_series, scale_series
@@ -59,7 +59,7 @@ filling or inventing a key/date. A None value produces None, even if the factor 
 zero. The consumer keeps its keys and associates outputs by position; rows are
 not changed nor gaps compressed. Empty input returns values=().
 
-## Results and numeric domain
+## Outputs
 
 `ScaledSeries(values, unit)` is immutable and values is a tuple. The input
 iterable is not modified. Its constructors are output containers; functions
@@ -85,7 +85,7 @@ conversion type and match before values. Errors produced by the iterable itself
 are not normalized. Numeric strings, Decimal, booleans, NaN or infinities are not
 accepted.
 
-## Portable cases and acceptance
+## Synthetic cases and acceptance
 
 [cases/series-scaling.json](cases/series-scaling.json) contains new cases and hand
 results: 1000 L×0.001=1 m3; -2500 L×0.001=-2.5 m3; identity; negative scaling and

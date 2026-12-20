@@ -1,6 +1,6 @@
 # Bounded root and R² fit quality without state
 
-## Scope
+## Status and scope
 
 Autonomous standard-library Python >=3.11 specification, without new
 dependencies or vendor code/data. Exact base:
@@ -80,7 +80,7 @@ small residual. Distance/tolerance comparisons use rational arithmetic to avoid
 overflow with extremes such as ±1e308. If it does not converge, it replaces the
 endpoint with the same sign as f(mid), preserving the bracket.
 
-## Root result and failures
+## Rejections
 
 Returns immutable dataclass `RootResult(root, value, bracket, endpoint_values,
 iterations, evaluations, status)`. bracket and endpoint_values are pairs of floats
@@ -140,7 +140,7 @@ causality, model validity, uncertainty or out-of-sample quality.
 invalid values are rejected even in a pair whose other element is None.
 Explicit policies:
 
-- `missing="omit"`: removes the complete pair if either value is missing.
+- `missing="omit"`: discards the entire pair if either value is missing.
 - `missing="propagate"`: if there are incomplete pairs, returns score=None,
   status=`missing_pairs`, keeping counts.
 - `missing="raise"`: any incomplete pair fails with `incomplete_pair`.
@@ -179,7 +179,7 @@ Dataclass constructors are containers, without additional manual validation.
 Rational arithmetic/materialization of pairs may be expensive; no streaming API
 or specialized optimizer performance is offered.
 
-## Independent evidence
+## Synthetic cases and acceptance
 
 [cases/series-numerics.json](cases/series-numerics.json) has constant synthetic
 expectations: line roots, x²−2 and x³−8, exact endpoints and R² perfect,
@@ -204,6 +204,6 @@ precondition that cannot be checked by sampling.
 ## Sources and decisions
 
 Method defined by Wellkit: bisection with explicit tolerances and statuses,
-centered R² on explicit pairs and rational intermediate arithmetic are Wellkit's
+centered R-squared on explicit pairs and rational intermediate arithmetic are Wellkit's
 own explicit numerical contract definitions; no vendor software or external
 standard is attributed.

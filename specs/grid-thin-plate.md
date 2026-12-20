@@ -1,6 +1,6 @@
 # grid-thin-plate
 
-## Scope
+## Status and scope
 
 Small local exact interpolation core with radial function `phi(r) = r² log(r)`,
 affine term and side conditions, identified by its mathematics. Contract
@@ -12,6 +12,8 @@ the explicit numerical controls of this contract.
 
 Base `06d9e8947ddde59f2926d9584ce3f65fa37f2c54`. It covers only `TODO.md:35`,
 kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 - [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
@@ -68,7 +70,7 @@ f = ((1/8)*log(1/8) - (5/4)*log(5/8) + (9/8)*log(9/8)) / (8*log(2))
 At the center the value is 1/4. The reference is computed with 80-digit `Decimal`
 using this formula, without assembling or solving the matrix under test.
 
-## API and inputs
+## Inputs
 
 ```python
 from wellkit.spatial import ThinPlate, GridGeometry, Sample, SampleSet, interpolate
@@ -159,7 +161,7 @@ Contractual controls, all on the normalized system A:
 4. Reject if `||A*A⁻¹-I||∞ > 1e-9`.
 5. Reject if `||A*c-b||∞ > 1e-12*(||A||∞*||c||∞ + ||b||∞)`.
 6. Evaluate radial and affine terms with `math.fsum`. If the sum of term magnitudes
-   exceeds `1e8 * max(1,abs(valor_normalizado))`, reject for dominant cancellation.
+   exceeds `1e8 * max(1,abs(normalized_value))`, reject for dominant cancellation.
 7. Rescale the value by t. Any non-finite arithmetic in geometry, kernel, resolution
    or result produces `NON_FINITE_RESULT`.
 
@@ -172,7 +174,7 @@ mathematically invertible systems are rejected for being outside numerical scope
 Even constant-zero data must pass geometric and resolution controls when the query
 is not exact.
 
-## Rejection order and codes
+## Rejections
 
 Validate complete source (structure/labels, samples in X/Y/value order,
 duplicates), complete destination with the previous validator, radius type and
@@ -195,7 +197,7 @@ operation, without partial output.
 Errors use the previous `GridError(ValueError)` class with stable `code` attribute.
 The public entry point is `wellkit.spatial.interpolate` with `ThinPlate`.
 
-## Cases and acceptance
+## Synthetic cases and acceptance
 
 [Synthetic fixture](cases/grid-thin-plate.json): `contract`, `operation`, list
 `cases` with `id`, `input: {source,destination,options}` and `expected: {grid: ...}`

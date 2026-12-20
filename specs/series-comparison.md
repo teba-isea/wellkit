@@ -1,6 +1,6 @@
 # Explicit series comparison and selection
 
-## Scope and items
+## Status and scope
 
 Autonomous standard-library Python >=3.11 contract, with independent synthetic
 fixture and no vendor code/data. Base:
@@ -183,7 +183,7 @@ right before deciding coverage. Broken iterables, non-iterables and malformed ro
 keep their original Python error. Dataclass constructors are containers, without
 additional validation of manually constructed instances.
 
-## Oracles and validation
+## Synthetic cases and acceptance
 
 [cases/series-comparison.json](cases/series-comparison.json) contains constant
 synthetic expectations, without generating results through the implementation.

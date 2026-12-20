@@ -25,7 +25,7 @@ which identifies the CO2/N2 results with Humberg et al. (2018),
 rendered pages. The evaluator keeps only the linear term, without inadvertently
 retaining higher terms from a determinant ratio.
 
-## Inputs and bases
+## Inputs
 
 Two public `DiluteComponent`s from the
 [zero-density contract](pvt-dilute-gas-mixture-viscosity.md), η12 and A*12 are

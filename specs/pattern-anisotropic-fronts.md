@@ -1,6 +1,6 @@
 # Sampled fronts with pore clock in a homogeneous SPD model
 
-## Closure of the declared domain
+## Status and scope
 
 «Advancing sweep fronts at requested times» is **complete within the tested
 homogeneous contract**: constant volumetric rates at reservoir, constant SPD
@@ -58,7 +58,7 @@ to the same solution when refining a convergent trajectory. The implementation
 keeps the metric clock of the numerical approximation, with that declared geometric
 error; it does not presume exact equality of both integrals on every Euler segment.
 
-## Composite API
+## Inputs
 
 ```python
 from math import pi
@@ -158,7 +158,7 @@ terminations require a known final endpoint. Gaps, a start after t=0, terminatio
 and arrival without extrapolation are tested. The self-tracing pipeline creates
 no gaps: if integration fails, it does not hide them with None.
 
-## Oracles and convergence
+## Synthetic cases and acceptance
 
 Synthetic fixture `specs/cases/pattern-anisotropic-fronts.json`: K=diag(4,1),
 A=diag(sqrt(2),1/sqrt(2)), physical source 0 and sink at x=20, rates ±10*pi,
@@ -197,7 +197,7 @@ incomplete controls and non-increasing times are also tested. Analytic axis
 tolerances: 1e-11 days; fields, mapping and affine interpolation: 1e-12; the cited
 convergence scales correspond only to analytic cases.
 
-## Errors and limits
+## Rejections
 
 AnisotropicFrontError(ValueError) exposes codes invalid_tensor, invalid_settings,
 invalid_well, invalid_path, no_injector and incompatible_pipeline_units. Reused

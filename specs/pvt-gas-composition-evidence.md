@@ -1,12 +1,14 @@
 # Independent comparisons of PR state by composition
 
+## Status and scope
+
 This specification describes how to compare `gas_state_peng_robinson1976` with eight
 published points that the reader must obtain independently. **It contains no
 measured rows, experimental fixture or distributed test with those rows.**
 Package fixtures remain exclusively synthetic. Aggregate results do not establish
 a continuous range or field validation.
 
-## Measurement sources
+## Sources and decisions
 
 The official NIST/TRC ThermoML extraction from original articles is used:
 

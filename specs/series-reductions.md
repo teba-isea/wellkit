@@ -1,6 +1,6 @@
 # Explicit reductions of a series
 
-## Scope and traceability
+## Status and scope
 
 Autonomous specification, standard-library Python >=3.11, without vendor data or
 code and without new dependencies. It completes the following TODO.md items at
@@ -15,7 +15,7 @@ README, build configuration or CI:
 All four are complete within the described contract; none is partial.
 It does not implement other series items, nor parity with third-party software.
 
-## Input and public API
+## Inputs
 
 ```python
 from wellkit._kernels.series.reductions import (
@@ -53,7 +53,7 @@ None, never artificial zero. It validates values of the entire input, even outsi
 requested windows or in insufficient sets. An invalid input fails without partial
 results. It does not include percentage coverage diagnostics.
 
-## Operations and formulas
+## Rules
 
 `reduce_values(values, *, operation, min_points, null_policy,
 normalization=None, center=None)` returns float or None. Basic operations are
@@ -137,7 +137,7 @@ unpackable rows and missing parameters keep the corresponding Python error. Resu
 constructors are containers, without additional validation for manual
 construction.
 
-## Reproducible evidence
+## Synthetic cases and acceptance
 
 [cases/series-reductions.json](cases/series-reductions.json) is a portable,
 synthetic and independent JSON fixture with constant expectations. For example,

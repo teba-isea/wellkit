@@ -70,4 +70,4 @@ observation date and the reason for rejection before using the reference.
 If the latest month was zero, the reference stays zero even if the well
 can return to production.
 
-[Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec (Spanish)](../specs/arps-monthly.md)
+[Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec](../specs/arps-monthly.md)

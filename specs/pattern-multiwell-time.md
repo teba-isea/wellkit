@@ -1,6 +1,6 @@
 # Multi-well pore time on supplied polylines
 
-## Explicit model and status
+## Status and scope
 
 Autonomous core of **signed reservoir** volumetric rates, uniform in time, on a
 homogeneous isotropic plane with constant supplied thickness h and porosity phi.
@@ -51,7 +51,7 @@ transit time only if that polyline approximates a forward streamline. It does no
 solve the true trajectory or pressure field. The angular check described below
 detects incompatibilities, but does not replace studying tracer convergence.
 
-## Public API and unit contract
+## Inputs
 
 Import from `wellkit._kernels.patterns.multiwell_time`:
 
@@ -191,7 +191,7 @@ A failed integration is not silently omitted or turned into arrival.
 Seeds not traced due to cancellation remain absent for the denominator.
 The clock does not alter counting, factors or allocation accounting closure.
 
-## Independent oracles and convergence
+## Synthetic cases and acceptance
 
 Fixture `specs/cases/pattern-multiwell-time.json`: source (0,0), sink (L,0),
 rates +q/-q, L=10, q=10*pi, h=10 and phi=.25; `k=q/(2*pi*h*phi)=2`.
@@ -242,7 +242,7 @@ exclusions crossing segment interior, stagnation/cancellation, uncertified panel
 and its refinement, reverse direction, zero rate, units, translation, thickness
 scale, budget and invalid inputs.
 
-## Errors and numeric limits
+## Rejections
 
 MultiwellTimeError(ValueError) exposes `.code`:
 invalid_coordinate_space, invalid_rate_basis, invalid_unit, incompatible_units,

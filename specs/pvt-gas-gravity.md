@@ -9,7 +9,7 @@ does not compute Z, density, viscosity, compressibility or impurity corrections.
 It does not promise selector parity or field suitability. It does not modify or
 automatically connect the water PVT module.
 
-## Primary source and equation version
+## Sources and decisions
 
 W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
 1991, p. 267, equations 23–25, [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
@@ -38,7 +38,7 @@ adopts 0.6–1.6 inclusive as a conservative subset of documented gravities,
 not as a new physical limit. The article's Z precision figures are not attributed
 to this API, which does not compute Z.
 
-## Inputs and rules
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_gravity import pseudocritical_mccain, pseudoreduced_mccain
@@ -54,8 +54,7 @@ reduced = pseudoreduced_mccain(
 All arguments are required and keyword-only. Numbers accept finite `int` or `float`,
 except booleans. Units are not inferred.
 
-`gas_specific_gravity_air` is gas gravity relative to air=1, not API gravity of
-liquid or gravity relative to hydrogen. 0.6–1.6 inclusive is required. Gravity
+`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.6–1.6 inclusive is required. Gravity
 is an input, without computing mixture composition or molar mass. If obtained
 from densities, they must correspond to the same reference state appropriate for
 the gas gravity definition, not different conditions or a two-phase mixture.
@@ -79,7 +78,7 @@ Pseudocritical and reduced-coordinate APIs do not use standard volumes.
 The separate Bg contract defined below requires the explicit reference;
 water standard conditions are not taken.
 
-## Outputs and rejections
+## Outputs
 
 `pseudocritical_mccain` returns immutable `PseudocriticalProperties` with
 `pressure_psia` and `temperature_rankine`. `pseudoreduced_mccain` returns

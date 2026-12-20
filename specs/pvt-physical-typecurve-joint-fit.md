@@ -1,6 +1,6 @@
 # Joint fit of vertical PSS productivity and storage
 
-## Capability and scope
+## Status and scope
 
 Advance of «Physical typecurve fitting with explicit parameters and geometry»:
 **two bounded positive parameters**, J and S, are fitted to rates of a homogeneous
@@ -152,7 +152,7 @@ Other own codes: `unsupported_geometry`, `unsupported_units`, `invalid_bounds`,
 `insufficient_observations`, `history_limit`. Public geometry and balance errors
 propagate. An invalid iterable may raise standard `TypeError`.
 
-## Oracles and verifications
+## Synthetic cases and acceptance
 
 The [synthetic fixture](cases/pvt-physical-typecurve-joint-fit.json) declares all
 units and context. J was computed independently with 80-digit Decimal using the

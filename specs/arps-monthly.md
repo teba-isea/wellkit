@@ -3,11 +3,11 @@
 New, self-contained implementation, Python >=3.11 and standard library. Only
 exponential Arps; the cases are synthetic. It requires no external data.
 
-## Contract and conventions
+## Status and scope
 
 `prepare(observations, *, start=None, stop=None)` receives `MonthlyVolume(month,
 volume_bbl, complete=True)`. `month` is a `datetime.date` for the first day of the
-month. Each measured volume covers exactly `[month, siguiente_inicio)`.
+month. Each measured volume covers exactly `[month, next_month_start)`.
 The optional window `[start, stop)` also uses month starts. Observations are
 ordered and the calendar is preserved: an absent month is not an observation
 and is not replaced by zero. Inside the window, duplicates, boolean values,
@@ -81,7 +81,7 @@ absent observation.
 <a id="proyección-y-cierres"></a>
 ## Projection and closes
 
-`forecast(model, as_of=fecha_fin_de_mes, months=N)` returns a tuple of rows
+`forecast(model, as_of=month_end_date, months=N)` returns a tuple of rows
 with label `month_end`, incremental volume `volume_bbl`, cumulative volume from
 `as_of` `cumulative_bbl` and instantaneous rate `rate_bbl_day`.
 The first row is the reference close with zero increment and cumulative.
@@ -110,7 +110,7 @@ The Decimal oracle of [the availability test](../tests/test_monthly_forecast_met
 requires absolute error up to one subnormal ULP. The scale corresponds to a
 numerical extrapolation control.
 
-## Cases and reproducible evidence
+## Synthetic cases and acceptance
 
 From the checkout root:
 
@@ -141,7 +141,7 @@ installing the wheel it can be copied outside the checkout and run with
 `python -I arps_monthly.py`, without `PYTHONPATH`.
 
 <a id="códigos-de-rechazo"></a>
-## Rejection codes
+## Rejections
 
 `decline.fit_monthly`, `decline.forecast` and `production.forecast_monthly`
 report rejections through `WellkitError`, a subclass of `ValueError`.
@@ -172,4 +172,4 @@ The code identifies the detected condition without attributing operational cause
 Method defined by Wellkit: the monthly calendar-integrated contract, its fit
 profile, grid refinement and rejection codes in this specification are Wellkit's
 own explicit engineering decisions; the exponential rate–time relation is the
-existing Arps model cited in arps-general.md.
+existing Arps model cited in [general Arps](arps-general.md#sources-and-decisions).

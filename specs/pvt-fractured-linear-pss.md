@@ -106,7 +106,7 @@ B, surface conversion or PVT correlation is not introduced. Constant properties
 and phase over the whole pressure range are caller hypotheses. No aquifer,
 injection, variable bottomhole pressure, economic limits or fitted factors.
 
-## Explicit API and units
+## Inputs
 
 ```python
 from math import log
@@ -119,7 +119,7 @@ geometry = FracturedLinearPSS(
     permeability_unit='m2', area_unit='m2', length_unit='m', viscosity_unit='Pa*s',
 )
 J = geometry.productivity_m3_per_pa_s
-S = 0.001  # almacenamiento total, m3/Pa, declarado por el llamador
+S = 0.001  # total storage in m3/Pa, supplied by the caller
 rows = geometry.forecast(
     [0, S/J*log(2), S/J*log(4)],
     initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
@@ -146,7 +146,7 @@ elapsed seconds, including fractional ones, not dates/months.
 With pi=pwf it returns constant pressure and zero rate/N. It does not duplicate
 dynamic formulas or singular behaviors of the core in this module.
 
-## Range and errors
+## Rejections
 
 Resistance and J are formed as exact rational quotients of supplied floats before
 conversion: huge/small intermediate products do not erase a representable result.
@@ -170,7 +170,7 @@ there is no ignored skin parameter. Limits of products J*H, S*H, exponents, tail
 and conservation are those of #59: tails may round to zero and pressures to pwf;
 they do not represent a new operational event.
 
-## Independent evidence and reproduction
+## Synthetic cases and acceptance
 
 `cases/pvt-fractured-linear-pss.json` uses k=1e-13 m², A=1000 m² per side,
 L=100 m, mu=0,001 Pa*s. The 80-digit Decimal oracle evaluates the integrated

@@ -1,6 +1,6 @@
 # Fetkovich: transient radial flow at constant bottomhole pressure
 
-## Status and primary sources
+## Status and scope
 
 **Partial** delivery of «Fetkovich in transient regime». The verifiable domain of
 finite well radius, infinite outer reservoir, constant bottomhole pressure and
@@ -102,7 +102,7 @@ The result includes a **quadrature-only** error estimate; it is not a total boun
 on series, tails or rounding. If the criterion is not met before the evaluation
 or depth limit, it fails without returning partial rate.
 
-## API and times
+## Inputs
 
 The public API is `wellkit.reservoir.radial_rate` and
 `wellkit.reservoir.radial_mean_rate`. The `fetkovich_transient` core implements
@@ -157,7 +157,7 @@ assert abs(state.radial.q_d-.3455600042869674) < 1e-8
 print(scales.time_scale_s, state.surface_rate_m3_s)
 ```
 
-## Acceptance, oracles and limits
+## Synthetic cases and acceptance
 
 [Synthetic fixture](cases/fetkovich-transient.json) contains nine times,
 four intervals and PDE checks. Rate values come from independent inversion of

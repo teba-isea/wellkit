@@ -1,11 +1,13 @@
 # SEPD forecast (stretched exponential)
 
+## Status and scope
+
 Completes «SEPD forecast (stretched exponential).» in the declared domain:
 explicit parameters, rate and integration by calendar months. There is no
 fitting, family selection, economic cutoff or EUR calculation. Standard library
 only; it does not modify Arps, TODO or shared files.
 
-## Primary public sources and formula
+## Sources and decisions
 
 P. P. Valkó and W. J. Lee (2010), *A Better Way To Forecast Production From
 Unconventional Gas Wells*, SPE 134231,
@@ -29,7 +31,7 @@ D(t) = n/tau^n * t^(n-1)                            [1/d], t>0
 ```
 
 With tau>0 and 0<n<=1, q(0)=q0 is finite. For n<1 the derivative and D(t) are
-singular as t approaches 0; derivatives are not computed in this API. The origin
+singular as t approaches t=0; derivatives are not computed in this API. The origin
 is not shifted to a fictitious day one. n=0, n>1 or negative ages are rejected.
 n=1 is the exponential with D=1/tau; it is integrated analytically:
 `V=q(a)*tau*(-expm1(-(z-a)/tau))`. The previous exponential is not altered.
@@ -60,7 +62,7 @@ with the largest binary64 q0 no rate remains representable. Rate/integral or
 intermediate product underflow may lose contributions and return zero. Extreme
 finite values have no precision guarantee; non-finite volumes are rejected.
 
-## API and calendar
+## Inputs
 
 ```python
 from datetime import date
@@ -85,7 +87,7 @@ the start of March. Cumulative starts at the forecast, without history. months=0
 returns only the reference; a forecast before the origin fails. Cumulative
 overflow or dates outside date (years 1–9999) may raise OverflowError/ValueError.
 
-## Independent synthetic evidence
+## Synthetic cases and acceptance
 
 `cases/sepd.json`: q0=100, tau=29 days, origin 2024-02-01, n=0,5 and n=1. The
 independent 70-digit Decimal oracle uses, for n=0,5, the antiderivative

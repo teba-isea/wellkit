@@ -1,6 +1,6 @@
 # Fractured geometry: independent PSS contract
 
-## Scope
+## Status and scope
 
 This contract collects two independent fractured-geometry models:
 [ideal fracture between two sealed slabs (#71)](pvt-fractured-linear-pss.md) and

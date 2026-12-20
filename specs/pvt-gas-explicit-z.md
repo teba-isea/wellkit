@@ -10,7 +10,7 @@ gas viscosity or compressibility, impurity corrections, composition or all
 historical families. It is not recovery of selectors, exact DAK or
 Hall–Yarborough, nor does it promise field suitability.
 
-## Source and version verification
+## Sources and decisions
 
 Kareem, L.A., Iwalewa, T.M. and Al-Marhoun, M., *New explicit correlation for the
 compressibility factor of natural gas: linearized z-factor isotherms*, Journal of
@@ -55,7 +55,7 @@ not repeated until convergence. C>0, seed>0, 0<y<1, denominator>0 and positive
 finite Z are checked; an invalid result is not replaced by another model nor values
 clipped.
 
-## API, domain and units
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.gas_z import z_kareem
@@ -100,7 +100,7 @@ Kareem's example. Bg receives its required reference and Zsc. The example
 reference lies outside Kareem's Ppr domain, so it is not evaluated there nor is
 Zsc=1 assumed. It is not automatically connected to water Cw.
 
-## Rejections and determinism
+## Rejections
 
 `GasZInputError` inherits from `ValueError`, with stable `code` and `field`
 attributes. First Ppr,Tpr type/finiteness are validated, then their domains in
@@ -118,7 +118,7 @@ Missing or unknown arguments raise `TypeError`. No invalid intermediates were
 observed in the tested synthetic grid; that does not formally prove absence of
 singularities for all real numbers in the rectangle.
 
-## Cases, published example discrepancy and acceptance
+## Synthetic cases and acceptance
 
 The [portable synthetic fixture](cases/pvt-gas-explicit-z.json) contains seven own
 states and five rejections, plus a composed case with previous APIs. The

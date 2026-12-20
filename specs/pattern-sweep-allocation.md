@@ -14,15 +14,15 @@ multipliers. Rates are received already resolved in the same unit. Rates are not
 inferred from the number of lines nor physical percentages calibrated.
 No other item is completed.
 
-## Formulas and meaning
+## Rules
 
 For each injector i, the caller declares N_i equally weighted seeds. A seed can
 have only one outcome. n_ij counts confirmed arrivals at producer j:
 
 ```
 f_ij = n_ij / N_i
-q_asignado_ij = q_inyector_i * f_ij
-factor_productor_ij = q_asignado_ij / (-q_productor_j)
+q_assigned_ij = q_injector_i * f_ij
+factor_productor_ij = q_assigned_ij / (-q_producer_j)
 ```
 
 Mandatory sign convention: q_injector >= 0; q_producer <= 0. Negative producer
@@ -37,8 +37,8 @@ The denominator is always N_i, not only reported or successful seeds. Terminated
 without arrival, incomplete and absent seeds remain in the unassigned part:
 
 ```
-q_sin_asignar_i = q_inyector_i * (N_i - sum_j n_ij) / N_i
-sum_j q_asignado_ij + q_sin_asignar_i ~= q_inyector_i
+q_unassigned_i = q_injector_i * (N_i - sum_j n_ij) / N_i
+sum_j q_assigned_ij + q_unassigned_i ~= q_injector_i
 ```
 
 The code evaluates fractions first, then multiplies by rate to reduce overflow
@@ -54,7 +54,7 @@ fractions are between 0 and 1 and sum at most 1 per injector. Declaring arrivals
 toward a zero-rate or None producer allows auditing input, but does not prove
 physical compatibility.
 
-## Public API
+## Inputs
 
 ```python
 from wellkit.sweep import EqualSeeds, Injector, Producer, SeedTermination, allocate
@@ -110,7 +110,7 @@ conversion when changing a label. A common positive factor applied to all rates
 preserves factors and fractions, scaling assigned rates.
 the two declared rate units are not mixed within a call.
 
-## Output and composition
+## Outputs
 
 `WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)` contains tuples:
 
@@ -143,7 +143,7 @@ according to the caller's policy. The test uses one terminated edge case and one
 cancelled case; no adapter is offered that imposes silent classifications for all
 applications.
 
-## Errors, limits and evidence
+## Rejections
 
 Allocation uses `WeightedAllocationError` and input constructors use
 `SweepAllocationError`. Both expose `.code`.

@@ -1,6 +1,6 @@
 # Streamlines with homogeneous SPD anisotropy and explicit metric controls
 
-## Useful scope and status
+## Status and scope
 
 An autonomous model of streamlines on a homogeneous plane, isotropic in affine
 coordinates, with constant physical anisotropy defined by a 2D symmetric positive
@@ -74,7 +74,7 @@ same integral curve with another parameterization. The Euler step in xi can
 therefore be reused; **its physical length is not constant**. s_metric is not
 turned into time or physical arc length.
 
-## Public API
+## Inputs
 
 ```python
 from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
@@ -159,7 +159,7 @@ steps, not physical distance. Both representations are delivered together to aud
 seed, capture and termination geometry. Their points must not be mixed as if in
 the same system.
 
-## Independent oracles
+## Synthetic cases and acceptance
 
 Portable fixture: `specs/cases/pattern-anisotropy.json`. K=diag(4,1), therefore
 `C=diag(2,.5)` and `A=diag(sqrt(2),1/sqrt(2))`. Source (0,0) with q=100, sink
@@ -194,7 +194,7 @@ cancellation and invalid inputs. Tolerances: 1e-12 in ordinary oracles and
 coordinates; 1e-14 comparing scaled transformations, plus declared convergence
 threshold.
 
-## Errors, precision and limits
+## Rejections
 
 AnisotropyError(ValueError) exposes `.code`: invalid_number, invalid_point,
 invalid_tensor_unit, not_spd, unrepresentable_tensor, invalid_tensor,

@@ -1,6 +1,6 @@
 # Flow discounting with explicit effective rate and period
 
-## Scope and traceability
+## Status and scope
 
 Independent implementation of TODO.md line 81 at base
 `aaf6e71455a3768a92cb11e83cc201fc4d083246`:
@@ -10,7 +10,7 @@ compute a financial decision, recommendation, rate of return, ranking, taxes,
 inflation, portfolio total or risk treatment. It does not modify TODO or shared
 modules. It does not assume currency, dates or annual rate.
 
-## API and example
+## Inputs
 
 ```python
 from wellkit.series import CashFlow, discount_flows
@@ -58,7 +58,7 @@ or explicitly convert to another equivalent effective rate outside this function
 No day-count rule is deduced nor is a date converted using 30/360, calendar days
 or another implicit convention.
 
-## Formula, order and results
+## Rules
 
 With constant rate r and time t:
 
@@ -111,7 +111,7 @@ Validation order: period_unit, value_unit, effective_rate; then each row in
 input order: type, time, amount, result. NaN and infinities are not equivalent to
 null. There is no coercion of percentages/numeric strings or dates.
 
-## Manual cases and invariances
+## Synthetic cases and acceptance
 
 [cases/series-discount.json](cases/series-discount.json) contains only new
 synthetic inputs and expectations: 110/1.1=100; 121/1.1²=100; negative sign;
@@ -133,7 +133,6 @@ equivalence with external software are not verified. No new dependencies.
 
 ## Sources and decisions
 
-Method defined by Wellkit: discounting by an explicit constant effective rate and
-explicit period count, its log-space evaluation and rejection rules are Wellkit's
-own explicit arithmetic contract; no external financial standard or vendor code
-is attributed.
+The equation is standard present-value discounting at a constant effective rate.
+Method defined by Wellkit: the API’s rate and period inputs, log-space
+evaluation, labels and rejection rules are specific to this contract.

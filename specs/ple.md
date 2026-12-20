@@ -1,12 +1,14 @@
 # PLE forecast (power-law exponential)
 
+## Status and scope
+
 Completes «PLE forecast (power-law exponential).» in the parameter and
 evaluation domain declared here: rate and monthly integral, without fitting or
 automatic selection. It does not implement EUR, economic cutoff or piecewise
 transition. It does not modify Arps, Duong, SEPD, TODO or shared files. Standard
 library, without legacy or vendor code/data and no new dependencies.
 
-## Primary source and parameter convention
+## Sources and decisions
 
 D. Ilk, J. A. Rushing, A. D. Perego and T. A. Blasingame (2008), *Exponential vs.
 Hyperbolic Decline in Tight Gas Sands — Understanding the Origin and Implications
@@ -29,7 +31,7 @@ The API uses `d_hat_per_day_n=C`, coefficient of the t^n term, **not** the
 initial decline or D_i of previous Arps. With t in days, C and D1 have units
 day^(-n), D_inf day^(-1), n dimensionless and q0 bbl/d. The article's label
 «intercept at one day» is interpreted according to equation 8:
-`D(1 día)=D_inf+n*C*(1 día)^(n-1)`. D1 is not identified with total D at one
+`D(1 day)=D_inf+n*C*(1 day)^(n-1)`. D1 is not identified with total D at one
 day when D_inf is positive. The following unit formulas, limits and integration
 are derived from the original relation.
 
@@ -62,7 +64,7 @@ at the origin. Inputs n>1 are not part of this contract.
   instantaneous decline tends to D_inf. The curve is not replaced by an
   exponential at a chosen date nor is its t^n term removed.
 
-## API and calendar
+## Inputs
 
 ```python
 from datetime import date
@@ -126,7 +128,7 @@ lose small contributions; precision is not guaranteed for every extreme finite
 float. Reused calendar/cumulative may raise OverflowError/ValueError when leaving
 years 1–9999 or overflowing the cumulative.
 
-## Synthetic oracles and validation
+## Synthetic cases and acceptance
 
 `cases/ple.json`: q0=120 bbl/d, C=0,13 day^(-0,5), D_inf=0,004/d, n=0,5,
 origin 2024-02-01. Reference 2024-01-31, two months. The oracle integrates in

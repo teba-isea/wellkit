@@ -11,7 +11,7 @@ another product or alter Arps. The spec does not modify TODO inventory status.
 - Elapsed time in days and months, without compressing gaps.
 - Normalizing volume to rate by calendar days.
 
-## Inputs and API
+## Inputs
 
 Records and calendar operations are imported from `wellkit.series`.
 All Python dates must be exactly `datetime.date`: `datetime`, strings and null
@@ -43,11 +43,11 @@ case. Month-end does not persist: 2024-02-29 + one month = 2024-03-29.
 
 `difference_dates(start, stop, *, month_end=...)` returns
 `CalendarDifference(months, days)`. It starts from the index difference
-`12*año + mes`, shifts directly from `start` and reduces one month in the
+`12*year + month`, shifts directly from `start` and reduces one month in the
 forward direction if that candidate overshoots the destination. Remaining days
 are the date subtraction. It always reconstructs the destination exactly with
-`shift_date(start, months=resultado.months, days=resultado.days,
-month_end=política)`. With `raise`, a candidate with a non-existent day is
+`shift_date(start, months=result.months, days=result.days,
+month_end=policy)`. With `raise`, a candidate with a non-existent day is
 rejected, even if another decomposition could be constructed. The difference is
 directed, not necessarily antisymmetric: 31 January → 29 February 2024 = (1, 0),
 the reverse = (0, -29). It is not a count of constant-length months.
@@ -56,7 +56,7 @@ the reverse = (0, -29). It is not a count of constant-length months.
 Days are exact date subtraction, without consulting observations. For months,
 dates are oriented from smaller to larger, direct monthly anniversaries are
 counted from the first with `clip` adjustment, and
-`días residuales / días entre aniversarios adyacentes` is added. The sign is
+`residual days / days between adjacent anniversaries` is added. The sign is
 inverted if `stop < start`; this measure is antisymmetric. Example: 2024-01-31 →
 2024-03-15 = 44 days and `1 + 15/31` months. Neither 30, 30.4375 nor a 365-day
 year is used as a fixed denominator; no absent month compresses the time axis.
@@ -72,7 +72,7 @@ measurement exposure or completeness are not inferred from observations. Measure
 zero produces zero rate; an absent volume is rejected. Multi-month windows include
 all their days, even if no historical rows exist in interior months.
 
-## Rejections and precision
+## Rejections
 
 Total failures through `SeriesError`, without partial results or session state.
 The following messages are stable codes for documented-shape inputs:

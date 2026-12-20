@@ -1,6 +1,6 @@
 # Local WGS84 geometry with explicit optional backend
 
-## Closed scope and sources
+## Status and scope
 
 «Pattern geometry: contours, areas and distances» is **complete within the
 declared local domain**, as a geodesic alternative to the planar core.
@@ -46,14 +46,14 @@ below the interval start receive +360. Thus 179.5/-179.5 are represented as
 179.5/180.5, without turning a short segment into a 359-degree one.
 Interval start remains in [-180,180) and is independent of input order.
 
-## Input and API
+## Inputs
 
 ```python
 from wellkit.patterns import (
     GeographicMember, GeographicLibBackend, geodesic_geometry,
 )
 
-backend = GeographicLibBackend()  # requiere instalar GeographicLib por separado
+backend = GeographicLibBackend()  # requires a separate GeographicLib installation
 members = [GeographicMember("I", "injector", 0, 179.5),
            GeographicMember("E", "producer", 0, -179.5),
            GeographicMember("N", "producer", 1, 179.5)]
@@ -142,7 +142,7 @@ official near-antipodal example (-41.32,174.81)/(40.96,-5.50), distance
 19959679.26735382 m. That verifies the adapter; it does **not** widen the domain of
 geodesic_geometry, which rejects that same pair as a non-local pattern.
 
-## Reproducible evidence and precision
+## Synthetic cases and acceptance
 
 Synthetic fixture specs/cases/pattern-geodesic.json: one-degree square from
 (0,0) to (1,1). Analytic equatorial distance a*pi/180=111319.49079327357 m.

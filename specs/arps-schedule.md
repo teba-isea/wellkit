@@ -1,13 +1,15 @@
 # Arps forecast by calendar segments
 
+## Status and scope
+
 Completes «Arps forecast by calendar segments.» in the explicit domain: finite
-and contiguous segments, date dates, daily Arps parameters per segment, rate
+and contiguous segments, dates of type `date`, daily Arps parameters per segment, rate
 continuity or declared reset, monthly integrals and cumulative. There is no
 fitting, automatic change selection, UI states, legacy parity, economic limits
 or automatic production cutoff. No previous model, anchoring from #50, TODO or
 shared files are modified. No new dependencies.
 
-## API and construction
+## Inputs
 
 ```python
 from datetime import date
@@ -69,7 +71,7 @@ segments; q0=0 is not used to insert silent shut-ins. Gaps are not compressed.
 
 To split **the same curve** without changing it, the new segment's D must be its
 local value and b must be preserved. Obtain those parameters with
-`anchoring.reanchor(original, at=nuevo_start)` and pass them to the continuous
+`anchoring.reanchor(original, at=new_start)` and pass them to the continuous
 Segment: the new q is inherited and D/b are the translated ones. #50 guarantees
 identity of rates, volumes and instantaneous D from that date onward. Repeating
 the original D of a hyperbola unchanged in each segment does **not** represent
@@ -78,7 +80,7 @@ that same curve. No additional API is added to compute or infer those parameters
 ## Boundaries, closes and cumulative
 
 `Schedule.rate(at)` returns the rate of the segment containing at. At an internal
-boundary at=stop_anterior=start_siguiente it uses the **new segment**: continuity
+boundary at=previous_stop=next_start it uses the **new segment**: continuity
 from the right, including any explicit reset. The left rate is not returned if
 there is a jump. The volume [a,boundary) contains only prior production;
 the jump point adds no volume by itself.
@@ -124,7 +126,7 @@ extreme finite parameter. Years allowed by date: 1–9999. The constructor valid
 coverage, not physical suitability of the production calendar. The tolerance of
 the exercised cases is 3e-12 relative/1e-10 absolute, not a universal bound.
 
-## Independent evidence and reproduction
+## Synthetic cases and acceptance
 
 `cases/arps-schedule.json`: February 2024 with 14 exponential days
 (q0=120, D=ln2/14), 15 continuous harmonic days (inherited q0=60, D=1/15),

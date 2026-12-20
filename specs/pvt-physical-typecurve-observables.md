@@ -1,6 +1,6 @@
 # PSS physical fit by mean pressure or cumulative
 
-## Covered capability and contract comparison
+## Status and scope
 
 This contract completes selection of **observable objectives** of the physical fit
 in an explicit useful domain: homogeneous closed linear single-phase tank, constant
@@ -63,7 +63,7 @@ constructor and the original kept. For pressure the same geometry is returned,
 without changing k. Final states and forecast always come from public geometry
 and balance, without duplicating implementation.
 
-## Input, units, basis and selection
+## Inputs
 
 All units are required and exact: `pressure_unit='Pa'`, `volume_unit='m3'`,
 `time_unit='s'`, `storage_unit='m3/Pa'` and for cumulative
@@ -96,7 +96,7 @@ Zero counts as a measurement, null is excluded, duplicates are rejected even
 outside window. No filling, physical scaling/unit change or historical inference.
 Selected history, excluded count and inputs are kept.
 
-## Objectives and bounded search
+## Rules
 
 Each call accepts **one signal**; it does not mix Pa, m3 or m3/s nor introduce
 implicit weights between signals. SSE=Σ(modeled−observed)², without weights and in
@@ -150,11 +150,11 @@ Jacobians normalized by C, with respect to free logarithmic parameters:
 For small x the last bracket is evaluated with its convergent series from x²/2.
 Minimum/maximum RMS singular values and their ratio are reported. For one parameter
 both values coincide; that ratio does not support two pressure parameters.
-`informative` requires minimum sensitivity >=1e-6; for cumulative it additionally
+`informative` requires minimum sensitivity>=1e-6; for cumulative it additionally
 requires ratio >=1e-4 and `decay_span=λ(tmax−tmin)>=1e-3`. They are local warnings
 of this contract, not universal statistical criteria or confidence intervals; they
 depend on C and bounds. `active_bounds` names `J_lower/J_upper/S_lower/S_upper` at
-logarithmic distance <=1e-8 (only S in pressure). `status` prioritizes
+logarithmic distance<=1e-8 (only S in pressure). `status` prioritizes
 `weak_identification`, then `active_bounds` or `interior`. Several bounds may be
 active.
 
@@ -176,7 +176,7 @@ Geometry/balance errors propagate. An invalid iterable or unaccepted argument ma
 raise standard `TypeError`. No alternative physical solution is returned when the
 declared domain fails.
 
-## Synthetic evidence
+## Synthetic cases and acceptance
 
 The [fixture](cases/pvt-physical-typecurve-observables.json) uses finite-annulus
 radial J calculated independently with Decimal80, k=2e-13 m2, S=2e-6 m3/Pa,

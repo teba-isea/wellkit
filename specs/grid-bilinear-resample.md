@@ -1,6 +1,6 @@
 # grid-bilinear-resample
 
-## Scope and provenance
+## Status and scope
 
 Independent contract `grid-bilinear-resample/v1`: bilinear resampling of source
 grid values at the explicit centers of a destination grid. Implementation and
@@ -11,6 +11,8 @@ resampling.
 
 It covers exclusively `TODO.md:33`, whose exact line at base `8fbb5d2` is:
 
+Quoted from TODO.md in the original Spanish.
+
 ```text
 - [ ] Remuestreo bilineal a los centros de una grilla destino.
 ```
@@ -18,7 +20,7 @@ It covers exclusively `TODO.md:33`, whose exact line at base `8fbb5d2` is:
 TODO remains unchanged. Other capabilities and any equivalence with external
 software remain open.
 
-## API and inputs
+## Inputs
 
 ```python
 from wellkit._kernels.grid.subtract_aligned import GridError
@@ -75,7 +77,7 @@ Arithmetic is binary64 and very small values may underflow to zero; this does no
 change support or the meaning of absence. Real arithmetic exactness or integral
 volume conservation is not promised. The sign of zero is not part of the contract.
 
-## Validation, output and errors
+## Rejections
 
 Required order:
 
@@ -99,7 +101,7 @@ come exclusively from the source. Inputs are not modified and output lists are
 not shared with them. The previous `subtract_aligned` API and all its validations
 are preserved.
 
-## Cases and acceptance
+## Synthetic cases and acceptance
 
 [JSON fixture](cases/grid-bilinear-resample.json): `contract`, `operation`, list
 `cases`, each with `id`, `input: {source, destination}` and `expected: {grid: ...}`

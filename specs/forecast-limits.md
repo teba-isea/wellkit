@@ -1,5 +1,7 @@
 # Definitive cutoff by rate, date or cumulative
 
+## Status and scope
+
 Completes «Forecast cutoff by rate, time or cumulative limits, as defined by
 case» for the existing Arps curves and the finite calendar of #53, in the
 declared numeric domain. **Continuous** crossing, including within a day, with
@@ -8,7 +10,7 @@ family selection, fitting or economic/operational interpretation of the
 threshold. The close convention of #53 and no previous module, TODO,
 infrastructure or dependency are changed.
 
-## Minimal API and time observations
+## Inputs
 
 ```python
 from datetime import date
@@ -44,7 +46,7 @@ Optional inclusive limits:
 | Argument | Cutoff condition |
 | --- | --- |
 | minimum_rate_bbl_day | First instant q<=threshold, in bbl/d |
-| time_limit | First instant t>=explicit date; if already passed at start, cuts there |
+| time_limit | First instant t>=date for the explicit limit; if already passed at start, cuts there |
 | cumulative_limit_bbl | First instant with volume>=target, in bbl, under the explicit basis |
 
 Without a reached limit, production continues to horizon; horizon is a query
@@ -149,7 +151,7 @@ fsum/calendar may also raise OverflowError. Those failures are not silenced as
 reached limits. date years: 1–9999. A positive horizon is required, even if
 production later stops immediately.
 
-## Acceptance regression and independent evidence
+## Synthetic cases and acceptance
 
 `cases/forecast-limits.json` contains three 70-digit Decimal oracles:
 exponential q0=80, D=ln2/10,5, threshold 40 at 10,5 days; constant 10 bbl/d,

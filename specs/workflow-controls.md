@@ -1,5 +1,7 @@
 # Engineering workflow controls · v2
 
+## Status and scope
+
 The [catalog](catalog.toml) identifies the active contracts. The [evaluator](../evaluation/evaluate.py) and the tests check the installed API. The data are synthetic. Conservation relations and calendar arithmetic are derived here. No field reserves or uncertainty are inferred.
 
 <a id="producción-por-fecha-de-corte"></a>
@@ -29,7 +31,7 @@ Let P and I be gross volumes, f the factors and L the losses per pattern. [The a
 
 With P=100, I=200 m³ and two factors of 0,8, the residuals are −60 and −120 m³. With 10 % losses in both patterns, allocated loss totals 32 m³. With factors 0,25 and 0,75, the net is 180 m³. [Reconciliation and calendar tests](../tests/test_workflows.py)
 
-## Independent controls on the installation
+## Synthetic cases and acceptance
 
 | Control | Expectation and conditions |
 | --- | --- |
@@ -41,6 +43,9 @@ With P=100, I=200 m³ and two factors of 0,8, the residuals are −60 and −120
 
 The relative tolerance 10⁻¹² with zero absolute floor is a numerical verification decision for these regular binary64 cases. It is a margin larger than rounding from the few operations in the references and allows differences between platforms. It does not represent a general bound for the algorithms. Reference zeros require exact zero. A change of criterion requires re-measurement with the revised protocol.
 
-Method defined by Wellkit: the workflow control relations, conservation and
-calendar arithmetic are derived and defined in this contract; the evaluator
-protocol and tolerances are Wellkit verification decisions.
+## Sources and decisions
+
+The flow controls apply standard conservation and calendar arithmetic. The
+decline controls use the model of [J. J. Arps, *Analysis of Decline Curves*](https://doi.org/10.2118/945228-G).
+Method defined by Wellkit: the synthetic fixtures, expected values, evaluator
+protocol and verification tolerances are chosen for this contract.

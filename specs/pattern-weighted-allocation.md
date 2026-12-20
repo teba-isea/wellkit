@@ -37,9 +37,9 @@ For confirmed arrivals at producer j:
 
 ```
 W_ij = sum_{s arrived at j} w_is
-Q_asignado_ij = Q_i * W_ij
-factor_productor_ij = Q_asignado_ij / (-Q_productor_j)
-Q_sin_asignar_i = Q_i * (1 - sum_j W_ij)
+Q_assigned_ij = Q_i * W_ij
+factor_productor_ij = Q_assigned_ij / (-Q_productor_j)
+Q_unassigned_i = Q_i * (1 - sum_j W_ij)
 ```
 
 It is not divided by total reported or arrived weights. Zero or None production
@@ -61,7 +61,7 @@ proportion to other weights. A seed without weight receives neither 1/N nor zero
 any reported outcome for it fails, including arrival with presumed zero weight.
 Known zero is declared with an explicit zero weight.
 
-## Public API
+## Inputs
 
 ```python
 from wellkit.sweep import ExplicitWeights, Injector, Producer, SeedTermination, SeedWeight, allocate
@@ -101,7 +101,7 @@ without bool; valid negative producer, invalid positive producer; None allowed
 only in production. Temporal/revision provenance of weights, rates and arrivals
 must be coherent and is guaranteed by the caller.
 
-## Results and equal-weight equivalence
+## Outputs
 
 `WeightedAllocation(pairs,injectors,producers,rate_unit,rate_basis)` and all its
 records/tuples are immutable, ordered by identity:
@@ -195,7 +195,7 @@ resolution, incomplete weight sources, exact uniform equivalence, common rate
 conversion, order invariance and range errors. Weights are compared exactly;
 float balances/transformations use 1e-12 where appropriate.
 
-## Errors and limits
+## Rejections
 
 WeightedAllocationError(ValueError) exposes `.code`: invalid_record, invalid_unit,
 invalid_rate_basis, invalid_identity, invalid_seed_index, invalid_weight,

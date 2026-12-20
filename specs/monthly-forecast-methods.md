@@ -1,6 +1,6 @@
 # Explicit methods for forecasting monthly oil
 
-## Scope
+## Status and scope
 
 Five deterministic operations, chosen by the user. They cover point projections and
 intervals of surface oil in barrels. Choosing window, weights, exposure and
@@ -120,7 +120,7 @@ Temporal dependence, grouping and drift may alter coverage. The calculation does
 not verify those assumptions or estimate a probability for each well. Check
 out of sample, including by scale and operation.
 
-## Rejections and controls
+## Rejections
 
 Calendar, window and volume rejections of [monthly fitting](arps-monthly.md)
 apply. An invalid half-life gives `invalid_model`.

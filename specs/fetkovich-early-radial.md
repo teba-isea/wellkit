@@ -1,6 +1,6 @@
 # Early transient radial: verified positive threshold
 
-## Scope
+## Status and scope
 
 Separate interface `wellkit._kernels.pvt.fetkovich_early_radial` for instantaneous
 rate in **0.01 <= t_D <= 1**. It changes neither #83, its API, rejections nor
@@ -69,7 +69,7 @@ are not included in that field; no uniform rigorous bound is claimed. Acceptance
 also relies on the independent oracle indicated below.
 If the budget is exhausted, it fails without partial rate.
 
-## API and units
+## Inputs
 
 ```
 early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)
@@ -104,7 +104,7 @@ from wellkit._kernels.pvt.fetkovich_early_radial import early_radial_rate
 assert abs(early_radial_rate(.01).q_d - 6.12891178495) < 1e-8
 ```
 
-## Acceptance and exclusions
+## Synthetic cases and acceptance
 
 The synthetic fixture separates oracle from implementation: Laplace inversion of
 K1/(sqrt(s)*K0) with mpmath, without using the module's integrator or series.

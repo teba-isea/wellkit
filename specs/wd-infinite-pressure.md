@@ -1,6 +1,6 @@
 # Cumulative Wd: pressure step, finite inner radius and infinite exterior
 
-## One contract, status and primary reading
+## Status and scope
 
 **Partial** delivery of «Dimensionless aquifer response (Wd) in the compared
 cases». `wd-infinite-pressure/v1` defines only positive cumulative volume under a
@@ -95,8 +95,8 @@ volumes in x=log(r):
 
 ```text
 exp(2*x)*u_t = u_xx
-almacenamiento de celda = integral_celda exp(2*x) dx
-flujo entre centros = diferencia de u / DeltaX
+cell storage = integral_cell exp(2*x) dx
+flux between centers = difference in u / DeltaX
 Wd = suma(almacenamiento * u_celda)
 ```
 
@@ -118,7 +118,7 @@ rounding. The value is not Richardson-extrapolated nor fitted to a reference.
 Insufficient budget fails without returning the last approximation as an accepted
 response.
 
-## API, domain and rejections
+## Inputs
 
 ```python
 from wellkit._kernels.pvt.wd_infinite_pressure import wd_infinite_pressure
@@ -127,9 +127,9 @@ assert wd_infinite_pressure(0).wd == 0
 state = wd_infinite_pressure(3.7)
 assert state.wd > 0 and state.relative_mesh_change <= 1e-4
 print(state.wd, state.cells, state.relative_mesh_change)
-# Volumen de yacimiento solo con todos los insumos suministrados:
+# Reservoir volume requires all inputs to be supplied:
 from math import pi
-phi, c, h, radius, drop = .2, 1e-9, 10., 100., 1e6  # SI explícito
+phi, c, h, radius, drop = .2, 1e-9, 10., 100., 1e6  # explicit SI units
 volume_m3 = 2*pi*phi*c*h*radius**2*drop*state.wd
 print(volume_m3)
 ```
@@ -168,7 +168,7 @@ tolerance; for t=1e-8, it also fails at 1e-3. At tolerance 2e-5, t=1e-8 requires
 for every time/control; explicit failure remains part of the contract. Endpoint
 checking does not prove uniform convergence over all intermediate reals.
 
-## Synthetic oracles and acceptance
+## Synthetic cases and acceptance
 
 [Fixture](cases/wd-infinite-pressure.json): eleven own times not taken from the
 primary comparison rows. References by another quadrature of accumulated spectral

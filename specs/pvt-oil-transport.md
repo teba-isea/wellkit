@@ -1,12 +1,14 @@
 # pvt-oil-transport
 
-## Verifiable status and scope
+## Status and scope
 
 Contract `pvt-oil-transport/v1`: black-oil state with dead oil viscosity, live
 viscosity and co, coupled without changing [#68, Pb/Rs/Bo equilibrium](pvt-oil-equilibrium.md). It mathematically completes the basic properties in a **state conditioned** on the model and, below Pb, on supplied Bg. General empirical capability is not declared closed: primary calibration ranges for some branches are missing and the standard-basis/calibration limitations documented in #68 persist.
 
 Base `1803755a7e9ed71a0f9d18398554455c3637fd1b`. It partially extends this exact
 line, kept without editing:
+
+Quoted from TODO.md in the original Spanish.
 
 ```text
 TODO.md:85: - [ ] Correlaciones PVT de petróleo en los dominios cotejados.
@@ -26,7 +28,7 @@ for 14, and data caps 295 °F/5250 psig for 15–17. For 11 and 18–19 it menti
 pressures up to 9500 psig, **without a reported temperature range**. That missing
 datum is not replaced by a supposedly published range.
 
-## Domain, units and conditions
+## Inputs
 
 Fluid and input units are exactly those of #68: declared black_oil; T in °F,
 absolute pressure psia, tank API, gas gravity air=1 and Rsb scf/STB including tank
@@ -161,7 +163,7 @@ with p<Pb and its Bg.
 from wellkit._kernels.pvt.oil_transport import oil_transport
 from wellkit._kernels.pvt.oil_equilibrium import bubblepoint_pressure
 
-# fluid es el diccionario explícito de #68, dentro de T100..175.
+# fluid is the explicit dictionary from #68, within T100..175.
 below = oil_transport(fluid, pressure_psia=1000, phase="saturated_oil_with_free_gas",
                       gas_formation_volume_factor_rb_scf=0.002, gas_fvf_unit="RB/scf")
 pb = bubblepoint_pressure(fluid)
@@ -183,7 +185,7 @@ dictionaries; inputs and previous APIs unmutated. Labels identify Martin's
 identity or the local/right-limit Vazquez–Beggs correlation, and whether Bo is
 Standing or the K/p integral.
 
-## Validation and errors
+## Rejections
 
 Order: complete fluid with #68; p/Bg and finiteness; own T/p/Bg window; Pb and own
 cap; phase; required/unit Bg or unused datum; mu_dead/mu_bubblepoint; state branch;
@@ -196,7 +198,7 @@ New: `MISSING_GAS_FVF`, `UNUSED_GAS_FVF`, `NON_POSITIVE_COMPRESSIBILITY`.
 Incompatible Bg units use `UNIT_MISMATCH`. There is no extrapolation, null values
 hiding an error or sign repair.
 
-## Acceptance, conditional closure and pending work
+## Synthetic cases and acceptance
 
 [Fixture](cases/pvt-oil-transport.json): 12 synthetic cases, 100-digit Decimal
 references for the named equations and integral, without invoking the
