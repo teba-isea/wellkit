@@ -1,0 +1,102 @@
+{
+  "defaults": {"as_of": "2024-03-31", "start": null, "volume_basis": "surface", "volume_unit": "bbl"},
+  "row_fields": [
+    "month", "calendar_days", "volume_bbl", "on_stream_hours", "measured_zero", "exposure",
+    "calendar_rate_bbl_day", "producing_rate_bbl_day", "equivalent_bbl",
+    "used_for_persistence", "availability_omission_reason", "review_reasons"
+  ],
+  "cases": [
+    {
+      "id": "leap-and-trailing-gap",
+      "history": [["2024-02-01", 145, true, 348]],
+      "counts": [0, 0, 1], "last": "2024-02-01", "review": true, "april_bbl": 150,
+      "rows": [
+        ["2024-02-01", 29, 145, 348, false, "active", 5, 10, 290, true, null, ["limited_hours"]],
+        ["2024-03-01", 31, null, null, null, "missing", null, null, null, false, "missing_month", ["missing_month"]]
+      ]
+    },
+    {
+      "id": "unknown-gap-off",
+      "history": [["2024-03-01", -0.0, true, 0], ["2024-01-01", 310, true, null]],
+      "counts": [0, 1, 0], "last": "2024-03-01", "review": true, "april_bbl": 0,
+      "rows": [
+        ["2024-01-01", 31, 310, null, false, "unknown", 10, null, null, false, "unknown_hours", []],
+        ["2024-02-01", 29, null, null, null, "missing", null, null, null, false, "missing_month", ["missing_month"]],
+        ["2024-03-01", 31, -0.0, 0, true, "off", 0, null, null, true, "zero_hours", ["measured_zero", "limited_hours"]]
+      ]
+    },
+    {
+      "id": "active-zero",
+      "history": [["2024-03-01", 0, true, 24]],
+      "counts": [0, 0, 0], "last": "2024-03-01", "review": true,
+      "rows": [
+        ["2024-03-01", 31, 0, 24, true, "active", 0, 0, 0, true, null, ["measured_zero", "limited_hours"]]
+      ]
+    },
+    {
+      "id": "explicit-restart-window",
+      "controls": {"start": "2024-03-01"},
+      "history": [
+        ["2024-04-01", -1, false, -1], ["2024-02-01", 0, true, 0], ["2024-03-01", 310, true, 744],
+        ["2024-01-01", null, false, -1], ["2024-02-01", -1, false, -1], ["2024-04-01", -1, false, -1]
+      ],
+      "before": ["2024-01-01", "2024-02-01", "2024-02-01"], "after": ["2024-04-01", "2024-04-01"],
+      "counts": [0, 0, 0], "last": "2024-03-01", "review": false, "april_bbl": 300,
+      "rows": [
+        ["2024-03-01", 31, 310, 744, false, "active", 10, 10, 310, true, null, []]
+      ]
+    },
+    {
+      "id": "leading-gaps",
+      "controls": {"start": "2024-01-01"},
+      "history": [["2024-03-01", 310, true, null]],
+      "counts": [2, 0, 0], "last": "2024-03-01", "review": true,
+      "rows": [
+        ["2024-01-01", 31, null, null, null, "missing", null, null, null, false, "missing_month", ["missing_month"]],
+        ["2024-02-01", 29, null, null, null, "missing", null, null, null, false, "missing_month", ["missing_month"]],
+        ["2024-03-01", 31, 310, null, false, "unknown", 10, null, null, true, "unknown_hours", []]
+      ]
+    },
+    {
+      "id": "unknown-alone",
+      "history": [["2024-03-01", 310, true, null]],
+      "counts": [0, 0, 0], "last": "2024-03-01", "review": false,
+      "rows": [
+        ["2024-03-01", 31, 310, null, false, "unknown", 10, null, null, true, "unknown_hours", []]
+      ]
+    },
+    {
+      "id": "ordinary-february",
+      "controls": {"as_of": "2023-02-28"},
+      "history": [["2023-02-01", 280, true, 672]],
+      "counts": [0, 0, 0], "last": "2023-02-01", "review": false,
+      "rows": [
+        ["2023-02-01", 28, 280, 672, false, "active", 10, 10, 280, true, null, []]
+      ]
+    },
+    {
+      "id": "single-rounding-and-balance",
+      "history": [["2024-03-01", 0.1, true, 123.456], ["2024-01-01", 310, true, 744]],
+      "counts": [0, 1, 0], "last": "2024-03-01", "review": true,
+      "rows": [
+        ["2024-01-01", 31, 310, 744, false, "active", 10, 10, 310, false, null, []],
+        ["2024-02-01", 29, null, null, null, "missing", null, null, null, false, "missing_month", ["missing_month"]],
+        ["2024-03-01", 31, 0.1, 123.456, false, "active", 0.0032258064516129032, 0.019440124416796267, 0.6026438569206843, true, null, ["limited_hours"]]
+      ]
+    },
+    {"id": "duplicate", "history": [["2024-03-01", 1, true, null], ["2024-03-01", -1, false, -1]], "error": ["duplicate_month", "month", 1]},
+    {"id": "partial", "history": [["2024-03-01", 155, false, 372]], "error": ["partial_month", "complete", 0]},
+    {"id": "contradiction", "history": [["2024-03-01", 1, true, 0]], "error": ["invalid_availability", "on_stream_hours", 0]},
+    {"id": "too-long", "history": [["2024-02-01", 1, true, 697]], "error": ["invalid_availability", "on_stream_hours", 0]},
+    {"id": "units", "controls": {"volume_unit": "bbl/d"}, "history": [], "error": ["invalid_unit", "volume_unit", null]},
+    {"id": "basis", "controls": {"volume_basis": "reservoir"}, "history": [], "error": ["invalid_unit", "volume_basis", null]},
+    {"id": "empty", "history": [], "error": ["insufficient_data", "history", null]},
+    {"id": "bad-excluded-label", "history": [["2024-03-01", 310, true, 744], ["2024-04-02", -1, false, -1]], "error": ["invalid_month", "month", 1]},
+    {"id": "volume-bool", "history": [["2024-03-01", true, true, null]], "error": ["invalid_volume", "volume_bbl", 0]},
+    {"id": "hours-bool", "history": [["2024-03-01", 1, true, true]], "error": ["invalid_availability", "on_stream_hours", 0]},
+    {"id": "calendar-boundary", "controls": {"as_of": "9999-12-31"}, "history": [], "error": ["calendar_domain", "as_of", null]},
+    {"id": "producing-overflow", "history": [["2024-03-01", 1e308, true, 1]], "error": ["numeric_range", "producing_rate_bbl_day", 0]},
+    {"id": "equivalent-overflow", "history": [["2024-03-01", 1e308, true, 400]], "error": ["numeric_range", "equivalent_bbl", 0]},
+    {"id": "calendar-underflow", "history": [["2024-03-01", 5e-324, true, null]], "error": ["numeric_range", "calendar_rate_bbl_day", 0]}
+  ]
+}
