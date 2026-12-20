@@ -1,41 +1,39 @@
-# Horizontal centrado, penetración completa y anisotropía X/Z
+# Centered horizontal, full penetration and X/Z anisotropy
 
-Ampliación independiente de [#69](pvt-horizontal-pss.md), sin modificarlo:
-`CenteredAnisotropicHorizontalPSS` en
-`wellkit._kernels.pvt.horizontal_anisotropic_pss`. Solo añade anisotropía diagonal
-X/Z a la geometría centrada, paralela a Y, L=b, caja sellada homogénea y cierre
-PSS monofásico ligeramente compresible. No añade penetración parcial ni
-posición excéntrica. La casilla `Pronóstico físico para geometría horizontal
-en los casos cotejados.` continúa **parcial**.
+Independent extension of [#69](pvt-horizontal-pss.md), without modifying it:
+`CenteredAnisotropicHorizontalPSS` in
+`wellkit._kernels.pvt.horizontal_anisotropic_pss`. It adds only diagonal X/Z
+anisotropy to the centered geometry parallel to Y, L=b, homogeneous sealed box and
+single-phase slightly compressible PSS closure. It adds no partial penetration or
+eccentric position. The item `Physical forecast for horizontal geometry in the
+compared cases.` remains **partial**.
 
-## Fuente, geometría y presión representativa
+## Source, geometry and representative pressure
 
-D.K. Babu y A.S. Odeh, *Productivity of a Horizontal Well*, SPE Reservoir
+D.K. Babu and A.S. Odeh, *Productivity of a Horizontal Well*, SPE Reservoir
 Engineering (1989), pp.417–421, [DOI 10.2118/18298-PA](https://doi.org/10.2118/18298-PA),
-[copia visual del original y discusiones](https://studylib.net/doc/28408081/productivity-od-a-horizontal-well-babu-1989).
-Se inspeccionaron visualmente las páginas 417–418 (PDF 1–2): ecuaciones 2–4,
-geometría Fig.1, restricciones de Ec.4 y Tabla 1. La nomenclatura p.421 define
-A=a*h. Para L=b, sR=0. La permeabilidad Y no interviene en este subcaso de
-flujo uniforme a lo largo de toda Y; no se suministra ni se infiere ky.
+[visual copy of original and discussions](https://studylib.net/doc/28408081/productivity-od-a-horizontal-well-babu-1989).
+Pages 417–418 (PDF 1–2) were visually inspected: equations 2–4, Fig. 1 geometry,
+Eq. 4 restrictions and Table 1. Nomenclature p. 421 defines A=a*h. For L=b, sR=0.
+Y permeability does not intervene in this subcase of uniform flow along all Y;
+ky is neither supplied nor inferred.
 
-Se verificó además la respuesta de los propios autores a Brigham,
-*Authors' Reply to Discussion of Productivity of a Horizontal Well*, SPE
-20403, mayo de 1990, p.256 (PDF 11 de la misma copia). Allí explicitan la
-convención utilizada: radio físico rw y presión representativa igual a la
-media aritmética del máximo y mínimo alrededor del perímetro. Se adopta
-**esa convención de Babu–Odeh**. No se sustituye rw por un radio de capacidad
-de elipse ni se afirma presión uniforme/isopotencial sobre el pozo.
-Las discusiones muestran que son condiciones de contorno distintas, no
-correcciones intercambiables de la misma API.
+The authors' own reply to Brigham, *Authors' Reply to Discussion of Productivity
+of a Horizontal Well*, SPE 20403, May 1990, p. 256 (PDF 11 of the same copy), was
+also verified. There they state the convention used: physical radius rw and
+representative pressure equal to the arithmetic mean of maximum and minimum around
+the perimeter. **That Babu–Odeh convention** is adopted. rw is not replaced by an
+ellipse capacity radius nor is uniform/isopotential well pressure claimed.
+Discussions show they are distinct boundary conditions, not interchangeable
+corrections of the same API.
 
-La fórmula espacial de flujo uniforme se usa como resistencia cuasiestática
-PSS. Componerla con balance concentrado no convierte el pronóstico en la
-solución transitoria de la PDE original a tasa constante, ni valida las
-condiciones reales de un pozo.
+The uniform-flow spatial formula is used as quasi-static PSS resistance. Composing
+it with concentrated balance does not turn the forecast into the original transient
+PDE solution at constant rate, nor validate real well conditions.
 
-## Fórmula y normalización
+## Formula and normalization
 
-Para x0=a/2 y z0=h/2, defínanse R=kx/kz y u=(a/h)*sqrt(kz/kx). Ec.4 queda:
+For x0=a/2 and z0=h/2, define R=kx/kz and u=(a/h)*sqrt(kz/kx). Eq. 4 becomes:
 
 ```
 ln(CH) = 6.28*u/12 - 0.5*ln(u) - 1.088
@@ -44,20 +42,20 @@ D = ln(sqrt(a*h)/rw) + ln(CH) - 0.75
 J = 2*pi*sqrt(kx*kz)*b/(mu*D)
 ```
 
-Los coeficientes publicados 6.28 y 1.088 se mantienen; 6.28 no se cambia
-por 2*pi. La escala SI de Darcy se obtiene de la transformación diagonal
-con determinante uno: x'=x/R**0.25 y z'=z*R**0.25, cuyo operador transversal
-es sqrt(kx*kz) por el laplaciano escalado. La integral de flujo por unidad de
-longitud da la escala 2*pi*sqrt(kx*kz)*b/mu. Esta es la misma normalización
-SI de #69 y la dependencia en sqrt(kx*kz)*b de Ec.3; no usa el coeficiente redondeado de
-unidades de campo ni un B implícito. q y N son volúmenes de yacimiento.
+Published coefficients 6.28 and 1.088 are kept; 6.28 is not changed to 2*pi.
+The SI Darcy scale is obtained from the diagonal unit-determinant transformation:
+x'=x/R**0.25 and z'=z*R**0.25, whose transverse operator is sqrt(kx*kz) through the
+scaled Laplacian. The flow integral per unit length gives scale
+2*pi*sqrt(kx*kz)*b/mu. This is the same SI normalization as #69 and the dependence
+on sqrt(kx*kz)*b of Eq. 3; it uses no rounded field-unit coefficient nor implicit B.
+q and N are reservoir volumes.
 
-La implementación evalúa h'=h*R**0.25 y
-`D=-ln(rw/h')+6.28*u/12-1.838`. Esa reducción es algebraica; no cambia el
-radio físico ni promete una solución isopotencial equivalente. Al hacer
-R=1, se recuperan exactamente la resistencia, J y forecast de #69.
+The implementation evaluates h'=h*R**0.25 and
+`D=-ln(rw/h')+6.28*u/12-1.838`. That reduction is algebraic; it changes neither
+physical radius nor promises an equivalent isopotential solution. Setting R=1
+exactly recovers resistance, J and forecast of #69.
 
-## API y sobre de aceptación
+## API and acceptance envelope
 
 ```python
 from wellkit._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
@@ -78,76 +76,74 @@ assert states[0].cumulative_m3 == 0
 assert abs(states[-1].cumulative_m3 - 1e-5*(3e7-states[-1].average_pressure_pa)) < 1e-12
 ```
 
-Dataclass inmutable. Todos los números deben ser int/float Python exactos de
-esos tipos, positivos finitos, sin bool/subtipos; se convierten a float.
-Se exigen etiquetas exactas `m2`, `m`, `Pa*s` y el contexto mostrado, que
-incluye la convención de presión representativa. No convierte unidades.
-Centro y dirección Y son parte del contrato, sin coordenadas ignoradas.
-L=b se exige exactamente en float, sin aproximar una penetración parcial.
+Immutable dataclass. All numbers must be exact Python int/float of those types,
+positive finite, without bool/subclasses; converted to float.
+Exact labels `m2`, `m`, `Pa*s` and the shown context are required, including the
+representative-pressure convention. It converts no units.
+Center and Y direction are part of the contract, without ignored coordinates.
+L=b is required exactly in float, without approximating partial penetration.
 
-Sobre conservador elegido para esta implementación:
+Conservative envelope chosen for this implementation:
 
-- `1 <= kx/kz <= 100`, comprobado con Fraction de los float de entrada.
-- `5 <= u <= 20`, evaluado con los cocientes float suministrados.
-- `b/h' >= 10` y `1e-6 <= rw/h' <= 1e-3`.
+- `1 <= kx/kz <= 100`, checked with Fraction of input floats.
+- `5 <= u <= 20`, evaluated with supplied float ratios.
+- `b/h' >= 10` and `1e-6 <= rw/h' <= 1e-3`.
 
-No son límites experimentales universales del artículo. Las restricciones
-originales de Ec.4, a>=0.75*h*sqrt(R) y
-min(x0,a-x0)>=0.75*h*sqrt(R), se satisfacen en este centro porque u>=5.
-El sobre no incluye kz>kx, tensor rotado ni permeabilidades fuera de ejes.
-La evaluación de longitud escalada conserva el float h' calculado, sin
-encajar entradas a la frontera.
+They are not universal experimental limits of the article. Original Eq. 4
+restrictions, a>=0.75*h*sqrt(R) and min(x0,a-x0)>=0.75*h*sqrt(R), are satisfied
+at this center because u>=5. The envelope excludes kz>kx, rotated tensor or
+off-axis permeabilities. Scaled-length evaluation keeps the computed float h',
+without snapping inputs to the boundary.
 
-Propiedades derivadas: `anisotropy_ratio`, `scaled_aspect`,
-`effective_permeability_m2`, `log_shape_factor`, `resistance` y
-`productivity_m3_per_pa_s`. No son parámetros de entrada. Se calcula sqrt(kx)
-por sqrt(kz) para evitar el producto kx*kz intermedio; J usa Fraction de los
-float (incluido 2*pi de math) antes del redondeo final. Se rechaza J no
-representable finito positivo.
+Derived properties: `anisotropy_ratio`, `scaled_aspect`,
+`effective_permeability_m2`, `log_shape_factor`, `resistance` and
+`productivity_m3_per_pa_s`. They are not input parameters. sqrt(kx) times sqrt(kz)
+is computed to avoid intermediate kx*kz product; J uses Fraction of the floats
+(including math 2*pi) before final rounding. Non-representable finite positive J is
+rejected.
 
-`forecast` tiene los mismos argumentos y devuelve los mismos `PSSState` de
+`forecast` has the same arguments and returns the same `PSSState` of
 [pss_material_balance](pvt-pss-material-balance.md). `bottomhole_pressure_pa`
-es **la presión representativa del perímetro definida arriba**, no una
-presión local cualquiera. pi y pwf absolutos, pi>=pwf>=0; S>0 en m³/Pa
-aportado explícitamente. Presiones Pa, tiempos s, q m³/s, N m³ de yacimiento.
-No se deriva almacenamiento de geometría sin otros datos ni se calcula
-el tiempo necesario para entrar en PSS.
+is **the perimeter representative pressure defined above**, not any local pressure.
+pi and pwf absolute, pi>=pwf>=0; S>0 in m³/Pa explicitly supplied. Pressures Pa,
+times s, q m³/s, N reservoir m³.
+Storage is not derived from geometry without other data nor is time to enter PSS
+computed.
 
-## Rechazos
+## Rejections
 
-`AnisotropicHorizontalPSSError(ValueError)` expone `.code`: contexto,
-unidades, números en orden kx/kz/mu/a/b/h/L/rw, penetración, R, u, longitud,
-radio y rango de J. Códigos `unsupported_context`, `unsupported_units`,
-`invalid_<nombre_del_campo>`, `unsupported_penetration`, `anisotropy_domain`,
-`scaled_aspect_domain`, `scaled_length_domain`, `scaled_radius_domain`,
-`productivity_range`. Los errores de forecast se propagan como
-`MaterialBalanceError` de la API pública de balance. No se cambian unidades,
-radios, skin o almacenamiento para rescatar una llamada rechazada.
+`AnisotropicHorizontalPSSError(ValueError)` exposes `.code`: context, units,
+numbers in order kx/kz/mu/a/b/h/L/rw, penetration, R, u, length, radius and J range.
+Codes `unsupported_context`, `unsupported_units`, `invalid_<field_name>`,
+`unsupported_penetration`, `anisotropy_domain`, `scaled_aspect_domain`,
+`scaled_length_domain`, `scaled_radius_domain`, `productivity_range`. Forecast
+errors propagate as `MaterialBalanceError` of the public balance API. Units,
+radii, skin or storage are not changed to rescue a rejected call.
 
-## Oráculos, fixtures y exclusiones
+## Oracles, fixtures and exclusions
 
-[Fixture JSON](cases/pvt-horizontal-anisotropic-pss.json): tres casos **solo
-sintéticos** SI, R=1,4,100. No contiene filas de tablas ni ejemplos numéricos
-primarios. Un generador independiente Decimal80 evalúa Ec.3+4 sin simplificar
-`ln(sqrt(a*h)/rw)` y usa sqrt(kx*kz), pi de alta precisión y exponencial para
-el pronóstico. Las pruebas reproducen esa forma en una malla de 12 estados,
-comprueban isotropía contra la API #69 intacta, reducción algebraica escalada,
-composición con balance público, conservación, media vida, escala k/b,
-inmutabilidad, etiquetas, penetración y valores extremos representables.
-Tolerancias numéricas: 3e-14 relativo en J/factores sintéticos, 1e-7 Pa,
-1e-13 m³/s y 1e-12 m³. No se atribuyen a precisión física.
+[JSON fixture](cases/pvt-horizontal-anisotropic-pss.json): three **only synthetic**
+SI cases, R=1,4,100. It contains no table rows or primary numerical examples. An
+independent Decimal80 generator evaluates Eqs. 3+4 without simplifying
+`ln(sqrt(a*h)/rw)` and uses sqrt(kx*kz), high-precision pi and exponential for the
+forecast. Tests reproduce that form on a grid of 12 states, check isotropy against
+intact #69 API, scaled algebraic reduction, composition with public balance,
+conservation, half-life, k/b scaling, immutability, labels, penetration and
+representable extreme values. Numerical tolerances: 3e-14 relative in synthetic
+J/factors, 1e-7 Pa, 1e-13 m³/s and 1e-12 m³. They are not attributed to physical
+precision.
 
-Referencia primaria aparte: el lector puede cotejar ln(CH) con la columna
-Ec.4 de Tabla 1, p.418, para aspectos escalados u=5,10,20, usando la fórmula
-anterior; la diferencia absoluta máxima por redondeo es <3e-4. No se archivan
-esas filas en fixtures o pruebas nuevas. La tabla verifica el factor de
-aspecto, no certifica una precisión de presión o productividad para cualquier
-anisotropía. La convención de presión/radio se coteja por separado con la
-respuesta primaria p.256. No se infiere un error de campo de estas pruebas.
+Separate primary reference: the reader may compare ln(CH) with the Eq. 4 column of
+Table 1, p. 418, for scaled aspects u=5,10,20, using the preceding formula; maximum
+absolute rounding difference is <3e-4. Those rows are not archived in new fixtures
+or tests. The table verifies the aspect factor, not pressure or productivity
+precision for arbitrary anisotropy. Pressure/radius convention is compared
+separately with the primary reply p. 256. Field error is not inferred from these
+tests.
 
-Quedan fuera: penetración parcial (requiere sR, sus ramas y otra presión
-representativa longitudinal), pozo excéntrico, tensor no diagonal, presión
-uniforme en el perímetro, radio equivalente de Brigham, daño/estimulación,
-fronteras abiertas, fase inicial transitoria, PVT variable, multifásico y
-aplicaciones de campo. No se implementa sR a partir de un nombre compartido
-ni se modifica #69. No se cierra la casilla amplia de geometría horizontal.
+Outside: partial penetration (requires sR, its branches and another longitudinal
+representative pressure), eccentric well, non-diagonal tensor, uniform perimeter
+pressure, Brigham equivalent radius, damage/stimulation, open boundaries, initial
+transient phase, variable PVT, multiphase and field applications. sR is not
+implemented from a shared name nor is #69 modified. The broad horizontal-geometry
+item is not closed.

@@ -58,6 +58,7 @@ Usa la [API de serialización](docs/python-api/serialization.md), en inglés, pa
 - **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.md) en inglés o ejecuta el [ejemplo del flujo de pronóstico](examples/production_forecast.py) para ver los diagnósticos del ajuste y el detalle mensual.
 - **Consultar.** La [referencia de la API de Python](docs/python-api/README.md), en inglés, cubre los módulos públicos, opciones de modelo, unidades y límites.
 - **Mejorar.** Si una entrada confunde, falta una capacidad o el resultado sorprende, muestra un caso sintético pequeño. La [guía de contribución](CONTRIBUTING.md#from-a-use-case-to-a-library-change) explica cómo probar una idea antes de incorporarla a la API pública.
+- **Verificar el wheel.** Consulta el [benchmark público y los resultados de evaluación](docs/benchmark.md).
 
 ## Contribuciones
 

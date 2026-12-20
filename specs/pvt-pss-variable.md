@@ -1,48 +1,47 @@
-# PSS monofásico conservativo con almacenamiento y productividad tabulados
+# Conservative single-phase PSS with tabulated storage and productivity
 
-## Alcance y PSS_MB
+## Scope and PSS_MB
 
-Base `e90e81b5dd68dc3cc2e3c72ab5290b9d7c0f666d`. Amplía la casilla L94 de TODO.md,
-`Balance de materiales en régimen pseudoestacionario (PSS_MB).`, con un modelo
-independiente de conservación y evolución temporal coherentes en el dominio
-probado: **tanque cerrado monofásico, presión de fondo constante, S(p)>0 y J(p)>0
-continuos lineales por tramos, presión y tiempo acotados como se declara abajo**.
-Este contrato end-to-end queda cubierto. No se reclama un balance general de
-fluidos/PVT, correlaciones, fases o restricciones legacy.
+Base `e90e81b5dd68dc3cc2e3c72ab5290b9d7c0f666d`. Extends TODO.md item L94,
+`Material balance in pseudo-steady state (PSS_MB).`, with an independent model of
+coherent conservation and temporal evolution in the tested domain: **closed
+single-phase tank, constant bottomhole pressure, continuous piecewise-linear
+S(p)>0 and J(p)>0, bounded pressure and time as declared below**.
+This end-to-end contract is covered. A general fluid/PVT balance, correlations,
+phases or legacy constraints are not claimed.
 
-Solo añade pvt/pss_variable.py, esta ficha, su test y fixture. No modifica otros
-módulos, TODO, infraestructura o dependencias. Reutiliza la API pública ya
-fusionada y probada de #59 exclusivamente cuando todas las S y J tabuladas son
-constantes; no cambia esa API. El caso constante también se coteja contra #65.
-No usa datos/código de proveedor ni depende de un PR pendiente.
+Only adds pvt/pss_variable.py, this spec, its test and fixture. It modifies no other
+modules, TODO, infrastructure or dependencies. It reuses the already merged and
+tested public API of #59 exclusively when all tabulated S and J are constant; it
+does not change that API. The constant case is also compared against #65.
+It uses no vendor data/code nor depends on a pending PR.
 
-## Base volumétrica, referencia e inventario
+## Volumetric basis, reference and inventory
 
-La unidad única es **Pa absolutos, m3 de yacimiento y s**. `volume_basis="reservoir"`
-es una afirmación obligatoria del cliente: S y J están expresados en la **misma
-base volumétrica efectiva de yacimiento**, fija para esta contabilidad. No son
-unos valores en volumen de tanque y otros de superficie. No acepta stock-tank,
-stb, psi, otra unidad temporal o conversión implícita.
+The single unit system is **absolute Pa, reservoir m3 and s**. `volume_basis="reservoir"`
+is a required caller statement: S and J are expressed on the **same fixed effective
+reservoir volumetric basis** for this accounting. They are not some values in tank
+volume and others in surface volume. It does not accept stock-tank, stb, psi,
+another time unit or implicit conversion.
 
-El inventario de contabilidad se define por una presión de referencia suministrada:
+Accounting inventory is defined by a supplied reference pressure:
 
-`I(p) = integral desde p_ref hasta p de S(u) du`, con `I(p_ref)=0`.
+`I(p) = integral desde p_ref hasta p de S(u) du`, with `I(p_ref)=0`.
 
-Es volumen-equivalente almacenado en esa base efectiva, **no** volumen geométrico
-restante, masa absoluta de fluido o resultado de una EOS. Puede ser negativo si
-p<p_ref: su cero es un gauge contable, no ausencia de fluido. El producido neto
-respecto al estado inicial es
+It is stored volume-equivalent on that effective basis, **not** remaining geometric
+volume, absolute fluid mass or EOS result. It may be negative if p<p_ref: its zero
+is an accounting gauge, not absence of fluid. Net produced relative to initial
+state is
 
 `N(p)=integral desde p hasta p_initial de S(u)du = I(p_initial)-I(p)`.
 
-Por tanto `I(p)+N(p)=I(p_initial)` y `dN/dt=q` en el modelo. El cliente proporciona
-S=dI/dp y J ya consistentes con la misma base de q. Cualquier corrección de
-volumen/densidad requerida por su interpretación física debe estar incorporada
-en **ambos coeficientes efectivos** antes de llamar; no se infiere una correlación
-PVT o factor volumétrico. La presión de referencia de I solo fija su cero y no
-convierte condiciones de superficie a yacimiento.
+Therefore `I(p)+N(p)=I(p_initial)` and `dN/dt=q` in the model. The client provides
+S=dI/dp and J already consistent with the same q basis. Any volume/density correction
+required by their physical interpretation must be incorporated in **both effective
+coefficients** before calling; a PVT correlation or volume factor is not inferred.
+Reference pressure of I only fixes its zero and does not convert surface to reservoir.
 
-## API y tablas explícitas
+## API and explicit tables
 
 ```python
 from wellkit._kernels.pvt.pss_variable import ConstitutivePoint, variable_pss
@@ -56,189 +55,191 @@ r = variable_pss([0,1,2], table=[ConstitutivePoint(0,1,0.5),
 assert r.converged and r.states is not None
 ```
 
-`ConstitutivePoint(pressure_pa, storage_m3_per_pa, productivity_m3_per_pa_s)` exige
-p≥0, S>0 y J>0. La tabla debe tener al menos dos nodos en presión estrictamente
-creciente; rechaza duplicados, incluso con S/J diferentes, e inversiones. Interpola
-S y J **linealmente** entre cada par. Positividad nodal garantiza positividad de
-ambas leyes en cada segmento. No suaviza, deduplica, rellena o extrapola. S y J
-pueden aumentar o disminuir con p; no se exige una tendencia constitutiva no dada.
+`ConstitutivePoint(pressure_pa, storage_m3_per_pa, productivity_m3_per_pa_s)` requires
+p≥0, S>0 and J>0. The table must have at least two strictly increasing pressure
+nodes; it rejects duplicates, even with different S/J, and inversions. It interpolates
+S and J **linearly** between each pair. Nodal positivity guarantees positivity of
+both laws in each segment. It does not smooth, deduplicate, fill or extrapolate.
+S and J may increase or decrease with p; a constitutive trend not given is not
+required.
 
-Todas las entradas numéricas son int/float Python exactos, sin bool/subtipos,
-finitos y representables en float; se normalizan a binary64 como la API constante
-#59. No acepta None, NaN, infinito, cadenas o enteros fuera de rango. No promete
-conservar diferencias enteras que se pierdan al normalizar a float. Cero de
-presión absoluta/tiempo es válido; S o J cero se rechazan. No hay valores faltantes.
+All numeric inputs are exact Python int/float, without bool/subclasses, finite and
+representable in float; they are normalized to binary64 like constant API #59.
+It accepts no None, NaN, infinity, strings or out-of-range integers. It does not
+promise preserving integer differences lost when normalizing to float. Zero absolute
+pressure/time is valid; zero S or J is rejected. There are no missing values.
 
-Presión inicial y referencia deben estar dentro de la tabla. `bottomhole_pressure_pa`
-es constante, no negativa y ≤p_initial; puede quedar bajo el mínimo de tabla,
-pero el estado jamás se propaga por debajo de ese mínimo. No admite inyección,
-cronogramas de pwf variable, cambios de fase, compresibilidad/PVT inferidos o
-coeficientes dependientes explícitamente del tiempo. Esos problemas quedan fuera,
-no se sustituyen por constantes ni por los cronogramas de otro módulo.
+Initial and reference pressures must be inside the table. `bottomhole_pressure_pa`
+is constant, non-negative and ≤p_initial; it may lie below table minimum, but the
+state is never propagated below that minimum. It does not admit injection, variable
+pwf schedules, phase changes, inferred compressibility/PVT or explicitly time-
+dependent coefficients. Those problems remain outside, not replaced by constants
+or by another module's schedules.
 
-`times_s` contiene tiempos transcurridos no negativos desde la presión inicial;
-se conserva orden y repeticiones. Cada consulta depende del mismo estado inicial,
-no de la consulta anterior. La tabla/iterables no se mutan. Queries repetidas se
-resuelven una vez. Lista vacía valida el contrato y devuelve states=().
+`times_s` contains non-negative elapsed times from initial pressure; order and
+repetitions are kept. Each query depends on the same initial state, not the previous
+query. Table/iterables are not mutated. Repeated queries are resolved once. An empty
+list validates the contract and returns states=().
 
-## Evolución temporal y régimen monótono
+## Temporal evolution and monotone regime
 
-El modelo es
+The model is
 
 `dp/dt = -J(p)*(p-pwf)/S(p)`, `q=J(p)*(p-pwf)`.
 
-Para p_initial>pwf y coeficientes positivos, p disminuye, N aumenta y q≥0 mientras
-el estado permanece en la tabla. La tasa **no** tiene por qué ser monótona para
-una J(p) arbitraria; no se impone esa condición. Si p_initial=pwf, presión e
-inventario permanecen constantes y q=N=0 para todo tiempo solicitado.
+For p_initial>pwf and positive coefficients, p decreases, N increases and q≥0
+while the state remains in the table. Rate need **not** be monotone for arbitrary
+J(p); that condition is not imposed. If p_initial=pwf, pressure and inventory remain
+constant and q=N=0 for every requested time.
 
-La presión media es lumped de tanque homogéneo. No se resuelve difusión espacial,
-geometría general, influjo de acuífero, almacenamiento de pozo, multifase o mezcla
-de fluidos. J es productividad/movilidad efectiva proporcionada, sin inferirla de
-skin, k, viscosidad o una geometría. La tabla define el modelo; su validez física
-para un fluido/reservorio la resuelve el cliente, sin claim de EOS universal.
+Mean pressure is a lumped homogeneous tank. Spatial diffusion, general geometry,
+aquifer influx, well storage, multiphase or fluid mixing are not solved. J is
+supplied effective productivity/mobility, without inferring it from skin, k,
+viscosity or a geometry. Table defines the model; its physical validity for a
+fluid/reservoir is resolved by the client, without universal EOS claim.
 
-Para evitar la singularidad directa del tiempo en p=pwf, usa
-`y=ln((p_initial-pwf)/(p-pwf))`, `p(y)=pwf+(p_initial-pwf)exp(-y)`. Entonces
+To avoid direct time singularity at p=pwf, use
+`y=ln((p_initial-pwf)/(p-pwf))`, `p(y)=pwf+(p_initial-pwf)exp(-y)`. Then
 
 `t(y)=integral desde 0 hasta y de S(p(v))/J(p(v)) dv`.
 
-Este integrando es positivo y finito en la tabla. Se integra en y mediante Simpson
-adaptativo con Decimal de 80 dígitos, dividiendo además exactamente en los cruces
-con nodos constitutivos. La cuadratura solo determina tiempo; **N e I se integran
-analíticamente** por trapecios de la ley lineal S(p), sin integrar tasas muestreadas
-ni multiplicar S actual por una caída de presión finita.
+This integrand is positive and finite on the table. It is integrated in y by
+adaptive Simpson with 80-digit Decimal, also splitting exactly at constitutive-node
+crossings. Quadrature only determines time; **N and I are integrated analytically**
+by trapezoids of linear law S(p), without integrating sampled rates or multiplying
+current S by a finite pressure drop.
 
-La razón de dos leyes afines positivas tiene derivada de signo fijo dentro de
-cada tramo; su mínimo global está en un nodo. Por ello min_nodos(S/J)>0 da una
-cota inferior de dt/dy para encerrar la raíz temporal. Se inicia el intervalo en
-0≤y≤min(60, t/min(S/J), y_tabla), con y_tabla=ln((p_initial-pwf)/(p_min-pwf)) si
-p_min>pwf. Para p_min≤pwf no hay salida por el mínimo de tabla antes de alcanzar
-el límite numérico y=60. Nunca se extiende una ley para construir un bracket.
+The ratio of two positive affine laws has fixed-sign derivative within each segment;
+its global minimum is at a node. Therefore min_nodes(S/J)>0 gives a lower bound of
+dt/dy to enclose the time root. The interval starts at 0≤y≤min(60, t/min(S/J), y_table),
+with y_table=ln((p_initial-pwf)/(p_min-pwf)) if p_min>pwf. For p_min≤pwf there is
+no exit through table minimum before reaching numerical limit y=60.
+A law is never extended to construct a bracket.
 
-La inversión usa bisección y la cota positiva de dt/dy para reducir el intervalo
-conservando el signo temporal cuando el error estimado permite distinguirlo.
-Si la incertidumbre de cuadratura impide reducir el bracket, aprieta su tolerancia
-por cuatro. La corrección Simpson `abs((S_izq+S_der-S_total)/15)` es una estimación
-numérica del error, **no un certificado matemático universal**; se contrasta con
-oráculos independientes. No es ajuste de parámetros ni confianza estadística.
+Inversion uses bisection and the positive dt/dy bound to reduce the interval while
+preserving time sign when estimated error allows distinguishing it.
+If quadrature uncertainty prevents reducing the bracket, it tightens tolerance by
+four. Simpson correction `abs((S_izq+S_der-S_total)/15)` is a numerical error
+estimate, **not a universal mathematical certificate**; it is compared with
+independent oracles. It is not parameter fitting or statistical confidence.
 
-## Tolerancias, convergencia y presupuesto
+## Tolerances, convergence and budget
 
-`time_atol_s` y `pressure_atol_pa` deben ser positivos; `time_rtol` y `pressure_rtol`
-no negativos, todos finitos y explícitos. Para t>0 en la ruta variable:
+`time_atol_s` and `pressure_atol_pa` must be positive; `time_rtol` and
+`pressure_rtol` non-negative, all finite and explicit. For t>0 on the variable path:
 
 - T_tol=time_atol_s+time_rtol*|t|.
-- P_tol=pressure_atol_pa+pressure_rtol*|p_initial| (referencia fija declarada).
-- Converge solo si `abs(t_calculado-t)+error_estimado <= T_tol` y el intervalo
-  restante de presión tiene ancho ≤P_tol.
-- La cuadratura inicial recibe T_tol/8 repartida proporcionalmente en sus tramos;
-  su tolerancia puede apretarse si el bracket queda ambiguo.
+- P_tol=pressure_atol_pa+pressure_rtol*|p_initial| (declared fixed reference).
+- Converges only if `abs(t_calculado-t)+error_estimado <= T_tol` and remaining
+  pressure interval width ≤P_tol.
+- Initial quadrature receives T_tol/8 distributed proportionally over its segments;
+  its tolerance may be tightened if the bracket is ambiguous.
 
-No se promete precisión más allá del contexto: si T_tol<t*1e−30 o
-P_tol<|p_initial|*1e−30, devuelve `unattainable_tolerance`. Si la representación
-Decimal pierde una caída positiva o el estado alcanza pwf por redondeo a tiempo
-finito, devuelve `precision_limit` en vez de inventar presión/tasa estacionaria.
-El límite fijo y≤60 es un dominio numérico conservador explícito, no un corte
-físico o una saturación de tabla.
+Precision beyond the context is not promised: if T_tol<t*1e−30 or
+P_tol<|p_initial|*1e−30, it returns `unattainable_tolerance`. If Decimal
+representation loses a positive drop or the state reaches pwf by finite-time
+rounding, it returns `precision_limit` instead of inventing stationary pressure/rate.
+Fixed limit y≤60 is an explicit conservative numerical domain, not a physical cutoff
+or table saturation.
 
-`max_evaluations` limita evaluaciones nuevas del integrando S/J para toda la
-llamada; hay caché compartida entre cuadraturas/queries. `max_depth` es profundidad
-máxima de subdivisión por tramo, entero entre 1 y 40. `max_iter` limita inversiones
-temporales por query único, entero positivo. No hay reintentos implícitos fuera de
-esos presupuestos ni sustitución por una fórmula de coeficiente congelado.
+`max_evaluations` limits new S/J integrand evaluations for the whole call; there is
+a shared cache between quadratures/queries. `max_depth` is maximum subdivision
+depth per segment, integer between 1 and 40. `max_iter` limits time inversions per
+unique query, positive integer. There are no implicit retries outside those budgets
+nor substitution by a frozen-coefficient formula.
 
-Devuelve `VariablePSSResult(status, states, method, evaluations, iterations,
-inventory_reference_pressure_pa)`. Con `status="converged"`, states es tupla de
-VariablePSSState y converged=True. Ante cualquiera de los siguientes estados,
-**states=None y converged=False para la llamada completa**, aunque queries previas
-hayan convergido:
+Returns `VariablePSSResult(status, states, method, evaluations, iterations,
+inventory_reference_pressure_pa)`. With `status="converged"`, states is a tuple of
+VariablePSSState and converged=True. For any of the following states,
+**states=None and converged=False for the whole call**, even if previous queries
+converged:
 
-- evaluation_limit, quadrature_limit, root_limit: presupuesto correspondiente.
-- outside_table: el tiempo solicitado requiere salir del mínimo de presión.
-- time_domain_limit: requiere y>60.
-- domain_boundary_ambiguous: el error temporal estimado no permite decidir un
-  query en el borde; no se acepta por clipping/tolerancia hacia fuera.
-- precision_limit, unattainable_tolerance: precisión insuficiente como se define arriba.
+- evaluation_limit, quadrature_limit, root_limit: corresponding budget.
+- outside_table: requested time requires leaving the minimum pressure.
+- time_domain_limit: requires y>60.
+- domain_boundary_ambiguous: estimated time error cannot decide a boundary query;
+  not accepted by clipping/tolerance outward.
+- precision_limit, unattainable_tolerance: insufficient precision as defined above.
 
-Estos fallos son diagnósticos, no estados físicos parciales. Las entradas inválidas
-producen ValueError. Un estado convergido contiene time_s, pressure_pa,
-rate_m3_per_s, cumulative_m3, inventory_m3 y estimated_time_error_s como floats.
-El último es la discrepancia temporal más error de cuadratura estimado, no un IC.
-La contabilidad de volumen conserva I+N al nivel de redondeo final; presión,
-inventario y N exportados pueden redondear independientemente.
+These failures are diagnostics, not partial physical states. Invalid inputs raise
+ValueError. A converged state contains time_s, pressure_pa, rate_m3_per_s,
+cumulative_m3, inventory_m3 and estimated_time_error_s as floats.
+The last is time discrepancy plus estimated quadrature error, not a CI.
+Volume accounting conserves I+N at final rounding level; exported pressure,
+inventory and N may round independently.
 
-## Reducción constante y composición verificada
+## Constant reduction and verified composition
 
-Si todos los nodos tienen S y J idénticos, `method="constant_public_api"` delega
-presión/tasa/acumulado a `pss_material_balance` de #59 con unidades SI verificadas.
-Se afirman previamente S/J estrictamente positivos, régimen p_initial≥pwf y tabla
-válida. Se verifica el dominio de presión también **en log-diferencial**, antes
-de aceptar un float de presión redondeado: una caída fuera de tabla no queda
-oculta porque ese float redondee al mínimo. Mantiene y≤60; presión final fuera de
-tabla o tasa positiva que subdesborde a cero no se acepta.
+If all nodes have identical S and J, `method="constant_public_api"` delegates
+pressure/rate/cumulative to `pss_material_balance` of #59 with verified SI units.
+S/J strictly positive, p_initial≥pwf regime and valid table are asserted beforehand.
+Pressure domain is also verified **in log-differential**, before accepting a rounded
+pressure float: a drop outside the table is not hidden because that float rounds to
+the minimum. It keeps y≤60; final pressure outside table or positive rate underflowing
+to zero is not accepted.
 
-Así la reducción constante es exactamente la API existente en sus tres valores
-físicos, dentro del dominio común. La referencia de inventario sigue el nuevo
-contrato I(p_ref)=0. estimated_time_error_s=0 indica que no hubo inversión temporal
-numérica, no precisión real infinita del donor float. Las tolerancias de inversión
-se aplican a la ruta variable; la constante usa precisión analítica binary64 del
-método verificado. El caso equilibrio no requiere inversión en ninguna ruta.
+Thus constant reduction is exactly the existing API in its three physical values,
+within the common domain. Inventory reference follows the new contract I(p_ref)=0.
+estimated_time_error_s=0 indicates no numerical time inversion occurred, not infinite
+real precision of the donor float. Inversion tolerances apply to the variable path;
+constant uses verified binary64 analytic precision of the method. The equilibrium
+case requires no inversion on either path.
 
-El test coteja también contra #65 en un tramo constante de presión de fondo. La
-implementación no depende de #65 ni modifica ninguno de esos módulos. No convierte
-reservoir/stock-tank ni introduce una correlación PVT para componerlos.
+The test also compares against #65 on a constant bottomhole-pressure segment.
+The implementation does not depend on #65 nor modify either of those modules.
+It does not convert reservoir/stock-tank nor introduce a PVT correlation to compose
+them.
 
-## Representabilidad, errores y límites
+## Representability, errors and limits
 
-Operaciones variables en un contexto Decimal local de 80 dígitos y exponente amplio;
-la tabla se normaliza a floats antes de ese cálculo. Todo valor físico expuesto
-debe caber en float finito; un valor no cero que se subdesborde a cero falla con
-`result_out_of_range`. El error temporal estimado se exporta con redondeo float,
-no como una cota exacta de alta precisión. No se promete precisión relativa en
-cancelaciones arbitrarias ni equivalencia bitwise con otro solver.
+Variable operations use a local 80-digit Decimal context with wide exponent;
+the table is normalized to floats before that calculation. Every exposed physical
+value must fit finite float; a non-zero value underflowing to zero fails with
+`result_out_of_range`. Estimated time error is exported with float rounding, not as
+an exact high-precision bound. Relative precision in arbitrary cancellations or
+bitwise equivalence with another solver is not promised.
 
-Errores ValueError propios: `invalid_number`, `invalid_constitutive_point`,
+Own ValueError errors: `invalid_number`, `invalid_constitutive_point`,
 `unsupported_units_or_basis`, `invalid_pressure_regime`, `invalid_tolerance`,
 `invalid_budget`, `constitutive_point_required`, `unordered_or_duplicate_pressure`,
 `insufficient_table`, `pressure_outside_table`, `invalid_time`, `result_out_of_range`.
-La ruta constante conserva además errores ValueError del modelo público #59
-(p. ej. model_range). Las dataclasses de resultado son contenedores inmutables;
-ConstitutivePoint valida su entrada. Iterables rotos conservan errores Python.
-No se devuelve un estado final tras agotamiento ni resultados parciales ante error.
+Constant path also keeps ValueError errors of public #59 model (e.g. model_range).
+Result dataclasses are immutable containers; ConstitutivePoint validates its input.
+Broken iterables keep Python errors. No final state after exhaustion nor partial
+results on error are returned.
 
-Este modelo es utilizable end-to-end dentro de sus tablas y dominio, sin exigir
-una EOS completa. Quedan fuera presión de fondo variable con S/J variables,
-inyección, múltiples fases, temperatura variable, acuíferos, toda geometría,
-correlaciones PVT o conversión volumétrica inferida. No se presentan como capacidades
-migradas ni se extiende el claim a otros contratos PSS_MB sin sus coeficientes.
+This model is usable end to end within its tables and domain, without requiring a
+complete EOS. Variable-pwf with variable S/J, injection, multiple phases, variable
+temperature, aquifers, all geometry, PVT correlations or inferred volumetric
+conversion remain outside. They are not presented as migrated capabilities nor is
+the claim extended to other PSS_MB contracts without their coefficients.
 
-## Casos y oráculos independientes
+## Cases and independent oracles
 
-[cases/pvt-pss-variable.json](cases/pvt-pss-variable.json) es sintético. Incluye un
-oráculo independiente mpmath de 70 dígitos, versión registrada, que integra
-**directamente en presión** S(p)/(J(p)*(p−pwf)) con su cuadratura y busca presión
-con bracket, en vez de la variable logarítmica/Simpson de la implementación.
-Integra S(p) para volumen por una ruta independiente. Se generaron constantes de
-referencia usando mpmath ya disponible solo como herramienta; el paquete y sus
-tests no lo importan ni lo añaden como dependencia.
+[cases/pvt-pss-variable.json](cases/pvt-pss-variable.json) is synthetic. It includes
+an independent 70-digit mpmath oracle, version recorded, that integrates
+**directly in pressure** S(p)/(J(p)*(p−pwf)) with its quadrature and searches
+pressure with a bracket, instead of the implementation's logarithmic variable/Simpson.
+It integrates S(p) for volume by an independent route. Reference constants were
+generated using mpmath already available only as a tool; the package and tests do
+not import it or add it as a dependency.
 
-Caso manufacturado exacto: S(p)=1+p, J(p)=(1+p)/2, p_initial=4, pwf=0. Entonces
-p(t)=4 exp(−t/2), I(p)=p+p²/2 para p_ref=0 y N=12−I(p). **Ambos** coeficientes
-varían, aunque su razón es constante. Otro caso con J=1 y S=1+p verifica
-`t=4−p+ln(4/p)` y prueba que no basta congelar S. El fixture general tiene razón
-S/J variable y atraviesa un nodo de movilidad, con estado a t=15:
+Exact manufactured case: S(p)=1+p, J(p)=(1+p)/2, p_initial=4, pwf=0. Then
+p(t)=4 exp(−t/2), I(p)=p+p²/2 for p_ref=0 and N=12−I(p). **Both** coefficients vary,
+although their ratio is constant. Another case with J=1 and S=1+p verifies
+`t=4−p+ln(4/p)` and proves freezing S is insufficient. The general fixture has
+variable S/J ratio and crosses a mobility node, with state at t=15:
 p≈163.03781206013753 Pa, N≈6.665555471330789 m3.
 
-Las pruebas cotejan cada estado, monotonicidad, signo, referencia contable, escala
-grande de presión con coeficientes explícitos, exacta reducción #59, cotejo #65,
-fronteras sin extensión, tablas degeneradas y fallos de los tres presupuestos.
-Para la referencia general se toleran 5e−8 Pa, 2e−9 m3/s y 5e−9 m3, además de
-verificar la tolerancia temporal pedida. No se generan expectativas con el módulo
-probado ni se usan datos de proveedor.
+Tests compare each state, monotonicity, sign, accounting reference, large pressure
+scale with explicit coefficients, exact #59 reduction, #65 comparison, boundaries
+without extension, degenerate tables and failures of the three budgets.
+For the general reference, 5e−8 Pa, 2e−9 m3/s and 5e−9 m3 are tolerated, besides
+checking requested time tolerance. Expectations are not generated with the tested
+module nor vendor data used.
 
-El PR registra SHA exacto y suite completa desde fuente y contra wheel sin
-dependencias instalado en venv nuevo. La suite instalada usa Python -I fuera del
-checkout con tests/specs portables; verifica importación desde site-packages sin
-fuente en sys.path. No verificado con software proveedor, otras versiones Python
-o sistemas operativos. Sin merge de PR ni reintentos de CI.
+The PR records exact SHA and full suite from source and against a wheel without
+dependencies installed in a new venv. The installed suite uses Python -I outside
+the checkout with portable tests/specs; it verifies import from site-packages
+without source on sys.path. Not verified with vendor software, other Python versions
+or operating systems. No PR merge or CI retries.

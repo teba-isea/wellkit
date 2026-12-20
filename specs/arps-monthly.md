@@ -1,24 +1,25 @@
-# Arps exponencial mensual
+# Monthly exponential Arps
 
-Implementación nueva, autocontenida, Python >=3.11 y biblioteca estándar. Solo
-Arps exponencial; los casos son sintéticos. No requiere datos externos.
+New, self-contained implementation, Python >=3.11 and standard library. Only
+exponential Arps; the cases are synthetic. It requires no external data.
 
-## Contrato y convenciones
+## Contract and conventions
 
-`prepare(observations, *, start=None, stop=None)` recibe `MonthlyVolume(month,
-volume_bbl, complete=True)`. `month` es un `datetime.date` del primer día del
-mes. Cada volumen medido cubre exactamente `[month, siguiente_inicio)`.
-La ventana opcional `[start, stop)` también usa inicios de mes. Se ordenan las
-observaciones y se conserva el calendario: un mes ausente no es una observación
-ni se sustituye por cero. Dentro de la ventana se rechazan duplicados, valores
-booleanos, no finitos, negativos y cualquier `complete` distinto de `True`. Los ceros
-medidos se conservan explícitamente. `prepare` exige una selección no vacía,
-pero no impone el mínimo de observaciones del ajuste. Filas fuera de la ventana no
-participan en la validación de volumen/completitud/duplicación; sus fechas sí
-deben ser inicios de mes. Se rechaza una ventana vacía o invertida.
+`prepare(observations, *, start=None, stop=None)` receives `MonthlyVolume(month,
+volume_bbl, complete=True)`. `month` is a `datetime.date` for the first day of the
+month. Each measured volume covers exactly `[month, siguiente_inicio)`.
+The optional window `[start, stop)` also uses month starts. Observations are
+ordered and the calendar is preserved: an absent month is not an observation
+and is not replaced by zero. Inside the window, duplicates, boolean values,
+non-finite values, negatives and any `complete` other than `True` are rejected.
+Measured zeros are preserved explicitly. `prepare` requires a non-empty
+selection, but does not impose the fit's minimum number of observations. Rows
+outside the window do not participate in volume/completeness/duplicate
+validation; their dates must still be month starts. An empty or inverted window
+is rejected.
 
-El ancla del modelo es `start`, o el inicio del primer mes seleccionado.
-`Model(anchor, q0_bbl_day, decline_per_day)` usa días naturales transcurridos:
+The model anchor is `start`, or the start of the first selected month.
+`Model(anchor, q0_bbl_day, decline_per_day)` uses elapsed calendar days:
 
 ```
 q(t) = q0 exp(-D t)                    [bbl/d]
@@ -26,141 +27,149 @@ V(a,b) = q0 exp(-D a) (-expm1(-D(b-a))) / D   [bbl], D > 0
 V(a,b) = q0 (b-a)                            [bbl], D = 0
 ```
 
-`D` es nominal diario, no efectivo ni mensual. `expm1` evita cancelación cerca
-de cero. Las fechas anteriores al ancla no se admiten. El modelo constante
-es exactamente `D=0`, con `q0>0`. No se modelan cierres operativos, cambios de
-régimen ni producción creciente mediante un D negativo.
+`D` is nominal daily, not effective or monthly. `expm1` avoids cancellation near
+zero. Dates before the anchor are not allowed. The constant model
+is exactly `D=0`, with `q0>0`. Operational shut-ins, regime changes or growing
+production through a negative D are not modeled.
 
-## Ajuste e identificación
+## Fit and identification
 
-La entrada pública es `wellkit.decline.fit_monthly(history, Exponential(max_decline_per_day=...),
-start=..., stop=...)`. Devuelve `MonthlyFit` con un modelo `Arps` de `b=0`.
-Los contratos de preparación y ajuste del núcleo `arps_monthly` se detallan a continuación.
+The public entry point is `wellkit.decline.fit_monthly(history, Exponential(max_decline_per_day=...),
+start=..., stop=...)`. It returns `MonthlyFit` with an `Arps` model with `b=0`.
+The preparation and fit contracts of the `arps_monthly` core are detailed below.
 
-`fit(prepared, *, start=None, stop=None, max_decline_per_day=1.0)` selecciona
-su propia ventana opcional `[start, stop)` de inicios de mes sobre los datos
-preparados. Si se especifica `start`, pasa a ser el ancla del ajuste; en otro
-caso se conserva el ancla preparada. No se pueden recuperar observaciones
-excluidas en preparación. El ajuste rechaza cualquier cero explícito dentro
-de su ventana, aunque haya tres o más observaciones positivas. Exige al menos
-tres observaciones positivas después de seleccionar la ventana. Ceros fuera
-de esta ventana no impiden el ajuste. Luego minimiza la suma **sin ponderar** de
-residuales al cuadrado entre volúmenes mensuales observados y sus integrales.
-No transforma volúmenes a tasas promedio para ajustar ni hace regresión logarítmica.
-Para cada D, si `A_i(D)` es la integral con q0 unitario:
+`fit(prepared, *, start=None, stop=None, max_decline_per_day=1.0)` selects
+its own optional month-start window `[start, stop)` over the prepared data. If
+`start` is specified, it becomes the fit anchor; otherwise the prepared anchor
+is kept. Observations excluded during preparation cannot be recovered. The fit
+rejects any explicit zero inside its window, even if there are three or more
+positive observations. It requires at least three positive observations after
+selecting the window. Zeros outside this window do not prevent the fit. It then
+minimizes the **unweighted** sum of squared residuals between observed monthly
+volumes and their integrals. It does not transform volumes to average rates for
+fitting or perform logarithmic regression.
+For each D, if `A_i(D)` is the integral with unit q0:
 
 ```
 q0(D) = sum(A_i V_i) / sum(A_i A_i)
 SSE(D) = sum((q0(D) A_i - V_i)^2)
 ```
 
-Internamente se escalan volúmenes y se desplaza temporalmente el perfil al
-primer mes medido para reducir desbordamientos; se devuelve q0 en el ancla
-original. Se explora `[0, max_decline_per_day]` con una malla uniforme de 256
-intervalos más potencias de dos hasta 2^-52 del límite. Se refinan todos los
-mínimos interiores detectados con 100 iteraciones de sección áurea y se comparan
-los extremos. Una mejora sobre un ajuste constante exacto de orden de redondeo
-conserva D=0.
+Internally volumes are scaled and the profile is shifted in time to the first
+measured month to reduce overflow; q0 is returned at the original anchor.
+`[0, max_decline_per_day]` is explored with a uniform grid of 256 intervals
+plus powers of two down to 2^-52 of the limit. All detected interior minima are
+refined with 100 golden-section iterations and the endpoints are compared. An
+improvement over an exact constant fit of rounding order keeps D=0.
 
-`FitResult` declara SSE en bbl², límite usado, si D=0 e identificación limitada.
-`FitError` declara fallo si el óptimo llega al límite superior (tolerancia relativa
-1e-8), si el perfil varía menos de 1e-14 de la energía normalizada, si el perfil
-no puede evaluarse o si q0/SSE no son finitos. Un límite debe ampliarse de forma
-explícita y revisarse. No se devuelve el extremo superior como ajuste exitoso.
+`FitResult` declares SSE in bbl², the limit used, whether D=0 and limited
+identification. `FitError` declares failure if the optimum reaches the upper
+limit (relative tolerance 1e-8), if the profile varies by less than 1e-14 of the
+normalized energy, if the profile cannot be evaluated or if q0/SSE are not
+finite. A limit must be widened explicitly and reviewed. The upper endpoint is
+not returned as a successful fit.
 
-Tres observaciones permiten intentar el ajuste, pero no garantizan información
-suficiente con ruido o una ventana corta. La malla y la precisión finita no
-certifican unicidad ni un mínimo global, y no se calculan intervalos de confianza.
-El límite superior es numérico y configurable; no constituye una restricción
-física universal. D=0 puede ser un óptimo restringido para datos crecientes y no
-prueba que el yacimiento tenga producción constante. La bandera de límite cero
-permite reconocer esa situación. No se infiere un cero medido a partir de una
-observación ausente.
+Three observations allow attempting the fit, but do not guarantee enough
+information with noise or a short window. The grid and finite precision do not
+certify uniqueness or a global minimum, and confidence intervals are not
+computed. The upper limit is numeric and configurable; it is not a universal
+physical constraint. D=0 may be a constrained optimum for growing data and does
+not prove that the reservoir has constant production. The zero-boundary flag
+allows that situation to be recognized. A measured zero is not inferred from an
+absent observation.
 
-## Proyección y cierres
+<a id="proyección-y-cierres"></a>
+## Projection and closes
 
-`forecast(model, as_of=fecha_fin_de_mes, months=N)` devuelve una tupla de filas
-con etiqueta `month_end`, volumen incremental `volume_bbl`, volumen acumulado
-desde `as_of` `cumulative_bbl` y tasa instantánea `rate_bbl_day`.
-La primera fila es el cierre de referencia con incremento y acumulado cero.
-Las siguientes integran meses completos, con sus duraciones reales y años
-bisiestos. El cierre de un día representa el instante inmediatamente posterior
-a ese día: cierre de 31 de enero = inicio de 1 de febrero; cierre de febrero =
-inicio de marzo. El acumulado es de la proyección, no producción histórica.
-`months=0` devuelve solamente la fila inicial. Cada cierre requiere que el
-primer día siguiente sea representable, incluido el cierre de referencia.
-El último mes proyectable completo es noviembre del año 9999.
+`forecast(model, as_of=fecha_fin_de_mes, months=N)` returns a tuple of rows
+with label `month_end`, incremental volume `volume_bbl`, cumulative volume from
+`as_of` `cumulative_bbl` and instantaneous rate `rate_bbl_day`.
+The first row is the reference close with zero increment and cumulative.
+The following rows integrate complete months, with their actual durations and
+leap years. A day's close represents the instant immediately after that day:
+close of 31 January = start of 1 February; close of February = start of March.
+The cumulative is from the projection, not historical production.
+`months=0` returns only the initial row. Each close requires the next first day
+to be representable, including the reference close.
+The last complete projectable month is November 9999.
 
-En el límite exponencial se evalúa el producto de D por días en coma
-flotante, también si D se entregó como entero. Para D positivo muy grande,
-la tasa puede redondear a cero y la integral desde el ancla tiende a q0/D.
-Con q0 = 100 bbl/d, D = 10³⁰⁸ d⁻¹ y dos días, la integral es aproximadamente
-10⁻³⁰⁶ bbl. Es un control de aritmética binaria, sin interpretación de campo.
-El [caso de regresión](../tests/test_dca_rejections.py) usa tolerancia relativa
-10⁻¹⁴ y absoluta cero para distinguir esta integral de cero. En cambio, se
-rechaza cualquier fila cuya tasa, volumen o acumulado resulte no finito,
-incluso si el desbordamiento se produce solo al sumar los meses.
-Cuando el decaimiento o la tasa al inicio son subnormales, se emplea el
-producto en precisión extendida antes de redondear. La integración constante
-usa una razón exacta en ese extremo. En el control con q0 = 100 bbl/d,
-D = 0,5 d⁻¹ y ancla en enero de 2024, la integral de febrero de 2028
-es aproximadamente 2,08 × 10⁻³²² bbl. El oráculo Decimal de
-[la prueba de disponibilidad](../tests/test_monthly_forecast_methods.py)
-exige un error absoluto de hasta un ULP subnormal. La escala corresponde
-a un control numérico de extrapolación.
+In the exponential limit, the product of D times days is evaluated in floating
+point, also when D was supplied as an integer. For very large positive D,
+the rate may round to zero and the integral from the anchor tends to q0/D.
+With q0 = 100 bbl/d, D = 10³⁰⁸ d⁻¹ and two days, the integral is approximately
+10⁻³⁰⁶ bbl. It is a binary arithmetic control, with no field interpretation.
+The [regression case](../tests/test_dca_rejections.py) uses relative tolerance
+10⁻¹⁴ and absolute zero to distinguish this integral from zero. In contrast, any
+row whose rate, volume or cumulative is non-finite is rejected, even if the
+overflow occurs only when summing months.
+When the decay or the rate at the start is subnormal, the product is computed
+in extended precision before rounding. Constant integration uses an exact ratio
+at that extreme. In the control with q0 = 100 bbl/d, D = 0,5 d⁻¹ and anchor in
+January 2024, the February 2028 integral is approximately 2,08 × 10⁻³²² bbl.
+The Decimal oracle of [the availability test](../tests/test_monthly_forecast_methods.py)
+requires absolute error up to one subnormal ULP. The scale corresponds to a
+numerical extrapolation control.
 
-## Casos y evidencia reproducible
+## Cases and reproducible evidence
 
-Desde la raíz del checkout:
+From the checkout root:
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -p test_arps_monthly.py -v
 PYTHONPATH=src python examples/arps_monthly.py
 ```
 
-- `cases/arps-monthly-forecast.json`: q0=80 al cierre de 2025-01-31,
-  D=ln(2)/28. Febrero integra 1615.818445795639 bbl y cierra a 40 bbl/d.
-- `cases/arps-monthly-fit.json`: ancla 2024-02-01, q0=128,
-  D=ln(2)/29. Febrero=2677.6419958899164, marzo ausente,
-  abril=653.2356053642561 y mayo=326.08803467783173 bbl.
-  Mayo cierra a 7.098854316124155 bbl/d; junio integra
-  152.00883237283335 bbl y cierra a 3.4655959168331627 bbl/d.
-- `cases/arps-monthly-constant.json`: D=0, q0=10 bbl/d, con meses
-  de 29, 30 y 31 días y marzo ausente.
-- `cases/arps-monthly-measured-zero.json`: marzo es un cero medido;
-  `prepare` lo conserva y `fit` lo rechaza dentro de su ventana.
+- `cases/arps-monthly-forecast.json`: q0=80 at the close of 2025-01-31,
+  D=ln(2)/28. February integrates 1615.818445795639 bbl and closes at 40 bbl/d.
+- `cases/arps-monthly-fit.json`: anchor 2024-02-01, q0=128,
+  D=ln(2)/29. February=2677.6419958899164, March absent,
+  April=653.2356053642561 and May=326.08803467783173 bbl.
+  May closes at 7.098854316124155 bbl/d; June integrates
+  152.00883237283335 bbl and closes at 3.4655959168331627 bbl/d.
+- `cases/arps-monthly-constant.json`: D=0, q0=10 bbl/d, with months
+  of 29, 30 and 31 days and March absent.
+- `cases/arps-monthly-measured-zero.json`: March is a measured zero;
+  `prepare` preserves it and `fit` rejects it inside its window.
 
-Las pruebas también cubren meses duplicados/parciales, negativos y no finitos,
-ventanas, mínimo de tres observaciones, límites de identificación, SSE sin
-ponderar con ruido, cambio de año y validación de fechas de proyección.
-El ejemplo contiene los tres valores sintéticos de febrero/abril/mayo en el
-propio script; no lee fixtures ni depende de `specs`. El fixture JSON
-interoperable se conserva por separado. Muestra las filas de mayo/junio con
-unidades. Después de instalar el wheel puede copiarse fuera del checkout y
-ejecutarse con `python -I arps_monthly.py`, sin `PYTHONPATH`.
+The tests also cover duplicate/partial months, negatives and non-finite values,
+windows, minimum of three observations, identification limits, unweighted SSE
+with noise, year change and projection date validation.
+The example contains the three synthetic February/April/May values in the
+script itself; it does not read fixtures or depend on `specs`. The interoperable
+JSON fixture is kept separately. It shows the May/June rows with units. After
+installing the wheel it can be copied outside the checkout and run with
+`python -I arps_monthly.py`, without `PYTHONPATH`.
 
-## Códigos de rechazo
+<a id="códigos-de-rechazo"></a>
+## Rejection codes
 
-`decline.fit_monthly`, `decline.forecast` y `production.forecast_monthly`
-comunican los rechazos mediante `WellkitError`, subclase de `ValueError`.
-El atributo `code` permite actuar sin depender del texto del mensaje.
+`decline.fit_monthly`, `decline.forecast` and `production.forecast_monthly`
+report rejections through `WellkitError`, a subclass of `ValueError`.
+The `code` attribute allows acting without depending on the message text.
 
-| Condición | Código |
+| Condition | Code |
 | --- | --- |
-| Historial o registro incompatible | `invalid_observation` |
-| Fecha mensual inválida o ventana vacía por sus límites | `invalid_month` o `invalid_window` |
-| Mes repetido o incompleto en la ventana | `duplicate_month` o `partial_month` |
-| Volumen negativo, booleano, no numérico o no finito | `invalid_volume` |
-| Cero medido dentro de la ventana de ajuste | `measured_zero` |
-| Selección sin filas o ajuste con menos de tres meses positivos | `insufficient_data` |
-| Modelo o parámetros fuera de dominio, incluidos booleanos | `invalid_model` |
-| Óptimo en el límite superior de D o perfil numéricamente plano | `upper_boundary` o `unidentifiable` |
-| Horizonte inválido o mes sin cierre representable | `invalid_horizon` o `calendar_domain` |
-| Proyección anterior al ancla de Arps | `before_anchor` |
-| Perfil, ajuste o proyección fuera de rango numérico | `numeric_range` |
+| Incompatible history or record | `invalid_observation` |
+| Invalid monthly date or empty window due to its bounds | `invalid_month` or `invalid_window` |
+| Repeated or incomplete month in the window | `duplicate_month` or `partial_month` |
+| Negative, boolean, non-numeric or non-finite volume | `invalid_volume` |
+| Measured zero inside the fit window | `measured_zero` |
+| Selection with no rows or fit with fewer than three positive months | `insufficient_data` |
+| Model or parameters outside domain, including booleans | `invalid_model` |
+| Optimum at the upper D limit or numerically flat profile | `upper_boundary` or `unidentifiable` |
+| Invalid horizon or month without representable close | `invalid_horizon` or `calendar_domain` |
+| Projection before the Arps anchor | `before_anchor` |
+| Profile, fit or projection outside numeric range | `numeric_range` |
 
-La preparación conserva el cero medido. El ajuste lo rechaza antes de
-contar las observaciones positivas. Los [casos de admisión](cases/arps-monthly-rejections.json)
-se aplican también al ajuste con b fijo y al experimental con b libre.
-Este último exige cinco meses y conserva sus [criterios de identificación](arps-free-b.md).
-El código identifica la condición detectada, sin atribuir causas operativas.
+Preparation preserves the measured zero. The fit rejects it before counting
+positive observations. The [admission cases](cases/arps-monthly-rejections.json)
+also apply to the fixed-b fit and the experimental free-b fit.
+The latter requires five months and keeps its [identification criteria](arps-free-b.md).
+The code identifies the detected condition without attributing operational causes.
+
+## Sources and decisions
+
+Method defined by Wellkit: the monthly calendar-integrated contract, its fit
+profile, grid refinement and rejection codes in this specification are Wellkit's
+own explicit engineering decisions; the exponential rate–time relation is the
+existing Arps model cited in arps-general.md.

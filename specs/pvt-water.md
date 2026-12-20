@@ -1,30 +1,31 @@
-# PVT de agua: viscosidad, Bw, densidad, Rsw y Cw
+# Water PVT: viscosity, Bw, density, Rsw and Cw
 
-## Estado y alcance
+## Status and scope
 
-Implementados contratos de viscosidad, Bw/densidad saturadas, Rsw y Cw con propiedades externas explícitas bajo Pb. Es un subconjunto
-independiente de la capacidad «Correlaciones PVT de agua en los dominios cotejados»;
-la casilla completa permanece pendiente. No se reproducen selectores históricos ni
-se declara paridad con software ajeno.
+Viscosity, saturated Bw/density, Rsw and Cw contracts are implemented with
+explicit external properties below Pb. It is an independent subset of the
+capability «Water PVT correlations in the compared domains»; the complete item
+remains pending. Historical selectors are not reproduced nor parity with foreign
+software claimed.
 
-El módulo separado [water_equilibrium](pvt-water-equilibrium.md) añade ahora una
-rama Bw/densidad subsaturada **derivada por integración de Osif** y compuesta con
-Rsw, en 200–250 °F y su dominio declarado. No altera las API de esta ficha ni
-completa el estado conjunto con viscosidad: sus dominios térmicos no coinciden.
+The separate module [water_equilibrium](pvt-water-equilibrium.md) now adds an
+undersaturated Bw/density branch **derived by integrating Osif** and composed with
+Rsw, in 200–250 °F and its declared domain. It does not alter this spec's APIs nor
+complete the joint state with viscosity: their thermal domains do not coincide.
 
-Las propiedades Rsw, Bw, densidad, viscosidad y Cw se definen mediante las
-referencias científicas públicas y los dominios explícitos de esta ficha.
-Los contratos de API y los casos sintéticos son independientes de formatos,
-selectores o ejecutables externos.
+Rsw, Bw, density, viscosity and Cw are defined through public scientific references
+and the explicit domains of this specification.
+API contracts and synthetic cases are independent of external formats, selectors
+or executables.
 
-## Fuente y ecuaciones
+## Source and equations
 
 W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
-SPE Reservoir Engineering, mayo 1991, pp. 266–272, [DOI](https://doi.org/10.2118/18571-PA).
-Se leyó el [manuscrito completo alojado en TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf),
-en particular p. 270 (PDF p. 5), ecuaciones 62–65, y nomenclatura p. 271.
+SPE Reservoir Engineering, May 1991, pp. 266–272, [DOI](https://doi.org/10.2118/18571-PA).
+The [complete manuscript hosted at TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf)
+was read, particularly p. 270 (PDF p. 5), equations 62–65, and nomenclature p. 271.
 
-Con T en °F, p en psia y S en porcentaje másico de sólidos disueltos:
+With T in °F, p in psia and S in mass percentage of dissolved solids:
 
 ```text
 A = 109.574 - 8.40564 S + 0.313314 S² + 0.00872213 S³
@@ -34,14 +35,14 @@ mu_atm = A T^(-B)
 mu = mu_atm (0.994 + 0.000040295 p + 0.0000000031062 p²)
 ```
 
-Las ecuaciones 62–64 ajustan una correlación gráfica entre 100–400 °F y hasta 26 wt%.
-La corrección 65 se coteja con datos entre 86–167 °F: error de ajuste informado de
-4% bajo 10000 psia y 7% entre 10000–15000 psia. Estos son errores de correlación,
-no tolerancias de nuestra aritmética. La implementación usa la intersección más
-conservadora 100–167 °F y presión hasta 10000 psia, incluidos extremos como decisión
-del contrato. No extrapola al resto del rango térmico de la ecuación atmosférica.
+Equations 62–64 fit a graphical correlation between 100–400 °F and up to 26 wt%.
+Correction 65 is compared with data between 86–167 °F: reported fit error 4% below
+10000 psia and 7% between 10000–15000 psia. They are correlation errors, not our
+arithmetic tolerances. The implementation uses the more conservative intersection
+100–167 °F and pressure up to 10000 psia, including extremes as a contract decision.
+It does not extrapolate to the rest of the thermal range of the atmospheric equation.
 
-## API, entradas y salidas
+## API, inputs and outputs
 
 ```python
 from wellkit._kernels.pvt.water import viscosity_mccain
@@ -51,72 +52,72 @@ mu_cp = viscosity_mccain(
 )
 ```
 
-Todos los argumentos son obligatorios y solo por nombre; aceptan `int` o `float`
-finitos, excepto booleanos. No se admiten unidades alternativas ni conversiones
-implícitas. `salinity_weight_percent` es gramos de sólidos por 100 gramos de
-salmuera: 5 significa 5%, no 0.05, ppm ni mg/L. Dominio 0–26 inclusive.
+All arguments are required and keyword-only; they accept finite `int` or `float`,
+except booleans. Alternative units or implicit conversions are not admitted.
+`salinity_weight_percent` is grams of solids per 100 grams of brine: 5 means 5%,
+not 0.05, ppm or mg/L. Domain 0–26 inclusive.
 
-`pressure_psia` y `bubble_point_psia` son presiones absolutas entre
-14.6959487755 y 10000 psia inclusive. El límite inferior fija 1 atm por contrato;
-no es una nueva condición estándar volumétrica. La temperatura debe estar entre
-100 y 167 °F inclusive. El llamador debe proporcionar un estado líquido y su Pb,
-con p >= Pb. Se acepta p = Pb por continuidad desde el lado líquido. No se calcula
-Pb, separación de fases ni gas disuelto. No se infiere Pb a partir del petróleo.
+`pressure_psia` and `bubble_point_psia` are absolute pressures between
+14.6959487755 and 10000 psia inclusive. The lower limit fixes 1 atm by contract;
+it is not a new standard volumetric condition. Temperature must be between
+100 and 167 °F inclusive. The caller must provide a liquid state and its Pb,
+with p >= Pb. p = Pb is accepted by continuity from the liquid side. Pb, phase
+separation or dissolved gas are not computed. Pb is not inferred from oil.
 
-La salida es un `float` positivo en centipoise (cP), sin redondeo añadido. Se aplica
-el factor de presión publicado tal cual, también cerca de 1 atm: no se normaliza
-para forzar un factor unitario. La API de viscosidad no requiere condiciones estándar de volumen;
-el contrato separado de Bw/densidad se define más adelante.
+Output is a positive `float` in centipoise (cP), without added rounding. The
+published pressure factor is applied as is, also near 1 atm: it is not normalized
+to force a unit factor. The viscosity API requires no standard volume conditions;
+the separate Bw/density contract is defined later.
 
-## Rechazos y determinismo
+## Rejections and determinism
 
-`WaterInputError` hereda de `ValueError`, con atributos estables `code` y `field`.
-Se comprueba primero el tipo y finitud de todos los campos, en el orden temperatura,
-presión, salinidad, Pb; después sus dominios en el mismo orden y finalmente p >= Pb.
+`WaterInputError` inherits from `ValueError`, with stable `code` and `field`
+attributes. Type and finiteness of all fields are checked first, in order temperature,
+pressure, salinity, Pb; then their domains in the same order and finally p >= Pb.
 
-| Código | Condición |
-|---|---|
-| `INVALID_NUMBER` | Tipo no admitido, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | Campo fuera del intervalo inclusivo documentado |
-| `BELOW_BUBBLE_POINT` | Presión inferior al Pb suministrado |
+| Code | Condition |
+| --- | --- |
+| `INVALID_NUMBER` | Unaccepted type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | Field outside documented inclusive interval |
+| `BELOW_BUBBLE_POINT` | Pressure below supplied Pb |
 
-Un argumento ausente o desconocido produce `TypeError` de Python. El fallo es total,
-sin resultado parcial, estado global ni datos ocultos.
+A missing or unknown argument raises Python `TypeError`. Failure is total, without
+partial result, global state or hidden data.
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-La [fixture JSON](cases/pvt-water.json) contiene seis estados propios: agua sin sal,
-salmuera intermedia, extremos de temperatura/presión/salinidad y p = Pb. Sus valores
-esperados se calcularon separadamente con Decimal de 60 dígitos, polinomios en forma
-de Horner y exp(-B ln(T)); el código de producción usa potencias y coma flotante.
-Los valores decimales se guardan como cadenas para conservar precisión entre lectores.
-La comparación admite error relativo 1e-12. Es verificación de transcripción y
-aritmética, no nueva validación experimental ni reproducción de datos del proveedor.
+The [JSON fixture](cases/pvt-water.json) contains six own states: salt-free water,
+intermediate brine, temperature/pressure/salinity extremes and p = Pb. Expected
+values were computed separately with 60-digit Decimal, Horner-form polynomials and
+exp(-B ln(T)); production code uses powers and floating point.
+Decimal values are stored as strings to preserve precision across readers.
+Comparison allows relative error 1e-12. It is transcription and arithmetic
+verification, not new experimental validation or vendor-data reproduction.
 
-`tests/test_pvt_water.py` ejercita la API pública, la fixture, rechazos por campo,
-no finitos, booleanos, unidades erróneas y frontera de Pb. También verifica la razón
-de corrección de presión con factores calculados separadamente. El procedimiento
-es instalar el paquete en un venv limpio y ejecutar la suite con Python -I desde
-fuera del checkout, confirmando la ruta de importación.
+`tests/test_pvt_water.py` exercises the public API, fixture, per-field rejections,
+non-finite values, booleans, wrong units and Pb boundary. It also verifies the
+pressure correction ratio with separately computed factors. The procedure is to
+install the package in a clean venv and run the suite with Python -I from outside
+the checkout, confirming the import path.
 
-## Pendientes y límites
+## Pending work and limits
 
-Siguen fuera de este módulo Bw/densidad de salmuera subsaturada y otras
-correlaciones de viscosidad. No se implementan gas, petróleo, importación .PVT ni
-pronósticos. El artículo original Spivey/McCain/North sugerido no fue accesible en
-OnePetro en este entorno y no se extrajeron fórmulas de su resumen. No se necesita
-para este subconjunto. No se incorporaron código, constantes recuperadas, datos ni
-binarios del proveedor, ni dependencias de ejecución nuevas.
+Undersaturated brine Bw/density and other viscosity correlations remain outside
+this module. Gas, oil, .PVT import or forecasts are not implemented. The suggested
+original Spivey/McCain/North article was not accessible on OnePetro in this
+environment and formulas were not extracted from its abstract. It is not needed
+for this subset. No vendor code, recovered constants, data or binaries nor new
+runtime dependencies were incorporated.
 
-## Bw y densidad: contrato de salmuera saturada
+## Bw and density: saturated brine contract
 
-`volumetrics_mccain` añade las ecuaciones 49–52, p. 269 del mismo artículo.
-Se leyó además McCain, *The Properties of Petroleum Fluids*, 2.ª edición (1990),
-capítulo 16, pp. 446–449, [original accesible](https://ro.scribd.com/document/346492896/Properties-of-Water-Mccain-1990).
-La narración del procedimiento volumétrico y el ejemplo de densidad fijan
-60 °F y 14.65 psia; las figuras redondean la presión a 14.7 psia. Se adopta la
-convención numérica explícita de la narración, sin convertir ni reajustar
-coeficientes. No se toma la condición estándar del ejemplo de otro software.
+`volumetrics_mccain` adds equations 49–52, p. 269 of the same article.
+McCain, *The Properties of Petroleum Fluids*, 2nd edition (1990), chapter 16,
+pp. 446–449, [accessible original](https://ro.scribd.com/document/346492896/Properties-of-Water-Mccain-1990)
+was also read. The volumetric procedure narrative and density example fix 60 °F and
+14.65 psia; figures round pressure to 14.7 psia. The explicit numeric convention of
+the narrative is adopted, without converting or readjusting coefficients. Another
+software's example standard condition is not taken.
 
 ```text
 dT = -0.010001 + 0.000133391 T + 0.000000550654 T²
@@ -126,14 +127,14 @@ rho_st = 62.368 + 0.438603 S + 0.00160074 S²
 rho = rho_st / Bw
 ```
 
-El artículo informa alcance hasta 260 °F y 5000 psia, con coincidencia del 2%
-respecto de datos publicados limitados para Bw. El libro describe la correlación
-volumétrica para salmueras saturadas de gas y la compensación aproximada del efecto
-de sólidos. El contrato usa solo 100–260 °F, 1000–5000 psia y 0–26 wt% inclusive,
-un subconjunto conservador; no afirma un nuevo límite científico inferior ni
-extiende esta correlación a estados subsaturados. El porcentaje tiene la misma
-base másica de sólidos que la viscosidad. Aunque Bw no depende numéricamente de S,
-se exige S y se valida para no ocultar el dominio de la aproximación.
+The article reports scope up to 260 °F and 5000 psia, with 2% agreement against
+limited published Bw data. The book describes the volumetric correlation for
+gas-saturated brines and approximate compensation of the solids effect. The
+contract uses only 100–260 °F, 1000–5000 psia and 0–26 wt% inclusive, a conservative
+subset; it claims no new lower scientific limit nor extends this correlation to
+undersaturated states. Percentage has the same solid mass basis as viscosity.
+Although Bw does not numerically depend on S, S is required and validated so as not
+to hide the approximation domain.
 
 ```python
 from wellkit._kernels.pvt.water import volumetrics_mccain
@@ -146,39 +147,39 @@ result = volumetrics_mccain(
 # result.stock_tank_density_lbm_ft3: densidad de referencia
 ```
 
-La salida `WaterVolumetrics` es una dataclass inmutable con esos tres `float` y
-`standard_temperature_f=60.0`, `standard_pressure_psia=14.65`. No se fuerza Bw=1
-en la referencia ni se acepta evaluar fuera del rango para obtenerlo. Se conserva
-la regresión publicada, sin normalización ni redondeos añadidos.
+Output `WaterVolumetrics` is an immutable dataclass with those three `float`s and
+`standard_temperature_f=60.0`, `standard_pressure_psia=14.65`. Bw=1 is not forced
+at the reference nor is evaluation outside the range accepted to obtain it. The
+published regression is kept, without normalization or added rounding.
 
-Los tres argumentos numéricos son obligatorios, solo por nombre y con las mismas
-reglas de tipo/finitud de la viscosidad. Se comprueban todos antes de sus rangos,
-en orden T,p,S. Después se exige `gas_saturated is True`; cualquier otro valor,
-incluido 1, produce `UNSUPPORTED_PHASE` en `gas_saturated`. Los códigos numéricos
-existentes conservan su significado. El llamador establece el equilibrio y la fase;
-no se calcula saturación, Pb, composición de gas ni liberación de gas. No se ofrece
-un modelo para soluciones de CO2/H2S, precipitación, vapor o mezclas multifásicas.
-La API es un contrato de cálculo reproducible, sin promesa de aptitud de campo.
+The three numeric arguments are required, keyword-only and with the same type/
+finiteness rules as viscosity. All are checked before their ranges, in order T,p,S.
+Then `gas_saturated is True` is required; any other value, including 1, produces
+`UNSUPPORTED_PHASE` in `gas_saturated`. Existing numeric codes keep their meaning.
+The caller establishes equilibrium and phase; saturation, Pb, gas composition or
+gas release are not computed. No model is offered for CO2/H2S solutions,
+precipitation, vapor or multiphase mixtures. The API is a reproducible calculation
+contract, without field suitability promise.
 
-La sección `volumetrics` de la fixture conserva las seis pruebas de viscosidad y
-agrega seis estados sintéticos: combinaciones de extremos y dos interiores. El
-oráculo calcula con Decimal de 60 dígitos la expansión `1+dT+dp+dT*dp`, polinomios
-Horner y división para densidad. Se compara con tolerancia relativa 1e-12. Las
-pruebas rechazan además el float inmediatamente exterior a cada extremo mediante
-`nextafter`; verifican estado de gas obligatorio, no finitos, incremento de densidad
-con salinidad y la relación de masa rho*Bw=rho_st. Estas pruebas acreditan aritmética
-y transcripción dentro del contrato, no una validación experimental de cada límite.
+The `volumetrics` fixture section keeps the six viscosity tests and adds six
+synthetic states: combinations of extremes and two interiors. The oracle computes
+with 60-digit Decimal the expansion `1+dT+dp+dT*dp`, Horner polynomials and division
+for density. It is compared with relative tolerance 1e-12. Tests also reject the
+float immediately outside each extreme through `nextafter`; they verify mandatory
+gas state, non-finite values, density increase with salinity and the mass relation
+rho*Bw=rho_st. These tests certify arithmetic and transcription within contract,
+not experimental validation of every limit.
 
-Los contratos adicionales de Rsw y Cw se definen a continuación; ninguna de sus
-propiedades externas se infiere de la afirmación `gas_saturated=True`.
+Additional Rsw and Cw contracts are defined below; none of their external
+properties is inferred from the `gas_saturated=True` statement.
 
-## Rsw: ecuaciones 53–57
+## Rsw: equations 53–57
 
-Se leyeron las ecuaciones y su dominio en la p. 269 del original TAMU; las unidades
-Rsw=scf/STB, S=wt% y T=°F están en la nomenclatura de p. 271. El contrato conserva
-la convención de volumen estándar de 60 °F / 14.65 psia explícita en las ecuaciones
-de gas del mismo artículo y la referencia de barril de agua ya documentada. No
-admite cambiarla por parámetros ni combina scf referidos a otras condiciones.
+Equations and their domain were read on p. 269 of the TAMU original; units
+Rsw=scf/STB, S=wt% and T=°F are in nomenclature p. 271. The contract keeps the
+standard volume convention 60 °F / 14.65 psia explicit in gas equations of the
+same article and the documented water barrel reference. It does not allow changing
+it by parameters nor mixes scf referred to other conditions.
 
 ```text
 A = 8.15839 - 0.0612265 T + 0.000191663 T² - 2.1654e-7 T³
@@ -190,41 +191,41 @@ Rsw = (A + B pe + C pe²) F; pe = min(p, Pb)
 ```
 
 `solution_gas_mccain(temperature_f=..., pressure_psia=...,
-salinity_weight_percent=..., bubble_point_psia=...)` devuelve `float` en scf/STB.
-Todos los argumentos son obligatorios y solo por nombre. T=100–250 °F, p y
-Pb=1000–10000 psia, S=0–30 wt%, inclusive. Es la intersección del dominio del
-polinomio y de la corrección salina, también para S=0; no se activa otro rango
-silenciosamente para agua dulce. La fuente informa ajuste gráfico del 5% para el
-polinomio y del 3% para la corrección, sin una estimación combinada nueva.
+salinity_weight_percent=..., bubble_point_psia=...)` returns `float` in scf/STB.
+All arguments are required and keyword-only. T=100–250 °F, p and Pb=1000–10000 psia,
+S=0–30 wt%, inclusive. It is the intersection of the polynomial domain and the
+saline correction, also for S=0; another range is not silently activated for fresh
+water. The source reports graphical fit of 5% for the polynomial and 3% for the
+correction, without a new combined estimate.
 
-Bajo Pb se evalúa la capacidad de solución saturada a p; en Pb se evalúa a Pb;
-sobre Pb el contrato conserva el contenido disuelto al valor en Pb. Se supone un
-estado líquido en equilibrio con el gas correspondiente, sin gas atrapado o
-sobresaturación cinética. Pb lo suministra el llamador, no procede de una API de
-petróleo. No se modelan CO2/H2S, composición de gas o variaciones de composición
-por agotamiento. La salida es contenido disuelto, no un balance de gas producido.
+Below Pb, saturated solution capacity at p is evaluated; at Pb it is evaluated at
+Pb; above Pb the contract keeps dissolved content at the Pb value. A liquid state
+in equilibrium with the corresponding gas is assumed, without trapped gas or
+kinetic supersaturation. Pb is supplied by the caller, not from an oil API.
+CO2/H2S, gas composition or depletion composition changes are not modeled. Output
+is dissolved content, not a produced-gas balance.
 
-## Cw sobre/en Pb: ecuación 59 (Osif, reproducida por McCain)
+## Cw at/above Pb: equation 59 (Osif, reproduced by McCain)
 
 ```text
 Cw = 1 / (7.033 p + 0.5415 SmgL - 537 T + 403300)
 ```
 
 `compressibility_above_bubble_point_osif(temperature_f=..., pressure_psia=...,
-salinity_mg_l=..., bubble_point_psia=...)` devuelve `float` en psi^-1. Se leyó la
-fórmula impresa en McCain p. 270, no el artículo original de Osif; la atribución
-indica esa procedencia. T=200–270 °F, p y Pb=1000–20000 psia,
-SmgL=0–200000 mg/L, inclusive. Solo admite p>=Pb; la igualdad representa el límite
-desde la rama líquida. La fuente no proporciona una estimación de precisión para
-esta correlación. Los límites inclusivos son la decisión numérica del contrato.
+salinity_mg_l=..., bubble_point_psia=...)` returns `float` in psi^-1. The formula
+printed in McCain p. 270 was read, not Osif's original article; attribution
+indicates that provenance. T=200–270 °F, p and Pb=1000–20000 psia,
+SmgL=0–200000 mg/L, inclusive. It only admits p>=Pb; equality represents the limit
+from the liquid branch. The source provides no accuracy estimate for this
+correlation. Inclusive limits are the contract's numerical decision.
 
-`salinity_mg_l` significa masa de sólidos por litro de salmuera en la base de
-concentración de referencia de la tabla 1, no por litro a condiciones de yacimiento.
-No equivale a ppm ni a wt%. No se convierte automáticamente usando una densidad
-implícita: la API exige el dato en mg/L. El denominador es positivo en todo este
-rectángulo de entrada, con mínimo 265343, por lo que no hay polo interior.
+`salinity_mg_l` means mass of solids per liter of brine on the reference
+concentration basis of table 1, not per liter at reservoir conditions.
+It is not equivalent to ppm or wt%. It is not automatically converted using an
+implicit density: the API requires the datum in mg/L. The denominator is positive
+over this entire input rectangle, with minimum 265343, so there is no interior pole.
 
-## Cw bajo Pb: ensamblaje explícito de ecuaciones 60–61
+## Cw below Pb: explicit assembly of equations 60–61
 
 ```text
 dRsw/dp = (B + 2 C p) F
@@ -240,44 +241,44 @@ cw = compressibility_below_bubble_point_mccain(
 )
 ```
 
-T,p,S,Pb tienen el dominio y unidades de Rsw, pero se exige p<Pb. Los tres campos
-externos son obligatorios, finitos y estrictamente positivos: Bw en RB/STB, Bg en
-RB/scf y Cl en psi^-1. Cl representa el primer término líquido de la ecuación 60;
-no es ya la compresibilidad saturada total. Deben corresponder al mismo T,p y
-salmuera y compartir las condiciones estándar de Rsw. El llamador asegura su
-consistencia física; la API comprueba tipos, dominios y relación de presiones, no
-la procedencia de esos valores. No se asignan valores de Bg, gravedad de gas o
-conversión entre salinidades por defecto. No se usa Rsw(Pb) para la derivada bajo Pb.
+T,p,S,Pb have the domain and units of Rsw, but p<Pb is required. The three external
+fields are required, finite and strictly positive: Bw in RB/STB, Bg in RB/scf and
+Cl in psi^-1. Cl represents the first liquid term of equation 60; it is no longer
+total saturated compressibility. They must correspond to the same T,p and brine
+and share Rsw standard conditions. The caller ensures their physical consistency;
+the API checks types, domains and pressure relation, not provenance of those values.
+No default Bg, gas gravity or salinity-conversion values are assigned. Rsw(Pb) is
+not used for the derivative below Pb.
 
-La fuente propone aproximar Cl con la ecuación 59 y estimar Bg mediante un gas de
-gravedad 0.63; aquí ambos son externos. La API es un ensamblaje verificable de la
-ecuación, no una preparación autónoma completa del fluido. El artículo describe
-la precisión bajo Pb como desconocida, de orden de magnitud. No se promete
-continuidad de Cw en Pb: cada función tiene una rama explícita, sin suavizado.
+The source proposes approximating Cl with equation 59 and estimating Bg through a
+gas of gravity 0.63; here both are external. The API is a verifiable assembly of
+the equation, not a complete autonomous fluid preparation. The article describes
+accuracy below Pb as unknown, order-of-magnitude. Continuity of Cw at Pb is not
+promised: each function has an explicit branch, without smoothing.
 
-## Validación y rechazos de Rsw/Cw
+## Validation and rejections of Rsw/Cw
 
-Se mantienen las reglas previas de números y excepciones. Rsw valida tipo/finitud
-de T,p,S,Pb, después sus dominios en ese orden. Cw sobre Pb hace lo mismo con
-T,p,SmgL,Pb y finalmente exige p>=Pb (`BELOW_BUBBLE_POINT`). Cw bajo Pb valida
-primero el estado Rsw, después tipos/finitud y positividad de Bw,Bg,Cl en ese orden,
-y finalmente exige p<Pb (`NOT_BELOW_BUBBLE_POINT`). No finitos y booleanos producen
-`INVALID_NUMBER`, dominios inválidos `OUTSIDE_DOMAIN`. Un resultado desbordado por
-propiedades externas extremas produce `NONFINITE_RESULT` en
-`compressibility_per_psi`. Argumentos ausentes o desconocidos producen `TypeError`.
+Previous number and exception rules are kept. Rsw validates T,p,S,Pb type/
+finiteness, then their domains in that order. Cw above Pb does the same with
+T,p,SmgL,Pb and finally requires p>=Pb (`BELOW_BUBBLE_POINT`). Cw below Pb first
+validates the Rsw state, then Bw,Bg,Cl type/finiteness and positivity in that order,
+and finally requires p<Pb (`NOT_BELOW_BUBBLE_POINT`). Non-finite values and booleans
+produce `INVALID_NUMBER`, invalid domains `OUTSIDE_DOMAIN`. An overflowed result
+from extreme external properties produces `NONFINITE_RESULT` in
+`compressibility_per_psi`. Missing or unknown arguments raise `TypeError`.
 
-La fixture agrega secciones sin cambiar los casos aceptados: seis de Rsw, cuatro de
-Cw sobre Pb y tres bajo Pb. Son estados sintéticos con oráculo Decimal de 70 dígitos,
-polinomios Horner y exp/log; la derivada del oráculo bajo Pb se obtiene mediante
-diferencia simétrica del polinomio cuadrático, no mediante la expresión analítica
-de producción. Tolerancia relativa 1e-12. Las pruebas ejercitan la entrada pública,
-congelamiento/continuidad de Rsw en Pb, ramas separadas de Cw, tipos y no finitos,
-valores inmediatamente exteriores a los límites, propiedades externas ausentes,
-diferencia numérica de Rsw y desbordamiento. Se verifica transcripción y aritmética,
-no exactitud experimental ni aplicabilidad de campo.
+The fixture adds sections without changing accepted cases: six Rsw, four Cw above
+Pb and three below Pb. They are synthetic states with 70-digit Decimal oracle,
+Horner polynomials and exp/log; the below-Pb oracle derivative is obtained by
+symmetric difference of the quadratic polynomial, not by the production analytic
+expression. Relative tolerance 1e-12. Tests exercise the public entry point, Rsw
+freezing/continuity at Pb, separate Cw branches, types and non-finite values, values
+immediately outside limits, missing external properties, numerical Rsw difference
+and overflow. Transcription and arithmetic are verified, not experimental accuracy
+or field applicability.
 
-La casilla amplia permanece abierta: no se reproducen todas las correlaciones ni
-selectores históricos. El módulo separado enlazado aporta un subconjunto subsaturado
-derivado de Osif; aquí sigue fuera la preparación autónoma de
-Cw bajo Pb con gas y concentración reconciliados. Tampoco se amplían los rangos de
-viscosidad previamente aceptados ni se implementa un pronóstico de agua.
+The broad item remains open: not all historical correlations or selectors are
+reproduced. The linked separate module provides an Osif-derived undersaturated
+subset; autonomous preparation of Cw below Pb with reconciled gas and concentration
+remains outside. Previously accepted viscosity ranges are not widened nor is a
+water forecast implemented.

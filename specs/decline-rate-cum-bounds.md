@@ -1,39 +1,59 @@
 # decline-rate-cum-bounds
 
-## Alcance por familia explícita
+## Scope by explicit family
 
-Contrato `decline-rate-cum-bounds/v1`: ajuste independiente a pares explícitos tasa instantánea `bbl/d` frente a acumulado `bbl`, con **b fijo suministrado en todo [0,1]**. Incluye exponencial b=0, hiperbólico 0<b<1 y armónico b=1 mediante su límite logarítmico propio. No selecciona familias ni compara scores entre b. No imita salidas indefinidas ni utiliza datos, código o dependencias de recuperación.
+Contract `decline-rate-cum-bounds/v1`: independent fit to explicit instantaneous
+rate `bbl/d` versus cumulative `bbl` pairs, with **b fixed and supplied over all
+[0,1]**. It includes exponential b=0, hyperbolic 0<b<1 and harmonic b=1 through
+its own logarithmic limit. It does not select families or compare scores across
+b. It does not imitate undefined outputs nor use recovery data, code or
+dependencies.
 
-Base `817d4b58ca757b1c529fc367b698ba355f2a77e8`. Amplía la cobertura matemática por familia de esta línea exacta, conservada sin editar:
+Base `817d4b58ca757b1c529fc367b698ba355f2a77e8`. It extends the mathematical
+coverage per family of this exact line, kept without editing:
 
 ```text
 TODO.md:12: - [ ] Ajuste clásico tasa–acumulado en los casos definidos y cotejados.
 ```
 
-La API de #51 en `classic_rate_cumulative.py` conserva implementación, firma, objetivos, unidades y rechazos intactos. Este módulo nuevo tiene otra entrada explícita y un objetivo normalizado. Las familias básicas quedan definidas y cotejadas en el alcance de este contrato; no se afirma exhaustividad del selector histórico. **Restricciones activas de q0/D, b libre, selección automática y equivalencias históricas siguen pendientes.** No se implementa clipping posterior como sustituto de resolver restricciones activas.
+The #51 API in `classic_rate_cumulative.py` keeps its implementation, signature,
+objectives, units and rejections intact. This new module has another explicit
+entry point and a normalized objective. The basic families are defined and
+checked within this contract's scope; exhaustiveness of the historical selector
+is not claimed. **Active q0/D constraints, free b, automatic selection and
+historical equivalences remain pending.** Subsequent clipping is not implemented
+as a substitute for solving active constraints.
 
-Solo módulo, test, ficha y fixture nuevos; sin cambios comunes, TODO, CI, infraestructura o dependencias.
+Only new module, test, spec and fixture; no shared changes, TODO, CI,
+infrastructure or dependencies.
 
-## Derivación y límite armónico
+## Derivation and harmonic limit
 
-La base matemática es la familia de [Arps, Analysis of Decline Curves (1945), DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G), con la derivación independiente descrita en [el contrato anterior](decline-classic-rate-cumulative.md). Para `dN/dt=q`, `dq/dN=-D0*(q/q0)^b`, y b<1:
+The mathematical basis is the family of [Arps, Analysis of Decline Curves (1945), DOI 10.2118/945228-G](https://doi.org/10.2118/945228-G), with the independent derivation described in [the previous contract](decline-classic-rate-cumulative.md). For `dN/dt=q`, `dq/dN=-D0*(q/q0)^b`, and b<1:
 
 ```text
 q(N)^(1-b) = q0^(1-b) - (1-b)*D0/q0^b * (N-N0)
 ```
 
-N0 es un origen acumulado suministrado, q0 es la tasa del modelo en ese origen y D0 la declinación nominal inicial por día. No son una fecha, volumen mensual ni porcentaje efectivo.
+N0 is a supplied cumulative origin, q0 is the model rate at that origin and D0
+the initial nominal decline per day. They are not a date, monthly volume or
+effective percentage.
 
-Sea `p=1-b` y `q_ref=max(q_i)` sobre todas las observaciones. Se define la transformación adimensional:
+Let `p=1-b` and `q_ref=max(q_i)` over all observations. The dimensionless
+transformation is defined:
 
 ```text
 z_p(q) = ((q/q_ref)^p - 1)/p       p>0
 z_0(q) = log(q/q_ref)             p=0, b=1
 ```
 
-Con L=log(q/q_ref), `(exp(p*L)-1)/p -> L` cuando p→0. Por tanto existe un límite continuo, sin dividir por cero en b=1. Se ajusta `z_i = a-c*(N_i-N0)` por mínimos cuadrados sin ponderación. Para p>0, z es una transformación afín de q^p: normalizar preserva el mínimo de ese objetivo de potencia, pero cambia su escala. Para b=1, la integración directa da `log(q/q0)=-(D0/q0)*(N-N0)`.
+With L=log(q/q_ref), `(exp(p*L)-1)/p -> L` as p→0. Therefore a continuous limit
+exists, without dividing by zero at b=1. `z_i = a-c*(N_i-N0)` is fitted by
+unweighted least squares. For p>0, z is an affine transformation of q^p:
+normalization preserves the minimum of that power objective but changes its
+scale. For b=1, direct integration gives `log(q/q0)=-(D0/q0)*(N-N0)`.
 
-Inversión y parámetros:
+Inversion and parameters:
 
 ```text
 p>0: log(q0/q_ref)=log(1+p*a)/p
@@ -41,11 +61,20 @@ p=0: log(q0/q_ref)=a
 D0 = c*q_ref*(q0/q_ref)^b
 ```
 
-En b=1 esto da `q0=q_ref*exp(a)`, `D0=c*q0`. No se fuerza el cálculo hiperbólico con divisor cero ni se reproduce ninguna salida indefinida. Para conjuntos positivos finitos fijos, las observaciones transformadas, el OLS centrado y la inversión convergen continuamente a los armónicos si se mantienen en el dominio positivo y representable. La tolerancia de convergencia depende de los datos; no se afirma igualdad de parámetros para b próximos pero distintos.
+For b=1 this gives `q0=q_ref*exp(a)`, `D0=c*q0`. The hyperbolic calculation is not
+forced with a zero divisor nor is any undefined output reproduced. For fixed
+finite positive sets, transformed observations, centered OLS and inversion
+converge continuously to harmonic if kept in the positive representable domain.
+The convergence tolerance depends on the data; equal parameters are not claimed
+for nearby but distinct b.
 
-Dominio físico: q0>0 y D0>=0. Para b<1 y D0>0, tasas positivas en `N0 <= N < N0+q0/((1-b)*D0)`; para b=1, todo N>=N0 con q positivo matemáticamente. Si una tasa o parámetro no puede representarse como binary64 positivo, se rechaza la salida. D0=0 da tasa constante y b sigue siendo una elección suministrada, no identificada por esos datos.
+Physical domain: q0>0 and D0>=0. For b<1 and D0>0, positive rates on
+`N0 <= N < N0+q0/((1-b)*D0)`; for b=1, all N>=N0 with mathematically positive q.
+If a rate or parameter cannot be represented as positive binary64, the output is
+rejected. D0=0 gives constant rate and b remains a supplied choice, not identified
+by those data.
 
-## API, datos y compatibilidad
+## API, data and compatibility
 
 ```python
 from wellkit._kernels.decline.classic_rate_cumulative_bounds import fit_rate_cumulative
@@ -61,72 +90,150 @@ result = fit_rate_cumulative(
 )
 ```
 
-b es obligatorio: no hay valor por defecto que elija una familia. Números Python `int`/`float` finitos, sin booleanos, cadenas numéricas o `None`. b debe estar en [0,1]. El origen debe ser >=0 y <=cada acumulado. Pares: lista de 2..1024 diccionarios con exactamente los dos campos del ejemplo, acumulados estrictamente crecientes, tasas estrictamente positivas. No se ordenan, agrupan, filtran ni imputan datos. Todos los números se validan antes de comprobar dominio o degeneración. Acumulados todos iguales son degeneración explícita.
+b is required: there is no default value that chooses a family. Finite Python
+`int`/`float` numbers, without booleans, numeric strings or `None`. b must be in
+[0,1]. The origin must be >=0 and <=every cumulative. Pairs: list of 2..1024
+dictionaries with exactly the two fields of the example, strictly increasing
+cumulatives, strictly positive rates. Data are not sorted, grouped, filtered or
+imputed. All numbers are validated before checking domain or degeneracy.
+All-equal cumulatives are explicit degeneracy.
 
-Las unidades deben ser literalmente `bbl/d` y `bbl`, sin conversión. El módulo no detecta tasas medias o volúmenes numéricos mal etiquetados; el llamador debe suministrar tasas instantáneas. El espaciado entre observaciones puede ser irregular, con grandes huecos acumulados: no se presupone intervalo temporal ni se densifican los datos.
+Units must be literally `bbl/d` and `bbl`, without conversion. The module does not
+detect mislabeled average rates or numeric volumes; the caller must supply
+instantaneous rates. Spacing between observations may be irregular, with large
+cumulative gaps: no time interval is assumed nor are data densified.
 
-La clase de error es la misma `RateCumulativeError(ValueError)` de #51 con atributo estable `code`. Nada cambia en su entrada pública anterior: sigue admitiendo solo b=0 o b=1/2 y devuelve su objetivo original. El nuevo objetivo dimensionless coincide matemáticamente con su OLS tras escala positiva para esas dos familias, pero los redondeos de transformación y diagnósticos no prometen igualdad bit a bit.
+The error class is the same `RateCumulativeError(ValueError)` from #51 with a
+stable `code` attribute. Nothing changes in its previous public entry point: it
+still admits only b=0 or b=1/2 and returns its original objective. The new
+dimensionless objective mathematically matches its OLS after positive scaling for
+those two families, but transformation rounding and diagnostics do not promise
+bit-for-bit equality.
 
-## Objetivo y restricciones de aceptación
+## Objective and acceptance constraints
 
-Se minimiza `sum((z_i-(a-c*x_i))²)` con `x_i=N_i-N0`, por las ecuaciones normales centradas:
+`sum((z_i-(a-c*x_i))²)` is minimized with `x_i=N_i-N0`, through the centered
+normal equations:
 
 ```text
 c = -sum((x_i-mean(x))*(z_i-mean(z))) / sum((x_i-mean(x))²)
 a = mean(z)+c*mean(x)
 ```
 
-El mínimo libre se rechaza si c<0, sin proyectarlo a cero. En b<1, todos los `1+p*z_fit` y `1+p*a` deben ser estrictamente positivos: no se eleva una base negativa a una potencia para crear una tasa artificial. En armónico, la inversión exponencial mantiene positividad matemática; los límites de representación se comprueban aparte.
+The free minimum is rejected if c<0, without projecting it to zero. For b<1, all
+`1+p*z_fit` and `1+p*a` must be strictly positive: a negative base is not raised
+to a power to create an artificial rate. In harmonic, exponential inversion keeps
+mathematical positivity; representation limits are checked separately.
 
-No hay q0/D fijados por el usuario ni cotas activas de mínimo/máximo, restricciones de tasa al primer punto, ni clipping a posteriori. Esas extensiones requerirían demostrar que se resuelve su objetivo restringido, con casos que toquen bordes, y permanecen pendientes. No se ajusta b y no se comparan objetivos transformados entre distintas familias, incluso aunque todos se expresen sin dimensiones: cada b transforma de forma diferente los residuos. Tampoco se ofrecen scores para un selector ni una etiqueta de mejor modelo.
+There are no user-fixed q0/D or active minimum/maximum bounds, rate constraints
+at the first point, or a posteriori clipping. Those extensions would require
+proving their constrained objective is solved, with cases touching boundaries, and
+remain pending. b is not fitted and transformed objectives are not compared across
+families, even though all are dimensionless: each b transforms residuals
+differently. Neither selector scores nor a best-model label are offered.
 
-## Normalización y precisión reproducible
+## Normalization and reproducible precision
 
-q_ref limita los cocientes a (0,1]. Se evita calcularlos en float: la transformación se evalúa con `Decimal` de la biblioteca estándar, desde los binary64 de entrada. El contexto local fija redondeo HALF_EVEN y exponentes [-999999,999999], independientemente del contexto Decimal del llamador. El número de dígitos decimales es:
+q_ref bounds ratios to (0,1]. Computing them in float is avoided: the
+transformation is evaluated with standard-library `Decimal`, from the binary64
+inputs. The local context fixes HALF_EVEN rounding and exponents [-999999,999999],
+independently of the caller's Decimal context. The number of decimal digits is:
 
 ```text
 precision = 100 + ceil((1-b)*(log(q_max)-log(q_min))/log(10))
 ```
 
-Los logaritmos de esta selección de precisión son binary64; el margen de 100 dígitos evita que un posible redondeo de un dígito en la estimación afecte al objetivo práctico. La amplitud completa de tasas finite binary64 requiere menos de 734 dígitos. El término adicional retiene el extremo pequeño de la potencia al restar uno, evitando saturar z a `-1/p` y perder una tasa positiva. Cerca de b=1, los 100 dígitos base también resuelven la resta de exp(p*L) menos uno; se usa la rama logarítmica exacta del contrato cuando b=1.
+The logarithms of this precision selection are binary64; the 100-digit margin
+prevents a possible one-digit rounding in the estimate from affecting the
+practical objective. The full finite binary64 rate range requires fewer than 734
+digits. The additional term retains the small-power extreme when subtracting one,
+avoiding saturating z to `-1/p` and losing a positive rate. Near b=1, the base 100
+digits also resolve subtracting one from exp(p*L); the contract's exact
+logarithmic branch is used when b=1.
 
-Los z calculados se convierten a racionales `Fraction` y la regresión centrada se resuelve exactamente sobre esos valores ya redondeados. Se resta el origen acumulado de modo racional para evitar cancelación con grandes traslados. Inversión y D0 se calculan en logaritmos Decimal; no se forman potencias de tasas que desborden ni se permite que el subdesbordamiento de un cociente float haga desaparecer una observación. Compuertas logarítmicas amplias evitan exponentes Decimal enormes; la conversión final decide representabilidad binary64.
+Computed z are converted to `Fraction` rationals and the centered regression is
+solved exactly over those already-rounded values. The cumulative origin is
+subtracted rationally to avoid cancellation with large translations. Inversion
+and D0 are computed in Decimal logarithms; overflowed rate powers are not formed,
+nor is a float ratio underflow allowed to erase an observation. Wide logarithmic
+gates avoid enormous Decimal exponents; final conversion decides binary64
+representability.
 
-Los parámetros y tasas ajustadas deben ser positivos representables, salvo D0=0 exacto. Un D0 positivo que redondearía a cero es error, no una curva constante silenciosa. Un parámetro/tasa desbordado rechaza todo el ajuste. La precisión descrita es una política numérica reproducible contrastada con oráculos independientes, no una garantía de redondeo correctamente dirigido para todas las funciones trascendentes ni de precisión física de observaciones.
+Fitted parameters and rates must be representable positive values, except exact
+D0=0. A positive D0 that would round to zero is an error, not a silent constant
+curve. An overflowed parameter/rate rejects the whole fit. The described precision
+is a reproducible numeric policy checked against independent oracles, not a
+guarantee of correctly directed rounding for all transcendental functions nor of
+physical observation precision.
 
-Los residuos en tasa se calculan exactamente como observado binary64 menos **predicción binary64 entregada**. El SSE en tasa se suma racionalmente sobre esos residuos. El objetivo transformado se calcula sobre los z/racionales anteriores al redondeo final. Un SSE positivo que subdesborda puede devolverse como 0, pero se marca explícitamente en `diagnostic_underflow`; no equivale a error exacto cero. Un diagnóstico desbordado produce rechazo `NON_FINITE_RESULT`. Las pérdidas muy pequeñas de transformaciones trascendentes tampoco deben interpretarse como evidencia de ruido real.
+Rate residuals are computed exactly as observed binary64 minus **delivered
+binary64 prediction**. Rate SSE is summed rationally over those residuals. The
+transformed objective is computed on z/rationals before final rounding. A positive
+SSE that underflows may be returned as 0, but is explicitly flagged in
+`diagnostic_underflow`; it does not equal exact zero error. An overflowed
+diagnostic produces `NON_FINITE_RESULT` rejection. Very small losses of
+transcendental transformations must not be interpreted as evidence of real noise
+either.
 
-## Salida
+## Output
 
-Diccionario nuevo con:
+New dictionary with:
 
 - `cumulative_origin_bbl`, `q0_bbl_day`, `decline_per_day`, `b`.
-- `transform_reference_rate_bbl_day`, igual al máximo observado.
+- `transform_reference_rate_bbl_day`, equal to the observed maximum.
 - `objective: "normalized_fixed_b_transform_sse"`, `objective_unit: "1"`, `objective_value`.
 - `rate_sse`, `rate_sse_unit: "(bbl/d)^2"`.
 - `diagnostic_underflow: {"objective": bool, "rate_sse": bool}`.
-- `fitted_rates_bbl_day`, `residuals_bbl_day`, en orden de entrada, con residuo observado menos predicción entregada.
+- `fitted_rates_bbl_day`, `residuals_bbl_day`, in input order, with residual
+  observed minus delivered prediction.
 - `n_observations`, `rate_unit: "bbl/d"`, `cumulative_unit: "bbl"`.
 
-Entradas sin mutación y listas/diccionarios de salida independientes. No se devuelve un pronóstico, incertidumbre, comparativa de familias o estado heredado.
+Inputs are not mutated and output lists/dictionaries are independent. No
+forecast, uncertainty, family comparison or inherited state is returned.
 
-## Errores y orden
+## Errors and order
 
-Orden: unidades; tipo/finitud de origen y b; rango del origen y b; estructura/límite de pares; todos sus números, acumulado y tasa; dominio; degeneración; orden acumulado; transformación/OLS; restricciones físicas; parámetros y tasas; diagnósticos. Cualquier rechazo invalida la operación completa.
+Order: units; origin and b type/finiteness; origin and b range; pair
+structure/limit; all their numbers, cumulative and rate; domain; degeneracy;
+cumulative order; transformation/OLS; physical constraints; parameters and
+rates; diagnostics. Any rejection invalidates the whole operation.
 
-Códigos conservados de la clase anterior: `UNIT_MISMATCH`, `INVALID_INPUT`, `NON_FINITE_INPUT`, `INVALID_ORIGIN`, `UNSUPPORTED_B` (ahora significa fuera de [0,1] en esta entrada), `INVALID_PAIRS`, `INVALID_DOMAIN`, `DEGENERATE_FIT`, `INVALID_CUMULATIVE_ORDER`, `NON_DECLINING_FIT`, `NON_POSITIVE_FIT`, `NON_FINITE_RESULT`, `UNREPRESENTABLE_RESULT`. Sus condiciones corresponden a las reglas anteriores. La semántica de estos códigos en la API de #51 no cambia.
+Codes kept from the previous class: `UNIT_MISMATCH`, `INVALID_INPUT`,
+`NON_FINITE_INPUT`, `INVALID_ORIGIN`, `UNSUPPORTED_B` (now means outside [0,1]
+in this entry point), `INVALID_PAIRS`, `INVALID_DOMAIN`, `DEGENERATE_FIT`,
+`INVALID_CUMULATIVE_ORDER`, `NON_DECLINING_FIT`, `NON_POSITIVE_FIT`,
+`NON_FINITE_RESULT`, `UNREPRESENTABLE_RESULT`. Their conditions correspond to the
+preceding rules. The semantics of these codes in the #51 API do not change.
 
-## Referencias analíticas y aceptación
+## Analytic references and acceptance
 
-[Fixture](cases/decline-rate-cum-bounds.json): 14 casos independientes, con `contract`, `cases`, `id`, `input` y `expected: {parameters: ...}` o `{error: ...}`. Casos calculables:
+[Fixture](cases/decline-rate-cum-bounds.json): 14 independent cases, with
+`contract`, `cases`, `id`, `input` and `expected: {parameters: ...}` or
+`{error: ...}`. Computable cases:
 
 - b=1/4: N=(0,148,224,252), q=(256,81,16,1), q^(3/4)=(64,27,8,1), q0=256,D0=4/3.
-- b=3/4: N=(0,100,200,300), mismas q, q^(1/4)=(4,3,2,1), q0=256,D0=2.56.
-- b=1: N=(0,100,200,300), q=(64,32,16,8), q0=64,D0=64*log(2)/100, calculado con Decimal.
-- b=0 y b=1/2 anteriores, origen trasladado, constantes, restricciones, degeneración, cero, base de potencia no física y parámetro armónico desbordado.
+- b=3/4: N=(0,100,200,300), same q, q^(1/4)=(4,3,2,1), q0=256,D0=2.56.
+- b=1: N=(0,100,200,300), q=(64,32,16,8), q0=64,D0=64*log(2)/100, computed with Decimal.
+- previous b=0 and b=1/2, translated origin, constants, constraints, degeneracy,
+  zero, non-physical power base and overflowed harmonic parameter.
 
-El test incluye un **oráculo independiente para datos ruidosos y dispersos**, a 120 dígitos: regresa q^(1-b) sin normalizar (o log(q) en armónico), con OLS Decimal, en vez de la formulación z/Fraction de implementación. Comprueba q0,D0,tasas y conversión del SSE para b=0,.1,.25,.5,.8,.99,1. Tolerancia relativa <=2e-12; constantes analíticas del fixture, mismo criterio y tolerancia absoluta 1e-25 solo cuando el valor de referencia es cero.
+The test includes an **independent oracle for noisy and sparse data**, at 120
+digits: it regresses unnormalized q^(1-b) (or log(q) in harmonic), with Decimal
+OLS, instead of the implementation's z/Fraction formulation. It checks
+q0,D0,rates and SSE conversion for b=0,.1,.25,.5,.8,.99,1. Relative tolerance
+<=2e-12; analytic fixture constants follow the same criterion and absolute
+tolerance 1e-25 only when the reference value is zero.
 
-Se comprueba continuidad b→1 con b=.999,.999999 y el float inmediatamente inferior a 1; tolerancias relativas de parámetros 3e-3,3e-6,2e-12 respectivamente. La identidad armónica independiente usa `q(t)=100/(1+.02t)` y `N(t)=5000*log(1+.02t)` antes de formar pares: el ajuste nunca recibe tiempos. Extremos de dos puntos entre 1e-300 y 1e300, constantes subnormal y 1e308, traslado 2^50, D0 subdesbordado, diagnósticos diminutos señalados y errores de unidades/dominio/tipos/orden. La prueba de compatibilidad invoca también la API previa y sus rechazos intactos.
+Continuity b→1 is checked with b=.999,.999999 and the float immediately below 1;
+relative parameter tolerances 3e-3,3e-6,2e-12 respectively. The independent
+harmonic identity uses `q(t)=100/(1+.02t)` and `N(t)=5000*log(1+.02t)` before
+forming pairs: the fit never receives times. Two-point extremes between 1e-300
+and 1e300, subnormal and 1e308 constants, 2^50 translation, underflowed D0,
+flagged tiny diagnostics and unit/domain/type/order errors. The compatibility
+test also invokes the previous API and its intact rejections.
 
-Verificar wheel instalada sin dependencias nuevas en venv limpio, importación con `Python -I` desde fuera del checkout y suite completa. Registrar SHA exacto, hash wheel y evidencia en PR. No se verifica exhaustividad de un selector histórico, salidas indefinidas ajenas, restricciones activas ni adecuación de un modelo a un pozo real; son ámbitos distintos y permanecen abiertos.
+Verify the installed wheel without new dependencies in a clean venv, import with
+`Python -I` from outside the checkout and the full suite. Record exact SHA, wheel
+hash and evidence in the PR. Exhaustiveness of a historical selector, foreign
+undefined outputs, active constraints and model suitability for a real well are
+not verified; they are separate scopes and remain open.

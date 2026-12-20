@@ -1,42 +1,42 @@
-# Estado de gas por gravedad: contrato seco/dulce completo y acotado
+# Gas state by gravity: complete bounded dry/sweet contract
 
-## Estado y alcance
+## Status and scope
 
-`wellkit.fluids.gas_from_gravity` entrega de punta a punta un
-único contrato de gas natural hidrocarburo seco/dulce: masa molar, pseudocríticos
-McCain, coordenadas pseudorreducidas, Z Kareem, Bg con referencia/Zsc explícitos,
-densidad, viscosidad Lee 1966 y compresibilidad isoterma Cg del mismo modelo Z.
+`wellkit.fluids.gas_from_gravity` delivers end to end a single dry/sweet
+hydrocarbon natural gas contract: molar mass, McCain pseudocriticals,
+pseudoreduced coordinates, Kareem Z, Bg with explicit reference/Zsc, density,
+Lee 1966 viscosity and isothermal compressibility Cg from the same Z model.
 
-Este contrato cubre «Propiedades de gas a partir de gravedad específica» en el
-dominio común definido abajo. No exige ni promete implementar todas las
-correlaciones alternativas para esa capacidad. La evidencia permite proponer
-cerrar esa casilla con este alcance explícito; esta ficha no modifica TODO.md.
-La capacidad separada de composición/impurezas no queda cubierta. No se declara
-paridad de selectores, estabilidad de fase determinada por la biblioteca ni aptitud
-de campo. Se preservan todas las API anteriores y sus dominios independientes.
+This contract covers «Gas properties from specific gravity» in the common domain
+defined below. It does not require or promise to implement every alternative
+correlation for that capability. Evidence allows proposing to close that item
+with this explicit scope; this spec does not modify TODO.md.
+The separate composition/impurities capability is not covered. Selector parity,
+phase stability determined by the library or field suitability are not claimed.
+All previous APIs and their independent domains are preserved.
 
-## Fuentes y composición de métodos
+## Sources and method composition
 
-Se componen las API existentes sin cambiar sus fórmulas o unidades:
+Existing APIs are composed without changing their formulas or units:
 
-- [Pseudocríticos McCain y Bg con Z impuesto](pvt-gas-gravity.md): McCain (1991),
-  SPE 18571, ecuaciones 20 y 23–25, [original TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
-  Se conserva el coeficiente de presión 131.0 de McCain.
-- [Z explícito](pvt-gas-explicit-z.md): Kareem, Iwalewa y Al-Marhoun (2016),
-  ecuaciones 14–15 y tabla 3, [original](https://link.springer.com/article/10.1007/s13202-015-0209-3).
-  Se conserva esa versión, incluida la discrepancia documentada con el ejemplo
-  numérico del artículo; no se ajustan constantes para hacer coincidir el ejemplo.
-- [Transporte](pvt-gas-transport.md): densidad por gas real con R=10.732 en unidades
-  de campo; viscosidad de Lee–Gonzalez–Eakin (1966), ecuaciones 6–9, y
-  Cg=1/p-(dZ/dp)/Z. Las referencias primarias y conversiones están en esa ficha.
+- [McCain pseudocriticals and Bg with imposed Z](pvt-gas-gravity.md): McCain (1991),
+  SPE 18571, equations 20 and 23–25, [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
+  McCain's pressure coefficient 131.0 is kept.
+- [Explicit Z](pvt-gas-explicit-z.md): Kareem, Iwalewa and Al-Marhoun (2016),
+  equations 14–15 and table 3, [original](https://link.springer.com/article/10.1007/s13202-015-0209-3).
+  That version is kept, including the documented discrepancy with the article's
+  numerical example; constants are not adjusted to match the example.
+- [Transport](pvt-gas-transport.md): real-gas density with R=10.732 in field
+  units; Lee–Gonzalez–Eakin (1966) viscosity, equations 6–9, and
+  Cg=1/p-(dZ/dp)/Z. Primary references and conversions are in that spec.
 
-Mair se suministra explícitamente y se acota por contrato a [28.964,29.0] g/mol,
-entre la convención de aire de la tabla 1 de [Sutton (1985)](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS) y el redondeo 29 usado
-en la ecuación 26 de McCain. Es una elección de convenciones numéricas admitidas,
-no un cálculo de composición del aire. No hay masa molar del aire por defecto.
-El llamador debe usar una gravedad relativa coherente con su Mair suministrada.
+Mair is explicitly supplied and bounded by contract to [28.964,29.0] g/mol,
+between the air convention of table 1 in [Sutton (1985)](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS) and the rounding 29 used
+in McCain's equation 26. It is a choice of admitted numerical conventions,
+not an air composition calculation. There is no default air molar mass.
+The caller must use a relative gravity coherent with their supplied Mair.
 
-## Entradas y dominio común
+## Inputs and common domain
 
 ```python
 from wellkit.fluids import gas_from_gravity
@@ -48,59 +48,60 @@ state = gas_from_gravity(
 )
 ```
 
-Todos los argumentos son obligatorios y solo por nombre. Los siete números deben
-ser `int`/`float` finitos, no booleanos, estrictamente positivos. No se infieren
-unidades ni se convierten presiones manométricas o temperaturas relativas.
+All arguments are required and keyword-only. The seven numbers must be finite
+`int`/`float`, not booleans, strictly positive. Units are not inferred nor are
+gauge pressures or relative temperatures converted.
 
-| Campo o condición | Dominio/unidad |
+| Field or condition | Domain/unit |
 |---|---|
-| `gas_specific_gravity_air` | gamma relativa a aire=1, con dominio McCain [0.6,1.6] |
+| `gas_specific_gravity_air` | gamma relative to air=1, with McCain domain [0.6,1.6] |
 | `air_molar_mass_g_mol` | [28.964,29.0] g/mol |
-| M=gamma*Mair | [20,24] g/mol, obligatoria para Lee |
-| `pressure_psia` | [100,8000] psia absoluta |
-| `temperature_rankine` | [559.67,799.67] °R absoluta |
-| Ppr=p/Ppc | [0.2,15] adimensional |
-| Tpr=T/Tpc | [1.15,3] adimensional |
-| rho calculada | [0.01,0.30] g/cm³, obligatoria para Lee |
-| `standard_pressure_psia` | Positiva finita, absoluta en psia |
-| `standard_temperature_rankine` | Positiva finita, absoluta en °R |
-| `standard_z_factor` | Positivo finito, adimensional, impuesto |
-| Cg y las demás propiedades positivas | Finitas y representables |
+| M=gamma*Mair | [20,24] g/mol, required for Lee |
+| `pressure_psia` | [100,8000] psia absolute |
+| `temperature_rankine` | [559.67,799.67] °R absolute |
+| Ppr=p/Ppc | [0.2,15] dimensionless |
+| Tpr=T/Tpc | [1.15,3] dimensionless |
+| computed rho | [0.01,0.30] g/cm³, required for Lee |
+| `standard_pressure_psia` | Finite positive, absolute in psia |
+| `standard_temperature_rankine` | Finite positive, absolute in °R |
+| `standard_z_factor` | Finite positive, dimensionless, imposed |
+| Cg and other positive properties | Finite and representable |
 
-Todos los intervalos son inclusivos. El dominio es la intersección de condiciones,
-no todo el rectángulo p,T,gamma. En particular, M limita gamma a
-[20/Mair,24/Mair], y una presión aceptada por Z puede dar una densidad demasiado
-baja para Lee: en ese caso se rechaza el estado completo. No se recorta ni omite
-viscosidad para devolver un estado parcial.
+All intervals are inclusive. The domain is the intersection of conditions, not
+the whole p,T,gamma rectangle. In particular, M limits gamma to
+[20/Mair,24/Mair], and a pressure accepted by Z may give density too low for Lee:
+in that case the whole state is rejected. Viscosity is not clipped or omitted to
+return a partial state.
 
-La envolvente M/rho de Lee es la restricción conservadora del contrato aceptado de
-transporte, no un dominio empírico global publicado. Las condiciones estándar
-pueden quedar fuera del dominio Kareem: no se evalúa Z allí ni se supone Zsc=1.
-Se usa exactamente el Zsc declarado, y se conserva la referencia en la salida.
+Lee's M/rho envelope is the conservative restriction of the accepted transport
+contract, not a published global empirical domain. Standard conditions may lie
+outside Kareem's domain: Z is not evaluated there nor is Zsc=1 assumed.
+Exactly the declared Zsc is used, and the reference is kept in output.
 
-Al elegir `gas_from_gravity`, el llamador declara gas natural hidrocarburo
-seco y dulce y una fase gas en el estado
-y su referencia, con composición constante. No se infieren esos hechos a partir
-de gamma, masa molar, Z o densidad. No se implementan impurezas, flash, separación,
-condensado, gas disuelto, líquido ni mezcla multifásica.
+By choosing `gas_from_gravity`, the caller declares dry sweet hydrocarbon natural
+gas and a gas phase at the state and its reference, with constant composition.
+Those facts are not inferred from gamma, molar mass, Z or density. Impurities,
+flash, separation, condensate, dissolved gas, liquid or multiphase mixture are not
+implemented.
 
-## Una sola T,p y conversiones explícitas
+## One single T,p and explicit conversions
 
-Se calcula M=gamma*Mair. Los pseudocríticos y Z se evalúan con los mismos gamma,p,T.
-La densidad se calcula con M y ese Z, y se convierte de lbm/ft³ a g/cm³ mediante
-rho*0.45359237/(0.3048³)/1000. Lee recibe esa densidad, M y exactamente la misma
-T,p. Bg usa ese Z a esa T,p y los tres parámetros estándar suministrados. Ninguna
-propiedad usa una densidad, masa molar, presión o referencia alternativa oculta.
+M=gamma*Mair is computed. Pseudocriticals and Z are evaluated with the same
+gamma,p,T. Density is computed with M and that Z, and converted from lbm/ft³ to
+g/cm³ through rho*0.45359237/(0.3048³)/1000. Lee receives that density, M and
+exactly the same T,p. Bg uses that Z at that T,p and the three supplied standard
+parameters. No property uses a hidden alternative density, molar mass, pressure or
+reference.
 
-## Derivada analítica de Kareem a T fija
+## Analytic derivative of Kareem at fixed T
 
-La derivada se obtiene por regla de la cadena de las ecuaciones 14–15 con las
-constantes de la tabla 3. No se estima con un paso numérico en producción, no se
-itera ni se seleccionan raíces. No se evalúa ningún estado vecino, incluso en los
-bordes del dominio. T, gamma, Mair, composición y Ppc se mantienen fijos.
+The derivative is obtained by chain rule from equations 14–15 with table 3
+constants. It is not estimated with a numerical step in production, not iterated
+and roots are not selected. No neighboring state is evaluated, even at domain
+edges. T, gamma, Mair, composition and Ppc remain fixed.
 
-Sea q=Ppr, y A,B,C,D,E,F,G los intermedios de la ficha de Z. Una prima indica
-parcial respecto de q, con t=1/Tpr constante:
+Let q=Ppr, and A,B,C,D,E,F,G the Z-spec intermediates. A prime denotes partial
+with respect to q, with t=1/Tpr constant:
 
 ```text
 A' = A/q
@@ -116,65 +117,67 @@ J = Dq+Ey²-Fy^G; J' = D+(2Ey-FG y^(G-1))y'
 Cg [psi^-1] = 1/p - ((dZ/dp)_T / Z)
 ```
 
-Ppc está en psia; por ello la derivada final es por psi, no por unidad de Ppr.
-El valor escalar Z reconstruido por la expresión diferenciada debe coincidir con
-`z_kareem` a tolerancia relativa 1e-12: una divergencia rechaza el estado. Este
-control detecta discrepancias escalares entre ambas expresiones en el estado actual,
-además de las pruebas que fijan la versión de la fórmula. Las propiedades solo se devuelven si
-la derivada y Cg son finitas y Cg>0. No se convierte una falta de precisión o un
-resultado inválido en otro modelo por defecto.
+Ppc is in psia; therefore the final derivative is per psi, not per Ppr unit.
+The scalar Z reconstructed by the differentiated expression must match `z_kareem`
+at relative tolerance 1e-12: a divergence rejects the state. This check detects
+scalar discrepancies between both expressions at the current state, besides tests
+that pin the formula version. Properties are returned only if derivative and Cg
+are finite and Cg>0. Lack of precision or an invalid result is not turned into
+another default model.
 
-## Salida y rechazos
+## Output and rejections
 
-La dataclass inmutable `GravityGasState` conserva p,T,gamma,Mair,M, Ppc/Tpc en psia/°R,
-Ppr/Tpr adimensionales, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`,
-`density_lbm_ft3`, `density_g_cm3`, `viscosity_cp`, `cg_per_psi`, y los tres
-parámetros de referencia estándar. Esos sufijos fijan las unidades sin ambigüedad;
-las salidas son `float` sin redondeo añadido.
+Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°R,
+Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`,
+`density_lbm_ft3`, `density_g_cm3`, `viscosity_cp`, `cg_per_psi`, and the three
+standard reference parameters. Those suffixes fix units unambiguously;
+outputs are `float` without added rounding.
 
-`GasStateInputError` hereda de `ValueError` y expone `code` y `field`. El fallo es
-total: nunca se devuelve solo parte de un estado. Primero se comprueban tipos y
-finitud de todos los números en el orden de la firma, después sus positividades,
-Mair/p/T, masa calculada y las validaciones de cada componente.
-Los rechazos originales se convierten conservando código y campo, con causa trazable.
+`GasStateInputError` inherits from `ValueError` and exposes `code` and `field`.
+Failure is total: never only part of a state. First types and finiteness of all
+numbers in signature order are checked, then their positivities, Mair/p/T,
+computed mass and each component's validations.
+Original rejections are converted preserving code and field, with traceable cause.
 
-| Código | Condición |
-|---|---|
-| `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | Entrada o cantidad calculada fuera del dominio compartido |
-| `CORRELATION_UNDEFINED` | Intermedio de Kareem inválido |
-| `DERIVATIVE_MODEL_MISMATCH` | La expresión diferenciada no reproduce el Z aceptado |
-| `UNREPRESENTABLE_RESULT` | Propiedad/derivada no finita o salida positiva no representable |
+| Code | Condition |
+| --- | --- |
+| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | Input or computed quantity outside common domain |
+| `CORRELATION_UNDEFINED` | Invalid Kareem intermediate |
+| `DERIVATIVE_MODEL_MISMATCH` | Differentiated expression does not reproduce accepted Z |
+| `UNREPRESENTABLE_RESULT` | Non-finite property/derivative or non-representable positive output |
 | `NONPOSITIVE_COMPRESSIBILITY` | Cg<=0 |
 
-Argumentos ausentes o desconocidos producen `TypeError`. No hay estado de sesión,
-estimación automática de fase o dependencia de un formato legacy.
+Missing or unknown arguments raise `TypeError`. There is no session state,
+automatic phase estimation or dependency on a legacy format.
 
-## Aceptación y evidencia de derivada independiente
+## Acceptance and independent derivative evidence
 
-La [fixture sintética portable](cases/pvt-gas-state.json) contiene siete estados
-completos y siete rechazos. Compara todos los campos físicos calculados con un
-oráculo Decimal de 90 dígitos, que evalúa los modelos escalares mediante formas
-algebraicas distintas y obtiene la derivada por diferencias finitas de cinco
-puntos. No reutiliza la derivada analítica de producción.
+[Portable synthetic fixture](cases/pvt-gas-state.json) contains seven complete
+states and seven rejections. It compares all computed physical fields with a
+90-digit Decimal oracle, which evaluates scalar models through distinct algebraic
+forms and obtains the derivative by five-point finite differences. It does not
+reuse the production analytic derivative.
 
-Se usan pasos físicos h=0.01 psi y h/2=0.005 psi. El oráculo registra la diferencia
-entre ambos resultados. En puntos interiores usa diferencias centrales; en p=8000
-usa la fórmula hacia atrás (25f(p)-48f(p-h)+36f(p-2h)-16f(p-3h)+3f(p-4h))/(12h).
-Ningún sondeo sobrepasa el borde físico ni el dominio de Kareem en esos casos.
-Los campos escalares se comparan con tolerancia relativa 1e-10, y la derivada con
-1e-12 psi^-1 de tolerancia absoluta adicional. La diferencia entre pasos debe ser
-<1e-15 psi^-1. Es evidencia reproducible de aritmética/derivada, no una cota formal
-de error uniforme sobre todos los reales ni validación experimental de campo.
+Physical steps h=0.01 psi and h/2=0.005 psi are used. The oracle records the
+difference between both results. At interior points it uses central differences;
+at p=8000 it uses the backward formula
+(25f(p)-48f(p-h)+36f(p-2h)-16f(p-3h)+3f(p-4h))/(12h).
+No stencil exceeds the physical edge or Kareem domain in those cases.
+Scalar fields are compared with relative tolerance 1e-10, and the derivative with
+1e-12 psi^-1 additional absolute tolerance. Difference between steps must be
+<1e-15 psi^-1. It is reproducible arithmetic/derivative evidence, not a formal
+uniform error bound for all reals nor experimental field validation.
 
-Las pruebas invocan la API pública instalada: casos completos, temperaturas y
-masas límite, presión máxima, floats inmediatamente exteriores, unidades y Zsc,
-fallos de tipo/finitud, protección frente a cambio del modelo, diferencia numérica
-de Z y volumen a T fija y malla representativa de la intersección de dominios.
-Los puntos que no tienen densidad admisible se rechazan explícitamente. Se exige
-wheel en venv limpio, Python -I desde fuera del checkout, ruta de importación,
-suite completa, ejemplo público y git diff --check.
+Tests invoke the installed public API: complete cases, limit temperatures and
+masses, maximum pressure, immediately exterior floats, units and Zsc, type/
+finiteness failures, protection against model change, numerical difference of Z
+and volume at fixed T and a representative grid of domain intersection.
+Points without admissible density are explicitly rejected. Wheel in clean venv,
+Python -I from outside checkout, import path, full suite, public example and
+git diff --check are required.
 
-El resultado completa este contrato único para la capacidad de gravedad específica.
-No incluye la casilla de composición/impurezas, otras correlaciones alternativas,
-regímenes fuera del dominio común ni validación del estado físico de un gas real.
+The result completes this single contract for the specific-gravity capability.
+It does not include the composition/impurities item, other alternative
+correlations, regimes outside the common domain or validation of the physical
+state of a real gas.

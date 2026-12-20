@@ -1,48 +1,48 @@
-# Contrato de cobertura: pronóstico horizontal PSS en tres dominios
+# Coverage contract: horizontal PSS forecast in three domains
 
-La capacidad comprobada consiste en obtener una resistencia geométrica,
-productividad y pronóstico de balance cerrado para la **unión de tres
-dominios explícitos**. Este contrato cierra la cobertura de esos dominios;
-no promete todas las variantes de un artículo ni validación de campo.
-No es el producto cartesiano de anisotropía, longitud y ubicación.
+The verified capability consists of obtaining geometric resistance, productivity
+and closed-balance forecast for the **union of three explicit domains**. This
+contract closes coverage of those domains; it does not promise every variant of an
+article nor field validation. It is not the Cartesian product of anisotropy, length
+and location.
 
-## Fundamento público y condiciones comunes
+## Public basis and common conditions
 
-Fuentes primarias públicas:
+Public primary sources:
 
-1. D.K. Babu y A.S. Odeh, *Productivity of a Horizontal Well*, SPE Reservoir
-   Engineering 4(4), 417–421, noviembre de 1989; DOI `10.2118/18298-PA`.
-   Fig.1 y Ec.1–4 definen caja, dirección del pozo y factor geométrico;
-   Ec.5–9 son el Caso 1 de entrada restringida; Ec.10–12 son el Caso 2.
-2. D.K. Babu y A.S. Odeh, *Authors' Reply to Discussion of Productivity of
-   a Horizontal Well*, SPE Reservoir Engineering, mayo de 1990, p.256,
-   SPE 20403. Explicita el radio físico y la media de presiones extremas
-   del perímetro de su formulación anisótropa, diferenciándola de un
-   pozo isopotencial y de otras definiciones de radio equivalente.
+1. D.K. Babu and A.S. Odeh, *Productivity of a Horizontal Well*, SPE Reservoir
+   Engineering 4(4), 417–421, November 1989; DOI `10.2118/18298-PA`.
+   Fig. 1 and Eqs. 1–4 define box, well direction and geometric factor;
+   Eqs. 5–9 are Case 1 restricted entry; Eqs. 10–12 are Case 2.
+2. D.K. Babu and A.S. Odeh, *Authors' Reply to Discussion of Productivity of
+   a Horizontal Well*, SPE Reservoir Engineering, May 1990, p. 256,
+   SPE 20403. It states physical radius and the mean of perimeter extreme pressures
+   of their anisotropic formulation, distinguishing it from an isopotential well
+   and other equivalent-radius definitions.
 
-Geometría común: caja sellada homogénea, dimensiones X=a, Y=b y Z=h;
-pozo de radio físico rw paralelo a Y, centro X=a/2 y Z=h/2. Fluido
-monofásico ligeramente compresible, viscosidad y permeabilidad constantes,
-aproximación espacial PSS. La longitud del tramo es L. En el dominio
-parcial, su centro longitudinal es b/2 y sus extremos son (b-L)/2 y (b+L)/2.
-**Penetración parcial significa L/b, no altura perforada vertical.**
+Common geometry: homogeneous sealed box, dimensions X=a, Y=b and Z=h;
+well of physical radius rw parallel to Y, center X=a/2 and Z=h/2. Single-phase
+slightly compressible fluid, constant viscosity and permeability, PSS spatial
+approximation. Segment length is L. In the partial domain its longitudinal center
+is b/2 and endpoints are (b-L)/2 and (b+L)/2.
+**Partial penetration means L/b, not vertical perforated height.**
 
-Los modelos de resistencia provienen de aproximaciones de flujo uniforme.
-El pronóstico usa un cierre concentrado cuasiestático de balance; no resuelve
-la PDE transitoria original a tasa constante ni calcula cuándo empieza PSS.
-Los valores de presión representativa deben corresponder al dominio elegido.
-Igualar numéricamente esas presiones entre dominios en una prueba sintética
-no hace físicamente intercambiables sus condiciones de contorno.
+Resistance models come from uniform-flow approximations. Forecast uses a
+concentrated quasi-static balance closure; it does not solve the original transient
+PDE at constant rate nor compute when PSS begins. Representative pressure values
+must correspond to the chosen domain. Numerically equating those pressures across
+domains in a synthetic test does not make their boundary conditions physically
+interchangeable.
 
-## Dominios y APIs admitidas
+## Admitted domains and APIs
 
-| Dominio | Entrada pública | Longitud y permeabilidad | Presión representativa |
+| Domain | Public entry | Length and permeability | Representative pressure |
 |---|---|---|---|
-| Isótropo completo | `wellkit._kernels.pvt.horizontal_pss.CenteredHorizontalPSS` | L=b; un k | Pwf del subcaso completo isótropo |
-| Anisotropía transversal completa | `wellkit._kernels.pvt.horizontal_anisotropic_pss.CenteredAnisotropicHorizontalPSS` | L=b; kx y kz diagonales, ejes X/Z | Media aritmética del máximo y mínimo alrededor del perímetro |
-| Parcial longitudinal isótropo Caso 1 | `wellkit._kernels.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` | 0.5<=L/b<=1; un k; a>=0.75b | Presión representativa en el punto medio del tramo, según Ec.7 |
+| Full isotropic | `wellkit._kernels.pvt.horizontal_pss.CenteredHorizontalPSS` | L=b; one k | Pwf of isotropic full subcase |
+| Full transverse anisotropy | `wellkit._kernels.pvt.horizontal_anisotropic_pss.CenteredAnisotropicHorizontalPSS` | L=b; diagonal kx and kz, X/Z axes | Arithmetic mean of maximum and minimum around perimeter |
+| Partial longitudinal isotropic Case 1 | `wellkit._kernels.pvt.horizontal_partial_pss.CenteredPartialHorizontalPSS` | 0.5<=L/b<=1; one k; a>=0.75b | Representative pressure at segment midpoint, per Eq. 7 |
 
-Contextos obligatorios, respectivamente:
+Required contexts, respectively:
 
 ```
 babu_odeh_1989_centered_isotropic_full_penetration_pss
@@ -50,38 +50,36 @@ babu_odeh_1989_centered_anisotropic_full_penetration_pss_mean_extrema
 babu_odeh_1989_case1_centered_isotropic_longitudinal_partial_pss_midpoint
 ```
 
-Todos los constructores exigen `viscosity_pa_s`, `box_x_m`, `box_y_m`,
+All constructors require `viscosity_pa_s`, `box_x_m`, `box_y_m`,
 `thickness_m`, `well_length_m`, `well_radius_m`, `context`,
 `permeability_unit='m2'`, `length_unit='m'`, `viscosity_unit='Pa*s'`.
-Los dominios isótropos exigen además `permeability_m2`; el anisótropo exige
-`permeability_x_m2` y `permeability_z_m2`, sin k isótropo ni ky implícitos.
-En longitud completa el subcaso uniforme no introduce variación en Y.
-No hay conversión de unidades ni selección automática de fase, tensor,
-ubicación o variante. Las clases son inmutables y sus resultados geométricos
-no son argumentos de entrada.
+Isotropic domains also require `permeability_m2`; anisotropic requires
+`permeability_x_m2` and `permeability_z_m2`, without isotropic k or implicit ky.
+At full length the uniform subcase introduces no Y variation.
+There is no unit conversion or automatic phase, tensor, location or variant
+selection. Classes are immutable and their geometric results are not input arguments.
 
-Números admitidos: int/float Python exactos de esos tipos, positivos finitos,
-sin bool/subtipos, convertidos a float. Las restricciones son sobres
-conservadores de implementación, no rangos de precisión empírica universal:
+Admitted numbers: exact Python int/float of those types, positive finite, without
+bool/subclasses, converted to float. Restrictions are conservative implementation
+envelopes, not universal empirical precision ranges:
 
-| Dominio | Sobre geométrico |
+| Domain | Geometric envelope |
 |---|---|
-| Isótropo completo | L=b exactamente; 5<=a/h<=20; b/h>=10; 1e-6<=rw/h<=1e-3 |
-| Anisótropo completo | L=b exactamente; 1<=R=kx/kz<=100; 5<=u=(a/h)/sqrt(R)<=20; con h'=h R^0.25: b/h'>=10 y 1e-6<=rw/h'<=1e-3 |
-| Parcial Caso 1 | Geometría completa isótropa admisible más 0.5<=L/b<=1 y a>=0.75b; J del pozo completo de referencia representable |
+| Full isotropic | L=b exactly; 5<=a/h<=20; b/h>=10; 1e-6<=rw/h<=1e-3 |
+| Full anisotropic | L=b exactly; 1<=R=kx/kz<=100; 5<=u=(a/h)/sqrt(R)<=20; with h'=h R^0.25: b/h'>=10 and 1e-6<=rw/h'<=1e-3 |
+| Partial Case 1 | Admissible isotropic full geometry plus 0.5<=L/b<=1 and a>=0.75b; representable full-reference well J |
 
-La condición de pared de Ec.4 se cumple en los centros y aspectos elegidos.
-Las razones de permeabilidad, penetración y condición del Caso 1 usan
-Fraction de los float donde la API lo especifica; los demás cocientes se
-evalúan en float. No se encajan entradas a las fronteras. J debe ser
-representable finito positivo. Las reducciones exactas entre clases se
-entienden **en la intersección de sus dominios**, no para toda caja admitida
-por cualquiera de ellas.
+Eq. 4 wall condition is satisfied at chosen centers and aspects.
+Permeability ratio, penetration and Case 1 condition use Fraction of floats where
+the API specifies it; other ratios are evaluated in float. Inputs are not snapped
+to boundaries. J must be representable finite positive. Exact reductions between
+classes are understood **in the intersection of their domains**, not for every box
+admitted by either one.
 
-## Resistencia y normalización verificadas
+## Verified resistance and normalization
 
-Para el dominio completo, u=a/h en isotropía, y u=(a/h)*sqrt(kz/kx) en
-anisotropía transversal. Se conservan los coeficientes redondeados originales:
+For the full domain, u=a/h in isotropy, and u=(a/h)*sqrt(kz/kx) in transverse
+anisotropy. Original rounded coefficients are kept:
 
 ```
 ln(CH) = 6.28*u/12 - 0.5*ln(u) - 1.088
@@ -93,12 +91,12 @@ D = D0                         (completo)
 D = D0 + sR                    (parcial Caso 1)
 ```
 
-La escala SI 2*pi*k_eff*b/mu es la escala de Darcy por longitud de pozo
-de referencia, coherente con Ec.3. No se cambia 6.28 por 2*pi dentro del
-factor geométrico ni se añade un B implícito. En el parcial, el numerador
-sigue siendo **b**, porque la reducción de longitud ya está en sR.
+SI scale 2*pi*k_eff*b/mu is the Darcy scale per reference well length, coherent with
+Eq. 3. 6.28 is not changed to 2*pi inside the geometric factor nor an implicit B
+added. In partial, the numerator remains **b**, because length reduction is already
+in sR.
 
-Para el parcial centrado isótropo, p=L/b y F es la función de Ec.8–9:
+For centered isotropic partial, p=L/b and F is the function of Eqs. 8–9:
 
 ```
 F(x) = -x*[0.145+ln(x)-0.137*x²]              0<x<=1
@@ -107,24 +105,24 @@ sR = (b/L-1)*[ln(h/rw)-1.84]
      + 2*b²/(L*h)*{F(p/2)+[F(1+p/2)-F(1-p/2)]/2}
 ```
 
-La implementación parcial usa una forma log1p algebraicamente equivalente
-para evitar cancelación cerca de L=b. No se mezcla esta fórmula isótropa
-con factores anisótropos. El radio rw es físico en las tres APIs; no se
-sustituye por el radio de capacidad de una elipse isopotencial.
+The partial implementation uses an algebraically equivalent log1p form to avoid
+cancellation near L=b. This isotropic formula is not mixed with anisotropic
+factors. Radius rw is physical in all three APIs; it is not replaced by the capacity
+radius of an isopotential ellipse.
 
-## Pronóstico y unidades
+## Forecast and units
 
-Todas las clases proporcionan:
+All classes provide:
 
 ```
 forecast(times_s, *, initial_pressure_pa, bottomhole_pressure_pa,
          storage_m3_per_pa, pressure_unit, volume_unit, time_unit)
 ```
 
-Las etiquetas deben suministrarse explícitamente como Pa, m3 y s. Se devuelve una tupla de
-`PSSState` de `wellkit._kernels.pvt.pss_material_balance`, conservando orden,
-tiempos repetidos y secuencia vacía. Presiones absolutas, pi>=pwf>=0; S>0
-aportado por el llamador en m³/Pa; tiempo t>=0 en s. Para cada t:
+Labels must be explicitly supplied as Pa, m3 and s. A tuple of
+`PSSState` from `wellkit._kernels.pvt.pss_material_balance` is returned, keeping
+order, repeated times and empty sequence. Absolute pressures, pi>=pwf>=0; S>0
+supplied by caller in m³/Pa; time t>=0 in s. For each t:
 
 ```
 pbar = pwf + (pi-pwf)*exp(-J*t/S)
@@ -132,12 +130,12 @@ q = J*(pi-pwf)*exp(-J*t/S)
 N = S*(pi-pwf)*[1-exp(-J*t/S)] = S*(pi-pbar)
 ```
 
-J en m³/(Pa s), q en m³/s y N en m³, todos a base de volumen de yacimiento.
-No son reservas económicas ni volumen de superficie. No se deriva S de
-k/geometría ni se atribuye la presión media a cada punto del reservorio.
-No se calculan PVT variable, cambio de fase, cronogramas o fricción de pozo.
+J in m³/(Pa s), q in m³/s and N in m³, all on reservoir-volume basis.
+They are not economic reserves or surface volume. S is not derived from
+k/geometry nor is mean pressure attributed to every reservoir point.
+Variable PVT, phase change, schedules or well friction are not computed.
 
-Ejemplo sintético mínimo mediante una API existente:
+Minimal synthetic example through an existing API:
 
 ```python
 from wellkit._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
@@ -155,57 +153,55 @@ rows = m.forecast([0,500,2000], initial_pressure_pa=3e7,
 assert abs(rows[-1].cumulative_m3-1e-5*(3e7-rows[-1].average_pressure_pa)) < 1e-12
 ```
 
-## Prueba cruzada portable y cobertura
+## Portable cross-test and coverage
 
-`specs/cases/pvt-horizontal-coverage.json` contiene siete casos estrictamente
-sintéticos SI y cinco rechazos. No contiene mediciones ni filas de tablas
-primarias. El oráculo independiente en `tests/test_pvt_horizontal_coverage.py`
-usa Decimal85, resistencia sin simplificar, las dos ramas de F y la solución
-exponencial del balance, sin llamar a helpers privados o fórmulas simplificadas
-de producción. Incluye entradas completas y resultados decimales portables.
+`specs/cases/pvt-horizontal-coverage.json` contains seven strictly synthetic SI
+cases and five rejections. It contains no measurements or primary table rows.
+The independent oracle in `tests/test_pvt_horizontal_coverage.py` uses Decimal85,
+unsimplified resistance, both F branches and the exponential balance solution,
+without calling private helpers or simplified production formulas. It includes
+complete inputs and portable decimal results.
 
-Los siete casos distinguen:
+The seven cases distinguish:
 
-- El completo isótropo y sus dos reducciones de identidad (kx=kz y L=b)
-  producen exactamente la misma resistencia, J y pronóstico.
-- Con k_eff constante, cambiar la razón transversal modifica solo el factor
-  geométrico; a razón constante, duplicar k_eff duplica J sin cambiar D.
-- Reducir L/b a 0.75 y 0.5 modifica sR y reduce J respecto al completo
-  isótropo en la misma caja, conservando el numerador b.
+- Full isotropic and its two identity reductions (kx=kz and L=b) produce exactly
+  the same resistance, J and forecast.
+- With constant k_eff, changing the transverse ratio modifies only the geometric
+  factor; at constant ratio, doubling k_eff doubles J without changing D.
+- Reducing L/b to 0.75 and 0.5 modifies sR and reduces J relative to full isotropic
+  in the same box, keeping numerator b.
 
-Se contrastan D y J a 4e-14 relativo frente al oráculo, pbar a 1e-7 Pa,
-q a 1e-13 m³/s y N a 1e-12 m³. Se verifica conservación, no mutación y
-rechazo de mezclas de dominios. Son tolerancias numéricas sintéticas; no
-validan error de campo ni permiten trasladar una presión medida entre
-convenciones distintas.
+D and J are compared at 4e-14 relative against the oracle, pbar at 1e-7 Pa,
+q at 1e-13 m³/s and N at 1e-12 m³. Conservation, non-mutation and rejection of
+domain mixes are verified. They are synthetic numerical tolerances; they do not
+validate field error nor allow transferring a measured pressure between different
+conventions.
 
-Los errores geométricos son `HorizontalPSSError`,
-`AnisotropicHorizontalPSSError` o `PartialHorizontalPSSError`, con `.code`.
-Se prueban `unsupported_penetration`, `anisotropy_domain`, `case1_domain`
-y `penetration_domain`; no hay fallback a otra clase. Parámetros
-anisótropos adicionales en la clase parcial no pertenecen a su firma.
-Los errores de tiempo, presión, S, unidades y resultados no representables
-del balance se propagan como `MaterialBalanceError`.
+Geometric errors are `HorizontalPSSError`, `AnisotropicHorizontalPSSError` or
+`PartialHorizontalPSSError`, with `.code`. `unsupported_penetration`,
+`anisotropy_domain`, `case1_domain` and `penetration_domain` are tested; there is
+no fallback to another class. Additional anisotropic parameters in the partial class
+do not belong to its signature. Time, pressure, S, unit and non-representable
+balance-result errors propagate as `MaterialBalanceError`.
 
-## Qué significa el Caso 2 para este cierre
+## What Case 2 means for this closure
 
-El Caso 2 está **documentado en el original**, Ec.10–12; no es una fórmula
-inexistente. En isotropía su condición publicada incluye b>1.33a y a>=h,
-y añade otras componentes de skin. Su implementación y cotejo serían una
-**ampliación posible fuera de este contrato**, no una brecha de los tres
-dominios declarados y comprobados aquí. Los coeficientes redondeados de las
-condiciones del artículo no se reinterpretan como una partición automática
-exhaustiva de toda caja.
+Case 2 is **documented in the original**, Eqs. 10–12; it is not a nonexistent
+formula. In isotropy its published condition includes b>1.33a and a>=h, and adds
+other skin components. Its implementation and comparison would be a **possible
+extension outside this contract**, not a gap in the three domains declared and
+checked here. Rounded coefficients of article conditions are not reinterpreted as
+an exhaustive automatic partition of every box.
 
-Una caja alargada en Y puede admitir un pozo completo, pero su tramo parcial
-no entra por ello en el Caso 1. La prueba cruzada demuestra expresamente
-aceptación del completo y rechazo del parcial en esa situación. No se
-requiere implementar todo el artículo para completar la capacidad acotada,
-ni se puede afirmar cobertura del Caso 2 a partir de este cierre.
+An elongated Y box may admit a full well, but its partial segment does not thereby
+enter Case 1. The cross-test expressly demonstrates acceptance of the full and
+rejection of the partial in that situation. Implementing the whole article is not
+required to complete the bounded capability, nor can Case 2 coverage be claimed from
+this closure.
 
-La cobertura queda completa **solo para la unión de los tres dominios**.
-Permanecen fuera: parcial anisótropo, Caso 2 parcial, L/b<0.5, penetración
-vertical, excentricidad, tensor rotado, pozo isopotencial/radio equivalente,
-daño o estimulación, fronteras abiertas, transitorio inicial, multifásico,
-PVT variable y escenarios de campo. No se amplían silenciosamente los
-contratos existentes ni se promete paridad con otras correlaciones.
+Coverage is complete **only for the union of the three domains**.
+Outside: anisotropic partial, partial Case 2, L/b<0.5, vertical penetration,
+eccentricity, rotated tensor, isopotential well/equivalent radius, damage or
+stimulation, open boundaries, initial transient, multiphase, variable PVT and field
+scenarios. Existing contracts are not silently widened nor parity with other
+correlations promised.

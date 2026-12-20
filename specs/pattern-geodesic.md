@@ -1,52 +1,52 @@
-# Geometría local WGS84 con backend explícito y opcional
+# Local WGS84 geometry with explicit optional backend
 
-## Alcance cerrado y fuentes
+## Closed scope and sources
 
-«Geometría de patrones: contornos, áreas y distancias» queda **completa dentro
-del dominio local declarado**, como alternativa geodésica al núcleo plano.
-Se exige WGS84, orden latitud/longitud explícito, grados y un centro por rol
-único. No se cambian el núcleo plano ni otras APIs. No se atribuye paridad SQL,
-reproyección general, precisión de datos de campo o comportamiento global.
+«Pattern geometry: contours, areas and distances» is **complete within the
+declared local domain**, as a geodesic alternative to the planar core.
+WGS84, explicit latitude/longitude order, degrees and a single center per role
+are required. The planar core and other APIs are not changed. No SQL parity,
+general reprojection, field data precision or global behavior is attributed.
 
-Fuentes primarias consultadas:
+Primary sources consulted:
 
 - [Karney, Algorithms for geodesics, arXiv:1109.4448v2](https://arxiv.org/abs/1109.4448v2):
-  fundamento del motor elipsoidal directo/inverso y de sus magnitudes integrales.
+  basis of the direct/inverse ellipsoidal engine and its integral magnitudes.
 - [Geodesics on an ellipsoid, GeographicLib](https://geographiclib.sourceforge.io/html/python/geodesics.html):
-  problemas geodésicos, ambigüedad de azimuts casi antipodales y área geodésica.
-- [API oficial Python](https://geographiclib.sourceforge.io/html/python/code.html):
-  WGS84, Inverse y Polygon/AddPoint/Compute; parámetros a=6378137 m y
-  f=1/298.257223563; salida de distancia en m y área en m².
+  geodesic problems, near-antipodal azimuth ambiguity and geodesic area.
+- [Official Python API](https://geographiclib.sourceforge.io/html/python/code.html):
+  WGS84, Inverse and Polygon/AddPoint/Compute; parameters a=6378137 m and
+  f=1/298.257223563; output distance in m and area in m².
 
-No se reimplementan los algoritmos de Karney. El backend es inyectable y
-explícito. El adaptador opcional usa GeographicLib pure Python, probado con
-versión **2.1**; no se añade una dependencia a pyproject ni se copia código de
-la biblioteca. Su ausencia no impide importar ni usar el paquete base.
+Karney algorithms are not reimplemented. The backend is injectable and explicit.
+The optional adapter uses GeographicLib pure Python, tested with version **2.1**;
+no dependency is added to pyproject nor library code copied. Its absence does not
+prevent importing or using the base package.
 
-## Dominio local y antimeridiano
+## Local domain and antimeridian
 
-Las coordenadas de **todos los miembros** deben cumplir:
+Coordinates of **all members** must satisfy:
 
-- |latitud| <=80 grados. Polos y proximidades por encima del límite se rechazan.
-- Rango de latitudes <=2 grados y rango de longitudes desenvueltas <=2 grados.
-- Un único corte de longitud por el mayor hueco circular entre valores distintos.
+- |latitude| <=80 degrees. Poles and proximity above the limit are rejected.
+- Latitude range <=2 degrees and unwrapped longitude range <=2 degrees.
+- A single longitude cut through the largest circular gap between distinct values.
 
-Son límites conservadores de contrato, no parámetros a ampliar silenciosamente.
-Constantes públicas MAX_ABS_LATITUDE=80 y MAX_LOCAL_SPAN=2. Un patrón local
-junto al antimeridiano es válido; uno casi antipodal, global, polar o candidato
-a encerrar un hemisferio no se acepta. Los límites se comprueban antes del
-contorno y del área. No se decide un interior global ni una orientación para
-el resto de la Tierra. Las aristas geodésicas pueden curvarse fuera del rectángulo
-de vértices, pero el dominio pequeño, lejos de los polos, evita la ambigüedad global.
+They are conservative contract limits, not parameters to widen silently.
+Public constants MAX_ABS_LATITUDE=80 and MAX_LOCAL_SPAN=2. A local pattern near
+the antimeridian is valid; a nearly antipodal, global, polar pattern or one that
+might enclose a hemisphere is not accepted. Limits are checked before contour and
+area. No global interior or orientation for the rest of Earth is decided.
+Geodesic edges may curve outside the vertex rectangle, but the small domain far
+from the poles avoids global ambiguity.
 
-Longitudes de entrada en [-180,180]; +180 se canoniza a -180. Se ordenan valores
-únicos y se calculan todos los huecos circulares, incluido el de cierre. Se corta
-después del mayor hueco; si hay empate, se rechaza con ambiguous_unwrap. Los
-valores menores al inicio del intervalo reciben +360. Así 179.5/-179.5 se
-representan como 179.5/180.5, sin convertir un segmento corto en uno de 359 grados.
-El inicio del intervalo queda en [-180,180) y es independiente del orden de entrada.
+Input longitudes in [-180,180]; +180 is canonicalized to -180. Unique values are
+sorted and all circular gaps computed, including the closing one. The cut is after
+the largest gap; if there is a tie, it is rejected with ambiguous_unwrap. Values
+below the interval start receive +360. Thus 179.5/-179.5 are represented as
+179.5/180.5, without turning a short segment into a 359-degree one.
+Interval start remains in [-180,180) and is independent of input order.
 
-## Entrada y API
+## Input and API
 
 ```python
 from wellkit.patterns import (
@@ -63,131 +63,131 @@ assert result.area_m2 > 0
 assert result.length_unit == "m"
 ```
 
-GeographicMember(member_id,role,latitude,longitude) es inmutable. Identidad/rol
-son cadenas no vacías ni solo espacios, conservadas literalmente. Coordenadas
-int/float finitas de Python sin bool; no se aceptan cadenas numéricas, NaN,
-infinitos o coordenadas fuera de [-90,90]/[-180,180]. Se convierten a float.
-No hay x/y ni conversión de metros, radianes o una proyección. El orden de todos
-los pares públicos, incluidos vértices, es **(latitude,longitude)**.
+GeographicMember(member_id,role,latitude,longitude) is immutable.
+Identity/role are non-empty, non-whitespace-only strings, kept literally.
+Finite Python int/float coordinates without bool; numeric strings, NaN, infinities
+or coordinates outside [-90,90]/[-180,180] are not accepted. They are converted
+to float. There is no x/y or conversion from meters, radians or a projection.
+Order of all public pairs, including vertices, is **(latitude,longitude)**.
 
-geodesic_geometry exige backend, center_role, datum y angular_unit nombrados,
-sin valores por defecto. datum debe ser WGS84 y angular_unit degree. Copia el
-iterable de miembros, exige identidades únicas y exactamente un miembro del rol
-de centro. Entrada vacía o rol ausente/múltiple falla. No infiere centro por
-símbolos, frecuencia, nombre o centroide. Calcula distancias del centro a todos
-los miembros, incluido él mismo; coincidencias de identidades distintas son válidas.
+geodesic_geometry requires named backend, center_role, datum and angular_unit,
+without defaults. datum must be WGS84 and angular_unit degree. It copies the
+member iterable, requires unique identities and exactly one member with the center
+role. Empty input or absent/multiple role fails. It does not infer center by
+symbols, frequency, name or centroid. It computes distances from center to all
+members, including itself; coincidences of distinct identities are valid.
 
-## Contorno y degeneración geodésica
+## Contour and geodesic degeneration
 
-Se ordenan coordenadas distintas por (longitud desenvuelta,latitud) para construir
-cadenas inferior/superior. En lugar de producto cruzado de grados se usa la
-orientación elipsoidal: para origen o, puntos a/b, el backend resuelve los
-azimuts iniciales aa/ab de las geodésicas cortas o->a y o->b. El signo de
-sin(aa-ab) define giro izquierdo/derecho. Diferencias exactas 0 y 180 grados
-se tratan como colineales. Se eliminan giros no positivos de cada cadena.
+Distinct coordinates are sorted by (unwrapped longitude,latitude) to build
+lower/upper chains. Instead of a degree cross product, ellipsoidal orientation is
+used: for origin o and points a/b, the backend solves initial azimuths aa/ab of
+short geodesics o->a and o->b. The sign of sin(aa-ab) defines left/right turn.
+Exact 0 and 180 degree differences are treated as collinear. Non-positive turns
+are removed from each chain.
 
-En este dominio local las geodésicas cortas y el orden longitudinal dan una
-envolvente local determinista. No es una envolvente de un dibujo lat/lon plano:
-tres puntos de igual latitud fuera del ecuador generalmente **no** son colineales
-en geodesia, por la curvatura de la arista; la prueba conserva su triángulo.
-No es una solución de envolvente global, geometría esférica de polos, uniones,
-huecos o anillos autointersectantes suministrados por el usuario.
+In this local domain short geodesics and longitudinal order give a deterministic
+local hull. It is not a hull of a planar lat/lon drawing: three points at equal
+latitude away from the equator are generally **not** geodesically collinear, due
+to edge curvature; the test keeps their triangle. It is not a solution for global
+hulls, spherical polar geometry, unions, holes or user-supplied self-intersecting
+rings.
 
-Un punto distinto da contorno de longitud uno y área cero. Dos extremos o
-conjunto colineal geodésico da segmento sin cerrar y área cero; ejemplos exactos
-comprobados: ecuador y meridiano. Tres o más vértices dan anillo cerrado con el
-primero repetido una sola vez, orientación antihoraria y arranque en el menor par
-(longitud desenvuelta,latitud). Las aristas son geodésicas WGS84 más cortas,
-no arcos de paralelo ni segmentos rectos de un mapa.
+A distinct point gives a length-one contour and zero area. Two endpoints or a
+geodesically collinear set give an unclosed segment and zero area; exact checked
+examples: equator and meridian. Three or more vertices give a closed ring with the
+first repeated once, counterclockwise orientation and start at the smallest
+(unwrapped longitude,latitude) pair. Edges are shortest WGS84 geodesics, not
+parallel arcs or straight map segments.
 
-El backend calcula el área firmada CCW de los vértices sin repetir el cierre.
-Se exige resultado finito no negativo y estrictamente menor que el área de un
-hemisferio WGS84. No se aplica abs a una orientación equivocada ni se usa la
-superficie complementaria. El límite hemisférico se calcula por la fórmula
-analítica del área del elipsoide y se coteja con area0 del motor; no sustituye
-los límites locales previos. Distancias son geodésicas inversas directas centro–
-miembro, no cuatro tramos de lat/lon ni distancias euclídeas.
+The backend computes CCW signed area of vertices without repeating closure.
+A finite non-negative result strictly less than half a WGS84 hemisphere area is
+required. No abs is applied to a wrong orientation nor is the complementary
+surface used. The hemispheric limit is computed by the analytic ellipsoid area
+formula and compared with engine area0; it does not replace previous local limits.
+Distances are direct inverse geodesics center–member, not four lat/lon segments or
+Euclidean distances.
 
-GeodesicGeometry entrega contour, area_m2, center_id, distances ordenadas por
-member_id (GeodesicDistance con distance_m), unwrap_start, backend_name y unidades
-explícitas. Contour conserva longitudes **desenvueltas**, que pueden superar 180.
-No deben normalizarse por separado al dibujar sin respetar el corte. No hay estado
-persistente ni modificación de entradas.
+GeodesicGeometry delivers contour, area_m2, center_id, distances ordered by
+member_id (GeodesicDistance with distance_m), unwrap_start, backend_name and
+explicit units. Contour keeps **unwrapped** longitudes, which may exceed 180.
+They must not be normalized separately when drawing without respecting the cut.
+There is no persistent state or input modification.
 
-## Protocolo del backend y adaptador opcional
+## Backend protocol and optional adapter
 
-Un backend inyectado declara a=WGS84_A, f=WGS84_F y name no vacío, e implementa:
+An injected backend declares a=WGS84_A, f=WGS84_F and non-empty name, and implements:
 
 - inverse(lat1,lon1,lat2,lon2) -> InverseGeodesic(distance_m,initial_azimuth_deg).
-  Distancia finita no negativa; azimut inicial finito en [-180,180] grados, con convención
-  geodésica desde norte y sentido horario. Debe admitir longitudes desenvueltas.
-- polygon_area(vertices_lat_lon) -> área firmada CCW en m² de aristas geodésicas.
-  El iterable no repite el primer vértice. El backend cierra el polígono.
+  Finite non-negative distance; finite initial azimuth in [-180,180] degrees, with
+  geodesic convention from north clockwise. It must admit unwrapped longitudes.
+- polygon_area(vertices_lat_lon) -> CCW signed area in m² of geodesic edges.
+  The iterable does not repeat the first vertex. The backend closes the polygon.
 
-Se validan metadatos, métodos y resultados, pero no se puede auditar a partir de
-ellos que un backend externo realmente implemente WGS84 o declare unidades con
-honestidad. Es una frontera de confianza explícita del llamador. El stub de
-pruebas base solo valida el protocolo; no se usa como evidencia geodésica.
+Metadata, methods and results are validated, but it cannot be audited from them
+whether an external backend really implements WGS84 or honestly declares units.
+It is an explicit caller trust boundary. The base test stub only validates the
+protocol; it is not used as geodesic evidence.
 
-GeographicLibBackend importa geographiclib y geographiclib.geodesic únicamente
-al construirse. Usa Geodesic.WGS84.Inverse y Polygon con AddPoint y
-Compute(reverse=False,sign=True). Version/name quedan visibles en backend_name.
-Si no está instalada, lanza GeodesicError con optional_backend_missing y una
-instrucción clara de instalarla separadamente o inyectar otro backend. No hay
-instalación automática, fallback esférico o cambio de dependencia del paquete.
-Una instalación rota por falta de otro módulo no se oculta como ausencia opcional.
+GeographicLibBackend imports geographiclib and geographiclib.geodesic only when
+constructed. It uses Geodesic.WGS84.Inverse and Polygon with AddPoint and
+Compute(reverse=False,sign=True). Version/name remain visible in backend_name.
+If not installed, it raises GeodesicError with optional_backend_missing and a clear
+instruction to install it separately or inject another backend. There is no
+automatic installation, spherical fallback or package dependency change.
+A broken installation missing another module is not hidden as optional absence.
 
-La API inversa del adaptador puede resolver una pareja global del motor, y se
-contrasta con el ejemplo casi antipodal oficial (-41.32,174.81)/(40.96,-5.50),
-distancia 19959679.26735382 m. Eso verifica el adaptador; **no** amplía el dominio
-de geodesic_geometry, que rechaza esa misma pareja como patrón no local.
+The adapter inverse API can solve a global engine pair, and is compared with the
+official near-antipodal example (-41.32,174.81)/(40.96,-5.50), distance
+19959679.26735382 m. That verifies the adapter; it does **not** widen the domain of
+geodesic_geometry, which rejects that same pair as a non-local pattern.
 
-## Evidencia reproducible y precisión
+## Reproducible evidence and precision
 
-Fixture sintético specs/cases/pattern-geodesic.json: cuadrado de un grado desde
-(0,0) a (1,1). Distancia ecuatorial analítica a*pi/180=111319.49079327357 m.
-Área de referencia 12308778361.469452 m², calculada con GeographicLib 2.1; se
-etiqueta como referencia del backend, **no** como oráculo independiente.
+Synthetic fixture specs/cases/pattern-geodesic.json: one-degree square from
+(0,0) to (1,1). Analytic equatorial distance a*pi/180=111319.49079327357 m.
+Reference area 12308778361.469452 m², computed with GeographicLib 2.1; it is
+labeled backend reference, **not** independent oracle.
 
-Hay un contraste adicional de área: sobre cada arista geodésica muestreada por
-el motor se integra una densidad superficial analítica independiente del acumulador
-Polygon. Con e²=f(2-f), u=sin(phi), la primitiva en latitud es:
+There is an additional area comparison: over each geodesic edge sampled by the
+engine, an analytic surface density independent of the Polygon accumulator is
+integrated. With e²=f(2-f), u=sin(phi), the latitude antiderivative is:
 
 ```
 S(phi)=a²*(1-e²)/2 * (u/(1-e²*u²) + atanh(e*u)/e)
 Area_CCW = -integral_boundary S(phi) dlongitude
 ```
 
-La forma proviene del elemento de superficie elipsoidal
+The form comes from the ellipsoidal surface element
 `a²*(1-e²)*cos(phi)/(1-e²*sin²(phi))² dphi dlongitude`.
-Trapezoides con 256/512/1024 subdivisiones de cada arista convergen y dan error
-final menor que 1 m². Las aristas dependen del inverso del mismo backend, pero
-el cálculo de área es independiente del algoritmo Polygon; no se oculta esa
-parte compartida del contraste.
+Trapezoids with 256/512/1024 subdivisions of each edge converge and give final
+error less than 1 m². Edges depend on the same backend's inverse, but area
+calculation is independent of the Polygon algorithm; that shared part of the
+comparison is not hidden.
 
-Pruebas base: backend inyectado, orden de ejes/anillo, rol, degeneración,
-dominio local, polos/opuestos, resultados mayores
-que hemisferio, no finitos y errores. Un subproceso Python -I bloquea explícitamente
-geographiclib y comprueba importación sin ella y error diferido al construir el
-adaptador. Pruebas opcionales reales: fixture, ecuador, antimeridiano, puntos
-casi coincidentes a ambos lados del corte, alias +180/-180, invariancia de orden,
-colinealidad geodésica, ejemplo casi antipodal oficial e integral de área.
+Base tests: injected backend, axis/ring order, role, degeneration, local domain,
+poles/opposites, results larger than hemisphere, non-finite values and errors.
+A Python -I subprocess explicitly blocks geographiclib and checks import without
+it and deferred error when constructing the adapter. Real optional tests: fixture,
+equator, antimeridian, nearly coincident points on both sides of the cut, +180/-180
+alias, order invariance, geodesic collinearity, official near-antipodal example
+and area integral.
 
-Tolerancias: 1e-8 m en ecuador/ejemplo inverso oficial, 1e-7 m para diferencia de
-longitudes casi coincidentes cerca de 180, .01 m² para referencia/invariancia de
-área y 1 m² para cuadratura superficial auxiliar. No se promete precisión de datos
-reales ni una tolerancia global del contorno cerca de degeneración. Azimuts y
-giros usan float, sin predicados exactos: conjuntos casi colineales pueden perder
-resolución, cambiar topología o ser rechazados por orientación/área del backend.
+Tolerances: 1e-8 m on equator/official inverse example, 1e-7 m for longitude
+difference of nearly coincident points near 180, .01 m² for area reference/
+invariance and 1 m² for auxiliary surface quadrature. Real data precision and a
+global contour tolerance near degeneration are not promised. Azimuths and turns
+use float, without exact predicates: nearly collinear sets may lose resolution,
+change topology or be rejected by backend orientation/area.
 
-GeodesicError(ValueError) expone códigos invalid_identity, invalid_coordinate,
+GeodesicError(ValueError) exposes codes invalid_identity, invalid_coordinate,
 invalid_reference, invalid_member, duplicate_member, ambiguous_center,
 invalid_backend, invalid_backend_result, backend_failure, ambiguous_unwrap,
-nonlocal_pattern y optional_backend_missing. Errores del backend se encadenan
-como causa, sin salida parcial. Argumentos obligatorios omitidos producen TypeError.
+nonlocal_pattern and optional_backend_missing. Backend errors are chained as cause,
+without partial output. Omitted required arguments raise TypeError.
 
-La distribución se valida en dos venv: wheel base sin GeographicLib, con su
-suite y cinco integraciones opcionales omitidas explícitamente; y la misma wheel
-con GeographicLib 2.1 instalado separadamente, ejecutando también esas cinco
-pruebas. Suite/fixtures se copian fuera del checkout y se usa Python -I. No se
-modifica CI, pyproject ni el entorno base para incorporar una dependencia.
+Distribution is validated in two venvs: base wheel without GeographicLib, with
+its suite and five optional integrations explicitly skipped; and the same wheel
+with GeographicLib 2.1 installed separately, also running those five tests.
+Suite/fixtures are copied outside the checkout and Python -I is used. CI,
+pyproject and the base environment are not modified to incorporate a dependency.

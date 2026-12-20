@@ -1,21 +1,21 @@
-# Reducciones explícitas de una serie
+# Explicit reductions of a series
 
-## Alcance y trazabilidad
+## Scope and traceability
 
-Especificación autónoma, biblioteca estándar Python >=3.11, sin datos ni código
-de proveedores y sin dependencias nuevas. Completa las siguientes casillas de
-TODO.md en la base `a5a886e8363ad74e67a4edd9e935a30c05f994af`, sin modificar TODO,
-índice, README, configuración de construcción ni CI:
+Autonomous specification, standard-library Python >=3.11, without vendor data or
+code and without new dependencies. It completes the following TODO.md items at
+base `a5a886e8363ad74e67a4edd9e935a30c05f994af`, without modifying TODO, index,
+README, build configuration or CI:
 
-- Línea 67: `Suma y promedio móviles sobre ventanas explícitas.`
-- Línea 68: `Reducciones por período: suma, promedio, extremos y primer/último valor.`
-- Línea 69: `Reducciones acumuladas y reinicio explícito de acumuladores.`
-- Línea 70: `Medidas de dispersión sobre series: varianza, desviación estándar y desviación absoluta.`
+- Line 67: `Moving sum and mean over explicit windows.`
+- Line 68: `Period reductions: sum, mean, extremes and first/last value.`
+- Line 69: `Cumulative reductions and explicit accumulator reset.`
+- Line 70: `Dispersion measures over series: variance, standard deviation and absolute deviation.`
 
-Las cuatro están completas dentro del contrato descrito; ninguna queda parcial.
-No implementa otras casillas de series, ni paridad con software de terceros.
+All four are complete within the described contract; none is partial.
+It does not implement other series items, nor parity with third-party software.
 
-## Entrada y API pública
+## Input and public API
 
 ```python
 from wellkit._kernels.series.reductions import (
@@ -29,122 +29,123 @@ assert reduce_values([0, 2, 4], operation="variance", min_points=2,
                      null_policy="omit", normalization="sample", center="mean") == 4
 ```
 
-Cada llamada representa **una sola serie**, una magnitud y una unidad comparable,
-resueltas por el cliente. No recibe identidades ni combina columnas, pozos o series.
-No comprueba dimensiones. Suma, media, extremos, primer/último valor y desviaciones
-conservan la unidad; varianza usa su cuadrado. No pondera por duración o exposición.
-Los iterables finitos se consumen una vez sin mutarlos; salidas materializadas.
+Each call represents **one series**, one magnitude and comparable unit, resolved
+by the caller. It receives no identities and combines no columns, wells or series.
+It does not check dimensions. Sum, mean, extremes, first/last value and deviations
+keep the unit; variance uses its square. It does not weight by duration or
+exposure. Finite iterables are consumed once without mutating them; outputs are
+materialized.
 
-Valores: int/float Python exactos (no bool ni subclases), finitos y dentro del
-rango float de entrada, o `None`. Admite negativos y cero medido; rechaza NaN,
-infinitos, cadenas y enteros fuera de rango. Los enteros se conservan exactamente
-para el cálculo; no se redondean primero a float. Null solo se representa por None
-(`null` en JSON). No hay coerción, interpolación ni relleno.
+Values: exact Python int/float (not bool or subclasses), finite and within float
+input range, or `None`. Negatives and measured zero are admitted; NaN, infinities,
+strings and out-of-range integers are rejected. Integers are kept exactly for
+calculation; they are not rounded to float first. Null is represented only by
+None (`null` in JSON). There is no coercion, interpolation or filling.
 
-Todas las funciones requieren `operation`, `min_points` y `null_policy` explícitos:
+All functions require explicit `operation`, `min_points` and `null_policy`:
 
-- `min_points`: entero positivo, excluido bool; cuenta solo valores no null.
-- `null_policy="omit"`: omite None dentro del conjunto seleccionado.
-- `null_policy="propagate"`: cualquier None en el conjunto produce None.
+- `min_points`: positive integer, excluding bool; counts only non-null values.
+- `null_policy="omit"`: omits None inside the selected set.
+- `null_policy="propagate"`: any None in the set produces None.
 
-Si no alcanza el mínimo, devuelve None. Incluso la suma vacía/all-null devuelve
-None, nunca cero artificial. Valida valores de toda la entrada, incluso fuera de
-ventanas solicitadas o en conjuntos insuficientes. Una entrada inválida falla sin
-resultados parciales. No incluye diagnóstico de cobertura porcentual.
+If it does not reach the minimum, it returns None. Even empty/all-null sum returns
+None, never artificial zero. It validates values of the entire input, even outside
+requested windows or in insufficient sets. An invalid input fails without partial
+results. It does not include percentage coverage diagnostics.
 
-## Operaciones y fórmulas
+## Operations and formulas
 
 `reduce_values(values, *, operation, min_points, null_policy,
-normalization=None, center=None)` devuelve float o None. Las operaciones básicas
-son `sum`, `mean`, `min`, `max`, `first`, `last`. Primer/último seleccionan el
-primer/último **valor no null** bajo omit; propagate sigue la regla anterior.
-No ordena valores para decidir primer/último. Todas las ocurrencias pesan igual.
+normalization=None, center=None)` returns float or None. Basic operations are
+`sum`, `mean`, `min`, `max`, `first`, `last`. First/last select the first/last
+**non-null value** under omit; propagate follows the preceding rule.
+It does not sort values to decide first/last. All occurrences weigh the same.
 
-Las operaciones de dispersión también están disponibles en períodos y acumulados:
+Dispersion operations are also available in periods and cumulatives:
 
-| operation | normalization obligatorio | center obligatorio | Fórmula |
+| operation | required normalization | required center | Formula |
 | --- | --- | --- | --- |
-| variance | population o sample | mean | Σ(x−μ)² / n o Σ(x−μ)² / (n−1) |
-| stddev | population o sample | mean | raíz de la varianza anterior |
-| absolute_deviation | population | mean o median | Σ\|x−c\| / n |
+| variance | population or sample | mean | Σ(x−μ)² / n or Σ(x−μ)² / (n−1) |
+| stddev | population or sample | mean | square root of preceding variance |
+| absolute_deviation | population | mean or median | Σ\|x−c\| / n |
 
-μ=Σx/n. `median` ordena solo para calcular el centro; para n par toma la media
-de los dos valores centrales. La desviación absoluta es la **media** de las
-distancias absolutas al centro declarado, no mediana de distancias (MAD).
-No admite corrección muestral para esa operación. Muestra requiere al menos dos
-valores válidos, además de min_points; devuelve None con uno. Población de un
-valor y muestra constante suficiente tienen dispersión cero válida.
-Los parámetros de dispersión deben omitirse (None) en operaciones básicas;
-no se ignoran parámetros incompatibles.
+μ=Σx/n. `median` sorts only to compute the center; for even n it takes the mean
+of the two central values. Absolute deviation is the **mean** of absolute
+distances to the declared center, not median of distances (MAD).
+No sample correction is admitted for that operation. Sample requires at least two
+valid values, besides min_points; it returns None with one. Population of one
+value and a sufficiently large constant sample have valid zero dispersion.
+Dispersion parameters must be omitted (None) in basic operations; incompatible
+parameters are not ignored.
 
-## Ventanas, calendario y reinicios
+## Windows, calendar and resets
 
-`moving_reduce(values, *, windows, operation, min_points, null_policy)` admite
-solo sum y mean. `windows` contiene pares de índices enteros `[start, stop)`,
-0 ≤ start ≤ stop ≤ longitud. **Ambos** límites deben ser no decrecientes entre
-ventanas. Admite solapamiento, repetición y ventanas vacías. Cada ventana produce
-exactamente una salida, en el orden suministrado. No añade ventanas iniciales,
-no comprime posiciones null y no convierte huecos en observaciones. El cliente
-construye las ventanas; no se infiere una longitud ni un calendario.
+`moving_reduce(values, *, windows, operation, min_points, null_policy)` admits
+only sum and mean. `windows` contains pairs of integer indices `[start, stop)`,
+0 ≤ start ≤ stop ≤ length. **Both** limits must be non-decreasing across windows.
+It admits overlap, repetition and empty windows. Each window produces exactly one
+output, in supplied order. It adds no initial windows, does not compress null
+positions and does not turn gaps into observations. The caller builds the windows;
+no length or calendar is inferred.
 
 `reduce_periods(observations, *, periods, operation, min_points, null_policy,
-normalization=None, center=None)` recibe pares `(datetime.date, value)` y objetos
-`wellkit._kernels.series.calendar.Period`. Reutiliza `group_observations` para validar
-y agrupar períodos ordenados, disjuntos y semiabiertos `[start, stop)`. Todas las
-observaciones deben estar cubiertas: rechaza huecos que contengan observaciones
-y la fecha del stop final. Exige fechas en orden no decreciente antes de agrupar;
-no acepta datetime ni cadenas. Fechas repetidas representan observaciones
-explícitas distintas y conservan orden y peso. No deduplica. Devuelve tupla de
-`PeriodReduction(period, count, value)`, dataclass inmutable; count cuenta no-null,
-incluso si propagate impide el resultado. Conserva períodos vacíos con count=0,
-value=None. No crea días intermedios. Sin períodos ni filas devuelve ().
+normalization=None, center=None)` receives `(datetime.date, value)` pairs and
+`wellkit._kernels.series.calendar.Period` objects. It reuses `group_observations`
+to validate and group ordered, disjoint half-open periods `[start, stop)`. All
+observations must be covered: it rejects gaps containing observations and the
+final stop date. It requires non-decreasing dates before grouping; it accepts no
+datetime or strings. Repeated dates represent distinct explicit observations and
+keep order and weight. It does not deduplicate. Returns a tuple of immutable
+`PeriodReduction(period, count, value)` dataclasses; count counts non-null, even
+if propagate prevents the result. It keeps empty periods with count=0,
+value=None. It creates no intermediate days. Without periods or rows it returns ().
 
 `cumulative_reduce(values, *, reset_before, operation, min_points, null_policy,
-normalization=None, center=None)` devuelve una tupla con una salida por fila.
-La salida i reduce desde el último reinicio hasta i inclusive. `reset_before`
-contiene índices enteros válidos estrictamente crecientes; [] declara ausencia
-de reinicios. El reinicio se aplica **antes** de incorporar esa fila, que inicia
-el nuevo segmento. Admite índice 0 redundante; rechaza duplicados, bool, índices
-negativos o fuera de entrada. None no reinicia; con propagate contamina solo
-hasta el siguiente reinicio explícito. No resetea al alcanzar min_points, por
-cambio de fecha, signo, null o cero. Entrada y reinicios vacíos devuelven ().
+normalization=None, center=None)` returns a tuple with one output per row.
+Output i reduces from the last reset to i inclusive. `reset_before` contains valid
+strictly increasing integer indices; [] declares no resets. The reset is applied
+**before** incorporating that row, which starts the new segment. Redundant index 0
+is admitted; duplicates, bool, negative or out-of-input indices are rejected.
+None does not reset; with propagate it contaminates only until the next explicit
+reset. It does not reset on reaching min_points, date change, sign, null or zero.
+Empty input and resets return ().
 
-## Precisión, errores y límites
+## Precision, errors and limits
 
-Los cálculos usan Fraction de biblioteca estándar para conservar el valor exacto
-de cada int o float binario suministrado: sumas con cancelación y diferencias
-pequeñas sobre centros grandes no sufren una resta de cuadrados flotante.
-Se redondea el resultado final a float. Para stddev, raíz decimal con 80 dígitos
-antes de convertir a float evita exigir que la varianza sea un float finito.
-Se permite redondeo/subdesbordamiento normales; no se garantiza redondeo correcto
-en todos los casos límite de raíz. Una salida fuera del rango float finito falla
-con SeriesError `result_out_of_range`, sin saturar ni devolver infinito.
+Calculations use standard-library Fraction to preserve the exact value of each
+supplied int or binary float: sums with cancellation and small differences over
+large centers do not suffer floating subtraction of squares. The final result is
+rounded to float. For stddev, a decimal root with 80 digits before float conversion
+avoids requiring variance to be a finite float. Normal rounding/underflow are
+allowed; correct rounding is not guaranteed in all root edge cases. An output
+outside finite float range fails with SeriesError `result_out_of_range`, without
+saturating or returning infinity.
 
-La implementación prioriza claridad y exactitud sobre rendimiento: materializa
-entradas y recalcula cada ventana/prefijo. Acumulados pueden requerir trabajo
-cuadrático y aritmética racional costosa; no es una API streaming o para volúmenes
-masivos. No hay estado global ni acumulador compartido entre llamadas.
+The implementation prioritizes clarity and exactness over performance: it
+materializes inputs and recomputes each window/prefix. Cumulatives may require
+quadratic work and expensive rational arithmetic; it is not a streaming API or
+for massive volumes. There is no global state or shared accumulator between calls.
 
-Errores SeriesError con texto estable: `invalid_operation`, `invalid_min_points`,
+SeriesError with stable text: `invalid_operation`, `invalid_min_points`,
 `invalid_null_policy`, `dispersion_convention_required`,
 `unexpected_dispersion_convention`, `invalid_value`, `result_out_of_range`,
 `invalid_moving_operation`, `invalid_window`, `unordered_windows`,
-`invalid_reset_indices`, `date_required`, `unordered_observations`, y los errores
-documentados por calendar al validar períodos/cobertura. Opciones se validan
-antes de valores; ventanas y reinicios después de valores. Iterables rotos,
-filas mal formadas/no desempaquetables y parámetros ausentes conservan el error
-Python correspondiente. Los constructores de resultados son contenedores, sin
-validación adicional para construcción manual.
+`invalid_reset_indices`, `date_required`, `unordered_observations`, and the errors
+documented by calendar when validating periods/coverage. Options are validated
+before values; windows and resets after values. Broken iterables, malformed/non-
+unpackable rows and missing parameters keep the corresponding Python error. Result
+constructors are containers, without additional validation for manual
+construction.
 
-## Evidencia reproducible
+## Reproducible evidence
 
-[cases/series-reductions.json](cases/series-reductions.json) es un fixture JSON
-portable, sintético e independiente con expectativas constantes. Por ejemplo,
-[0,null,4] tiene suma 4 y media 2; [0,2,4] tiene μ=2, suma de cuadrados 8,
-varianza poblacional 8/3 y muestral 4. [0,0,9] tiene desviación absoluta 4
-alrededor de media 3, y 3 alrededor de mediana 0. No genera expectativas a partir
-de la implementación. Las pruebas consumen únicamente la API pública y verifican
-orden, extremos, conteo, límites, errores, calendarios y reinicios.
+[cases/series-reductions.json](cases/series-reductions.json) is a portable,
+synthetic and independent JSON fixture with constant expectations. For example,
+[0,null,4] has sum 4 and mean 2; [0,2,4] has μ=2, sum of squares 8,
+population variance 8/3 and sample variance 4. [0,0,9] has absolute deviation 4
+around mean 3, and 3 around median 0. It does not generate expectations from the
+implementation. Tests consume only the public API and verify order, extremes,
+count, limits, errors, calendars and resets.
 
 ```sh
 PYTHONPATH=src python -m unittest discover -s tests -v
@@ -152,6 +153,13 @@ git diff --check
 python -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/series-wheel .
 ```
 
-El PR registra SHA exacto y prueba del wheel instalado en un venv limpio,
-`python -I` desde fuera del checkout con copia portable de pruebas y fixture.
-No se verifica software proveedor, otras versiones de Python o sistemas operativos.
+The PR records exact SHA and installed wheel test in a clean venv,
+`python -I` from outside the checkout with portable copy of tests and fixture.
+Vendor software, other Python versions or operating systems are not verified.
+
+## Sources and decisions
+
+Method defined by Wellkit: explicit window, period and cumulative reduction
+semantics, dispersion conventions and rational accumulation are Wellkit's own
+explicit series contract definitions; no vendor software or external standard is
+attributed.

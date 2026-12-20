@@ -1,31 +1,31 @@
-# Líneas con anisotropía homogénea SPD y controles métricos explícitos
+# Streamlines with homogeneous SPD anisotropy and explicit metric controls
 
-## Alcance útil y estado
+## Useful scope and status
 
-Se resuelve un modelo autónomo de líneas de corriente en un plano homogéneo,
-isotrópico en coordenadas afines, con anisotropía física constante definida por
-un tensor simétrico positivo definido (SPD) 2D. Caudales netos firmados, coherentes
-en una unidad y en condiciones de yacimiento. Flujo monofásico incompresible;
-no hay calibración de campo, heterogeneidad, geodesia o dependencia temporal.
+An autonomous model of streamlines on a homogeneous plane, isotropic in affine
+coordinates, with constant physical anisotropy defined by a 2D symmetric positive
+definite (SPD) tensor is resolved. Signed net rates, coherent in one unit and at
+reservoir conditions. Single-phase incompressible flow; there is no field
+calibration, heterogeneity, geodesy or time dependence.
 
-El alcance útil de «Líneas de corriente de un barrido productor–inyector» queda
-implementado y comprobado **para este modelo y el contrato de paso/captura en
-métrica afín**. La casilla general sigue parcial: no se atribuye paridad con un
-motor externo ni captura circular/paso constante en el plano físico. No se
-modifica TODO. Ninguna otra casilla se cierra. Frentes, tránsito y reparto con
-anisotropía quedan fuera de este PR; no se usa un modelo isotrópico de tiempos
-como si describiera estas líneas físicas anisotrópicas.
+The useful scope of «Streamlines of a producer–injector sweep» is implemented and
+checked **for this model and the step/capture contract in affine metric**. The
+general item remains partial: no parity with an external engine is attributed nor
+circular capture/constant step in the physical plane. TODO is not modified. No
+other item is closed. Anisotropic fronts, transit and allocation are outside this
+PR; no isotropic time model is used as if it described these anisotropic physical
+lines.
 
-Se reutiliza trace_streamlines mediante una transformación reversible de sus
-entradas y salidas. No hay cambios hacia atrás al núcleo ni dependencias nuevas.
-Especificación, fixture y pruebas son sintéticos y no usan datos externos.
+trace_streamlines is reused through a reversible transformation of its inputs and
+outputs. There are no changes back to the core nor new dependencies.
+Specification, fixture and tests are synthetic and use no external data.
 
-## Derivación de Darcy y conservación
+## Darcy derivation and conservation
 
-Sea K una matriz SPD constante, h un espesor constante, mu una viscosidad
-constante y q el caudal volumétrico de una fuente en yacimiento. Para
-`d=p-p_i`, `rho²=d^T*K^-1*d`, el potencial radial transformado es log(rho).
-Una solución puntual de presión, salvo constante y condiciones de referencia, es:
+Let K be a constant SPD matrix, h constant thickness, mu constant viscosity and q
+volumetric source rate at reservoir. For `d=p-p_i`, `rho²=d^T*K^-1*d`, the
+transformed radial potential is log(rho). A point pressure solution, up to
+constant and reference conditions, is:
 
 ```
 P_i = -mu*q_i/(2*pi*h*sqrt(det K)) * log(rho_i)
@@ -34,26 +34,27 @@ u_i = -(K/mu)*grad(P_i)
     = q_i*d_i/(2*pi*h*sqrt(det K)*rho_i²)
 ```
 
-Por tanto la contribución de velocidad superficial de Darcy **no** apunta
-necesariamente según la normal euclídea de una elipse de presión. Para una sola
-fuente está en dirección de d, con magnitud angularmente dependiente. Para
-varias fuentes/sumideros se suman los vectores de esas contribuciones. No se
-multiplican sin derivación los componentes x/y de un campo isotrópico.
+Therefore the Darcy superficial velocity contribution does **not** necessarily
+point along the Euclidean normal of a pressure ellipse. For a single source it is
+along d, with angularly dependent magnitude. For several sources/sinks those
+contribution vectors are summed. The x/y components of an isotropic field are not
+multiplied without derivation.
 
-La forma usada para trazar es el campo sin el factor común `1/(2*pi*h)`:
+The form used for tracing is the field without the common factor `1/(2*pi*h)`:
 
 ```
 F(p) = sum_i q_i*d_i/(sqrt(det K)*(d_i^T*K^-1*d_i))
 ```
 
-F tiene unidades caudal/longitud; no es velocidad de poro ni proporciona tiempos.
-Un factor positivo común de K se cancela entre determinante y forma cuadrática:
-con q impuesto cambia la presión necesaria, pero no F ni las trayectorias.
-Por eso la API recibe un tensor **relativo**, sin estimar permeabilidad absoluta.
+F has units rate/length; it is not pore velocity nor does it provide times.
+A common positive factor of K cancels between determinant and quadratic form:
+with imposed q the required pressure changes, but not F or trajectories.
+Therefore the API receives a **relative** tensor, without estimating absolute
+permeability.
 
-Para mostrar conservación y justificar el trazador reutilizado, definir
-`C=K/sqrt(det K)` (det C=1) y su Cholesky `C=A*A^T` (A triangular inferior con
-diagonal positiva, det A=1). Con `p=origin+A*xi`:
+To show conservation and justify the reused tracer, define
+`C=K/sqrt(det K)` (det C=1) and its Cholesky `C=A*A^T` (A lower triangular with
+positive diagonal, det A=1). With `p=origin+A*xi`:
 
 ```
 |xi-xi_i|² = d_i^T*C^-1*d_i
@@ -61,19 +62,19 @@ F_metric(xi) = sum_i q_i*(xi-xi_i)/|xi-xi_i|²
 F_physical(p) = A*F_metric(xi)
 ```
 
-La transformación de un vector no se confunde con la de un gradiente: el
-gradiente lleva A^-T; Darcy C lo convierte en A. La divergencia bajo este cambio
-constante conserva la fuente porque det A=1. El flujo de F/(2*pi*h) por una
-curva afín cerrada alrededor de la fuente, multiplicado por h, integra q. Esa
-identidad se contrasta independientemente sobre una elipse analítica.
+Transformation of a vector is not confused with that of a gradient: the gradient
+carries A^-T; Darcy C transforms it into A. Divergence under this constant change
+conserves the source because det A=1. The flux of F/(2*pi*h) through a closed
+affine curve around the source, multiplied by h, integrates q. That identity is
+compared independently on an analytic ellipse.
 
-Si `dxi/ds_metric=F_metric/|F_metric|`, al mapearlo se obtiene
-`dp/ds_metric=A*F_metric/|F_metric|`, un múltiplo positivo de F_physical. Es la
-misma curva integral con otra parametrización. El paso Euler en xi puede por
-eso reutilizarse; **su longitud física no es constante**. No se convierte
-s_metric en tiempo ni en longitud de arco físico.
+If `dxi/ds_metric=F_metric/|F_metric|`, mapping it gives
+`dp/ds_metric=A*F_metric/|F_metric|`, a positive multiple of F_physical. It is the
+same integral curve with another parameterization. The Euler step in xi can
+therefore be reused; **its physical length is not constant**. s_metric is not
+turned into time or physical arc length.
 
-## API pública
+## Public API
 
 ```python
 from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
@@ -93,127 +94,129 @@ line, = result.physical_lines
 assert (line.termination, line.target_id) == ("producer_reached", "P")
 ```
 
-`PermeabilityTensor(xx,xy,yy,*,tensor_unit)` representa `[[xx,xy],[xy,yy]]` en
-los ejes físicos x/y suministrados. tensor_unit debe ser exactamente relative:
-componentes adimensionales en una misma escala. Números int/float finitos de
-Python sin bool, convertidos a float. Diagonales positivas y determinante
-positivo, evaluados por Cholesky a precisión float. No se arregla un tensor
-indefinido, singular o mal condicionado mediante recorte de autovalores.
+`PermeabilityTensor(xx,xy,yy,*,tensor_unit)` represents `[[xx,xy],[xy,yy]]` in the
+supplied physical x/y axes. tensor_unit must be exactly relative: dimensionless
+components on the same scale. Finite Python int/float numbers without bool,
+converted to float. Positive diagonals and positive determinant, evaluated by
+Cholesky in float precision. An indefinite, singular or ill-conditioned tensor is
+not fixed by eigenvalue clipping.
 
-El tensor es inmutable. `.affine` devuelve A como tupla de dos filas.
-`to_metric(point, *, origin)` y `to_physical(point, *, origin)` hacen el cambio
-afin/contrario con origen explícito. Todos los puntos y el origen son pares
-planos finitos. No admiten latitud/longitud ni realizan una proyección. Para
-estabilidad, el tensor se escala internamente por su mayor componente antes de
-calcular Cholesky y normalizar determinante; la escala no tiene significado físico.
-La base métrica es ese Cholesky determinista, no una elección oculta de ángulo
-principal. Al rotar un tensor puede cambiar la fase de las semillas; el campo
-físico sí transforma correctamente como vector, como comprueba la prueba rotada.
+The tensor is immutable. `.affine` returns A as a tuple of two rows.
+`to_metric(point, *, origin)` and `to_physical(point, *, origin)` perform the
+affine/contragredient change with explicit origin. All points and origin are finite
+planar pairs. They do not admit latitude/longitude or perform a projection. For
+stability, the tensor is internally scaled by its largest component before
+computing Cholesky and normalizing determinant; the scale has no physical meaning.
+The metric basis is that deterministic Cholesky, not a hidden principal-angle
+choice. Rotating a tensor may change seed phase; the physical field does transform
+correctly as a vector, as the rotated test checks.
 
-`radial_field(wells, point, *, tensor)` devuelve `(Fx,Fy)` sin normalizar. Exige
-RadialWell, identidades únicas y coordenadas finitas; omite tasa cero. Un centro
-de pozo activo es singular y falla; campo vacío o cancelado puede devolver (0,0).
-Las tasas deben estar en una misma unidad/base; no se infiere esa procedencia.
-La operación es matemática, sin h/phi o un resultado de velocidad física. Para
-flux de Darcy harían falta espesor y unidades volumétricas coherentes, según
-la derivación, y para velocidad de poro también porosidad: no se suministran aquí.
+`radial_field(wells, point, *, tensor)` returns `(Fx,Fy)` unnormalized. It requires
+RadialWell, unique identities and finite coordinates; it omits zero rate. An
+active well center is singular and fails; empty or cancelled field may return
+(0,0). Rates must be in one unit/basis; that provenance is not inferred.
+The operation is mathematical, without h/phi or a physical velocity result. Darcy
+flux would need thickness and coherent volumetric units per the derivation, and
+pore velocity also porosity: they are not supplied here.
 
-`trace_anisotropic` requiere todos los argumentos nombrados del ejemplo, salvo
-cancel=None opcional. coordinate_space debe ser projected y rate_basis reservoir.
-length_unit y rate_unit conservan el contrato del trazador: m/km/ft y m3/day/bbl/day.
-No se convierten tasas al cambiar una etiqueta. Pozos en una misma proyección,
-unidades y base de volumen comunes son responsabilidad del llamador. El origen
-es físico; no se infiere un centro de patrón.
+`trace_anisotropic` requires all named arguments of the example, except optional
+cancel=None. coordinate_space must be projected and rate_basis reservoir.
+length_unit and rate_unit keep the tracer contract: m/km/ft and m3/day/bbl/day.
+Rates are not converted when a label changes. Wells in the same projection, common
+units and volume basis are the caller's responsibility. The origin is physical; a
+pattern center is not inferred.
 
-## Métrica del campo frente a controles numéricos
+## Field metric versus numeric controls
 
-Los nombres metric_* son deliberados y obligatorios:
+The metric_* names are deliberate and required:
 
-- metric_seed_radius: círculo de semillas en xi, con ángulos uniformes desde +xi_x.
-  En físico es una elipse alrededor de cada inyector.
-- metric_step: longitud Euler en xi. En físico depende de la dirección de A.
-- metric_stop_radius: disco de captura en xi. En físico es una elipse, no un
-  círculo euclídeo con ese radio. La llegada del ejemplo es a esa elipse declarada.
-- metric_bounds: rectángulo en xi que se transforma en un paralelogramo físico.
-  Es una frontera de terminación numérica, no una barrera de flujo del campo.
+- metric_seed_radius: seed circle in xi, with uniform angles from +xi_x.
+  In physical space it is an ellipse around each injector.
+- metric_step: Euler length in xi. In physical space it depends on A direction.
+- metric_stop_radius: capture disk in xi. In physical space it is an ellipse, not
+  a Euclidean circle with that radius. The example arrival is at that declared
+  ellipse.
+- metric_bounds: rectangle in xi transformed into a physical parallelogram.
+  It is a numerical termination boundary, not a field flow barrier.
 
-La métrica es de longitud (`|A^-1*d|`); normalizar det A a 1 conserva una escala
-estable ante multiplicar todo K por una constante. No equivale a distancia
-geodésica, longitud de arco físico o tiempo. step, semilla y captura se especifican
-separadamente del tensor; no se estiman desde permeabilidad, tasas o vecindad.
-En isotropía K=cI, A=I: todos esos controles coinciden exactamente con el contrato
-isotrópico existente, con origen (0,0).
+The metric is of length (`|A^-1*d|`); normalizing det A to 1 keeps a stable scale
+when multiplying all K by a constant. It is not geodesic distance, physical arc
+length or time. step, seed and capture are specified separately from the tensor;
+they are not estimated from permeability, rates or neighborhood.
+In isotropy K=cI, A=I: all those controls coincide exactly with the existing
+isotropic contract, with origin (0,0).
 
-El trazador previo controla validación de unidades/límites, singularidades por
-discos, anulación relativa, captura por intersección de segmento, máximo de pasos,
-falta de progreso y cancelación. Todos esos controles se ejecutan en xi; las
-intersecciones se mapean después. Se preservan source_id, seed_index,
-termination, target_id y steps, incluso en un prefijo cancelado. No se introducen
-líneas extra, ni reparto a partir de ellas, ni un campo de tiempos.
+The previous tracer controls unit/limit validation, disk singularities, relative
+cancellation, segment-intersection capture, maximum steps, lack of progress and
+cancellation. All those controls run in xi; intersections are mapped afterwards.
+source_id, seed_index, termination, target_id and steps are preserved, even in a
+cancelled prefix. No extra lines, allocation from them or time field are introduced.
 
-`StreamlineTrace(metric_result,physical_lines,tensor,origin)` es inmutable:
-metric_result es StreamlineResult en xi, con metadatos de unidad/cancelación;
-physical_lines es tupla de Streamline con puntos físicos. steps cuenta pasos
-métricos, no distancia física. Ambas representaciones se entregan juntas para
-auditar la geometría de semillas, captura y terminación. No se deben mezclar
-sus puntos como si estuvieran en el mismo sistema.
+`StreamlineTrace(metric_result,physical_lines,tensor,origin)` is immutable:
+metric_result is StreamlineResult in xi, with unit/cancellation metadata;
+physical_lines is a tuple of Streamline with physical points. steps counts metric
+steps, not physical distance. Both representations are delivered together to audit
+seed, capture and termination geometry. Their points must not be mixed as if in
+the same system.
 
-## Oráculos independientes
+## Independent oracles
 
-Fixture portable: `specs/cases/pattern-anisotropy.json`. K=diag(4,1), por tanto
-`C=diag(2,.5)` y `A=diag(sqrt(2),1/sqrt(2))`. Fuente (0,0) con q=100, sumidero
-(20,0) con q=-100. La semilla +x física está en sqrt(2), y la captura sobre el
-eje ocurre en `20-.5*sqrt(2)=19.292893218813454`. Con paso métrico 2 son siete
-avances; con un paso grande se recorta en el mismo extremo, sin saltar el sumidero.
+Portable fixture: `specs/cases/pattern-anisotropy.json`. K=diag(4,1), therefore
+`C=diag(2,.5)` and `A=diag(sqrt(2),1/sqrt(2))`. Source (0,0) with q=100, sink
+(20,0) with q=-100. The physical +x seed is at sqrt(2), and capture on the axis
+occurs at `20-.5*sqrt(2)=19.292893218813454`. With metric step 2 there are seven
+advances; with a large step it is clipped at the same endpoint, without jumping
+the sink.
 
-Para la fuente aislada, la derivación directa da
-`F=q*(x,y)/(2*(x²/4+y²))`: (2,0) da (100,0), (0,1) da (0,50) y (2,1) da (50,25).
-En la elipse de presión `(2*cos(theta),sin(theta))`, `rho²=1` y el vector normal
-por elemento de ángulo es `(cos(theta),2*sin(theta))`. Su producto con F es q
-para todo theta. Integrar y dividir por 2*pi recupera el caudal: se verifica
-en 128 ángulos, sin usar la transformación del código como oráculo geométrico.
+For the isolated source, direct derivation gives
+`F=q*(x,y)/(2*(x²/4+y²))`: (2,0) gives (100,0), (0,1) gives (0,50) and (2,1)
+gives (50,25). On the pressure ellipse `(2*cos(theta),sin(theta))`, `rho²=1` and
+the normal vector per angle element is `(cos(theta),2*sin(theta))`. Its product
+with F is q for every theta. Integrating and dividing by 2*pi recovers the rate:
+this is verified at 128 angles, without using the code transformation as geometric
+oracle.
 
-Para un par métrico fuente/sumidero en 0/10, el semicírculo
-`xi=(5+5*cos(theta),5*sin(theta))` es una línea de corriente exacta. La curva
-física es su imagen afín, y su tangente hacia el productor es
-`(sqrt(2)*sin(theta),-cos(theta)/sqrt(2))`. Se comprueba tangencia y signo de F
-fuera de ejes principales. Se prueba además convergencia del trazador sobre
-`psi=atan2(xi_y,xi_x)-atan2(xi_y,xi_x-10)`, constante en la curva exacta:
-para longitud métrica 2, pasos .2/.1/.05 reducen el error aproximadamente a la
-mitad; el último es menor que .006 radianes. Se valida el orden de Euler en ese
-caso, sin garantía global.
+For a metric source/sink pair at 0/10, the semicircle
+`xi=(5+5*cos(theta),5*sin(theta))` is an exact streamline. The physical curve is
+its affine image, and its tangent toward the producer is
+`(sqrt(2)*sin(theta),-cos(theta)/sqrt(2))`. Tangency and F sign are checked off
+principal axes. Tracer convergence is also tested on
+`psi=atan2(xi_y,xi_x)-atan2(xi_y,xi_x-10)`, constant on the exact curve:
+for metric length 2, steps .2/.1/.05 reduce error approximately by half; the last
+is below .006 radians. Euler order is validated in that case, without global
+guarantee.
 
-Un tensor rotado 45 grados, `[[2.5,1.5],[1.5,2.5]]`, se contrasta contra su inversa
-analítica y Darcy aplicado al gradiente de log(rho), y contra la rotación del
-campo del tensor diagonal. Hay pruebas de isotropía exacta, escala común de K,
-ida/vuelta afín, traslación, semillas, captura, borde, longitud física variable,
-cancelación e entradas inválidas. Tolerancias: 1e-12 en oráculos ordinarios y
-coordenadas; 1e-14 en comparación de transformaciones escaladas, además del
-umbral explícito de convergencia.
+A tensor rotated 45 degrees, `[[2.5,1.5],[1.5,2.5]]`, is compared with its analytic
+inverse and Darcy applied to the gradient of log(rho), and with rotation of the
+diagonal tensor field. Tests cover exact isotropy, common K scaling, affine
+round trip, translation, seeds, capture, boundary, variable physical length,
+cancellation and invalid inputs. Tolerances: 1e-12 in ordinary oracles and
+coordinates; 1e-14 comparing scaled transformations, plus declared convergence
+threshold.
 
-## Errores, precisión y límites
+## Errors, precision and limits
 
-AnisotropyError(ValueError) expone `.code`: invalid_number, invalid_point,
+AnisotropyError(ValueError) exposes `.code`: invalid_number, invalid_point,
 invalid_tensor_unit, not_spd, unrepresentable_tensor, invalid_tensor,
 invalid_well, duplicate_well, singularity, nonfinite_result,
-invalid_coordinate_space e invalid_rate_basis. Los errores de controles propios
-del núcleo reutilizado siguen siendo StreamlineError con sus códigos públicos.
-Omitir argumentos obligatorios produce TypeError. No hay salida parcial ante
-error; la cancelación cooperativa sí devuelve un prefijo marcado por el trazador.
+invalid_coordinate_space and invalid_rate_basis. Errors from controls of the reused
+core remain StreamlineError with its public codes.
+Omitting required arguments raises TypeError. There is no partial output on error;
+cooperative cancellation does return a prefix flagged by the tracer.
 
-Aritmética float, sin predicados exactos ni reparación SPD. Tensores casi
-singulares o razones que subdesbordan pueden rechazarse; coordenadas, campos y
-sumas no representables fallan. Un tensor matemáticamente SPD puede perder esa
-propiedad tras redondeo. Un origen adecuado ayuda con mapas trasladados, pero
-no recupera precisión perdida en las entradas. Permeabilidad absoluta y presión
-no se estiman a partir de estas líneas.
+Float arithmetic, without exact predicates or SPD repair. Nearly singular tensors
+or ratios that underflow may be rejected; non-representable coordinates, fields
+and sums fail. A mathematically SPD tensor may lose that property after rounding.
+An appropriate origin helps with translated maps, but does not recover precision
+lost in inputs. Absolute permeability and pressure are not estimated from these
+lines.
 
-La convergencia de Euler debe estudiarse para cada geometría y contraste de K;
-mapearla puede amplificar el error físico. No se demuestra precisión general
-cerca de estancamientos/separatrices. Frentes, tiempos y reparto anisotrópicos
-requieren contratos y validación propios; no se obtienen automáticamente al
-mapear puntos. No hay promesa sobre campos reales o comportamiento de proveedor.
+Euler convergence must be studied for each geometry and K contrast; mapping can
+amplify physical error. General precision near stagnation/separatrices is not
+demonstrated. Anisotropic fronts, times and allocation require their own contracts
+and validation; they are not obtained automatically by mapping points. No promise
+about real fields or vendor behavior.
 
-La validación de distribución instala el wheel en un venv nuevo y ejecuta
-suite/fixtures copiados fuera del checkout con Python `-I`. Tras instalar el
-paquete, usar `python -m unittest discover -s tests`.
+Distribution validation installs the wheel in a new venv and runs copied
+suite/fixtures outside the checkout with Python `-I`. After installing the package,
+use `python -m unittest discover -s tests`.

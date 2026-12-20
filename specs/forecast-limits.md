@@ -1,14 +1,14 @@
-# Corte definitivo por tasa, fecha o acumulado
+# Definitive cutoff by rate, date or cumulative
 
-Completa «Corte de un pronóstico por límites de tasa, tiempo o acumulado, según
-el caso definido» para las curvas Arps existentes y el calendario finito de #53,
-en el dominio numérico declarado. Cruce **continuo**, incluido dentro del día,
-con paro definitivo en el primero. No hay reinicio por un reset posterior,
-selección de familia, ajuste ni interpretación económica/operativa del umbral.
-No se cambia la convención de cierre de #53 ni ningún módulo previo, TODO,
-infraestructura o dependencia.
+Completes «Forecast cutoff by rate, time or cumulative limits, as defined by
+case» for the existing Arps curves and the finite calendar of #53, in the
+declared numeric domain. **Continuous** crossing, including within a day, with
+definitive stopping at the first one. There is no restart due to a later reset,
+family selection, fitting or economic/operational interpretation of the
+threshold. The close convention of #53 and no previous module, TODO,
+infrastructure or dependency are changed.
 
-## API mínima y observaciones temporales
+## Minimal API and time observations
 
 ```python
 from datetime import date
@@ -26,90 +26,91 @@ print(result.stop, result.causes, result.volume_bbl)
 print(result.rows[-1])
 ```
 
-Devuelve un `LimitedForecast`. La entrada pública acepta `Arps` (0<=b<=1) y
-`Schedule`. `start` y `horizon` son `date`
-sin hora, start<horizon, dentro del dominio fuente. Para Schedule se exige toda
-la cobertura [start,horizon]; sus huecos/solapamientos ya están rechazados por
-#53. Fechas de entrada son instantes al **inicio del día**. Para cortar al cierre
-del 29 de febrero, time_limit es 1 de marzo. No se suma un día automáticamente.
+Returns a `LimitedForecast`. The public entry point accepts `Arps` (0<=b<=1) and
+`Schedule`. `start` and `horizon` are `date` without time, start<horizon, within
+the source domain. For Schedule all coverage [start,horizon] is required; its
+gaps/overlaps are already rejected by #53. Input dates are instants at the
+**start of the day**. To cut at the close of 29 February, time_limit is 1 March.
+No day is added automatically.
 
-El tiempo continuo es días naturales de 24 h, sin zonas horarias/DST. stop y
-los extremos de las filas son datetime sin zona, redondeados a microsegundos.
-elapsed_days y duration_days conservan la evaluación float anterior al redondeo.
-No se afirma resolución menor de un microsegundo: un corte positivo que redondee
-al inicio se rechaza. No se consulta ni recorta una lista de filas mensuales.
+Continuous time is 24 h calendar days, without time zones/DST. stop and row
+endpoints are timezone-free datetime, rounded to microseconds.
+elapsed_days and duration_days keep the float evaluation before rounding.
+Resolution below one microsecond is not claimed: a positive cutoff that rounds
+to the start is rejected. A monthly row list is not queried or clipped.
 
-Límites opcionales, inclusivos:
+Optional inclusive limits:
 
-| Argumento | Condición de corte |
+| Argument | Cutoff condition |
 | --- | --- |
-| minimum_rate_bbl_day | Primer instante q<=umbral, en bbl/d |
-| time_limit | Primer instante t>=fecha explícita; si ya pasó al inicio, corta allí |
-| cumulative_limit_bbl | Primer instante con volumen>=objetivo, en bbl, según base explícita |
+| minimum_rate_bbl_day | First instant q<=threshold, in bbl/d |
+| time_limit | First instant t>=explicit date; if already passed at start, cuts there |
+| cumulative_limit_bbl | First instant with volume>=target, in bbl, under the explicit basis |
 
-Sin límite alcanzado se produce hasta horizon; el horizonte es una cota de
-consulta, no un evento económico. q0 debe ser positivo por los contratos Arps.
-El umbral de tasa puede ser cero: ninguna curva Arps positiva lo alcanza en un
-tiempo finito, aunque una operación float pueda subdesbordar. No se trata ese
-subdesbordamiento como cruce: se rechaza si una tasa necesaria no es representable.
-Una tasa inicial ya <=umbral produce paro inmediato, volumen cero y filas vacías.
-No se admiten curvas de tasa inicial cero ni cierres operativos implícitos.
+Without a reached limit, production continues to horizon; horizon is a query
+bound, not an economic event. q0 must be positive by the Arps contracts.
+The rate threshold may be zero: no positive Arps curve reaches it in finite time,
+although float arithmetic may underflow. That underflow is not treated as a
+crossing: it is rejected if a required rate is not representable.
+An initial rate already <=threshold produces immediate stop, zero volume and
+empty rows. Zero-initial-rate curves and implicit operational shut-ins are not
+admitted.
 
-## Base del volumen y resultado
+## Volume basis and result
 
-Si se declara cumulative_limit_bbl es obligatorio cumulative_basis:
+If cumulative_limit_bbl is declared, cumulative_basis is required:
 
-- `'incremental'`: objetivo desde start, sin histórico. historical_bbl debe estar
-  ausente, para no ignorar datos que el llamador pudiera creer incluidos.
-- `'total'`: exige historical_bbl finito no negativo, acumulado histórico **al
-  inicio de start**. Objetivo incremental=max(0,límite-histórico). Un objetivo
-  ya cubierto corta inmediatamente; el histórico real no se reduce al límite.
+- `'incremental'`: target from start, without history. historical_bbl must be
+  absent, so as not to ignore data the caller might believe included.
+- `'total'`: requires finite non-negative historical_bbl, cumulative history **at
+  the start of start**. Incremental target=max(0,limit−history). A target already
+  covered cuts immediately; the actual history is not reduced to the limit.
 
-Sin objetivo acumulado no se aceptan base/histórico. El objetivo cero es válido
-y corta en start. None es ausencia de límite, nunca cero inferido. Entradas
-numéricas int/float finitas, sin bool/cadenas, y no negativas. No se modifica
-modelo, calendario ni histórico; las curvas/cambios deben estar declarados antes.
+Without a cumulative target, basis/history are not accepted. Zero target is
+valid and cuts at start. None is absence of a limit, never inferred zero. Numeric
+inputs are finite int/float, without bool/strings, and non-negative. The model,
+calendar or history are not modified; curves/changes must be declared beforehand.
 
-Result inmutable contiene stop, elapsed_days, causas y not_reached, volumen
-incremental, histórico/total cuando fueron declarados y tupla de LimitedRow.
-`causes` incluye todos los límites simultáneos en orden tasa, fecha, acumulado,
-horizonte (`rate`, `time`, `cumulative`, `horizon`). not_reached enumera límites
-configurados que no fueron causa antes del paro; no afirma que sean imposibles
-para una extrapolación posterior que aquí no se realiza. `horizon` es causa si
-se termina en él, también cuando empata con un límite real.
+Immutable Result contains stop, elapsed_days, causes and not_reached, incremental
+volume, history/total when declared and a tuple of LimitedRow.
+`causes` includes all simultaneous limits in order rate, time, cumulative,
+horizon (`rate`, `time`, `cumulative`, `horizon`). not_reached lists configured
+limits that were not a cause before stopping; it does not claim they are
+impossible for a later extrapolation that is not performed here. `horizon` is a
+cause if production ends there, also when it ties with a real limit.
 
-Las filas son ventanas reales [start,stop), por mes natural; no hay fila inicial
-ficticia. La última puede terminar dentro de un día. volume_bbl es su integral,
-cumulative_bbl siempre incremental desde start y partial_month indica si no es
-un mes completo. Ni un reset ni un nuevo mes reinician el acumulado. No se
-multiplica volumen mensual por fracción de días transcurridos.
+Rows are real [start,stop) windows by calendar month; there is no fictitious
+initial row. The last may end within a day. volume_bbl is its integral,
+cumulative_bbl is always incremental from start and partial_month indicates
+whether it is not a complete month. Neither a reset nor a new month restarts
+the cumulative. Monthly volume is not multiplied by the elapsed-day fraction.
 
-## Fronteras de calendario y paro definitivo
+## Calendar boundaries and definitive stop
 
-Se recorre cada curva local, no la tasa de cierre mensual de Schedule. Los
-modelos locales se obtienen con parámetros públicos del tramo, su tasa al inicio
-y `anchoring.reanchor` de #50. Los D/b y la continuidad/reset siguen siendo los
-que #53 declaró. Se examinan los dos lados de una frontera:
+Each local curve is traversed, not Schedule's monthly closing rate. Local models
+are obtained with public segment parameters, their starting rate and
+`anchoring.reanchor` from #50. D/b and continuity/reset remain those declared by
+#53. Both sides of a boundary are examined:
 
-- Un cruce por la izquierda detiene definitivamente aunque el tramo siguiente
-  reinicie a una tasa más alta en la misma fecha.
-- Un salto descendente con q_derecha<=umbral detiene en esa frontera, aun cuando
-  q_izquierda fuese mayor. Puede empatar con fecha o acumulado.
-- No se produce volumen instantáneo en un salto. No se evalúan resets posteriores
-  como una autorización para reactivar producción después del primer paro.
+- A crossing from the left stops definitively even if the next segment resets to
+  a higher rate on the same date.
+- A downward jump with q_right<=threshold stops at that boundary, even when
+  q_left was greater. It may tie with date or cumulative.
+- No instantaneous volume is produced at a jump. Later resets are not evaluated
+  as authorization to reactivate production after the first stop.
 
-Result declara rate_before_bbl_day (izquierda, None si el paro es inmediato) y
-rate_after_bbl_day (derecha, del calendario fuente, **no producción reactivada**).
-Cada LimitedRow.rate_bbl_day es la tasa izquierda de la ventana que produjo su
-volumen. Así no se atribuye al tramo previo una tasa reiniciada posterior.
-Esta presentación es propia de la salida de cortes; `Schedule.rate` y su cierre
-mensual continúan usando el lado derecho, sin cambios. En el fin terminal de
-Schedule la tasa derecha disponible es su valor terminal definido por #53.
+Result declares rate_before_bbl_day (left, None if immediate stop) and
+rate_after_bbl_day (right, from the source calendar, **not reactivated
+production**). Each LimitedRow.rate_bbl_day is the left rate of the window that
+produced its volume. Thus a later reset rate is not attributed to the previous
+segment. This presentation is specific to the cutoff output; `Schedule.rate` and
+its monthly close continue using the right side, unchanged. At Schedule's
+terminal end the available right rate is its terminal value defined by #53.
 
-## Evaluación, tolerancias y rango
+## Evaluation, tolerances and range
 
-Para cada curva se usa la tasa/declinación local de #50. Si q es su tasa inicial,
-D local y b, el tiempo para alcanzar r>0 por debajo de q es:
+For each curve the local rate/decline of #50 is used. If q is its initial rate,
+D local and b, the time to reach r>0 below q is:
 
 ```
 t = ln(q/r)/D                                  b=0, D>0
@@ -117,59 +118,65 @@ t = ln(q/r)*exprel(b*ln(q/r))/D                  b>0, D>0
 exprel(x)=expm1(x)/x, exprel(0)=1
 ```
 
-ln(q/r) se evalúa con log1p de la diferencia relativa para tasas casi iguales.
-Para D=0 no hay cruce futuro de tasa menor. Umbrales iguales/superiores cortan
-al inicio. Los volúmenes de días completos se evalúan con el método público `volume`;
-se derivan únicamente los extremos fraccionarios (<1 día) a partir del modelo
-reanclado al día anterior, usando las mismas identidades analíticas Arps:
-expm1 para exponencial, log1p/expm1 para 0<b<=1. Se suman intersecciones de tramos,
-sin prorrateo. Los extremos de un corte pueden ser fraccionarios y los tramos
-siguen limitados a fechas enteras explícitas.
+ln(q/r) is evaluated with log1p of the relative difference for nearly equal
+rates. For D=0 there is no future crossing of a lower rate. Equal/higher
+thresholds cut at the start. Complete-day volumes are evaluated with the public
+`volume` method; only fractional endpoints (<1 day) are derived from the model
+re-anchored to the previous day, using the same analytic Arps identities:
+expm1 for exponential, log1p/expm1 for 0<b<=1. Segment intersections are summed,
+without proration. Cut endpoints may be fractional and segments remain limited
+to explicit whole dates.
 
-Para acumulado se busca el residuo incremental dentro del tramo actual: constante
-usa t=V/q; los demás usan 80 bisecciones de la integral unitaria, con prueba de
-residuo relativa <=1e-10. La normalización por q evita desbordar la integral de
-un horizonte sin cortar cuando el volumen producido hasta el corte sí cabe.
-Se limita la búsqueda a la primera fecha/tasa ya candidata. No se calcula un
-límite de EUR ni se convierte un objetivo asintótico en cruce finito.
+For cumulative, the incremental residual within the current segment is sought:
+constant uses t=V/q; the others use 80 bisections of the unit integral, with
+relative residual test <=1e-10. Normalization by q avoids overflowing the integral
+of an uncut horizon when the volume produced up to the cutoff does fit.
+The search is bounded to the first date/rate already a candidate. No EUR limit
+is computed nor is an asymptotic target turned into a finite crossing.
 
-Empates temporales: tolerancia absoluta 1e-9 días (86,4 microsegundos). Candidatos
-así próximos al extremo del tramo se normalizan a esa frontera; se informa el
-conjunto de causas y se conserva el primer tiempo resultante. Si la integral
-unitaria al extremo queda por debajo del objetivo por <=1e-12 relativo, se toma
-esa frontera como cruce numéricamente equivalente. No se fuerza artificialmente
-el volumen devuelto al número objetivo: se devuelve la integral producida.
+Time ties: absolute tolerance 1e-9 days (86,4 microseconds). Candidates that
+close to a segment endpoint are snapped to that boundary; the set of causes is
+reported and the first resulting time is kept. If the unit integral at the
+endpoint falls below the target by <=1e-12 relative, that boundary is taken as a
+numerically equivalent crossing. The returned volume is not artificially forced
+to the target number: the produced integral is returned.
 
-Tolerancias de prueba 3e-11 relativa/1e-9 bbl absoluta para los casos publicados,
-no una garantía universal. Raíces pequeñas no resueltas, tasas/integrales
-subdesbordadas a cero, parámetros o acumulados no representables se rechazan con
-ValueError (prefijo numeric_range cuando lo detecta este módulo) o los errores
-públicos de #50/modelos. fsum/calendario también pueden lanzar OverflowError.
-No se silencian esos fallos como límites alcanzados. Años de date: 1–9999.
-Un horizonte positivo es obligatorio, incluso si después se corta inmediatamente.
+Test tolerances 3e-11 relative/1e-9 bbl absolute for the published cases, not a
+universal guarantee. Unresolved small roots, rates/integrals underflowed to zero,
+non-representable parameters or cumulatives are rejected with ValueError (prefix
+numeric_range when detected by this module) or the public errors of #50/models.
+fsum/calendar may also raise OverflowError. Those failures are not silenced as
+reached limits. date years: 1–9999. A positive horizon is required, even if
+production later stops immediately.
 
-## Regresión de aceptación y evidencia independiente
+## Acceptance regression and independent evidence
 
-`cases/forecast-limits.json` contiene tres oráculos Decimal a 70 dígitos:
-exponencial q0=80, D=ln2/10,5, umbral40 a los 10,5 días; constante10 bbl/d,
-objetivo incremental305 bbl a los30,5 días; y el calendario de #53 del ejemplo.
+`cases/forecast-limits.json` contains three 70-digit Decimal oracles:
+exponential q0=80, D=ln2/10,5, threshold 40 at 10,5 days; constant 10 bbl/d,
+incremental target 305 bbl at 30,5 days; and the #53 calendar of the example.
 
-**Aceptación #53:** febrero bisiesto, cambio el15 a q(u)=60/(1+u/15), reset a90
-el1 de marzo. El umbral40 se cruza tras7,5 días de ese tramo, el22 de febrero a
-las12:00. Volumen=`840/ln(2)+900*ln(1.5)`=**1576,7824316440774 bbl**. La fila
-sin cortar de #53 publica tasa de cierre90 y volumen1835,69629685068; ninguno
-se usa para detectar el corte. Un reset posterior no reactiva la curva.
+**#53 acceptance:** leap February, change on the 15th to q(u)=60/(1+u/15),
+reset to 90 on 1 March. Threshold 40 is crossed after 7,5 days of that segment,
+on 22 February at 12:00. Volume=`840/ln(2)+900*ln(1.5)`=**1576,7824316440774 bbl**.
+The uncut #53 row publishes closing rate 90 and volume 1835,69629685068; neither
+is used to detect the cutoff. A later reset does not reactivate the curve.
 
-Las pruebas de API cubren esta regresión, ambos sentidos de salto, igualdad por
-izquierda antes de reset ascendente, empate fecha/tasa/acumulado, acumulado
-histórico explícito, límites ya cubiertos/no alcanzados, tasa cero como umbral,
-ventanas parciales integradas, bisiesto/año nuevo, rango y entradas inválidas.
+The API tests cover this regression, both jump directions, equality from the
+left before an upward reset, date/rate/cumulative tie, explicit historical
+cumulative, already-covered/unreached limits, zero rate as threshold, integrated
+partial windows, leap year/new year, range and invalid inputs.
 
-## Verificación de paquete
+## Package verification
 
-Suite del checkout; construir wheel sin deps, instalar --no-deps en venv limpio
-sin system-site-packages, copiar tests/specs/cases fuera y ejecutar allí
-`python -I -m unittest discover -s tests -v`. Ejecutar el ejemplo literal con -I,
-comprobar import de site-packages, hash fuente/instalado y Requires-Dist vacío.
-SHA exacto y digest de wheel quedan en el PR. No se verifican otros sistemas/
-versiones de Python, datos de campo o idoneidad económica/física de umbrales.
+Checkout suite; build a wheel without deps, install --no-deps in a clean venv
+without system-site-packages, copy tests/specs/cases outside and run there
+`python -I -m unittest discover -s tests -v`. Run the literal example with -I,
+check import from site-packages, source/installed hash and empty Requires-Dist.
+Exact SHA and wheel digest are recorded in the PR. Other systems/Python versions,
+field data or economic/physical suitability of thresholds are not verified.
+
+## Sources and decisions
+
+Method defined by Wellkit: the continuous cutoff rules, boundary semantics and
+tolerances are this contract's own definitions over the existing Arps and
+Schedule models; the Arps model is cited in [arps-general.md](arps-general.md).

@@ -1,32 +1,32 @@
-# Fetkovich tardío declarado: ajuste opcional de b con objetivo común
+# Declared late Fetkovich: optional b fit with common objective
 
-## Alcance estable
+## Stable scope
 
-El núcleo `wellkit._kernels.pvt.fetkovich_late_free_b` no modifica
-fetkovich_late, Arps, sus exportaciones, TODO o el transitorio. Reutiliza solo
-APIs públicas: refine_rate_time y sus resultados de refinamiento Arps para
-ajustar; LateBDF para representar, evaluar e integrar la rama tardía.
+The `wellkit._kernels.pvt.fetkovich_late_free_b` core does not modify
+fetkovich_late, Arps, their exports, TODO or the transient work. It reuses only
+public APIs: refine_rate_time and its Arps refinement results to fit; LateBDF to
+represent, evaluate and integrate the late branch.
 
-Extiende el contrato de b fijado de [fetkovich-late](fetkovich-late.md) con
-estimación opcional de b dentro de límites explícitos en [0,1]. Es un estimador
-numérico del contrato **empirical_arps_bdf**, no una identificación física del
-régimen. No se adapta a single_phase_constant_pwf: esa base monofásica exige
-b=0 y conserva la API de b fijo. No se infiere permeabilidad, reservas, geometría,
-PVT, inicio de producción, transición o régimen desde tasas.
+It extends the fixed-b contract of [fetkovich-late](fetkovich-late.md) with
+optional b estimation within explicit bounds in [0,1]. It is a numerical estimator
+of the **empirical_arps_bdf** contract, not a physical regime identification.
+It does not adapt to single_phase_constant_pwf: that single-phase basis requires
+b=0 and keeps the fixed-b API. Permeability, reserves, geometry, PVT, production
+start, transition or regime are not inferred from rates.
 
-El origen es fijo y suministrado; no se ajusta simultáneamente. La ventana BDF
-incluyente [bdf_since,bdf_until] es declarada, no detectada ni seleccionada.
-Todo dato debe caer en ella: no se filtran silenciosamente observaciones que
-podrían ser transitorias. No se toca el trabajo de régimen transitorio.
+The origin is fixed and supplied; it is not fitted simultaneously. The inclusive
+BDF window [bdf_since,bdf_until] is declared, not detected or selected.
+All data must fall inside it: observations that could be transient are not silently
+filtered. Transient-regime work is not touched.
 
-Este contrato resuelve el ajuste libre acotado y sus diagnósticos; no acredita
-el procedimiento gráfico o inversión física general de Fetkovich. No se modifica
-el estado de ninguna casilla. Datos y oráculos sintéticos, sin dependencias nuevas.
+This contract resolves the bounded free fit and its diagnostics; it does not
+certify Fetkovich's graphical procedure or general physical inversion. No item
+status is modified. Synthetic data and oracles, without new dependencies.
 
-## Escalas y residuo común en toda la familia
+## Scales and common residual across the family
 
-Con t=(date-origin).days, tasa instantánea de petróleo de superficie en bbl/day,
-q_i>0 y D_i>=0 nominal inicial por día:
+With t=(date-origin).days, instantaneous surface oil rate in bbl/day,
+q_i>0 and D_i>=0 initial nominal per day:
 
 ```
 g(D_i,b,t) = exp(-D_i*t)                         b=0
@@ -35,25 +35,25 @@ q(t) = q_i*g(D_i,b,t)
 L = sum_k ((q_observed_k - q_i*g_k)/q_reference)^2
 ```
 
-q_reference>0 es una escala de tasa explícita común a todos los datos y b.
-El mismo residuo cuadrático de tasa normalizada se usa en b=0, b=1 y valores
-interiores. No se comparan SSE de log(tasa) con SSE de tasa elevada a -b para
-seleccionar familia: aquellos son los objetivos del ajuste **b fijo** anterior.
-No hay pesos por fecha, ajuste de volumen mensual o cambio implícito de ruido.
+q_reference>0 is an explicit rate scale common to all data and b.
+The same normalized rate squared residual is used at b=0, b=1 and interior values.
+SSE of log(rate) is not compared with SSE of rate raised to -b to select family:
+those are the objectives of the previous **fixed-b** fit.
+There are no date weights, monthly volume fitting or implicit noise change.
 
-Para cada D/b, el estimador Arps perfila analíticamente la amplitud:
+For each D/b, the Arps estimator profiles amplitude analytically:
 `a=sum(y_k*g_k)/sum(g_k²)`, y=q_observed/q_reference, q_i=q_reference*a,
-recortando a a los límites explícitos de q_i. Una malla finita inicializa el
-refinador público por múltiples arranques y bordes. Las coordenadas de búsqueda
-D/b se normalizan a la caja declarada; el criterio de parada y presupuesto
-son los del refinador público, no un solver nuevo o una garantía global.
+clipping a to explicit q_i bounds. A finite grid initializes the public refiner
+with multiple starts and edges. Search coordinates D/b are normalized to the
+declared box; stopping criterion and budget are those of the public refiner, not
+a new solver or global guarantee.
 
-q_i es tasa matemática al origen, que puede preceder al BDF; D_i sigue siendo
-su declinación nominal inicial, no la declinación local al inicio de la ventana.
-Se conservan t_Dd=D_i*t y q_Dd=q/q_i de LateBDF. No se interpretan como t_D/q_D
-radiales ni se convierten las escalas ajustadas en propiedades físicas.
+q_i is mathematical rate at origin, which may precede BDF; D_i remains its
+initial nominal decline, not local decline at window start.
+t_Dd=D_i*t and q_Dd=q/q_i of LateBDF are kept. They are not interpreted as radial
+t_D/q_D nor are fitted scales converted into physical properties.
 
-## API y controles obligatorios
+## API and required controls
 
 ```python
 from datetime import date
@@ -77,35 +77,37 @@ result = fit_late(
 # Consultar status, identification y diagnostics antes de usar result.model.
 ```
 
-La entrada pública `wellkit.decline.fit_late` con `LateFreeB` devuelve
-`LateFit`. En el núcleo, todos los argumentos nombrados son obligatorios. Fechas exactamente datetime.date,
-sin datetime, unidades implícitas o parser. origin<=bdf_since<=bdf_until.
-Se copian y ordenan observaciones sin mutarlas; cada par es (date,tasa positiva).
-Al menos cuatro fechas distintas, sin duplicados, ausencias, cero/negativos,
-booleanos, textos o no finitos. No hay selección de un subconjunto automático.
-Números int/float de Python, sin bool ni subclases, convertidos a float.
+The public entry point `wellkit.decline.fit_late` with `LateFreeB` returns
+`LateFit`. In the core, all named arguments are required. Dates exactly
+datetime.date, without datetime, implicit units or parser.
+origin<=bdf_since<=bdf_until.
+Observations are copied and sorted without mutating them; each pair is
+(date, positive rate). At least four distinct dates, without duplicates, absences,
+zero/negatives, booleans, texts or non-finite values. There is no automatic subset
+selection. Python int/float numbers, without bool or subclasses, converted to float.
 
-Límites finitos, cerrados y ordenados: 0<q_min<=q_max, 0<=D_min<=D_max,
-0<=b_min<b_max<=1. Fijar q_i o D_i mediante límites iguales es válido; para b
-fijo se usa la API anterior. El solver conserva su dominio de tiempo escalado
-D_max*max(t)<=600 y sus límites de malla/presupuesto.
+Finite closed ordered bounds: 0<q_min<=q_max, 0<=D_min<=D_max,
+0<=b_min<b_max<=1. Fixing q_i or D_i through equal bounds is valid; for fixed b
+the previous API is used. The solver keeps its scaled-time domain
+D_max*max(t)<=600 and its grid/budget limits.
 
-controls exige exactamente las once claves del ejemplo. Las tolerancias y
-presupuestos conservan la validación del refinador Arps: malla hasta 500 pasos
-en cada eje y 250000 evaluaciones planeadas, starts entre 1 y 20, presupuestos
-positivos, parameter_atol normalizada en (0,1/4], loss_atol/rtol no negativos,
-ambiguity_distance en (0,1]. No se reintenta con un presupuesto mayor ni se
-convierte el mínimo de malla en solución refinada si no hubo convergencia.
+controls requires exactly the eleven keys of the example. Tolerances and budgets
+keep the Arps refiner validation: grid up to 500 steps per axis and 250000 planned
+evaluations, starts between 1 and 20, positive budgets, normalized parameter_atol
+in (0,1/4], non-negative loss_atol/rtol, ambiguity_distance in (0,1]. It does not
+retry with a larger budget nor turn the grid minimum into a refined solution if
+there was no convergence.
 
-b_sensitivity_floor>=0 y sensitivity_det_floor en (0,1) son umbrales explícitos
-de diagnóstico, no valores inferidos del ruido ni niveles estadísticos.
-Una referencia de tasa que desborda las tasas normalizadas se rechaza.
+b_sensitivity_floor>=0 and sensitivity_det_floor in (0,1) are explicit diagnostic
+thresholds, not values inferred from noise or statistical levels.
+A rate reference that overflows normalized rates is rejected.
 
-## Sensibilidades e identificación: límites deliberados
+## Sensitivities and identification: deliberate limits
 
-Se evalúa el Jacobiano de q/q_reference respecto de parámetros adimensionales
-`theta=(log(q_i/q_reference),log(D_i*1 day),b)` para D_i>0. Los nombres
-de las derivadas logarítmicas siguientes son abreviaturas de esas escalas relativas. Con z=D_i*t y x=b*z:
+The Jacobian of q/q_reference with respect to dimensionless parameters
+`theta=(log(q_i/q_reference),log(D_i*1 day),b)` is evaluated for D_i>0. The following
+logarithmic derivative names are abbreviations of those relative scales. With
+z=D_i*t and x=b*z:
 
 ```
 d(q/qref)/dlog(q_i) = q/qref
@@ -114,96 +116,99 @@ d(q/qref)/db = (q/qref)*z²*phi(x)
 phi(x) = [log(1+x)-x/(1+x)]/x², phi(0)=1/2
 ```
 
-Para x<1e-4 se usa la serie continua
-`phi=1/2-2*x/3+3*x²/4-4*x³/5+5*x⁴/6-6*x⁵/7`; para el resto log1p.
-Es una estabilización aritmética, no un coeficiente físico. Se contrasta contra
-diferencias Decimal independientes, incluidos extremos b=0/1. Para tiempo escalado
-pequeño, sensibilidad a b es de orden z²: observar poco declive no identifica
-bien la curvatura aunque pueda ajustarse una tasa con residual pequeño.
+For x<1e-4 the continuous series
+`phi=1/2-2*x/3+3*x²/4-4*x³/5+5*x⁴/6-6*x⁵/7` is used; log1p otherwise.
+It is arithmetic stabilization, not a physical coefficient. It is compared against
+independent Decimal differences, including b=0/1 extremes. For small scaled time,
+sensitivity to b is of order z²: observing little decline does not identify
+curvature well even though a rate may be fitted with small residual.
 
-SensitivityDiagnostic contiene filas RateSensitivity por fecha, RMS de cada
-columna y determinante de la matriz Gram de columnas normalizadas. Se usa hypot
-para normas; un determinante pequeño indica columnas casi dependientes y por
-tanto escalas correlacionadas. Se limita a [0,1] por redondeo, no es un certificado
-de rango exacto ni inversa de covarianza. Es el Jacobiano sin restricciones local;
-si un parámetro está fijado/acotado, sus restricciones activas siguen visibles
-separadamente y no se interpreta la matriz como rango estadístico libre.
+SensitivityDiagnostic contains RateSensitivity rows per date, RMS of each column
+and determinant of the Gram matrix of normalized columns. hypot is used for norms;
+a small determinant indicates nearly dependent columns and therefore correlated
+scales. It is limited to [0,1] by rounding, not a certificate of exact rank or
+inverse covariance. It is the local unconstrained Jacobian; if a parameter is
+fixed/bounded, its active constraints remain separately visible and the matrix is
+not interpreted as a free statistical rank.
 
-Flags adicionales:
+Additional flags:
 
-- weak_b_rate_sensitivity: RMS de la columna b <=b_sensitivity_floor.
-- correlated_parameter_sensitivities: determinante <=sensitivity_det_floor.
-- b_unresolved_on_declared_grid: el perfil de malla admite varias b al umbral dado.
-- profile_or_refinement_ambiguity: perfil plano, alternativas separadas o
-  soluciones refinadas distintas con pérdidas cercanas, según el solver público.
+- weak_b_rate_sensitivity: RMS of the b column <=b_sensitivity_floor.
+- correlated_parameter_sensitivities: determinant <=sensitivity_det_floor.
+- b_unresolved_on_declared_grid: the grid profile admits several b at the given
+  threshold.
+- profile_or_refinement_ambiguity: flat profile, separated alternatives or
+  distinct refined solutions with close losses, per the public solver.
 
-Los avisos de malla siguen siendo avisos de malla. No construyen un perfil
-continuo completo ni intervalos de confianza. La ausencia de flags se denomina
-**not_flagged**, nunca identified/único. Las decisiones dependen de ventana,
-referencia, límites, resolución y tolerancias. No se reclama unicidad estadística,
-identificabilidad física o mínimo global.
+Grid warnings remain grid warnings. They do not construct a complete continuous
+profile or confidence intervals. Absence of flags is called **not_flagged**, never
+identified/unique. Decisions depend on window, reference, bounds, resolution and
+tolerances. Statistical uniqueness, physical identifiability or global minimum
+are not claimed.
 
-## Resultado, presupuestos y escala nula
+## Result, budgets and null scale
 
-LateFreeBFit es inmutable y conserva status, identification, model, refinement,
-bdf_until, rate_sse_bbl2_day2, sensitivity y diagnostics. refinement es el
-RefinementResult público completo: pérdida normalizada, malla, perfil, restricciones,
-corridas, evaluaciones y criterio de parada auditable.
+LateFreeBFit is immutable and keeps status, identification, model, refinement,
+bdf_until, rate_sse_bbl2_day2, sensitivity and diagnostics. refinement is the
+complete public RefinementResult: normalized loss, grid, profile, constraints,
+runs, evaluations and auditable stopping criterion.
 
-- Sin solución refinada: status iteration_limit/evaluation_limit, identification
-  not_evaluated, model/SSE/sensitivity=None. Se conserva la malla diagnóstica.
-- Solución con D_i=0: status converged numéricamente, identification
-  undefined_time_scale y model/SSE/sensitivity=None. Un candidato constante no
-  define t_Dd y no se fabrica una pequeña declinación positiva para crear LateBDF.
-- D_i>0: model es LateBDF con el origen fijo y la base empírica. Identification
-  weak si hay flags; permite inspección del candidato condicional, no aceptación
-  silenciosa de una familia identificada. Si no hay flags es not_flagged.
+- Without a refined solution: status iteration_limit/evaluation_limit,
+  identification not_evaluated, model/SSE/sensitivity=None. The diagnostic grid is
+  kept.
+- Solution with D_i=0: numerically converged status, identification
+  undefined_time_scale and model/SSE/sensitivity=None. A constant candidate does
+  not define t_Dd and a small positive decline is not fabricated to create LateBDF.
+- D_i>0: model is LateBDF with fixed origin and empirical basis. Identification
+  weak if there are flags; it allows inspection of the conditional candidate, not
+  silent acceptance of an identified family. If no flags, not_flagged.
 
-La SSE de tasa original se recalcula mediante las predicciones de LateBDF,
-en (bbl/day)². Debe coincidir con q_reference²*loss salvo redondeo de parámetros
-Fraction a float y evaluación pública del modelo. El solver retiene su pérdida
-Fraction original; no se sustituye por SSE transformada. Restricciones activas y
-avisos del solver se preservan. Si el origen precede al BDF se etiqueta la escala
-de tasa como extrapolada a ese origen matemático.
+Original-rate SSE is recomputed through LateBDF predictions, in (bbl/day)². It
+must match q_reference²*loss up to rounding of Fraction parameters to float and
+public model evaluation. The solver keeps its original Fraction loss; it is not
+replaced by transformed SSE. Active constraints and solver warnings are preserved.
+If origin precedes BDF, the rate scale is labeled extrapolated to that mathematical
+origin.
 
-bdf_until limita los datos del ajuste, no modifica LateBDF ni prueba que BDF
-continúe fuera de la ventana. Evaluar/proyectar con ese modelo fuera del tramo
-ajustado es extrapolación condicional bajo su contrato existente; no es una
-predicción de cambio de régimen. No se ajustan origen o ventana junto con b.
+bdf_until limits fit data; it does not modify LateBDF nor prove BDF continues
+outside the window. Evaluating/projecting with that model outside the fitted range
+is conditional extrapolation under its existing contract; it is not a prediction
+of regime change. Origin or window are not fitted together with b.
 
-## Oráculos y evidencia reproducible
+## Oracles and reproducible evidence
 
-Fixture sintético [JSON](cases/fetkovich-late-free-b.json), tasas independientes
-calculadas con Decimal a 80 dígitos: exponencial q_i=1000,D_i=.01,b=0;
-armónica q_i=1000,D_i=.01,b=1; interior q_i=1200,D_i=.013,b=.37. Fechas a
-10/30/70/130/250/400 días del origen fijo; BDF desde día 10 hasta día 400.
-El interior está fuera de los nodos iniciales de D/b. Ningún valor del fixture
-se genera mediante el nuevo ajuste ni por datos de campo/proveedor.
+Synthetic fixture [JSON](cases/fetkovich-late-free-b.json), independent rates
+computed with 80-digit Decimal: exponential q_i=1000,D_i=.01,b=0;
+harmonic q_i=1000,D_i=.01,b=1; interior q_i=1200,D_i=.013,b=.37. Dates at
+10/30/70/130/250/400 days from fixed origin; BDF from day 10 to day 400.
+The interior case is off initial D/b grid nodes. No fixture value is generated by
+the new fit or by field/vendor data.
 
-Tests de API comprueban parámetros (q_i hasta .003 bbl/day, D_i hasta 2e-7/day,
-b hasta 3e-5), SSE <1e-5 (bbl/day)², extremos b=0/1 exactos, residuos en todo el
-perfil con el mismo objetivo, composición con Arps y ajuste anterior b fijo,
-integrales de LateBDF y sensibilidades contra diferencias Decimal (2e-9 absoluta).
+API tests check parameters (q_i up to .003 bbl/day, D_i up to 2e-7/day,
+b up to 3e-5), SSE <1e-5 (bbl/day)², exact b=0/1 extremes, residuals along the
+profile with the same objective, composition with Arps and previous fixed-b fit,
+LateBDF integrals and sensitivities against Decimal differences (2e-9 absolute).
 
-Casos de mala identificación: tasas constantes con candidato D=0 y sin modelo;
-cuatro fechas en ventana muy corta con poca curvatura, flag de sensibilidad débil;
-tolerancia de perfil deliberadamente amplia con b no resuelta. También se
-prueban presupuesto agotado sin solución, invariancia de orden, origen/fechas
-trasladados juntos sin cambiar tiempos relativos, cambio común de escala de tasa
-por factor 2 (misma pérdida/D/b, q_i doble y SSE cuádruple), ventana, base física,
-límites y rango. Son ensayos numéricos, no intervalos de confianza.
+Poor-identification cases: constant rates with D=0 candidate and no model;
+four dates in a very short window with little curvature, weak sensitivity flag;
+deliberately wide profile tolerance with unresolved b. Budget exhaustion without
+solution, order invariance, origin/dates translated together without changing
+relative times, common rate scale change by factor 2 (same loss/D/b, double q_i
+and quadruple SSE), window, physical basis, limits and range are also tested.
+They are numerical trials, not confidence intervals.
 
-LateFreeBError hereda FetkovichError y expone .code. Añade invalid_bounds,
+LateFreeBError inherits FetkovichError and exposes .code. It adds invalid_bounds,
 invalid_b_bounds, invalid_bdf_window, outside_declared_bdf_window,
 free_b_requires_empirical_bdf, invalid_controls, invalid_identification_threshold,
-invalid_observation y numeric_range; conserva validaciones de fechas, tasas,
-insufficient_points y duplicate_date. Los ValueError del solver público
-conservan su código textual. Parámetros obligatorios omitidos producen TypeError.
-Se rechazan resultados/sensibilidades no finitos; pérdidas float muy pequeñas
-pueden redondear a cero mientras el refinador conserva Fraction. No hay reparación
-silenciosa de datos ni resultados parciales ante errores de contrato.
+invalid_observation and numeric_range; keeps date, rate, insufficient_points and
+duplicate_date validations. Public solver ValueError keeps its textual code.
+Omitted required parameters raise TypeError.
+Non-finite results/sensitivities are rejected; very small float losses may round
+to zero while the refiner keeps Fraction. There is no silent data repair or
+partial result on contract errors.
 
-Validación de distribución: wheel sin dependencias nuevas, venv limpio,
-Python -I fuera del checkout y suite/fixtures exportados del SHA probado. Las
-pruebas geodésicas opcionales pueden omitirse en el entorno base sin GeographicLib;
-no son dependencias de este ajuste. SHA, digest y resultados se registran en el PR.
+Distribution validation: wheel without new dependencies, clean venv,
+Python -I outside the checkout and suite/fixtures exported from the tested SHA.
+Optional geodesic tests may be skipped in the base environment without
+GeographicLib; they are not dependencies of this fit. SHA, digest and results are
+recorded in the PR.

@@ -1,8 +1,12 @@
-# Estado de petróleo con Bg externo comprobado
+# Oil state with checked external Bg
 
-Contrato `pvt-oil-checked-state/v1`. Compone las APIs públicas de [equilibrio #68](pvt-oil-equilibrium.md) y [transporte #73](pvt-oil-transport.md), sin modificarlas. Lleva a producción la comprobación de metadatos de Bg que [#91](pvt-oil-reference-checks.md) hacía únicamente en pruebas. El resultado contiene Pb/Rs/Bo/co y viscosidades muerta/live, más derivadas y su lado explícito.
+Contract `pvt-oil-checked-state/v1`. It composes the public APIs of
+[equilibrium #68](pvt-oil-equilibrium.md) and [transport #73](pvt-oil-transport.md),
+without modifying them. It brings to production the Bg metadata check that
+[#91](pvt-oil-reference-checks.md) performed only in tests. The result contains
+Pb/Rs/Bo/co and dead/live viscosities, plus derivatives and their explicit side.
 
-## API pública y metadatos
+## Public API and metadata
 
 ```python
 from wellkit.fluids import BlackOil, FreeGasVolumeFactor, oil, oil_bubblepoint
@@ -21,21 +25,45 @@ at = oil(fluid, pressure_psia=oil_bubblepoint(fluid))
 above = oil(fluid, pressure_psia=4000)
 ```
 
-`BlackOil` declara T, API, gravedad de gas y Rsb. La API fija la base estándar en 14.65 psia y 60 °F. La presión de consulta es absoluta en psia. Bg debe ser un `FreeGasVolumeFactor` congelado, con todos sus campos explícitos. `bg_rb_scf` está en RB/scf. Las presiones absolutas y las temperaturas del registro se expresan en psia y °F. Numerador: barriles de gas seco al estado; denominador: pies cúbicos del mismo gas seco a la referencia estándar. No se acepta gas húmedo, volumen de aceite, STB/scf ni mezcla de ft³/scf con RB/scf.
+`BlackOil` declares T, API, gas gravity and Rsb. The API fixes the standard basis
+at 14.65 psia and 60 °F. Query pressure is absolute in psia. Bg must be a frozen
+`FreeGasVolumeFactor` with all fields explicit. `bg_rb_scf` is in RB/scf. Absolute
+pressures and temperatures in the record are expressed in psia and °F. Numerator:
+barrels of dry gas at state; denominator: cubic feet of the same dry gas at the
+standard reference. Wet gas, oil volume, STB/scf or mixing ft³/scf with RB/scf
+are not accepted.
 
-Se comprueban valor finito 0<Bg<=1, p/T idénticos al estado consultado y estándar idéntico al fluido (14.65 psia/60 °F). La comparación es exacta tras validar números int/float finitos, excluidos bool; sin tolerancia que oculte una base diferente. Metadatos inconsistentes se rechazan **antes** de invocar transporte bajo Pb. Es una garantía formal sobre declaraciones, no prueba de que el dato corresponda realmente al gas de la muestra: identidad/composición, medición/EOS, Zsc y la procedencia siguen a cargo del llamador. La API no infiere gas ideal, Bg, Z ni información de campo.
+Finite value 0<Bg<=1, p/T identical to the queried state and standard identical
+to the fluid (14.65 psia/60 °F) are checked. Comparison is exact after validating
+finite int/float numbers, excluding bool; no tolerance hides a different basis.
+Inconsistent metadata are rejected **before** invoking transport below Pb. It is
+a formal guarantee about declarations, not proof that the datum actually
+corresponds to the sample gas: identity/composition, measurement/EOS, Zsc and
+provenance remain the caller's responsibility. The API does not infer ideal gas,
+Bg, Z or field information.
 
-Bajo Pb Bg es obligatorio; en Pb y arriba debe omitirse (`None`). No se acepta siquiera un Bg válido que esa rama no use. El resultado incluye una copia del registro validado, o None. Ningún objeto de salida comparte diccionarios con las entradas; la llamada no las modifica.
+Below Pb Bg is required; at Pb and above it must be omitted (`None`). Even a valid
+Bg unused by that branch is not accepted. The result includes a copy of the
+validated record, or None. No output object shares dictionaries with inputs; the
+call does not modify them.
 
-## Intersección y ramas
+## Intersection and branches
 
-Ventana operativa explícita heredada, **no rango de calibración**: T100–175 °F; p y Pb correlacionado130–5000 psia; API16.5..<45; gravedad de gas aire=1 .59...95; Rsb20–1425 scf/STB; petróleo negro declarado. Deben además resultar co>0 y K>0 donde corresponda. El estándar y las unidades son los de #68. `oil` asigna la fase de `OilState` según p<Pb, p==Pb o p>Pb, con comparación exacta respecto del Pb correlacionado.
+Explicit inherited operating window, **not a calibration range**: T100–175 °F;
+p and correlated Pb130–5000 psia; API16.5..<45; gas gravity air=1 .59...95;
+Rsb20–1425 scf/STB; declared black oil. Additionally co>0 and K>0 must result
+where applicable. Standard and units are those of #68. `oil` assigns the
+`OilState` phase according to p<Pb, p==Pb or p>Pb, with exact comparison against
+the correlated Pb.
 
-La implementación llama a `bubblepoint_pressure` y `oil_transport` públicos. Este último compone Standing inferior, co de Martin inferior y viscosidades documentadas. Arriba se usa co=K/p e integración Bo=Bob*(Pb/p)^K de #73, **no** la rama de co constante de #68 ni la sustitución co(p)*(p−Pb).
+The implementation calls public `bubblepoint_pressure` and `oil_transport`. The
+latter composes Standing below, Martin co below and documented viscosities. Above,
+co=K/p and Bo=Bob*(Pb/p)^K integration from #73 are used, **not** the constant-co
+branch of #68 nor substitution co(p)*(p−Pb).
 
-Salidas nuevas junto a todos los valores/etiquetas de #73:
+New outputs alongside all #73 values/labels:
 
-| Campo | Bajo Pb | En Pb / arriba |
+| Field | Below Pb | At Pb / above |
 | --- | --- | --- |
 | `derivative_side` | `saturated_local` | `undersaturated_right_limit` / `undersaturated_local` |
 | `compressibility_definition` | `martin_effective_with_gas_release` | `negative_log_bo_derivative_fixed_rsb` |
@@ -43,18 +71,52 @@ Salidas nuevas junto a todos los valores/etiquetas de #73:
 | `formation_volume_factor_derivative_rb_stb_per_psi` | (dBo/dRs)*(dRs/dp) | −co*Bo |
 | `negative_log_bo_derivative_per_psi` | −(dBo/dp)/Bo | co |
 
-Con r=sqrt(g/(141.5/(131.5+API))), dBo/dRs=.000144*(Rs*r+1.25*T)^.2*r. Bajo Pb se mantiene la identidad **co=(Bg*dRs/dp−dBo/dp)/Bo**: co es positiva aunque −dlogBo/dp sea negativa. No se llama a ambas cantidades una misma derivada. Co y derivadas pueden saltar en Pb; allí se devuelve y etiqueta el límite derecho sin solicitar Bg. Rs/Bo/mu son continuas algebraicamente en la unión. No se promete continuidad de las derivadas ni una co izquierda sin Bg de ese estado.
+With r=sqrt(g/(141.5/(131.5+API))), dBo/dRs=.000144*(Rs*r+1.25*T)^.2*r.
+Below Pb the identity **co=(Bg*dRs/dp−dBo/dp)/Bo** is kept: co is positive even
+though −dlogBo/dp is negative. The two quantities are not called the same
+derivative. Co and derivatives may jump at Pb; there the right limit is returned
+and labeled without requesting Bg. Rs/Bo/mu are algebraically continuous at the
+junction. Continuity of derivatives nor a left co without Bg of that state is not
+promised.
 
-## Errores y verificación
+## Errors and verification
 
-Se conserva `OilEquilibriumError` con `code`/`field` de #68/#73. Códigos nuevos: `MISSING_GAS_VOLUME_FACTOR`, `INVALID_GAS_VOLUME_FACTOR`, `UNUSED_GAS_VOLUME_FACTOR`, `GAS_STATE_MISMATCH`. Unidades/estándar/números/dominio reutilizan sus códigos existentes, con campo `gas_volume_factor.<nombre>` cuando aplica. Orden: fluido y Pb, presión/intersección, fase, metadatos Bg, transporte y derivadas. No hay resultados parciales, reparaciones de signo ni datos faltantes rellenados.
+`OilEquilibriumError` with `code`/`field` from #68/#73 is kept. New codes:
+`MISSING_GAS_VOLUME_FACTOR`, `INVALID_GAS_VOLUME_FACTOR`,
+`UNUSED_GAS_VOLUME_FACTOR`, `GAS_STATE_MISMATCH`. Units/standard/numbers/domain
+reuse their existing codes, with field `gas_volume_factor.<name>` where applicable.
+Order: fluid and Pb, pressure/intersection, phase, Bg metadata, transport and
+derivatives. There are no partial results, sign repairs or filled missing data.
 
-[Fixture sintético](cases/pvt-oil-checked-state.json): tres fluidos (T/API/g/Rsb=100/25/.65/300, 150/35/.75/600, 175/40/.9/900) con p=0.5/0.999/1.001/1.2 veces Pb; Bg=.003 RB/scf es una hipótesis externa inventada a cada estado inferior, **no** un gas ideal implícito ni una medida. Oráculo independiente Decimal de 80 dígitos de las ecuaciones e integral declaradas, usando las presiones binary64 realmente suministradas; tolerancia relativa 3e-12. Estos doce puntos son el dominio sintético cotejado, no una certificación de toda combinación dentro de la ventana.
+[Synthetic fixture](cases/pvt-oil-checked-state.json): three fluids
+(T/API/g/Rsb=100/25/.65/300, 150/35/.75/600, 175/40/.9/900) with
+p=0.5/0.999/1.001/1.2 times Pb; Bg=.003 RB/scf is an invented external hypothesis
+at each lower state, **not** implicit ideal gas nor a measurement. Independent
+80-digit Decimal oracle of the declared equations and integral, using the actual
+binary64 supplied pressures; relative tolerance 3e-12. These twelve points are the
+compared synthetic domain, not a certification of every combination inside the
+window.
 
-Pruebas por la API nueva: igualdad de valores previos con #73; ambos lados de Pb y continuidad a un ULP; etiquetas y salto de co; derivadas contra diferencias centrales en 1000/4000 psia; balance de Martin; error de p de un ULP; metadatos, volumen, unidades y estándar erróneos rechazados antes del backend; números inválidos/no finitos, ceros/negativos, Bg faltante/no utilizado; intersección, fase y co no positiva; ausencia de mutación y aliasing. Verificación final sobre wheel instalada sin dependencias, Python -I fuera del checkout; SHA/digest/suite en PR.
+Tests through the new API: equality of previous values with #73; both sides of Pb
+and continuity at one ULP; labels and co jump; derivatives against central
+differences at 1000/4000 psia; Martin balance; pressure error of one ULP;
+metadata, volume, unit and standard errors rejected before the backend; invalid/
+non-finite numbers, zeros/negatives, missing/unused Bg; intersection, phase and
+non-positive co; absence of mutation and aliasing. Final verification on installed
+wheel without dependencies, Python -I outside the checkout; SHA/digest/suite in PR.
 
-## Evaluación del contrato y límites
+## Contract evaluation and limits
 
-**Sí satisface un contrato acotado de correlaciones documentadas y estado condicionado**, dentro de la intersección propia, las ramas nombradas, positividad y declaraciones externas verificadas. Hace utilizables ambos regímenes sin ambigüedad formal de Bg y sin cambiar #73. No demuestra el contrato más amplio de correlaciones empíricamente cotejadas para muestras reales: esa parte sigue pendiente según #91. No se modifica TODO ni se afirma cierre empírico general.
+**It does satisfy a bounded contract of documented correlations and conditioned
+state**, within its own intersection, named branches, positivity and verified
+external declarations. It makes both regimes usable without formal Bg ambiguity
+and without changing #73. It does not demonstrate the broader contract of
+empirically compared correlations for real samples: that part remains pending per
+#91. TODO is not modified nor general empirical closure claimed.
 
-La fuente y su auditoría están vinculadas en [#91](pvt-oil-reference-checks.md) y las fichas previas: persisten las bases originales de Standing no verificadas por completo, rangos primarios ausentes de algunas ramas y ausencia de un ejemplo primario conjunto contra laboratorio. No se han añadido límites primarios ni ajustado coeficientes. Los chequeos de metadatos no calibran las ecuaciones y no justifican exactitud experimental, multifase, hidrocarburos volátiles ni un modelo de campo.
+The source and its audit are linked in [#91](pvt-oil-reference-checks.md) and
+previous specs: Standing's original bases not fully verified, primary ranges
+missing from some branches and absence of a joint primary laboratory example
+persist. No primary limits have been added nor coefficients fitted. Metadata
+checks do not calibrate equations and do not justify experimental accuracy,
+multiphase, volatile hydrocarbons or a field model.

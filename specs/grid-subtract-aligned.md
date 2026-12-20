@@ -1,28 +1,41 @@
 # grid-subtract-aligned
 
-## Estado y alcance
+## Status and scope
 
-Contrato v1 implementado para resta celda a celda `a - b` de dos grillas rectangulares regulares alineadas. API Python independiente, sin dependencias nuevas; aceptación con casos completamente sintéticos. No se declara paridad con software de terceros.
+Implemented v1 contract for cell-by-cell subtraction `a - b` of two aligned
+regular rectangular grids. Independent Python API, no new dependencies;
+acceptance with fully synthetic cases. No parity with third-party software is
+claimed.
 
-No hay reproyección, remuestreo, conversión de unidades, recorte, unión de extensiones ni alineación automática.
+There is no reprojection, resampling, unit conversion, clipping, extent union or
+automatic alignment.
 
-## Entradas
+## Inputs
 
-Cada caso del [JSON](cases/grid-subtract-aligned.json) tiene `id`, `description`, `input: {a, b}` y `expected`. Ambas grillas tienen exactamente estos campos:
+Each case in the [JSON](cases/grid-subtract-aligned.json) has `id`, `description`,
+`input: {a, b}` and `expected`. Both grids have exactly these fields:
 
-| Campo | Contrato |
+| Field | Contract |
 | --- | --- |
-| `shape` | `[ny, nx]`, dos enteros estrictamente positivos; los booleanos no son enteros válidos. |
-| `x` | `nx` coordenadas de centros de columna, números finitos, estrictamente crecientes. |
-| `y` | `ny` coordenadas de centros de fila, números finitos, estrictamente crecientes. La primera fila tiene el Y menor. |
-| `crs` | Identificador explícito de CRS, cadena no vacía sin espacios exteriores; comparación literal. |
-| `coordinate_unit` | Unidad de ambas coordenadas, cadena no vacía sin espacios exteriores. |
-| `value_unit` | Unidad del valor, cadena no vacía sin espacios exteriores. |
-| `values` | Vector de `nx * ny` números finitos o `null`, por filas: índice `row * nx + column`. |
+| `shape` | `[ny, nx]`, two strictly positive integers; booleans are not valid integers. |
+| `x` | `nx` column-center coordinates, finite numbers, strictly increasing. |
+| `y` | `ny` row-center coordinates, finite numbers, strictly increasing. The first row has the smallest Y. |
+| `crs` | Explicit CRS identifier, non-empty string without outer spaces; literal comparison. |
+| `coordinate_unit` | Unit of both coordinates, non-empty string without outer spaces. |
+| `value_unit` | Value unit, non-empty string without outer spaces. |
+| `values` | Vector of `nx * ny` finite numbers or `null`, row-major: index `row * nx + column`. |
 
-Todas las cantidades numéricas se interpretan como IEEE 754 binary64. Los booleanos, cadenas numéricas y valores fuera de su rango finito se rechazan. El JSON estricto no admite tokens `NaN` o `Infinity`; un adaptador que los reciba en memoria debe rechazarlos igualmente. No hay sentinelas numéricos para ausencia: solo `null`. `0` y `-99999` son datos válidos.
+All numeric quantities are interpreted as IEEE 754 binary64. Booleans, numeric
+strings and values outside their finite range are rejected. Strict JSON does not
+admit `NaN` or `Infinity` tokens; an adapter receiving them in memory must reject
+them equally. There are no numeric sentinels for absence: only `null`. `0` and
+`-99999` are valid data.
 
-Para cada eje con al menos dos centros, el primer paso `axis[1] - axis[0]` debe ser finito. Con tres o más centros se usa el paso de extremos `s = (axis[-1] - axis[0]) / (n - 1)` y se compara cada centro con `e = axis[0] + i * s`. El intervalo de extremos, el producto y la suma deben ser finitos. La tolerancia absoluta interna es:
+For each axis with at least two centers, the first step `axis[1] - axis[0]` must be
+finite. With three or more centers the endpoint step is
+`s = (axis[-1] - axis[0]) / (n - 1)` and each center is compared with
+`e = axis[0] + i * s`. The endpoint interval, product and sum must be finite.
+The internal absolute tolerance is:
 
 ```text
 t = min(s / 4, max(1e-12 * s,
@@ -30,45 +43,83 @@ t = min(s / 4, max(1e-12 * s,
 abs(axis[i] - e) <= t
 ```
 
-`ulp` es la separación binary64 dada por `math.ulp`. El paso de extremos evita acumular el error del primer paso; el término de dos ULP admite redondeo de coordenadas con origen grande, y el límite de un cuarto de paso evita absorber desviaciones grandes respecto de la celda. Es una política numérica explícita, no una inferencia de precisión física. Una irregularidad dentro de este umbral es indistinguible bajo este contrato. Por ejemplo, `[500000, 500000.1, 500000.2]` es regular; desplazar solo su centro intermedio `1e-5` se rechaza. Un eje de un solo centro es válido y no necesita paso.
+`ulp` is the binary64 separation given by `math.ulp`. The endpoint step avoids
+accumulating first-step error; the two-ULP term admits coordinate rounding with a
+large origin, and the quarter-step limit avoids absorbing large deviations from
+the cell. It is an explicit numeric policy, not a physical precision inference.
+An irregularity within this threshold is indistinguishable under this contract.
+For example, `[500000, 500000.1, 500000.2]` is regular; shifting only its middle
+center by `1e-5` is rejected. A single-center axis is valid and needs no step.
 
-Esta tolerancia solo comprueba regularidad interna: **entre grillas las coordenadas binary64 deben ser exactamente iguales**, incluso con un desplazamiento de un solo ULP. No se deducen equivalencias entre identificadores de CRS o de unidades.
+This tolerance only checks internal regularity: **across grids the binary64
+coordinates must be exactly equal**, even with a one-ULP shift. Equivalences
+between CRS or unit identifiers are not deduced.
 
-## Reglas y validación
+## Rules and validation
 
-1. Validar forma, campos y tipos de `a`, después de `b`: `INVALID_GRID` ante campo faltante, extra, longitud incorrecta, eje no creciente o irregular, unidad vacía o tipo inválido. Rechazar números de entrada no finitos con `NON_FINITE_INPUT`. La finitud se comprueba antes de usar un número en aritmética o comparación geométrica.
-2. Comparar, en este orden, `shape`, `crs`, `coordinate_unit`, `value_unit`, `x`, `y`; rechazar la primera incompatibilidad con el código de la tabla siguiente. No aplicar tolerancia geométrica entre operandos.
-3. Para cada posición, si cualquiera de los operandos es `null`, la salida es `null`. En otro caso, restar `a.values[i] - b.values[i]`. Si un resultado no es finito, rechazar la operación completa con `NON_FINITE_RESULT`. Nunca ocultar un resultado no finito mediante `null` ni devolver una salida parcial.
+1. Validate shape, fields and types of `a`, then `b`: `INVALID_GRID` on a missing
+   or extra field, wrong length, non-increasing or irregular axis, empty unit or
+   invalid type. Reject non-finite input numbers with `NON_FINITE_INPUT`.
+   Finiteness is checked before using a number in arithmetic or geometric
+   comparison.
+2. Compare, in this order, `shape`, `crs`, `coordinate_unit`, `value_unit`, `x`,
+   `y`; reject the first incompatibility with the code in the following table.
+   Do not apply geometric tolerance between operands.
+3. For each position, if either operand is `null`, the output is `null`. Otherwise
+   subtract `a.values[i] - b.values[i]`. If a result is not finite, reject the whole
+   operation with `NON_FINITE_RESULT`. Never hide a non-finite result through
+   `null` nor return partial output.
 
-Se validan todas las entradas antes de propagar `null`: un dato no finito se rechaza aunque su pareja sea ausente. El cero de salida se compara como cero, sin distinguir el signo de IEEE 754. Los operandos no se modifican.
+All inputs are validated before propagating `null`: a non-finite datum is rejected
+even if its pair is absent. Output zero is compared as zero, without distinguishing
+IEEE 754 sign. Operands are not modified.
 
-## Salidas y rechazos
+## Outputs and rejections
 
-El resultado satisfactorio de un caso es `expected: {grid: ...}`: conserva exactamente `shape`, `x`, `y`, `crs`, `coordinate_unit` y `value_unit` de `a`, con el vector de diferencias. El resultado de rechazo es `expected: {error: "CODE"}` y no tiene grilla.
+A successful case result is `expected: {grid: ...}`: it keeps exactly `shape`, `x`,
+`y`, `crs`, `coordinate_unit` and `value_unit` of `a`, with the difference vector.
+A rejection result is `expected: {error: "CODE"}` and has no grid.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `INVALID_GRID` | Estructura, tipos, ejes o metadatos inválidos. |
-| `NON_FINITE_INPUT` | Valor o coordenada no finitos al interpretarse como binary64. |
-| `SHAPE_MISMATCH` | Diferentes dimensiones. |
-| `CRS_MISMATCH` | Diferentes cadenas de CRS. |
-| `COORDINATE_UNIT_MISMATCH` | Diferentes unidades de coordenadas. |
-| `VALUE_UNIT_MISMATCH` | Diferentes unidades de valor. |
-| `X_MISMATCH` | Centros X distintos. |
-| `Y_MISMATCH` | Centros Y distintos. |
-| `NON_FINITE_RESULT` | Desbordamiento de resta o cálculo geométrico interno no finito con entradas finitas. |
+| `INVALID_GRID` | Invalid structure, types, axes or metadata. |
+| `NON_FINITE_INPUT` | Non-finite value or coordinate when interpreted as binary64. |
+| `SHAPE_MISMATCH` | Different dimensions. |
+| `CRS_MISMATCH` | Different CRS strings. |
+| `COORDINATE_UNIT_MISMATCH` | Different coordinate units. |
+| `VALUE_UNIT_MISMATCH` | Different value units. |
+| `X_MISMATCH` | Different X centers. |
+| `Y_MISMATCH` | Different Y centers. |
+| `NON_FINITE_RESULT` | Subtraction overflow or internal non-finite geometric calculation with finite inputs. |
 
-Los casos originales de rechazo aíslan una sola condición. Dentro de cada grilla se revisan: campos; forma; longitudes X, Y y valores; metadatos CRS, unidad de coordenadas y unidad de valor; tipos y finitud de todos los números en X, Y y valores; geometría X y luego Y. Se termina de validar `a` antes de comenzar `b`. Las incompatibilidades entre grillas se revisan solo después de validar ambas.
+Original rejection cases isolate a single condition. Within each grid, check:
+fields; shape; X, Y and value lengths; CRS, coordinate-unit and value-unit
+metadata; types and finiteness of all numbers in X, Y and values; X geometry then
+Y geometry. Validation of `a` finishes before starting `b`. Cross-grid
+incompatibilities are checked only after validating both.
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-El archivo JSON usa `contract: "grid-subtract-aligned/v1"`, `operation: "subtract"` y una lista `cases`; no es un formato de intercambio de producción. Cada pareja es completa e independiente, sin archivos, semillas ni servicios externos. Los CRS y las unidades son etiquetas explícitas en estos datos sintéticos; no se usan transformaciones.
+The JSON file uses `contract: "grid-subtract-aligned/v1"`, `operation: "subtract"`
+and a `cases` list; it is not a production interchange format. Each pair is
+complete and independent, without files, seeds or external services. CRS and
+units are explicit labels in these synthetic data; no transformations are used.
 
-El caso rectangular tiene tres columnas y dos filas (`shape: [2, 3]`): `[7, null, -99999, 0, null, 0] - [2, 3, 0, -2, 1, null]` produce `[5, null, -99999, 2, null, null]`. Otros casos cubren diferencias pequeñas positivas y negativas, cancelación, cero, una celda, ausencia total, geometría incompatible aun por un desplazamiento pequeño y desbordamientos.
+The rectangular case has three columns and two rows (`shape: [2, 3]`):
+`[7, null, -99999, 0, null, 0] - [2, 3, 0, -2, 1, null]` produces
+`[5, null, -99999, 2, null, null]`. Other cases cover small positive and negative
+differences, cancellation, zero, one cell, total absence, incompatible geometry
+even by a small shift, and overflows.
 
-La prueba de aceptación carga el JSON con un lector estricto, ejecuta la entrada pública de resta para cada `input` y compara el código o la grilla completa. Se conservan los 37 casos originales y se agregan tres regresiones de precisión. Metadatos, ceros y `null` se comparan exactamente. Para valores esperados distintos de cero, exigir `abs(actual - expected) <= 1e-12 * abs(expected)` y finitud; no usar un piso absoluto que convierta diferencias pequeñas en cero. Los valores esperados son constantes del archivo, no resultados recalculados por la implementación bajo prueba.
+The acceptance test loads the JSON with a strict reader, runs the public
+subtraction entry point for each `input` and compares the code or the complete
+grid. The 37 original cases are kept and three precision regressions are added.
+Metadata, zeros and `null` are compared exactly. For non-zero expected values,
+require `abs(actual - expected) <= 1e-12 * abs(expected)` and finiteness; do not
+use an absolute floor that turns small differences into zero. Expected values are
+file constants, not results recomputed by the implementation under test.
 
-## API pública y ejecución
+## Public API and execution
 
 ```python
 from wellkit._kernels.grid.subtract_aligned import GridError, subtract_aligned
@@ -79,10 +130,26 @@ except GridError as exc:
     print(exc.code)  # código estable de rechazo; subclase de ValueError
 ```
 
-`a` y `b` son diccionarios con listas para `shape`, `x`, `y` y `values`, y números Python `int` o `float` (sin booleanos). La API convierte coordenadas y valores a binary64 antes de operar. Nunca modifica ni comparte listas con las entradas; el rechazo no devuelve salida parcial. No ofrece adaptador de archivos ni carga JSON automática. Para cargar un caso, usar `json.loads(text, parse_constant=reject_constant)`, donde `reject_constant(token)` lanza `ValueError`: esto rechaza los tokens no estándar `NaN`, `Infinity` y `-Infinity`, mientras un número JSON válido `1e309` llega como infinito a la validación y produce `NON_FINITE_INPUT`. `null` llega como `None` y conserva su significado de ausencia.
+`a` and `b` are dictionaries with lists for `shape`, `x`, `y` and `values`, and
+Python `int` or `float` numbers (without booleans). The API converts coordinates
+and values to binary64 before operating. It never modifies or shares lists with
+inputs; rejection returns no partial output. It offers no file adapter or
+automatic JSON loading. To load a case, use
+`json.loads(text, parse_constant=reject_constant)`, where
+`reject_constant(token)` raises `ValueError`: this rejects non-standard `NaN`,
+`Infinity` and `-Infinity` tokens, while a valid JSON number `1e309` arrives as
+infinity to validation and produces `NON_FINITE_INPUT`. `null` arrives as `None`
+and keeps its absence meaning.
 
-Pruebas: `python -m unittest discover -s tests -v` con el paquete instalado. `tests/test_grid_subtract_aligned.py` ejecuta todos los casos por la API pública y prueba además precedencia, no mutación, tipos inválidos, no finitos en memoria, igualdad exacta X/Y por un ULP y regularidad de ambos ejes. La aceptación no verifica reproyección, remuestreo, equivalencias semánticas de metadatos ni datos reales.
+Tests: `python -m unittest discover -s tests -v` with the package installed.
+`tests/test_grid_subtract_aligned.py` runs all cases through the public API and
+also tests precedence, non-mutation, invalid types, non-finite values in memory,
+exact X/Y equality by one ULP and regularity of both axes. Acceptance does not
+verify reprojection, resampling, semantic metadata equivalence or real data.
 
-## Fuentes y decisiones
+## Sources and decisions
 
-Contrato y datos completamente sintéticos derivados de las reglas de esta tarea. Sin fuentes externas utilizadas ni código, datos o dependencia del proveedor. Las decisiones de vector por filas, centros explícitos, comparación geométrica exacta, ausencia con `null`, tolerancia interna acotada y rechazo total están definidas aquí para una implementación independiente.
+Contract and data fully synthetic derived from the rules of this task. No external
+sources used and no vendor code, data or dependency. Raw-major vector, explicit
+centers, exact geometric comparison, absence with `null`, bounded internal
+tolerance and total rejection are defined here for an independent implementation.

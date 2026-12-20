@@ -1,25 +1,26 @@
-# Frentes muestreados con reloj de poro en modelo homogéneo SPD
+# Sampled fronts with pore clock in a homogeneous SPD model
 
-## Cierre del dominio declarado
+## Closure of the declared domain
 
-«Frentes de avance del barrido a tiempos solicitados» queda **completa dentro
-del contrato homogéneo probado**: tasas volumétricas constantes en yacimiento,
-tensor SPD constante, espesor/porosidad uniformes suministrados, trayectorias
-numéricas con captura métrica y posiciones interpoladas a tiempos solicitados.
-La composición actual admite m, day y m3/day. No se cambia TODO ni otras APIs.
+«Advancing sweep fronts at requested times» is **complete within the tested
+homogeneous contract**: constant volumetric rates at reservoir, constant SPD
+tensor, supplied uniform thickness/porosity, numerical trajectories with metric
+capture and positions interpolated at requested times.
+The current composition admits m, day and m3/day. TODO and other APIs are not
+changed.
 
-Un frente aquí es un conjunto de posiciones de partículas identificadas, no un
-polígono espacial ni un frente continuo de saturación. No es un modelo multifásico,
-heterogéneo, compresible o calibrado para un campo. No calcula reparto ni pesos.
-Las líneas y el reparto conservan sus contratos ya aceptados; geometría WGS84
-no forma parte de este trabajo. La especificación y el fixture son autónomos y
-sintéticos, sin datos ni software externos.
+A front here is a set of identified particle positions, not a spatial polygon or
+continuous saturation front. It is not a multiphase, heterogeneous, compressible
+or field-calibrated model. It computes neither allocation nor weights.
+Lines and allocation keep their already accepted contracts; WGS84 geometry is not
+part of this work. The specification and fixture are autonomous and synthetic,
+without external data or software.
 
-## Derivación del reloj afín
+## Affine clock derivation
 
-Sean K SPD, `C=K/sqrt(det K)` y `C=A*A^T` con det A=1, como en el modelo de
-líneas anisotrópicas. Una coordenada física se escribe `p=o+A*xi` con un único
-origen o. Para tasas firmadas q_i, espesor h y porosidad phi constantes:
+Let K be SPD, `C=K/sqrt(det K)` and `C=A*A^T` with det A=1, as in the anisotropic
+lines model. A physical coordinate is written `p=o+A*xi` with a single origin o.
+For signed rates q_i, constant thickness h and porosity phi:
 
 ```
 v_metric(xi) = sum_i q_i*(xi-xi_i)/(2*pi*h*phi*|xi-xi_i|²)
@@ -27,21 +28,21 @@ v_physical(p) = sum_i q_i*(p-p_i) /
     (2*pi*h*phi*sqrt(det K)*((p-p_i)^T*K^-1*(p-p_i)))
 ```
 
-La segunda ecuación proviene de Darcy: grad(log(rho))=K^-1*d/rho²; multiplicar
-por K produce d/rho², con normalización de caudal sqrt(det K). Como
-`|xi-xi_i|²=d_i^T*C^-1*d_i=sqrt(det K)*d_i^T*K^-1*d_i`, se obtiene exactamente:
+The second equation comes from Darcy: grad(log(rho))=K^-1*d/rho²; multiplying by
+K produces d/rho², with rate normalization sqrt(det K). Since
+`|xi-xi_i|²=d_i^T*C^-1*d_i=sqrt(det K)*d_i^T*K^-1*d_i`, it follows exactly:
 
 ```
 v_physical(o+A*xi) = A*v_metric(xi)
 ```
 
-La normalización det A=1 conserva área, volumen de poro `h*phi*dArea` y caudales
-q_i entre marcos; h/phi no cambian. No basta multiplicar un vector normalizado
-por A y tratarlo como velocidad física: se conserva la magnitud q/(2*pi*h*phi*r)
-y se transforma el vector completo.
+Normalization det A=1 preserves area, pore volume `h*phi*dArea` and rates q_i
+between frames; h/phi do not change. It is not enough to multiply a normalized
+vector by A and treat it as physical velocity: magnitude
+q/(2*pi*h*phi*r) is preserved and the whole vector is transformed.
 
-Si una trayectoria exacta satisface `dxi/dt=v_metric`, entonces
-`dp/dt=A*dxi/dt=v_physical`, con **el mismo t**. En esa trayectoria:
+If an exact trajectory satisfies `dxi/dt=v_metric`, then
+`dp/dt=A*dxi/dt=v_physical`, with **the same t**. On that trajectory:
 
 ```
 ds_metric = |v_metric|*dt
@@ -49,15 +50,15 @@ ds_physical = |A*v_metric|*dt
 integral ds_metric/|v_metric| = integral ds_physical/|v_physical|
 ```
 
-No se afirma que A conserve longitudes ni normas de velocidad. En una polilínea
-aproximada de tangente métrica unitaria T, la cuadratura física sería
-`integral |A*T|*ds_metric/|A*v_metric|`; la métrica integra
-`ds_metric/|v_metric|`. Coinciden cuando T es paralela al campo y convergen a la
-misma solución al refinar una trayectoria convergente. La implementación conserva
-el reloj métrico de la aproximación numérica, con ese error geométrico declarado;
-no presume igualdad exacta de ambas integrales sobre cada segmento de Euler.
+It is not claimed that A preserves lengths or velocity norms. On an approximate
+polyline with unit metric tangent T, the physical quadrature would be
+`integral |A*T|*ds_metric/|A*v_metric|`; the metric integrates
+`ds_metric/|v_metric|`. They coincide when T is parallel to the field and converge
+to the same solution when refining a convergent trajectory. The implementation
+keeps the metric clock of the numerical approximation, with that declared geometric
+error; it does not presume exact equality of both integrals on every Euler segment.
 
-## API compuesta
+## Composite API
 
 ```python
 from math import pi
@@ -81,137 +82,136 @@ result = fronts(
 assert all(position.point is None for position in result.fronts.fronts[-1].positions)
 ```
 
-Todos los argumentos nombrados son obligatorios, salvo cancel=None. Se copian
-pozos y diccionarios; los resultados y registros son inmutables. Los controles
-requieren exactamente las claves del ejemplo, sin claves adicionales ni valores
-por defecto implícitos. Se preservan las validaciones de cada API reutilizada.
+All keyword arguments are required, except cancel=None. Wells and dictionaries are
+copied; results and records are immutable. Controls require exactly the example
+keys, without extra keys or implicit defaults. Validations of each reused API are
+preserved.
 
-La tubería usa un único origen físico, el mismo tensor y las mismas tasas en
-cada fase. Transforma posiciones de pozos a xi una vez para construir MultiwellModel;
-trace_anisotropic usa la misma transformación para trazar. h y phi son explícitos,
-h>0, 0<phi<=1, sin bool/no finitos; tasas firmadas en condiciones de yacimiento,
-con al menos un inyector positivo. Cada pozo conserva una identidad única.
+The pipeline uses a single physical origin, the same tensor and the same rates in
+each phase. It transforms well positions to xi once to build MultiwellModel;
+trace_anisotropic uses the same transformation for tracing. h and phi are explicit,
+h>0, 0<phi<=1, without bool/non-finite values; signed rates at reservoir
+conditions, with at least one positive injector. Each well keeps a unique identity.
 
-El dominio común de unidades implementado es **m, day, m3/day**. Otras unidades
-se rechazan, incluso si una API individual las admite. No se relabelan ft3/day
-como m3/day para sortear la validación del trazador. El llamador puede convertir
-sus datos a este dominio antes de llamar; las conversiones no son ocultas.
-coordinate_space exige projected, rate_basis exige reservoir. La API no puede
-detectar una tasa de superficie o lat/lon mal etiquetadas: el llamador garantiza
-procedencia, misma revisión, proyección y base volumétrica.
+The implemented common unit domain is **m, day, m3/day**. Other units are rejected,
+even if an individual API admits them. ft3/day is not relabeled as m3/day to
+bypass tracer validation. The caller can convert data to this domain before
+calling; conversions are not hidden.
+coordinate_space requires projected, rate_basis requires reservoir. The API cannot
+detect mislabeled surface rate or lat/lon: the caller guarantees provenance, same
+revision, projection and volumetric basis.
 
-## Fases y salida auditable
+## Phases and auditable output
 
-1. Validar parámetros físicos, controles y tiempos solicitados, materializando
-   solicitudes una sola vez aunque sean un generador. Los tiempos siguen el
-   contrato estricto no negativo/creciente de fronts_at_times.
-2. Trazar con trace_anisotropic. Semilla, paso, captura y rectángulo están en xi.
-   Sus imágenes físicas son elipses/pasos variables/paralelogramos. No se atribuye
-   captura circular física ni una frontera impermeable del campo.
-3. Temporizar **las líneas métricas** con time_streamline y MultiwellModel métrico.
-   No se entrega una línea física anisotrópica al modelo isotrópico de tiempos.
-   Exclusion_radius y max_panel_length son longitudes métricas; minimum_speed
-   es norma de velocidad métrica en m/day, no norma física. Se conservan chequeos
-   de exclusiones sobre segmentos, estancamiento, orientación y cota de velocidad
-   entre nodos, además del límite de paneles. Conviene exclusión menor que el radio
-   de captura para evitar discrepancias flotantes en el extremo. No se ajusta sola.
-4. Mapear cada muestra conocida a o+A*xi, manteniendo el tiempo **exactamente**
-   como float, no recalculándolo por distancia física. Se preserva clasificación
-   de llegada, terminación e información incompleta del adaptador de tiempos.
-5. Llamar fronts_at_times sobre las muestras físicas con las mismas unidades.
-   Una transformación afín conmuta con interpolación lineal, por lo que mapear
-   una posición interpolada métrica da la misma posición física salvo redondeo.
+1. Validate physical parameters, controls and requested times, materializing
+   requests once even if they are a generator. Times follow the strict
+   non-negative/increasing contract of fronts_at_times.
+2. Trace with trace_anisotropic. Seed, step, capture and rectangle are in xi.
+   Their physical images are ellipses/variable steps/parallelograms. No physical
+   circular capture or impermeable field boundary is attributed.
+3. Time **the metric lines** with time_streamline and metric MultiwellModel.
+   An anisotropic physical line is not passed to the isotropic time model.
+   Exclusion_radius and max_panel_length are metric lengths; minimum_speed is
+   metric velocity norm in m/day, not physical norm. Segment exclusion, stagnation,
+   orientation and node velocity bound checks are kept, besides the panel limit.
+   Exclusion should be smaller than capture radius to avoid floating discrepancies
+   at the endpoint. It is not adjusted automatically.
+4. Map each known sample to o+A*xi, keeping time **exactly** as float, not
+   recomputing it from physical distance. Arrival classification, termination and
+   incomplete information from the time adapter are preserved.
+5. Call fronts_at_times on physical samples with the same units.
+   An affine transformation commutes with linear interpolation, so mapping a
+   metric interpolated position gives the same physical position up to rounding.
 
-SweepFronts contiene trace (ambas representaciones de líneas),
-metric_model (incluidos q/h/phi/unidades), timed_lines y fronts. Cada
-TimedLine conserva source_id, seed_index, metric_timing y physical_path.
-metric_timing entrega distancia métrica, paneles y reloj; physical_path tiene
-TimedPoint físicos, target_id y end_kind. No se etiqueta distancia métrica como
-longitud física. Identidades de paths se generan como
-`len(source_id):source_id:seed_index`, sin colisiones por delimitadores del nombre;
-los campos source_id/seed_index siguen disponibles sin analizar esa cadena.
+SweepFronts contains trace (both line representations), metric_model (including
+q/h/phi/units), timed_lines and fronts. Each TimedLine keeps source_id, seed_index,
+metric_timing and physical_path. metric_timing delivers metric distance, panels
+and clock; physical_path has physical TimedPoint, target_id and end_kind. Metric
+distance is not labeled physical length. Path identities are generated as
+`len(source_id):source_id:seed_index`, without delimiter collisions in names;
+source_id/seed_index fields remain available without parsing that string.
 
-Todas las semillas usan t=0 en su posición inicial: partículas liberadas en el
-mismo origen temporal relativo. No es el tiempo de inyección desde un centro
-singular ni una fecha calendario. Tiempos acumulados positivos deben crecer
-estrictamente; errores de cuadratura o estancamiento fallan sin salida parcial.
-No se inventan tiempos para líneas que no se pueden temporizar con seguridad.
+All seeds use t=0 at their initial position: particles released at the same
+relative temporal origin. It is not injection time from a singular center nor a
+calendar date. Positive cumulative times must grow strictly; quadrature or
+stagnation errors fail without partial output. Times are not invented for lines
+that cannot be safely timed.
 
-Después del último tiempo de una trayectoria, fronts devuelve posición None
-con after_arrival/after_termination/beyond_data. Antes del inicio también es None;
-no hay extrapolación ni congelamiento del extremo. Cancelación devuelve solo
-el prefijo generado, marcado incomplete por el adaptador y auditable en trace.
-No se fabrican trayectorias para semillas que no se generaron.
+After the last time of a trajectory, fronts returns position None with
+after_arrival/after_termination/beyond_data. Before the start it is also None;
+there is no extrapolation or endpoint freezing. Cancellation returns only the
+generated prefix, marked incomplete by the adapter and auditable in trace. No
+trajectories are fabricated for seeds that were not generated.
 
-## Trayectorias con huecos
+## Paths with gaps
 
-`map_timed_paths(metric_paths,*,tensor,origin)` es también público. Acepta TimedPath
-ya temporizados; convierte posiciones conocidas y conserva None, tiempos,
-identidades, destino y condición final. No salta huecos ni inventa tiempos. Es
-una operación geométrica: no demuestra que tiempos externos procedan de Darcy.
-Esa procedencia debe justificarla el llamador; anisotropic_fronts la construye
-mediante la composición física descrita.
+`map_timed_paths(metric_paths,*,tensor,origin)` is also public. It accepts already
+timed TimedPath; it converts known positions and keeps None, times, identities,
+target and final condition. It does not skip gaps or invent times.
+It is a geometric operation: it does not prove external times come from Darcy.
+The caller must justify that provenance; anisotropic_fronts builds it through the
+described physical composition.
 
-La salida puede pasarse a fronts_at_times con unidades/origen temporal comunes.
-Una muestra faltante bloquea ambos intervalos adyacentes, como antes. Las llegadas
-y terminaciones conocidas requieren extremo final conocido. Se prueban huecos,
-un inicio posterior a t=0, terminación y llegada sin extrapolación. La tubería
-que traza por sí misma no crea huecos: si integrar falla, no los oculta con None.
+Output can be passed to fronts_at_times with common units/temporal origin.
+A missing sample blocks both adjacent intervals, as before. Known arrivals and
+terminations require a known final endpoint. Gaps, a start after t=0, termination
+and arrival without extrapolation are tested. The self-tracing pipeline creates
+no gaps: if integration fails, it does not hide them with None.
 
-## Oráculos y convergencia
+## Oracles and convergence
 
-Fixture sintético `specs/cases/pattern-anisotropic-fronts.json`: K=diag(4,1),
-A=diag(sqrt(2),1/sqrt(2)), fuente física 0 y sumidero en x=20, tasas ±10*pi,
-h=10 y phi=.25. En métrica, L=20/sqrt(2), k=q/(2*pi*h*phi)=2. Para a=1 y
-b=L-.5, la llegada se compara contra la primitiva independiente:
+Synthetic fixture `specs/cases/pattern-anisotropic-fronts.json`: K=diag(4,1),
+A=diag(sqrt(2),1/sqrt(2)), physical source 0 and sink at x=20, rates ±10*pi,
+h=10 and phi=.25. In metric, L=20/sqrt(2), k=q/(2*pi*h*phi)=2. For a=1 and
+b=L-.5, arrival is compared against the independent antiderivative:
 
 ```
 1/v_metric = x*(L-x)/(k*L)
 T(a,b) = [L*x²/2-x³/3]_a^b/(k*L)
 ```
 
-El oráculo usa Decimal con 60 dígitos y L=sqrt(200), sin integrar numéricamente
-el campo del código. Se invierte esa primitiva por bisección de alta precisión
-para comprobar posiciones físicas interiores en días 1 y 5 (error de interpolación
-<.003 m). Semilla física sqrt(2), captura física `20-.5*sqrt(2)`. Otra línea sale
-por borde: se temporiza como terminated, no llegada. Después de ambas, None.
+The oracle uses 60-digit Decimal and L=sqrt(200), without numerically integrating
+the code field. That antiderivative is inverted by high-precision bisection to
+check interior physical positions on days 1 and 5 (interpolation error <.003 m).
+Physical seed sqrt(2), physical capture `20-.5*sqrt(2)`. Another line exits through
+the boundary: it is timed as terminated, not arrival. After both, None.
 
-Isotropía K=cI reproduce **exactamente** la composición directa de las APIs
-previas, incluidos tiempos, muestras y frentes. Un tensor rotado
-`[[2.5,1.5],[1.5,2.5]]` con origen (100,-200) se contrasta con un par colineal
-métrico de L=10 y primitiva racional independiente. Se verifica además
-`A*v_metric=v_physical` en puntos fuera de ese eje usando el campo físico de Darcy,
-sin comparar normas como si fueran iguales.
+Isotropy K=cI reproduces **exactly** the direct composition of previous APIs,
+including times, samples and fronts. A rotated tensor `[[2.5,1.5],[1.5,2.5]]` with
+origin (100,-200) is compared with a metric collinear pair of L=10 and an
+independent rational antiderivative. Also `A*v_metric=v_physical` is verified at
+points off that axis using the physical Darcy field, without comparing norms as if
+equal.
 
-Sobre el semicírculo métrico R=5, de theta=pi-.3 a .3, el tiempo exacto es
-`25*cos(.3)` días. Se transforma a la elipse física y se integra independientemente
-`ds_physical/|v_physical|` en el parámetro theta mediante Simpson de 2048 paneles:
-coincide con ese oráculo con tolerancia 1e-10 días. La temporización métrica de
-polilíneas de 8/16/32/64 segmentos, luego mapeadas, reduce el error cerca de cuatro
-veces por refinamiento; error final <.005 días. Los tiempos de cada muestra se
-conservan exactamente al mapear. Esto contrasta el reloj continuo y la convergencia
-discreta, sin prometer exactitud de una polilínea finita fuera de alineación.
+On the metric semicircle R=5, from theta=pi-.3 to .3, the exact time is
+`25*cos(.3)` days. It is transformed to the physical ellipse and
+`ds_physical/|v_physical|` is independently integrated in theta parameter with
+Simpson of 2048 panels: it matches that oracle with tolerance 1e-10 days. Metric
+timing of polylines of 8/16/32/64 segments, then mapped, reduces error about four
+times per refinement; final error <.005 days. Each sample time is kept exactly on
+mapping. This compares the continuous clock and discrete convergence, without
+promising exactness of a finite polyline off alignment.
 
-Se prueban además cancelación, unidades incompatibles, origen compartido,
-parámetros no físicos, controles incompletos y tiempos no crecientes. Tolerancias
-analíticas de eje: 1e-11 días; campos, mapeo e interpolación afín: 1e-12; las
-escalas de convergencia citadas corresponden solo a los casos analíticos.
+Cancellation, incompatible units, shared origin, non-physical parameters,
+incomplete controls and non-increasing times are also tested. Analytic axis
+tolerances: 1e-11 days; fields, mapping and affine interpolation: 1e-12; the cited
+convergence scales correspond only to analytic cases.
 
-## Errores y límites
+## Errors and limits
 
-AnisotropicFrontError(ValueError) expone códigos invalid_tensor, invalid_settings,
-invalid_well, invalid_path, no_injector e incompatible_pipeline_units. Las
-validaciones reutilizadas conservan AnisotropyError, StreamlineError,
-MultiwellTimeError y FrontError con sus códigos públicos. Omitir parámetros
-obligatorios produce TypeError. No se reintenta con tolerancias más permisivas.
+AnisotropicFrontError(ValueError) exposes codes invalid_tensor, invalid_settings,
+invalid_well, invalid_path, no_injector and incompatible_pipeline_units. Reused
+validations keep AnisotropyError, StreamlineError, MultiwellTimeError and FrontError
+with their public codes. Omitting required parameters raises TypeError. It does
+not retry with more permissive tolerances.
 
-Se deben refinar por separado trazado Euler, cuadratura Simpson y muestras para
-interpolación temporal. La transformación puede amplificar errores físicos por
-su condicionamiento. No se demuestra precisión global cerca de separatrices o
-estancamientos, ni para tensores casi singulares. Se conservan límites float,
-exclusiones y garantías numéricas de los módulos previos. El resultado no es un
-frente continuo exacto, un frente multifásico ni evidencia de campo o paridad externa.
+Euler tracing, Simpson quadrature and interpolation samples must be refined
+separately. The transformation may amplify physical errors through its conditioning.
+Global precision near separatrices or stagnation, or for nearly singular tensors,
+is not demonstrated. Float limits, exclusions and numeric guarantees of previous
+modules are preserved. The result is not an exact continuous front, a multiphase
+front or evidence of field parity or external parity.
 
-La distribución se valida instalando el wheel sin dependencias en venv nuevo,
-copiando suite/fixtures fuera del checkout y ejecutando Python `-I`. Tras instalar
-el paquete, ejecutar `python -m unittest discover -s tests`.
+Distribution validation installs the wheel without dependencies in a new venv,
+copies suite/fixtures outside the checkout and runs Python `-I`. After installing
+the package, run `python -m unittest discover -s tests`.

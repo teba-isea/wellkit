@@ -1,18 +1,19 @@
-# Geometría plana de patrones
+# Planar pattern geometry
 
-## Estado y alcance independiente
+## Independent status and scope
 
-Casilla exacta: «Geometría de patrones: contornos, áreas y distancias»:
-**parcial**. Este núcleo resuelve el caso de coordenadas planas ya proyectadas.
-No completa ninguna otra casilla del TODO. No incluye barrido, elección de
-centro por símbolos, inferencia de roles, membresía ni conversiones de unidades.
+Exact item: «Pattern geometry: contours, areas and distances»:
+**partial**. This core resolves the case of already projected planar coordinates.
+It does not complete any other TODO item. It includes no sweep, center selection
+by symbols, role inference, membership or unit conversion.
 
-Este contrato usa coordenadas planas ya proyectadas. No incluye cálculo
-geodésico WGS84, proyección ni reparación espacial. Tres vértices no colineales
-bastan para obtener área triangular positiva, sin un umbral adicional de cuatro. Esta especificación y su fixture son autónomos y sintéticos.
-La geometría geográfica tiene su propio [contrato separado](pattern-geodesic.md).
+This contract uses already projected planar coordinates. It does not include WGS84
+geodesic calculation, projection or spatial repair. Three non-collinear vertices
+suffice to obtain positive triangular area, without an additional four-vertex
+threshold. This specification and its fixture are autonomous and synthetic.
+Geographic geometry has its own [separate contract](pattern-geodesic.md).
 
-## Entrada y API pública
+## Inputs and public API
 
 ```python
 from wellkit.patterns import ProjectedMember, planar_geometry
@@ -28,90 +29,88 @@ assert [(r.member_id, r.distance) for r in result.distances] == [
     ("E", 4), ("I", 0), ("N", 3)]
 ```
 
-`ProjectedMember(member_id, role, x, y)` es un registro inmutable. Identidad y
-rol son cadenas no vacías ni solo espacios, conservadas literalmente. x e y
-son int o float finitos de Python (sin bool), convertidos a float. No admite
-campos latitud/longitud. Coordenadas negativas y miembros distintos coincidentes
-son válidos. La identidad debe ser única dentro de la llamada.
+`ProjectedMember(member_id, role, x, y)` is an immutable record. Identity and
+role are non-empty, non-whitespace-only strings, kept literally. x and y are
+finite Python int or float (without bool), converted to float. It accepts no
+latitude/longitude fields. Negative coordinates and coincident distinct members
+are valid. Identity must be unique within the call.
 
-`planar_geometry(members, *, coordinate_space, length_unit, center_role)` toma una
-copia del iterable de miembros, sin modificarlo. Los tres argumentos nombrados
-son obligatorios. `coordinate_space="projected"` declara que el llamador ya
-proyectó las coordenadas a un mismo sistema cartesiano apropiado para el área.
-No se acepta `WGS84`, `geographic` o EPSG:4326. **La API no puede distinguir
-numéricamente una longitud de una coordenada proyectada mal etiquetada**: no
-hay detección por rangos ni transformación implícita. El llamador garantiza
-proyección, procedencia y unidad coherentes de todos los miembros.
+`planar_geometry(members, *, coordinate_space, length_unit, center_role)` takes a
+copy of the member iterable, without modifying it. The three keyword arguments
+are required. `coordinate_space="projected"` declares that the caller already
+projected coordinates to one Cartesian system appropriate for area.
+`WGS84`, `geographic` or EPSG:4326 are not accepted. **The API cannot numerically
+distinguish a longitude from a mislabeled projected coordinate**: there is no
+range detection or implicit transformation. The caller guarantees projection,
+provenance and a coherent unit for all members.
 
-`length_unit` acepta exactamente `m`, `km` o `ft` (pie internacional); no admite grados.
-Los valores se usan literalmente: cambiar solo la etiqueta no convierte nada.
-`center_role` es un rol explícito cualquiera y debe seleccionar exactamente un
-miembro. No hay prioridad productor/inyector ni elección por identidad, posición,
-símbolos o frecuencia de otros roles. Cero o varios candidatos son error,
-incluso para dos miembros. Se calcula la distancia a **todos** los miembros,
-incluido el centro con distancia cero; no se calcula un centroide.
+`length_unit` accepts exactly `m`, `km` or `ft` (international foot); it does not
+admit degrees. Values are used literally: changing only the label converts
+nothing. `center_role` is any explicit role and must select exactly one member.
+There is no producer/injector priority or choice by identity, position, symbols or
+frequency of other roles. Zero or several candidates are an error, even for two
+members. Distance is computed to **all** members, including center distance zero;
+no centroid is computed.
 
-## Contorno, área y distancias
+## Contour, area and distances
 
-Se eliminan coordenadas duplicadas para construir la envolvente convexa con
-cadena monótona. Se ordenan pares (x,y) lexicográficamente. Un giro no positivo
-elimina vértices intermedios, incluidos colineales de aristas. No hay tolerancia
-espacial ni redondeo previo. Los puntos interiores no aparecen en el contorno.
+Duplicate coordinates are removed to build the convex hull with a monotone chain.
+Pairs (x,y) are ordered lexicographically. A non-positive turn removes
+intermediate vertices, including edge-collinear ones. There is no spatial tolerance
+or prior rounding. Interior points do not appear in the contour.
 
-La salida `PlanarGeometry` es inmutable y contiene:
+Output `PlanarGeometry` is immutable and contains:
 
-- `contour`: tupla de pares (x,y). Para tres o más vértices no colineales es un
-  anillo cerrado, antihorario, empezando en el menor par lexicográfico; se repite
-  el primer vértice al final una sola vez. El orden de entrada no importa.
-- `area`: suma de áreas triangulares desde el primer vértice de la envolvente,
-  usando productos cruzados de coordenadas relativas y `math.fsum`. No se
-  calcula área de anillos arbitrarios, huecos o polígonos cóncavos suministrados.
-- `center_id`: identidad del único miembro del rol elegido.
-- `distances`: tupla de `MemberDistance(member_id, distance)`, ordenada por
-  identidad; distancia euclídea `hypot(x-x_c, y-y_c)`.
-- `length_unit` y `area_unit`: unidad declarada y su cuadrado (`m2`, `km2`, `ft2`).
+- `contour`: tuple of (x,y) pairs. For three or more non-collinear vertices it is a
+  closed counterclockwise ring starting at the lexicographically smallest pair; the
+  first vertex is repeated at the end exactly once. Input order does not matter.
+- `area`: sum of triangular areas from the first hull vertex, using cross products
+  of relative coordinates and `math.fsum`. It does not compute area of arbitrary
+  rings, holes or supplied concave polygons.
+- `center_id`: identity of the single member with the chosen role.
+- `distances`: tuple of `MemberDistance(member_id, distance)`, ordered by identity;
+  Euclidean distance `hypot(x-x_c, y-y_c)`.
+- `length_unit` and `area_unit`: declared unit and its square (`m2`, `km2`, `ft2`).
 
-Un único punto distinto produce contorno de longitud uno y área cero. Dos puntos
-o cualquier conjunto colineal producen los dos extremos ordenados sin cerrar,
-con área cero. Tres puntos no colineales producen área triangular positiva.
-Entrada vacía falla al no poder elegir centro.
+A single distinct point produces a length-one contour and zero area. Two points or
+any collinear set produce the two ordered endpoints without closure, with zero
+area. Three non-collinear points produce positive triangular area.
+Empty input fails because no center can be chosen.
 
-Los cálculos usan float de doble precisión; coordenadas relativas reducen la
-cancelación por traslación pero no recuperan detalle perdido al convertir o
-restar números enormes. Puntos casi colineales se clasifican por el producto
-cruzado flotante, sin predicados geométricos exactos. Desbordamientos o resultados
-intermedios no finitos se rechazan, aun cuando pudiera existir una solución con
-aritmética de mayor precisión. No hay garantía de invariancia para traslaciones
-que destruyan resolución de entrada.
+Calculations use double-precision float; relative coordinates reduce translation
+cancellation but do not recover detail lost when converting or subtracting huge
+numbers. Nearly collinear points are classified by floating cross product, without
+exact geometric predicates. Overflow or non-finite intermediate results are
+rejected, even when a solution with higher-precision arithmetic might exist. No
+invariance guarantee for translations that destroy input resolution.
 
-## Errores y validación portable
+## Errors and portable validation
 
-`GeometryError(ValueError)` expone `.code`, sin resultados parciales:
+`GeometryError(ValueError)` exposes `.code`, without partial results:
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `invalid_identity` | Identidad, rol o rol de centro no válido |
-| `invalid_coordinate` | Coordenada no numérica, bool, no finita o fuera de rango float |
-| `invalid_coordinate_space` | Declaración diferente de projected |
-| `invalid_unit` | Unidad diferente de m, km o ft |
-| `invalid_member` | Entrada no iterable o elemento que no es ProjectedMember |
-| `duplicate_member` | Identidad repetida, aunque coincida el registro |
-| `ambiguous_center` | Cero o más de un miembro del rol de centro |
-| `nonfinite_result` | Producto cruzado, área o distancia no representable |
+| `invalid_identity` | Invalid identity, role or center role |
+| `invalid_coordinate` | Non-numeric, bool, non-finite coordinate or outside float range |
+| `invalid_coordinate_space` | Declaration other than projected |
+| `invalid_unit` | Unit other than m, km or ft |
+| `invalid_member` | Non-iterable input or element that is not ProjectedMember |
+| `duplicate_member` | Repeated identity, even if the record coincides |
+| `ambiguous_center` | Zero or more than one member with center role |
+| `nonfinite_result` | Cross product, area or distance not representable |
 
-Omitir argumentos obligatorios produce TypeError de Python.
+Omitting required arguments raises Python TypeError.
 
-Fixture: `specs/cases/pattern-geometry.json`, rectángulo de 4 por 3 y puntos
-interiores, colineales y coincidentes. Área analítica 12, diagonal 5; un
-subconjunto triangular tiene área 6. Las pruebas invocan la API pública y cotejan
-anillo y orden exactos, distancias analíticas, degeneración, permutación,
-traslación por (1e12,-1e12), unidades escaladas y errores. No hay valores
-recuperados ni coordenadas reales. Para magnitudes flotantes se usa tolerancia
-absoluta 1e-7 en estas escalas analíticas; topología, identidades y unidades se
-comparan exactamente. Ejecutar `python -m unittest discover -s tests` después de
-instalar el paquete. El fixture se distribuye con el repositorio, no es un
-recurso requerido por el paquete instalado.
+Fixture: `specs/cases/pattern-geometry.json`, 4 by 3 rectangle and interior,
+collinear and coincident points. Analytic area 12, diagonal 5; a triangular subset
+has area 6. Tests invoke the public API and compare exact ring and order, analytic
+distances, degeneracy, permutation, translation by (1e12,-1e12), scaled units and
+errors. There are no recovered values or real coordinates. For floating magnitudes
+absolute tolerance 1e-7 is used at these analytic scales; topology, identities and
+units are compared exactly. Run `python -m unittest discover -s tests` after
+installing the package. The fixture is distributed with the repository, not a
+resource required by the installed package.
 
-Queda pendiente la casilla completa: especificar y validar el comportamiento
-geodésico y la política global de geometría en un trabajo separado. Este núcleo
-no decide una biblioteca para ello.
+The full item remains pending: specifying and validating geodesic behavior and
+global geometry policy in a separate work item. This core does not decide a library
+for it.

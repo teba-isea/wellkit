@@ -1,27 +1,37 @@
 # grid-thin-plate
 
-## Alcance
+## Scope
 
-Núcleo local pequeño de interpolación exacta con función radial `phi(r) = r² log(r)`, término afín y condiciones laterales, identificado por su matemática. Contrato `grid-thin-plate/v1`, sin dependencias nuevas. Acepta hasta 256 muestras fuente y resuelve sistemas de 3 a 12 vecinos por centro destino. No ofrece suavizado, ajuste global de tamaño arbitrario, resolución de proyecciones ni una garantía universal de precisión: rechaza geometrías y evaluaciones que no superen los controles numéricos explícitos de este contrato.
+Small local exact interpolation core with radial function `phi(r) = r² log(r)`,
+affine term and side conditions, identified by its mathematics. Contract
+`grid-thin-plate/v1`, without new dependencies. It accepts up to 256 source
+samples and solves systems of 3 to 12 neighbors per destination center. It does
+not offer smoothing, global fitting of arbitrary size, projection resolution or
+a universal precision guarantee: it rejects geometries and evaluations that fail
+the explicit numerical controls of this contract.
 
-Base `06d9e8947ddde59f2926d9584ce3f65fa37f2c54`. Cubre solamente `TODO.md:35`, conservado sin editar:
+Base `06d9e8947ddde59f2926d9584ce3f65fa37f2c54`. It covers only `TODO.md:35`,
+kept without editing:
 
 ```text
 - [ ] Interpolación por spline de placa delgada, con política de selección de vecinos explícita.
 ```
 
-Módulos anteriores, archivos comunes y las demás capacidades se conservan sin cambios. No se afirma paridad con herramientas externas.
+Previous modules, shared files and other capabilities are kept unchanged. No
+parity with external tools is claimed.
 
-## Derivación matemática independiente
+## Independent mathematical derivation
 
-Sean puntos distintos `p_i=(x_i,y_i)`, valores `v_i`, y `phi(0)=0`, la extensión continua de `r² log(r)`. Se busca:
+Let distinct points be `p_i=(x_i,y_i)`, values `v_i`, and `phi(0)=0`, the
+continuous extension of `r² log(r)`. We seek:
 
 ```text
 f(q) = sum(w_i * phi(||q-p_i||)) + a0 + ax*qx + ay*qy
 sum(w_i) = sum(w_i*x_i) = sum(w_i*y_i) = 0
 ```
 
-Imponer `f(p_j)=v_j` y las tres condiciones laterales produce directamente el sistema de bloques:
+Imposing `f(p_j)=v_j` and the three side conditions directly produces the block
+system:
 
 ```text
 [ K  P ] [ w ] = [ v ]
@@ -29,22 +39,36 @@ Imponer `f(p_j)=v_j` y las tres condiciones laterales produce directamente el si
 K_ij = phi(||p_i-p_j||), P_i = [1, x_i, y_i]
 ```
 
-Esta derivación define el algoritmo, sin copiar implementaciones ni datos externos. Si los valores son afines, `w=0` y el término afín satisface todo el sistema; para un sistema aceptado con solución única se reproduce ese plano. Al menos tres puntos no colineales son necesarios para que P tenga rango 3. La inversión y sus controles rechazan sistemas singulares o prácticamente degenerados; no se amplía automáticamente el cupo de vecinos para reparar una geometría mala.
+This derivation defines the algorithm, without copying implementations or
+external data. If values are affine, `w=0` and the affine term satisfies the whole
+system; for an accepted system with a unique solution it reproduces that plane.
+At least three non-collinear points are necessary for P to have rank 3. Inversion
+and its controls reject singular or practically degenerate systems; the neighbor
+quota is not automatically widened to repair a bad geometry.
 
-Trasladar las coordenadas preserva distancias y el espacio afín. Una escala uniforme positiva `s` cumple `phi(s*r)=s²*phi(r)+s²*log(s)*r²`. Por las condiciones laterales, `sum(w_i*||q-p_i||²)=sum(w_i*||p_i||²)` es constante respecto de q; el término adicional puede absorberse en el término constante. Por eso se puede normalizar con una única escala espacial uniforme, sin cambiar el interpolante exacto. No se usan escalas X/Y independientes.
+Translating coordinates preserves distances and affine space. A uniform positive
+scale `s` satisfies `phi(s*r)=s²*phi(r)+s²*log(s)*r²`. By the side conditions,
+`sum(w_i*||q-p_i||²)=sum(w_i*||p_i||²)` is constant in q; the extra term can be
+absorbed into the constant term. Therefore a single uniform spatial scale can be
+used for normalization without changing the exact interpolant. Independent X/Y
+scales are not used.
 
-### Referencia no afín cerrada
+### Closed non-affine reference
 
-Para puntos `(0,0),(1,0),(0,1),(1,1)` y valores `(0,0,0,1)`, las condiciones laterales fuerzan `w=c*(1,-1,-1,1)`. Las entradas K entre vértices opuestos son `log(2)` y las distancias unitarias tienen kernel cero. Las cuatro ecuaciones dan `c=1/(4 log(2))` y `a=(-1/4,1/2,1/2)`. En `(1/4,1/4)` el término afín vale cero y:
+For points `(0,0),(1,0),(0,1),(1,1)` and values `(0,0,0,1)`, side conditions force
+`w=c*(1,-1,-1,1)`. K entries between opposite vertices are `log(2)` and unit
+distances have zero kernel. The four equations give `c=1/(4 log(2))` and
+`a=(-1/4,1/2,1/2)`. At `(1/4,1/4)` the affine term is zero and:
 
 ```text
 f = ((1/8)*log(1/8) - (5/4)*log(5/8) + (9/8)*log(9/8)) / (8*log(2))
   = 0.0829694385016748  (redondeado a binary64)
 ```
 
-En el centro el valor es 1/4. La referencia se calcula con `Decimal` a 80 dígitos usando esta fórmula, sin ensamblar ni resolver la matriz bajo prueba.
+At the center the value is 1/4. The reference is computed with 80-digit `Decimal`
+using this formula, without assembling or solving the matrix under test.
 
-## API y entradas
+## API and inputs
 
 ```python
 from wellkit.spatial import ThinPlate, GridGeometry, Sample, SampleSet, interpolate
@@ -57,68 +81,142 @@ destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
 result = interpolate(source, destination, ThinPlate(radius=None, max_neighbors=12))
 ```
 
-La API pública devuelve un `Grid` con el `value_unit` de `SampleSet`.
-El núcleo valida el formato de los fixtures que se describe a continuación.
+The public API returns a `Grid` with the `SampleSet` `value_unit`.
+The core validates the fixture format described below.
 
-`source` tiene exactamente `samples`, `crs`, `coordinate_unit`, `value_unit`. Las etiquetas son cadenas no vacías sin espacios exteriores. `samples` es una lista de hasta 256 diccionarios con exactamente `x`, `y`, `value`. Cada cantidad debe ser un número Python `int` o `float` finito interpretado como binary64; no acepta booleanos, cadenas numéricas ni `None`. Una muestra ausente debe omitirse explícitamente antes de llamar; el cero y `-99999` son valores válidos. Una lista vacía es válida. Los tipos y la finitud de todas las muestras se revisan antes de detectar duplicados.
+`source` has exactly `samples`, `crs`, `coordinate_unit`, `value_unit`. Labels are
+non-empty strings without outer spaces. `samples` is a list of up to 256
+dictionaries with exactly `x`, `y`, `value`. Each quantity must be a finite Python
+`int` or `float` number interpreted as binary64; it accepts no booleans, numeric
+strings or `None`. An absent sample must be explicitly omitted before calling;
+zero and `-99999` are valid values. An empty list is valid. Types and finiteness of
+all samples are checked before detecting duplicates.
 
-Dos muestras cuyas coordenadas binary64 coincidan se rechazan con `DUPLICATE_SAMPLE`, incluso con el mismo valor, fuera del radio o junto a un centro exacto. `0` y `-0.0` coinciden. No se promedian ni descartan duplicados implícitamente.
+Two samples whose binary64 coordinates coincide are rejected with
+`DUPLICATE_SAMPLE`, even with the same value, outside the radius or next to an
+exact center. `0` and `-0.0` coincide. Duplicates are not implicitly averaged or
+discarded.
 
-`destination` es una grilla completa conforme a [grid-subtract-aligned/v1](grid-subtract-aligned.md), validada por el módulo existente sin modificarlo. Sus valores se validan y después se reemplazan; se permite una lista de `null`. Sus centros deben seguir las reglas heredadas de crecimiento y regularidad interna. CRS y ambas etiquetas de unidades deben coincidir literalmente con la fuente; no se infieren equivalencias. La salida conserva exactamente geometría y metadatos destino después de la conversión binary64 prevista en el contrato heredado. Las listas de salida son nuevas y las entradas no se modifican.
+`destination` is a complete grid conforming to
+[grid-subtract-aligned/v1](grid-subtract-aligned.md), validated by the existing
+module without modifying it. Its values are validated and then replaced; a list
+of `null` is allowed. Its centers must follow the inherited growth and internal
+regularity rules. CRS and both unit labels must match the source literally;
+equivalences are not inferred. The output keeps exactly destination geometry and
+metadata after the binary64 conversion specified in the inherited contract. Output
+lists are new and inputs are not modified.
 
-Las coordenadas deben estar **ya proyectadas en el mismo marco cartesiano**, con X e Y en unidades homogéneas; es una precondición del llamador. La API no interpreta identificadores CRS ni convierte longitud/latitud en distancia métrica. El radio está en la unidad de coordenadas.
+Coordinates must be **already projected in the same Cartesian frame**, with X and
+Y in homogeneous units; this is a caller precondition. The API does not interpret
+CRS identifiers or convert longitude/latitude to metric distance. Radius is in the
+coordinate unit.
 
-## Vecinos, ausencia y muestra exacta
+## Neighbors, absence and exact sample
 
-- `radius`: `None` para ilimitado o número finito >= 0. El límite es **inclusivo**, `distance <= radius`; cero admite solo coincidencias exactas.
-- `max_neighbors`: entero estricto entre 3 y 12, por defecto 12. No acepta booleanos.
-- Calcular todas las distancias con `hypot(sample.x-x, sample.y-y)` para cada centro, antes de filtrar o devolver una muestra exacta. Si una distancia desborda se rechaza toda la operación, aunque quede fuera del radio.
-- Filtrar por radio y ordenar por `(distancia, x, y)` creciente. En empates se elige menor X y luego menor Y, independientemente del orden de entrada. No se aplica tolerancia al radio ni a coordenadas exactas.
-- Si hay una muestra exacta (distancia cero), devolver su valor sin resolver un sistema, aunque no haya tres muestras o las demás sean colineales. La validación completa anterior sigue siendo obligatoria.
-- Si no hay coincidencia, truncar a `max_neighbors`. Menos de tres vecinos produce `null`; tres o más exigen un sistema fiable y no colineal. La colinealidad o el mal condicionamiento son errores, nunca `null`.
+- `radius`: `None` for unlimited or finite number >= 0. The bound is **inclusive**,
+  `distance <= radius`; zero admits only exact matches.
+- `max_neighbors`: strict integer between 3 and 12, default 12. It does not accept
+  booleans.
+- Compute all distances with `hypot(sample.x-x, sample.y-y)` for each center,
+  before filtering or returning an exact sample. If a distance overflows, the whole
+  operation is rejected, even if it would fall outside the radius.
+- Filter by radius and sort by increasing `(distance, x, y)`. Ties choose smaller X
+  then smaller Y, regardless of input order. No tolerance is applied to radius or
+  exact coordinates.
+- If there is an exact sample (zero distance), return its value without solving a
+  system, even if there are fewer than three samples or the others are collinear.
+  Full preceding validation is still required.
+- If there is no match, truncate to `max_neighbors`. Fewer than three neighbors
+  produces `null`; three or more require a reliable non-collinear system.
+  Collinearity or ill-conditioning is an error, never `null`.
 
-El soporte se define por radio y conteo; no se calcula una envolvente convexa. Un radio ilimitado permite evaluar fuera de ella, sujeto a los controles numéricos; no se promete soporte físico ni se limita el resultado al rango de valores fuente. La selección local puede cambiar entre centros y no garantiza continuidad entre vecindades diferentes. No se inventa un valor cuando faltan vecinos y no se sustituye un fallo numérico por ausencia.
+Support is defined by radius and count; no convex hull is computed. An unlimited
+radius allows evaluation outside it, subject to numeric controls; physical support
+is not promised and the result is not limited to the source value range. Local
+selection may change between centers and does not guarantee continuity between
+different neighborhoods. No value is invented when neighbors are missing and no
+numeric failure is replaced by absence.
 
-## Normalización, resolución y controles
+## Normalization, resolution and controls
 
-Para los vecinos seleccionados, tomar `ox=min(x_i)`, `oy=min(y_i)` y `s=max(max(x_i)-ox,max(y_i)-oy)`. Extensiones y s deben ser finitos y s debe ser positivo. Normalizar puntos y consulta como `((x-ox)/s,(y-oy)/s)`. Normalizar valores con `t=max(abs(v_i))`, o 1 si todos son cero. El sistema tiene orden máximo 15; el segundo miembro contiene `v_i/t` y tres ceros.
+For selected neighbors, take `ox=min(x_i)`, `oy=min(y_i)` and
+`s=max(max(x_i)-ox,max(y_i)-oy)`. Extents and s must be finite and s positive.
+Normalize points and query as `((x-ox)/s,(y-oy)/s)`. Normalize values with
+`t=max(abs(v_i))`, or 1 if all are zero. The system has maximum order 15; the
+right-hand side contains `v_i/t` and three zeros.
 
-Resolver con eliminación Gauss-Jordan y pivote parcial por máximo valor absoluto de la columna activa; ante igualdad, primera fila restante. Se resuelven simultáneamente segundo miembro y matriz identidad para obtener la solución y una inversa explícita. Es una elección acotada para matrices pequeñas, no una recomendación de inversa explícita para sistemas grandes.
+Solve with Gauss-Jordan elimination and partial pivoting by maximum absolute value
+of the active column; on ties, first remaining row. Solve the right-hand side and
+identity matrix simultaneously to obtain the solution and an explicit inverse. It
+is a bounded choice for small matrices, not a recommendation of explicit inversion
+for large systems.
 
-Controles contractuales, todos sobre el sistema normalizado A:
+Contractual controls, all on the normalized system A:
 
-1. Un pivote exactamente cero produce `SINGULAR_SYSTEM`.
-2. Pivote no nulo de magnitud <= `1e-14 * ||A||∞` produce `UNRELIABLE_SYSTEM`.
-3. Rechazar si `||A||∞ * ||A⁻¹||∞ > 1e8`.
-4. Rechazar si `||A*A⁻¹-I||∞ > 1e-9`.
-5. Rechazar si `||A*c-b||∞ > 1e-12*(||A||∞*||c||∞ + ||b||∞)`.
-6. Evaluar con `math.fsum` los términos radiales y afines. Si la suma de magnitudes de términos supera `1e8 * max(1,abs(valor_normalizado))`, rechazar por cancelación dominante.
-7. Reescalar el valor por t. Cualquier aritmética no finita en geometría, kernel, resolución o resultado produce `NON_FINITE_RESULT`.
+1. An exactly zero pivot produces `SINGULAR_SYSTEM`.
+2. A non-zero pivot of magnitude <= `1e-14 * ||A||∞` produces `UNRELIABLE_SYSTEM`.
+3. Reject if `||A||∞ * ||A⁻¹||∞ > 1e8`.
+4. Reject if `||A*A⁻¹-I||∞ > 1e-9`.
+5. Reject if `||A*c-b||∞ > 1e-12*(||A||∞*||c||∞ + ||b||∞)`.
+6. Evaluate radial and affine terms with `math.fsum`. If the sum of term magnitudes
+   exceeds `1e8 * max(1,abs(valor_normalizado))`, reject for dominant cancellation.
+7. Rescale the value by t. Any non-finite arithmetic in geometry, kernel, resolution
+   or result produces `NON_FINITE_RESULT`.
 
-Para matrices, la norma infinito es el máximo de la suma absoluta por fila; para vectores, el máximo absoluto. Los umbrales son una política numérica conservadora explícita, no una demostración de precisión hacia delante de todos los datos posibles. La precisión depende también de la geometría, los valores y la consulta. Redondeos o subdesbordamientos binary64 pueden perder términos pequeños; no se garantiza error relativo cerca de cancelaciones o cero. Se rechaza una parte de los sistemas matemáticamente invertibles por estar fuera del alcance numérico. Incluso datos constantes cero deben pasar los controles geométricos y de resolución cuando la consulta no sea exacta.
+For matrices, infinity norm is the maximum sum of absolute values per row; for
+vectors, the maximum absolute value. The thresholds are an explicit conservative
+numerical policy, not a proof of forward precision for all possible data. Precision
+also depends on geometry, values and query. Binary64 rounding or underflow may lose
+small terms; relative error is not guaranteed near cancellations or zero. Some
+mathematically invertible systems are rejected for being outside numerical scope.
+Even constant-zero data must pass geometric and resolution controls when the query
+is not exact.
 
-## Orden y códigos de rechazo
+## Rejection order and codes
 
-Validar fuente completa (estructura/etiquetas, muestras en orden X/Y/valor, duplicados), destino completo con el validador previo, tipo y finitud del radio, rangos del radio y cupo, y luego compatibilidad CRS/unidad de coordenadas/unidad de valores. Evaluar centros por filas. Cualquier rechazo invalida la operación completa, sin salida parcial.
+Validate complete source (structure/labels, samples in X/Y/value order,
+duplicates), complete destination with the previous validator, radius type and
+finiteness, radius and quota ranges, then CRS/coordinate-unit/value-unit
+compatibility. Evaluate centers row-major. Any rejection invalidates the whole
+operation, without partial output.
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| `INVALID_SAMPLES` | Estructura, etiquetas, tipos o límite de 256 muestras inválidos. |
-| `DUPLICATE_SAMPLE` | Coordenadas fuente coincidentes después de conversión binary64. |
-| `INVALID_GRID` | Destino inválido según el contrato heredado. |
-| `INVALID_OPTIONS` | Radio o cupo fuera del tipo/rango admitido. |
-| `NON_FINITE_INPUT` | Entrada numérica no finita o fuera de rango binary64. |
-| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH` | Primera etiqueta incompatible en ese orden. |
-| `SINGULAR_SYSTEM` | Pivote cero o extensión espacial nula. |
-| `UNRELIABLE_SYSTEM` | Fallo de pivote, condición, residuos o cancelación. |
-| `NON_FINITE_RESULT` | Desbordamiento o aritmética interna no finita. |
+| `INVALID_SAMPLES` | Invalid structure, labels, types or 256-sample limit. |
+| `DUPLICATE_SAMPLE` | Coincident source coordinates after binary64 conversion. |
+| `INVALID_GRID` | Invalid destination under the inherited contract. |
+| `INVALID_OPTIONS` | Radius or quota outside admitted type/range. |
+| `NON_FINITE_INPUT` | Non-finite numeric input or outside binary64 range. |
+| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH` | First incompatible label in that order. |
+| `SINGULAR_SYSTEM` | Zero pivot or zero spatial extent. |
+| `UNRELIABLE_SYSTEM` | Pivot, conditioning, residual or cancellation failure. |
+| `NON_FINITE_RESULT` | Overflow or non-finite internal arithmetic. |
 
-Los errores usan la clase previa `GridError(ValueError)` con atributo estable `code`. La entrada pública es `wellkit.spatial.interpolate` con `ThinPlate`.
+Errors use the previous `GridError(ValueError)` class with stable `code` attribute.
+The public entry point is `wellkit.spatial.interpolate` with `ThinPlate`.
 
-## Casos y aceptación
+## Cases and acceptance
 
-[Fixture sintético](cases/grid-thin-plate.json): `contract`, `operation`, lista `cases` con `id`, `input: {source,destination,options}` y `expected: {grid: ...}` o `{error: ...}`. Sus 16 casos cubren plano, tres puntos, referencia no afín, cero, muestra exacta aislada, ausencia, radio inclusivo, desempates con cupo, colinealidad, casi colinealidad, duplicados, no finitos y desbordamiento. El lector estricto rechaza tokens JSON no estándar; un número legal `1e309` comprueba el rechazo de entrada no finita.
+[Synthetic fixture](cases/grid-thin-plate.json): `contract`, `operation`, list
+`cases` with `id`, `input: {source,destination,options}` and `expected: {grid: ...}`
+or `{error: ...}`. Its 16 cases cover plane, three points, non-affine reference,
+zero, isolated exact sample, absence, inclusive radius, ties with quota,
+collinearity, near collinearity, duplicates, non-finite values and overflow. The
+strict reader rejects non-standard JSON tokens; a legal number `1e309` checks
+non-finite input rejection.
 
-Las pruebas ejecutan la entrada pública del paquete instalado. Comparan todos los metadatos, propiedad de listas y ausencia de mutación; fixture `null` y ceros se comparan exactamente y valores no cero con error relativo <= `1e-10`, sin piso absoluto. Pruebas adicionales verifican referencia Decimal, traslados y escalas uniformes 1e-100/1e100, plano sobredeterminado y con 12 vecinos, valores 1e-300/1e300, todas las permutaciones de empates, radio por un ULP, duplicados con signo de cero, tipos, límite fuente, precedencia, rechazo de condición casi colineal y evaluación con cancelación dominante. No se prueban geometrías reales ni proyecciones suministradas.
+Tests run the public entry point of the installed package. They compare all
+metadata, list ownership and absence of mutation; fixture `null` and zeros are
+compared exactly and non-zero values with relative error <= `1e-10`, without
+absolute floor. Additional tests verify Decimal reference, translations and
+uniform 1e-100/1e100 scales, overdetermined plane and with 12 neighbors,
+1e-300/1e300 values, all permutations of ties, radius by one ULP, duplicates with
+zero sign, types, source limit, precedence, near-collinear conditioning rejection
+and dominant-cancellation evaluation. Real geometries and supplied projections
+are not tested.
 
-Construir wheel, instalar sin dependencias en un entorno virtual nuevo y ejecutar la suite completa con `python -I -m unittest discover -s tests -v` desde un directorio fuera del checkout que contenga copias de pruebas y fixtures. Confirmar importación desde `site-packages`; SHA exacto, hash wheel y resultado se registran en el PR. No se afirma una API global sin límites ni robustez fuera de los controles documentados.
+Build a wheel, install without dependencies in a new virtual environment and run
+the full suite with `python -I -m unittest discover -s tests -v` from a directory
+outside the checkout containing copies of tests and fixtures. Confirm import from
+`site-packages`; exact SHA, wheel hash and result are recorded in the PR. No
+unbounded global API or robustness outside documented controls is claimed.

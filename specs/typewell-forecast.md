@@ -1,24 +1,27 @@
-# Pronóstico de P50 de volúmenes mensuales en bbl
+# P50 forecast of monthly volumes in bbl
 
-## Alcance y trazabilidad
+## Scope and traceability
 
-Implementación independiente para la capacidad en TODO.md línea 28 de la base
+Independent implementation for the capability in TODO.md line 28 at base
 `ccf407d892ef1231eb63a18408c25ac2774be57e`:
-`- [ ] Pronóstico de la serie P50 con el motor de declinación.`
-No se modifica TODO ni ningún archivo de #10. El alcance inicial es P50 de
-**volúmenes completos mensuales de petróleo en bbl** y Arps **exponencial**.
-No se pronostican tasas diarias como volúmenes ni se convierten unidades.
-No hay ajuste duplicado: se componen las APIs públicas de
-[typewell.statistics](typewell-statistics.md) y [decline.arps_monthly](arps-monthly.md).
+`- [ ] Forecast of the P50 series with the decline engine.`
+TODO and any file from #10 are not modified. Initial scope is P50 of **complete
+monthly oil volumes in bbl** and **exponential** Arps.
+Daily rates are not forecast as volumes and units are not converted.
+There is no duplicate fit: the public APIs of
+[typewell.statistics](typewell-statistics.md) and [decline.arps_monthly](arps-monthly.md)
+are composed.
 
-Quedan abiertos otros motores, tasas diarias, m³, mezclas de unidades,
-normalizaciones con unidades distintas de bbl, meses parciales, ponderación por
-cobertura, incertidumbre y validación de normalidad. El pronóstico del P50
-histórico es una curva determinista ajustada a medianas por mes; no es el P50
-probabilístico de una distribución de pronósticos individuales. No hay paridad
-verificada con herramientas de terceros, dependencias nuevas ni datos de proveedor.
+Other engines, daily rates, m³, unit mixtures, normalizations with units other
+than bbl, partial months, coverage weighting, uncertainty and normality
+validation remain open. Forecasting the historical P50 is a deterministic curve
+fitted to per-month medians; it is not the probabilistic P50 of a distribution of
+individual forecasts. There is no verified parity with third-party tools, new
+dependencies or vendor data. Method defined by Wellkit: the monthly median calendar adapter
+and deterministic forecast are defined in this contract; the exponential engine
+and its public sources are in arps-monthly.md.
 
-## Entrada y ejemplo ejecutable
+## Input and runnable example
 
 ```python
 from datetime import date
@@ -39,119 +42,119 @@ assert abs(result.projection[-1].volume_bbl - 300) < 1e-10
 ```
 
 `forecast_p50(observations, *, value_unit, base_month, min_count, fit_start,
-fit_stop, as_of, months, max_decline_per_day=1.0)` recibe un iterable finito de
-`OffsetValue` de la API pública de estadísticas. Se mantienen sus reglas
-de ID/mes único, tipos, finitud, no negatividad y cobertura absoluta `min_count`.
-El cliente certifica que los valores representan volúmenes de meses completos
-comparables. La etiqueta no puede detectar datos diarios incorrectamente rotulados.
+fit_stop, as_of, months, max_decline_per_day=1.0)` receives a finite iterable of
+`OffsetValue` from the public statistics API. Its rules of unique ID/month,
+types, finiteness, non-negativity and absolute coverage `min_count` are kept.
+The caller certifies that values represent comparable complete-month volumes.
+The label cannot detect incorrectly labeled daily data.
 
-`value_unit` es obligatorio y debe ser exactamente la cadena `'bbl'`. Se rechazan
-`'bbl/day'`, `'bbl/month'`, `'m3'` y cualquier otra etiqueta para evitar confundir
-magnitud y unidad: el mes de integración está definido por la fila, la unidad de
-su volumen es bbl. No se multiplica ni divide por los días del mes. Los factores
-adimensionales solo son admisibles si sus resultados siguen expresados en bbl;
-no se infieren dimensiones de factores ni se comprueba comparabilidad física.
+`value_unit` is required and must be exactly the string `'bbl'`. `'bbl/day'`,
+`'bbl/month'`, `'m3'` and any other label are rejected to avoid confusing
+magnitude and unit: the integration month is defined by the row, its volume unit
+is bbl. It is not multiplied or divided by days in the month. Dimensionless
+factors are only admissible if their results remain expressed in bbl; factor
+dimensions are not inferred nor physical comparability checked.
 
-`base_month` obligatorio es estrictamente datetime.date en día 1: el offset 0
-representa ese mes completo. Se suma el offset entero por índice de calendario,
-no por duraciones aproximadas de 30 días. Se admiten offsets negativos. Esto
-resuelve una convención de calendario sintético para la serie agregada; si se
-usaron anclas diferentes por completación, no reconstruye sus fechas originales.
-El cliente escoge explícitamente el calendario que desea ajustar. Se preservan
-huecos y duraciones reales, incluidos febrero bisiesto y cruces de año.
+Required `base_month` is strictly datetime.date on day 1: offset 0 represents
+that complete month. Integer offset is added by calendar index, not by approximate
+30-day durations. Negative offsets are admitted. This resolves a synthetic
+calendar convention for the aggregate series; if different anchors per completion
+were used, it does not reconstruct their original dates. The caller explicitly
+chooses the calendar to fit. Gaps and actual durations are preserved, including
+leap February and year changes.
 
-`fit_start` y `fit_stop` obligatorios son inicios de mes y definen una ventana
-no vacía `[fit_start, fit_stop)`. No hay selección automática de una ventana
-favorable, eliminación automática de ceros o relajación de cobertura.
-`as_of` es fecha estricta de fin de mes y debe cerrar toda la ventana de ajuste
-y todos los meses históricos suministrados, incluso los de cobertura insuficiente.
-No se permite proyectar sobre meses con filas históricas. Se puede elegir un
-cierre posterior al historial, sin añadir filas históricas intermedias.
-`months` es entero no negativo (no bool). `max_decline_per_day` es int/float
-positivo y finito (no bool); se transmite al motor sin alterar sus restricciones.
+Required `fit_start` and `fit_stop` are month starts and define a non-empty window
+`[fit_start, fit_stop)`. There is no automatic selection of a favorable window,
+automatic zero removal or coverage relaxation.
+`as_of` is a strict month-end date and must close the entire fit window and all
+supplied historical months, even those with insufficient coverage.
+Projecting onto months with historical rows is not allowed. A close after the
+history may be chosen, without adding intermediate historical rows.
+`months` is a non-negative integer (not bool). `max_decline_per_day` is a positive
+finite int/float (not bool); it is passed to the engine without altering its
+restrictions.
 
-## Reglas, salidas y conservación
+## Rules, outputs and conservation
 
-1. Se validan unidad, fechas de entrada, ventana, horizonte y límite de declinación.
-2. Se llama a `monthly_percentiles(observations, min_count=min_count)`.
-   Cuenta solo completaciones con valor finito. Cero cuenta; None, NaN e infinitos
-   no cuentan. Un par ID/offset duplicado falla aunque tenga null. Cada P50 es
-   el cuantil central interpolado del contrato #10, no una media.
-3. Se mapea cada offset al calendario suministrado. `history` conserva todas
-   las filas devueltas y su cobertura; no se inventan meses totalmente ausentes.
-4. Solo P50 distintos de None se convierten a `arps_monthly.Observation`.
-   `prepare(..., start=fit_start, stop=fit_stop)` selecciona la ventana.
-   Un P50 insuficientemente cubierto permanece None en history y ausente en el
-   ajuste. Un P50 cero permanece cero: si está dentro, `fit` lo rechaza;
-   si está fuera, history lo conserva y no interviene en el ajuste.
-5. `fit(prepared, max_decline_per_day=...)` realiza el único ajuste; su ancla es
-   fit_start, aunque la primera observación seleccionada sea posterior.
-6. `forecast(model, as_of=as_of, months=months)` produce la proyección.
+1. Unit, input dates, window, horizon and decline limit are validated.
+2. `monthly_percentiles(observations, min_count=min_count)` is called.
+   It counts only completions with a finite value. Zero counts; None, NaN and
+   infinities do not. A duplicate ID/offset pair fails even if null. Each P50 is
+   the interpolated central quantile of contract #10, not a mean.
+3. Each offset is mapped to the supplied calendar. `history` keeps all returned
+   rows and their coverage; completely absent months are not invented.
+4. Only P50 values other than None are converted to `arps_monthly.Observation`.
+   `prepare(..., start=fit_start, stop=fit_stop)` selects the window.
+   An insufficiently covered P50 remains None in history and absent from the fit.
+   A zero P50 remains zero: if inside, `fit` rejects it; if outside, history keeps
+   it and it does not participate in the fit.
+5. `fit(prepared, max_decline_per_day=...)` performs the single fit; its anchor is
+   fit_start, even if the first selected observation is later.
+6. `forecast(model, as_of=as_of, months=months)` produces the projection.
 
-Devuelve `P50Forecast(history, fit_data, fit_result, projection)` inmutable:
+Returns immutable `P50Forecast(history, fit_data, fit_result, projection)`:
 
-- `history`: tupla cronológica de `P50History(month, offset_months, count,
-  volume_bbl)`. `volume_bbl=None` indica cobertura insuficiente; no cero ni una
-  observación de volumen. Retiene también los meses fuera de la ventana.
-- `fit_data`: `Prepared` público de Arps con observaciones seleccionadas
-  completas y ancla fit_start. No comprime el calendario.
-- `fit_result`: `FitResult` del núcleo exponencial, con parámetros, SSE en bbl² y advertencias
-  de identificación del motor, sin reinterpretarlas.
-- `projection`: tupla de `ForecastRow` públicos: cierre month_end, volumen
-  incremental en bbl, acumulado desde as_of en bbl y tasa instantánea en bbl/d.
-  Incluye la fila inicial de incremento/acumulado cero por contrato de forecast;
-  esa fila no constituye un cero histórico. Con months=0 solo devuelve esa fila.
+- `history`: chronological tuple of `P50History(month, offset_months, count,
+  volume_bbl)`. `volume_bbl=None` indicates insufficient coverage; not zero or a
+  volume observation. It also keeps months outside the window.
+- `fit_data`: public Arps `Prepared` with complete selected observations and
+  fit_start anchor. It does not compress the calendar.
+- `fit_result`: `FitResult` of the exponential core, with parameters, SSE in bbl²
+  and engine identification warnings, without reinterpreting them.
+- `projection`: tuple of public `ForecastRow`: month_end close, incremental
+  volume in bbl, cumulative from as_of in bbl and instantaneous rate in bbl/d.
+  It includes the initial zero-increment/cumulative row by forecast contract;
+  that row is not a historical zero. With months=0 only that row is returned.
 
-Se comprueba que todos los meses históricos se puedan integrar completamente
-con datetime.date; diciembre de 9999 queda fuera de ese dominio. El límite final
-de integración y el instante inicial de proyección deben ser representables,
-incluso con horizonte cero. No se modifica la entrada. Los constructores de
-salida son contenedores dataclass; la función aplica las validaciones.
+All historical months are checked to be integrable completely with datetime.date;
+December 9999 falls outside that domain. The final integration limit and initial
+projection instant must be representable, even with zero horizon. Input is not
+modified. Output constructors are dataclass containers; the function applies
+validations.
 
-## Errores y límites heredados
+## Errors and inherited limits
 
-`ForecastError(ValueError)` expone `.code` estable para el adaptador:
+`ForecastError(ValueError)` exposes a stable `.code` for the adapter:
 
-| Código | Condición |
+| Code | Condition |
 | --- | --- |
-| unsupported_unit | Unidad distinta de la cadena bbl |
-| invalid_month | base_month/fit_start/fit_stop no es date de inicio de mes |
+| unsupported_unit | Unit other than the string bbl |
+| invalid_month | base_month/fit_start/fit_stop is not a month-start date |
 | invalid_window | fit_start >= fit_stop |
-| invalid_as_of | as_of no es date de fin de mes |
-| invalid_months | Horizonte no entero no negativo o bool |
-| invalid_decline_limit | Límite no positivo/finito o tipo no válido |
-| calendar_domain | Mes histórico o límite de proyección no representable |
-| projection_overlap | Cierre anterior al fin de ventana o a un mes histórico |
+| invalid_as_of | as_of is not a month-end date |
+| invalid_months | Horizon not a non-negative integer or bool |
+| invalid_decline_limit | Limit not positive/finite or invalid type |
+| calendar_domain | Historical month or projection limit not representable |
+| projection_overlap | Close before window end or before a historical month |
 
-Los errores públicos de estadísticas (`StatisticsError`, incluidos vacío,
-duplicados y min_count inválido) y de Arps (`ValueError`, `FitError`) se propagan.
-No hay recuperación silenciosa, resultados parciales ni reintentos con otros
-parámetros. Un iterador que falla conserva su excepción Python.
-Una ventana sin P50 válidos falla en prepare. Menos de tres volúmenes positivos,
-cualquier cero dentro de la ventana, límite superior o perfil no identificable
-fallan en fit. Se conservan las limitaciones de búsqueda numérica y ausencia de
-intervalos de confianza documentadas por Arps.
+Public statistics errors (`StatisticsError`, including empty, duplicates and
+invalid min_count) and Arps errors (`ValueError`, `FitError`) propagate.
+There is no silent recovery, partial results or retry with other parameters.
+A failing iterator keeps its Python exception.
+A window without valid P50 values fails in prepare. Fewer than three positive
+volumes, any zero inside the window, an upper limit or an unidentifiable profile
+fail in fit. The numerical search limitations and absence of confidence intervals
+documented by Arps are kept.
 
-## Casos analíticos y aceptación
+## Analytic cases and acceptance
 
-[cases/typewell-forecast.json](cases/typewell-forecast.json) fija entradas y
-resultados sintéticos con unidades. Mediana de 0.8V,V,1.2V es V; para tasa
-constante 10 bbl/d, V=10×días. Diciembre cero queda fuera de ventana, enero solo
-null conserva count=0, marzo está completamente ausente. Febrero, abril y mayo
-son 290,300,310 bbl. El ajuste recupera q0=10 y D=0 y junio proyecta 300 bbl.
-Estos resultados no se generan con el método probado.
+[cases/typewell-forecast.json](cases/typewell-forecast.json) fixes synthetic
+inputs and results with units. Median of 0.8V,V,1.2V is V; for constant rate
+10 bbl/d, V=10×days. Zero December falls outside the window, January with only
+null keeps count=0, March is completely absent. February, April and May are
+290,300,310 bbl. The fit recovers q0=10 and D=0 and June projects 300 bbl.
+These results are not generated with the tested method.
 
-Otro caso usa q0=128 y vida media 29 días desde 2024-02-01, construyendo
-volúmenes mediante la fórmula independiente
-`128 / D * (2**(-a/29) - 2**(-b/29))`, D=ln(2)/29.
-El test fija además junio=152.00883237283335 bbl y tasa final
-3.4655959168331627 bbl/d. Comprueba ajuste y proyección por API pública con
-huecos, nunca mediante una tasa tratada como volumen. Tolerancias: constante
-1e-10 bbl; declinante 1e-6 bbl, 1e-7 bbl/d, D 1e-9/día, q0 1e-6 bbl/d.
+Another case uses q0=128 and half-life 29 days from 2024-02-01, building volumes
+with the independent formula `128 / D * (2**(-a/29) - 2**(-b/29))`, D=ln(2)/29.
+The test also fixes June=152.00883237283335 bbl and final rate
+3.4655959168331627 bbl/d. It checks fit and projection through the public API
+with gaps, never through a rate treated as volume. Tolerances: constant
+1e-10 bbl; declining 1e-6 bbl, 1e-7 bbl/d, D 1e-9/day, q0 1e-6 bbl/d.
 
-`tests/test_typewell_forecast.py` comprueba extremo a extremo, cobertura
-insuficiente dentro de ventana, cero dentro/fuera, stop exclusivo, unidades
-obligatorias, errores propagados, fechas, dominio de calendario, iteradores,
-permutación, inmutabilidad, horizonte cero y cruce de año. El PR registra
-SHA exacto probado, wheel y suite completa usando la API instalada con Python -I
-fuera del checkout. No verifica otras versiones/plataformas ni datos de proveedor.
+`tests/test_typewell_forecast.py` checks end to end, insufficient coverage inside
+the window, zero inside/outside, exclusive stop, required units, propagated
+errors, dates, calendar domain, iterators, permutation, immutability, zero
+horizon and year crossing. The PR records exact tested SHA, wheel and full suite
+using the installed API with Python -I outside the checkout. Other versions/
+platforms and vendor data are not verified.

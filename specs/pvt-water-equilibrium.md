@@ -1,57 +1,59 @@
-# Agua en equilibrio: Bw/densidad saturados y rama líquida integrada
+# Water in equilibrium: saturated Bw/density and integrated liquid branch
 
-## Resultado de la revisión y alcance
+## Review result and scope
 
-Se revisaron TODO, `water.py` y `pvt-water.md`: #4 aporta viscosidad líquida,
-#15 Bw/densidad saturados y #21 Rsw/Cw con sus bases explícitas. Ninguna API
-anterior se modifica. El nuevo módulo compone Bw/densidad/Rsw en dos regímenes
-con Pb suministrado, incluyendo Bw/densidad subsaturados derivados de la
-compresibilidad líquida correlacionada por Osif como la reproduce McCain.
+TODO, `water.py` and `pvt-water.md` were reviewed: #4 provides liquid viscosity,
+#15 saturated Bw/density and #21 Rsw/Cw with their explicit bases. No previous API
+is modified. The new module composes Bw/density/Rsw in two regimes with supplied
+Pb, including undersaturated Bw/density derived from the liquid compressibility
+correlated by Osif as reproduced by McCain.
 
-La casilla amplia «Correlaciones PVT de agua en los dominios cotejados» permanece
-**parcial**. El subconjunto volumétrico/Rsw aquí definido está verificado, pero
-no se entrega una preparación autónoma con todas las propiedades simultáneas:
-la viscosidad de #4 está restringida a100–167°F y la ecuación Osif utilizada aquí
-a200–270°F; su intersección es vacía. No se extrapola ninguna ni se introduce una
-compresibilidad externa para ocultar ese hueco. Cw total bajo Pb todavía requiere
-Bg y base líquida coherentes en la API explícita de #21; este módulo no lo predice.
+The broad item «Water PVT correlations in the compared domains» remains
+**partial**. The volumetric/Rsw subset defined here is verified, but an autonomous
+preparation with all simultaneous properties is not delivered:
+viscosity of #4 is restricted to 100–167°F and the Osif equation used here to
+200–270°F; their intersection is empty. Neither is extrapolated nor is external
+compressibility introduced to hide that gap. Total Cw below Pb still requires Bg
+and a coherent liquid basis in the explicit API of #21; this module does not
+predict it.
 
-No es una recuperación de una correlación empírica adicional de Bw: la rama
-subsaturada es una **integración derivada** de una correlación Cw ya publicada,
-anclada al Bw saturado. No se añaden coeficientes ajustados o datos externos,
-implementación/datos legacy ni dependencias. No hay viscosidad en esta salida.
+It is not recovery of an additional empirical Bw correlation: the undersaturated
+branch is a **derived integration** of an already published Cw correlation,
+anchored to saturated Bw. No adjusted coefficients or external data, legacy
+implementation/data or dependencies are added. There is no viscosity in this
+output.
 
-## Evidencia primaria comprobada
+## Verified primary evidence
 
 W.D. McCain Jr. (1991), *Reservoir-Fluid Property Correlations—State of the Art*,
 SPE18571, [DOI10.2118/18571-PA](https://doi.org/10.2118/18571-PA),
-[PDF público TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
-Se inspeccionaron visualmente p269 y p270 (PDF4/5): tabla1, ecuaciones49–59 y
-62–65. La definición de volumen/densidad estándar también se verificó en
-McCain (1990), *The Properties of Petroleum Fluids*, cap16, pp446–449,
-[texto del capítulo](https://ro.scribd.com/document/346492896/Properties-of-Water-Mccain-1990).
-Se usan ecuaciones públicas, sin copiar ejemplos experimentales de esas fuentes.
+[TAMU public PDF](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
+Pages 269 and 270 (PDF 4/5) were visually inspected: table 1, equations 49–59 and
+62–65. The standard volume/density definition was also verified in McCain (1990),
+*The Properties of Petroleum Fluids*, ch. 16, pp. 446–449,
+[chapter text](https://ro.scribd.com/document/346492896/Properties-of-Water-Mccain-1990).
+Public equations are used, without copying experimental examples from those sources.
 
-La identidad líquida impresa es `Cw=-(1/Bw)(dBw/dp)_T=(1/rho)(d rho/dp)_T`.
-La ecuación59 reproduce Osif; no se afirma lectura de su artículo original:
+The printed liquid identity is `Cw=-(1/Bw)(dBw/dp)_T=(1/rho)(d rho/dp)_T`.
+Equation 59 reproduces Osif; reading its original article is not claimed:
 
 ```
 Cw(p) = 1/H(p)
 H(p) = 7.033*p + 0.5415*S_mgL - 537*T + 403300
 ```
 
-T en°F, p absoluta en psia, Cw en psi^-1. La definición y esta correlación,
-no una ecuación recuperada de software, justifican la siguiente derivación.
+T in °F, p absolute in psia, Cw in psi^-1. Definition and this correlation, not an
+equation recovered from software, justify the following derivation.
 
-## Derivación y continuidad en Pb
+## Derivation and continuity at Pb
 
-Se declara una salmuera con composición constante e inventario disuelto máximo
-correspondiente a Pb. Para p<=Pb la fase líquida está saturada en equilibrio:
-se llaman las API públicas de #15 y #21 a la presión p. No se modela el volumen
-ni densidad de una mezcla líquido–gas libre. Para p>Pb se mantiene Rsw(Pb) y la
-salmuera es subsaturada; su masa/composición líquida fija permite integrar Cw.
+A brine with constant composition and maximum dissolved inventory corresponding to
+Pb is declared. For p<=Pb the liquid phase is saturated in equilibrium:
+public APIs of #15 and #21 are called at pressure p. Volume or density of a free
+liquid–gas mixture is not modeled. For p>Pb Rsw(Pb) is kept and the brine is
+undersaturated; its fixed liquid mass/composition allows integrating Cw.
 
-Con `B_b=Bw_saturado(T,Pb)` y `rho_b=rho_st/B_b`:
+With `B_b=Bw_saturado(T,Pb)` and `rho_b=rho_st/B_b`:
 
 ```
 I = integral_Pb^p Cw(u) du = ln[H(p)/H(Pb)]/7.033
@@ -60,38 +62,38 @@ rho(p) = rho_b*exp(I) = rho_st/Bw(p)
 Rsw(p) = Rsw(Pb)
 ```
 
-Se evalúa I como `log1p(7.033*(p-Pb)*Cw(Pb))/7.033` para evitar pérdida de
-precisión cerca de Pb. Se reutiliza la API pública Osif de #21 en Pb, y las API
-saturadas existentes. Para p=Pb se escoge la rama saturada y para p→Pb+ I→0;
-Bw, rho y Rsw son continuos por construcción. Se verifica también el límite
-p→Pb- mediante la rama saturada. No se fuerza continuidad de derivadas ni se
-afirma que Cw total saturada sea igual a la líquida en la frontera.
+I is evaluated as `log1p(7.033*(p-Pb)*Cw(Pb))/7.033` to avoid precision loss near
+Pb. Public Osif API of #21 is reused at Pb, and existing saturated APIs.
+For p=Pb the saturated branch is chosen and for p→Pb+ I→0; Bw, rho and Rsw are
+continuous by construction. The p→Pb- limit is also verified through the saturated
+branch. Continuity of derivatives is not forced nor is total saturated Cw claimed
+equal to liquid Cw at the boundary.
 
-La relación rho*Bw=rho_st conserva la aproximación de densidad de McCain ya
-adoptada por #15; no se añade un término de masa de gas ni se presenta como un
-balance composicional exacto de todas las fases. Pb lo da el llamador: no se
-infiere del petróleo, gas, temperatura o Rsw. Los valores p<Pb significan que
-la fase líquida se reequilibra, no que se imponga gas atrapado o sobresaturación.
+The relation rho*Bw=rho_st keeps McCain's density approximation already adopted
+by #15; no gas-mass term is added nor is it presented as an exact compositional
+balance of all phases. Pb is given by the caller: it is not inferred from oil,
+gas, temperature or Rsw. Values p<Pb mean the liquid phase re-equilibrates, not
+that trapped gas or supersaturation is imposed.
 
-## Salinidad: conversión elegida, no identidad ppm=mg/L
+## Salinity: chosen conversion, not ppm=mg/L identity
 
-La tabla1 da `S_mgL=rho_st[g/cm3]*S_wt%*10000`. La nueva API exige confirmar
-`salinity_basis='wt_percent_mccain_stock_density'`. Esto declara que se usa la
-densidad estándar de la ecuación52 para convertir porcentaje **másico** de sólidos
-en mg por litro de salmuera estándar. Se aplica lbm=0.45359237kg y ft=0.3048m:
+Table 1 gives `S_mgL=rho_st[g/cm3]*S_wt%*10000`. The new API requires confirming
+`salinity_basis='wt_percent_mccain_stock_density'`. This declares that the standard
+density of equation 52 is used to convert **mass** percentage of solids to mg per
+liter of standard brine. Applying lbm=0.45359237 kg and ft=0.3048 m:
 
 ```
 rho_st_g_cm3 = rho_st_lbm_ft3 * 0.45359237/(0.3048^3)/1000
 S_mgL = rho_st_g_cm3 * S_wt% * 10000
 ```
 
-La salida incluye S_mgL. No se usa densidad a condiciones de yacimiento ni una
-densidad implícita igual a1. No se aceptan mg/L rotulados como wt%, ni una base
-alternativa. La correlación de densidad es parte de esta conversión elegida;
-no sustituye un análisis de composición o densidad medido. Las API anteriores
-que exigen mg/L conservan su contrato, sin conversiones nuevas o cambios ocultos.
+Output includes S_mgL. Reservoir density or an implicit density equal to 1 is not
+used. mg/L labeled as wt%, or an alternative basis, is not accepted. The density
+correlation is part of this chosen conversion; it does not replace measured
+composition or density analysis. Previous APIs requiring mg/L keep their contract,
+without new conversions or hidden changes.
 
-## API y dominio conjunto
+## API and joint domain
 
 ```python
 from wellkit._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
@@ -105,68 +107,68 @@ for pressure in (2000, 3000, 7000):
     print(state.regime, state.bw_rb_stb, state.density_lbm_ft3, state.rsw_scf_stb)
 ```
 
-Todos los argumentos son obligatorios y solo por nombre. Int/float Python finitos,
-sin bool, None o texto; valores fuera de dominio se rechazan:
+All arguments are required and keyword-only. Finite Python int/float, without
+bool, None or text; out-of-domain values are rejected:
 
-| Campo | Dominio inclusivo y significado |
+| Field | Inclusive domain and meaning |
 | --- | --- |
-| temperature_f | 200–250°F: intersección con Rsw/saturación y Osif |
-| pressure_psia | 1000–10000psia absolutas |
-| bubble_point_psia | 1000–5000psia, ancla dentro del dominio de Bw saturado |
-| salinity_weight_percent | 0–26g de sólidos por100g de salmuera |
-| conversión S_mgL | Además, <=200000mg/L para Osif; no es un dominio rectangular en wt% |
+| temperature_f | 200–250°F: intersection with Rsw/saturation and Osif |
+| pressure_psia | 1000–10000 psia absolute |
+| bubble_point_psia | 1000–5000 psia, anchor inside saturated Bw domain |
+| salinity_weight_percent | 0–26 g solids per 100 g brine |
+| S_mgL conversion | Also <=200000 mg/L for Osif; not a rectangular wt% domain |
 
-Bajo Pb, p<=Pb<=5000 mantiene la llamada saturada en su rango. Sobre Pb, solo se
-evalúa Bw saturado en Pb; su polinomio **no se extrapola** a la presión alta. La
-presión alta está cubierta por Osif y por el contrato de Rsw que congela contenido.
-El denominador H es positivo en este dominio; no hay polo interno.
+Below Pb, p<=Pb<=5000 keeps the saturated call in range. Above Pb, saturated Bw is
+evaluated only at Pb; its polynomial is **not extrapolated** to high pressure.
+High pressure is covered by Osif and by the Rsw contract that freezes content.
+Denominator H is positive in this domain; there is no internal pole.
 
-WaterEquilibrium es inmutable. Devuelve Bw en RB/STB, densidades líquidas en
-lbm/ft³, Rsw en scf/STB, S convertido en mg/L, régimen y procedencia de Bw.
-Las bases volumétricas compartidas son 60°F/14.65psia. `regime='gas_saturated'`
-para p<=Pb y `'undersaturated'` para p>Pb. bw_model distingue la ecuación49
-de `integrated_osif_eq59_from_pb`; no permite confundir derivación y ajuste.
-No se devuelve Cw saturada total ni viscosidad fuera de su contrato.
+WaterEquilibrium is immutable. It returns Bw in RB/STB, liquid densities in
+lbm/ft³, Rsw in scf/STB, S converted to mg/L, regime and Bw provenance.
+Shared volumetric bases are 60°F/14.65 psia. `regime='gas_saturated'` for p<=Pb
+and `'undersaturated'` for p>Pb. bw_model distinguishes equation 49 from
+`integrated_osif_eq59_from_pb`; it does not allow confusing derivation and fit.
+Total saturated Cw or viscosity outside its contract is not returned.
 
-Errores WaterInputError(ValueError) existentes con code/field:
+Existing WaterInputError(ValueError) errors with code/field:
 
-- INVALID_NUMBER: tipo/finitud; se validan T,p,S,Pb en ese orden.
-- OUTSIDE_DOMAIN: límites de esos campos; también converted_salinity_mg_l cuando
-  la conversión excede200000. Se comprueban todos antes de elegir rama.
-- UNSUPPORTED_SALINITY_BASIS: etiqueta distinta de la declaración requerida.
-- NONFINITE_RESULT: resultado no representable (protección del evaluador).
+- INVALID_NUMBER: type/finiteness; T,p,S,Pb validated in that order.
+- OUTSIDE_DOMAIN: limits of those fields; also converted_salinity_mg_l when
+  conversion exceeds 200000. All are checked before choosing a branch.
+- UNSUPPORTED_SALINITY_BASIS: label other than required declaration.
+- NONFINITE_RESULT: non-representable result (evaluator guard).
 
-Argumentos ausentes/desconocidos producen TypeError; por ejemplo no hay un
-external_cw_per_psi ignorado. No se reciben unidades alternativas ni se calcula
-Pb o especiación de gas, CO2/H2S, precipitación o vapor.
+Missing/unknown arguments produce TypeError; for example there is no ignored
+external_cw_per_psi. Alternative units are not received nor are Pb or gas
+speciation, CO2/H2S, precipitation or vapor computed.
 
-## Oráculos sintéticos y aceptación
+## Synthetic oracles and acceptance
 
-`cases/pvt-water-equilibrium.json` usa Decimal de80 dígitos, expansión polinómica
-independiente y `ln H(p)-ln H(Pb)` para integrar, no la expresión de producción
-log1p/Cw(Pb). Solo estados nuevos: p bajo/en/sobre Pb con T220°F, S10wt%, Pb3000;
-y dos casos adicionales frescos/salinos. Números esperados como cadenas para
-portabilidad. La comparación usa 3e-12 relativo/1e-13 absoluto.
+`cases/pvt-water-equilibrium.json` uses 80-digit Decimal, independent polynomial
+expansion and `ln H(p)-ln H(Pb)` for integration, not production log1p/Cw(Pb)
+expression. New states only: p below/at/above Pb with T220°F, S10wt%, Pb3000;
+and two additional fresh/saline cases. Expected numbers as strings for portability.
+Comparison uses 3e-12 relative/1e-13 absolute.
 
-Pruebas de API: ambos regímenes, valores adyacentes a Pb, Rsw constante sobre Pb,
-rho*Bw, derivadas de log(Bw)/log(rho) contra Cw, integración Simpson independiente
-del denominador original, conversión de salinidad, fronteras y rechazos. Se
-comprueba que la API de viscosidad siga rechazando T220°F. No se normalizan los
-polinomios para forzar valores de referencia o suavizar la frontera.
+API tests: both regimes, values adjacent to Pb, constant Rsw above Pb, rho*Bw,
+derivatives of log(Bw)/log(rho) against Cw, independent Simpson integration of the
+original denominator, salinity conversion, boundaries and rejections. It is checked
+that the viscosity API still rejects T220°F. Polynomials are not normalized to force
+reference values or smooth the boundary.
 
-La exactitud aritmética no es precisión experimental combinada: el Osif reproducido
-por McCain no aporta estimación de error; se mantienen las limitaciones de los
-contratos heredados. No se valida un fluido real ni se garantizan derivadas
-continuas. Falta una correlación líquida de compresibilidad verificada en el rango
-de viscosidad aceptado, o una viscosidad a alta temperatura con corrección de
-presión primaria cotejada; sigue fuera el ensamblaje autónomo de Cw bajo Pb con Bg.
-No se cuenta un Cw externo como recuperación de ninguna de esas correlaciones.
+Arithmetic accuracy is not combined experimental precision: Osif reproduced by
+McCain provides no error estimate; limitations of inherited contracts are kept.
+A real fluid is not validated nor are continuous derivatives guaranteed. A verified
+liquid compressibility correlation in the accepted viscosity range is missing, or
+a high-temperature viscosity with compared primary pressure correction; autonomous
+assembly of Cw below Pb with Bg remains outside. An external Cw is not counted as
+recovery of either correlation.
 
-## Verificación de paquete
+## Package verification
 
-Suite del checkout; wheel sin deps, venv limpio --no-deps sin system-site-packages,
-tests/fixtures copiados fuera del repo y `python -I -m unittest discover -s tests -v`.
-Ejecutar también el ejemplo literal con -I, confirmar site-packages, hash del
-módulo igual al fuente y Requires-Dist vacío. SHA exacto, digest de wheel y resultados
-en el PR. No verificados otros sistemas/Python, composición real, datos de campo
-ni paridad con selectores históricos. La casilla amplia sigue parcial.
+Checkout suite; wheel without deps, clean venv --no-deps without system-site-packages,
+tests/fixtures copied outside repo and `python -I -m unittest discover -s tests -v`.
+Also run the literal example with -I, confirm site-packages, module hash equal to
+source and empty Requires-Dist. Exact SHA, wheel digest and results in PR. Other
+systems/Python, real composition, field data and parity with historical selectors
+are not verified. The broad item remains partial.

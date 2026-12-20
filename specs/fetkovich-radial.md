@@ -1,10 +1,11 @@
-# Contrato público radial transitorio verificado
+# Verified transient radial public contract
 
-`wellkit.reservoir` ofrece acceso a la tasa instantánea
-para **0.01 <= t_D <= 1e6**, conservando las dos API anteriores sin cambios.
-La selección en t_D=1 es exclusivamente numérica: ambas bandas resuelven el mismo
-problema de presión de fondo impuesta, pozo de radio finito y exterior infinito.
-No clasifica un régimen físico ni detecta cuándo un campo satisface sus supuestos.
+`wellkit.reservoir` provides access to instantaneous rate
+for **0.01 <= t_D <= 1e6**, keeping the two previous APIs unchanged.
+Selection at t_D=1 is exclusively numerical: both bands solve the same
+problem of imposed bottomhole pressure, finite well radius and infinite outer
+boundary. It does not classify a physical regime nor detect when a field
+satisfies its assumptions.
 
 ## API
 
@@ -22,30 +23,31 @@ scales = RadialScales(
 state = radial_surface_rate(.25*scales.time_scale_s, scales=scales)
 ```
 
-- `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` devuelve
-  el `RadialRate` público previo, sin alterar campos ni unidades.
+- `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` returns
+  the previous public `RadialRate`, without altering fields or units.
 - `physical_rate(scales, elapsed_s, *, relative_tolerance=1e-8,
-  max_evaluations=20000)` devuelve el `PhysicalRate` previo. Exige un
-  `RadialScales` validado y tiempo positivo en segundos, convertido al mismo
-  dominio adimensional. No extrapola ni recorta tiempos al borde admitido.
+  max_evaluations=20000)` returns the previous `PhysicalRate`. It requires a
+  validated `RadialScales` and positive time in seconds, converted to the same
+  dimensionless domain. It does not extrapolate or clip times to the admitted
+  edge.
 
-Para t_D<1 se delega a `early_radial_rate`; para t_D>=1 a `radial_rate` de la
-interfaz anterior. En la igualdad se elige esta última de forma determinista.
-No se mezcla ni se ajusta el valor para forzar continuidad. Los controles
-numéricos se transmiten sin cambios. Se preservan estimación de error de
-**cuadratura solamente**, presupuesto global, fallos sin resultado parcial y
-los tipos exactos int/float finitos (sin bool ni subclases).
+For t_D<1 it delegates to `early_radial_rate`; for t_D>=1 to `radial_rate` of
+the previous interface. At equality the latter is chosen deterministically.
+The value is neither blended nor adjusted to force continuity. Numerical controls
+are passed unchanged. It preserves **quadrature-only** error estimation, global
+budget, failures without partial result and exact finite int/float types (without
+bool or subclasses).
 
-Tolerancia 1e-10–1e-4, presupuesto entero 64–100000. `TransientError.code`
-conserva invalid_number, outside_time_domain, invalid_tolerance, invalid_budget,
+Tolerance 1e-10–1e-4, integer budget 64–100000. `TransientError.code` preserves
+invalid_number, outside_time_domain, invalid_tolerance, invalid_budget,
 quadrature_not_converged, bessel_not_converged, positive_required, numeric_range;
-invalid_scales identifica un objeto físico incompatible. Argumentos ausentes o
-no reconocidos producen TypeError. No se amplían dominios de las API previas.
+invalid_scales identifies an incompatible physical object. Missing or unrecognized
+arguments raise TypeError. Previous API domains are not widened.
 
-## Modelo y unidades conservados
+## Preserved model and units
 
-La definición es la del gradiente radial normalizado en r_D=1, para líquido
-homogéneo ligeramente compresible con k, mu, c_t y B constantes:
+The definition is that of normalized radial gradient at r_D=1, for homogeneous
+slightly compressible liquid with constant k, mu, c_t and B:
 
 ```
 qbar_D(s) = K1(sqrt(s))/(sqrt(s)*K0(sqrt(s)))
@@ -53,59 +55,59 @@ t_D = k*t/(phi*mu*c_t*r_w²)
 q_surface_m3_s = 2*pi*k*h*(p_i-p_wf)/(mu*B) * q_D
 ```
 
-Se reutilizan exactamente las escalas SI y los requisitos de presión absoluta,
-supuestos físicos y drawdown linealizado de la interfaz previa. No se infieren PVT,
-radios o presiones. El cambio de evaluador no cambia esta normalización radial.
+Exactly the SI scales and requirements of absolute pressure, physical assumptions
+and linearized drawdown of the previous interface are reused. PVT, radii or
+pressures are not inferred. Changing evaluator does not change this radial
+normalization.
 
-Las derivaciones, fuentes primarias públicas (SPE4629, Van Everdingen–Hurst y
-DLMF), oráculos de inversión de Laplace, controles de Bessel/colas y límites de
-precisión están documentados en las fichas de
-[la banda temprana](fetkovich-early-radial.md) y
-[la banda desde t_D=1](fetkovich-transient.md). Esta composición no incorpora
-nuevas aproximaciones físicas ni un nuevo núcleo de integración.
+Derivations, primary public sources (SPE4629, Van Everdingen–Hurst and DLMF),
+Laplace inversion oracles, Bessel/tail controls and precision limits are
+documented in the specs of
+[the early band](fetkovich-early-radial.md) and
+[the band from t_D=1](fetkovich-transient.md). This composition introduces no new
+physical approximations or new integration core.
 
-## Empalme, conservación y aceptación reproducible
+## Splice, conservation and reproducible acceptance
 
-Las pruebas usan los oráculos sintéticos independientes ya incorporados por
-ambas bandas. La interfaz unificada se coteja con los anclajes de inversión de
-Laplace de la banda temprana y todos los puntos de la otra banda, incluidos
-ambos extremos globales. Tolerancia de aceptación de tasa 1e-8 relativa.
+Tests use the independent synthetic oracles already incorporated by both bands.
+The unified interface is compared with the early-band Laplace inversion anchors
+and all points of the other band, including both global endpoints. Rate acceptance
+tolerance 1e-8 relative.
 
-El empalme se verifica en los vecinos float de 1 y en 1±h, h=1e-3,1e-4,1e-5:
-se compara contra ambos evaluadores, se verifica diferencia decreciente y
-consistencia de pendientes laterales. En los vecinos float, con tol=1e-10, se
-exige diferencia absoluta menor de 1e-10. Es evidencia numérica, no una cota
-rigurosa uniforme ni prueba de precisión física en un yacimiento.
+The splice is verified at float neighbors of 1 and at 1±h, h=1e-3,1e-4,1e-5:
+it is compared against both evaluators, decreasing difference and lateral slope
+consistency are verified. At float neighbors, with tol=1e-10, absolute difference
+less than 1e-10 is required. It is numerical evidence, not a uniform rigorous bound
+nor proof of physical precision in a reservoir.
 
-No hay una nueva API de medias. La única media disponible sigue siendo
-`fetkovich_transient.interval_mean`, **1<=start<stop<=1e6**. Se prueba conservación
-de volumen en [1,10]: media por duración frente a partición [1,2]+[2,10], y frente
-a Simpson de 256 subintervalos aplicado a la tasa instantánea unificada. La
-comparación de la integral admite error relativo 1e-8. En SI, multiplicar esa
-integral por `time_scale_s*surface_rate_scale_m3_s` produce m3 de superficie.
-Este control no convierte la cuadratura de prueba en API de acumulados.
+There is no new mean API. The only available mean remains
+`fetkovich_transient.interval_mean`, **1<=start<stop<=1e6**. Volume conservation
+on [1,10] is tested: mean by duration against partition [1,2]+[2,10], and against
+Simpson of 256 subintervals applied to the unified instantaneous rate. Integral
+comparison allows relative error 1e-8. In SI, multiplying that integral by
+`time_scale_s*surface_rate_scale_m3_s` produces surface m3.
+This control does not turn the test quadrature into a cumulative API.
 
-Se rechazan medias tempranas o cruzando 1 desde abajo, porque su extremo inferior
-queda fuera del contrato anterior. No se suman silenciosamente medias de bandas
-ni se integra desde cero. El escalado físico de ambas bandas se comprueba frente
-a las API originales y las expresiones SI, variando k, drawdown, B y r_w a t_D
-fijo. Se prueban además tiempos extremos y errores transmitidos por ambas ramas.
+Early means or means crossing 1 from below are rejected, because their lower
+endpoint falls outside the previous contract. Band means are not silently summed
+nor integration started from zero. Physical scaling of both bands is checked
+against original APIs and SI expressions, varying k, drawdown, B and r_w at fixed
+t_D. Extreme times and errors propagated by both branches are also tested.
 
-La validación de distribución instala wheel --no-deps en venv limpio y ejecuta
-la suite con Python -I y tests/fixtures copiados fuera del checkout. El PR registra
-head exacto, digest y resultados. No se añaden dependencias de prueba o ejecución.
+Distribution validation installs wheel --no-deps in a clean venv and runs the
+suite with Python -I and tests/fixtures copied outside the checkout. The PR records
+exact head, digest and results. No test or runtime dependencies are added.
 
-## Suficiencia del contrato y exclusiones
+## Contract sufficiency and exclusions
 
-**Sí es suficiente para el contrato acotado de tasa instantánea Fetkovich
-transitoria, pozo finito/exterior infinito, en t_D=0.01..1e6**: hay un acceso
-público continuo a las dos bandas verificadas y escalado físico común. Esta
-conclusión no equivale a cubrir todos los tiempos positivos ni todas las
-geometrías de una casilla más amplia. El catálogo debe conservar explícitamente
-ese dominio y esos supuestos.
+**It is sufficient for the bounded transient Fetkovich instantaneous-rate
+contract, finite well/infinite exterior, at t_D=0.01..1e6**: there is continuous
+public access to the two verified bands and common physical scaling. This
+conclusion is not equivalent to covering all positive times or all geometries of
+a broader item. The catalog must explicitly keep that domain and those assumptions.
 
-Quedan excluidos 0<t_D<0.01, tasa en cero (singular), acumulado inicial, medias
-fuera del dominio previo, radio exterior finito, skin/almacenamiento de pozo,
-multifase/PVT variable, superposición de presión, ajuste/selección de régimen,
-transición a declinación tardía e influjo Wd. No se atribuye cobertura a otras
-implementaciones. No se modifica TODO ni índice.
+0<t_D<0.01, rate at zero (singular), initial cumulative, means outside the
+previous domain, finite outer radius, well skin/storage, multiphase/variable PVT,
+pressure superposition, regime fitting/selection, transition to late decline and
+Wd influx are excluded. Coverage is not attributed to other implementations.
+TODO and index are not modified.

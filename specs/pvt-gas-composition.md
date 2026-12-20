@@ -1,19 +1,21 @@
-# Gas por composición: núcleo molar y mezcla de Kay sin correcciones
+# Gas by composition: molar core and Kay mixture without corrections
 
-## Estado y alcance
+## Status and scope
 
-Implementado `wellkit._kernels.pvt.gas_composition.mix_kay`: valida composición,
-propiedades de cada componente y una política explícita de fracciones; entrega
-masa molar media y pseudocríticos molares sin corregir. Conserva la composición
-utilizada y separa CO2, H2S y N2. No incluye un catálogo oculto de propiedades.
+`wellkit._kernels.pvt.gas_composition.mix_kay` is implemented: it validates
+composition, each component's properties and an explicit fraction policy; it
+delivers mean molar mass and molar pseudocriticals without correction. It keeps
+the used composition and separates CO2, H2S and N2. It includes no hidden property
+catalog.
 
-Entrega parcial de la casilla «Propiedades de gas por composición, con impurezas
-en los rangos cotejados.» No permite cerrarla: faltan correcciones y dominios/casos
-verificados para gas ácido y nitrógeno, Z y demás propiedades compuestas en esos
-rangos. No se reutiliza ni se presenta como validada la viscosidad dulce para gas
-ácido. Las API ya aceptadas quedan intactas y no se conectan automáticamente.
+Partial delivery of the item «Gas properties by composition, with impurities in
+the compared ranges.» It does not allow closing it: corrections and verified
+domains/cases for acid gas and nitrogen, Z and other composed properties in those
+ranges are missing. Existing sweet viscosity is not reused or presented as
+validated for acid gas. Already accepted APIs remain intact and are not
+automatically connected.
 
-## Regla publicada y fuentes
+## Published rule and sources
 
 ```text
 M = sum(y_i M_i)
@@ -21,22 +23,22 @@ Ppc = sum(y_i Pc_i)
 Tpc = sum(y_i Tc_i)
 ```
 
-La regla de promedios molares pseudocríticos de Kay está publicada explícitamente
-en Kareem, Iwalewa y Al-Marhoun (2016), ecuación 4, p. 482 del
-[PDF original](https://link.springer.com/content/pdf/10.1007/s13202-015-0209-3.pdf),
-contrastada visualmente con el [HTML original](https://link.springer.com/article/10.1007/s13202-015-0209-3).
-La media de masa molar está publicada en McCain (1991), SPE 18571, ecuación 27,
-p. 267 del [original TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
-La referencia bibliográfica de Kay (1936) es [DOI 10.1021/ie50321a008](https://doi.org/10.1021/ie50321a008);
-la página ACS no daba acceso al artículo completo, por lo que no se extrajeron
-fórmulas de su resumen ni de OCR ambiguo. La regla implementada es la expresión
-verificable publicada en el original abierto de Kareem, no una correlación nueva.
+Kay's pseudocritical molar-average rule is explicitly published in Kareem, Iwalewa
+and Al-Marhoun (2016), equation 4, p. 482 of the
+[original PDF](https://link.springer.com/content/pdf/10.1007/s13202-015-0209-3.pdf),
+visually compared with the [original HTML](https://link.springer.com/article/10.1007/s13202-015-0209-3).
+The molar-mass average is published in McCain (1991), SPE 18571, equation 27,
+p. 267 of the [TAMU original](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
+Kay's (1936) bibliographic reference is [DOI 10.1021/ie50321a008](https://doi.org/10.1021/ie50321a008);
+the ACS page did not give access to the full article, so formulas were not
+extracted from its abstract or ambiguous OCR. The implemented rule is the
+verifiable expression published in Kareem's open original, not a new correlation.
 
-Los pseudocríticos calculados son parámetros de mezclado, no un punto crítico
-físico de la mezcla. La exactitud aritmética de una media no acredita la exactitud
-de un modelo de estados correspondientes para una composición concreta.
+Computed pseudocriticals are mixing parameters, not a physical critical point of
+the mixture. Arithmetic accuracy of an average does not certify accuracy of a
+corresponding-states model for a concrete composition.
 
-## Entradas y unidades
+## Inputs and units
 
 ```python
 from wellkit._kernels.pvt.gas_composition import GasComponent, mix_kay
@@ -49,124 +51,124 @@ mixture = mix_kay(rows, fraction_policy='strict')
 # M=18.8 g/mol; Ppc=620 psia; Tpc=390 °R.
 ```
 
-`GasComponent` es una dataclass inmutable cuyos seis campos son obligatorios:
+`GasComponent` is an immutable dataclass whose six fields are required:
 
-| Campo | Tipo y dominio |
+| Field | Type and domain |
 |---|---|
-| `name` | str no vacía, sin espacios iniciales/finales, identificador único sensible a mayúsculas |
-| `species_class` | Exactamente hydrocarbon, CO2, H2S o N2 |
-| `mole_fraction` | int/float finito no booleano en [0,1], adimensional |
-| `molar_mass_g_mol` | Positiva finita, g/mol |
-| `critical_pressure_psia` | Positiva finita, presión crítica absoluta en psia |
-| `critical_temperature_rankine` | Positiva finita, temperatura crítica absoluta en °Rankine |
+| `name` | Non-empty str, without leading/trailing spaces, unique case-sensitive identifier |
+| `species_class` | Exactly hydrocarbon, CO2, H2S or N2 |
+| `mole_fraction` | Finite non-boolean int/float in [0,1], dimensionless |
+| `molar_mass_g_mol` | Positive finite, g/mol |
+| `critical_pressure_psia` | Positive finite, absolute critical pressure in psia |
+| `critical_temperature_rankine` | Positive finite, absolute critical temperature in °Rankine |
 
-El llamador suministra cada propiedad y su caracterización apropiada: no se busca
-un valor por nombre, no se infieren unidades, masa molar de aire, presión,
-temperatura, fase ni una composición residual. No hay condiciones estándar de
-volumen porque no se calculan volúmenes o Bg.
+The caller supplies each property and its appropriate characterization: no lookup
+by name, no inference of units, air molar mass, pressure, temperature, phase or
+residual composition. There are no standard volume conditions because volumes or
+Bg are not computed.
 
-La clase de especie es explícita, no se adivina a partir de una etiqueta. Los
-identificadores canónicos CO2, H2S y N2 están reservados a su clase correspondiente
-para evitar una contradicción evidente. Las demás etiquetas se conservan tal cual;
-no hay resolución de alias ni verificación de identidad química por propiedades.
-Las clases solo sirven para informar fracciones agrupadas, no para elegir un
-modelo físico ni aplicar una corrección.
+Species class is explicit, not guessed from a label. Canonical identifiers CO2,
+H2S and N2 are reserved for their corresponding class to avoid an obvious
+contradiction. Other labels are kept as is; there is no alias resolution or
+chemical identity verification by properties.
+Classes only serve to report grouped fractions, not to choose a physical model or
+apply a correction.
 
-Un C7+ o pseudocomponente puede participar únicamente si el llamador suministra su
-fracción y todas las propiedades; el nombre no genera valores, desagregación,
-peso molecular o condiciones de fase. El caso de aceptación C7+-supplied usa solo
-números sintéticos y no acredita un método de caracterización de C7+.
+A C7+ or pseudocomponent may participate only if the caller supplies its fraction
+and all properties; the name does not generate values, disaggregation, molecular
+weight or phase conditions. The C7+-supplied acceptance case uses only synthetic
+numbers and does not certify a C7+ characterization method.
 
-## Suma y normalización: decisión obligatoria
+## Sum and normalization: required decision
 
-`components` admite un iterable no vacío de `GasComponent`. `fraction_policy` es
-obligatorio y solo por nombre; no hay política por defecto ni detección de porcentaje.
+`components` admits a non-empty iterable of `GasComponent`. `fraction_policy` is
+required and keyword-only; there is no default policy nor percentage detection.
 
-- `strict`: requiere abs(fsum(y)-1)<=1e-12. Conserva literalmente las fracciones
-  convertidas a float, incluso una diferencia aceptada dentro de esa tolerancia;
-  no divide por la suma, no fija una fracción residual ni fuerza el total a 1.
-- `normalize`: requiere suma positiva y divide explícitamente cada fracción por la
-  suma. Cada entrada sigue debiendo estar en [0,1]; valores 80 y 20 no se interpretan
-  como porcentajes. La suma original se conserva en la salida para no ocultar el
-  cierre de la composición de entrada.
+- `strict`: requires abs(fsum(y)-1)<=1e-12. It literally keeps fractions converted
+  to float, even a difference accepted within that tolerance; it does not divide
+  by the sum, set a residual fraction or force total to 1.
+- `normalize`: requires positive sum and explicitly divides each fraction by the
+  sum. Each input must still be in [0,1]; values 80 and 20 are not interpreted as
+  percentages. The original sum is kept in output so the closure of input
+  composition is not hidden.
 
-Una suma cero siempre se rechaza. La normalización no añade componentes ausentes,
-y su elección por el llamador no acredita que un análisis físico sea completo.
-No se aplica una segunda corrección para forzar exactamente 1 después del redondeo
-binario. Se informa la suma efectivamente utilizada.
+A zero sum is always rejected. Normalization does not add missing components, and
+the caller's choice does not certify that a physical analysis is complete.
+No second correction is applied to force exactly 1 after binary rounding.
+The sum actually used is reported.
 
-## Salida, impurezas y determinismo
+## Output, impurities and determinism
 
-La dataclass inmutable `KayMixture` contiene:
+Immutable dataclass `KayMixture` contains:
 
-- `used_components`: tuple de componentes y propiedades utilizados, ordenados por
-  nombre; las fracciones son las de la política elegida.
-- `fraction_policy`, `input_fraction_sum` y `used_fraction_sum`.
+- `used_components`: tuple of used components and properties, ordered by name;
+  fractions are those of the chosen policy.
+- `fraction_policy`, `input_fraction_sum` and `used_fraction_sum`.
 - `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_rankine`.
 - `hydrocarbon_mole_fraction`, `co2_mole_fraction`, `h2s_mole_fraction`, `n2_mole_fraction`.
 
-Se validan todas las propiedades, incluso en un componente de fracción cero; no se
-aceptan datos inválidos mediante una rama inactiva. Los nombres duplicados se
-rechazan sin combinar filas. Después de validar, las sumas usan orden canónico y
-`math.fsum`, por lo que invertir la entrada no cambia el resultado. No se modifica
-el iterable ni se retienen estructuras mutables del llamador.
+All properties are validated, even on a zero-fraction component; invalid data are
+not accepted through an inactive branch. Duplicate names are rejected without
+combining rows. After validation, sums use canonical order and `math.fsum`, so
+inverting input does not change the result. The iterable is not modified nor are
+mutable caller structures retained.
 
-Todos los componentes, incluidas las tres impurezas, participan por sus propiedades
-suministradas en la media sin corregir. Se contabilizan CO2, H2S y N2 por separado.
-Los límites molares 0 y 1 son límites algebraicos de la composición, no rangos de
-validez de una corrección ácida. Una impureza nula no cambia los resultados; un
-componente puro reproduce sus propiedades suministradas. No se aplican Wichert–Aziz,
-una corrección de CO2/H2S a N2, viscosidad de gas dulce ni un modelo de gas ácido.
+All components, including the three impurities, participate through their supplied
+properties in the uncorrected average. CO2, H2S and N2 are counted separately.
+Molar limits 0 and 1 are algebraic composition limits, not validity ranges of an
+acid correction. Zero impurity does not change results; a pure component
+reproduces its supplied properties. Wichert–Aziz, a CO2/H2S to N2 correction,
+sweet-gas viscosity or an acid-gas model are not applied.
 
-## Rechazos
+## Rejections
 
-`GasCompositionInputError` hereda de `ValueError`, con `code` y `field` estables.
-Primero se valida la política e iterable; por fila, tipo, nombre/duplicados, clase,
-contradicciones canónicas, números/finitud y dominios. Después se comprueba suma,
-normalización y representabilidad de resultados. El fallo es total.
+`GasCompositionInputError` inherits from `ValueError`, with stable `code` and
+`field`. First policy and iterable are validated; per row, type, name/duplicates,
+class, canonical contradictions, numbers/finiteness and domains. Then sum,
+normalization and result representability are checked. Failure is total.
 
-| Código | Condición |
+| Code | Condition |
 |---|---|
-| `INVALID_POLICY` | Política distinta de strict/normalize |
-| `INVALID_COMPONENTS`, `EMPTY_COMPOSITION` | No iterable o composición vacía |
-| `INVALID_COMPONENT` | Fila distinta de GasComponent |
-| `INVALID_NAME`, `DUPLICATE_COMPONENT` | Identificador inválido o repetido |
-| `UNSUPPORTED_SPECIES_CLASS`, `SPECIES_CLASS_MISMATCH` | Clase inválida o contradicción de nombre canónico |
-| `INVALID_NUMBER` | Tipo incorrecto, booleano, no finito o entero no convertible a float |
-| `OUTSIDE_DOMAIN` | Fracción fuera de [0,1] o propiedad no positiva |
-| `ZERO_TOTAL_FRACTION`, `SUM_NOT_ONE` | Suma incompatible con la política |
-| `UNREPRESENTABLE_FRACTION` | Una fracción positiva se pierde a cero al normalizar |
-| `UNREPRESENTABLE_RESULT` | Media positiva no representable finita |
+| `INVALID_POLICY` | Policy other than strict/normalize |
+| `INVALID_COMPONENTS`, `EMPTY_COMPOSITION` | Non-iterable or empty composition |
+| `INVALID_COMPONENT` | Row other than GasComponent |
+| `INVALID_NAME`, `DUPLICATE_COMPONENT` | Invalid or repeated identifier |
+| `UNSUPPORTED_SPECIES_CLASS`, `SPECIES_CLASS_MISMATCH` | Invalid class or canonical-name contradiction |
+| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `OUTSIDE_DOMAIN` | Fraction outside [0,1] or non-positive property |
+| `ZERO_TOTAL_FRACTION`, `SUM_NOT_ONE` | Sum incompatible with policy |
+| `UNREPRESENTABLE_FRACTION` | A positive fraction is lost to zero on normalizing |
+| `UNREPRESENTABLE_RESULT` | Non-representable finite positive average |
 
-Los errores por fila indican su índice original y campo. Una fracción no
-representable después de normalizar indica nombre y campo. Los parámetros/campos
-obligatorios ausentes producen `TypeError`; no se completan con valores ocultos.
+Row errors indicate original index and field. A fraction not representable after
+normalization indicates name and field. Missing required parameters/fields raise
+`TypeError`; they are not filled with hidden values.
 
-## Casos sintéticos y aceptación
+## Synthetic cases and acceptance
 
-La [fixture JSON](cases/pvt-gas-composition.json) incluye siete casos y cinco
-rechazos. Todas las propiedades de componente son sintéticas, no un catálogo de
-constantes físicas. El oráculo Decimal de 80 dígitos calcula las sumas directamente
-y normaliza solo cuando lo pide la política. Tolerancia relativa 1e-12 para las
-medias y absoluta 1e-15 para fracciones nulas/redondeadas.
+The [JSON fixture](cases/pvt-gas-composition.json) includes seven cases and five
+rejections. All component properties are synthetic, not a physical-constant
+catalog. The 80-digit Decimal oracle computes sums directly and normalizes only
+when the policy requests it. Relative tolerance 1e-12 for averages and absolute
+1e-15 for zero/rounded fractions.
 
-Se prueban reducción a componente puro, mezcla seca analítica (18.8,620,390),
-impurezas nulas y diferenciadas, límites 0/1, normalización explícita, tolerancia
-strict sin renormalización, orden determinista, inmutabilidad, C7+ suministrado,
-números no finitos/booleanos, propiedades obligatorias y pérdida numérica extrema.
-La suite se ejecuta contra una wheel instalada en venv limpio, con Python -I desde
-fuera del checkout y comprobación de importación. No se valida una mezcla física,
-presión/temperatura de yacimiento, transporte ácido ni fases por estos casos.
+Pure-component reduction, analytic dry mixture (18.8,620,390), zero and
+differentiated impurities, 0/1 limits, explicit normalization, strict tolerance
+without renormalization, deterministic order, immutability, supplied C7+,
+non-finite/boolean numbers, required properties and extreme numerical loss are
+tested. The suite runs against an installed wheel in a clean venv, with Python -I
+from outside the checkout and import check. These cases do not validate a
+physical mixture, reservoir pressure/temperature, acid transport or phases.
 
-## Pendiente para cerrar la capacidad
+## Pending work to close the capability
 
-No se ha comprobado un original inspeccionable de Wichert–Aziz (1972) junto con
-su dominio y casos de referencia en esta entrega. Se localizaron referencias y
-reproducciones posteriores, pero no se convierten en una corrección implementada
-a ciegas. Tampoco se fundamenta una corrección para N2 extrapolando la de ácidos.
+An inspectable original of Wichert–Aziz (1972) together with its domain and
+reference cases has not been verified in this delivery. References and later
+reproductions were located, but they are not turned into a blindly implemented
+correction. A correction for N2 is not grounded by extrapolating the acid one.
 
-Para cerrar la casilla hacen falta correcciones de impurezas con fuentes, límites
-y ejemplos verificables, y las magnitudes compuestas de gas (Z/Bg/densidad,
-viscosidad y Cg) a un mismo estado en esos rangos. La viscosidad dulce existente no
-se presenta como válida para gas ácido. El núcleo verificable se entrega mientras
-esa parte permanece explícitamente pendiente.
+Closing the item requires impurity corrections with sources, limits and verifiable
+examples, and composed gas magnitudes (Z/Bg/density, viscosity and Cg) at a single
+state in those ranges. Existing sweet viscosity is not presented as valid for
+acid gas. The verifiable core is delivered while that part explicitly remains
+pending.
