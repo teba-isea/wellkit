@@ -191,7 +191,7 @@ Python versions, operating systems or vendor software.
 
 ## Sources and decisions
 
-Method defined by Wellkit: unweighted ordinary least squares with intercept in
-the rational normalized variable z, explicit missing and boolean-mask policies,
-and exact rational Gaussian elimination are Wellkit's own explicit contract
-definitions; no external statistics package or vendor code is attributed.
+Ordinary least squares and Gaussian elimination are standard mathematical methods.
+Method defined by Wellkit: the normalized variable, the missing-value and
+boolean-mask policies, and the use of exact rational arithmetic are conventions
+of this contract.

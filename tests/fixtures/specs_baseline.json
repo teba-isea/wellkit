@@ -174,14 +174,18 @@
    "respuesta": "response",
    "lambda_siguiente": "lambda_next",
    "sin factor": "without a factor of",
-   "relación en Laplace, no en tiempo": "relation in the Laplace domain"
+   "relación en Laplace, no en tiempo": "relation in the Laplace domain",
+   "presión: Wd=": "pressure: Wd=",
+   "caudal:  P_D=": "rate:     P_D="
   },
   "pvt-fractured-rectangle-pss.md": {
    "invalid_<campo numérico>": "invalid_<numeric field>",
    "continuidad de presión": "pressure continuity",
    "dos caras alimentan cada ala": "both faces feed each wing",
    "cada ala lleva q/2 al pozo": "each wing sends q/2 to the well",
-   "media de volumen de toda la matriz": "volume average of the whole matrix"
+   "media de volumen de toda la matriz": "volume average of the whole matrix",
+   "PSS: descenso temporal uniforme": "PSS: uniform decline over time",
+   "matriz cerrada/simetría": "sealed matrix/symmetry"
   },
   "pvt-gas-explicit-z.md": {
    "denominador>": "denominator>"
@@ -259,6 +263,12 @@
   },
   "pvt-oil-transport.md": {
    "aire=1": "air=1"
+  },
+  "pvt-horizontal-coverage-contract.md": {
+   "(isotropía)": "(isotropy)",
+   "(anisotropía transversal)": "(transverse anisotropy)",
+   "(completo)": "(full penetration)",
+   "(parcial Caso 1)": "(partial penetration, Case 1)"
   }
  },
  "specs": {
@@ -346,6 +356,7 @@
     "70",
     "9999"
    ],
+   "signed_numbers": [],
    "formulas": [
     "B ≥ A",
     "D = 0",
@@ -528,6 +539,11 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-0.6,0.9",
+    "-0.8,0.2",
+    "-1.1,0.4,1.3"
+   ],
    "formulas": [
     "0 < b < 1",
     "0 < b_min < b_max < 1",
@@ -703,6 +719,10 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-17,9",
+    "-3"
+   ],
    "formulas": [
     "0 < b < 1",
     "D = 0",
@@ -863,6 +883,7 @@
     "9999",
     "¹"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 < b < 1",
     "D = 0",
@@ -983,6 +1004,9 @@
     "¹",
     "¹",
     "¹⁴"
+   ],
+   "signed_numbers": [
+    "-52"
    ],
    "formulas": [
     "2 ^ - 52",
@@ -1113,6 +1137,9 @@
     "90",
     "900",
     "9999"
+   ],
+   "signed_numbers": [
+    "+900"
    ],
    "formulas": [
     "840 / ln ( 2 ) + 900 * ln ( 2 )",
@@ -1323,6 +1350,7 @@
     "²",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( bbl / d ) ^ 2",
     "1e-100 / 1e100",
@@ -1519,6 +1547,9 @@
     "³",
     "¹"
    ],
+   "signed_numbers": [
+    "-1"
+   ],
    "formulas": [
     "( qmax / qref ) ^ ( - b ) ≤ A ≤ ( qmin / qref ) ^ ( - b )",
     "0 < qmin ≤ qmax",
@@ -1684,6 +1715,7 @@
     "6",
     "6"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 < b < 1",
     "D ( t ) = D ( 0 ) / ( 1 + b * D ( 0 ) * t )",
@@ -1916,6 +1948,9 @@
     "999999,999999",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-999999,999999"
    ],
    "formulas": [
     "( 81,5776 / 81,5041 / 81 )",
@@ -2191,6 +2226,11 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-999999,999999"
+   ],
    "formulas": [
     "( exp ( p * L ) - 1 ) / p -> L",
     "- 1 / p",
@@ -2374,6 +2414,10 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1"
+   ],
    "formulas": [
     "( 1 + bDt ) ^ ( - 1 / b )",
     "( decline_steps + 1 ) * ( b_steps + 1 )",
@@ -2547,6 +2591,9 @@
     "²",
     "¹"
    ],
+   "signed_numbers": [
+    "-1"
+   ],
    "formulas": [
     "( 1 + bDτ ) ^ ( - 1 / b )",
     "0 ≤ Dmin ≤ Dmax",
@@ -2701,6 +2748,9 @@
     "70",
     "9",
     "9999"
+   ],
+   "signed_numbers": [
+    "-60"
    ],
    "formulas": [
     "PYTHONPATH = src python - m unittest discover - s tests - v",
@@ -2864,6 +2914,13 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-24",
+    "-45",
+    "-45",
+    "-48",
+    "-90"
    ],
    "formulas": [
     "0 < t_D < 0.01",
@@ -3029,6 +3086,7 @@
     "⁴",
     "⁵"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 < q_min ≤ q_max",
     "0 ≤ D_min ≤ D_max",
@@ -3184,6 +3242,7 @@
     "9",
     "9"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( bbl / day ) ^ 2",
     "( q / qref ) ^ ( - b )",
@@ -3281,6 +3340,7 @@
     "98377094169422",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 < t_D < 0.01",
     "0.01 ≤ t_D ≤ 1e6",
@@ -3454,6 +3514,16 @@
     "²",
     "³"
    ],
+   "signed_numbers": [
+    "-1",
+    "-2",
+    "-24",
+    "-30",
+    "-45",
+    "-48",
+    "-48",
+    "-65"
+   ],
    "formulas": [
     "0 < t_D < 1",
     "0 < t_D < 1",
@@ -3612,6 +3682,9 @@
     "900",
     "9999"
    ],
+   "signed_numbers": [
+    "+900"
+   ],
    "formulas": [
     "0 < b ≤ 1",
     "0 ≤ b ≤ 1",
@@ -3674,6 +3747,7 @@
     "64",
     "8"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( q - l ) / ( r - l )",
     "( r - q ) / ( r - l )",
@@ -3735,6 +3809,7 @@
     "5",
     "9"
    ],
+   "signed_numbers": [],
    "formulas": [
     "P_a + tP_b",
     "a ≠ b",
@@ -3858,6 +3933,9 @@
     "96",
     "99999"
    ],
+   "signed_numbers": [
+    "-99999"
+   ],
    "formulas": [
     "- 99999",
     "0 ≤ a_i ≤ area ( C_i )",
@@ -3951,6 +4029,9 @@
     "80",
     "812e4",
     "9"
+   ],
+   "signed_numbers": [
+    "-0.0"
    ],
    "formulas": [
     "- 0.0",
@@ -4144,6 +4225,16 @@
     "99999",
     "³"
    ],
+   "signed_numbers": [
+    "-0.0",
+    "-1",
+    "-1",
+    "-1",
+    "-1",
+    "-1",
+    "-1,0",
+    "-99999"
+   ],
    "formulas": [
     "- 0.0",
     "- 99999",
@@ -4331,6 +4422,7 @@
     "²",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( 0.5,1.5,2.5 ) × ( 0.5,1.5 )",
     "2 ** 52",
@@ -4390,6 +4482,10 @@
     "95",
     "99999",
     "9e2"
+   ],
+   "signed_numbers": [
+    "-0.0",
+    "-99999"
    ],
    "formulas": [
     "- 0.0",
@@ -4453,6 +4549,13 @@
     "99999",
     "99999",
     "99999"
+   ],
+   "signed_numbers": [
+    "-1",
+    "-2",
+    "-99999",
+    "-99999",
+    "-99999"
    ],
    "formulas": [
     "- 99999",
@@ -4594,6 +4697,13 @@
     "²",
     "¹",
     "¹"
+   ],
+   "signed_numbers": [
+    "-0.0",
+    "-1",
+    "-1",
+    "-1,1",
+    "-99999"
    ],
    "formulas": [
     "( 1 / 4,1 / 4 )",
@@ -4964,6 +5074,11 @@
     "³",
     "³"
    ],
+   "signed_numbers": [
+    "+0.052291",
+    "-0.021002",
+    "-80"
+   ],
    "formulas": [
     "( Pb / p ) ^ K",
     "0 < Bg ≤ 1",
@@ -5129,6 +5244,12 @@
     "⁴",
     "⁷"
    ],
+   "signed_numbers": [
+    "-0,5",
+    "-0,5",
+    "-31",
+    "-61"
+   ],
    "formulas": [
     "2 ^ ( - 31 / 61 ) )",
     "2 ^ ( - a / 61 )",
@@ -5192,6 +5313,7 @@
     "²",
     "¹"
    ],
+   "signed_numbers": [],
    "formulas": [
     "1e−10",
     "1e−12",
@@ -5256,6 +5378,7 @@
     "89710",
     "92"
    ],
+   "signed_numbers": [],
    "formulas": [
     "aggregate_monthly ( contributions , selection , Mean ( zero_policy = . . . ) , * , unit )",
     "aggregate_monthly ( contributions , selection , Sum ( ) , * , unit )",
@@ -5301,6 +5424,7 @@
     "60",
     "90"
    ],
+   "signed_numbers": [],
    "formulas": [
     "100 * 0.6 = 60",
     "200 * 0.6 * ( 1 - 0.25 ) = 90",
@@ -5431,6 +5555,12 @@
     "²",
     "²",
     "³"
+   ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-1",
+    "-200"
    ],
    "formulas": [
     "- I",
@@ -5584,6 +5714,11 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-100"
+   ],
    "formulas": [
     "( 2 * cos ( theta ) , sin ( theta ) )",
     "( cos ( theta ) , 2 * sin ( theta ) )",
@@ -5674,6 +5809,7 @@
     "9",
     "9"
    ],
+   "signed_numbers": [],
    "formulas": [
     "- I",
     "TimedPath ( path_id , samples , end_kind , target_id = None )",
@@ -5789,6 +5925,21 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "+180",
+    "+180",
+    "+360",
+    "-179.5",
+    "-180",
+    "-180",
+    "-180,180",
+    "-180,180",
+    "-180,180",
+    "-180,180",
+    "-41.32,174.81",
+    "-5.50",
+    "-90,90"
+   ],
    "formulas": [
     "MAX_ABS_LATITUDE = 80",
     "MAX_LOCAL_SPAN = 2",
@@ -5846,6 +5997,9 @@
     "6",
     "84",
     "84"
+   ],
+   "signed_numbers": [
+    "-1e12"
    ],
    "formulas": [
     "coordinate_space = \" projected \"",
@@ -5975,6 +6129,10 @@
     "³",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "+1",
+    "+4"
    ],
    "formulas": [
     "- I",
@@ -6110,6 +6268,10 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "+100",
+    "-100"
+   ],
    "formulas": [
     "( q / ( 2 * pi ) ) * ( p - p_i ) / | p - p_i | ²",
     "( q_i / scale ) / r * ( dx / r , dy / r )",
@@ -6223,6 +6385,10 @@
     "7",
     "8",
     "80"
+   ],
+   "signed_numbers": [
+    "-25",
+    "-60"
    ],
    "formulas": [
     "- I",
@@ -6351,6 +6517,7 @@
     "³",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( r1 - r0 ) / Delta_t",
     "- I",
@@ -6490,6 +6657,10 @@
     "8,3",
     "80",
     "80"
+   ],
+   "signed_numbers": [
+    "-25",
+    "-50"
    ],
    "formulas": [
     "- I",
@@ -6666,6 +6837,11 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-0,5",
+    "-1",
+    "-1"
    ],
    "formulas": [
     "0 < n < 1",
@@ -6906,6 +7082,9 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-1"
+   ],
    "formulas": [
     "( r * u_r ) _r / r = u_t",
     "0 ≤ Wd ≤ C",
@@ -7145,6 +7324,11 @@
     "²",
     "³"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-1"
+   ],
    "formulas": [
     "0 ≤ Wd ≤ C",
     "0 ≤ rtol ≤ 1e-3",
@@ -7186,7 +7370,7 @@
     "```\nWd(t)=integral_1^R r*u(r,t)dr\nWd'(t)=-u_r(1,t)\nW(T)=2*pi*phi*c_t*h*a²*Delta_p*Wd(t_D)\nmean_drawdown_D=Wd/C; C=(R²-1)/2\n```\n",
     "```\nP_D(t)=u(1,t)\nintegral_1^R r*u(r,t)dr=t_D\nmean_drawdown_D=t_D/C\n```\n",
     "```\nA=R²-1\nv'(r)=(r²-R²)/(A*r)\nv(r)-v(1)=(r²-1)/(2*A)-(R²/A)*log(r)\nI(R)=v(1)=R^4*log(R)/A²-(3*R²-1)/(4*A)\nP_D(t_D)=t_D/C+I(R)+transitorios decrecientes\n```\n",
-    "```\npresión: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C\ncaudal:  P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0\n```\n",
+    "```\npressure: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C\nrate:     P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0\n```\n",
     "```python\nfrom wellkit._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response\n\nwd = sealed_annulus_response([0, .1, 1, 10], radius_ratio=2,\n                             mode='pressure_step')\npd = sealed_annulus_response([0, .1, 1, 10], radius_ratio=2,\n                             mode='constant_rate')\nassert wd.quantity == 'cumulative_influx_D'\nassert pd.quantity == 'pressure_drop_D'\nassert wd.capacity_D == 1.5\nfor result in (wd, pd):\n    print(result.quantity, result.cells, result.mesh_change_D)\n    for row in result.samples:\n        print(row.time_D, row.response_D, row.mean_drawdown_D)\n```\n",
     "```\nN=K1(R*z)*I0(z)+I1(R*z)*K0(z)\nD=I1(R*z)*K1(z)-K1(R*z)*I1(z)\nPbar=N/(s*z*D); Wbar=D/(s*z*N)\nPbar*Wbar=1/s³                         (relation in the Laplace domain)\n```\n"
    ]
@@ -7293,6 +7477,10 @@
     "²",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "-1",
+    "-1"
    ],
    "formulas": [
     "0 < s < 1e-4",
@@ -7518,6 +7706,14 @@
     "³",
     "³"
    ],
+   "signed_numbers": [
+    "-1",
+    "-28",
+    "-28",
+    "-4",
+    "-56",
+    "-84"
+   ],
    "formulas": [
     "( 2 / pi ) * exp ( - 28 )",
     "( cells , steps ) = ( 100,400 ) , ( 200,800 ) , ( 400,1600 )",
@@ -7683,6 +7879,7 @@
     "²",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "2e−15",
     "A * 12",
@@ -7926,6 +8123,16 @@
     "91",
     "¹"
    ],
+   "signed_numbers": [
+    "+0.052231",
+    "+0.052291",
+    "+0.114547",
+    "-0.021002",
+    "-0.021603",
+    "-0.043339",
+    "-0.569178",
+    "-0.725903"
+   ],
    "formulas": [
     "3e−14",
     "A * 12",
@@ -8009,6 +8216,7 @@
     "86",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "01 ≤ F / ( kH ) ≤ 1e6",
     "1 / 4 ≤ L / H ≤ 4",
@@ -8162,6 +8370,7 @@
     "³",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 ≤ pwf ≤ pi",
     "2 * A * L",
@@ -8428,6 +8637,13 @@
     "³",
     "³"
    ],
+   "signed_numbers": [
+    "-14",
+    "-2",
+    "-2",
+    "-2",
+    "-2"
+   ],
    "formulas": [
     "( y ) = - 2 * k * h * p_x / mu",
     "0 < x < L",
@@ -8485,7 +8701,7 @@
     "x ≥ 16"
    ],
    "fences": [
-    "```\nC = mu*q/(4*k*h*L*H)\np_xx+p_yy = -C                         (PSS: descenso temporal uniforme)\np_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (matriz cerrada/simetría)\np(0,y)=pf(y)                           (pressure continuity)\nF*pf_yy + 2*k*p_x(0,y) = 0             (both faces feed each wing)\npf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (each wing sends q/2 to the well)\npwf=pf(0)\n```\n",
+    "```\nC = mu*q/(4*k*h*L*H)\np_xx+p_yy = -C                         (PSS: uniform decline over time)\np_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (sealed matrix/symmetry)\np(0,y)=pf(y)                           (pressure continuity)\nF*pf_yy + 2*k*p_x(0,y) = 0             (both faces feed each wing)\npf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (each wing sends q/2 to the well)\npwf=pf(0)\n```\n",
     "```\np0(x) = f0+C*(L*x-x²/2)\npn(x) = fn*cosh(lambda_n*(L-x))/cosh(lambda_n*L), n>=1\npbar = f0+C*L²/3                       (volume average of the whole matrix)\n```\n",
     "```\nfn = -g/[H*(lambda_n²+(2k/F)*lambda_n*tanh(lambda_n*L))], n>=1\npbar-pwf = C*L²/3-2*sum fn\nr=L/H; c=F/(k*H)\nb=(k*h/mu)*(pbar-pwf)/q\nb = r/12 + sum_{n=1}^infinity 1/[c*pi²*n²+2*pi*n*tanh(pi*n*r)]\nR=(pbar-pwf)/q=mu*b/(k*h); J=1/R\n```\n",
     "```\nr/12 < b < r/12+1/(6c),  0<c<infinity\nlim_{c->infinity} b = r/12\n```\n",
@@ -8599,6 +8815,10 @@
     "9",
     "90",
     "983"
+   ],
+   "signed_numbers": [
+    "+0.11362429",
+    "-0.06096250"
    ],
    "formulas": [
     "1 - x",
@@ -8750,6 +8970,10 @@
     "³",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "-0.5",
+    "-1"
    ],
    "formulas": [
     "- 0.5 ≤ w_i ≤ 0.5",
@@ -8962,6 +9186,10 @@
     "99",
     "9939e5"
    ],
+   "signed_numbers": [
+    "+4.26772",
+    "-6.31604"
+   ],
    "formulas": [
     "T ≥ 290",
     "T ≥ 300",
@@ -9091,6 +9319,10 @@
     "¹",
     "¹"
    ],
+   "signed_numbers": [
+    "-0.5,0.5",
+    "-1,1"
+   ],
    "formulas": [
     "Bg = 1",
     "Cg = ( 1 - p * dZ / dp / Z ) / p",
@@ -9172,6 +9404,9 @@
     "8",
     "80",
     "80"
+   ],
+   "signed_numbers": [
+    "-1"
    ],
    "formulas": [
     "abs ( fsum ( y ) - 1 ) ≤ 1e-12"
@@ -9317,6 +9552,10 @@
     "⁶",
     "⁶"
    ],
+   "signed_numbers": [
+    "-16.61537,3.77819",
+    "-17.08860,3.80547"
+   ],
    "formulas": [
     "0 < y < 1",
     "C > 0",
@@ -9434,6 +9673,7 @@
     "³",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     ". 8 * ( 600 / 500 ) * ( 15 / 2400 ) = . 006",
     "Ppc = 622.2",
@@ -9571,6 +9811,14 @@
     "³",
     "⁴"
    ],
+   "signed_numbers": [
+    "+3",
+    "+36",
+    "-1",
+    "-1",
+    "-16",
+    "-48"
+   ],
    "formulas": [
     "16 f ( p - 3 h ) + 3 f ( p - 4 h )",
     "25 f ( p ) - 48 f ( p - h ) + 36 f ( p - 2 h )",
@@ -9698,6 +9946,9 @@
     "³",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "-1"
    ],
    "formulas": [
     "1 + a",
@@ -9847,6 +10098,9 @@
     "³",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "+6.28"
    ],
    "formulas": [
     "1 ≤ kx / kz ≤ 100",
@@ -10052,6 +10306,7 @@
     "³",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0.5 ≤ L / b ≤ 1",
     "0.5 ≤ L / b ≤ 1",
@@ -10099,7 +10354,7 @@
    ],
    "fences": [
     "```\nbabu_odeh_1989_centered_isotropic_full_penetration_pss\nbabu_odeh_1989_centered_anisotropic_full_penetration_pss_mean_extrema\nbabu_odeh_1989_case1_centered_isotropic_longitudinal_partial_pss_midpoint\n```\n",
-    "```\nln(CH) = 6.28*u/12 - 0.5*ln(u) - 1.088\nD0 = ln(sqrt(a*h)/rw) + ln(CH) - 0.75\nJ = 2*pi*k_eff*b/(mu*D)\nk_eff = k                       (isotropía)\nk_eff = sqrt(kx*kz)             (anisotropía transversal)\nD = D0                         (completo)\nD = D0 + sR                    (parcial Caso 1)\n```\n",
+    "```\nln(CH) = 6.28*u/12 - 0.5*ln(u) - 1.088\nD0 = ln(sqrt(a*h)/rw) + ln(CH) - 0.75\nJ = 2*pi*k_eff*b/(mu*D)\nk_eff = k                       (isotropy)\nk_eff = sqrt(kx*kz)             (transverse anisotropy)\nD = D0                         (full penetration)\nD = D0 + sR                    (partial penetration, Case 1)\n```\n",
     "```\nF(x) = -x*[0.145+ln(x)-0.137*x²]              0<x<=1\nF(x) = (2-x)*[0.145+ln(2-x)-0.137*(2-x)²]    1<x<2\nsR = (b/L-1)*[ln(h/rw)-1.84]\n     + 2*b²/(L*h)*{F(p/2)+[F(1+p/2)-F(1-p/2)]/2}\n```\n",
     "```\nforecast(times_s, *, initial_pressure_pa, bottomhole_pressure_pa,\n         storage_m3_per_pa, pressure_unit, volume_unit, time_unit)\n```\n",
     "```\npbar = pwf + (pi-pwf)*exp(-J*t/S)\nq = J*(pi-pwf)*exp(-J*t/S)\nN = S*(pi-pwf)*[1-exp(-J*t/S)] = S*(pi-pbar)\n```\n",
@@ -10291,6 +10546,7 @@
     "³",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0.5 ≤ L / b ≤ 1",
     "F ( 1 + r ) = - F ( 1 - r )",
@@ -10459,6 +10715,7 @@
     "80",
     "91"
    ],
+   "signed_numbers": [],
    "formulas": [
     "1e-6 ≤ rw / h ≤ 1e-3",
     "2 * pi",
@@ -10586,6 +10843,7 @@
     "95",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( dBo / dRs ) * ( dRs / dp )",
     "0 < Bg ≤ 1",
@@ -10731,6 +10989,10 @@
     "85",
     "9"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1"
+   ],
    "formulas": [
     "1 / 0.83",
     "16.5 ≤ API < 45",
@@ -10852,6 +11114,7 @@
     "9500",
     "9702"
    ],
+   "signed_numbers": [],
    "formulas": [
     "API16 . 5 . . < 45",
     "Bg = ( T + 459.67 ) / 519.67",
@@ -11014,6 +11277,7 @@
     "9500",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 < Bg ≤ 1 RB / scf",
     "100 ≤ T ≤ 175",
@@ -11143,6 +11407,7 @@
     "9",
     "95"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( q_upper - q_lower ) / scale",
     "0 * inf",
@@ -11273,6 +11538,7 @@
     "²",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "1 - exp ( - λt )",
     "C = max",
@@ -11438,6 +11704,9 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-1"
    ],
    "formulas": [
     "0 < JL < JU",
@@ -11627,6 +11896,7 @@
     "²",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "( u ) = - ( kδ0 + m )",
     "0 ≤ u ≤ h",
@@ -11766,6 +12036,9 @@
     "700",
     "800",
     "94"
+   ],
+   "signed_numbers": [
+    "-800"
    ],
    "formulas": [
     "( p , q , N ) = ( 300,400,0 )",
@@ -11922,6 +12195,7 @@
     "94",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "0 ≤ y ≤ min",
     "1e−30",
@@ -12049,6 +12323,10 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-1.3105329259115095",
+    "-3"
    ],
    "formulas": [
     "1000 × 1000",
@@ -12241,6 +12519,14 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "-2",
+    "-2",
+    "-3",
+    "-3",
+    "-3",
+    "-3"
    ],
    "formulas": [
     "( 1 / 2 ) ^ 81 / [ 2 * 83 * ( 1 - 1 / 2 ) ]",
@@ -12435,6 +12721,15 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-1",
+    "-2",
+    "-20",
+    "-3",
+    "-4"
+   ],
    "formulas": [
     "- 4 * sum ( n ≥ 1 ) 1 / [ n * ( exp ( 2 * pi * rho * n ) - 1 ) ]",
     "- laplacian ( G ) = 2 * pi * ( well_delta - 1 / A )",
@@ -12598,6 +12893,12 @@
     "84",
     "93.333"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1",
+    "-1",
+    "-1"
+   ],
    "formulas": [
     "( RB / scf ) / ( RB / STB ) * ( scf / STB / psi ) = psi ^ - 1",
     "Pb = 1000",
@@ -12713,6 +13014,9 @@
     "7000",
     "80",
     "³"
+   ],
+   "signed_numbers": [
+    "-1"
    ],
    "formulas": [
     "B_b = Bw_saturated ( T , Pb )",
@@ -12860,6 +13164,10 @@
     "³",
     "⁴",
     "⁴"
+   ],
+   "signed_numbers": [
+    "-1",
+    "-1"
    ],
    "formulas": [
     "( F - 32 ) * 5 / 9",
@@ -13072,6 +13380,10 @@
     "⁴",
     "⁴"
    ],
+   "signed_numbers": [
+    "-1",
+    "-1"
+   ],
    "formulas": [
     "1 + dT + dp + dT * dp",
     "Bw = 1",
@@ -13214,6 +13526,9 @@
     "9999",
     "²"
    ],
+   "signed_numbers": [
+    "-1"
+   ],
    "formulas": [
     "( 2 / n ) * x ^ ( 2 / n - 1 ) * exp ( - E ( h ) * x² )",
     "0 < n ≤ 1",
@@ -13308,6 +13623,9 @@
     "44",
     "9999",
     "9999"
+   ],
+   "signed_numbers": [
+    "-29"
    ],
    "formulas": [
     "1 + 15 / 31",
@@ -13408,6 +13726,24 @@
     "²",
     "²",
     "²"
+   ],
+   "signed_numbers": [
+    "+20",
+    "+5",
+    "+50",
+    "-0.0",
+    "-1,1",
+    "-10",
+    "-10",
+    "-10",
+    "-10",
+    "-100",
+    "-15",
+    "-1e308",
+    "-200",
+    "-5",
+    "-5",
+    "-50"
    ],
    "formulas": [
     "( nΣxy - ΣxΣy ) / sqrt ( ( nΣx² - ( Σx ) ² ) ( nΣy² - ( Σy ) ² ) )",
@@ -13531,6 +13867,16 @@
     "81",
     "92",
     "²"
+   ],
+   "signed_numbers": [
+    "-0.0",
+    "-0.5",
+    "-1",
+    "-1",
+    "-1",
+    "-1",
+    "-1",
+    "-1,0"
    ],
    "formulas": [
     "1 + r",
@@ -13658,6 +14004,11 @@
     "²",
     "³",
     "³"
+   ],
+   "signed_numbers": [
+    "-0.0",
+    "-1",
+    "-4"
    ],
    "formulas": [
     "( b - a ) * ( f ( a ) + f ( b ) ) / 2",
@@ -13797,6 +14148,9 @@
     "²",
     "²",
     "³"
+   ],
+   "signed_numbers": [
+    "-6"
    ],
    "formulas": [
     "10 ** 16",
@@ -13957,6 +14311,13 @@
     "²",
     "²"
    ],
+   "signed_numbers": [
+    "-0.0",
+    "-1",
+    "-1,0,1,2",
+    "-1,1",
+    "-2"
+   ],
    "formulas": [
     "1 - SSE / SST",
     "1e−300",
@@ -14051,6 +14412,7 @@
     "²",
     "²"
    ],
+   "signed_numbers": [],
    "formulas": [
     "count = 0",
     "cumulative_reduce ( values , * , reset_before , operation , min_points , null_policy , normalization = None , center = None )",
@@ -14110,6 +14472,10 @@
     "6e71455",
     "92"
    ],
+   "signed_numbers": [
+    "-2.5",
+    "-2500"
+   ],
    "formulas": [
     "1e308 × 1e-308",
     "L × 0.001 = - 2.5",
@@ -14124,6 +14490,7 @@
   },
   "specs/template.md": {
    "numbers": [],
+   "signed_numbers": [],
    "formulas": [],
    "fences": []
   },
@@ -14160,6 +14527,7 @@
     "6",
     "9999"
    ],
+   "signed_numbers": [],
    "formulas": [
     "EventMonth ( months = . . . )",
     "EventMonth ( months = . . . )",
@@ -14276,6 +14644,7 @@
     "93511828",
     "95"
    ],
+   "signed_numbers": [],
    "formulas": [
     "April = 60",
     "February = 0",
@@ -14408,6 +14777,7 @@
     "²",
     "³"
    ],
+   "signed_numbers": [],
    "formulas": [
     "128 / D * ( 2 ** ( - a / 29 ) - 2 ** ( - b / 29 ) )",
     "D = 0",
@@ -14530,6 +14900,9 @@
     "90",
     "²",
     "³"
+   ],
+   "signed_numbers": [
+    "-1,1"
    ],
    "formulas": [
     "2e−15",
@@ -14716,6 +15089,9 @@
     "²",
     "³"
    ],
+   "signed_numbers": [
+    "-1"
+   ],
    "formulas": [
     "0 < t_D < 1",
     "1 + 16 * sqrt ( t_D )",
@@ -14860,6 +15236,10 @@
     "³",
     "¹²",
     "⁵"
+   ],
+   "signed_numbers": [
+    "-120",
+    "-60"
    ],
    "formulas": [
     "1 - L",

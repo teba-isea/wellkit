@@ -87,10 +87,10 @@ anisotropy. Original rounded coefficients are kept:
 ln(CH) = 6.28*u/12 - 0.5*ln(u) - 1.088
 D0 = ln(sqrt(a*h)/rw) + ln(CH) - 0.75
 J = 2*pi*k_eff*b/(mu*D)
-k_eff = k                       (isotropía)
-k_eff = sqrt(kx*kz)             (anisotropía transversal)
-D = D0                         (completo)
-D = D0 + sR                    (parcial Caso 1)
+k_eff = k                       (isotropy)
+k_eff = sqrt(kx*kz)             (transverse anisotropy)
+D = D0                         (full penetration)
+D = D0 + sR                    (partial penetration, Case 1)
 ```
 
 SI scale 2*pi*k_eff*b/mu is the Darcy scale per reference well length, coherent with

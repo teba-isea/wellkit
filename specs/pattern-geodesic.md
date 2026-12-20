@@ -101,7 +101,7 @@ first repeated once, counterclockwise orientation and start at the smallest
 parallel arcs or straight map segments.
 
 The backend computes CCW signed area of vertices without repeating closure.
-A finite non-negative result strictly less than half a WGS84 hemisphere area is
+A finite non-negative result strictly less than the area of a WGS84 hemisphere is
 required. No abs is applied to a wrong orientation nor is the complementary
 surface used. The hemispheric limit is computed by the analytic ellipsoid area
 formula and compared with engine area0; it does not replace previous local limits.

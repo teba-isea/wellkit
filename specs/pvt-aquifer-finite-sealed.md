@@ -100,8 +100,8 @@ mass. In rate mode the exact zero mode is separated; no division by a near-zero
 eigenvalue.
 
 ```
-presión: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C
-caudal:  P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0
+pressure: Wd=C-sum a_n*exp(-lambda_n*t), a_n>=0, sum a_n=C
+rate:     P_D=t/C+I_mesh-sum b_n*exp(-lambda_n*t), b_n>=0
 ```
 
 I_mesh is obtained from the discrete steady solution with zero mean and

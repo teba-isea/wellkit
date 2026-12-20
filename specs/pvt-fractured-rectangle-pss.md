@@ -43,8 +43,8 @@ w, porosity or storage are not inferred. mu [Pa*s] is viscosity. In symmetry
 
 ```
 C = mu*q/(4*k*h*L*H)
-p_xx+p_yy = -C                         (PSS: descenso temporal uniforme)
-p_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (matriz cerrada/simetría)
+p_xx+p_yy = -C                         (PSS: uniform decline over time)
+p_x(L,y)=0; p_y(x,0)=p_y(x,H)=0         (sealed matrix/symmetry)
 p(0,y)=pf(y)                           (pressure continuity)
 F*pf_yy + 2*k*p_x(0,y) = 0             (both faces feed each wing)
 pf_y(H)=0; pf_y(0)=mu*q/(2*F*h)         (each wing sends q/2 to the well)

@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SPECS = ROOT / "specs"
 FIXTURE = ROOT / "tests/fixtures/specs_baseline.json"
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*(?:[eE][+\-−]?\d+)?|[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+# A unary sign starts a literal at a prose boundary. A hyphen after a word or
+# digit can instead be a separator in a compound, date, or numeric range.
+SIGNED_NUMBER_RE = re.compile(
+    r"(?<![\w.+\-−])([+\-−](?:\d+(?:[.,]\d+)*|[.,]\d+)(?:[eE][+\-−]?\d+)?)"
+)
 FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*(\w*)[^\n]*\n.*?^[ \t]*\1[ \t]*(?:\n|$)", re.M | re.S)
 URL_RE = re.compile(r"https?://[^\s`<>)}\]]+|(?<=\]\()[^\s`)]+")
 TAG_RE = re.compile(r'<a id="[^"]+"></a>')
@@ -161,6 +166,9 @@ def _fence_code(match):
 def _snapshot(text):
     return {
         "numbers": sorted(NUMBER_RE.findall(URL_RE.sub(" ", text))),
+        "signed_numbers": sorted(
+            literal.replace("−", "-") for literal in SIGNED_NUMBER_RE.findall(_prose(text))
+        ),
         "formulas": _formulas(text),
         "fences": [_fence_code(match) for match in FENCE_RE.finditer(text)],
     }
@@ -198,6 +206,16 @@ class SpecificationLanguageTests(unittest.TestCase):
         mutated = original.replace("q_observed−q0", "q_observed+q0", 1)
         self.assertEqual(_snapshot(original)["formulas"], baseline["formulas"])
         self.assertNotEqual(_snapshot(mutated)["formulas"], baseline["formulas"])
+
+    def test_number_check_detects_bare_sign_flip_in_prose(self):
+        path = SPECS / "workflow-controls.md"
+        baseline = json.loads(FIXTURE.read_text())["specs"][f"specs/{path.name}"]
+        original = path.read_text()
+        mutated = original.replace("−60", "+60", 1)
+        self.assertEqual(_snapshot(original), baseline)
+        mutated_snapshot = _snapshot(mutated)
+        self.assertNotEqual(mutated_snapshot.pop("signed_numbers"), baseline.pop("signed_numbers"))
+        self.assertEqual(mutated_snapshot, baseline)
 
     def test_numbers_formulas_and_code_blocks_match_baseline(self):
         baseline = json.loads(FIXTURE.read_text())["specs"]

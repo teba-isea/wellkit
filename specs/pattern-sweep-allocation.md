@@ -153,7 +153,7 @@ Allocation uses `WeightedAllocationError` and input constructors use
 | invalid_identity | Invalid identity |
 | invalid_rate | Non-numeric, bool, non-finite rate or outside float range |
 | invalid_rate_sign | Negative injector or positive producer |
-| invalid_seed_count | Non-positive integer seed population |
+| invalid_seed_count | Seed population outside the positive integers |
 | invalid_seed_index | Non-integer or negative index or outside population |
 | invalid_termination | Unadmitted status or target in status without arrival |
 | invalid_unit | Unit other than m3/day or bbl/day |
