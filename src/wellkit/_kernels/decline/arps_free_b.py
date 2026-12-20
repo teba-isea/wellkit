@@ -87,9 +87,9 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     blo, bhi = _bounds(b_bounds, "b_bounds", b=True)
     dlo, dhi = _bounds(decline_bounds_per_day, "decline_bounds_per_day")
     if not isinstance(data, Prepared):
-        raise WellkitError("data must be Prepared from arps_monthly.prepare")
+        raise WellkitError("data must be Prepared from arps_monthly.prepare", code="invalid_observation")
     if prepare(data.observations, start=data.anchor) != data:
-        raise WellkitError("Prepared must be sorted with a valid anchor")
+        raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
     if any(o.volume_bbl == 0 for o in data.observations):
         raise FitError("measured_zero", "zero measured volume in fit window")
     n = len(data.observations)
@@ -106,7 +106,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
             a = [unit.volume(start, stop) for start, stop in intervals]
             a_scale = max(a)
             if not isfinite(a_scale) or a_scale <= 0:
-                raise WellkitError("unit volumes vanished")
+                raise WellkitError("unit volumes vanished", code="numeric_range")
             a = [v/a_scale for v in a]
             q = fsum(v*w for v, w in zip(a, y))/fsum(v*v for v in a)
             sse = fsum((q*v-w)**2 for v, w in zip(a, y))
@@ -119,7 +119,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     try:
         loglo, loghi = log1p(dlo*span_days), log1p(dhi*span_days)
         if not isfinite(loghi):
-            raise WellkitError("D times elapsed days overflows")
+            raise WellkitError("D times elapsed days overflows", code="numeric_range")
         dgrid = sorted({dlo, dhi,
                         *(dlo+(dhi-dlo)*(i/64) for i in range(1, 64)),
                         *(expm1(loglo+(loghi-loglo)*(i/64))/span_days for i in range(1, 64)),
@@ -192,7 +192,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         q0 = q*(scale/a_scale)
         total, increase = (final_sse*scale)*scale, (delta*scale)*scale
         if not all(isfinite(v) for v in (q0, total, increase)) or q0 <= 0:
-            raise WellkitError("nonfinite q0/SSE/quality delta")
+            raise WellkitError("nonfinite q0/SSE/quality delta", code="numeric_range")
         model = Arps(data.anchor, q0, d, b)
     except (ValueError, OverflowError) as exc:
         raise FitError("numeric_range", "final fit/quality not representable") from exc

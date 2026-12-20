@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+- Add deterministic JSON envelopes for public stable records and structured error serialization.
+- Give all stable rejections a lowercase code. The rate-cumulative fit changes these codes:
+
+  - `DEGENERATE_FIT` → `degenerate_fit`
+  - `INFEASIBLE_CONSTRAINTS` → `infeasible_constraints`
+  - `INVALID_CONSTRAINTS` → `invalid_constraints`
+  - `INVALID_CUMULATIVE_ORDER` → `invalid_cumulative_order`
+  - `INVALID_DOMAIN` → `invalid_domain`
+  - `INVALID_INPUT` → `invalid_input`
+  - `INVALID_ORIGIN` → `invalid_origin`
+  - `INVALID_PAIRS` → `invalid_pairs`
+  - `NON_DECLINING_FIT` → `non_declining_fit`
+  - `NON_FINITE_INPUT` → `non_finite_input`
+  - `NON_FINITE_RESULT` → `non_finite_result`
+  - `NON_POSITIVE_FIT` → `non_positive_fit`
+  - `UNIT_MISMATCH` → `unit_mismatch`
+  - `UNRELIABLE_CONSTRAINT_SOLUTION` → `unreliable_constraint_solution`
+  - `UNREPRESENTABLE_RESULT` → `unrepresentable_result`
+  - `UNSUPPORTED_B` → `unsupported_b`
+  - `UNSUPPORTED_CONSTRAINTS` → `unsupported_constraints`
+
 ## [0.5.0] - 2026-12-19
 
 - Classify `production`, `decline`, `typewell` and `series` as stable and `fluids`, `reservoir`, `spatial`, `sweep` and `patterns` as experimental. Each module declares its tier in `__stability__`.

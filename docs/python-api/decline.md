@@ -6,7 +6,7 @@ Fit decline curves to monthly volumes, dated rates or rate–cumulative pairs, p
 from wellkit import decline
 ```
 
-All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; many set `error.code`.
+All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; its `code` comes from the [stable error-code catalog](error-codes.md).
 
 The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
 
@@ -115,8 +115,7 @@ request or the numerical result. It cannot identify an operating event.
 | `invalid_horizon`, `calendar_domain`, `before_anchor` | Check the month count, representability of the first day after each month and the Arps anchor. |
 | `numeric_range` | The calculation could not represent a finite result. Check units, magnitude and horizon. |
 
-For an unknown or absent code, preserve the failure and review the request.
-Never select a replacement model by matching exception text.
+Use the code to identify the rejection. See the [full catalog](error-codes.md) for other decline operations.
 
 ## `forecast`
 
@@ -255,7 +254,12 @@ Fits q0 and nominal D for a declared `0 <= b <= 1` to instantaneous rates agains
 
 `RateCumulativeFit`: `q0_bbl_day`, `decline_per_day`, `b`, `cumulative_origin_bbl`, `transform_reference_rate_bbl_day`, `transform_sse` (dimensionless), `rate_sse_bbl2_day2`, `fitted_rates_bbl_day`, `residuals_bbl_day`, `active_constraints` (empty without bounds), `underflowed` (names of diagnostics that rounded to zero).
 
-Rejections, by `code`: `INVALID_PAIRS` (fewer than 2 or more than 1024 points), `INVALID_DOMAIN`, `INVALID_CUMULATIVE_ORDER`, `DEGENERATE_FIT`, `NON_DECLINING_FIT`, `NON_POSITIVE_FIT`, `UNSUPPORTED_CONSTRAINTS`, `INFEASIBLE_CONSTRAINTS`.
+| Code | What to check |
+| --- | --- |
+| `invalid_pairs`, `invalid_domain`, `invalid_cumulative_order`, `invalid_origin` | Supply 2–1024 points in cumulative order with positive rates and a valid origin. |
+| `unsupported_b`, `invalid_constraints`, `unsupported_constraints`, `infeasible_constraints` | Check the exponent, bounds and minimum fitted rate. |
+| `degenerate_fit`, `non_declining_fit`, `non_positive_fit` | Check cumulative span and whether the fit can resolve a positive declining curve. |
+| `unreliable_constraint_solution`, `non_finite_result`, `unrepresentable_result` | Check the numerical range of the fit and diagnostics. |
 
 ```python
 points = [decline.CumulativePoint(cumulative_bbl=n, rate_bbl_day=q)

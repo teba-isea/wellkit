@@ -1,0 +1,177 @@
+"""Exercise the installed codec against all public stable record types."""
+
+import inspect
+import json
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from wellkit import (
+    WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
+    series as s, to_dict, typewell as t,
+)
+
+START = date(2024, 1, 1)
+END = date(2024, 2, 1)
+MARCH = date(2024, 3, 1)
+TIME = datetime(2024, 1, 1, 1, 2, 3, 45)
+VOLUME = d.MonthlyVolume(START, 310)
+CURVE = d.Arps(START, 10, 0, 0)
+FIT = d.MonthlyFit(CURVE, 0, 1, True, "zero_boundary")
+PROJECTION = d.forecast(CURVE, as_of=date(2024, 1, 31), months=1)
+MONTHLY = p.MonthlyForecast(FIT, (START,), (), PROJECTION)
+SCENARIO = p.ScenarioVolume(date(2024, 1, 31), 310)
+COMPARISON_ROW = p.MonthlyComparisonRow(date(2024, 2, 29), 290, 290, 290)
+PERSIST_ROW = p.PersistenceRow(date(2024, 2, 29), 290)
+LIMITED = d.forecast_to_limits(CURVE, start=START, horizon=END)
+P50 = t.forecast_p50(
+    [t.OffsetValue("a", 0, 310), t.OffsetValue("a", 1, 290), t.OffsetValue("a", 2, 310)],
+    base_month=START, min_count=1, value_unit="bbl", fit_start=START,
+    fit_stop=date(2024, 4, 1), as_of=date(2024, 3, 31), months=1,
+)
+PERIOD = s.Period(START, END)
+FLOW = s.DiscountedFlow(0, 2, 2)
+WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
+FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+
+SAMPLES = (
+    p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
+    p.AvailabilityVolume(VOLUME, None),
+    p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
+    COMPARISON_ROW, MONTHLY,
+    p.PersistenceForecast(START, VOLUME, 1, (PERSIST_ROW,)),
+    p.PersistenceOnly(START, VOLUME, 1, "insufficient_data", (PERSIST_ROW,)),
+    PERSIST_ROW, SCENARIO, p.VolumeCalibration(310, 300, 10),
+    p.VolumeInterval(280, 320, 0.9, 10, 1),
+    d.PLE(START, 10, 0.1, 0, 0.5), d.SEPD(START, 10, 30, 0.5), CURVE,
+    d.CumulativePoint(0, 10), d.Duong(START, END, 10, 1, 1.5),
+    d.Exponential(), PROJECTION[0], d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)),
+    FREE, d.Hyperbolic(b=0.5),
+    d.LateBDF(START, END, 10, 0.01, 0, "single_phase_constant_pwf"),
+    d.LateFit("unsolved", "unidentified", None, None, (), ("weak",), None, None),
+    d.LateFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 100),
+                decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
+    LIMITED, LIMITED.rows[0], FIT, VOLUME,
+    d.RateCumulativeBounds(q0_bounds_bbl_day=(10, 30), minimum_fitted_rate_bbl_day=1),
+    d.fit_rate_cumulative([d.CumulativePoint(0, 10), d.CumulativePoint(10, 8)],
+                          cumulative_origin_bbl=0, b=0),
+    d.RatePoint(START, 10), d.RateTimeFit("solved", CURVE, "loss", 0, (), ()),
+    d.RateTimeFixedB(b=0, reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
+                     decline_bounds_per_day=(0, 1)),
+    d.RateTimeFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
+                    decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
+    d.RefinementControls(),
+    d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
+                d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
+    d.Segment(START, END, 0, 0, "reset", 10),
+    d.WeightedExponential(half_life_months=2), WEIGHTED,
+    t.AlignedObservation("a", START, START, 0, 310, 310, 1),
+    t.empirical_cdf([2, 1]), t.EventMonth(months={"a": START}),
+    t.EventValue("a", START, None), t.Exact(), t.FirstValid(), t.Linear(fallback="none"),
+    t.MonthlyPercentiles(0, 1, 310, 310, 310), t.MonthlyValue("a", START, 310),
+    t.Next(), t.NextThenPrevious(), t.fit_normal_cdf([1, 3]),
+    t.NumericEvent("a", TIME, 0), t.OffsetValue("a", 0, 310),
+    P50, P50.history[0], t.Peak(), t.Previous(),
+    PERIOD, s.PeriodGroup(PERIOD, ((START, {"b": Fraction(1, 3), "a": Decimal("0.2000")}),)),
+    s.CalendarDifference(1, 0), s.ElapsedTime(31, 1),
+    s.AverageDailyRate(PERIOD, 310, "bbl", 31, 10, "bbl/day"),
+    s.ScaledSeries((0, None, 1), "bbl"),
+    s.UnitConversion(source_unit="x", target_unit="y", factor=1),
+    s.Sum(), s.Mean(), s.Min(), s.Max(), s.First(), s.Last(),
+    s.Variance(normalization="sample"), s.StandardDeviation(normalization="population"),
+    s.AbsoluteDeviation(center="mean"), s.PeriodReduction(PERIOD, 1, 10),
+    s.PearsonResult((START, "b", 1), 1, "ok"), s.Change(0, None, "zero_base"),
+    s.Linear(), s.Hold(side="next"), s.AreaResult(0, False, (1,), (0,)),
+    s.fit_polynomial([(0, 1), (1, 2)], degree=1, missing="raise"),
+    s.R2Result(2, 0, None, "constant_observed"), s.CashFlow(0, 2), FLOW,
+    s.DiscountedSeries((FLOW,), 0, "year", "usd"),
+)
+
+
+def public_records():
+    return {
+        f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
+        for module in (d, p, s, t)
+        for name in module.__all__
+        if inspect.isclass(getattr(module, name))
+    }
+
+
+def test_samples_cover_all_public_types():
+    assert {type(value) for value in SAMPLES} == set(public_records().values())
+    assert len(SAMPLES) == len(public_records())
+
+
+@pytest.mark.parametrize("name,record", sorted(public_records().items()))
+def test_public_record_round_trip(name, record):
+    value = next(value for value in SAMPLES if type(value) is record)
+    envelope = to_dict(value)
+    assert envelope["type"] == name
+    assert envelope["wellkit"] == __version__
+    assert from_dict(json.loads(json.dumps(envelope, allow_nan=False))) == value
+    assert loads(dumps(value)) == value
+    assert dumps(value) == dumps(value)
+
+
+@pytest.mark.parametrize("fit", [FIT, WEIGHTED, FREE])
+def test_forecast_union_retains_the_exact_fit_type(fit):
+    forecast = p.MonthlyForecast(fit, (START,), (), PROJECTION)
+    assert type(loads(dumps(forecast)).fit) is type(fit)
+
+
+@pytest.mark.parametrize("value", [
+    Decimal("-0.000"), Decimal("99000990099009900990099E-60"), Fraction(2, 7),
+    [START, TIME, Fraction(3, 2)], {"a": (1, 2), "b": [1, 2]},
+    {"type": "plain", "data": 50, "wellkit": None},
+    t.EventMonth(months={"type": START, "data": END, "wellkit": MARCH}),
+    d.FreeB(b_bounds=[0, 1], decline_bounds_per_day=(0, 1)),
+    t.NumericEvent("a", TIME.replace(tzinfo=timezone(timedelta(hours=-4))), 0),
+    d.RatePoint(START, Fraction(5, 3)), d.RatePoint(START, Decimal("2.10")),
+])
+def test_non_record_values_and_opaque_fields(value):
+    restored = loads(dumps(value))
+    assert type(restored) is type(value)
+    assert restored == value
+    assert dumps(restored) == dumps(value)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf"), Decimal("sNaN")])
+def test_nonfinite_rejection(value):
+    with pytest.raises(WellkitError) as caught:
+        to_dict([value])
+    assert caught.value.code == "non_finite_value"
+
+
+def test_p50_fit_is_rebuilt_with_public_storage_fields():
+    assert set(to_dict(P50)["data"]) == {
+        "fit_start", "fit_observations", "fit_result", "history", "projection",
+    }
+    reconstructed = loads(dumps(P50))
+    assert reconstructed.fit_data == P50.fit_data
+    assert reconstructed.fit_data is not P50.fit_data
+
+
+def test_error_wire_shape_and_round_trip():
+    error = WellkitError("sample", code="invalid_date", field="start",
+                         context={"months": [1, 2]})
+    assert error.to_dict() == {
+        "code": "invalid_date", "message": "sample", "field": "start",
+        "context": {"months": [1, 2]},
+    }
+    assert loads(dumps(error)).to_dict() == error.to_dict()
+
+
+@pytest.mark.parametrize(("module", "value"), [
+    ("production", p.PersistenceOnly(START, VOLUME, 1, "insufficient_data", (PERSIST_ROW,))),
+    ("decline", FIT),
+    ("typewell", t.NumericEvent("a", TIME, 0)),
+    ("series", s.PeriodGroup(PERIOD, ((START, Fraction(1, 3)),))),
+])
+def test_golden_json(module, value):
+    path = Path(__file__).with_name("fixtures") / f"serialization-{module}.json"
+    expected = path.read_text(encoding="utf-8").strip().replace("<version>", __version__)
+    assert dumps(value) == expected
+    assert loads(expected) == value

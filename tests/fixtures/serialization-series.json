@@ -1,0 +1,1 @@
+{"data":{"observations":[["2024-01-01",{"data":"1/3","type":"Fraction","wellkit":"<version>"}]],"period":{"data":{"start":"2024-01-01","stop":"2024-02-01"},"type":"series.Period","wellkit":"<version>"}},"type":"series.PeriodGroup","wellkit":"<version>"}

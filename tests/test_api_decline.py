@@ -218,13 +218,13 @@ class RateCumulativeTests(unittest.TestCase):
             decline.fit_rate_cumulative([decline.CumulativePoint(cumulative_bbl=0, rate_bbl_day=1),
                                          decline.CumulativePoint(cumulative_bbl=1, rate_bbl_day=4)],
                                         cumulative_origin_bbl=0, b=0)
-        self.assertEqual(caught.exception.code, "NON_DECLINING_FIT")
+        self.assertEqual(caught.exception.code, "non_declining_fit")
         with self.assertRaises(WellkitError) as caught:
             decline.fit_rate_cumulative(self.points, cumulative_origin_bbl=0, b=0.5,
                                         bounds=decline.RateCumulativeBounds(
                                             q0_bounds_bbl_day=(1, 9), minimum_fitted_rate_bbl_day=0.1,
                                             decline_bounds_per_day=(0, 3)))
-        self.assertEqual(caught.exception.code, "UNSUPPORTED_CONSTRAINTS")
+        self.assertEqual(caught.exception.code, "unsupported_constraints")
 
 
 class ProjectionTests(unittest.TestCase):

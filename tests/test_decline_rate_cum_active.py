@@ -32,7 +32,7 @@ class RateCumActiveTests(unittest.TestCase):
                 data=case['input'];before=copy.deepcopy(data)
                 if 'error' in case['expected']:
                     with self.assertRaises(RateCumulativeError) as caught: fit_rate_cumulative(**data)
-                    self.assertEqual(caught.exception.code,case['expected']['error'])
+                    self.assertEqual(caught.exception.code,case['expected']['error'].lower())
                 else:
                     result=fit_rate_cumulative(**data);expected=case['expected']
                     for key in ('q0_bbl_day','decline_per_day'): self.close(result[key],expected[key])
@@ -106,7 +106,7 @@ class RateCumActiveTests(unittest.TestCase):
         self.assertEqual((result['q0_bbl_day'],result['decline_per_day']),(8,1))
         for kwargs in (dict(qbounds=[1,2],floor=3),dict(qbounds=[1,2],dbounds=[1,2],floor=1)):
             with self.assertRaises(RateCumulativeError) as caught: call(pairs([0,10],[2,1]),**kwargs)
-            self.assertEqual(caught.exception.code,'INFEASIBLE_CONSTRAINTS')
+            self.assertEqual(caught.exception.code,'infeasible_constraints')
 
     def test_validation_extremes_units_and_no_mutation(self):
         data=pairs([0,1,2],[10,9,6]);before=copy.deepcopy(data)
@@ -122,13 +122,13 @@ class RateCumActiveTests(unittest.TestCase):
         self.assertEqual(data,before)
         for kwargs in (dict(qbounds=[0,10]),dict(qbounds=[10,1]),dict(dbounds=[-1,2]),dict(floor=0)):
             with self.assertRaises(RateCumulativeError) as caught: call(data,**kwargs)
-            self.assertEqual(caught.exception.code,'INVALID_CONSTRAINTS')
+            self.assertEqual(caught.exception.code,'invalid_constraints')
         with self.assertRaises(RateCumulativeError) as caught: call(data,.5,[1,100],[0,1])
-        self.assertEqual(caught.exception.code,'UNSUPPORTED_CONSTRAINTS')
+        self.assertEqual(caught.exception.code,'unsupported_constraints')
         bad=copy.deepcopy(data);bad[0]['rate_bbl_day']=float('inf')
         with self.assertRaises(RateCumulativeError) as caught: call(bad)
-        self.assertEqual(caught.exception.code,'NON_FINITE_INPUT')
+        self.assertEqual(caught.exception.code,'non_finite_input')
         with self.assertRaises(RateCumulativeError) as caught:
             fit_rate_cumulative(data,fixed_b=0,cumulative_origin_bbl=0,rate_unit='bbl/month',cumulative_unit='bbl',
                                 q0_bounds_bbl_day=[1,9],minimum_fitted_rate_bbl_day=.1)
-        self.assertEqual(caught.exception.code,'UNIT_MISMATCH')
+        self.assertEqual(caught.exception.code,'unit_mismatch')

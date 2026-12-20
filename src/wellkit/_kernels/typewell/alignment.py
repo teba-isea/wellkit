@@ -68,7 +68,7 @@ def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
         _fail("invalid_mode", "expected first_valid, peak or event")
     grouped = {}
     seen = set()
-    for obs in _iterable(observations, "observations"):
+    for obs in _iterable(observations, "observations", code="invalid_iterable"):
         if not isinstance(obs, MonthlyValue):
             _fail("invalid_observation", "expected MonthlyValue")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():

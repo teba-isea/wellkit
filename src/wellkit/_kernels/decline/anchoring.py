@@ -48,7 +48,7 @@ def _parameters(model):
 def _build(model: _Model, at, q, d) -> _Model:
     try:
         if not isfinite(q) or q <= 0 or not isfinite(d) or d < 0:
-            raise WellkitError("nonrepresentable parameters")
+            raise WellkitError("nonrepresentable parameters", code="numeric_range")
         return replace(model, anchor=at, q0_bbl_day=q, decline_per_day=d)
     except (ValueError, OverflowError) as exc:
         raise AnchoringError("numeric_range", "finite positive rate/decline cannot be represented") from exc
@@ -70,7 +70,7 @@ def reanchor(model: _Model, *, at: date) -> _Model:
         denominator = 1+b*d*days
         local = d/denominator
         if not isfinite(denominator) or (d > 0 and local == 0):
-            raise WellkitError("local decline lost to range")
+            raise WellkitError("local decline lost to range", code="numeric_range")
         q = model.rate(at)
     except (ValueError, OverflowError) as exc:
         raise AnchoringError("numeric_range", "source curve not evaluable at requested anchor") from exc
@@ -111,7 +111,7 @@ def scale_to_monthly_volume(model: _Model, *, observation: MonthlyVolume) -> _Mo
     try:
         integral = unit.volume(month, stop)
         if not isfinite(integral) or integral <= 0:
-            raise WellkitError("unit integral is not finite and positive")
+            raise WellkitError("unit integral is not finite and positive", code="numeric_range")
         q = observed/integral
     except (ValueError, OverflowError, ZeroDivisionError) as exc:
         raise AnchoringError("numeric_range", "unit monthly integral cannot support scaling") from exc

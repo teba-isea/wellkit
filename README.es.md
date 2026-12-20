@@ -51,6 +51,8 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
+Usa la [API de serialización](docs/python-api/serialization.md), en inglés, para guardar y recuperar entradas y resultados estables en JSON estricto.
+
 ## Por dónde seguir
 
 - **Usar.** Parte de una pregunta en las [guías de ingeniería](docs/methods.md) en inglés o ejecuta el [ejemplo del flujo de pronóstico](examples/production_forecast.py) para ver los diagnósticos del ajuste y el detalle mensual.

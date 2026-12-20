@@ -133,7 +133,7 @@ def r_squared(pairs, *, missing, min_pairs):
     if type(min_pairs) is not int or min_pairs < 2:
         raise SeriesError("invalid_min_pairs")
     complete, omitted = [], 0
-    for observed, predicted in _pairs(pairs, "pairs"):
+    for observed, predicted in _pairs(pairs, "pairs", code="invalid_pairs"):
         observed = None if observed is None else _number(observed)
         predicted = None if predicted is None else _number(predicted)
         if observed is None or predicted is None:

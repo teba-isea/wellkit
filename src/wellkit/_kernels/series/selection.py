@@ -11,7 +11,7 @@ __all__ = ["select_positions", "select_dates"]
 def _observations(observations):
     rows = []
     previous = date.min
-    for at, value in _pairs(observations, "observations"):
+    for at, value in _pairs(observations, "observations", code="invalid_pairs"):
         if type(at) is not date:
             raise SeriesError("date_required")
         if at < previous:
@@ -32,7 +32,7 @@ def select_positions(observations, *, positions, missing):
         raise SeriesError("invalid_missing_policy")
     rows = _observations(observations)
     result = []
-    for index in _iterable(positions, "positions"):
+    for index in _iterable(positions, "positions", code="invalid_iterable"):
         if type(index) is not int or index < 0:
             raise SeriesError("invalid_position")
         if index >= len(rows):
@@ -59,7 +59,7 @@ def select_dates(observations, *, dates, duplicates, missing):
     for row in _observations(observations):
         grouped.setdefault(row[0], []).append(row)
     result = []
-    for at in _iterable(dates, "dates"):
+    for at in _iterable(dates, "dates", code="invalid_iterable"):
         if type(at) is not date:
             raise SeriesError("date_required")
         matches = tuple(grouped.get(at, ()))

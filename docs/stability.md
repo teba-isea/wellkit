@@ -18,7 +18,9 @@ The public API of these nine modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
 `wellkit._kernels` are private. At the package root, `wellkit.WellkitError`
 is the error type, `wellkit.ExperimentalWarning` is the warning category,
-and `wellkit.__version__` reports the installed package version.
+and `wellkit.__version__` reports the installed package version. The
+[serialization API](python-api/serialization.md) covers public records in
+the four stable modules.
 
 ## Stable modules
 

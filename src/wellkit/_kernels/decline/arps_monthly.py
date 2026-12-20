@@ -151,7 +151,7 @@ class Model:
         _date(start)
         _date(stop)
         if stop <= start:
-            raise WellkitError("volume interval must have positive duration")
+            raise WellkitError("volume interval must have positive duration", code="invalid_interval")
         days = (stop - start).days
         d = float(self.decline_per_day)
         integral = days if d == 0 else -expm1(-d * days) / d
@@ -195,7 +195,7 @@ def fit(data: Prepared, *, start: date | None = None,
     # Revalidate even manually constructed Prepared instances.
     checked = prepare(data.observations, start=data.anchor)
     if checked != data:
-        raise WellkitError("Prepared must be sorted with a valid anchor")
+        raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
     data = prepare(data.observations, start=start or data.anchor, stop=stop)
     if any(obs.volume_bbl == 0 for obs in data.observations):
         raise FitError("measured zero inside fit window", code="measured_zero")
@@ -259,7 +259,7 @@ def fit(data: Prepared, *, start: date | None = None,
         model = Model(data.anchor, q0, d)
         total = sse * scale * scale
         if not isfinite(total):
-            raise WellkitError("nonfinite SSE")
+            raise WellkitError("nonfinite SSE", code="numeric_range")
     except (OverflowError, ValueError) as exc:
         raise FitError("finite q0/SSE cannot be identified at requested anchor", code="numeric_range") from exc
     return FitResult(model, total, upper, d == 0,

@@ -48,7 +48,7 @@ class ScaledSeries:
 
 def _transform(values, factor, unit):
     result = []
-    for value in _iterable(values, "values"):
+    for value in _iterable(values, "values", code="invalid_iterable"):
         if value is None:
             result.append(None)
             continue

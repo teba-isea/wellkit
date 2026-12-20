@@ -51,6 +51,8 @@ These synthetic volumes follow an exponential decline. The model assumes that th
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
+Use the [serialization API](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/serialization.md) to store and restore stable inputs and results as strict JSON.
+
 ## Where to go next
 
 - **Use it.** Start from a question in the [engineering guides](https://github.com/teba-isea/wellkit/blob/main/docs/methods.md), or run the [forecast workflow example](https://github.com/teba-isea/wellkit/blob/main/examples/production_forecast.py) to inspect fit diagnostics and monthly rows.

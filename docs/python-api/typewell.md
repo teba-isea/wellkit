@@ -12,8 +12,8 @@ from wellkit import typewell
 - Calendar months are `datetime.date` values on day 1. Relative months are signed integers named `offset_months`.
 - `None` is a missing value. A measured zero is a value and is never treated as missing.
 - Nothing is imputed. A month without rows stays absent and a percentile without enough wells stays `None`.
-- Every rejection raises `wellkit.WellkitError`. Rejections from this module carry a stable `code`, such as `duplicate_month` or `invalid_mode`, listed in each spec. Decline-fit failures that `forecast_p50` passes through may have `code=None`.
-- Results are frozen dataclasses. `dataclasses.asdict` turns them into plain data.
+- Every rejection raises `wellkit.WellkitError`. Rejections from this module carry a stable `code`, such as `duplicate_month` or `invalid_mode`, listed in each spec. The [stable code catalog](error-codes.md) includes errors propagated by `forecast_p50`.
+- Results are frozen dataclasses. See [serialization](serialization.md) for JSON envelopes.
 
 The usual pipeline is `align`, then `monthly_percentiles` or `forecast_p50` on the aligned rows.
 

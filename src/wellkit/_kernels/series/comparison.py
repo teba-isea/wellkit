@@ -37,7 +37,7 @@ def _float(value):
 
 def _keyed(rows):
     result = {}
-    for key, value in _pairs(rows, "observations"):
+    for key, value in _pairs(rows, "observations", code="invalid_pairs"):
         if (type(key) not in (str, int, date)
                 or (type(key) is str and not key.strip())):
             raise SeriesError("invalid_key")
@@ -99,7 +99,7 @@ def combine_columns(rows, *, columns, operation, null_policy, min_points):
     """
     if isinstance(columns, (str, bytes)):
         raise SeriesError("invalid_columns")
-    columns = tuple(_iterable(columns, "columns"))
+    columns = tuple(_iterable(columns, "columns", code="invalid_iterable"))
     if (not columns or any(type(c) is not str or not c.strip() for c in columns)
             or len(set(columns)) != len(columns)):
         raise SeriesError("invalid_columns")
@@ -110,7 +110,7 @@ def combine_columns(rows, *, columns, operation, null_policy, min_points):
     if type(min_points) is not int or min_points < 1:
         raise SeriesError("invalid_min_points")
     result = []
-    for row in _iterable(rows, "rows"):
+    for row in _iterable(rows, "rows", code="invalid_iterable"):
         if not isinstance(row, Mapping):
             raise SeriesError("mapping_required")
         if any(c not in row for c in columns):

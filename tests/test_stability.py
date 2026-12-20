@@ -1,10 +1,13 @@
 """Check the documented tiers and the import behavior of the installed package."""
 
+import ast
 import importlib
+import inspect
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import get_args, get_type_hints
 
 import pytest
 
@@ -85,7 +88,7 @@ def test_stability_metadata_matches_policy():
 
 def test_documented_free_b_exceptions_match_public_exports():
     rows = re.findall(
-        r"^\| `(wellkit\.(?:decline|production)\.\w+)` \| (Entire export|With `\w+`) \|$",
+        r"^\| `(wellkit\.\w+\.\w+)` \| (Entire export|With `\w+`) \|$",
         POLICY.read_text(encoding="utf-8"),
         re.MULTILINE,
     )
@@ -93,26 +96,49 @@ def test_documented_free_b_exceptions_match_public_exports():
     assert len(rows) == len(documented)
 
     actual = {}
+    models = set()
+    functions = {}
     for name in STABLE:
         module = importlib.import_module(f"wellkit.{name}")
         for export in module.__all__:
-            if getattr(getattr(module, export), "__stability__", None) == "experimental":
-                actual[f"{module.__name__}.{export}"] = "Entire export"
+            value = getattr(module, export)
+            name = f"{module.__name__}.{export}"
+            if getattr(value, "__stability__", None) == "experimental":
+                actual[name] = "Entire export"
+                if inspect.isclass(value):
+                    models.add(value)
+            elif inspect.isfunction(value):
+                functions[name] = value
 
-    shared = {
-        "wellkit.decline.fit_monthly": "FreeB",
-        "wellkit.decline.fit_rate_time": "RateTimeFreeB",
-        "wellkit.decline.fit_late": "LateFreeB",
-        "wellkit.production.forecast_monthly": "FreeB",
-        "wellkit.production.compare_monthly": "FreeB",
-        "wellkit.production.compare_monthly_or_persistence": "FreeB",
-    }
-    for qualified_name, model in shared.items():
-        module_name, export = qualified_name.rsplit(".", 1)
-        module = importlib.import_module(module_name)
-        assert export in module.__all__
-        assert callable(getattr(module, export))
-        assert actual[f"wellkit.decline.{model}"] == "Entire export"
+    def mentioned(annotation):
+        found = {model for model in models if annotation is model}
+        return found.union(*(mentioned(arg) for arg in get_args(annotation)))
 
-    assert len(actual) == 5
-    assert documented == actual | {name: f"With `{model}`" for name, model in shared.items()}
+    def referenced(node, namespace):
+        if isinstance(node, ast.Name):
+            return namespace.get(node.id)
+        if isinstance(node, ast.Attribute):
+            return getattr(referenced(node.value, namespace), node.attr, None)
+        return None
+
+    for name, function in functions.items():
+        hints = get_type_hints(function)
+        accepted = set().union(*(mentioned(hints.get(parameter))
+                                 for parameter in inspect.signature(function).parameters))
+        # Older entry points express the accepted types through dispatch.
+        for node in ast.walk(ast.parse(inspect.getsource(function))):
+            if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
+                candidates = node.comparators
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                  and node.func.id == "isinstance" and len(node.args) == 2):
+                target = node.args[1]
+                candidates = target.elts if isinstance(target, ast.Tuple) else [target]
+            else:
+                continue
+            for candidate in candidates:
+                accepted.update(mentioned(referenced(candidate, function.__globals__)))
+        if accepted:
+            assert len(accepted) == 1
+            actual[name] = f"With `{accepted.pop().__name__}`"
+
+    assert documented == actual

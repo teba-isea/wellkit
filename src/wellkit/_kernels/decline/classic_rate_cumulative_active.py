@@ -9,11 +9,11 @@ from .classic_rate_cumulative_bounds import RateCumulativeError, _decimal, _exp_
 
 def _interval(bounds, positive=False, upper_optional=False):
     if type(bounds) is not list or len(bounds) != 2:
-        raise RateCumulativeError('INVALID_CONSTRAINTS')
+        raise RateCumulativeError("invalid_constraints")
     lo = _number(bounds[0])
     hi = None if upper_optional and bounds[1] is None else _number(bounds[1])
     if lo < 0 or (positive and lo == 0) or (hi is not None and hi < lo):
-        raise RateCumulativeError('INVALID_CONSTRAINTS')
+        raise RateCumulativeError("invalid_constraints")
     return lo, hi
 
 
@@ -64,7 +64,7 @@ def _quadratic_minimum(xs, ys, inequalities):
             t = min(t,upper)
         add(a0+t*da,c0+t*dc)
     if not candidates:
-        raise RateCumulativeError('INFEASIBLE_CONSTRAINTS')
+        raise RateCumulativeError("infeasible_constraints")
     _, a, c = min(candidates)
     active = [name for name,u,v,w in inequalities if u*a+v*c == w]
     return a, c, active
@@ -82,33 +82,33 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl, rate_unit: str,
     See specs/decline-rate-cum-active.md for proof, objectives and limits.
     """
     if rate_unit != 'bbl/d' or cumulative_unit != 'bbl':
-        raise RateCumulativeError('UNIT_MISMATCH')
+        raise RateCumulativeError("unit_mismatch")
     origin, b = _number(cumulative_origin_bbl), _number(fixed_b)
     if origin < 0:
-        raise RateCumulativeError('INVALID_ORIGIN')
+        raise RateCumulativeError("invalid_origin")
     if not 0 <= b <= 1:
-        raise RateCumulativeError('UNSUPPORTED_B')
+        raise RateCumulativeError("unsupported_b")
     if type(pairs) is not list or not 2 <= len(pairs) <= 1024:
-        raise RateCumulativeError('INVALID_PAIRS')
+        raise RateCumulativeError("invalid_pairs")
     numbers = []
     for pair in pairs:
         if not isinstance(pair,dict) or set(pair) != {'cumulative_bbl','rate_bbl_day'}:
-            raise RateCumulativeError('INVALID_PAIRS')
+            raise RateCumulativeError("invalid_pairs")
         numbers.append((_number(pair['cumulative_bbl']),_number(pair['rate_bbl_day'])))
     if any(n < origin or q <= 0 for n,q in numbers):
-        raise RateCumulativeError('INVALID_DOMAIN')
+        raise RateCumulativeError("invalid_domain")
     if all(n == numbers[0][0] for n,_ in numbers):
-        raise RateCumulativeError('DEGENERATE_FIT')
+        raise RateCumulativeError("degenerate_fit")
     if any(right[0] <= left[0] for left,right in zip(numbers,numbers[1:])):
-        raise RateCumulativeError('INVALID_CUMULATIVE_ORDER')
+        raise RateCumulativeError("invalid_cumulative_order")
     qlo,qhi = _interval(q0_bounds_bbl_day,positive=True)
     dlo,dhi = _interval([0,None] if decline_bounds_per_day is None else decline_bounds_per_day,
                         upper_optional=True)
     floor = _number(minimum_fitted_rate_bbl_day)
     if floor <= 0:
-        raise RateCumulativeError('INVALID_CONSTRAINTS')
+        raise RateCumulativeError("invalid_constraints")
     if b != 0 and qlo != qhi and (dlo != 0 or dhi is not None):
-        raise RateCumulativeError('UNSUPPORTED_CONSTRAINTS')
+        raise RateCumulativeError("unsupported_constraints")
     reference = max(q for _,q in numbers)
     all_rates = [q for _,q in numbers]+[qlo,qhi,floor]
     spread = math.log(max(all_rates))-math.log(min(all_rates))
@@ -142,7 +142,7 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl, rate_unit: str,
                 return value
             base = 1+power*value
             if base <= 0:
-                raise RateCumulativeError('UNRELIABLE_CONSTRAINT_SOLUTION')
+                raise RateCumulativeError("unreliable_constraint_solution")
             return base.ln()/power
 
         log_relative_q0 = relative_log(a)
@@ -152,7 +152,7 @@ def fit_rate_cumulative(pairs: list, *, cumulative_origin_bbl, rate_unit: str,
         rates = [_exp_float(log_ref+relative_log(z)) for z in fitted_z]
         if (not qlo <= q0 <= qhi or decline < dlo or (dhi is not None and decline > dhi)
                 or any(q < floor for q in rates)):
-            raise RateCumulativeError('UNRELIABLE_CONSTRAINT_SOLUTION')
+            raise RateCumulativeError("unreliable_constraint_solution")
         loss = sum((y-z)**2 for y,z in zip(ys,fitted_z))
         residuals = [Fraction.from_float(q)-Fraction.from_float(pred) for (_,q),pred in zip(numbers,rates)]
         rate_sse = sum(r*r for r in residuals)

@@ -27,11 +27,11 @@ class RateTimeSolution:
         for time in times:
             elapsed = _number(time)-self.anchor
             if elapsed < 0:
-                raise WellkitError("time_before_anchor")
+                raise WellkitError("time_before_anchor", code="time_before_anchor")
             exact = self.initial_rate*_shape(self.decline, self.b, elapsed)
             value = float(exact)
             if not isfinite(value) or (exact > 0 and value == 0):
-                raise WellkitError("prediction_out_of_range")
+                raise WellkitError("prediction_out_of_range", code="prediction_out_of_range")
             values.append(value)
         return tuple(values)
 
@@ -75,14 +75,14 @@ def refine_rate_time(pairs, *, anchor, reference_rate, rate_bounds, decline_boun
     solution. This is numerical local convergence, not global/statistical proof.
     """
     if type(starts) is not int or not 1 <= starts <= 20:
-        raise WellkitError("invalid_starts")
+        raise WellkitError("invalid_starts", code="invalid_starts")
     for budget in (max_iter, max_evaluations):
         if type(budget) is not int or budget < 1:
-            raise WellkitError("invalid_budget")
+            raise WellkitError("invalid_budget", code="invalid_budget")
     xtol, fatol, frtol, separation = map(_number,
         (parameter_atol, loss_atol, loss_rtol, ambiguity_distance))
     if not 0 < xtol <= Fraction(1, 4) or min(fatol, frtol) < 0 or not 0 < separation <= 1:
-        raise WellkitError("invalid_refinement_tolerance")
+        raise WellkitError("invalid_refinement_tolerance", code="invalid_refinement_tolerance")
     rate_bounds, decline_bounds, b_bounds = tuple(rate_bounds), tuple(decline_bounds), tuple(b_bounds)
     pairs = tuple(tuple(row) for row in pairs)
     grid = fit_rate_time_free_b(pairs, anchor=anchor, reference_rate=reference_rate,

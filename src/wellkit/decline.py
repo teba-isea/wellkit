@@ -207,11 +207,11 @@ class RateTimeFit:
 
 def _day_offsets(points, origin):
     if type(origin) is not date:
-        raise WellkitError("origin must be datetime.date without time")
+        raise WellkitError("origin must be datetime.date without time", code='invalid_date')
     pairs = []
-    for point in _iterable(points, "points"):
+    for point in _iterable(points, "points", code="invalid_observation"):
         if type(point) is not RatePoint or type(point.at) is not date:
-            raise WellkitError("points must be RatePoint records with datetime.date values")
+            raise WellkitError("points must be RatePoint records with datetime.date values", code='invalid_observation')
         pairs.append(((point.at - origin).days, point.rate_bbl_day))
     return tuple(pairs)
 
@@ -241,7 +241,7 @@ def fit_rate_time(points, spec, *, origin: date) -> RateTimeFit:
                       float(solution.b)) if solution.initial_rate > 0 else None)
         return RateTimeFit(refined.status, model, "normalized_rate_sse", float(solution.loss),
                            solution.active_constraints, refined.diagnostics)
-    raise WellkitError("spec must be RateTimeFixedB or RateTimeFreeB")
+    raise WellkitError("spec must be RateTimeFixedB or RateTimeFreeB", code='invalid_model')
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -273,9 +273,9 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
              basis: str) -> LateFit:
     """Fit the declared late boundary-dominated Fetkovich branch to dated rates in [bdf_since, bdf_until]."""
     rows = []
-    for point in _iterable(points, "points"):
+    for point in _iterable(points, "points", code="invalid_observation"):
         if type(point) is not RatePoint:
-            raise WellkitError("points must be RatePoint records")
+            raise WellkitError("points must be RatePoint records", code='invalid_observation')
         rows.append((point.at, point.rate_bbl_day))
     kind = type(spec)
     if kind is RateTimeFixedB:
@@ -308,7 +308,7 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
                        fitted.diagnostics,
                        None if sensitivity is None else sensitivity.column_rms[2],
                        None if sensitivity is None else sensitivity.normalized_gram_determinant)
-    raise WellkitError("spec must be RateTimeFixedB or LateFreeB")
+    raise WellkitError("spec must be RateTimeFixedB or LateFreeB", code='invalid_model')
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -337,9 +337,9 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
                         bounds: RateCumulativeBounds | None = None) -> RateCumulativeFit:
     """Fit Arps q0 and D for a declared b to instantaneous rates against cumulative production."""
     pairs = []
-    for point in _iterable(points, "points"):
+    for point in _iterable(points, "points", code="invalid_observation"):
         if type(point) is not CumulativePoint:
-            raise WellkitError("points must be CumulativePoint records")
+            raise WellkitError("points must be CumulativePoint records", code='invalid_observation')
         pairs.append({"cumulative_bbl": point.cumulative_bbl, "rate_bbl_day": point.rate_bbl_day})
     if bounds is None:
         result = _cumulative.fit_rate_cumulative(
@@ -350,7 +350,7 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
             q0_bounds = list(bounds.q0_bounds_bbl_day)
             decline_bounds = list(bounds.decline_bounds_per_day)
         except TypeError as exc:
-            raise _cumulative.RateCumulativeError("INVALID_CONSTRAINTS") from exc
+            raise _cumulative.RateCumulativeError("invalid_constraints") from exc
         result = _cumulative_active.fit_rate_cumulative(
             pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
             rate_unit="bbl/d", cumulative_unit="bbl",
@@ -358,7 +358,7 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
             minimum_fitted_rate_bbl_day=bounds.minimum_fitted_rate_bbl_day,
             decline_bounds_per_day=decline_bounds)
     else:
-        raise WellkitError("bounds must be None or RateCumulativeBounds")
+        raise WellkitError("bounds must be None or RateCumulativeBounds", code='invalid_constraints')
     return RateCumulativeFit(
         result["q0_bbl_day"], result["decline_per_day"], result["b"],
         result["cumulative_origin_bbl"], result["transform_reference_rate_bbl_day"],
