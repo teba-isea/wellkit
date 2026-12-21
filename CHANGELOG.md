@@ -5,10 +5,13 @@
 - Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
 - Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
 
-- Declare NumPy and SciPy as runtime dependencies and load SciPy on demand for bounded cumulative-time fits.
-
 - Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
 - Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
+- Add experimental windowed Arps rate-time fits with ordinary least squares, soft-L1 and seeded RANSAC, plus EUR sensitivity across explicit b scenarios and a common historical cutoff.
+- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
+- Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration, plus a log-time grid and Bourdet derivative for irregular samples.
+- Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
+- Add NumPy and SciPy as runtime dependencies for bounded cumulative-time and modular fitting. Wellkit loads them on demand.
 
 ## [0.6.0] - 2026-12-19
 

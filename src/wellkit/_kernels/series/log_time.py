@@ -1,0 +1,114 @@
+"""Geometric elapsed-time grids and the three-point Bourdet derivative."""
+
+from bisect import bisect_left, bisect_right
+from fractions import Fraction
+from math import exp, expm1, isfinite, log, log1p
+from numbers import Real
+from sys import maxsize
+from typing import Iterable
+
+from ..._validation import _iterable
+from ._error import SeriesError
+
+_LN10 = log(10)
+
+
+def _number(value, code):
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise SeriesError(code)
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise SeriesError(code) from exc
+    if not isfinite(result):
+        raise SeriesError(code)
+    return result
+
+
+def _log_span(left, right):
+    relative = (right - left) / left
+    return log1p(relative) if isfinite(relative) else log(right) - log(left)
+
+
+def log_time_grid(start: float, stop: float, *, count: int) -> tuple[float, ...]:
+    """Return count equally log-spaced times with exact positive endpoints."""
+    start, stop = (_number(value, "invalid_time") for value in (start, stop))
+    if not 0 < start < stop:
+        raise SeriesError("invalid_time")
+    if type(count) is not int or count < 2:
+        raise SeriesError("invalid_count")
+    if count > maxsize:
+        raise SeriesError("numeric_range")
+    span = _log_span(start, stop)
+    if span < 1:
+        points = (start + start * expm1(span * (i / (count - 1))) for i in range(1, count - 1))
+    else:
+        left, right = log(start), log(stop)
+        points = (exp(left + (right - left) * (i / (count - 1))) for i in range(1, count - 1))
+    grid = [start]
+    for point in points:
+        if not grid[-1] < point < stop:
+            raise SeriesError("numeric_range")
+        grid.append(point)
+    grid.append(stop)
+    return tuple(grid)
+
+
+def _weighted_slope(values, i, left, right, h_left, h_right):
+    width = h_left + h_right
+    slope = 0.0
+    if h_left:
+        weight = h_right / width if h_right else 1.0
+        slope += (values[i] - values[left]) / h_left * weight
+    if h_right:
+        weight = h_left / width if h_left else 1.0
+        slope += (values[right] - values[i]) / h_right * weight
+    if isfinite(slope):
+        return slope
+
+    # Finite samples can overflow when subtracted. Preserve a representable
+    # weighted result by evaluating that stencil before rounding to float.
+    before, center, after = (Fraction(values[j]) for j in (left, i, right))
+    a, b = Fraction(h_left), Fraction(h_right)
+    if a and b:
+        exact = ((center - before) * b / a + (after - center) * a / b) / (a + b)
+    elif a:
+        exact = (center - before) / a
+    else:
+        exact = (after - center) / b
+    try:
+        return float(exact)
+    except OverflowError as exc:
+        raise SeriesError("numeric_range") from exc
+
+
+def bourdet_derivative(times: Iterable[float], values: Iterable[float], *,
+                       smoothing_decades: float) -> tuple[float, ...]:
+    """Estimate dy/dln(t) at positive, strictly increasing sample times."""
+    window = _number(smoothing_decades, "invalid_smoothing")
+    if window < 0:
+        raise SeriesError("invalid_smoothing")
+    t = tuple(_number(x, "invalid_time") for x in _iterable(times, "times", code="invalid_samples"))
+    y = tuple(_number(v, "invalid_samples") for v in _iterable(values, "values", code="invalid_samples"))
+    if len(t) != len(y) or len(t) < 2:
+        raise SeriesError("invalid_samples")
+    if t[0] <= 0 or any(left >= right for left, right in zip(t, t[1:])):
+        raise SeriesError("invalid_time")
+
+    last = len(t) - 1
+    result = []
+    for i, time in enumerate(t):
+        if not window:
+            left, right = max(0, i - 1), min(last, i + 1)
+        else:
+            left = max(0, bisect_right(t, -window, hi=i,
+                                       key=lambda x: -_log_span(x, time) / _LN10) - 1)
+            right = min(last, bisect_left(t, window, lo=i + 1,
+                                         key=lambda x: _log_span(time, x) / _LN10))
+        h_left, h_right = _log_span(t[left], time), _log_span(time, t[right])
+        result.append(_weighted_slope(y, i, left, right, h_left, h_right))
+    return tuple(result)
+
+
+log_time_grid.__stability__ = "experimental"
+bourdet_derivative.__stability__ = "experimental"

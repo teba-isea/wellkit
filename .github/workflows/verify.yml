@@ -61,6 +61,7 @@ jobs:
           python_bin="$VERIFY_DIR/venv/bin/python"
           uv pip check --python "$python_bin"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_segmented_thm.py"
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done

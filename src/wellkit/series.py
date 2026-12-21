@@ -17,6 +17,7 @@ from ._kernels.series.comparison import Change, PearsonResult, observation_chang
 from ._kernels.series.discount import CashFlow, DiscountedFlow, DiscountedSeries, discount_flows
 from ._kernels.series import fit as _fit
 from ._kernels.series.interpolation import AreaResult
+from ._kernels.series.log_time import bourdet_derivative, log_time_grid
 from ._kernels.series.numerics import R2Result, r_squared
 from ._kernels.series.reductions import PeriodReduction
 from ._kernels.series.scaling import ScaledSeries, UnitConversion, convert_series, scale_series
@@ -36,6 +37,7 @@ __all__ = [
     "select_positions", "select_dates",
     "Linear", "Hold", "interpolate", "AreaResult", "integrate",
     "PolynomialFit", "fit_polynomial", "R2Result", "r_squared",
+    "log_time_grid", "bourdet_derivative",
     "CashFlow", "DiscountedFlow", "DiscountedSeries", "discount_flows",
 ]
 

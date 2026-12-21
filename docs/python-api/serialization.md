@@ -5,6 +5,8 @@ records from `production`, `decline`, `typewell` and `series`. Functions
 in those modules continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
+The [experimental segmented THM and modular fitting records](../stability.md#experimental-modular-monthly-fitting)
+are Python API types.
 
 ```python
 from datetime import date

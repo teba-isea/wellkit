@@ -247,3 +247,50 @@ on a separate sample that reflects the intended forecasting conditions.
 [Runnable synthetic example](../../examples/production_methods.py) ·
 [Equations and rejection codes](../../specs/monthly-forecast-methods.md) ·
 [Method selection guide](../production-methods.md)
+
+## Fit monthly average rates with independent curve and objective settings
+
+`forecast_monthly_modular(history, model, *, as_of, months, objective=None,
+window=None, zeros=None, fallback="raise", max_nfev=None)` fits midpoint
+rates and integrates the curve over complete calendar months after `as_of`.
+The input uses complete calendar-month surface oil volumes in bbl, labeled
+by month start. The cutoff is a month end.
+
+Choose `MonthlyExponential(q0_bounds_bbl_day=..., decline_bounds_per_day=...)`
+or `MonthlyTHM(q0_bounds_bbl_day=..., annual_secant_bounds=...,
+final_b_bounds=..., telf_bounds_days=...)`. Every bound is a pair of finite
+values in the parameter's units. For THM, annual secant decline is a
+fraction strictly between zero and one.
+
+- `MonthlyObjective` defaults to ordinary least squares on linear rate
+  residuals. Choose `loss="soft_l1"` with a positive `scale`, expressed in
+  bbl/d for linear residuals or dimensionless for log residuals. Choose
+  `residual="log"` with an explicit nonnegative `log_offset_bbl_day`.
+- `MonthlyWindow` defaults to the available prefix through the cutoff.
+  `mode="manual"` takes first-of-month `start` inclusive and `stop`
+  exclusive. `mode="first_peak"` starts at the earliest highest positive
+  calendar-average rate. The selected history must be contiguous.
+  `excluded_months` records the months removed by peak selection.
+  `months_since_last_observation` reports how old the last selected
+  measurement is relative to the cutoff.
+- The default zero policy retains measured zeros. Set `zeros="reject"`
+  to reject them. A log objective with zero offset requires positive rates.
+- `THMRecipeP(seed=20261220, perturbation_stddev=1e-6)` fixes the model
+  bounds, window, objective and zero handling according to the [scientific
+  contract](../../specs/monthly-segmented-thm.md#recipe-p). Set the
+  perturbation standard deviation to zero to omit the draw.
+- Each forecast row represents one complete forecast month. The cumulative
+  column is the running sum across the requested forecast months.
+  `origin_month` plus `origin_offset_days` locates model age zero.
+  `midpoint_days` gives the observed ages relative to that origin.
+- `fit` reports the parameter values, active bounds, cost, residuals,
+  optimality, solver status, evaluation count and dependency versions.
+  Recipe residuals are computed against the perturbed rates.
+- `fallback="persistence"` can replace the whole horizon after a fit
+  failure or a nonrepresentable projection. Inspect `status`,
+  `failure_code` and `failure_message` and use `last_observed` to verify
+  the source rate. The default propagates the failure as `WellkitError`.
+  An invalid request remains an error.
+
+Install Wellkit normally to get the optimizer dependencies. NumPy and
+SciPy are loaded on the first solve. See the [synthetic example](../../examples/monthly_segmented_thm.py).

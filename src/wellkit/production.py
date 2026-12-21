@@ -23,6 +23,16 @@ from ._kernels.decline.arps_monthly import (
     _validate_max_decline,
 )
 from ._kernels.decline.arps_monthly import prepare as _prepare
+from ._kernels.decline.monthly_modular import (
+    ModularMonthlyForecast,
+    MonthlyExponential,
+    MonthlyFitDiagnostics,
+    MonthlyObjective,
+    MonthlyTHM,
+    MonthlyWindow,
+    THMRecipeP,
+    _workflow as _modular_forecast,
+)
 from ._validation import _iterable
 
 __stability__ = "stable"
@@ -30,23 +40,63 @@ __stability__ = "stable"
 __all__ = [
     "AvailabilityForecast",
     "AvailabilityVolume",
+    "ModularMonthlyForecast",
     "MonthlyComparison",
     "MonthlyComparisonRow",
+    "MonthlyExponential",
+    "MonthlyFitDiagnostics",
     "MonthlyForecast",
+    "MonthlyObjective",
+    "MonthlyTHM",
+    "MonthlyWindow",
     "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
     "ScenarioVolume",
+    "THMRecipeP",
     "VolumeCalibration",
     "VolumeInterval",
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
+    "forecast_monthly_modular",
     "forecast_monthly_with_availability",
     "persist_monthly",
     "project_monthly_from_recent_rates",
     "volume_prediction_interval",
 ]
+
+
+for _record in (ModularMonthlyForecast, MonthlyExponential, MonthlyFitDiagnostics,
+                MonthlyObjective, MonthlyTHM, MonthlyWindow, THMRecipeP):
+    _record.__module__ = __name__
+
+
+def forecast_monthly_modular(
+    history: Iterable[decline.MonthlyVolume],
+    model: MonthlyExponential | MonthlyTHM | THMRecipeP,
+    *,
+    as_of: date,
+    months: int,
+    objective: MonthlyObjective | None = None,
+    window: MonthlyWindow | None = None,
+    zeros: Literal["retain", "reject"] | None = None,
+    fallback: Literal["raise", "persistence"] = "raise",
+    max_nfev: int | None = None,
+) -> ModularMonthlyForecast:
+    """Fit complete monthly average rates and integrate future calendar months.
+
+    The first selected midpoint is age zero. NumPy and SciPy are direct
+    dependencies imported only when a fit is solved.
+    Pass THMRecipeP to select its fixed window, objective and zero policy.
+    """
+    return _modular_forecast(
+        history, model, as_of=as_of, months=months, objective=objective, window=window,
+        zeros=zeros, fallback=fallback, max_nfev=max_nfev,
+    )
+
+
+forecast_monthly_modular.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)

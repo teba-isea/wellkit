@@ -309,6 +309,22 @@ series.r_squared([(1.0, 2.0), (2.0, 2.0), (3.0, 2.0)], missing="raise", min_pair
 
 Spec: [series-numerics](../../specs/series-numerics.md).
 
+## Log-time diagnostics
+
+`log_time_grid(start, stop, *, count)` returns equally log-spaced
+times with exact positive endpoints and at least two points.
+
+`bourdet_derivative(times, values, *, smoothing_decades)` returns
+`dy/dln(t)` at strictly increasing positive sample times. Pass zero
+to use adjacent samples. A positive window uses the nearest sample on
+each side at least that many decades away, with the outermost sample
+as the fallback on that side. Endpoints use one-sided secants. Values
+can be signed and the derivative has the units of the input values.
+
+Both functions are experimental and return tuples of floats. See the
+[scientific contract](../../specs/smooth-thm-log-time.md) for the
+stencil, log convention, errors and limitations.
+
 ## Discounting
 
 ### `discount_flows(flows, *, effective_rate, period_unit, value_unit) -> DiscountedSeries`

@@ -38,6 +38,11 @@ n=1 is the exponential with D=1/tau; it is integrated analytically:
 
 ## Integration and numeric domain
 
+The [fractional-age extension](decline-fractional-ages.md) supersedes the
+historical integration algorithm described here. Its shared implementation and
+the retained date restrictions are listed in the
+[Python API](../docs/python-api/decline.md#fractional-decline-ages).
+
 For n other than 1 the rate is integrated directly, without subtracting
 cumulatives or implementing incomplete gamma functions. In a window with a>0 it
 is normalized by q(a), using `exp(-E(a)*expm1(n*log1p(h*x/a)))`, E(t)=(t/tau)^n,

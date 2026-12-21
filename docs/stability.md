@@ -66,6 +66,37 @@ this API emits no stability warnings.
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 
+### Experimental decline, modular monthly fitting and log-time diagnostics
+
+These exports are available through Python and may change in any minor
+release. Importing them emits no stability warnings.
+
+On the stable `PLE`, `SEPD` and `Duong` records, the fractional-age methods
+and the alternative parameter constructors are experimental Python additions.
+See the [decline API](python-api/decline.md#fractional-decline-ages).
+
+| Export | Experimental scope |
+| --- | --- |
+| `wellkit.decline.SegmentedTHM` | Entire export |
+| `wellkit.decline.SmoothTHM` | Entire export |
+| `wellkit.decline.RansacControls` | Entire export |
+| `wellkit.decline.RateTimeOptions` | Entire export |
+| `wellkit.decline.WindowedRateTimeFit` | Entire export |
+| `wellkit.decline.EURScenario` | Entire export |
+| `wellkit.decline.EURSensitivity` | Entire export |
+| `wellkit.decline.fit_rate_time_window` | Entire export |
+| `wellkit.decline.eur_sensitivity` | Entire export |
+| `wellkit.series.bourdet_derivative` | Entire export |
+| `wellkit.series.log_time_grid` | Entire export |
+| `wellkit.production.MonthlyExponential` | Entire export |
+| `wellkit.production.MonthlyTHM` | Entire export |
+| `wellkit.production.THMRecipeP` | Entire export |
+| `wellkit.production.MonthlyObjective` | Entire export |
+| `wellkit.production.MonthlyWindow` | Entire export |
+| `wellkit.production.MonthlyFitDiagnostics` | Entire export |
+| `wellkit.production.ModularMonthlyForecast` | Entire export |
+| `wellkit.production.forecast_monthly_modular` | Entire export |
+
 ## Experimental modules
 
 Any minor release may change an experimental module, including its public

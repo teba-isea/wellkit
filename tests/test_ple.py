@@ -1,12 +1,14 @@
 import json
 import math
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 import unittest
 
 from wellkit._kernels.decline.ple import PLE as Model, forecast
 from wellkit._kernels.decline.arps_monthly import Model as Exponential, forecast as exp_forecast
 from wellkit._kernels.decline.sepd import SEPD, forecast as sepd_forecast
+from wellkit.decline import PLE
 
 
 class PLETests(unittest.TestCase):
@@ -88,6 +90,17 @@ class PLETests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'numeric_range'):
             Model(self.anchor,1e308,.1,.01,.5).volume(self.anchor,date(2024,3,1))
         self.assertEqual(Model(self.anchor,100,1e308,0,.5).rate(date(2024,3,1)),0)
+
+    def test_wide_fractional_interval_can_survive_rate_underflow(self):
+        model = PLE(self.anchor, 1e308, 2100, 0, 1e-20)
+        left, right = 1e307, 1.1e308
+        volume = model.volume_between_ages(left, right)
+        self.assertEqual(model.rate_at_age(left), 0)
+        # Endpoint rates bound the mean. Compute the bounds before rounding to float.
+        width = Decimal(right) - Decimal(left)
+        for edge in (left, right):
+            rate = Decimal(model.q0_bbl_day) * (-2100 * Decimal(edge)**Decimal(model.n)).exp()
+            self.assertTrue(math.isclose(volume, float(width * rate), rel_tol=3e-12))
 
 
 if __name__=='__main__':unittest.main()

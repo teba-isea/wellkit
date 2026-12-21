@@ -27,6 +27,7 @@ FORWARDING = {
     "statistics.py": {"_fail": 0},
     "classic_rate_time.py": {"_float": 1},
     "discount.py": {"_label": 1, "_number": 1},
+    "log_time.py": {"_number": 1},
     "numerics.py": {"_number": 1},
 }
 

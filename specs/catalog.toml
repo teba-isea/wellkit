@@ -60,6 +60,7 @@ purpose = "Forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
+    "production.forecast_monthly_modular",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
     "production.persist_monthly",
@@ -84,6 +85,8 @@ routes = [
     "decline.scale_to_rate",
     "decline.scale_to_monthly_volume",
     "decline.Schedule",
+    "decline.SegmentedTHM",
+    "decline.SmoothTHM",
     "decline.Segment",
     "decline.forecast_to_limits",
 ]
@@ -91,6 +94,8 @@ contracts = [
     "workflow-controls",
     "monthly-comparison",
     "monthly-forecast-methods",
+    "monthly-segmented-thm",
+    "smooth-thm-log-time",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",
@@ -98,6 +103,7 @@ contracts = [
     "duong",
     "sepd",
     "ple",
+    "decline-fractional-ages",
     "decline-classic-rate-time",
     "decline-rate-time-free-b",
     "decline-rate-time-refinement",
@@ -108,6 +114,15 @@ contracts = [
     "arps-schedule",
     "forecast-limits",
 ]
+
+[workflows.rate_time_sensitivity]
+purpose = "Fit a declared Arps rate-time window and calculate EUR sensitivity"
+example = "examples/robust_rate_time.py"
+routes = [
+    "decline.fit_rate_time_window",
+    "decline.eur_sensitivity",
+]
+contracts = ["decline-rate-time-robust"]
 
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
@@ -324,6 +339,8 @@ routes = [
     "series.integrate",
     "series.fit_polynomial",
     "series.r_squared",
+    "series.log_time_grid",
+    "series.bourdet_derivative",
     "series.discount_flows",
 ]
 contracts = [
@@ -333,6 +350,7 @@ contracts = [
     "series-comparison",
     "series-interpolation",
     "series-numerics",
+    "smooth-thm-log-time",
     "series-polynomial-fit",
     "series-discount",
 ]

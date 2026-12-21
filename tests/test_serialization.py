@@ -40,6 +40,14 @@ RAMP = d.Ramp(0, 2.5)
 PLATEAU = d.Plateau(4)
 STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
                            terminal_decline_per_day=.01)
+RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
+RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
+                               method="ransac", ransac=RANSAC)
+WINDOW_FIT = d.WindowedRateTimeFit(
+    d.Arps(START, 10, .1, .5), END, None, RATE_OPTIONS, (0, 1, 2), (0, 1, 2),
+    (0, 1, 2), (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (), 16, 16,
+)
+EUR_SCENARIO = d.EURScenario(.5, WINDOW_FIT, 0., 0., 100., None, None)
 
 SAMPLES = (
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
@@ -74,7 +82,8 @@ SAMPLES = (
                      decline_bounds_per_day=(0, 1)),
     d.RateTimeFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
                     decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
-    d.RefinementControls(),
+    d.RefinementControls(), RANSAC, RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
+    d.EURSensitivity(END, 100., 2., (EUR_SCENARIO,), 100., 100.),
     d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
                 d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
     d.Segment(START, END, 0, 0, "reset", 10),
@@ -102,22 +111,53 @@ SAMPLES = (
 )
 
 
+# These public experimental records belong to the Python API only.
+PYTHON_ONLY_RECORDS = {
+    "decline.ArpsDiagnostics",
+    "decline.ArpsProfile",
+    "decline.ArpsTransition",
+    "decline.SegmentedTHM",
+    "decline.SmoothTHM",
+    "production.ModularMonthlyForecast",
+    "production.MonthlyExponential",
+    "production.MonthlyFitDiagnostics",
+    "production.MonthlyObjective",
+    "production.MonthlyTHM",
+    "production.MonthlyWindow",
+    "production.THMRecipeP",
+}
+
+
 def public_records():
     return {
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
         for module in (d, p, s, t)
         for name in module.__all__
-        if inspect.isclass(value := getattr(module, name))
-        and not getattr(value, "__python_only__", False)
+        if inspect.isclass(getattr(module, name))
     }
 
 
+def codec_records():
+    return {name: record for name, record in public_records().items() if name not in PYTHON_ONLY_RECORDS}
+
+
 def test_samples_cover_all_public_types():
-    assert {type(value) for value in SAMPLES} == set(public_records().values())
-    assert len(SAMPLES) == len(public_records())
+    assert PYTHON_ONLY_RECORDS == {
+        name for name, record in public_records().items() if getattr(record, "__python_only__", False)
+    }
+    assert {type(value) for value in SAMPLES} == set(codec_records().values())
+    assert len(SAMPLES) == len(codec_records())
 
 
-@pytest.mark.parametrize("name,record", sorted(public_records().items()))
+@pytest.mark.parametrize("name", sorted(PYTHON_ONLY_RECORDS))
+def test_python_only_records_are_absent_from_the_codec(name):
+    data = {"wellkit": __version__, "type": name, "data": {}}
+    with pytest.raises(WellkitError, match="unsupported type") as error:
+        from_dict(data)
+    assert error.value.code == "invalid_envelope"
+
+
+@pytest.mark.parametrize("name,record", sorted(codec_records().items()))
 def test_public_record_round_trip(name, record):
     value = next(value for value in SAMPLES if type(value) is record)
     envelope = to_dict(value)

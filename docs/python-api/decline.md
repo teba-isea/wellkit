@@ -8,7 +8,7 @@ from wellkit import decline
 
 All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; its `code` comes from the [stable error-code catalog](error-codes.md).
 
-The detailed contract of each method, with sources and validation cases, is in the specs linked in each section.
+The specifications linked in each section give the equations, sources and validation cases.
 
 The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental paths in this stable module.
 
@@ -34,7 +34,8 @@ The [API stability policy](../stability.md#experimental-free-b-api-in-stable-mod
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-The Duong, SEPD and PLE curves are declared, not fitted. SEPD and PLE integrate numerically and reject a request whose exponent exceeds 700 instead of returning an unresolved volume.
+Duong, SEPD and PLE take declared parameters. Nonlinear SEPD and PLE retain
+the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
 from datetime import date
@@ -48,6 +49,66 @@ rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
 rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
 rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
 ```
+
+## Windowed rate-time fits and EUR sensitivity
+
+`fit_rate_time_window(points, *, start, stop, options, b=None, b_bounds=None)`
+is an experimental fit to instantaneous `RatePoint` values. Set the half-open
+calendar window `[start, stop)` and supply either fixed `b` or free `b_bounds`
+within [0, 1]. The returned `Arps` uses `start` as its anchor. Gaps preserve
+calendar days, zero rates remain in the window, and rates outside the window
+do not affect the model.
+
+`RateTimeOptions` requires bounds for the anchor rate in bbl/day and nominal
+decline in inverse days. It supports `method="ordinary"` for least squares,
+`method="soft_l1"` with `loss_scale_bbl_day`, and `method="ransac"` with
+`RansacControls(seed=..., threshold_bbl_day=..., trials=...)`. Each fit
+reports selected and fitted row indices, in-window predictions and residuals,
+RMSE, R² and solver diagnostics. RANSAC also reports final consensus indices.
+
+`eur_sensitivity(points, *, start, stop, b_scenarios, as_of, historical_bbl,
+minimum_rate_bbl_day, options)` refits each declared exponent. Supply measured
+surface oil through the start of `as_of`, on or after `stop`. Each scenario
+adds modeled production after `as_of` until the positive rate cutoff. The
+returned limits span successful scenarios and the result retains each
+scenario failure. The range describes sensitivity to the supplied exponents
+and cutoff. It carries no probability or confidence level.
+
+See the [worked example](../../examples/robust_rate_time.py) and
+[specification](../../specs/decline-rate-time-robust.md) for the objectives,
+fit and scenario failures, and extrapolation limits.
+
+## Fractional decline ages
+
+PLE, SEPD and Duong expose experimental Python methods for finite, fractional
+days. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
+including positive ages before its rate anchor.
+
+| Method | Result |
+| --- | --- |
+| `model.rate_at_age(age_days)` | Instantaneous bbl/day. Duong requires a positive age. |
+| `model.cumulative_at_age(age_days)` | bbl from model age zero. This is a modeled primitive. |
+| `model.volume_between_ages(start_days, stop_days)` | Direct bbl over a positive-width interval. The calculation resolves short late intervals without subtracting rounded cumulative totals. |
+
+`PLE.from_loss_ratio` accepts the coefficient of `t**(n-1)` in the instantaneous
+loss ratio and divides it by n to obtain `d_hat_per_day_n`. Both coefficients
+have units of day to the power minus n. `d_infinity_per_day` is the constant
+term in inverse days. `SEPD.from_power_coefficient` converts the coefficient
+of `t**n` in the rate exponent into `tau_days`. `Duong.from_day_one` places
+the rate anchor one day after the origin.
+
+Nonlinear PLE and SEPD evaluate a scaled local integrand in log displacement.
+SciPy loads when that quadrature first runs. The quadrature uses a relative
+error target of 2e-12 for each side of the peak. Binary64 rounding can dominate
+this target and underflow can return zero. The age methods accept the full
+parameter domain, subject to numerical range and convergence limits. Duong
+and the exponential limits use analytical interval formulas.
+
+Invalid ages, nonpositive interval widths, numerical range failures and
+unresolved quadrature raise `WellkitError` with codes `invalid_time`,
+`invalid_interval`, `numeric_range` and `integration_limit`, respectively.
+See the [fractional-age specification](../../specs/decline-fractional-ages.md)
+and [synthetic example](../../examples/fractional_decline.py).
 
 ## `fit_monthly`
 
@@ -378,3 +439,44 @@ and [runnable example](../../examples/classic_production.py).
   remaining volume separately, the modeled total, cutoff age and rate, and
   the forward residual. The target is an engineering scenario conditional on
   those inputs. The end condition is a positive rate floor.
+
+## Fractional-day segmented THM
+
+`SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
+keyword arguments. Initial rate and nominal daily decline are positive.
+`final_b` is dimensionless and lies in [0, 2]. `telf_days` is positive.
+
+```python
+from wellkit import decline
+
+curve = decline.SegmentedTHM(
+    q0_bbl_day=500, decline_per_day=0.013, final_b=0.75, telf_days=25.125
+)
+rate = curve.rate(49.5)           # surface bbl/d
+total = curve.cumulative(49.5)   # surface bbl since age zero
+volume = curve.volume(49.5, 80)  # surface bbl in [49.5, 80)
+```
+
+The first segment has exponent 2. Inspect `knots_days` for the three
+fractional segment start times. The three-segment approximation preserves
+rate, nominal decline and cumulative production at the transitions. Use
+`volume` for interval totals, especially when the interval is short relative
+to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
+for equations, sources, limits and numerical checks.
+
+## Smooth transient hyperbolic decline
+
+`SmoothTHM(q0_bbl_day=..., decline_per_day=..., final_b=..., telf_days=...)`
+uses the same elapsed-day units and rate, cumulative and interval-volume
+methods as the segmented curve. Initial decline is nominal per day.
+Use `D(days)` for instantaneous nominal decline, `beta(days)` for
+the dimensionless negative log-rate slope against log-time, and
+`b(days)` for the continuous exponent. The transition's inflection is
+at 2.5 times `telf_days`. The final exponent lies in [0, 2].
+
+This experimental curve is evaluable from supplied parameters. It uses
+the exponential integral for the loss ratio and adaptive quadrature for
+rate and volume. SciPy loads on demand. Quadrature targets a relative
+tolerance of 2e-10 per integral. The physical accuracy depends on the
+decline assumptions and supplied parameters. See the [scientific
+contract](../../specs/smooth-thm-log-time.md) for limits and error codes.
