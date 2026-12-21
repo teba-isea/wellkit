@@ -15526,6 +15526,59 @@
    ],
    "fences": []
   },
+  "specs/statistical-batch.md": {
+   "numbers": [
+    "0.1",
+    "0.5",
+    "0.9",
+    "1",
+    "1",
+    "1",
+    "1",
+    "10",
+    "100,000",
+    "1000",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2,000,000",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "50",
+    "58",
+    "64",
+    "71",
+    "90"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "Group ( name , well_ids , pooling = None )",
+    "MedianPrior ( strength , theta_sd = ( 1 , 1 , 1 ) , min_wells = 2 )",
+    "calendar = \" gregorian \"",
+    "forecast_batch ( wells , groups , * , cutoff , horizon , clock , time_unit , seed , simulations = 1000 )",
+    "phase = \" oil \"",
+    "python - I / path / to / evaluation / evaluate_statistical_batch . py",
+    "volume_unit = \" bbl \""
+   ],
+   "fences": [
+    "```text\nm[k] = median over eligible wells w of pilot_theta[w, k]\npenalty = strength * sum over k of ((theta[w, k] - m[k])^2 / (2*s[k]^2)\n                                    + log(s[k] * sqrt(2*pi)))\n```\n",
+    "```text\nG[j, m] = sum over included wells w of V[w, j, m]\nC[j, m] = sum over months a = 1 through m of G[j, a]\n```\n"
+   ]
+  },
   "specs/statistical-decline.md": {
    "numbers": [
     "0",
