@@ -14,6 +14,7 @@ raise the subset relevant to their inputs.
 | Code | Module or codec |
 | --- | --- |
 | `ambiguous` | [decline](decline.md) |
+| `ambiguous_rate` | [general Arps profiles](decline.md#general-arps-profiles) |
 | `ambiguous_target` | [decline](decline.md#classic-production-scenarios) |
 | `asymptotic_target` | [decline](decline.md#classic-production-scenarios) |
 | `axis_not_strictly_increasing` | [series](series.md) |
@@ -44,6 +45,7 @@ raise the subset relevant to their inputs.
 | `fit_domain` | [typewell](typewell.md) |
 | `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `fit_not_converged` | [decline](decline.md#classic-production-scenarios) |
+| `flat_rate` | [general Arps profiles](decline.md#general-arps-profiles) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
 | `function_evaluation_failed` | [series](series.md) |
 | `function_required` | [series](series.md) |
@@ -94,6 +96,7 @@ raise the subset relevant to their inputs.
 | `invalid_fit_limit` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_flow` | [series](series.md) |
 | `invalid_function_value` | [series](series.md) |
+| `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_grid_steps` | [decline](decline.md) |
 | `invalid_horizon` | [decline](decline.md) |
 | `invalid_identification_threshold` | [decline](decline.md) |
@@ -147,7 +150,8 @@ raise the subset relevant to their inputs.
 | `invalid_selection` | [series](series.md) |
 | `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_starts` | [decline](decline.md) |
-| `invalid_terminal_decline` | [decline](decline.md#classic-production-scenarios), [extended Arps profiles](decline.md#extended-arps-profiles) |
+| `invalid_terminal` | [THM options](decline.md#initial-and-terminal-thm-options) |
+| `invalid_terminal_decline` | [classic production](decline.md#classic-production-scenarios), [extended Arps profiles](decline.md#extended-arps-profiles), [THM options](decline.md#initial-and-terminal-thm-options) |
 | `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md), [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `invalid_times` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_tolerance` | [series](series.md) |
@@ -210,7 +214,7 @@ raise the subset relevant to their inputs.
 | `unordered_observations` | [series](series.md) |
 | `unordered_or_overlapping_periods` | [series](series.md) |
 | `unordered_windows` | [series](series.md) |
-| `unreachable_rate` | [extended Arps profiles](decline.md#extended-arps-profiles) |
+| `unreachable_rate` | [extended Arps profiles](decline.md#extended-arps-profiles), [general Arps profiles](decline.md#general-arps-profiles) |
 | `unreliable_constraint_solution` | [decline](decline.md) |
 | `unrepresentable_result` | [decline](decline.md) |
 | `unsupported_b` | [decline](decline.md) |
