@@ -41,6 +41,8 @@ this API emits no stability warnings.
 
 | Export | Experimental scope |
 | --- | --- |
+| `wellkit.decline.ArpsDiagnostics` | Entire export |
+| `wellkit.decline.ArpsProfile` | Entire export |
 | `wellkit.decline.convert_decline` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |
@@ -50,7 +52,7 @@ this API emits no stability warnings.
 | `wellkit.decline.TargetEUR` | Entire export |
 | `wellkit.decline.fit_cumulative_time` | Entire export |
 | `wellkit.decline.solve_target_eur` | Entire export |
-| `wellkit.decline.forecast` | With `ProductionCurve` |
+| `wellkit.decline.forecast` | With `ArpsProfile` or `ProductionCurve` |
 | `wellkit.decline.FreeB` | Entire export |
 | `wellkit.decline.FreeBMonthlyFit` | Entire export |
 | `wellkit.decline.RateTimeFreeB` | Entire export |

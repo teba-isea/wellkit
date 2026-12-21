@@ -21,6 +21,7 @@ from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
+from ._kernels.decline.arps_profiles import ArpsDiagnostics, ArpsProfile
 from ._kernels.decline.arps_schedule import Schedule, Segment
 from ._kernels.decline.arps_weighted import WeightedMonthlyFit
 from ._kernels.decline.classic_cumulative_time import (
@@ -42,7 +43,7 @@ from ._validation import _iterable
 __stability__ = "stable"
 
 __all__ = [
-    "PLE", "SEPD", "Arps", "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint",
+    "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsProfile", "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint",
     "Duong", "Exponential", "ForecastRow", "FreeB", "FreeBMonthlyFit", "Hyperbolic",
     "LateBDF", "LateFit", "LateFreeB", "LimitedForecast", "LimitedRow", "MonthlyFit",
     "MonthlyVolume", "Plateau", "ProductionCurve", "Ramp",
@@ -56,7 +57,7 @@ __all__ = [
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF,
+for _record in (Arps, ArpsDiagnostics, ArpsProfile, Duong, SEPD, PLE, Segment, Schedule, LateBDF,
                 CumulativeTimeFit, CumulativeTimePoint, Plateau, ProductionCurve, Ramp, TargetEUR,
                 convert_decline, fit_cumulative_time, solve_target_eur):
     _record.__module__ = __name__
@@ -66,8 +67,8 @@ fit_cumulative_time.__stability__ = "experimental"
 solve_target_eur.__stability__ = "experimental"
 
 
-def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve, *, as_of: date,
-             months: int) -> tuple[ForecastRow, ...]:
+def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,
+             *, as_of: date, months: int) -> tuple[ForecastRow, ...]:
     """Project a decline curve onto calendar months after as_of."""
     return _exponential.forecast(curve, as_of=as_of, months=months)
 

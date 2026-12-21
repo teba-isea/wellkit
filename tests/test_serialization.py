@@ -107,7 +107,8 @@ def public_records():
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
         for module in (d, p, s, t)
         for name in module.__all__
-        if inspect.isclass(getattr(module, name))
+        if inspect.isclass(value := getattr(module, name))
+        and not getattr(value, "__python_only__", False)
     }
 
 

@@ -88,7 +88,7 @@ def test_stability_metadata_matches_policy():
 
 def test_documented_free_b_exceptions_match_public_exports():
     rows = re.findall(
-        r"^\| `(wellkit\.\w+\.\w+)` \| (Entire export|With `\w+`) \|$",
+        r"^\| `(wellkit\.\w+\.\w+)` \| (Entire export|With `\w+`(?: or `\w+`)*) \|$",
         POLICY.read_text(encoding="utf-8"),
         re.MULTILINE,
     )
@@ -138,7 +138,7 @@ def test_documented_free_b_exceptions_match_public_exports():
             for candidate in candidates:
                 accepted.update(mentioned(referenced(candidate, function.__globals__)))
         if accepted:
-            assert len(accepted) == 1
-            actual[name] = f"With `{accepted.pop().__name__}`"
+            names = sorted(model.__name__ for model in accepted)
+            actual[name] = "With " + " or ".join(f"`{name}`" for name in names)
 
     assert documented == actual
