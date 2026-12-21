@@ -1,5 +1,13 @@
 """Experimental monthly history and continuous-forecast clock controls."""
 
+from ._kernels.monthly_history import (
+    HistoryEstimate,
+    HistoryInterpolation,
+    HistoryWindow,
+    PreparedHistory,
+    PreparedHistoryRow,
+    prepare_monthly_windows,
+)
 from ._kernels.production_clock import (
     ForecastClock,
     HistoryRow,
@@ -15,9 +23,15 @@ _warn_experimental(__name__)
 
 __all__ = [
     "ForecastClock",
+    "HistoryEstimate",
+    "HistoryInterpolation",
     "HistoryRow",
+    "HistoryWindow",
     "Interruption",
     "MonthlyAvailability",
     "MonthlyReport",
+    "PreparedHistory",
+    "PreparedHistoryRow",
     "prepare_monthly_history",
+    "prepare_monthly_windows",
 ]

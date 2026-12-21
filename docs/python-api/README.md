@@ -8,7 +8,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | --- | --- | --- |
 | `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
 | `wellkit.multiphase` | Forecast associated phases from monthly oil or gas volumes | [multiphase.md](multiphase.md) |
-| `wellkit.production_clock` | Prepare as-of monthly exposure and select a forecast clock | [production-clock.md](production-clock.md) |
+| `wellkit.production_clock` | Prepare as-of monthly history and holdouts, inspect exposure, and select a forecast clock | [production-clock.md](production-clock.md) |
 | `wellkit.ratio_fit` | Derive, fit and project effective associated-phase ratios | [ratio-fit.md](ratio-fit.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |

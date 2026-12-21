@@ -145,6 +145,12 @@ example = "examples/production_clock.py"
 routes = ["production_clock.prepare_monthly_history"]
 contracts = ["production-clock", "multiphase-continuous"]
 
+[workflows.monthly_history_preparation]
+purpose = "Separate issue-time monthly history from later measured validation targets"
+example = "examples/monthly_history.py"
+routes = ["production_clock.prepare_monthly_windows"]
+contracts = ["monthly-history-preparation"]
+
 [workflows.statistical_decline]
 purpose = "Fit a single well on released oil history and simulate production paths"
 example = "examples/statistical_decline.py"

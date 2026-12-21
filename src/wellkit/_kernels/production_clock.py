@@ -129,16 +129,19 @@ def prepare_monthly_history(
     _first(start)
     if type(cutoff) is not date or cutoff <= start:
         raise WellkitError("cutoff must be a date after start", code="invalid_history")
+    return _history_at_release(reports, start, cutoff, cutoff)
 
+
+def _history_at_release(reports, start, stop, as_of):
     latest = {}
     releases = set()
     for report in _iterable(reports, "reports", code="invalid_history"):
         if not isinstance(report, MonthlyReport) or type(report.available_on) is not date:
             raise WellkitError("expected MonthlyReport with a release date", code="invalid_history")
-        if report.available_on > cutoff:
+        if report.available_on > as_of:
             continue
         _first(report.month)
-        if not start <= report.month < cutoff:
+        if not start <= report.month < stop:
             continue
         key = report.month, report.available_on
         if key in releases:
@@ -150,7 +153,7 @@ def prepare_monthly_history(
 
     rows = []
     cumulative = Fraction(0)
-    for month, end in _months(start, cutoff):
+    for month, end in _months(start, stop):
         report = latest.get(month)
         covered, volume, active = _report_data(report, _next(month)) if report else (0, None, None)
         days = (end - month).days

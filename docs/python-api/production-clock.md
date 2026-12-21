@@ -14,6 +14,40 @@ A measured zero volume and an observed closure are separate flags.
 `cumulative_active_days` is available while exposure is known continuously
 from `start`.
 
+## Prepare training and validation windows
+
+Use `prepare_monthly_windows(reports, start=..., cutoff=...)` to inspect
+midpoint ages in calendar days and measured active days. Each row's
+`observed` field contains the 5U observations. Use `exclusion` to inspect
+eligibility for positive-rate analysis and `restart` to identify a break
+after an exclusion.
+
+For a chronological holdout, supply `validation_end` and `validation_as_of`.
+Use first-of-month dates for the training cutoff and validation end, and
+choose a validation release date on or after the validation end. Training
+uses only releases available at cutoff. Validation uses only its own months
+and releases. Read target totals from `validation.rows` and keep measured
+zero volumes when comparing forecasts. The two windows report ages from their
+respective starts.
+
+For a training scenario, pass `interpolation=HistoryInterpolation(max_gap_months=1)`.
+For each eligible interior gap, the two adjacent measured positive rates
+determine an estimate on the calendar midpoint axis. Missing volume requires
+measured positive active days. Set `estimate_exposure=True` to estimate
+missing active days when positive volume is measured. Read the inferred
+quantity and the two anchor months from `estimate`. Read an unsuccessful
+attempt's reason from `interpolation_exclusion`. Validation keeps its
+measurements. Estimates stay outside measured totals and productive ages.
+
+To fit 5V at issue, pass the original reports and training dates to
+`statistical_decline.fit_monthly`. The [monthly history example](../../examples/monthly_history.py)
+fits measured history, forecasts under availability chosen at issue, and
+compares the forecast with a later measured closure.
+See the [preparation contract](../../specs/monthly-history-preparation.md) for
+the interpolation equations, eligibility and Equinor differences.
+
+## Set the forecast clock
+
 Pass `clock=ForecastClock("calendar", ...)` or
 `clock=ForecastClock("productive", ...)` to
 `multiphase.forecast_oil_continuous` or `multiphase.forecast_gas_continuous`.
