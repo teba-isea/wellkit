@@ -1744,6 +1744,65 @@
     "```sh\nPYTHONPATH=src python -m unittest discover -s tests -v\n```\n"
    ]
   },
+  "specs/decline-fractional-ages.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "10",
+    "116731",
+    "134231",
+    "137748",
+    "2008",
+    "2010",
+    "2011",
+    "2e-6",
+    "5",
+    "5",
+    "58",
+    "64",
+    "64",
+    "700",
+    "71",
+    "8",
+    "9"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "Duong . from_day_one ( origin = . . . , q1_bbl_day = . . . , a = . . . , m = . . . )",
+    "PLE . from_loss_ratio ( anchor = . . . , q0_bbl_day = . . . , d1_per_day_n = . . . , d_infinity_per_day = . . . , n = . . . )",
+    "SEPD . from_power_coefficient ( anchor = . . . , q0_bbl_day = . . . , coefficient_per_day_n = . . . , n = . . . )",
+    "d_hat_per_day_n = C"
+   ],
+   "fences": [
+    "```text\nPLE:  q(t) = q0 exp(-Dinf t - C t^n)\n      -d ln(q)/dt = Dinf + D1 t^(n-1), D1 = n C\nSEPD: q(t) = q0 exp(-(t/tau)^n)\n      N(t) = q0 tau gamma_lower(1/n, (t/tau)^n) / n\n```\n",
+    "```text\nu = age / (1 day), uA = anchor age / (1 day)\nH(u) = a (u^(1-m) - uA^(1-m)) / (1-m)\nq(u) = qA (u/uA)^(-m) exp(H(u))\nN(u) = (1 day) qA uA^m exp(H(u)) / a\nN(0) = 0 for a > 0 and m > 1\n```\n"
+   ]
+  },
   "specs/decline-rate-cum-active.md": {
    "numbers": [
     "0",
