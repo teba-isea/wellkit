@@ -247,3 +247,6 @@ replaced by an unvalidated fit.
 Use the [spec template](template.md) to document scope, inputs, rules, rejections,
 outputs and reproducible evidence. All data in this catalog are synthetic, created
 from scratch; contracts do not depend on external files.
+
+General fractional Arps and opt-in THM extensions are specified in
+[General Arps and terminal THM options](petbox-decline-options.md).
