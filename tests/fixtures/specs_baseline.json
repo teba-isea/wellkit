@@ -1168,6 +1168,54 @@
     "```\nq(u) = q0 (1+b D u)^(-1/b)           b>0, [bbl/d]\nq(u) = q0 exp(-D u)                 b=0, [bbl/d]\nV(a,z) = sum_tramos Arps.volume(max(a,start), min(z,stop))   [bbl]\n```\n"
    ]
   },
+  "specs/classic-production.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "128",
+    "1945",
+    "1988",
+    "2",
+    "5"
+   ],
+   "signed_numbers": [
+    "-1"
+   ],
+   "formulas": [
+    "0 < d < D",
+    "Q = sum ( G_i * Y_i ) / sum ( G_i ^ 2 )",
+    "R + ( Q - R ) * t / L",
+    "Y_i = N_i - N_origin",
+    "b = 0",
+    "decline . ProductionCurve ( anchor , q0_bbl_day , decline_per_day , b , * , ramp = None , plateau = None , terminal_decline_per_day = None )",
+    "decline . fit_cumulative_time ( points , * , origin , cumulative_origin_bbl , basis , b , decline_bounds_per_day , max_iterations = 128 )",
+    "decline . solve_target_eur ( * , anchor , historical_bbl , target_total_bbl , q0_bbl_day , b , minimum_rate_bbl_day , decline_bounds_per_day )",
+    "exprel ( y ) = ( exp ( y ) - 1 ) / y",
+    "u_s = ( D - d ) / ( b * D * d )",
+    "x = log ( Q / q_min )"
+   ],
+   "fences": [
+    "```text\nq(u) = Q * (1 + b*D*u)^(-1/b)         b > 0\nq(u) = Q * exp(-D*u)                  b = 0\nD(u) = D / (1 + b*D*u)\nN(t) = integral from 0 to t of q(s) ds\n```\n",
+    "```text\nage = x * exprel(b*x) / D\nremaining = Q * x * exprel((b-1)*x) / D\n```\n"
+   ]
+  },
   "specs/decline-classic-rate-cumulative.md": {
    "numbers": [
     "0",
