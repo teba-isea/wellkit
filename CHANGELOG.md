@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add experimental in-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
+
 - Add experimental single-well oil production paths from statistical Arps fits. Forecast monthly and cumulative volumes with seeded residuals, scheduled availability, and petroleum P90/P50/P10 summaries.
 
 - Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.

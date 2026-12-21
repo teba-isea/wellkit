@@ -40,3 +40,29 @@ sampling and memory limits.
 
 See the [statistical decline specification](../specs/statistical-decline.md)
 for parameter limits, `FitOptions`, and the objective and prediction conventions.
+
+## Forecast explicit groups
+
+Use `wellkit.statistical_batch.forecast_batch` to fit wells at a shared issue
+date and summarize the petroleum exceedance quantiles of their group volumes.
+Build one `WellInput` per ID and assign every ID to one explicit `Group`.
+Supply each well's forecast availability using the same inputs as
+`forecast_paths`. The default assumes full availability. A known closure
+contributes zero and counts toward coverage.
+
+Check `group.included_ids` alongside `group.wells` before using the totals.
+For a well that fails to fit or simulate, its record gives the reason and
+the history or fit diagnostics that are available. A group with no usable
+paths has no forecast rows. A partially covered group summarizes the
+contributing wells.
+
+Pass `MedianPrior` to a group to refit its eligible wells around the coordinate
+median of their pilot fits. Well-specific parameter bounds still apply.
+Group forecasts assume independent well residuals and fixed operating
+scenarios. Monthly and cumulative quantiles describe the corresponding
+sums of paths.
+
+Run the [synthetic batch example](../examples/statistical_batch.py) with
+`uv run python examples/statistical_batch.py`. See the
+[batch specification](../specs/statistical-batch.md) for input limits, units,
+and pooling details.

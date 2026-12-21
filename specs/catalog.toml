@@ -138,6 +138,12 @@ routes = [
 ]
 contracts = ["statistical-decline", "statistical-paths"]
 
+[workflows.statistical_batch]
+purpose = "Fit monthly oil batches as of one issue date and aggregate group paths"
+example = "examples/statistical_batch.py"
+routes = ["statistical_batch.forecast_batch"]
+contracts = ["statistical-batch"]
+
 [workflows.ratio_fit]
 purpose = "Fit effective calendar-month production ratios and project their schedules"
 example = "examples/monthly_ratio_fit.py"

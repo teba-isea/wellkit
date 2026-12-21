@@ -207,6 +207,10 @@ def fit_monthly(reports, *, start, cutoff, clock, time_unit, options=FitOptions(
         raise WellkitError("expected a declared clock, time unit and FitOptions",
                            code="invalid_statistical_input")
     history = prepare_monthly_history(reports, start=start, cutoff=cutoff)
+    return _fit_history(history, start, cutoff, clock, time_unit, options)
+
+
+def _fit_history(history, start, cutoff, clock, time_unit, options):
     observations, exclusions, cutoff_age = _training_rows(history, clock, time_unit, options.gap_policy)
     free = sum(lo < hi for lo, hi in options.bounds)
     if len(observations) < max(2, free + 1):
@@ -226,6 +230,21 @@ def fit_monthly(reports, *, start, cutoff, clock, time_unit, options=FitOptions(
                initial, tuple(contacts), success, status, message, iterations, evaluations)
 
 
+def _validate_path_request(cutoff, horizon, seed, simulations):
+    if type(horizon) is not date or horizon <= cutoff:
+        raise WellkitError("horizon must be a date after cutoff", code="invalid_paths", field="horizon")
+    if type(seed) is not int or not 0 <= seed < 2**64:
+        raise WellkitError("seed must be a nonnegative 64-bit integer", code="invalid_paths", field="seed")
+    if type(simulations) is not int or simulations < 1:
+        raise WellkitError("simulations must be a positive integer", code="invalid_paths", field="simulations")
+    first_month = cutoff.replace(day=1)
+    last_day = date.fromordinal(horizon.toordinal() - 1)
+    months = (last_day.year - first_month.year) * 12 + last_day.month - first_month.month + 1
+    if simulations > 100_000 or simulations * months > 2_000_000:
+        raise WellkitError("requested paths exceed the simulation or path-month limit", code="path_limit")
+    return first_month, last_day
+
+
 def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 1000,
                    availability: float = 1., monthly=None, interruptions=None,
                    previous_residual: float | None = None, restart_months=()) -> PathForecast:
@@ -236,17 +255,7 @@ def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 100
         raise WellkitError("statistical fit did not converge", code="fit_not_converged")
     if fit.cutoff_age is None:
         raise WellkitError("productive age is unknown at cutoff", code="unknown_cutoff_age")
-    if type(horizon) is not date or horizon <= fit.cutoff:
-        raise WellkitError("horizon must be a date after cutoff", code="invalid_paths", field="horizon")
-    if type(seed) is not int or not 0 <= seed < 2**64:
-        raise WellkitError("seed must be a nonnegative 64-bit integer", code="invalid_paths", field="seed")
-    if type(simulations) is not int or simulations < 1:
-        raise WellkitError("simulations must be a positive integer", code="invalid_paths", field="simulations")
-    first_month = fit.cutoff.replace(day=1)
-    last_day = date.fromordinal(horizon.toordinal() - 1)
-    months = (last_day.year - first_month.year) * 12 + last_day.month - first_month.month + 1
-    if simulations > 100_000 or simulations * months > 2_000_000:
-        raise WellkitError("requested paths exceed the simulation or path-month limit", code="path_limit")
+    first_month, last_day = _validate_path_request(fit.cutoff, horizon, seed, simulations)
     if previous_residual is not None:
         previous_residual = number(previous_residual, "previous_residual", code="invalid_paths")
     restarts = set()

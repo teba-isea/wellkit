@@ -7,6 +7,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
 - [Statistical decline](statistical-decline.md) and [example](../examples/statistical_decline.py).
 - [Single-well statistical production paths](statistical-paths.md).
+- [Statistical decline batches and group forecasts](statistical-batch.md).
 - [Monthly effective ratio fits](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
 - [Closed-tank depletion](../examples/closed_tank.py) and [gas properties](../examples/gas_state.py).
