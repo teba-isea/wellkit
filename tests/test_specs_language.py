@@ -1,4 +1,4 @@
-"""Check the English specification set against the Spanish source revision."""
+"""Check English specifications against their frozen numeric and code snapshots."""
 
 import json
 import re
@@ -177,7 +177,7 @@ def _snapshot(text):
 class SpecificationLanguageTests(unittest.TestCase):
     def test_all_specification_files_are_scanned(self):
         names = sorted(path.name for path in SPECS.glob("*.md"))
-        self.assertEqual(len(names), 106)
+        self.assertEqual(len(names), 113)
         self.assertIn("template.md", names)
         self.assertNotIn("template.es.md", names)
 

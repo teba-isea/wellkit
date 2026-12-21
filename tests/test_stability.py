@@ -13,7 +13,8 @@ import pytest
 
 
 STABLE = ("production", "decline", "typewell", "series")
-EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns")
+EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit",
+                "production_clock", "statistical_decline", "statistical_batch")
 POLICY = Path(__file__).resolve().parents[1] / "docs" / "stability.md"
 
 
@@ -44,10 +45,21 @@ import sys
 import warnings
 
 name = sys.argv[1]
+if name == "wellkit.ratio_fit":
+    # Ratio fitting imports the experimental multiphase record types.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        importlib.import_module("wellkit.multiphase")
+if name == "wellkit.statistical_batch":
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        importlib.import_module("wellkit.statistical_decline")
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     module = importlib.import_module(name)
     assert len(caught) == 1, caught
+    if name in ("wellkit.statistical_decline", "wellkit.statistical_batch"):
+        assert {"numpy", "scipy"}.isdisjoint(sys.modules)
 
     assert importlib.import_module(name) is module
     importlib.reload(module)

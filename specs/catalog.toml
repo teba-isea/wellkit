@@ -124,6 +124,51 @@ routes = [
 ]
 contracts = ["decline-rate-time-robust"]
 
+[workflows.multiphase]
+purpose = "Forecast associated gas, condensate and water by calendar month"
+example = "examples/multiphase_monthly.py"
+routes = ["multiphase.forecast_oil", "multiphase.forecast_gas"]
+contracts = ["multiphase-monthly"]
+
+[workflows.multiphase_continuous]
+purpose = "Integrate instantaneous surface ratios with a primary decline curve"
+example = "examples/multiphase_continuous.py"
+routes = ["multiphase.forecast_oil_continuous", "multiphase.forecast_gas_continuous"]
+contracts = ["multiphase-continuous"]
+
+[workflows.production_clock]
+purpose = "Prepare as-of exposure history and apply calendar or productive ageing"
+example = "examples/production_clock.py"
+routes = ["production_clock.prepare_monthly_history"]
+contracts = ["production-clock", "multiphase-continuous"]
+
+[workflows.statistical_decline]
+purpose = "Fit a single well on released oil history and simulate production paths"
+example = "examples/statistical_decline.py"
+routes = [
+    "statistical_decline.fit_monthly",
+    "statistical_decline.objective",
+    "statistical_decline.curve_loss",
+    "statistical_decline.forecast_paths",
+]
+contracts = ["statistical-decline", "statistical-paths"]
+
+[workflows.statistical_batch]
+purpose = "Fit monthly oil batches as of one issue date and aggregate group paths"
+example = "examples/statistical_batch.py"
+routes = ["statistical_batch.forecast_batch"]
+contracts = ["statistical-batch"]
+
+[workflows.ratio_fit]
+purpose = "Fit effective calendar-month production ratios and project their schedules"
+example = "examples/monthly_ratio_fit.py"
+routes = [
+    "ratio_fit.derive_monthly_ratios",
+    "ratio_fit.fit_monthly_ratio",
+    "ratio_fit.project_monthly_ratios",
+]
+contracts = ["monthly-ratio-fit"]
+
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
 example = "examples/typewell_calendar.py"

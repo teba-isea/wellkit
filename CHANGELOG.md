@@ -11,7 +11,20 @@
 - Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
 - Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration, plus a log-time grid and Bourdet derivative for irregular samples.
 - Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
-- Add NumPy and SciPy as runtime dependencies for bounded cumulative-time and modular fitting. Wellkit loads them on demand.
+- Add NumPy and SciPy as runtime dependencies for numerical fitting. Wellkit loads them on demand.
+- Add experimental in-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
+
+- Add experimental single-well oil production paths from statistical Arps fits. Forecast monthly and cumulative volumes with seeded residuals, scheduled availability, and petroleum P90/P50/P10 summaries.
+
+- Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.
+
+- Add experimental as-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts. Supply monthly availability or dated interruptions.
+
+- Add experimental oil- and gas-primary forecasts that integrate instantaneous surface ratios over calendar months, with one availability factor and a continuous capacity cutoff.
+
+- Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
+- Add experimental `wellkit.ratio_fit` to derive and fit effective monthly ratios independently and project them for associated-phase forecasts.
+- Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
 
 ## [0.6.0] - 2026-12-19
 
