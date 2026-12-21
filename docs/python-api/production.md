@@ -272,7 +272,10 @@ fraction strictly between zero and one.
 - `MonthlyWindow` defaults to the available prefix through the cutoff.
   `mode="manual"` takes first-of-month `start` inclusive and `stop`
   exclusive. `mode="first_peak"` starts at the earliest highest positive
-  calendar-average rate. The selected history must be contiguous.
+  calendar-average rate. The default requires contiguous selected history.
+  Set `MonthlyTHM(..., gaps="skip")` to fit available selected observations
+  at their original calendar-midpoint distances. Missing months add no
+  residuals, including at manual window endpoints.
   `excluded_months` records the months removed by peak selection.
   `months_since_last_observation` reports how old the last selected
   measurement is relative to the cutoff.

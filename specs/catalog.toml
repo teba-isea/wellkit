@@ -87,6 +87,8 @@ routes = [
     "decline.Schedule",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
+    "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal",
     "decline.Segment",
     "decline.forecast_to_limits",
 ]
@@ -96,6 +98,7 @@ contracts = [
     "monthly-forecast-methods",
     "monthly-segmented-thm",
     "smooth-thm-log-time",
+    "petbox-decline-options",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",
@@ -419,6 +422,9 @@ purpose = "Convert decline periods and evaluate declared Arps growth and decline
 example = "examples/arps_profiles.py"
 routes = [
     "decline.ArpsDiagnostics",
+    "decline.ArpsParameter",
+    "decline.ArpsSegment",
+    "decline.GeneralArpsProfile",
     "decline.ArpsProfile",
     "decline.ArpsTransition",
     "decline.convert_decline",

@@ -22,7 +22,9 @@ from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
-from ._kernels.decline.arps_profiles import ArpsDiagnostics, ArpsProfile, ArpsTransition
+from ._kernels.decline.arps_profiles import (
+    ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition, GeneralArpsProfile,
+)
 from ._kernels.decline.arps_schedule import Schedule, Segment
 from ._kernels.decline.arps_weighted import WeightedMonthlyFit
 from ._kernels.decline.classic_cumulative_time import (
@@ -39,7 +41,9 @@ from ._kernels.decline.rate_time_window import (
     EURScenario, EURSensitivity, RansacControls, RateTimeOptions, WindowedRateTimeFit,
 )
 from ._kernels.decline.sepd import SEPD
-from ._kernels.decline.segmented_thm import SegmentedTHM
+from ._kernels.decline.segmented_thm import (
+    SegmentedTHM, THMExponentialTerminal, THMHyperbolicTerminal,
+)
 from ._kernels.decline.smooth_thm import SmoothTHM
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
@@ -49,7 +53,8 @@ from ._validation import _iterable
 __stability__ = "stable"
 
 __all__ = [
-    "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsProfile", "ArpsTransition",
+    "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsParameter", "ArpsProfile",
+    "ArpsSegment", "ArpsTransition", "GeneralArpsProfile",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
     "EURScenario", "EURSensitivity", "Exponential", "ForecastRow", "FreeB",
     "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
@@ -57,7 +62,8 @@ __all__ = [
     "ProductionCurve", "Ramp", "RansacControls", "RateCumulativeBounds",
     "RateCumulativeFit", "RatePoint", "RateTimeFit", "RateTimeFixedB", "RateTimeFreeB",
     "RateTimeOptions", "RefinementControls", "Schedule", "Segment", "SegmentedTHM",
-    "SmoothTHM", "TargetEUR", "WeightedExponential", "WeightedMonthlyFit", "WindowedRateTimeFit",
+    "SmoothTHM", "THMExponentialTerminal", "THMHyperbolicTerminal", "TargetEUR",
+    "WeightedExponential", "WeightedMonthlyFit", "WindowedRateTimeFit",
     "convert_decline", "effective_to_nominal", "eur_sensitivity", "fit_cumulative_time",
     "fit_late", "fit_monthly", "fit_rate_cumulative", "fit_rate_time", "fit_rate_time_window",
     "forecast", "forecast_to_limits", "late_from_match", "nominal_to_effective",
@@ -66,11 +72,13 @@ __all__ = [
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsTransition, CumulativeTimeFit,
+for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition,
+                GeneralArpsProfile, CumulativeTimeFit,
                 CumulativeTimePoint, Duong, EURScenario, EURSensitivity, LateBDF, PLE, Plateau,
                 ProductionCurve, Ramp, RansacControls, RateTimeOptions, SEPD, Schedule, Segment,
-                SegmentedTHM, SmoothTHM, TargetEUR, WindowedRateTimeFit, convert_decline,
-                fit_cumulative_time, solve_target_eur):
+                SegmentedTHM, SmoothTHM, THMExponentialTerminal, THMHyperbolicTerminal,
+                TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
+                solve_target_eur):
     _record.__module__ = __name__
 
 

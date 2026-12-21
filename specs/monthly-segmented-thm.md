@@ -14,9 +14,9 @@ Sources are [Arps (1945)](https://doi.org/10.2118/945228-G),
 [Fulford and Blasingame (2013), equations 1–5](https://doi.org/10.2118/167242-MS),
 and [Fulford (2018), Appendix A](https://doi.org/10.15530/urtec-2018-2903036).
 The [pinned public implementation, three-segment branch](https://github.com/petbox-dev/dca/blob/a37d1506c175707c7dfdc8cc7505f6a35d37efab/petbox/dca/primary.py#L1304-L1339)
-also specifies the knots and segment exponents. This scope covers the
-three-segment approximation without a terminal phase. The smooth Gompertz
-transition in equation 5 is outside this scope.
+also specifies the knots and segment exponents. This section describes the default three-segment approximation. See
+[General Arps and terminal THM options](petbox-decline-options.md) for
+optional exponents, terminal phases and calendar gaps.
 
 ```text
 a = (0, (e-1)*T, (e+1)*T)
@@ -46,7 +46,7 @@ half-open range with explicit month-start bounds within the cutoff, and
 `first_peak` for the suffix starting at the earliest highest positive
 calendar-average rate. Chronological order determines ties before
 perturbation. Duplicate months and invalid or partial observations in
-the candidate window are errors. Missing months in the selected range,
+the candidate window are errors. By default, missing months in the selected range,
 including manual endpoints, are errors. No gaps are filled. A measured
 zero inside the selected range is either retained or rejected by the
 explicit `zeros` policy. The default is `retain`.

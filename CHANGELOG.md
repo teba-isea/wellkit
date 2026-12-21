@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add experimental general fractional Arps profiles with rate resets, shut-ins, parameter descriptors and inverse diagnostics for flats and multiple crossings.
+- Add optional initial exponents, annual secant constructors and terminal phases for segmented and smooth THM. Allow modular THM fits to skip missing months while retaining calendar midpoint distances.
+
 - Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
 - Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
 

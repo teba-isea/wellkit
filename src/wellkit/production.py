@@ -89,6 +89,8 @@ def forecast_monthly_modular(
     The first selected midpoint is age zero. NumPy and SciPy are direct
     dependencies imported only when a fit is solved.
     Pass THMRecipeP to select its fixed window, objective and zero policy.
+    Set MonthlyTHM.gaps to "skip" to fit available observations on the
+    original calendar midpoint clock.
     """
     return _modular_forecast(
         history, model, as_of=as_of, months=months, objective=objective, window=window,

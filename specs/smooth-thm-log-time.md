@@ -39,13 +39,14 @@ The [pinned Petbox implementation and its tests][petbox-thm] use annual
 effective secant decline, a selectable early exponent and optional
 terminal controls. This curve takes nominal daily decline at age zero,
 fixes the early exponent, and runs continuously through boundary-dominated
-flow. The segmented curve and calendar fitting retain their 5L behavior.
+flow by default. See [General Arps and terminal THM options](petbox-decline-options.md)
+for selectable exponents, annual secant conversion and terminal behavior.
 Volumes integrate the requested interval directly. Very small rate or
 volume can round to zero. Reject unrepresentable intermediates as
 `numeric_range` and quadrature nonconvergence as `integration_failed`.
 Input errors use `invalid_model`, `invalid_b`, `invalid_time` and
 `invalid_interval`. The model assumes a single continuing decline from
-age zero, with no terminal controls or calibrated forecast uncertainty.
+age zero. No calibrated forecast uncertainty is supplied.
 Numerical tolerance and field uncertainty are distinct.
 
 ## Log-time diagnostics

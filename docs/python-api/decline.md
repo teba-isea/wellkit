@@ -399,6 +399,18 @@ The profile and conversion are experimental Python APIs.
 [Equations and domain](../../specs/arps-profiles.md) ·
 [Runnable example](../../examples/arps_profiles.py)
 
+### General Arps profiles
+
+`GeneralArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, segments=(), end_days=None)`
+adds independent fractional-day splices. Each `ArpsSegment(at_days, *,
+q0_bbl_day=None, decline_per_day=None, b=None)` inherits unspecified values.
+Supply a zero rate to shut in and explicit nominal D to restart. Use the
+same fractional elapsed-day rate, volume and diagnostics as `ArpsProfile`.
+The general inverse returns the unique forward solution and reports
+`flat_rate`, `ambiguous_rate` or `unreachable_rate` otherwise. Both profiles
+and `ArpsSegment` expose `parameter_descriptors()`, a tuple of records with
+field names, units and domains. See the [general profile contract](../../specs/petbox-decline-options.md#general-fractional-arps).
+
 ## Classic production scenarios
 
 These experimental Python operations use nominal decline per day and surface
@@ -457,8 +469,9 @@ total = curve.cumulative(49.5)   # surface bbl since age zero
 volume = curve.volume(49.5, 80)  # surface bbl in [49.5, 80)
 ```
 
-The first segment has exponent 2. Inspect `knots_days` for the three
-fractional segment start times. The three-segment approximation preserves
+The first segment defaults to exponent 2. Inspect `knots_days` for the
+fractional start times of the active segments. Use `D`, `beta` and `b`
+for right-hand diagnostics. The three-segment approximation preserves
 rate, nominal decline and cumulative production at the transitions. Use
 `volume` for interval totals, especially when the interval is short relative
 to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
@@ -471,7 +484,7 @@ uses the same elapsed-day units and rate, cumulative and interval-volume
 methods as the segmented curve. Initial decline is nominal per day.
 Use `D(days)` for instantaneous nominal decline, `beta(days)` for
 the dimensionless negative log-rate slope against log-time, and
-`b(days)` for the continuous exponent. The transition's inflection is
+`b(days)` for the local exponent. The transition's inflection is
 at 2.5 times `telf_days`. The final exponent lies in [0, 2].
 
 This experimental curve is evaluable from supplied parameters. It uses
@@ -480,3 +493,14 @@ rate and volume. SciPy loads on demand. Quadrature targets a relative
 tolerance of 2e-10 per integral. The physical accuracy depends on the
 decline assumptions and supplied parameters. See the [scientific
 contract](../../specs/smooth-thm-log-time.md) for limits and error codes.
+
+### Initial and terminal THM options
+
+Both THM curves accept `initial_b` and `terminal` as keyword arguments.
+Use `SegmentedTHM.from_annual_secant(...)` or
+`SmoothTHM.from_annual_secant(...)` to supply an annual secant fraction
+on a fixed 365.25-day basis in place of nominal daily decline. Pass
+`THMHyperbolicTerminal(at_days=..., b=...)` for a timed tail, or
+`THMExponentialTerminal(annual_tangent=...)` for a decline threshold.
+Inspect `knots_days` on segmented THM and `terminal_start_days` on smooth
+THM for the realized switch. See the [terminal timing and decline rules](../../specs/petbox-decline-options.md#thm-inputs-and-terminals).

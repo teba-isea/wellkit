@@ -1,13 +1,15 @@
 """Continuous Gompertz transition in Arps' loss ratio."""
 
 from dataclasses import dataclass
-from math import ceil, exp, expm1, fsum, isfinite, log, log1p
+from functools import cached_property
+from math import ceil, exp, expm1, fsum, isfinite, log, log1p, ulp
 from sys import float_info
 
 from ..._errors import WellkitError
 from .arps_general import _log_ratio
-from .arps_monthly import _finite_number
-from .segmented_thm import _age
+from .segmented_thm import (
+    THMExponentialTerminal, THMHyperbolicTerminal, _age, _Segment, _THMInputs, _THMTerminal,
+)
 
 _GAMMA = 0.5772156649015329
 _K = exp(_GAMMA) / 1.5
@@ -27,7 +29,7 @@ def _quadrature(fn, end, points):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SmoothTHM:
+class SmoothTHM(_THMInputs):
     """Smooth transient hyperbolic decline with initial nominal daily decline."""
 
     __stability__ = "experimental"
@@ -38,22 +40,66 @@ class SmoothTHM:
     final_b: float
     telf_days: float
 
+    initial_b: float = 2.0
+    terminal: _THMTerminal | None = None
+
     def __post_init__(self):
-        for name in ("q0_bbl_day", "decline_per_day", "final_b", "telf_days"):
-            value = getattr(self, name)
-            if not _finite_number(value):
-                raise WellkitError(f"{name} must be finite", code="invalid_model", field=name)
-            object.__setattr__(self, name, float(value))
-        if not 0 <= self.final_b <= 2:
-            raise WellkitError("final_b must be in [0, 2]", code="invalid_b", field="final_b")
-        for name in ("q0_bbl_day", "decline_per_day", "telf_days"):
-            if getattr(self, name) <= 0:
-                raise WellkitError(f"{name} must be positive", code="invalid_model", field=name)
+        self._validate_inputs()
+        if (isinstance(self.terminal, THMExponentialTerminal)
+                and self.terminal.decline_per_day > self.decline_per_day):
+            raise WellkitError("terminal floor exceeds initial decline",
+                               code="invalid_terminal_decline")
+
+    @cached_property
+    def _terminal_segment(self) -> _Segment | None:
+        terminal = self.terminal
+        if terminal is None:
+            return None
+        if isinstance(terminal, THMHyperbolicTerminal):
+            return _Segment(terminal.at_days, self._transient_decline(terminal.at_days), terminal.b)
+
+        floor = terminal.decline_per_day
+        if floor == self.decline_per_day:
+            return _Segment(0.0, floor, 0.0)
+        if self.initial_b == 0:
+            return None
+        if self.final_b == 0:
+            scale = self.decline_per_day * (self.initial_b * self._excess_days(float("inf")))
+            if floor <= self.decline_per_day / (1 + scale):
+                return None
+
+        from scipy.optimize import brentq
+
+        def residual(age):
+            return self._transient_decline(age) - floor
+
+        low, high = 0.0, self.telf_days
+        while residual(high) > 0:
+            if high == float_info.max:
+                raise WellkitError("terminal knot exceeds floating-point range", code="numeric_range")
+            low, high = high, min(float_info.max, high * 2)
+        try:
+            start = brentq(residual, low, high, xtol=ulp(0.0), maxiter=256)
+        except (RuntimeError, ValueError) as exc:
+            raise WellkitError("terminal knot could not be resolved", code="numeric_range") from exc
+        if start <= 0:
+            raise WellkitError("terminal knot is outside elapsed-day precision", code="numeric_range")
+        return _Segment(start, floor, 0.0)
+
+    @property
+    def terminal_start_days(self) -> float | None:
+        """Elapsed start of the active terminal branch, if any."""
+        terminal = self._terminal_segment
+        return terminal.start if terminal is not None else None
 
     def b(self, days: float) -> float:
         """Return the instantaneous dimensionless Arps exponent."""
-        log_z = _LOG_Z0 - _K * (_age(days) / self.telf_days)
-        return self.final_b - (2 - self.final_b) * expm1(-exp(log_z))
+        age = _age(days)
+        terminal = self._terminal_segment
+        if terminal is not None and age >= terminal.start:
+            return terminal.b
+        log_z = _LOG_Z0 - _K * (age / self.telf_days)
+        return self.final_b - (self.initial_b - self.final_b) * expm1(-exp(log_z))
 
     def _excess_days(self, age: float) -> float:
         from scipy.special import exp1
@@ -76,19 +122,25 @@ class SmoothTHM:
             excess = _K * scaled_age + origin - float(exp1(z))
         return self.telf_days * (excess / _K)
 
-    def _decline(self, age: float) -> float:
+    def _transient_decline(self, age: float) -> float:
         initial = self.decline_per_day
         if not age:
             return initial
         elapsed_loss = self.final_b * age
-        if self.final_b < 2:
-            elapsed_loss += (2 - self.final_b) * self._excess_days(age)
+        if self.final_b < self.initial_b:
+            elapsed_loss += (self.initial_b - self.final_b) * self._excess_days(age)
         # Scale by the initial decline to avoid forming its reciprocal.
         scale = initial * elapsed_loss
         if not isfinite(scale):
             raise WellkitError("smooth THM loss ratio exceeds floating-point range",
                                code="numeric_range")
         return initial / (1 + scale)
+
+    def _decline(self, age: float) -> float:
+        terminal = self._terminal_segment
+        if terminal is not None and age >= terminal.start:
+            return terminal.state(age - terminal.start)[1]
+        return self._transient_decline(age)
 
     def D(self, days: float) -> float:
         """Return instantaneous nominal decline in inverse days."""
@@ -119,19 +171,27 @@ class SmoothTHM:
         return scaled, end, sorted(points)
 
     def _decay(self, start, stop):
-        d = self._decline(start)
+        terminal = self._terminal_segment
+        if terminal is not None and stop > terminal.start:
+            left = max(start, terminal.start)
+            _, decline = terminal.state(left - terminal.start)
+            loss, _ = _Segment(left, decline, terminal.b).state(stop - left)
+            return self._decay(start, left) + loss if start < left else loss
+        d = self._transient_decline(start)
         scaled, end, points = self._panels(start, stop, d)
         if scaled < float_info.min:
             return scaled
         width = stop - start
-        if self.final_b == 2:
-            if scaled < float_info.max / 2:
-                return log1p(2 * scaled) / 2
-            return (log(2) + log(scaled)) / 2
+        if self.final_b == self.initial_b:
+            b = self.initial_b
+            shape = b * scaled
+            if not isfinite(shape):
+                return (log(b) + log(scaled)) / b
+            return scaled * _log_ratio(shape)
 
         def loss(x):
             age = start + width * (expm1(x) / scaled)
-            return self._decline(age) / d * exp(x)
+            return self._transient_decline(age) / d * exp(x)
 
         return _quadrature(loss, end, points)
 
@@ -153,6 +213,17 @@ class SmoothTHM:
         start, stop = _age(start_days), _age(stop_days)
         if start >= stop:
             raise WellkitError("volume interval must have positive duration", code="invalid_interval")
+        terminal = self._terminal_segment
+        if terminal is not None and stop > terminal.start:
+            left = max(start, terminal.start)
+            segment = _Segment(terminal.start, terminal.decline_per_day, terminal.b,
+                               self._decay(0, terminal.start))
+            after = segment.volume(self.q0_bbl_day, left - segment.start, stop - left)
+            before = self.volume(start, left) if start < left else 0.0
+            total = before + after
+            if not isfinite(total):
+                raise WellkitError("volume exceeds floating-point range", code="numeric_range")
+            return total
         width = stop - start
         scaled, end, points = self._panels(start, stop, self._decline(start))
         log_rate = log(self.q0_bbl_day) - self._decay(0, start)

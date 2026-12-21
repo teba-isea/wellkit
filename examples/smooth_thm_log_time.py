@@ -19,6 +19,13 @@ def main():
               f"{curve.beta(age):8.3f} {-slope:14.3f}")
     print(f"Volume from day 30 to 60: {curve.volume(30, 60):.2f} bbl")
 
+    with_tail = decline.SmoothTHM.from_annual_secant(
+        q0_bbl_day=500, annual_secant=.65, initial_b=1.8, final_b=.75, telf_days=25.125,
+        terminal=decline.THMHyperbolicTerminal(at_days=180.5, b=.2),
+    )
+    print(f"Terminal age {with_tail.terminal_start_days:g} days, "
+          f"volume across the switch {with_tail.volume(150, 210):.2f} bbl")
+
 
 if __name__ == "__main__":
     main()

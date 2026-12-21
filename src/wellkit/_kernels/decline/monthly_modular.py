@@ -39,6 +39,7 @@ class MonthlyTHM:
     annual_secant_bounds: _Bounds
     final_b_bounds: _Bounds
     telf_bounds_days: _Bounds
+    gaps: Literal["reject", "skip"] = "reject"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -314,6 +315,9 @@ def _workflow(history, model, *, as_of, months, objective, window, zeros, fallba
         window = MonthlyWindow(mode="first_peak")
     if not isinstance(model, (MonthlyExponential, MonthlyTHM)):
         raise WellkitError("model must be MonthlyExponential, MonthlyTHM or THMRecipeP", code="invalid_model")
+    gap_policy = model.gaps if isinstance(model, MonthlyTHM) else "reject"
+    if gap_policy not in ("reject", "skip"):
+        raise WellkitError("gaps must be 'reject' or 'skip'", code="invalid_gap_policy")
     if objective is None:
         objective = MonthlyObjective()
     if window is None:
@@ -334,11 +338,12 @@ def _workflow(history, model, *, as_of, months, objective, window, zeros, fallba
     rates = rates[first:]
     origin = selected[0].month
     offset = lengths[first] / 2
-    if window.mode == "manual" and (origin != start or _next(selected[-1].month) != stop):
-        raise WellkitError("manual window has a missing endpoint month", code="missing_month")
-    for left, right in zip(selected, selected[1:]):
-        if _next(left.month) != right.month:
-            raise WellkitError(f"missing month after {left.month.isoformat()}", code="missing_month")
+    if gap_policy == "reject":
+        if window.mode == "manual" and (origin != start or _next(selected[-1].month) != stop):
+            raise WellkitError("manual window has a missing endpoint month", code="missing_month")
+        for left, right in zip(selected, selected[1:]):
+            if _next(left.month) != right.month:
+                raise WellkitError(f"missing month after {left.month.isoformat()}", code="missing_month")
 
     zero_months = tuple(row.month for row in selected if row.volume_bbl == 0)
     if any(rate == 0 and row.volume_bbl > 0 for row, rate in zip(selected, rates, strict=True)):

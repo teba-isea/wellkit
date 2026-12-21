@@ -25,5 +25,23 @@ def main():
         print(f"Quarter total {result.forecast[-1].cumulative_bbl:.2f} bbl")
 
 
+    # Retain the calendar spacing when one complete measurement is unavailable.
+    model = production.MonthlyTHM(
+        q0_bounds_bbl_day=(10, 10000), annual_secant_bounds=(1e-6, .8),
+        final_b_bounds=(.5, 1.5), telf_bounds_days=(5, 50), gaps="skip",
+    )
+    sparse = [row for row in history if row.month.month != 6]
+    result = production.forecast_monthly_modular(
+        sparse, model, as_of=date(2024, 12, 31), months=1,
+    )
+    print(f"Fit {len(result.used_months)} monthly rates through day {result.midpoint_days[-1]:g}")
+
+    with_tail = decline.SegmentedTHM.from_annual_secant(
+        q0_bbl_day=500, annual_secant=.65, final_b=.75, telf_days=25.125,
+        terminal=decline.THMExponentialTerminal(annual_tangent=.12),
+    )
+    print(f"Exponential segment starts at day {with_tail.knots_days[-1]:.2f}")
+
+
 if __name__ == "__main__":
     main()
