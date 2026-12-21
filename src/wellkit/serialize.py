@@ -23,6 +23,7 @@ _RECORDS = {
     for module in _MODULES
     for name in module.__all__
     if isinstance(record := getattr(module, name), type) and is_dataclass(record)
+    and not getattr(record, "__python_only__", False)
 }
 _NAMES = {record: name for name, record in _RECORDS.items()}
 _ATOMS = {date: date.fromisoformat, datetime: datetime.fromisoformat,

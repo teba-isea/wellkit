@@ -20,7 +20,7 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O and keeps no state between calls. NumPy and SciPy are installed as runtime dependencies. Stable module imports leave them unloaded until a calculation needs them.
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. The stable codec stores the public record name, such as `series.Sum`, with its fields. The experimental modules document their own records. Select the model, regime and any missing-data policy explicitly.
 

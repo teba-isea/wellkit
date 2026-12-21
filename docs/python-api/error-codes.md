@@ -13,6 +13,8 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | Code | Module or codec |
 | --- | --- |
 | `ambiguous` | [decline](decline.md) |
+| `ambiguous_target` | [decline](decline.md#classic-production-scenarios) |
+| `asymptotic_target` | [decline](decline.md#classic-production-scenarios) |
 | `axis_not_strictly_increasing` | [series](series.md) |
 | `bdf_before_origin` | [decline](decline.md) |
 | `before_anchor` | [decline](decline.md) |
@@ -39,6 +41,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
+| `fit_not_converged` | [decline](decline.md#classic-production-scenarios) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
 | `function_evaluation_failed` | [series](series.md) |
 | `function_required` | [series](series.md) |
@@ -46,6 +49,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `incomplete_pair` | [decline](decline.md), [series](series.md) |
 | `inconsistent_match` | [decline](decline.md) |
 | `infeasible_constraints` | [decline](decline.md) |
+| `infeasible_target` | [decline](decline.md#classic-production-scenarios) |
 | `insufficient_data` | [decline](decline.md), [production](production.md) |
 | `insufficient_points` | [decline](decline.md), [series](series.md) |
 | `integer_offset_required` | [series](series.md) |
@@ -71,6 +75,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_conversion` | [series](series.md) |
 | `invalid_conversion_factor` | [series](series.md) |
 | `invalid_coverage` | [production](production.md) |
+| `invalid_cumulative` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_cumulative_order` | [decline](decline.md) |
 | `invalid_date` | [decline](decline.md) |
 | `invalid_decline_limit` | [typewell](typewell.md) |
@@ -108,16 +113,19 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_null_policy` | [series](series.md) |
 | `invalid_number` | [decline](decline.md), [series](series.md) |
 | `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
+| `invalid_observations` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_operation` | [series](series.md) |
 | `invalid_origin` | [decline](decline.md) |
 | `invalid_outside_policy` | [series](series.md) |
 | `invalid_pairs` | [decline](decline.md), [series](series.md) |
 | `invalid_period` | [series](series.md) |
 | `invalid_period_unit` | [series](series.md) |
+| `invalid_plateau` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_position` | [series](series.md) |
 | `invalid_profile_tolerance` | [decline](decline.md) |
 | `invalid_query` | [typewell](typewell.md) |
-| `invalid_rate` | [series](series.md) |
+| `invalid_ramp` | [decline](decline.md#classic-production-scenarios) |
+| `invalid_rate` | [series](series.md), [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `invalid_reference_rate` | [decline](decline.md) |
 | `invalid_refinement_tolerance` | [decline](decline.md) |
 | `invalid_request` | [call](serialization.md#call-with-json-values) |
@@ -127,8 +135,11 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_segment` | [decline](decline.md) |
 | `invalid_selection` | [series](series.md) |
 | `invalid_starts` | [decline](decline.md) |
-| `invalid_time` | [series](series.md), [typewell](typewell.md) |
+| `invalid_terminal_decline` | [decline](decline.md#classic-production-scenarios), [extended Arps profiles](decline.md#extended-arps-profiles) |
+| `invalid_time` | [series](series.md), [typewell](typewell.md), [extended Arps profiles](decline.md#extended-arps-profiles) |
+| `invalid_times` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_tolerance` | [series](series.md) |
+| `invalid_transition` | [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `invalid_unit` | [decline](decline.md), [series](series.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
@@ -144,6 +155,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `non_finite_result` | [decline](decline.md) |
 | `non_finite_value` | [call](serialization.md#call-with-json-values), [serialization](serialization.md) |
 | `non_positive_fit` | [decline](decline.md) |
+| `nonmonotone_rate` | [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `nonpositive_rate` | [decline](decline.md) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
@@ -151,6 +163,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `observation_outside_periods` | [series](series.md) |
 | `outside_declared_bdf` | [decline](decline.md) |
 | `outside_declared_bdf_window` | [decline](decline.md) |
+| `outside_profile` | [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `outside_schedule` | [decline](decline.md) |
 | `parameter_out_of_range` | [decline](decline.md) |
 | `partial_month` | [decline](decline.md) |
@@ -173,6 +186,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `unexpected_events` | [typewell](typewell.md) |
 | `unexpected_fallback` | [typewell](typewell.md) |
 | `unidentifiable` | [decline](decline.md) |
+| `unidentifiable_fit` | [decline](decline.md#classic-production-scenarios) |
 | `unidentifiable_time_axis` | [decline](decline.md) |
 | `unit_mismatch` | [decline](decline.md) |
 | `unknown_completion` | [typewell](typewell.md) |
@@ -180,6 +194,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `unordered_observations` | [series](series.md) |
 | `unordered_or_overlapping_periods` | [series](series.md) |
 | `unordered_windows` | [series](series.md) |
+| `unreachable_rate` | [extended Arps profiles](decline.md#extended-arps-profiles) |
 | `unreliable_constraint_solution` | [decline](decline.md) |
 | `unrepresentable_result` | [decline](decline.md) |
 | `unsupported_b` | [decline](decline.md) |

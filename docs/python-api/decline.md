@@ -8,9 +8,9 @@ from wellkit import decline
 
 All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; its `code` comes from the [stable error-code catalog](error-codes.md).
 
-The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
+The detailed contract of each method, with sources and validation cases, is in the specs linked in each section.
 
-The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental free-b paths in this stable module.
+The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental paths in this stable module.
 
 ## Records
 
@@ -306,3 +306,75 @@ Rejections, by `code`: `invalid_interval`, `invalid_b`, `invalid_convention`, `i
 decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effective_unit="fraction")  # 0.75
 decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```
+
+## Extended Arps profiles
+
+`convert_decline(value, *, from_period_days, to_period_days,
+from_convention="nominal", to_convention="nominal", b=0,
+from_unit="fraction", to_unit="fraction")` converts a nominal slope or an
+effective loss at a shared starting instant. Supply each fixed period in days
+and choose `"nominal"`, `"tangent"` or `"secant"` for each representation.
+Fraction is the default for both units. Secant supports b above 1, and signed
+growth when b and decline are both negative. An effective loss close to 100%
+can lose precision on round-trip.
+
+`ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, end_days=None,
+transitions=(), terminal_decline_per_day=None)` evaluates a declared profile.
+Supply nominal decline per day and a positive surface rate in bbl/day. Use
+`rate_at_days`, `cumulative_at_days` and `volume_between_days` for fractional
+elapsed days. Use `rate`, `volume` and `forecast` for calendar dates.
+`diagnostics_at_days` returns nominal D, beta measured from the profile's
+origin, and the active b. `time_at_rate` gives an elapsed day for a strictly
+monotone profile.
+
+Pass `ArpsTransition(at_days, b)` in an ordered tuple to inherit rate and
+nominal decline while changing the exponent. To start with growth, give
+negative D and b and declare an endpoint or a splice. At a growth splice,
+supply the new nonnegative `decline_per_day` on the transition. A terminal
+decline threshold switches the last declining segment to exponential where it
+reaches that threshold. Diagnostics use the segment to the right of a knot.
+
+The profile and conversion are experimental Python APIs.
+[Equations and domain](../../specs/arps-profiles.md) ·
+[Runnable example](../../examples/arps_profiles.py)
+
+## Classic production scenarios
+
+These experimental Python operations use nominal decline per day and surface
+volumes in bbl. See the [equations and assumptions](../../specs/classic-production.md)
+and [runnable example](../../examples/classic_production.py).
+
+- `ProductionCurve(anchor, q0_bbl_day, decline_per_day, b, *, ramp=None, plateau=None,
+  terminal_decline_per_day=None)` starts at the beginning of `anchor`.
+  `Ramp(initial_rate_bbl_day, duration_days)` builds to `q0_bbl_day`.
+  `Plateau(duration_days)` holds that rate. Either stage can be omitted.
+  Arps starts at `decline_start_days`. With positive b and terminal decline
+  strictly between zero and initial decline, the exponential starts at
+  `terminal_start_days`. Both properties use elapsed days since `anchor`.
+  Use `rate_at_days`, `cumulative_at_days` and `volume_between_days` for
+  fractional times, or `rate`, `volume` and `forecast` for calendar dates.
+- `fit_cumulative_time(points, *, origin, cumulative_origin_bbl, basis, b,
+  decline_bounds_per_day, max_iterations=128)` fits dated
+  `CumulativeTimePoint(at, cumulative_bbl)` observations. Pass `basis="surface"`
+  and specify b or pass None to estimate it in [0, 1].
+  `CumulativeTimeFit` returns an Arps model, the supplied datum and basis, fitted
+  incremental bbl, residuals in bbl, RMSE, active bounds, identification,
+  convergence status and evaluations. SciPy refines sampled minima with
+  bounded scalar searches that use `max_iterations` per refinement. The
+  requested `xatol=1e-11` applies in normalized coordinates. Final numerical
+  precision depends on the solver's stopping criterion and the shape of the
+  objective. Endpoints compete with refined candidates and can be returned
+  exactly. A failed refinement raises
+  `fit_not_converged`. Identification measures local sensitivity of the
+  volume shape after eliminating amplitude and, for free b, decline.
+  Short or saturated histories can remain weakly identified even when the
+  solver succeeds or a bound is active. The diagnostic describes numerical
+  sensitivity near the chosen solution and supplies no confidence interval
+  or global uniqueness guarantee. The fit uses the cumulative volume
+  objective. `fit_rate_cumulative` uses instantaneous rates as the response.
+- `solve_target_eur(*, anchor, historical_bbl, target_total_bbl, q0_bbl_day, b,
+  minimum_rate_bbl_day, decline_bounds_per_day)` solves the initial nominal
+  decline for a single Arps segment. `TargetEUR` reports historical and
+  remaining volume separately, the modeled total, cutoff age and rate, and
+  the forward residual. The target is an engineering scenario conditional on
+  those inputs. The end condition is a positive rate floor.

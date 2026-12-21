@@ -36,6 +36,10 @@ PERIOD = s.Period(START, END)
 FLOW = s.DiscountedFlow(0, 2, 2)
 WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
 FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+RAMP = d.Ramp(0, 2.5)
+PLATEAU = d.Plateau(4)
+STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
+                           terminal_decline_per_day=.01)
 
 SAMPLES = (
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
@@ -47,7 +51,14 @@ SAMPLES = (
     PERSIST_ROW, SCENARIO, p.VolumeCalibration(310, 300, 10),
     p.VolumeInterval(280, 320, 0.9, 10, 1),
     d.PLE(START, 10, 0.1, 0, 0.5), d.SEPD(START, 10, 30, 0.5), CURVE,
-    d.CumulativePoint(0, 10), d.Duong(START, END, 10, 1, 1.5),
+    d.CumulativePoint(0, 10), d.CumulativeTimePoint(START, 5),
+    d.CumulativeTimeFit(CURVE, 5, "surface", (0, 10), (0, 0), 0,
+                        ("decline_lower",), "identified", "converged", 20),
+    RAMP, PLATEAU, STAGED,
+    d.solve_target_eur(anchor=START, historical_bbl=100, target_total_bbl=200,
+                       q0_bbl_day=10, b=0, minimum_rate_bbl_day=5,
+                       decline_bounds_per_day=(0, 1)),
+    d.Duong(START, END, 10, 1, 1.5),
     d.Exponential(), PROJECTION[0], d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)),
     FREE, d.Hyperbolic(b=0.5),
     d.LateBDF(START, END, 10, 0.01, 0, "single_phase_constant_pwf"),
@@ -96,7 +107,8 @@ def public_records():
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
         for module in (d, p, s, t)
         for name in module.__all__
-        if inspect.isclass(getattr(module, name))
+        if inspect.isclass(value := getattr(module, name))
+        and not getattr(value, "__python_only__", False)
     }
 
 

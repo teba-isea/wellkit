@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
+- Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
+
+- Declare NumPy and SciPy as runtime dependencies and load SciPy on demand for bounded cumulative-time fits.
+
+- Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
+- Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
+
 ## [0.6.0] - 2026-12-19
 
 - Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.
