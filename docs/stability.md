@@ -51,7 +51,7 @@ this API emits no stability warnings.
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 
-### Experimental modular monthly fitting
+### Experimental decline, modular monthly fitting and log-time diagnostics
 
 These exports are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
@@ -59,6 +59,9 @@ release. Importing them emits no stability warnings.
 | Export | Experimental scope |
 | --- | --- |
 | `wellkit.decline.SegmentedTHM` | Entire export |
+| `wellkit.decline.SmoothTHM` | Entire export |
+| `wellkit.series.bourdet_derivative` | Entire export |
+| `wellkit.series.log_time_grid` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |
 | `wellkit.production.MonthlyTHM` | Entire export |
 | `wellkit.production.THMRecipeP` | Entire export |

@@ -51,6 +51,7 @@ raise the subset relevant to their inputs.
 | `insufficient_data` | [decline](decline.md), [production](production.md) |
 | `insufficient_points` | [decline](decline.md), [series](series.md) |
 | `integer_offset_required` | [series](series.md) |
+| `integration_failed` | [smooth THM](decline.md#smooth-transient-hyperbolic-decline) |
 | `integration_limit` | [decline](decline.md) |
 | `interpolation_domain` | [typewell](typewell.md) |
 | `interval_outside_domain` | [series](series.md) |
@@ -72,6 +73,7 @@ raise the subset relevant to their inputs.
 | `invalid_convention` | [decline](decline.md) |
 | `invalid_conversion` | [series](series.md) |
 | `invalid_conversion_factor` | [series](series.md) |
+| `invalid_count` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_coverage` | [production](production.md) |
 | `invalid_cumulative_order` | [decline](decline.md) |
 | `invalid_date` | [decline](decline.md) |
@@ -127,10 +129,12 @@ raise the subset relevant to their inputs.
 | `invalid_refinement_tolerance` | [decline](decline.md) |
 | `invalid_request` | [call](serialization.md#call-with-json-values) |
 | `invalid_reset_indices` | [series](series.md) |
+| `invalid_samples` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_scale` | [production](production.md) |
 | `invalid_schedule` | [decline](decline.md) |
 | `invalid_segment` | [decline](decline.md) |
 | `invalid_selection` | [series](series.md) |
+| `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_starts` | [decline](decline.md) |
 | `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md) |
 | `invalid_tolerance` | [series](series.md) |
@@ -155,7 +159,7 @@ raise the subset relevant to their inputs.
 | `nonpositive_rate` | [decline](decline.md) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
-| `numeric_range` | [decline](decline.md), [production](production.md) |
+| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md) |
 | `observation_outside_periods` | [series](series.md) |
 | `outside_declared_bdf` | [decline](decline.md) |
 | `outside_declared_bdf_window` | [decline](decline.md) |

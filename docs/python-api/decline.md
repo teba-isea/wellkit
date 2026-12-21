@@ -330,3 +330,20 @@ rate, nominal decline and cumulative production at the transitions. Use
 `volume` for interval totals, especially when the interval is short relative
 to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
 for equations, sources, limits and numerical checks.
+
+## Smooth transient hyperbolic decline
+
+`SmoothTHM(q0_bbl_day=..., decline_per_day=..., final_b=..., telf_days=...)`
+uses the same elapsed-day units and rate, cumulative and interval-volume
+methods as the segmented curve. Initial decline is nominal per day.
+Use `D(days)` for instantaneous nominal decline, `beta(days)` for
+the dimensionless negative log-rate slope against log-time, and
+`b(days)` for the continuous exponent. The transition's inflection is
+at 2.5 times `telf_days`. The final exponent lies in [0, 2].
+
+This experimental curve is evaluable from supplied parameters. It uses
+the exponential integral for the loss ratio and adaptive quadrature for
+rate and volume. SciPy loads on demand. Quadrature targets a relative
+tolerance of 2e-10 per integral. The physical accuracy depends on the
+decline assumptions and supplied parameters. See the [scientific
+contract](../../specs/smooth-thm-log-time.md) for limits and error codes.

@@ -86,6 +86,7 @@ routes = [
     "decline.scale_to_monthly_volume",
     "decline.Schedule",
     "decline.SegmentedTHM",
+    "decline.SmoothTHM",
     "decline.Segment",
     "decline.forecast_to_limits",
 ]
@@ -94,6 +95,7 @@ contracts = [
     "monthly-comparison",
     "monthly-forecast-methods",
     "monthly-segmented-thm",
+    "smooth-thm-log-time",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",
@@ -327,6 +329,8 @@ routes = [
     "series.integrate",
     "series.fit_polynomial",
     "series.r_squared",
+    "series.log_time_grid",
+    "series.bourdet_derivative",
     "series.discount_flows",
 ]
 contracts = [
@@ -336,6 +340,7 @@ contracts = [
     "series-comparison",
     "series-interpolation",
     "series-numerics",
+    "smooth-thm-log-time",
     "series-polynomial-fit",
     "series-discount",
 ]

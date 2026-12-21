@@ -94,6 +94,7 @@ SAMPLES = (
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.SegmentedTHM",
+    "decline.SmoothTHM",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
     "production.MonthlyFitDiagnostics",

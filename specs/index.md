@@ -12,6 +12,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 | --- | --- | --- | --- |
 | Monthly oil comparison | Arps fit, rescaling and persistence. Optional reference to review rejected fits | [monthly-comparison](monthly-comparison.md) | [Analytic controls](cases/monthly-comparison.json) |
 | Segmented THM and modular monthly fitting | Experimental Python API with explicit curve, objective, calendar window and fallback | [monthly-segmented-thm](monthly-segmented-thm.md) | [Installed-API checks](../evaluation/evaluate_segmented_thm.py) |
+| Smooth THM and log-time diagnostics | Experimental Gompertz decline, log-time grid and Bourdet derivative | [smooth-thm-log-time](smooth-thm-log-time.md) | [Installed-API checks](../evaluation/evaluate_smooth_thm_log_time.py) |
 | Explicit monthly production methods | Persistence, weighted Arps, availability scenarios and recent rates and interval by ranges | [monthly-forecast-methods](monthly-forecast-methods.md) | [Synthetic cases](cases/monthly-forecast-methods.json) |
 | Monthly exponential Arps for oil | Implemented; initial port preserved | [arps-monthly](arps-monthly.md) | [Constant](cases/arps-monthly-constant.json), [fit](cases/arps-monthly-fit.json), [forecast](cases/arps-monthly-forecast.json), [measured zero](cases/arps-monthly-measured-zero.json), [rejections](cases/arps-monthly-rejections.json) |
 | Cell-by-cell subtraction of aligned grids | Implemented; 1 item, PR #5 | [grid-subtract-aligned](grid-subtract-aligned.md) | [Synthetic JSON](cases/grid-subtract-aligned.json) |
