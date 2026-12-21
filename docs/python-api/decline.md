@@ -329,9 +329,11 @@ and [runnable example](../../examples/classic_production.py).
   `CumulativeTimeFit` returns an Arps model, the supplied datum and basis, fitted
   incremental bbl, residuals in bbl, RMSE, active bounds, identification,
   convergence status and evaluations. SciPy refines sampled minima with
-  bounded scalar searches using `xatol=1e-11` in normalized coordinates
-  and `max_iterations` per refinement. Endpoints compete with refined
-  candidates and can be returned exactly. A failed refinement raises
+  bounded scalar searches that use `max_iterations` per refinement. The
+  requested `xatol=1e-11` applies in normalized coordinates. Final numerical
+  precision depends on the solver's stopping criterion and the shape of the
+  objective. Endpoints compete with refined candidates and can be returned
+  exactly. A failed refinement raises
   `fit_not_converged`. Identification measures local sensitivity of the
   volume shape after eliminating amplitude and, for free b, decline.
   Short or saturated histories can remain weakly identified even when the

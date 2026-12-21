@@ -3,21 +3,65 @@
 from datetime import date, datetime, timedelta
 from math import exp, expm1, fsum, hypot
 from pathlib import Path
-import subprocess
-import sys
 
 import pytest
 
 from wellkit import WellkitError, call, decline, serialize
+
+from _classic_evaluator import EvaluatorTimeout, run_classic_evaluator
 
 ORIGIN = date(2024, 1, 1)
 
 
 def test_independent_classic_production_evaluator(tmp_path):
     script = Path(__file__).resolve().parents[1] / "evaluation" / "classic_production.py"
-    result = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path,
-                            capture_output=True, text=True, timeout=30)
-    assert result.returncode == 0, result.stderr or result.stdout
+    result = run_classic_evaluator(script, tmp_path)
+    assert result.returncode == 0, result.diagnostics()
+    assert "Classic production acceptance passed using " in result.stdout
+    print(result.diagnostics())
+
+
+def test_evaluator_allows_slow_startup_with_a_separate_calculation_budget(tmp_path):
+    script = tmp_path / "evaluator.py"
+    script.write_text("import sys\nprint('calculation result')\nprint('calculation log', file=sys.stderr)\n")
+    result = run_classic_evaluator(
+        script, tmp_path, startup_code="from time import sleep\nsleep(.7)",
+        startup_timeout=5, calculation_timeout=.35,
+    )
+    assert result.returncode == 0, result.diagnostics()
+    assert result.startup_seconds >= .7
+    assert result.stdout == "calculation result\n"
+    assert result.stderr == "calculation log\n"
+
+
+@pytest.mark.parametrize("phase", ["startup/imports", "calculation"])
+def test_evaluator_kills_hung_child_and_retains_phase_output(tmp_path, phase):
+    hang = "import sys, threading\nprint('entered phase', file=sys.stderr)\nthreading.Event().wait()"
+    script = tmp_path / "evaluator.py"
+    script.write_text(hang if phase == "calculation" else "raise AssertionError('unexpected calculation')")
+    with pytest.raises(EvaluatorTimeout, match=f"evaluator {phase} exceeded") as error:
+        run_classic_evaluator(
+            script, tmp_path, startup_code=hang if phase == "startup/imports" else "",
+            startup_timeout=.5 if phase == "startup/imports" else 5, calculation_timeout=.5,
+        )
+    run = error.value.run
+    assert error.value.phase == phase
+    assert run.returncode != 0
+    assert run.stderr == "entered phase\n"
+    assert (run.calculation_seconds is None) == (phase == "startup/imports")
+    assert list(tmp_path.iterdir()) == [script]
+
+
+@pytest.mark.parametrize("fails_in_startup", [True, False])
+def test_evaluator_preserves_child_exit_and_traceback(tmp_path, fails_in_startup):
+    failure = "raise RuntimeError('child failed')"
+    script = tmp_path / "evaluator.py"
+    script.write_text(failure if not fails_in_startup else "raise AssertionError('unexpected calculation')")
+    result = run_classic_evaluator(script, tmp_path, startup_code=failure if fails_in_startup else "")
+    assert result.returncode == 1
+    assert "Traceback (most recent call last)" in result.stderr
+    assert result.stderr.endswith("RuntimeError: child failed\n")
+    assert (result.calculation_seconds is None) == fails_in_startup
 
 
 def test_constant_plateau_and_decline_match_an_explicit_date_schedule():
