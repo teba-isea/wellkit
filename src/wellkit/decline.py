@@ -1,4 +1,4 @@
-"""Decline curves: fit monthly volumes or rates, project on calendar months, cut at limits.
+"""Fit decline curves, project on calendar months, and evaluate production limits.
 
 See docs/python-api/decline.md for the contract of each operation.
 """
@@ -23,6 +23,12 @@ from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
 from ._kernels.decline.arps_schedule import Schedule, Segment
 from ._kernels.decline.arps_weighted import WeightedMonthlyFit
+from ._kernels.decline.classic_cumulative_time import (
+    CumulativeTimeFit, CumulativeTimePoint, fit_cumulative_time,
+)
+from ._kernels.decline.classic_production import (
+    Plateau, ProductionCurve, Ramp, TargetEUR, solve_target_eur,
+)
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
@@ -35,24 +41,31 @@ from ._validation import _iterable
 __stability__ = "stable"
 
 __all__ = [
-    "PLE", "SEPD", "Arps", "CumulativePoint", "Duong", "Exponential", "ForecastRow",
-    "FreeB", "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
-    "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume",
+    "PLE", "SEPD", "Arps", "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint",
+    "Duong", "Exponential", "ForecastRow", "FreeB", "FreeBMonthlyFit", "Hyperbolic",
+    "LateBDF", "LateFit", "LateFreeB", "LimitedForecast", "LimitedRow", "MonthlyFit",
+    "MonthlyVolume", "Plateau", "ProductionCurve", "Ramp",
     "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
-    "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment",
+    "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment", "TargetEUR",
     "WeightedExponential", "WeightedMonthlyFit",
-    "effective_to_nominal", "fit_late", "fit_monthly", "fit_rate_cumulative",
+    "effective_to_nominal", "fit_cumulative_time", "fit_late", "fit_monthly", "fit_rate_cumulative",
     "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
-    "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate",
+    "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate", "solve_target_eur",
 ]
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF):
+for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF,
+                CumulativeTimeFit, CumulativeTimePoint, Plateau, ProductionCurve, Ramp, TargetEUR,
+                fit_cumulative_time, solve_target_eur):
     _record.__module__ = __name__
 
 
-def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF, *, as_of: date,
+fit_cumulative_time.__stability__ = "experimental"
+solve_target_eur.__stability__ = "experimental"
+
+
+def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve, *, as_of: date,
              months: int) -> tuple[ForecastRow, ...]:
     """Project a decline curve onto calendar months after as_of."""
     return _exponential.forecast(curve, as_of=as_of, months=months)

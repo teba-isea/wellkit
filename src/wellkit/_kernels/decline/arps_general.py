@@ -19,6 +19,30 @@ def _log_ratio(x: float) -> float:
     return 1.0 if x == 0 else log1p(x) / x
 
 
+def _state_at(rate, decline, b, days):
+    """Rate and nominal decline at nonnegative elapsed days."""
+    dt = decline * days
+    if b != 0 and not _finite_number(dt):
+        raise WellkitError("D times elapsed days exceeds floating-point range",
+                           code="numeric_range")
+    x = b * dt if b else 0.0
+    return rate * exp(-dt * _log_ratio(x)), decline / (1 + x)
+
+
+def _unit_integral(decline, b, days):
+    """Integral for unit initial rate and local interval width."""
+    dh = decline * days
+    if not isfinite(dh):
+        if b == 0:
+            return 1 / decline
+        raise WellkitError("local D times interval days exceeds floating-point range",
+                           code="numeric_range")
+    ratio = _log_ratio(b * dh)
+    y = (1 - b) * dh * ratio
+    decay = 1.0 if y == 0 else -expm1(-y) / y
+    return days * ratio * decay
+
+
 @dataclass(frozen=True)
 class Arps:
     anchor: date
@@ -61,8 +85,7 @@ class Arps:
         if self.b == 0:
             return _ExponentialModel(self.anchor, self.q0_bbl_day,
                                      self.decline_per_day).rate(at)
-        dt = self._scaled_time(t)
-        return self.q0_bbl_day * exp(-dt * _log_ratio(self.b * dt))
+        return _state_at(self.q0_bbl_day, self.decline_per_day, self.b, t)[0]
 
     def volume(self, start: date, stop: date) -> float:
         """Analytical integral in bbl over [start, stop), in calendar days."""
@@ -76,14 +99,7 @@ class Arps:
         days = (stop - start).days
         # Integrate locally at start, avoiding subtraction of two cumulatives.
         d_local = self.decline_per_day / (1 + self.b * self._scaled_time(t))
-        dh = d_local * days
-        if not isfinite(dh):
-            raise WellkitError("local D times interval days exceeds floating-point range",
-                               code="numeric_range")
-        ratio = _log_ratio(self.b * dh)
-        y = (1 - self.b) * dh * ratio
-        decay = 1.0 if y == 0 else -expm1(-y) / y
-        result = self.rate(start) * (days * ratio * decay)
+        result = self.rate(start) * _unit_integral(d_local, self.b, days)
         if not isfinite(result):
             raise WellkitError("volume exceeds floating-point range", code="numeric_range")
         return result

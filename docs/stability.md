@@ -30,15 +30,26 @@ least one minor release before removing stable public API or changing it
 incompatibly. For example, an API deprecated in 0.5.0 can be removed in
 0.6.0 at the earliest.
 
-### Experimental free-b API in stable modules
+<a id="experimental-free-b-api-in-stable-modules"></a>
 
-The following free-b API may change in any minor release. Fully experimental
+### Experimental API in stable modules
+
+The following exports may change in any minor release. Fully experimental
 exports declare `__stability__ = "experimental"`. Shared entry points are
 experimental only when called with the listed model. Importing and using
 this API emits no stability warnings.
 
 | Export | Experimental scope |
 | --- | --- |
+| `wellkit.decline.CumulativeTimeFit` | Entire export |
+| `wellkit.decline.CumulativeTimePoint` | Entire export |
+| `wellkit.decline.Plateau` | Entire export |
+| `wellkit.decline.ProductionCurve` | Entire export |
+| `wellkit.decline.Ramp` | Entire export |
+| `wellkit.decline.TargetEUR` | Entire export |
+| `wellkit.decline.fit_cumulative_time` | Entire export |
+| `wellkit.decline.solve_target_eur` | Entire export |
+| `wellkit.decline.forecast` | With `ProductionCurve` |
 | `wellkit.decline.FreeB` | Entire export |
 | `wellkit.decline.FreeBMonthlyFit` | Entire export |
 | `wellkit.decline.RateTimeFreeB` | Entire export |

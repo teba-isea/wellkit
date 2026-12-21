@@ -336,3 +336,17 @@ contracts = [
     "series-polynomial-fit",
     "series-discount",
 ]
+
+[workflows.classic-production]
+purpose = "Evaluate staged classic production, fit cumulative, and invert a rate-limited target"
+example = "examples/classic_production.py"
+routes = [
+    "decline.Ramp",
+    "decline.Plateau",
+    "decline.ProductionCurve",
+    "decline.forecast",
+    "decline.CumulativeTimePoint",
+    "decline.fit_cumulative_time",
+    "decline.solve_target_eur",
+]
+contracts = ["classic-production"]

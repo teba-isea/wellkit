@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
+- Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
+
 ## [0.6.0] - 2026-12-19
 
 - Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.
