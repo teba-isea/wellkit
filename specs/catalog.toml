@@ -109,6 +109,12 @@ contracts = [
     "forecast-limits",
 ]
 
+[workflows.multiphase]
+purpose = "Forecast associated gas, condensate and water by calendar month"
+example = "examples/multiphase_monthly.py"
+routes = ["multiphase.forecast_oil", "multiphase.forecast_gas"]
+contracts = ["multiphase-monthly"]
+
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
 example = "examples/typewell_calendar.py"

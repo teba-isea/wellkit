@@ -1,0 +1,255 @@
+"""Compose surface-phase forecasts from full calendar-month primary volumes."""
+
+from calendar import monthrange
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from fractions import Fraction
+from itertools import pairwise
+from math import isfinite
+from typing import Literal
+
+from . import decline, production
+from ._errors import WellkitError
+from ._kernels.decline.arps_monthly import _first
+from ._validation import _iterable
+from ._warnings import _warn_experimental
+
+__stability__ = "experimental"
+_warn_experimental(__name__)
+
+__all__ = [
+    "ConstantRatio",
+    "GasMonthlyVolume",
+    "GasStandard",
+    "MonthlyForecast",
+    "MonthlyForecastRow",
+    "MonthlyRatio",
+    "MonthlyRatios",
+    "PhaseVolume",
+    "forecast_gas",
+    "forecast_oil",
+]
+
+_RatioKind = Literal["GOR", "WOR", "CGR", "WGR"]
+_SCF_PER_MMSCF = 1_000_000
+
+
+@dataclass(frozen=True)
+class GasStandard:
+    """Shared gas reporting conditions, in psia and degrees Fahrenheit."""
+
+    pressure_psia: float
+    temperature_f: float
+
+
+@dataclass(frozen=True)
+class GasMonthlyVolume:
+    """Surface gas in scf for the full month beginning on month."""
+
+    month: date
+    volume_scf: float
+
+
+@dataclass(frozen=True)
+class ConstantRatio:
+    """One effective ratio for all forecast months, in the units of kind."""
+
+    kind: _RatioKind
+    value: float
+
+
+@dataclass(frozen=True)
+class MonthlyRatio:
+    """Effective ratio for the full month beginning on month."""
+
+    month: date
+    value: float
+
+
+@dataclass(frozen=True)
+class MonthlyRatios:
+    """Effective ratios keyed by their unique first-of-month dates."""
+
+    kind: _RatioKind
+    values: Iterable[MonthlyRatio]
+
+
+@dataclass(frozen=True)
+class PhaseVolume:
+    """Interval volume, mean calendar-day rate, and forecast cumulative volume."""
+
+    volume: float
+    average_rate: float
+    cumulative: float
+    volume_unit: Literal["STB", "scf", "bbl"]
+
+
+@dataclass(frozen=True)
+class MonthlyForecastRow:
+    """Surface forecast for one month, with an absent oil or condensate phase."""
+
+    month: date
+    days: int
+    oil: PhaseVolume | None
+    gas: PhaseVolume
+    condensate: PhaseVolume | None
+    water: PhaseVolume
+
+
+@dataclass(frozen=True)
+class MonthlyForecast:
+    """Time-ordered forecasts at the declared gas reporting conditions."""
+
+    gas_basis: GasStandard
+    rows: tuple[MonthlyForecastRow, ...]
+
+
+def forecast_oil(
+    primary: Iterable[decline.MonthlyVolume]
+    | production.MonthlyForecast
+    | production.AvailabilityForecast,
+    *,
+    gor: ConstantRatio | MonthlyRatios,
+    wor: ConstantRatio | MonthlyRatios,
+    gas_basis: GasStandard,
+) -> MonthlyForecast:
+    """Project gas and water from realized stock-tank oil and GOR/WOR."""
+    volumes = _primary_volumes(_oil_months(primary), decline.MonthlyVolume, "volume_bbl")
+    return _forecast(volumes, gor, wor, gas_basis, is_gas=False)
+
+
+def forecast_gas(
+    primary: Iterable[GasMonthlyVolume],
+    *,
+    cgr: ConstantRatio | MonthlyRatios,
+    wgr: ConstantRatio | MonthlyRatios,
+    gas_basis: GasStandard,
+) -> MonthlyForecast:
+    """Project condensate and water from gas in scf and CGR/WGR in bbl/MMscf."""
+    volumes = _primary_volumes(primary, GasMonthlyVolume, "volume_scf")
+    return _forecast(volumes, cgr, wgr, gas_basis, is_gas=True)
+
+
+def _oil_months(primary):
+    if isinstance(primary, production.MonthlyForecast):
+        source = _iterable(primary.forecast, "forecast", code="invalid_primary")
+        next(source, None)  # The stable forecast starts with its cutoff marker.
+        row_type = decline.ForecastRow
+    elif isinstance(primary, production.AvailabilityForecast):
+        source = _iterable(primary.rows, "scenario rows", code="invalid_primary")
+        row_type = production.ScenarioVolume
+    else:
+        yield from _iterable(primary, "primary", code="invalid_primary")
+        return
+
+    for row in source:
+        if not isinstance(row, row_type):
+            raise WellkitError("invalid oil forecast row", code="invalid_primary")
+        end = row.month_end
+        if type(end) is not date or end.day != monthrange(end.year, end.month)[1]:
+            raise WellkitError("forecast row must close at month end", code="invalid_month")
+        yield decline.MonthlyVolume(end.replace(day=1), row.volume_bbl)
+
+
+def _primary_volumes(primary, row_type, volume_field):
+    volumes = {}
+    for row in _iterable(primary, "primary", code="invalid_primary"):
+        if not isinstance(row, row_type):
+            raise WellkitError("primary row has the wrong phase or record type",
+                               code="invalid_primary")
+        if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
+            raise WellkitError("primary volume must cover the full month", code="invalid_primary")
+        month = _first(row.month)
+        if month in volumes:
+            raise WellkitError("primary month appears more than once", code="duplicate_month")
+        volumes[month] = _number(getattr(row, volume_field), volume_field, "invalid_primary")
+    if not volumes:
+        raise WellkitError("primary must contain at least one month", code="invalid_primary")
+    months = sorted(volumes)
+    for earlier, later in pairwise(months):
+        if 12 * (later.year - earlier.year) + later.month - earlier.month != 1:
+            raise WellkitError("primary months must be consecutive", code="missing_month")
+    return {month: volumes[month] for month in months}
+
+
+def _ratio_values(spec, kind, months):
+    if not isinstance(spec, (ConstantRatio, MonthlyRatios)):
+        raise WellkitError(f"{kind} requires a constant or monthly ratio", code="invalid_ratio")
+    if spec.kind != kind:
+        raise WellkitError(f"expected ratio kind {kind}", code="incompatible_ratio")
+    if isinstance(spec, ConstantRatio):
+        value = _number(spec.value, kind, "invalid_ratio")
+        return dict.fromkeys(months, value)
+
+    values = {}
+    for row in _iterable(spec.values, kind, code="invalid_ratio"):
+        if not isinstance(row, MonthlyRatio):
+            raise WellkitError(f"{kind} requires MonthlyRatio records", code="invalid_ratio")
+        month = _first(row.month)
+        if month in values:
+            raise WellkitError(f"{kind} month appears more than once", code="duplicate_month")
+        values[month] = _number(row.value, kind, "invalid_ratio")
+    if values.keys() != months:
+        raise WellkitError(f"{kind} must cover exactly the primary months", code="ratio_coverage")
+    return values
+
+
+def _number(value, name, code, *, floor=0, strict=False):
+    if type(value) not in (int, float):
+        raise WellkitError(f"{name} requires a real number", code=code)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise WellkitError(f"{name} exceeds floating-point range", code="numeric_range") from exc
+    if not isfinite(number) or number < floor or (strict and number == floor):
+        raise WellkitError(f"{name} is outside its physical domain", code=code)
+    return number if number else 0.0
+
+
+def _rounded(value: Fraction, label: str) -> float:
+    """Convert only after all factors have been applied."""
+    try:
+        rounded = float(value)
+    except OverflowError as exc:
+        raise WellkitError(f"{label} exceeds floating-point range", code="numeric_range") from exc
+    if rounded == 0 and value > 0:
+        raise WellkitError(f"{label} is below floating-point range", code="numeric_range")
+    return rounded
+
+
+def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
+    if not isinstance(gas_basis, GasStandard):
+        raise WellkitError("declare gas reporting conditions with GasStandard",
+                           code="invalid_gas_basis")
+    pressure = _number(gas_basis.pressure_psia, "pressure_psia", "invalid_gas_basis", strict=True)
+    temperature = _number(gas_basis.temperature_f, "temperature_f", "invalid_gas_basis",
+                          floor=-459.67, strict=True)
+    hydro_kind, water_kind = ("CGR", "WGR") if is_gas else ("GOR", "WOR")
+    hydro_ratios = _ratio_values(hydrocarbon, hydro_kind, primary.keys())
+    water_ratios = _ratio_values(water, water_kind, primary.keys())
+    divisor = _SCF_PER_MMSCF if is_gas else 1
+    units = ("scf", "bbl", "bbl") if is_gas else ("STB", "scf", "bbl")
+    cumulative = [Fraction(0)] * 3
+    rows = []
+    for month, volume in primary.items():
+        days = monthrange(month.year, month.month)[1]
+        primary_volume = Fraction(volume)
+        volumes = (
+            volume,
+            _rounded(primary_volume * Fraction(hydro_ratios[month]) / divisor,
+                     "associated hydrocarbon volume"),
+            _rounded(primary_volume * Fraction(water_ratios[month]) / divisor, "water volume"),
+        )
+        phases = []
+        for index, (interval, unit) in enumerate(zip(volumes, units, strict=True)):
+            exact = Fraction(interval)
+            cumulative[index] += exact
+            phases.append(PhaseVolume(interval, _rounded(exact / days, "average daily rate"),
+                                      _rounded(cumulative[index], "cumulative volume"), unit))
+        main_phase, associated, water_phase = phases
+        oil, gas, condensate = (
+            (None, main_phase, associated) if is_gas else (main_phase, associated, None)
+        )
+        rows.append(MonthlyForecastRow(month, days, oil, gas, condensate, water_phase))
+    return MonthlyForecast(GasStandard(pressure, temperature), tuple(rows))

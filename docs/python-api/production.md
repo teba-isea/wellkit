@@ -1,5 +1,8 @@
 # `wellkit.production`
 
+Use [the experimental multiphase module](multiphase.md) to compose associated
+phases from the projected oil volumes.
+
 ## How much surface oil will a well produce after the cutoff?
 
 `forecast_monthly(history, model, *, as_of, months, start=None) -> MonthlyForecast`

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
+
 ## [0.6.0] - 2026-12-19
 
 - Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.

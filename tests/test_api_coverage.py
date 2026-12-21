@@ -11,7 +11,10 @@ import wellkit
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src/wellkit"
-PUBLIC = ("production", "decline", "typewell", "series", "spatial", "patterns", "sweep", "fluids", "reservoir")
+PUBLIC = (
+    "production", "decline", "typewell", "series", "spatial", "patterns", "sweep",
+    "fluids", "reservoir", "multiphase",
+)
 
 # Kernel functions no public module calls, with the reason they remain.
 INTERNAL = {

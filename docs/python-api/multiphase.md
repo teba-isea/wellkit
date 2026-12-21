@@ -1,0 +1,48 @@
+# `wellkit.multiphase`
+
+Forecast associated surface phases using a projected primary volume and two
+independently selected ratios. Importing this experimental module emits
+`wellkit.ExperimentalWarning`. Its records and functions are Python-only.
+
+| Function | Required ratios | Returned phases |
+| --- | --- | --- |
+| `forecast_oil(primary, *, gor, wor, gas_basis)` | GOR in scf/STB and WOR in bbl/bbl | Oil (STB), gas (scf), water (bbl) |
+| `forecast_gas(primary, *, cgr, wgr, gas_basis)` | CGR and WGR in bbl/MMscf | Gas (scf), condensate (bbl), water (bbl) |
+
+Supply complete consecutive months with first-of-month labels. For oil, pass
+`decline.MonthlyVolume` records, a `production.MonthlyForecast` or a
+`production.AvailabilityForecast`. A monthly forecast contributes only future
+intervals. An availability forecast contributes its scenario volumes directly,
+so availability is counted once. To use the output of `decline.forecast`,
+take `rows[1:]` and convert each row to
+`decline.MonthlyVolume(row.month_end.replace(day=1), row.volume_bbl)`.
+For gas, supply `GasMonthlyVolume` records in scf.
+
+```python
+from datetime import date
+from wellkit import multiphase as mp
+
+february = date(2024, 2, 1)
+result = mp.forecast_gas(
+    [mp.GasMonthlyVolume(february, 58_000_000)],
+    gas_basis=mp.GasStandard(pressure_psia=14.73, temperature_f=60),
+    cgr=mp.ConstantRatio("CGR", 4),
+    wgr=mp.MonthlyRatios("WGR", [mp.MonthlyRatio(february, 1)]),
+)
+row = result.rows[0]
+assert row.days == 29
+assert row.gas.average_rate == 2_000_000
+assert row.condensate.volume == 232
+assert row.water.cumulative == 58
+```
+
+Each present phase carries interval `volume`, `average_rate` per calendar
+day, forecast `cumulative` and `volume_unit`. A monthly ratio is effective
+over the interval and must be supplied even in a month with zero primary
+production. The caller uses the declared gas pressure and temperature basis
+for the primary volume and all gas-related ratios. One MMscf is one million
+scf. Condensate and oil occupy distinct result fields.
+
+See the [full example](../../examples/multiphase_monthly.py) for both paths and
+the [technical contract](../../specs/multiphase-monthly.md) for the formulas,
+assumptions and `WellkitError` codes.

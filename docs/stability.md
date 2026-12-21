@@ -13,8 +13,9 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.spatial` | experimental |
 | `wellkit.sweep` | experimental |
 | `wellkit.patterns` | experimental |
+| `wellkit.multiphase` | experimental |
 
-The public API of these nine modules consists of the names they export through
+The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
 `wellkit._kernels` are private. At the package root, `wellkit.WellkitError`
 is the error type, `wellkit.ExperimentalWarning` is the warning category,

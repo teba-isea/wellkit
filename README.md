@@ -47,7 +47,7 @@ These synthetic volumes follow an exponential decline. The model assumes that th
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
 | Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The free-b exceptions are listed in the policy below. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | May change in any minor release. Warn once per module per Python process. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase` | May change in any minor release. Warn once per module per Python process. |
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
