@@ -111,7 +111,9 @@ def transitions():
 
     grow = lambda t: rate(20, -0.06, -0.8, t)
     bounded = cls(ORIGIN, 20, -0.06, -0.8, end_days=11)
-    close(bounded.time_at_rate(grow(11)), 11)
+    endpoint = bounded.rate_at_days(11)
+    close(endpoint, grow(11))
+    close(bounded.time_at_rate(endpoint), 11)
     reject("outside_profile", lambda: bounded.rate_at_days(12))
     model = cls(ORIGIN, 20, -0.06, -0.8,
                 transitions=(knot(11, 1.2, decline_per_day=0.05),))
