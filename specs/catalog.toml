@@ -91,6 +91,7 @@ contracts = [
     "workflow-controls",
     "monthly-comparison",
     "monthly-forecast-methods",
+    "monthly-segmented-thm",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",

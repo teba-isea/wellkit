@@ -5342,6 +5342,65 @@
     "```text\nVⱼ = Lⱼ [aⱼ r₀ + bⱼ r₋₁ f + cⱼ r₋₁ (1 − f)]\n```\n"
    ]
   },
+  "specs/monthly-segmented-thm.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0.000001",
+    "0.000001",
+    "0.0002",
+    "0.35",
+    "0.5",
+    "0.8",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1.5",
+    "10",
+    "10000",
+    "1945",
+    "1e-6",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2",
+    "2013",
+    "2018",
+    "20261220",
+    "365.25",
+    "365.25",
+    "5",
+    "5",
+    "5",
+    "50",
+    "64"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "decline . SegmentedTHM ( q0_bbl_day = Q , decline_per_day = D , final_b = B , telf_days = T )",
+    "production . THMRecipeP ( seed = 20261220 , perturbation_stddev = 1e-6 )",
+    "production . forecast_monthly_modular ( history , model , * , as_of , months , . . . )",
+    "z = D * u"
+   ],
+   "fences": [
+    "```text\na = (0, (e-1)*T, (e+1)*T)\nb = (2, 2-(2-B)/e, B)\nz = log(1+b*D*u)/b\nq(u) = Q*exp(-z)\nD(u) = D/(1+b*D*u)\nV(0,u) = (Q/D)*expm1((b-1)*z)/(b-1)\n```\n",
+    "```text\nD = expm1(-2*log1p(-annual_fraction))/(2*365.25)\n```\n"
+   ]
+  },
   "specs/pattern-aggregation.md": {
    "numbers": [
     "0",
