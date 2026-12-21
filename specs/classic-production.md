@@ -67,18 +67,21 @@ from zero with unit initial rate. The positive initial rate is profiled as
 `Q = sum(G_i * Y_i) / sum(G_i^2)`. Search D within caller-supplied finite
 bounds, including zero if allowed. Supply b in [0, 1] to hold it fixed, or
 explicitly supply None to search [0, 1]. A bounded deterministic search
-examines minima sampled on each profile, refines their brackets, and
-compares endpoints. The search resolves local bracket widths and reports
-`converged` or raises `fit_not_converged` on iteration exhaustion.
-Convergence carries no global certificate.
+examines minima sampled on each profile, refines their brackets with
+SciPy, and compares endpoints explicitly. Every refinement must succeed
+before the fit reports `converged`. The fit raises `fit_not_converged`
+when a refinement fails, including on iteration exhaustion. Convergence
+describes the sampled searches. [SciPy bounded scalar minimization](https://docs.scipy.org/doc/scipy/reference/optimize.minimize_scalar-bounded.html)
 
 The result includes the fitted `Arps` model, fitted incremental volumes and
 residuals (observed minus model) in bbl, RMSE, objective evaluation count,
 active bounds and local identification status. The diagnostic examines local
-shape sensitivity after eliminating amplitude, and, when b is free, decline.
-A zero decline leaves free b unidentified. Weak sensitivity can occur for
-short or nearly linear series, and bounds can shape the estimate. Success is
-numerical and provides no uncertainty intervals. The residuals of cumulative
+shape sensitivity near the selected parameters after eliminating amplitude,
+and, when b is free, decline. A zero decline leaves free b unidentified.
+Short histories, nearly linear histories and observations late in a
+saturated curve can show weak sensitivity. The diagnostic can report weak
+identification at an active bound. An identified result indicates local
+numerical sensitivity only. The residuals of cumulative
 observations can be correlated and can vary in variance over time.
 Fitting interval volumes, rates in time, and rate against cumulative each
 defines a separate loss. See also [classic rate–cumulative fit](decline-rate-cum-bounds.md).
@@ -138,9 +141,9 @@ The read-only Wellkit 5K inventory report and its contracts table record
 these distinctions and identifies sensitivity to fit objective, calendar and
 continuation rules. Wellkit keeps nominal inputs, explicit stages and actual
 calendar months. The existing finite date-boundary `Schedule` remains
-available for explicit conventional segments and resets. The methods use the
-standard library, keep existing conversions and JSON contracts, and do not
-fit staged curves or infer availability or reserves.
+available for explicit conventional segments and resets. Cumulative fitting
+loads SciPy on demand. Staged projection and rate-floor inversion use closed
+form calculations. The fit applies to a single classical decline curve.
 
 [Independent executable expectations](../evaluation/classic_production.py)
 use synthetic cases, explicit formula values and quadrature, through the

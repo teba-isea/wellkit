@@ -328,7 +328,16 @@ and [runnable example](../../examples/classic_production.py).
   and specify b or pass None to estimate it in [0, 1].
   `CumulativeTimeFit` returns an Arps model, the supplied datum and basis, fitted
   incremental bbl, residuals in bbl, RMSE, active bounds, identification,
-  convergence status and evaluations. The fit uses the cumulative volume
+  convergence status and evaluations. SciPy refines sampled minima with
+  bounded scalar searches using `xatol=1e-11` in normalized coordinates
+  and `max_iterations` per refinement. Endpoints compete with refined
+  candidates and can be returned exactly. A failed refinement raises
+  `fit_not_converged`. Identification measures local sensitivity of the
+  volume shape after eliminating amplitude and, for free b, decline.
+  Short or saturated histories can remain weakly identified even when the
+  solver succeeds or a bound is active. The diagnostic describes numerical
+  sensitivity near the chosen solution and supplies no confidence interval
+  or global uniqueness guarantee. The fit uses the cumulative volume
   objective. `fit_rate_cumulative` uses instantaneous rates as the response.
 - `solve_target_eur(*, anchor, historical_bbl, target_total_bbl, q0_bbl_day, b,
   minimum_rate_bbl_day, decline_bounds_per_day)` solves the initial nominal

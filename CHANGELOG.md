@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Declare NumPy and SciPy as runtime dependencies and load SciPy on demand for bounded cumulative-time fits.
+
 - Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
 - Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
 

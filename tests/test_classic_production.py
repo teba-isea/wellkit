@@ -1,7 +1,7 @@
 """Public regressions for staged production and cumulative diagnostics."""
 
 from datetime import date, datetime, timedelta
-from math import exp, expm1, hypot
+from math import exp, expm1, fsum, hypot
 from pathlib import Path
 import subprocess
 import sys
@@ -112,3 +112,52 @@ def test_target_on_decline_bound_and_close_to_harmonic():
         )
         assert result.remaining_bbl == pytest.approx(4000, rel=1e-13)
         assert result.end_rate_bbl_day == pytest.approx(11, rel=1e-13)
+
+
+def test_cumulative_fit_passes_controls_to_bounded_solver(monkeypatch):
+    from scipy import optimize
+
+    calls = []
+    original = optimize.minimize_scalar
+
+    def minimize(score, **kwargs):
+        calls.append(kwargs)
+        return original(score, **kwargs)
+
+    monkeypatch.setattr(optimize, "minimize_scalar", minimize)
+    points = [decline.CumulativeTimePoint(ORIGIN + timedelta(days=t), -8000 * expm1(-.01 * t))
+              for t in (20, 45, 90, 150)]
+    options = dict(origin=ORIGIN, cumulative_origin_bbl=0, basis="surface", b=0,
+                   decline_bounds_per_day=(0, .05))
+    fit = decline.fit_cumulative_time(points, **options, max_iterations=64)
+    assert fit.model.decline_per_day == pytest.approx(.01, rel=2e-8)
+    assert calls
+    for call_options in calls:
+        assert call_options["method"] == "bounded"
+        left, right = call_options["bounds"]
+        assert 0 <= left < right <= 1
+        assert call_options["options"] == {"xatol": 1e-11, "maxiter": 64}
+
+    with pytest.raises(WellkitError) as error:
+        decline.fit_cumulative_time(points, **options, max_iterations=1)
+    assert error.value.code == "fit_not_converged"
+
+
+def test_cumulative_fit_explicitly_compares_upper_bound_on_near_saturation():
+    days = (10, 100, 1000, 5000)
+    observed = (100, 100.0001, 100.0002, 100.0003)
+    points = [decline.CumulativeTimePoint(ORIGIN + timedelta(days=t), n)
+              for t, n in zip(days, observed)]
+    fit = decline.fit_cumulative_time(points, origin=ORIGIN, cumulative_origin_bbl=0,
+                                      basis="surface", b=.5, decline_bounds_per_day=(0, 100))
+
+    # Independent fixed-D half-b primitive and linear least-squares amplitude.
+    shape = tuple(t / (1 + 50 * t) for t in days)
+    expected_rate = fsum(n * g for n, g in zip(observed, shape)) / fsum(g ** 2 for g in shape)
+    residuals = tuple(n - expected_rate * g for n, g in zip(observed, shape))
+    assert fit.active_constraints == ("decline_upper",)
+    assert fit.model.decline_per_day == 100
+    assert fit.model.q0_bbl_day == pytest.approx(expected_rate, rel=2e-13)
+    assert fit.residuals_bbl == pytest.approx(residuals, abs=2e-11)
+    assert fit.rmse_bbl == pytest.approx(hypot(*residuals) / 2, abs=2e-11)
+    assert (fit.status, fit.identification) == ("converged", "identified")

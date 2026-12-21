@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
-from math import expm1, fsum, hypot, log1p, sqrt
+from math import expm1, fsum, hypot, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
@@ -45,6 +45,8 @@ class CumulativeTimeFit:
 
 def _profile_minimum(score, max_iterations):
     """Sample a unit interval and refine each sampled minimum, including edges."""
+    from scipy.optimize import minimize_scalar
+
     grid = [i / _PROFILE_STEPS for i in range(_PROFILE_STEPS + 1)]
     values = [score(x) for x in grid]
     best = min(zip(values, grid))
@@ -53,28 +55,16 @@ def _profile_minimum(score, max_iterations):
         if value > min(neighbors) or value == max(neighbors):
             continue
         left, right = grid[max(0, i - 1)], grid[min(_PROFILE_STEPS, i + 1)]
-        best = min(best, _golden(score, left, right, max_iterations))
+        result = minimize_scalar(
+            score, bounds=(left, right), method="bounded",
+            options={"xatol": _PROFILE_TOLERANCE, "maxiter": max_iterations},
+        )
+        x, loss = float(result.x), float(result.fun)
+        if not result.success or not (left <= x <= right and isfinite(loss)):
+            raise WellkitError("cumulative fit could not resolve a sampled minimum",
+                               code="fit_not_converged")
+        best = min(best, (loss, x))
     return best[1]
-
-
-def _golden(score, left, right, max_iterations):
-    weight = (sqrt(5) - 1) / 2
-    c = right - weight * (right - left)
-    d = left + weight * (right - left)
-    fc, fd = score(c), score(d)
-    for _ in range(max_iterations):
-        if right - left <= _PROFILE_TOLERANCE:
-            return min((fc, c), (fd, d))
-        if fc <= fd:
-            right, d, fd = d, c, fc
-            c = right - weight * (right - left)
-            fc = score(c)
-        else:
-            left, c, fc = c, d, fd
-            d = left + weight * (right - left)
-            fd = score(d)
-    raise WellkitError("cumulative fit did not resolve a sampled minimum within max_iterations",
-                       code="fit_not_converged")
 
 
 def _orthogonal(vector, basis):

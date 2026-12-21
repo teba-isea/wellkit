@@ -28,7 +28,7 @@ assert set(sys.argv[2:]).isdisjoint(sys.modules), sys.argv
 """
     result = subprocess.run(
         [sys.executable, "-I", "-W", "error", "-c", code, name,
-         *(f"wellkit.{name}" for name in EXPERIMENTAL)],
+         "numpy", "scipy", *(f"wellkit.{name}" for name in EXPERIMENTAL)],
         capture_output=True,
         text=True,
     )
