@@ -16,11 +16,11 @@ def dependencies(label):
     return np, scipy, least_squares
 
 
-def solve(np, least_squares, residuals, x0, bounds, *, label, loss, scale, max_nfev,
-          tolerance=1e-8):
+def _run(np, least_squares, residuals, x0, bounds, *, label, loss, scale, max_nfev,
+         tolerance, method="trf"):
     try:
-        opt = least_squares(
-            residuals, x0, bounds=bounds, method="trf", jac="2-point", x_scale=None,
+        return least_squares(
+            residuals, x0, bounds=bounds, method=method, jac="2-point", x_scale=None,
             ftol=tolerance, xtol=tolerance, gtol=tolerance, max_nfev=max_nfev,
             loss=loss, f_scale=scale,
         )
@@ -28,7 +28,17 @@ def solve(np, least_squares, residuals, x0, bounds, *, label, loss, scale, max_n
         raise
     except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
         raise WellkitError(f"{label} failed: {exc}", code="fit_failed") from exc
-    if (not opt.success or not np.all(np.isfinite(opt.x)) or not np.all(np.isfinite(opt.fun))
-            or not np.isfinite(opt.cost) or not np.isfinite(opt.optimality)):
+
+
+def _finite_result(np, opt):
+    return (np.all(np.isfinite(opt.x)) and np.all(np.isfinite(opt.fun))
+            and np.isfinite(opt.cost) and np.isfinite(opt.optimality))
+
+
+def solve(np, least_squares, residuals, x0, bounds, *, label, loss, scale, max_nfev,
+          tolerance=1e-8):
+    opt = _run(np, least_squares, residuals, x0, bounds, label=label, loss=loss, scale=scale,
+               max_nfev=max_nfev, tolerance=tolerance)
+    if not opt.success or not _finite_result(np, opt):
         raise WellkitError(f"{label} failed (status {opt.status}): {opt.message}", code="fit_failed")
     return opt

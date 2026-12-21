@@ -2,8 +2,10 @@
 
 See docs/python-api/decline.md for the contract of each operation.
 """
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import date
+from typing import Literal
 
 from ._errors import WellkitError
 from ._kernels.decline import anchoring as _anchoring
@@ -17,6 +19,7 @@ from ._kernels.decline import classic_rate_time as _rate_time
 from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline import conventions as _conventions
 from ._kernels.decline import forecast_limits as _limits
+from ._kernels.decline import historical_rate_window as _historical_rate
 from ._kernels.decline import rate_time_window as _windowed
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
@@ -36,6 +39,9 @@ from ._kernels.decline.classic_production import (
 from ._kernels.decline.conventions import convert_decline
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
+from ._kernels.decline.historical_rate_window import (
+    FitStart, HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation,
+)
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.rate_time_window import (
     EURScenario, EURSensitivity, RansacControls, RateTimeOptions, WindowedRateTimeFit,
@@ -56,8 +62,9 @@ __all__ = [
     "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsParameter", "ArpsProfile",
     "ArpsSegment", "ArpsTransition", "GeneralArpsProfile",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
-    "EURScenario", "EURSensitivity", "Exponential", "ForecastRow", "FreeB",
-    "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
+    "EURScenario", "EURSensitivity", "Exponential", "FitStart", "ForecastRow", "FreeB",
+    "FreeBMonthlyFit", "HistoricalRateAttempt", "HistoricalRateFit", "HistoricalRateObservation",
+    "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume", "Plateau",
     "ProductionCurve", "Ramp", "RansacControls", "RateCumulativeBounds",
     "RateCumulativeFit", "RatePoint", "RateTimeFit", "RateTimeFixedB", "RateTimeFreeB",
@@ -65,7 +72,7 @@ __all__ = [
     "SmoothTHM", "THMExponentialTerminal", "THMHyperbolicTerminal", "TargetEUR",
     "WeightedExponential", "WeightedMonthlyFit", "WindowedRateTimeFit",
     "convert_decline", "effective_to_nominal", "eur_sensitivity", "fit_cumulative_time",
-    "fit_late", "fit_monthly", "fit_rate_cumulative", "fit_rate_time", "fit_rate_time_window",
+    "fit_late", "fit_monthly", "fit_monthly_rate_window", "fit_rate_cumulative", "fit_rate_time", "fit_rate_time_window",
     "forecast", "forecast_to_limits", "late_from_match", "nominal_to_effective",
     "reanchor", "scale_to_monthly_volume", "scale_to_rate", "solve_target_eur",
 ]
@@ -74,7 +81,8 @@ __all__ = [
 # The kernels share these classes with the public API. Stored specs use public names.
 for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition,
                 GeneralArpsProfile, CumulativeTimeFit,
-                CumulativeTimePoint, Duong, EURScenario, EURSensitivity, LateBDF, PLE, Plateau,
+                CumulativeTimePoint, Duong, EURScenario, EURSensitivity, FitStart,
+                HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation, LateBDF, PLE, Plateau,
                 ProductionCurve, Ramp, RansacControls, RateTimeOptions, SEPD, Schedule, Segment,
                 SegmentedTHM, SmoothTHM, THMExponentialTerminal, THMHyperbolicTerminal,
                 TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
@@ -84,6 +92,28 @@ for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, 
 
 fit_cumulative_time.__stability__ = "experimental"
 solve_target_eur.__stability__ = "experimental"
+
+
+def fit_monthly_rate_window(
+    reports, *, history_start: date, cutoff: date, options: RateTimeOptions,
+    b: float | None = None, b_bounds: tuple[float, float] | None = None,
+    window_start: date | None = None, window_stop: date | None = None,
+    age_window_days: tuple[float, float] | None = None, last_n: int | None = None,
+    start_rule: Literal["latest_peak"] | None = None, weights: Mapping[date, float] | None = None,
+    half_life_months: float | None = None,
+    base_weight: Literal["uniform", "exposure", "volume"] = "uniform",
+    primary: FitStart = FitStart(), alternatives: Iterable[FitStart] = (),
+) -> HistoricalRateFit:
+    """Fit measured monthly active rates on calendar midpoints at a release cutoff."""
+    return _historical_rate.fit(
+        reports, history_start=history_start, cutoff=cutoff, options=options, b=b, b_bounds=b_bounds,
+        window_start=window_start, window_stop=window_stop, age_window_days=age_window_days,
+        last_n=last_n, start_rule=start_rule, weights=weights, half_life_months=half_life_months,
+        base_weight=base_weight, primary=primary, alternatives=alternatives,
+    )
+
+
+fit_monthly_rate_window.__stability__ = "experimental"
 
 
 def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,

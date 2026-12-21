@@ -78,6 +78,51 @@ See the [worked example](../../examples/robust_rate_time.py) and
 [specification](../../specs/decline-rate-time-robust.md) for the objectives,
 fit and scenario failures, and extrapolation limits.
 
+## Historical monthly rate windows
+
+`fit_monthly_rate_window(reports, *, history_start, cutoff, options, ...)`
+accepts one oil well's versioned
+[`MonthlyReport`](production-clock.md) records. It fits
+measured bbl per active day at calendar midpoints. `history_start` sets
+the Arps anchor. `cutoff` ends the history and includes releases made on
+that day. Both dates are month boundaries. Specify either `b` or
+`b_bounds` using the same domain as `fit_rate_time_window`.
+
+```python
+fit = decline.fit_monthly_rate_window(
+    reports, history_start=first_month, cutoff=issue_month, last_n=12, b=0.4,
+    half_life_months=6, base_weight="exposure",
+    options=decline.RateTimeOptions(
+        rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.05),
+        method="soft_l1", loss_scale_bbl_day=5,
+    ),
+)
+```
+
+- Use `window_start` and `window_stop` for half-open month boundaries or
+  `age_window_days=(lo, hi)` for a half-open interval of midpoint ages.
+  Narrow either interval to `last_n` eligible observations or use
+  `start_rule="latest_peak"` to propose a start from its available rates.
+- Supply `weights={month: weight, ...}` for all eligible months before the
+  last-N or peak trim. Zero excludes the month. A malformed, incomplete or
+  misaligned mapping raises `invalid_weights`. Factors multiply the recency
+  term and the chosen `base_weight` of `uniform`, `exposure` or `volume`.
+  The effective weights multiply the ordinary or soft-L1 loss outside its
+  robust scale. Passing RANSAC or AR(1) statistical fit options raises
+  `invalid_options`.
+- Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
+  the first attempt. Numerical alternatives must be explicitly ordered in
+  `alternatives`. The first converged fit ends the sequence.
+- Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
+  `exclusions`, each observation's `effective_weight`, and `attempts` for
+  solver status, physical objective values and active bounds. Inspect
+  `WellkitError.context` for an insufficient window or exhausted solve.
+
+The [specification](../../specs/historical-rate-window.md) gives eligibility,
+weight normalization, and numerical limits. The
+[runnable example](../../examples/historical_rate_window.py) includes a gap,
+late revision and a caller-authorized retry.
+
 ## Fractional decline ages
 
 PLE, SEPD and Duong expose experimental Python methods for finite, fractional

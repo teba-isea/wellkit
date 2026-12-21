@@ -183,6 +183,15 @@ def _consensus(np, n, parameters, solve_subset, residuals, controls, rate_scale)
     return opt, best_indices, solved, threshold, minimum
 
 
+def _initial_rate_time(times, rates, b_bounds):
+    initial = [float(max(rates)), 1.0]
+    if rates[0] > rates[-1] > 0:
+        initial[1] = (log(rates[0]) - log(rates[-1])) / (times[-1] - times[0])
+    if b_bounds is not None:
+        initial.append(sum(b_bounds) / 2)
+    return initial
+
+
 def _fit(data, *, start, stop, b, b_bounds, options):
     indices, dates, rates = data
     parameters = 2 if b_bounds is None else 3
@@ -219,11 +228,7 @@ def _fit(data, *, start, stop, b, b_bounds, options):
     def solve_subset(subset):
         times, selected = ages[subset], y[subset]
         # The seed uses the selected rates only, including for each RANSAC hypothesis.
-        initial = [float(max(selected)), 1.0]
-        if selected[0] > selected[-1] > 0:
-            initial[1] = (log(selected[0]) - log(selected[-1])) / (times[-1] - times[0])
-        if b_bounds is not None:
-            initial.append(sum(b_bounds) / 2)
+        initial = _initial_rate_time(times, selected, b_bounds)
         opt = solve(np, least_squares, lambda values: predict(values, times) - selected,
                     np.clip(initial, lower, upper), (lower, upper), label="rate-time fit",
                     loss=loss, scale=scale, max_nfev=options.max_nfev, tolerance=1e-11)

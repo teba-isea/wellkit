@@ -159,6 +159,7 @@ raise the subset relevant to their inputs.
 | `invalid_unit` | [decline](decline.md), [series](series.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
+| `invalid_weights` | [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
 | `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md) |
 | `invalid_zero_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `mapping_required` | [series](series.md) |

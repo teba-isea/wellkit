@@ -151,6 +151,12 @@ example = "examples/monthly_history.py"
 routes = ["production_clock.prepare_monthly_windows"]
 contracts = ["monthly-history-preparation"]
 
+[workflows.historical_rate_window]
+purpose = "Fit monthly oil rates with a declared historical window, weights and solver starts"
+example = "examples/historical_rate_window.py"
+routes = ["decline.fit_monthly_rate_window"]
+contracts = ["historical-rate-window"]
+
 [workflows.statistical_decline]
 purpose = "Fit a single well on released oil history and simulate production paths"
 example = "examples/statistical_decline.py"
