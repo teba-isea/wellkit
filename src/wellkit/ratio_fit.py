@@ -21,6 +21,7 @@ from .multiphase import (
     _number,
     _oil_months,
     _primary_volumes,
+    _ProjectedMonthlyRatios,
     _RatioKind,
     _rounded,
     _SCF_PER_MMSCF,
@@ -240,13 +241,42 @@ def _predict(coordinate, reference, intercept, slope, method):
     return 0.0
 
 
+def _validate_projection_fit(fit):
+    if not isinstance(fit, RatioFit):
+        raise WellkitError("supply a fitted monthly ratio", code="invalid_fit")
+    if not isinstance(fit.kind, str) or fit.kind not in ("GOR", "WOR", "CGR", "WGR"):
+        raise WellkitError("fit kind must be GOR, WOR, CGR or WGR", code="invalid_kind")
+    if not isinstance(fit.domain, str) or fit.domain not in ("time", "cumulative"):
+        raise WellkitError("fit domain must be time or cumulative", code="invalid_domain")
+    if not isinstance(fit.method, str) or fit.method not in ("power", "linear"):
+        raise WellkitError("fit method must be power or linear", code="invalid_method")
+    if (type(fit.origin) is not date or type(fit.through) is not date
+            or fit.origin.day != 1 or fit.through.day != 1 or fit.origin > fit.through):
+        raise WellkitError("fit history needs ordered first-of-month endpoints", code="invalid_fit")
+    reference = _number(fit.reference, "reference", "invalid_fit", strict=True)
+    lower = _number(fit.coordinate_min, "coordinate_min", "invalid_fit", strict=True)
+    upper = _number(fit.coordinate_max, "coordinate_max", "invalid_fit", strict=True)
+    if not lower < upper == reference:
+        raise WellkitError("fit support must increase up to its reference", code="invalid_fit")
+    _number(fit.intercept, "intercept", "invalid_fit",
+            floor=0 if fit.method == "linear" else -float_info.max)
+    _number(fit.slope, "slope", "invalid_fit", floor=-float_info.max)
+    if not isinstance(fit._closing_balance, Fraction) or fit._closing_balance < 0:
+        raise WellkitError("fit needs a nonnegative closing balance", code="invalid_fit")
+    balance = _rounded(fit._closing_balance, "closing primary cumulative")
+    if fit.domain == "cumulative" and upper > balance:
+        raise WellkitError("fitted cumulative support exceeds the closing balance",
+                           code="invalid_fit")
+
+
 def project_monthly_ratios(
     fit: RatioFit, primary: _Forecast, *, gas_basis: GasStandard, extrapolate: bool = False
 ) -> MonthlyRatios:
     """Build a 5N ratio schedule for the complete months after the fit history."""
-    if not isinstance(fit, RatioFit):
-        raise WellkitError("supply a fitted monthly ratio", code="invalid_fit")
-    if _gas_standard(gas_basis) != fit.gas_basis:
+    _validate_projection_fit(fit)
+    basis = _gas_standard(gas_basis)
+    fit_basis = _gas_standard(fit.gas_basis)
+    if fit.kind != "WOR" and basis != fit_basis:
         raise WellkitError("forecast and fit gas reporting conditions differ", code="gas_basis_mismatch")
     if type(extrapolate) is not bool:
         raise WellkitError("extrapolate must be a boolean", code="invalid_extrapolation")
@@ -265,4 +295,9 @@ def project_monthly_ratios(
                                code="extrapolation_required", context={"month": month})
         ratio = _predict(coordinate, fit.reference, fit.intercept, fit.slope, fit.method)
         values.append(MonthlyRatio(month, ratio))
-    return MonthlyRatios(fit.kind, tuple(values))
+    values = tuple(values)
+    required_basis = basis if fit.kind != "WOR" else None
+    required_primary = tuple(volumes.items()) if fit.domain == "cumulative" else None
+    if required_basis is None and required_primary is None:
+        return MonthlyRatios(fit.kind, values)
+    return _ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)

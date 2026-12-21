@@ -48,4 +48,7 @@ the [technical contract](../../specs/multiphase-monthly.md) for the formulas,
 assumptions and `WellkitError` codes.
 
 To derive historical ratios and project a fitted schedule, use the
-[monthly ratio fit API](ratio-fit.md).
+[monthly ratio fit API](ratio-fit.md). Delivery checks the basis carried by
+projected gas-related ratios and the monthly primary volumes carried by
+projected cumulative-axis ratios. See the [delivery checks](ratio-fit.md#delivery-checks)
+for when a projected schedule can be reused.

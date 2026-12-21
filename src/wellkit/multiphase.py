@@ -2,7 +2,7 @@
 
 from calendar import monthrange
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from fractions import Fraction
 from itertools import pairwise
@@ -73,6 +73,14 @@ class MonthlyRatios:
 
     kind: _RatioKind
     values: Iterable[MonthlyRatio]
+
+
+@dataclass(frozen=True)
+class _ProjectedMonthlyRatios(MonthlyRatios):
+    """Schedule with the basis and realized volumes used to project it."""
+
+    gas_basis: GasStandard | None = field(repr=False)
+    primary_volumes: tuple[tuple[date, float], ...] | None = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -173,14 +181,14 @@ def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
     return {month: volumes[month] for month in months}
 
 
-def _ratio_values(spec, kind, months):
+def _ratio_values(spec, kind, primary, basis):
     if not isinstance(spec, (ConstantRatio, MonthlyRatios)):
         raise WellkitError(f"{kind} requires a constant or monthly ratio", code="invalid_ratio")
     if spec.kind != kind:
         raise WellkitError(f"expected ratio kind {kind}", code="incompatible_ratio")
     if isinstance(spec, ConstantRatio):
         value = _number(spec.value, kind, "invalid_ratio")
-        return dict.fromkeys(months, value)
+        return dict.fromkeys(primary, value)
 
     values = {}
     for row in _iterable(spec.values, kind, code="invalid_ratio"):
@@ -190,8 +198,15 @@ def _ratio_values(spec, kind, months):
         if month in values:
             raise WellkitError(f"{kind} month appears more than once", code="duplicate_month")
         values[month] = _number(row.value, kind, "invalid_ratio")
-    if values.keys() != months:
+    if values.keys() != primary.keys():
         raise WellkitError(f"{kind} must cover exactly the primary months", code="ratio_coverage")
+    if isinstance(spec, _ProjectedMonthlyRatios):
+        if spec.gas_basis is not None and spec.gas_basis != basis:
+            raise WellkitError(f"{kind} was projected at different gas reporting conditions",
+                               code="gas_basis_mismatch")
+        if spec.primary_volumes is not None and dict(spec.primary_volumes) != primary:
+            raise WellkitError(f"{kind} was projected on different realized monthly primary volumes",
+                               code="primary_mismatch")
     return values
 
 
@@ -231,8 +246,8 @@ def _gas_standard(gas_basis):
 def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
     basis = _gas_standard(gas_basis)
     hydro_kind, water_kind = ("CGR", "WGR") if is_gas else ("GOR", "WOR")
-    hydro_ratios = _ratio_values(hydrocarbon, hydro_kind, primary.keys())
-    water_ratios = _ratio_values(water, water_kind, primary.keys())
+    hydro_ratios = _ratio_values(hydrocarbon, hydro_kind, primary, basis)
+    water_ratios = _ratio_values(water, water_kind, primary, basis)
     divisor = _SCF_PER_MMSCF if is_gas else 1
     units = ("scf", "bbl", "bbl") if is_gas else ("STB", "scf", "bbl")
     cumulative = [Fraction(0)] * 3

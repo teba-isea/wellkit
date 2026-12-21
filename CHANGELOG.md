@@ -4,6 +4,7 @@
 
 - Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
 - Add experimental `wellkit.ratio_fit` to derive and fit effective monthly ratios independently and project them for associated-phase forecasts. NumPy and SciPy are installed as direct dependencies and loaded at the numerical fit.
+- Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
 
 ## [0.6.0] - 2026-12-19
 
