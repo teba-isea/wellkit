@@ -29,6 +29,7 @@ from ._kernels.decline.classic_cumulative_time import (
 from ._kernels.decline.classic_production import (
     Plateau, ProductionCurve, Ramp, TargetEUR, solve_target_eur,
 )
+from ._kernels.decline.conventions import convert_decline
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
@@ -48,7 +49,7 @@ __all__ = [
     "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
     "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment", "TargetEUR",
     "WeightedExponential", "WeightedMonthlyFit",
-    "effective_to_nominal", "fit_cumulative_time", "fit_late", "fit_monthly", "fit_rate_cumulative",
+    "convert_decline", "effective_to_nominal", "fit_cumulative_time", "fit_late", "fit_monthly", "fit_rate_cumulative",
     "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
     "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate", "solve_target_eur",
 ]
@@ -57,7 +58,7 @@ __all__ = [
 # The kernels share these classes with the public API. Stored specs use public names.
 for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF,
                 CumulativeTimeFit, CumulativeTimePoint, Plateau, ProductionCurve, Ramp, TargetEUR,
-                fit_cumulative_time, solve_target_eur):
+                convert_decline, fit_cumulative_time, solve_target_eur):
     _record.__module__ = __name__
 
 

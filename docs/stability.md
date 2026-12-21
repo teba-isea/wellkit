@@ -41,6 +41,7 @@ this API emits no stability warnings.
 
 | Export | Experimental scope |
 | --- | --- |
+| `wellkit.decline.convert_decline` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |
 | `wellkit.decline.Plateau` | Entire export |
