@@ -1,0 +1,16 @@
+{
+  "oracle": "Calendar midpoint arithmetic and closed-form Arps rates; independently profiled bounded exponential SSE in evaluation/evaluate_historical_rate_window.py",
+  "history_start": "2024-01-01",
+  "cutoff": "2025-01-01",
+  "model": {"q0_bbl_day": 180, "decline_per_day": 0.004, "b": 0.4},
+  "relative_tolerance": 0.000002,
+  "active_days": [10, 20, null, 15, 0, 10, 10, 20, 15, null, 20, 10],
+  "fixed_rates_bbl_day": {"1": 100, "5": 0, "6": 0, "10": 100},
+  "midpoint_ages_days": [15.5, 45.5, 75.5, 106, 136.5, 167, 197.5, 228.5, 259, 289.5, 320, 350.5],
+  "peak_month": 2,
+  "zero_weight_month": 7,
+  "included_months": [2, 4, 8, 9, 11, 12],
+  "exclusions": [[1, "before_proposed_start"], [3, "missing_report"], [5, "closed"], [6, "measured_zero"], [7, "zero_weight"], [10, "missing_exposure"]],
+  "exposure_and_explicit_raw_weights": [0.0013469827586206897, 0.001953125, 0.04032258064516129, 0.0625, 0.3333333333333333, 0.3225806451612903],
+  "half_life_months": 1
+}

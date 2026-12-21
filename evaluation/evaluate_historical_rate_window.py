@@ -1,0 +1,219 @@
+"""Compare 5AC with calendar arithmetic, a profiled SSE, and a leakage control."""
+
+from datetime import date, timedelta
+from dataclasses import replace
+from math import exp, fsum, hypot, isclose
+from pathlib import Path
+import json
+import sys
+
+from wellkit import WellkitError, decline, production_clock as clock, statistical_decline
+
+
+CASE = json.loads((Path(__file__).resolve().parents[1] /
+                   "specs/cases/historical-rate-window.json").read_text())
+START = date.fromisoformat(CASE["history_start"])
+CUTOFF = date.fromisoformat(CASE["cutoff"])
+MODEL = CASE["model"]
+AGES = CASE["midpoint_ages_days"]
+HALF_LIFE = CASE["half_life_months"]
+TOL = CASE["relative_tolerance"]
+BOUNDS = dict(rate_bounds_bbl_day=(1, 400), decline_bounds_per_day=(0, .03))
+
+
+def month(i):
+    return CUTOFF if i == 13 else date(2024, i, 1)
+
+
+def reports(*, noise=False):
+    rows = []
+    for i, (midpoint, active) in enumerate(zip(AGES, CASE["active_days"], strict=True), 1):
+        if i == 3:
+            continue
+        q0, decline_per_day, b = MODEL.values()
+        rate = q0 * (1 + b * decline_per_day * midpoint)**(-1/b)
+        rate = CASE["fixed_rates_bbl_day"].get(str(i), rate)
+        if noise:
+            rate += {4: 12, 9: 27}.get(i, 0)
+        rows.append(clock.MonthlyReport(month(i), month(i + 1), month(i + 1),
+                                        rate * (10 if active is None else active), active))
+    return tuple(rows)
+
+
+def explicit_weights():
+    return {month(i): {2: 2, CASE["zero_weight_month"]: 0}.get(i, 1)
+            for i in (1, 2, 4, 7, 8, 9, 11, 12)}
+
+
+def legacy_snapshot():
+    """Print full records for exact same-interpreter comparison across wheels."""
+    source = reports()
+    print(clock.prepare_monthly_windows(source, start=START, cutoff=CUTOFF))
+    complete = tuple(row for row in source if row.volume and row.active_days)
+    observations = tuple(decline.MonthlyVolume(row.month, row.volume) for row in complete)
+    for model in (decline.Exponential(), decline.WeightedExponential(half_life_months=3)):
+        print(decline.fit_monthly(observations, model))
+    points = tuple(decline.RatePoint(row.month, row.volume / row.active_days) for row in complete)
+    for options in (decline.RateTimeOptions(**BOUNDS),
+                    decline.RateTimeOptions(**BOUNDS, method="soft_l1", loss_scale_bbl_day=4)):
+        print(decline.fit_rate_time_window(points, start=START, stop=CUTOFF, b=.4, options=options))
+    print(statistical_decline.fit_monthly(source, start=START, cutoff=CUTOFF,
+                                         clock="calendar", time_unit="day"))
+
+
+def fit(source=None, **kwargs):
+    options = kwargs.pop("options", decline.RateTimeOptions(**BOUNDS))
+    if "b_bounds" not in kwargs:
+        kwargs.setdefault("b", .4)
+    return decline.fit_monthly_rate_window(reports() if source is None else source,
+                                           history_start=START, cutoff=CUTOFF, options=options,
+                                           **kwargs)
+
+
+def check_window():
+    fitted = fit(start_rule="latest_peak", weights=explicit_weights(),
+                 base_weight="exposure", half_life_months=HALF_LIFE)
+    peak = month(CASE["peak_month"])
+    assert (fitted.history_start, fitted.cutoff) == (START, CUTOFF)
+    assert (fitted.window_start, fitted.window_stop, fitted.proposed_start) == (peak, CUTOFF, peak)
+    assert fitted.exclusions == tuple((month(i), why) for i, why in CASE["exclusions"])
+    assert tuple(row.month for row in fitted.observations) == tuple(map(month, CASE["included_months"]))
+    assert tuple(row.age_days for row in fitted.observations) == tuple(
+        AGES[i - 1] for i in CASE["included_months"])
+    raw = CASE["exposure_and_explicit_raw_weights"]
+    for row, weight in zip(fitted.observations, raw, strict=True):
+        assert isclose(row.effective_weight, len(raw) * weight / fsum(raw), rel_tol=1e-13)
+    for name, expected in MODEL.items():
+        assert isclose(getattr(fitted.model, name), expected, rel_tol=TOL)
+    assert fitted.model.anchor == START
+    assert fitted.objective_bbl_day2 < 1e-12
+    free = fit(b_bounds=(0, 1), start_rule="latest_peak")
+    assert isclose(free.model.b, MODEL["b"], rel_tol=TOL)
+    assert fit(age_window_days=(45.5, 340)) == fit(window_start=month(2), window_stop=month(12))
+    tail = fit(last_n=4, weights=explicit_weights())
+    assert tuple(row.month for row in tail.observations) == tuple(map(month, (8, 9, 11, 12)))
+    assert (tail.window_start, tail.window_stop) == (month(8), CUTOFF)
+    assert (month(7), "zero_weight") in tail.exclusions
+    assert (month(4), "before_last_n") in tail.exclusions
+
+
+def check_leakage():
+    source = reports()
+    weights = explicit_weights()
+    kwargs = dict(start_rule="latest_peak", half_life_months=HALF_LIFE)
+    original = fit(source, weights=weights, **kwargs)
+    revised = clock.MonthlyReport(month(8), month(9), CUTOFF + timedelta(days=1), 4000, 20)
+    next_month = date(2025, 2, 1)
+    future = clock.MonthlyReport(CUTOFF, next_month, next_month, 15000, 30)
+    assert fit(iter((*source, revised, future)),
+               weights={**weights, CUTOFF: float("nan")}, **kwargs) == original
+    leaked = fit((*source, replace(revised, available_on=CUTOFF)), weights=weights, **kwargs)
+    assert leaked.proposed_start == month(8)
+    assert leaked.observations != original.observations and leaked.model != original.model
+
+
+def check_objective():
+    source = reports(noise=True)
+    weights = explicit_weights()
+    kwargs = dict(b=0, weights=weights, base_weight="volume", half_life_months=HALF_LIFE)
+    result = fit(source, **kwargs)
+    ids = (1, *CASE["included_months"])
+    measured = {row.month: row for row in source}
+    inputs = [measured[month(i)] for i in ids]
+    ages = [AGES[i - 1] for i in ids]
+    rates = [row.volume / row.active_days for row in inputs]
+    raw = [row.volume * weights[row.month] * 2**((i - 12)/HALF_LIFE)
+           for i, row in zip(ids, inputs, strict=True)]
+    effective = [len(raw) * w / fsum(raw) for w in raw]
+
+    # Profile q0 analytically for each D, then minimize the resulting scalar SSE
+    # by ternary interval reduction. This oracle never calls either SciPy solver.
+    def profile(d):
+        x = [exp(-d*t) for t in ages]
+        q0 = fsum(w*y*a for w, y, a in zip(effective, rates, x, strict=True))
+        q0 /= fsum(w*a*a for w, a in zip(effective, x, strict=True))
+        q0 = min(400, max(1, q0))
+        return fsum(w*(q0*a-y)**2 for w, a, y in zip(effective, x, rates, strict=True)), q0
+
+    low, high = 0., .03
+    for _ in range(100):
+        left, right = (2*low+high)/3, (low+2*high)/3
+        if profile(left)[0] <= profile(right)[0]:
+            high = right
+        else:
+            low = left
+    d = (low + high)/2
+    objective, q0 = profile(d)
+    assert isclose(result.model.q0_bbl_day, q0, rel_tol=TOL)
+    assert isclose(result.model.decline_per_day, d, rel_tol=TOL)
+    assert isclose(result.objective_bbl_day2, objective, rel_tol=1e-10)
+
+    s = 4
+    robust = fit(source, options=decline.RateTimeOptions(
+        **BOUNDS, method="soft_l1", loss_scale_bbl_day=s), **kwargs)
+    q0, d = robust.model.q0_bbl_day, robust.model.decline_per_day
+    x = [exp(-d*t) for t in ages]
+    residuals = [q0*a-y for a, y in zip(x, rates, strict=True)]
+    objective = fsum(w * 2*s*(hypot(s, r)-s) for w, r in zip(effective, residuals, strict=True))
+    assert isclose(robust.objective_bbl_day2, objective, rel_tol=1e-12)
+    score = [w*r*s/hypot(s, r)*a for w, r, a in zip(effective, residuals, x, strict=True)]
+    assert abs(fsum(score)) < 2e-6
+    assert abs(fsum(t*v for t, v in zip(ages, score, strict=True))) < 2e-4
+    assert robust.model != result.model
+
+
+def rejection(code, **kwargs):
+    try:
+        fit(**kwargs)
+    except WellkitError as error:
+        assert error.code == code, (code, error)
+        return error.to_dict().get("context", {})
+    raise AssertionError(f"expected {code}")
+
+
+def check_rejections_and_attempts():
+    insufficient = rejection("insufficient_data", last_n=2)
+    assert insufficient["required"] == 3 and insufficient["retained"] == 2
+    rejection("insufficient_data", last_n=20)
+    rejection("invalid_window", window_start=month(2), age_window_days=(0, 100))
+    rejection("invalid_window", last_n=True)
+    for value in (-1, float("inf"), float("nan"), True):
+        rejection("invalid_weights", weights={**explicit_weights(), month(2): value})
+    weights = explicit_weights()
+    del weights[month(11)]
+    rejection("invalid_weights", weights=weights)
+    rejection("invalid_weights", weights={**explicit_weights(), month(3): 1})
+    rejection("invalid_weights", half_life_months=0)
+    rejection("numeric_range", half_life_months=1e-300)
+    rejection("invalid_options", options=statistical_decline.FitOptions())
+    rejection("invalid_options", options=decline.RateTimeOptions(
+        **BOUNDS, method="ransac", ransac=decline.RansacControls(seed=2, trials=3, threshold_bbl_day=4)))
+
+    poor = decline.FitStart(initial=(250, .015), max_nfev=1)
+    diagnostics = rejection("fit_failed", primary=poor, start_rule="latest_peak")
+    (failure,) = diagnostics["attempts"]
+    assert failure["status"] == 0 and failure["evaluations"] == 1 and not failure["success"]
+    assert failure["objective_bbl_day2"] > 0 and failure["message"]
+    recovered = fit(start_rule="latest_peak", primary=poor, alternatives=(
+        decline.FitStart(method="dogbox", initial=(220, .01), max_nfev=1),
+        decline.FitStart(method="dogbox", initial=(170, .003)),
+        poor,
+    ))
+    assert [a.method for a in recovered.attempts] == ["trf", "dogbox", "dogbox"]
+    assert [a.success for a in recovered.attempts] == [False, False, True]
+    winner = recovered.attempts[-1]
+    assert winner.initial == (170, .003)
+    assert winner.initial_objective_bbl_day2 > winner.objective_bbl_day2 == recovered.objective_bbl_day2
+    bounded = fit(start_rule="latest_peak", options=decline.RateTimeOptions(
+        rate_bounds_bbl_day=(1, 160), decline_bounds_per_day=(0, .03)))
+    assert ("q0_bbl_day", "upper") in bounded.attempts[-1].active_bounds
+    assert isclose(bounded.model.q0_bbl_day, 160, rel_tol=1e-10)
+
+
+if __name__ == "__main__":
+    if "--legacy-only" in sys.argv[1:]:
+        legacy_snapshot()
+    else:
+        for check in (check_window, check_leakage, check_objective, check_rejections_and_attempts):
+            check()
+            print(f"{check.__name__} passed")
