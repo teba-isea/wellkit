@@ -5391,6 +5391,52 @@
     "```sh\n/tmp/pattern-venv/bin/python -I -c 'import wellkit._kernels.patterns.aggregation as a; print(a.__file__)'\n/tmp/pattern-venv/bin/python -I -m unittest discover -s tests -v\n```\n"
    ]
   },
+  "specs/monthly-ratio-fit.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "10",
+    "10",
+    "10",
+    "2",
+    "2",
+    "2.3.1",
+    "2018",
+    "3.10.3",
+    "32",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "64",
+    "64",
+    "²",
+    "¹²",
+    "⁶",
+    "⁶"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "R = exp ( intercept + slope × log ( x / x_ref ) )",
+    "R = intercept + slope × ( x / x_ref - 1 )",
+    "c ( t / t0 ) ^ m",
+    "domain = \" time \"",
+    "extrapolate = True",
+    "fit_monthly_ratio ( history , * , domain , method )",
+    "method = \" power \"",
+    "project_monthly_ratios ( fit , primary , * , gas_basis , extrapolate = False )",
+    "value = None",
+    "wellkit . ratio_fit . derive_monthly_ratios ( kind , primary , associated , * , gas_basis , prior_primary_volume = 0 )"
+   ],
+   "fences": [
+    "```text\ntime_days_m = (month_start_m - origin).days + d_m / 2\ncumulative_primary_m = prior_primary_volume + sum(V_j for j < m) + V_m / 2\n```\n"
+   ]
+  },
   "specs/multiphase-monthly.md": {
    "numbers": [
     "1",
