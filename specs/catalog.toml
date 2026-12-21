@@ -350,3 +350,15 @@ routes = [
     "decline.solve_target_eur",
 ]
 contracts = ["classic-production"]
+
+[workflows.arps-profiles]
+purpose = "Convert decline periods and evaluate declared Arps growth and decline regimes"
+example = "examples/arps_profiles.py"
+routes = [
+    "decline.ArpsDiagnostics",
+    "decline.ArpsProfile",
+    "decline.ArpsTransition",
+    "decline.convert_decline",
+    "decline.forecast",
+]
+contracts = ["arps-profiles"]
