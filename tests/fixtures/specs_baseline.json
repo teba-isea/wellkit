@@ -7038,6 +7038,51 @@
     "```\nk*x^(k-1)*exp(-A*x^k-B*x²), A=D_inf*h, B=C*h^n\n```\n"
    ]
   },
+  "specs/production-clock.md": {
+   "numbers": [
+    "0",
+    "00680",
+    "1",
+    "2",
+    "24",
+    "3",
+    "3.14",
+    "370e626",
+    "4",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "58",
+    "59",
+    "59",
+    "6",
+    "71",
+    "9",
+    "9"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "A / L",
+    "V / A",
+    "V / L",
+    "x_calendar ( t ) = t",
+    "x_productive ( t ) = integral_0 ^ t u ( s ) ds"
+   ],
+   "fences": [
+    "```text\nV_primary = integral u(t) * q(age_q + x(t)) dt\nV_secondary = integral u(t) * q(age_q + x(t)) * R(age_R + x(t)) dt\n```\n"
+   ]
+  },
   "specs/pvt-aquifer-coverage-contract.md": {
    "numbers": [
     "0",
