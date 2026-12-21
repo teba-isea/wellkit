@@ -17,8 +17,8 @@ during a month the well was active.
 
 Use optional first-of-month `window_start` and `window_stop` within the
 history envelope for a half-open date interval. Omitted dates use the envelope
-bounds. Alternatively use `age_window_days=(lo, hi)`, selecting midpoints
-with lo ≤ t < hi and 0 ≤ lo < hi ≤ the envelope length in days. Supply
+bounds. Alternatively use `age_window_days=(lower, upper)`, selecting midpoints
+with lower ≤ t < upper and 0 ≤ lower < upper ≤ the envelope length in days. Supply
 `last_n` to keep exactly the last N eligible positive-weight observations in
 that interval. Alternatively request `start_rule="latest_peak"` to propose
 and use the month with the largest eligible positive-weight active rate.
@@ -45,7 +45,7 @@ Last N trims to the oldest retained month. Peak trims to its proposed month.
 The right edge stays at the end of the date/age selection, even if some final
 months lack valid observations. Months outside the history envelope are
 outside the audit. Invalid selections raise `invalid_window`. A fixed-b fit
-needs three retained observations; free-b needs four. An undersized window,
+needs three retained observations and a free-b fit needs four. An undersized window,
 or fewer eligible rows than requested by last N, raises `insufficient_data`
 with the actual and required counts, exclusions and window in error context.
 
@@ -117,6 +117,12 @@ retry. A successful result includes the composable physical Arps model,
 all used attempts and the objective in physical units. Numerical
 convergence is local and does not establish parameter identifiability,
 regime validity, uncertainty bounds, or predictive skill.
+
+The [synthetic case](cases/historical-rate-window.json) declares its
+parameter tolerance and calendar expectations. The
+[independent evaluator](../evaluation/evaluate_historical_rate_window.py)
+checks those inputs through the installed public API, including a profiled
+exponential reference and an intentionally leaked revision.
 
 ## Relation to earlier work
 

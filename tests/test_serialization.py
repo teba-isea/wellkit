@@ -48,6 +48,11 @@ WINDOW_FIT = d.WindowedRateTimeFit(
     (0, 1, 2), (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (), 16, 16,
 )
 EUR_SCENARIO = d.EURScenario(.5, WINDOW_FIT, 0., 0., 100., None, None)
+HISTORICAL_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1))
+HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10., 1.)
+HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
+    "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
+)
 
 SAMPLES = (
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
@@ -84,6 +89,11 @@ SAMPLES = (
                     decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
     d.RefinementControls(), RANSAC, RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
     d.EURSensitivity(END, 100., 2., (EUR_SCENARIO,), 100., 100.),
+    d.FitStart(method="dogbox", initial=(12., .1), max_nfev=20),
+    HISTORICAL_OBSERVATION, HISTORICAL_ATTEMPT,
+    d.HistoricalRateFit(CURVE, START, END, START, END, None, (),
+                        (HISTORICAL_OBSERVATION,), HISTORICAL_OPTIONS, None, "uniform", None,
+                        (HISTORICAL_ATTEMPT,), 0.),
     d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
                 d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
     d.Segment(START, END, 0, 0, "reset", 10),
