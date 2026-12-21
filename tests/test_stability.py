@@ -14,7 +14,7 @@ import pytest
 
 STABLE = ("production", "decline", "typewell", "series")
 EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit",
-                "production_clock")
+                "production_clock", "statistical_decline")
 POLICY = Path(__file__).resolve().parents[1] / "docs" / "stability.md"
 
 
@@ -54,6 +54,8 @@ with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     module = importlib.import_module(name)
     assert len(caught) == 1, caught
+    if name == "wellkit.statistical_decline":
+        assert {"numpy", "scipy"}.isdisjoint(sys.modules)
 
     assert importlib.import_module(name) is module
     importlib.reload(module)

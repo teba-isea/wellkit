@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.
+
 - Add experimental as-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts. Supply monthly availability or dated interruptions.
 
 - Add experimental oil- and gas-primary forecasts that integrate instantaneous surface ratios over calendar months, with one availability factor and a continuous capacity cutoff.

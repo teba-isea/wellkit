@@ -127,6 +127,16 @@ example = "examples/production_clock.py"
 routes = ["production_clock.prepare_monthly_history"]
 contracts = ["production-clock", "multiphase-continuous"]
 
+[workflows.statistical_decline]
+purpose = "Fit a single well on released oil history with a declared clock"
+example = "examples/statistical_decline.py"
+routes = [
+    "statistical_decline.fit_monthly",
+    "statistical_decline.objective",
+    "statistical_decline.curve_loss",
+]
+contracts = ["statistical-decline"]
+
 [workflows.ratio_fit]
 purpose = "Fit effective calendar-month production ratios and project their schedules"
 example = "examples/monthly_ratio_fit.py"

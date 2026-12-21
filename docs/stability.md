@@ -16,6 +16,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.multiphase` | experimental |
 | `wellkit.ratio_fit` | experimental |
 | `wellkit.production_clock` | experimental |
+| `wellkit.statistical_decline` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
