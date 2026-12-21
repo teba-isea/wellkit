@@ -8,7 +8,7 @@ import pytest
 
 from wellkit import WellkitError, call, decline, serialize
 
-from _classic_evaluator import EvaluatorTimeout, run_classic_evaluator
+from ._classic_evaluator import EvaluatorTimeout, run_classic_evaluator
 
 ORIGIN = date(2024, 1, 1)
 
