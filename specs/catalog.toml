@@ -115,6 +115,12 @@ example = "examples/multiphase_monthly.py"
 routes = ["multiphase.forecast_oil", "multiphase.forecast_gas"]
 contracts = ["multiphase-monthly"]
 
+[workflows.multiphase_continuous]
+purpose = "Integrate instantaneous surface ratios with a primary decline curve"
+example = "examples/multiphase_continuous.py"
+routes = ["multiphase.forecast_oil_continuous", "multiphase.forecast_gas_continuous"]
+contracts = ["multiphase-continuous"]
+
 [workflows.ratio_fit]
 purpose = "Fit effective calendar-month production ratios and project their schedules"
 example = "examples/monthly_ratio_fit.py"

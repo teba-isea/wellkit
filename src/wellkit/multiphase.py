@@ -20,15 +20,21 @@ _warn_experimental(__name__)
 
 __all__ = [
     "ConstantRatio",
+    "ContinuousForecast",
     "GasMonthlyVolume",
     "GasStandard",
+    "InstantaneousConstant",
     "MonthlyForecast",
     "MonthlyForecastRow",
     "MonthlyRatio",
     "MonthlyRatios",
     "PhaseVolume",
+    "PowerRatio",
+    "PrimaryCurve",
     "forecast_gas",
+    "forecast_gas_continuous",
     "forecast_oil",
+    "forecast_oil_continuous",
 ]
 
 _RatioKind = Literal["GOR", "WOR", "CGR", "WGR"]
@@ -137,6 +143,71 @@ def forecast_gas(
     """Project condensate and water from gas in scf and CGR/WGR in bbl/MMscf."""
     volumes = _primary_volumes(primary, GasMonthlyVolume, "volume_scf")
     return _forecast(volumes, cgr, wgr, gas_basis, is_gas=True)
+
+
+@dataclass(frozen=True)
+class PrimaryCurve:
+    """Existing decline shape with an explicitly declared numerical rate unit."""
+
+    curve: (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE
+            | decline.Duong | decline.LateBDF)
+    rate_unit: Literal["STB/day", "scf/day"]
+
+
+@dataclass(frozen=True)
+class InstantaneousConstant:
+    """Time-independent instantaneous ratio in the units of kind."""
+
+    kind: _RatioKind
+    value: float
+
+
+@dataclass(frozen=True)
+class PowerRatio:
+    """Clipped power law with two slopes and a shared anchor at positive age."""
+
+    kind: _RatioKind
+    origin: date
+    anchor_days: float
+    value: float
+    early_slope: float
+    late_slope: float
+    minimum: float = 0
+    maximum: float | None = None
+
+
+@dataclass(frozen=True)
+class ContinuousForecast:
+    """Phase volumes and first-stop offset in calendar days from forecast start."""
+
+    gas_basis: GasStandard
+    rows: tuple[MonthlyForecastRow, ...]
+    elapsed_days: float
+    causes: tuple[Literal["rate", "horizon"], ...]
+
+
+def forecast_oil_continuous(
+    primary: PrimaryCurve, *, start: date, horizon: date,
+    gor: InstantaneousConstant | PowerRatio, wor: InstantaneousConstant | PowerRatio,
+    gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+) -> ContinuousForecast:
+    """Integrate stock-tank oil and instantaneous GOR/WOR on calendar time."""
+    from ._kernels.multiphase_continuous import forecast
+
+    return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
+                    minimum_primary_rate, is_gas=False)
+
+
+def forecast_gas_continuous(
+    primary: PrimaryCurve, *, start: date, horizon: date,
+    cgr: InstantaneousConstant | PowerRatio, wgr: InstantaneousConstant | PowerRatio,
+    gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+) -> ContinuousForecast:
+    """Integrate standard gas and instantaneous CGR/WGR on calendar time."""
+    from ._kernels.multiphase_continuous import forecast
+
+    return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
+                    minimum_primary_rate, is_gas=True)
 
 
 def _oil_months(primary):
@@ -249,11 +320,9 @@ def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
     hydro_ratios = _ratio_values(hydrocarbon, hydro_kind, primary, basis)
     water_ratios = _ratio_values(water, water_kind, primary, basis)
     divisor = _SCF_PER_MMSCF if is_gas else 1
-    units = ("scf", "bbl", "bbl") if is_gas else ("STB", "scf", "bbl")
     cumulative = [Fraction(0)] * 3
     rows = []
     for month, volume in primary.items():
-        days = monthrange(month.year, month.month)[1]
         primary_volume = Fraction(volume)
         volumes = (
             volume,
@@ -261,15 +330,19 @@ def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
                      "associated hydrocarbon volume"),
             _rounded(primary_volume * Fraction(water_ratios[month]) / divisor, "water volume"),
         )
-        phases = []
-        for index, (interval, unit) in enumerate(zip(volumes, units, strict=True)):
-            exact = Fraction(interval)
-            cumulative[index] += exact
-            phases.append(PhaseVolume(interval, _rounded(exact / days, "average daily rate"),
-                                      _rounded(cumulative[index], "cumulative volume"), unit))
-        main_phase, associated, water_phase = phases
-        oil, gas, condensate = (
-            (None, main_phase, associated) if is_gas else (main_phase, associated, None)
-        )
-        rows.append(MonthlyForecastRow(month, days, oil, gas, condensate, water_phase))
+        rows.append(_monthly_row(month, volumes, cumulative, is_gas=is_gas))
     return MonthlyForecast(basis, tuple(rows))
+
+
+def _monthly_row(month, volumes, cumulative, *, is_gas):
+    days = monthrange(month.year, month.month)[1]
+    units = ("scf", "bbl", "bbl") if is_gas else ("STB", "scf", "bbl")
+    phases = []
+    for index, (interval, unit) in enumerate(zip(volumes, units, strict=True)):
+        exact = Fraction(interval)
+        cumulative[index] += exact
+        phases.append(PhaseVolume(interval, _rounded(exact / days, "average daily rate"),
+                                  _rounded(cumulative[index], "cumulative volume"), unit))
+    main_phase, associated, water = phases
+    oil, gas, condensate = (None, main_phase, associated) if is_gas else (main_phase, associated, None)
+    return MonthlyForecastRow(month, days, oil, gas, condensate, water)
