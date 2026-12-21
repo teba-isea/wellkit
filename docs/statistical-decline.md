@@ -6,8 +6,7 @@ date each report became available. The fit uses report versions released by
 the cutoff.
 
 Run the [synthetic example](../examples/statistical_decline.py) to fit an active
-rate in bbl/day. It advances the productive clock over 20 future active days
-and integrates the central curve over that age interval.
+rate in bbl/day and simulate one quarter of production with a scheduled closure.
 
 ```sh
 uv run python examples/statistical_decline.py
@@ -25,6 +24,19 @@ reported median is an instantaneous active rate at a caller-supplied age.
 It carries the fitted trend without conditioning on the latest observed
 residual. For realized volume, supply a future availability scenario and use
 the integration rules for the selected clock.
+
+Pass the fit to `forecast_paths` with an exclusive end date, a seed, and an
+operating scenario. The matrices give monthly volumes and cumulative volumes
+since cutoff, with one trajectory per row. Each forecast month also reports the
+empirical mean and petroleum exceedance quantiles in bbl. Read P90 as low,
+P50 as median, and P10 as high. To get a quantile of cumulative production,
+use the cumulative distribution built from path totals.
+
+By default the first producing month draws its own boundary residual.
+Supply `previous_residual` to condition on a known as-of log-rate residual.
+The paths propagate residual variation for a fixed fit and scenario. See
+the [path specification](../specs/statistical-paths.md) for exposure, restart,
+sampling and memory limits.
 
 See the [statistical decline specification](../specs/statistical-decline.md)
 for parameter limits, `FitOptions`, and the objective and prediction conventions.

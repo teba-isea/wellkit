@@ -11,6 +11,9 @@ from ._kernels.statistical_curve import Curve, number, vector
 from ._kernels.statistical_loss import (
     Loss, Noise, Observation, Prior, Weights, _Data, _validate_prior, curve_loss, objective,
 )
+from ._kernels.statistical_paths import (
+    PathForecast, PathMonth, VolumeSummary, _deliveries, _simulate_paths,
+)
 from ._kernels.production_clock import HistoryRow, prepare_monthly_history
 from ._validation import _iterable
 from ._warnings import _warn_experimental
@@ -20,7 +23,8 @@ _warn_experimental(__name__)
 
 __all__ = [
     "Curve", "Fit", "FitOptions", "Loss", "Noise", "Observation", "Prior", "Weights",
-    "curve_loss", "fit_monthly", "objective",
+    "PathForecast", "PathMonth", "VolumeSummary", "curve_loss", "fit_monthly",
+    "forecast_paths", "objective",
 ]
 
 _DEFAULT_BOUNDS = ((-25., 25.),) * 3 + ((.001, 5.), (.000001, .99), (1.000001, 1.999999))
@@ -220,3 +224,37 @@ def fit_monthly(reports, *, start, cutoff, clock, time_unit, options=FitOptions(
     return Fit(start, cutoff, clock, time_unit, cutoff_age, options, history, observations, exclusions,
                theta, Curve.from_theta(theta), noise, data.ar1(theta, noise, options.prior, None),
                initial, tuple(contacts), success, status, message, iterations, evaluations)
+
+
+def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 1000,
+                   availability: float = 1., monthly=None, interruptions=None,
+                   previous_residual: float | None = None, restart_months=()) -> PathForecast:
+    """Simulate one fit's monthly and forecast-only cumulative surface-oil volumes."""
+    if not isinstance(fit, Fit):
+        raise WellkitError("expected a statistical decline Fit", code="invalid_paths")
+    if not fit.success:
+        raise WellkitError("statistical fit did not converge", code="fit_not_converged")
+    if fit.cutoff_age is None:
+        raise WellkitError("productive age is unknown at cutoff", code="unknown_cutoff_age")
+    if type(horizon) is not date or horizon <= fit.cutoff:
+        raise WellkitError("horizon must be a date after cutoff", code="invalid_paths", field="horizon")
+    if type(seed) is not int or not 0 <= seed < 2**64:
+        raise WellkitError("seed must be a nonnegative 64-bit integer", code="invalid_paths", field="seed")
+    if type(simulations) is not int or simulations < 1:
+        raise WellkitError("simulations must be a positive integer", code="invalid_paths", field="simulations")
+    first_month = fit.cutoff.replace(day=1)
+    last_day = date.fromordinal(horizon.toordinal() - 1)
+    months = (last_day.year - first_month.year) * 12 + last_day.month - first_month.month + 1
+    if simulations > 100_000 or simulations * months > 2_000_000:
+        raise WellkitError("requested paths exceed the simulation or path-month limit", code="path_limit")
+    if previous_residual is not None:
+        previous_residual = number(previous_residual, "previous_residual", code="invalid_paths")
+    restarts = set()
+    for month in _iterable(restart_months, "restart_months", code="invalid_paths"):
+        if (type(month) is not date or month.day != 1 or not first_month <= month <= last_day
+                or month in restarts):
+            raise WellkitError("restart months must be distinct forecast months", code="invalid_paths",
+                               field="restart_months")
+        restarts.add(month)
+    deliveries = tuple(_deliveries(fit, horizon, availability, monthly, interruptions))
+    return _simulate_paths(fit, horizon, seed, simulations, deliveries, previous_residual, restarts)

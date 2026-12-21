@@ -1,9 +1,9 @@
-"""Fit a synthetic oil well and forecast over a declared active-day interval."""
+"""Fit a synthetic oil well and simulate delivery over a scheduled closure."""
 
 from datetime import date
 
-from wellkit.production_clock import MonthlyReport
-from wellkit.statistical_decline import fit_monthly
+from wellkit.production_clock import MonthlyAvailability, MonthlyReport
+from wellkit.statistical_decline import fit_monthly, forecast_paths
 
 
 def main():
@@ -15,14 +15,16 @@ def main():
         reports.append(MonthlyReport(left, right, right, rate * active_days, active_days))
 
     fit = fit_monthly(reports, start=edges[0], cutoff=edges[-1], clock="productive", time_unit="day")
-    active_days_next_month = 20
-    age = fit.cutoff_age
-    median = fit.median_rate(age)
-    volume = fit.curve.integral(age, age + active_days_next_month)
+    scenario = tuple(MonthlyAvailability(date(2025, month, 1), fraction)
+                     for month, fraction in ((1, 20/31), (2, 0), (3, 1)))
+    forecast = forecast_paths(fit, horizon=date(2025, 4, 1), seed=42, monthly=scenario)
     print(f"{fit.cutoff} | {fit.iterations} iterations | {len(fit.exclusions)} excluded rows")
-    print(f"{median:.2f} bbl/day median active rate at issue")
-    print(f"{volume:.2f} bbl integrated central curve over {active_days_next_month} active days")
     print(f"Solver status {fit.status} | bound contacts {fit.bound_contacts}")
+    print("Month | Active days | Mean monthly bbl | Cumulative P90 / P50 / P10 bbl")
+    for row in forecast.months:
+        volumes = row.cumulative
+        print(f"{row.month:%Y-%m} | {row.active_days:g} | {row.monthly.mean:.2f} | "
+              f"{volumes.p90:.2f} / {volumes.p50:.2f} / {volumes.p10:.2f}")
 
 
 if __name__ == "__main__":

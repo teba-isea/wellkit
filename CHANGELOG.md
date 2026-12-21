@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add experimental single-well oil production paths from statistical Arps fits. Forecast monthly and cumulative volumes with seeded residuals, scheduled availability, and petroleum P90/P50/P10 summaries.
+
 - Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.
 
 - Add experimental as-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts. Supply monthly availability or dated interruptions.

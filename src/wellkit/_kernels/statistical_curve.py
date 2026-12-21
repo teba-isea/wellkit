@@ -36,6 +36,15 @@ def _exponential(value):
         raise WellkitError("exponential outside floating-point range", code="numeric_range") from exc
 
 
+def _interval_factors(local, b, length, difference):
+    h = finite(local * length)
+    z = b * h
+    ratio = _log_ratio(z)
+    y = finite(difference * (h * ratio))
+    decay = -expm1(-y) / y if y else 1
+    return h, z, ratio, y, decay
+
+
 def _log_ratio_derivative(z):
     if z < 1e-4:
         return -0.5 + z * (2 / 3 + z * (-0.75 + z * 0.8))
@@ -139,12 +148,8 @@ class Curve:
         length = number(stop, "stop", low=start) - start
         if length == 0:
             return (0., 0., 0.) if gradient else 0.
-        h = finite(local * length)
-        z = self.b * h
-        ratio = _log_ratio(z)
+        h, z, ratio, y, decay = _interval_factors(local, self.b, length, difference)
         age = h * ratio
-        y = finite(difference * age)
-        decay = -expm1(-y) / y if y else 1
         value = _exponential(log_capacity + log(length) + log(ratio) + log(decay))
         if not gradient:
             return value
@@ -171,6 +176,13 @@ class Curve:
     def integral_gradient(self, start, stop=None, *, power=1):
         """Return integral derivatives in physical coordinates."""
         return self._integral(start, stop, power, gradient=True)
+
+    def _log_delivery(self, start, length, active_days):
+        """Log of the exact mean capacity over an age interval times active days."""
+        log_rate = self._log_rate(start)
+        local = self.decline / (1 + self.b * (self.decline * start))
+        _, _, ratio, _, decay = _interval_factors(local, self.b, length, 1 - self.b)
+        return finite(log_rate + log(active_days) + log(ratio) + log(decay))
 
 
 def theta_curve(theta, ages):

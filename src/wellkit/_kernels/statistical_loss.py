@@ -30,6 +30,10 @@ class Noise:
         if self.phi == 1 or self.p == 1:
             raise WellkitError("noise requires phi < 1 and p > 1", code="invalid_statistical_input")
 
+    def _log_boundary_sd(self):
+        p, phi = self.p, self.phi
+        return log(self.sigma) + (lgamma(3 / p) - lgamma(1 / p) - log1p(-phi*phi)) / 2
+
 
 @dataclass(frozen=True)
 class Observation:
@@ -193,7 +197,7 @@ class _Data:
             g_p = -1 / p - digamma(1 / p) / (p*p) + powered * log_magnitude
 
             if stationary.any():
-                log_s = log(sigma) + (lgamma(3 / p) - lgamma(1 / p) - log1p(-phi*phi)) / 2
+                log_s = noise._log_boundary_sd()
                 standardized = residual[stationary] * np.exp(-log_s)
                 squared = standardized**2
                 terms[stationary] = log_s + (log(2*pi) + squared) / 2

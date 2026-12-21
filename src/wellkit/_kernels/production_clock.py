@@ -89,6 +89,9 @@ def _nonnegative(value, field, code):
 
 def _months(start, stop):
     while start < stop:
+        if (start.year, start.month) == (stop.year, stop.month):
+            yield start, stop
+            return
         following = _next(start)
         yield start, min(stop, following)
         start = following
@@ -182,7 +185,7 @@ def _active_age(value, maximum, field):
 
 def _availability_segments(clock, start, horizon, uniform):
     """Yield (month, left, right, fraction) with calendar-day offsets."""
-    months = dict(_months(start, horizon))
+    months = dict(_months(start.replace(day=1), horizon))
     monthly, interruptions = clock.monthly, clock.interruptions
     if ((monthly is not None and interruptions is not None)
             or (uniform != 1 and (monthly is not None or interruptions is not None))):
@@ -199,11 +202,11 @@ def _availability_segments(clock, start, horizon, uniform):
         if fractions.keys() != months.keys():
             raise WellkitError("missing availability for a forecast month", code="invalid_availability")
         for month, end in months.items():
-            yield month, (month - start).days, (end - start).days, fractions[month]
+            yield month, (max(month, start) - start).days, (end - start).days, fractions[month]
         return
     if interruptions is None:
         for month, end in months.items():
-            yield month, (month - start).days, (end - start).days, uniform
+            yield month, (max(month, start) - start).days, (end - start).days, uniform
         return
 
     outages = list(_iterable(interruptions, "interruptions", code="invalid_interruption"))
@@ -218,7 +221,7 @@ def _availability_segments(clock, start, horizon, uniform):
     remaining = iter(outages)
     outage = next(remaining, None)
     for month, end in months.items():
-        cursor = month
+        cursor = max(month, start)
         while outage is not None and outage.start < end:
             if cursor < outage.start:
                 yield month, (cursor - start).days, (outage.start - start).days, 1.0
