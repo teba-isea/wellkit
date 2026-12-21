@@ -182,7 +182,7 @@ def smooth(source=None):
             term = decline.THMHyperbolicTerminal(at_days=knot, b=terminal_b)
             source_args = (terminal_b, knot / 365.25)
         elif mode in ("floor", "never"):
-            sec = .18 if mode == "floor" else .01
+            sec = .24 if mode == "floor" else .01
             floor = -log(1 - sec) / 365.25
             knot = brentq(lambda t: transient(t)[0] - 1/floor, 0, 2400) if mode == "floor" else None
             terminal_b = 0.
