@@ -13,7 +13,8 @@ import pytest
 
 
 STABLE = ("production", "decline", "typewell", "series")
-EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit")
+EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit",
+                "production_clock")
 POLICY = Path(__file__).resolve().parents[1] / "docs" / "stability.md"
 
 

@@ -121,6 +121,12 @@ example = "examples/multiphase_continuous.py"
 routes = ["multiphase.forecast_oil_continuous", "multiphase.forecast_gas_continuous"]
 contracts = ["multiphase-continuous"]
 
+[workflows.production_clock]
+purpose = "Prepare as-of exposure history and apply calendar or productive ageing"
+example = "examples/production_clock.py"
+routes = ["production_clock.prepare_monthly_history"]
+contracts = ["production-clock", "multiphase-continuous"]
+
 [workflows.ratio_fit]
 purpose = "Fit effective calendar-month production ratios and project their schedules"
 example = "examples/monthly_ratio_fit.py"

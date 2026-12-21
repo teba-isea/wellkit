@@ -12,6 +12,7 @@ from typing import Literal
 from . import decline, production
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly import _first
+from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
 from ._warnings import _warn_experimental
 
@@ -190,24 +191,26 @@ def forecast_oil_continuous(
     primary: PrimaryCurve, *, start: date, horizon: date,
     gor: InstantaneousConstant | PowerRatio, wor: InstantaneousConstant | PowerRatio,
     gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+    clock: _ForecastClock | None = None,
 ) -> ContinuousForecast:
-    """Integrate stock-tank oil and instantaneous GOR/WOR on calendar time."""
+    """Integrate stock-tank oil and instantaneous GOR/WOR with the selected clock."""
     from ._kernels.multiphase_continuous import forecast
 
     return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
-                    minimum_primary_rate, is_gas=False)
+                    minimum_primary_rate, clock=clock, is_gas=False)
 
 
 def forecast_gas_continuous(
     primary: PrimaryCurve, *, start: date, horizon: date,
     cgr: InstantaneousConstant | PowerRatio, wgr: InstantaneousConstant | PowerRatio,
     gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+    clock: _ForecastClock | None = None,
 ) -> ContinuousForecast:
-    """Integrate standard gas and instantaneous CGR/WGR on calendar time."""
+    """Integrate standard gas and instantaneous CGR/WGR with the selected clock."""
     from ._kernels.multiphase_continuous import forecast
 
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
-                    minimum_primary_rate, is_gas=True)
+                    minimum_primary_rate, clock=clock, is_gas=True)
 
 
 def _oil_months(primary):
