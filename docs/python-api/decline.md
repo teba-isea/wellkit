@@ -307,6 +307,37 @@ decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effect
 decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```
 
+## Extended Arps profiles
+
+`convert_decline(value, *, from_period_days, to_period_days,
+from_convention="nominal", to_convention="nominal", b=0,
+from_unit="fraction", to_unit="fraction")` converts a nominal slope or an
+effective loss at a shared starting instant. Supply each fixed period in days
+and choose `"nominal"`, `"tangent"` or `"secant"` for each representation.
+Fraction is the default for both units. Secant supports b above 1, and signed
+growth when b and decline are both negative. An effective loss close to 100%
+can lose precision on round-trip.
+
+`ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, end_days=None,
+transitions=(), terminal_decline_per_day=None)` evaluates a declared profile.
+Supply nominal decline per day and a positive surface rate in bbl/day. Use
+`rate_at_days`, `cumulative_at_days` and `volume_between_days` for fractional
+elapsed days. Use `rate`, `volume` and `forecast` for calendar dates.
+`diagnostics_at_days` returns nominal D, beta measured from the profile's
+origin, and the active b. `time_at_rate` gives an elapsed day for a strictly
+monotone profile.
+
+Pass `ArpsTransition(at_days, b)` in an ordered tuple to inherit rate and
+nominal decline while changing the exponent. To start with growth, give
+negative D and b and declare an endpoint or a splice. At a growth splice,
+supply the new nonnegative `decline_per_day` on the transition. A terminal
+decline threshold switches the last declining segment to exponential where it
+reaches that threshold. Diagnostics use the segment to the right of a knot.
+
+The profile and conversion are experimental Python APIs.
+[Equations and domain](../../specs/arps-profiles.md) ·
+[Runnable example](../../examples/arps_profiles.py)
+
 ## Classic production scenarios
 
 These experimental Python operations use nominal decline per day and surface

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
+- Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
+
 - Declare NumPy and SciPy as runtime dependencies and load SciPy on demand for bounded cumulative-time fits.
 
 - Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.

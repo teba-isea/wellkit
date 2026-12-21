@@ -104,3 +104,7 @@ identifies the contract of the named function within that release.
 The JSON boundary covers `production`, `decline`, `typewell` and `series`
 in their stable modes. See [API stability](../stability.md) for the
 experimental free-b modes available through the Python API.
+
+The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
+records are Python-only. Use the Python API for these records and
+`convert_decline`. [Extended Arps profiles](decline.md#extended-arps-profiles)

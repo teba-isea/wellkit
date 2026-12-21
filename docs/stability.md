@@ -43,6 +43,7 @@ this API emits no stability warnings.
 | --- | --- |
 | `wellkit.decline.ArpsDiagnostics` | Entire export |
 | `wellkit.decline.ArpsProfile` | Entire export |
+| `wellkit.decline.ArpsTransition` | Entire export |
 | `wellkit.decline.convert_decline` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |

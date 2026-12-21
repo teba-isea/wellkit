@@ -1,10 +1,11 @@
 from datetime import date, datetime
 from math import exp, inf, nextafter
+from sys import float_info
 
 import pytest
 
 from wellkit import WellkitError, to_dict
-from wellkit.decline import Arps, ArpsProfile, forecast
+from wellkit.decline import Arps, ArpsProfile, ArpsTransition, forecast
 
 
 ANCHOR = date(2024, 2, 1)
@@ -76,3 +77,104 @@ def test_experimental_arps_records_have_no_versioned_envelope():
         with pytest.raises(WellkitError) as caught:
             to_dict(record)
         assert caught.value.code == "unsupported_serialization"
+
+
+def test_hyperbolic_and_terminal_knots_inherit_rate_and_decline():
+    initial = ArpsProfile(ANCHOR, 125, 0.1, 2)
+    switched = ArpsProfile(ANCHOR, 125, 0.1, 2, transitions=(ArpsTransition(5, 0.5),),
+                           terminal_decline_per_day=0.025)
+    assert switched.knots_days == (0, 5, 45)
+    assert switched.rate_at_days(5) == initial.rate_at_days(5)
+    assert switched.diagnostics_at_days(5).decline_per_day == 0.05
+    assert switched.diagnostics_at_days(45).decline_per_day == 0.025
+    assert switched.diagnostics_at_days(45).b == 0
+    assert switched.rate_at_days(45) == pytest.approx(initial.rate_at_days(5) / 4)
+    for knot in switched.knots_days[1:]:
+        below, above = nextafter(knot, 0), nextafter(knot, inf)
+        assert switched.rate_at_days(below) == pytest.approx(switched.rate_at_days(above))
+        assert switched.time_at_rate(switched.rate_at_days(knot)) == knot
+        assert switched.cumulative_at_days(below) == pytest.approx(switched.cumulative_at_days(above))
+    volumes = [switched.volume_between_days(a, z) for a, z in [(1, 5), (5, 45), (45, 60)]]
+    assert switched.volume_between_days(1, 60) == pytest.approx(sum(volumes))
+
+
+@pytest.mark.parametrize("b", [0, 0.5, 2])
+def test_terminal_at_initial_decline_has_no_duplicate_knot(b):
+    curve = ArpsProfile(ANCHOR, 100, 0.05, b, terminal_decline_per_day=0.05)
+    assert curve.knots_days == (0,)
+    assert curve.diagnostics_at_days(0).b == 0
+    assert curve.rate_at_days(20) == pytest.approx(100 * exp(-1))
+
+
+def test_same_exponent_transition_preserves_the_curve():
+    original = ArpsProfile(ANCHOR, 90, 0.08, 3)
+    partition = ArpsProfile(ANCHOR, 90, 0.08, 3, transitions=(ArpsTransition(7.5, 3),))
+    assert original.rate_at_days(30) == pytest.approx(partition.rate_at_days(30), rel=1e-14)
+    assert original.cumulative_at_days(30) == pytest.approx(partition.cumulative_at_days(30), rel=1e-14)
+
+
+def test_growth_to_plateau_preserves_volume_and_has_right_hand_diagnostics():
+    # With b=-1, the signed Arps law is linear and integrates to a trapezoid.
+    growing = ArpsProfile(ANCHOR, 100, -0.1, -1, end_days=10)
+    curve = ArpsProfile(ANCHOR, 100, -0.1, -1,
+                        transitions=(ArpsTransition(10, 0, decline_per_day=0),))
+    assert growing.diagnostics_at_days(5).decline_per_day == pytest.approx(-0.1 / 1.5)
+    assert growing.diagnostics_at_days(5).beta == pytest.approx(-1 / 3)
+    assert growing.diagnostics_at_days(5).b == -1
+    assert growing.time_at_rate(150) == pytest.approx(5)
+    assert curve.rate_at_days(10) == pytest.approx(200)
+    assert curve.diagnostics_at_days(10).b is None
+    assert curve.diagnostics_at_days(10).beta == 0
+    assert curve.volume_between_days(5, 15) == pytest.approx(1875)
+    for rate in (nextafter(growing.rate_at_days(10), inf), 99):
+        with pytest.raises(WellkitError) as caught:
+            growing.time_at_rate(rate)
+        assert caught.value.code == "unreachable_rate"
+    with pytest.raises(WellkitError) as caught:
+        growing.volume_between_days(11, 11)
+    assert caught.value.code == "outside_profile"
+
+
+@pytest.mark.parametrize("decline, b, options, code", [
+    (-0.1, -1, {}, "invalid_model"),
+    (-0.1, 0, {"end_days": 2}, "invalid_model"),
+    (0.1, -1, {"end_days": 2}, "invalid_model"),
+    (0, -1, {"end_days": 2}, "invalid_model"),
+    (float("nan"), 1, {}, "invalid_model"),
+    (0.1, float("inf"), {}, "invalid_model"),
+    (0.1, 1, {"end_days": 0}, "invalid_time"),
+    (0.1, 1, {"transitions": []}, "invalid_transition"),
+    (0.1, 1, {"transitions": (object(),)}, "invalid_transition"),
+    (-0.1, -1, {"transitions": (ArpsTransition(2, 1),)}, "invalid_transition"),
+    (0.1, 1, {"transitions": (ArpsTransition(1, 2),)}, "invalid_transition"),
+    (0.1, 1, {"transitions": (ArpsTransition(1, 0, decline_per_day=0),)}, "invalid_transition"),
+    (0.1, 1, {"transitions": (ArpsTransition(1, 1), ArpsTransition(1, 0))}, "invalid_transition"),
+    (0.1, 1, {"transitions": (ArpsTransition(1, 0),), "end_days": 1}, "invalid_transition"),
+    (0.1, 1, {"terminal_decline_per_day": 0.2}, "invalid_terminal_decline"),
+    (0.1, 0, {"terminal_decline_per_day": 0.05}, "invalid_terminal_decline"),
+    (0.1, 1, {"terminal_decline_per_day": 0.05, "end_days": 10}, "invalid_terminal_decline"),
+    (-0.1, -1, {"terminal_decline_per_day": 0.05, "end_days": 10}, "invalid_terminal_decline"),
+    (0.1, 1, {"terminal_decline_per_day": 5e-324}, "numeric_range"),
+    (-1, -0.001, {"end_days": 1e10}, "numeric_range"),
+])
+def test_profile_splice_rejections(decline, b, options, code):
+    with pytest.raises(WellkitError) as caught:
+        ArpsProfile(ANCHOR, 100, decline, b, **options)
+    assert caught.value.code == code
+
+
+@pytest.mark.parametrize("args, kwargs", [
+    ((0, 1), {}), ((1, -1), {}), ((inf, 1), {}), ((1, float("nan")), {}),
+    ((1, 1), {"decline_per_day": -1}), ((1, 1), {"decline_per_day": inf}),
+])
+def test_invalid_transition_parameters(args, kwargs):
+    with pytest.raises(WellkitError) as caught:
+        ArpsTransition(*args, **kwargs)
+    assert caught.value.code == "invalid_transition"
+
+
+def test_growth_splice_rejects_an_overflowing_positive_rate():
+    with pytest.raises(WellkitError) as caught:
+        ArpsProfile(ANCHOR, float_info.max, -1e-14, -1,
+                    transitions=(ArpsTransition(1, 1, decline_per_day=0.1),))
+    assert caught.value.code == "numeric_range"
