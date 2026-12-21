@@ -5664,6 +5664,38 @@
     "```text\nVⱼ = Lⱼ [aⱼ r₀ + bⱼ r₋₁ f + cⱼ r₋₁ (1 − f)]\n```\n"
    ]
   },
+  "specs/monthly-history-preparation.md": {
+   "numbers": [
+    "1",
+    "1e3",
+    "2",
+    "2",
+    "2",
+    "3",
+    "3.14",
+    "37",
+    "439",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "5",
+    "539",
+    "6",
+    "79e75343",
+    "7e419"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "HistoryInterpolation ( max_gap_months , estimate_exposure = False )"
+   ],
+   "fences": [
+    "```text\nw = (x - x_left) / (x_right - x_left)\nq = (1 - w) * q_left + w * q_right\nV_est = q * A_measured\nA_est = V_measured / q\nq_calendar = V / L\n```\n"
+   ]
+  },
   "specs/monthly-ratio-fit.md": {
    "numbers": [
     "0",
