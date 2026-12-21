@@ -89,7 +89,12 @@ def arps(source=None):
             diag = curve.diagnostics_at_days(age)
             near(diag.decline_per_day, d)
             near(diag.beta, beta)
-        near(other.time_at_rate([expected(65)])[0], 65)
+        earlier = other.time_at_rate([expected(65)])[0]
+        assert earlier < 0
+        near(other.rate([earlier])[0], expected(65))
+        first = other.time_at_rate([115.])[0]
+        assert 0 < first < 12.5
+        near(other.rate([first])[0], 115.)
 
 
 def segmented(source=None):
