@@ -46,3 +46,6 @@ scf. Condensate and oil occupy distinct result fields.
 See the [full example](../../examples/multiphase_monthly.py) for both paths and
 the [technical contract](../../specs/multiphase-monthly.md) for the formulas,
 assumptions and `WellkitError` codes.
+
+To derive historical ratios and project a fitted schedule, use the
+[monthly ratio fit API](ratio-fit.md).

@@ -152,24 +152,24 @@ def _oil_months(primary):
         yield decline.MonthlyVolume(end.replace(day=1), row.volume_bbl)
 
 
-def _primary_volumes(primary, row_type, volume_field):
+def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
+    code = f"invalid_{phase}"
     volumes = {}
-    for row in _iterable(primary, "primary", code="invalid_primary"):
+    for row in _iterable(primary, phase, code=code):
         if not isinstance(row, row_type):
-            raise WellkitError("primary row has the wrong phase or record type",
-                               code="invalid_primary")
+            raise WellkitError(f"{phase} row has the wrong phase or record type", code=code)
         if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
-            raise WellkitError("primary volume must cover the full month", code="invalid_primary")
+            raise WellkitError(f"{phase} volume must cover the full month", code=code)
         month = _first(row.month)
         if month in volumes:
-            raise WellkitError("primary month appears more than once", code="duplicate_month")
-        volumes[month] = _number(getattr(row, volume_field), volume_field, "invalid_primary")
+            raise WellkitError(f"{phase} month appears more than once", code="duplicate_month")
+        volumes[month] = _number(getattr(row, volume_field), volume_field, code)
     if not volumes:
-        raise WellkitError("primary must contain at least one month", code="invalid_primary")
+        raise WellkitError(f"{phase} must contain at least one month", code=code)
     months = sorted(volumes)
     for earlier, later in pairwise(months):
         if 12 * (later.year - earlier.year) + later.month - earlier.month != 1:
-            raise WellkitError("primary months must be consecutive", code="missing_month")
+            raise WellkitError(f"{phase} months must be consecutive", code="missing_month")
     return {month: volumes[month] for month in months}
 
 
@@ -218,13 +218,18 @@ def _rounded(value: Fraction, label: str) -> float:
     return rounded
 
 
-def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
+def _gas_standard(gas_basis):
     if not isinstance(gas_basis, GasStandard):
         raise WellkitError("declare gas reporting conditions with GasStandard",
                            code="invalid_gas_basis")
     pressure = _number(gas_basis.pressure_psia, "pressure_psia", "invalid_gas_basis", strict=True)
     temperature = _number(gas_basis.temperature_f, "temperature_f", "invalid_gas_basis",
                           floor=-459.67, strict=True)
+    return GasStandard(pressure, temperature)
+
+
+def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
+    basis = _gas_standard(gas_basis)
     hydro_kind, water_kind = ("CGR", "WGR") if is_gas else ("GOR", "WOR")
     hydro_ratios = _ratio_values(hydrocarbon, hydro_kind, primary.keys())
     water_ratios = _ratio_values(water, water_kind, primary.keys())
@@ -252,4 +257,4 @@ def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
             (None, main_phase, associated) if is_gas else (main_phase, associated, None)
         )
         rows.append(MonthlyForecastRow(month, days, oil, gas, condensate, water_phase))
-    return MonthlyForecast(GasStandard(pressure, temperature), tuple(rows))
+    return MonthlyForecast(basis, tuple(rows))

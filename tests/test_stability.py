@@ -13,7 +13,7 @@ import pytest
 
 
 STABLE = ("production", "decline", "typewell", "series")
-EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase")
+EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit")
 POLICY = Path(__file__).resolve().parents[1] / "docs" / "stability.md"
 
 
@@ -44,6 +44,11 @@ import sys
 import warnings
 
 name = sys.argv[1]
+if name == "wellkit.ratio_fit":
+    # Ratio fitting imports the experimental multiphase record types.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        importlib.import_module("wellkit.multiphase")
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     module = importlib.import_module(name)

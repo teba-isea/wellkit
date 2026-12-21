@@ -8,6 +8,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | --- | --- | --- |
 | `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
 | `wellkit.multiphase` | Forecast associated phases from monthly oil or gas volumes | [multiphase.md](multiphase.md) |
+| `wellkit.ratio_fit` | Derive, fit and project effective associated-phase ratios | [ratio-fit.md](ratio-fit.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |
 | `wellkit.series` | Calendar periods, rates from volumes, reductions, comparisons, interpolation, trend fits and discounting | [series.md](series.md) |
@@ -21,7 +22,7 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. The library does no I/O and keeps no state between calls. Ratio fitting loads NumPy and SciPy when it reaches the numerical solve. Stable results and specs, including nested records and ISO dates, can be stored and restored through the [serialization API](serialization.md).
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. The stable codec stores the public record name, such as `series.Sum`, with its fields. The experimental modules document their own records. Select the model, regime and any missing-data policy explicitly.
 

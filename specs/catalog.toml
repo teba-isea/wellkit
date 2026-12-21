@@ -115,6 +115,16 @@ example = "examples/multiphase_monthly.py"
 routes = ["multiphase.forecast_oil", "multiphase.forecast_gas"]
 contracts = ["multiphase-monthly"]
 
+[workflows.ratio_fit]
+purpose = "Fit effective calendar-month production ratios and project their schedules"
+example = "examples/monthly_ratio_fit.py"
+routes = [
+    "ratio_fit.derive_monthly_ratios",
+    "ratio_fit.fit_monthly_ratio",
+    "ratio_fit.project_monthly_ratios",
+]
+contracts = ["monthly-ratio-fit"]
+
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
 example = "examples/typewell_calendar.py"

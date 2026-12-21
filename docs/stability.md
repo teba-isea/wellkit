@@ -14,6 +14,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.sweep` | experimental |
 | `wellkit.patterns` | experimental |
 | `wellkit.multiphase` | experimental |
+| `wellkit.ratio_fit` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
