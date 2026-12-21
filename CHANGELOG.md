@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
+- Add NumPy and SciPy as runtime dependencies for modular fitting. Wellkit loads both on demand when a fit needs the solver.
+
 ## [0.6.0] - 2026-12-19
 
 - Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.

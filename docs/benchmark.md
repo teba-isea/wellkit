@@ -43,6 +43,15 @@ check passes and 1 otherwise. Importing experimental modules emits
 result on stdout. Replace the Python version and temporary paths as appropriate
 for your environment.
 
+Run the separate [segmented THM evaluator](../evaluation/evaluate_segmented_thm.py)
+in the same environment to check the fractional-day curve and modular monthly
+fits. It uses independent quadrature and two synthetic recipe forecasts with
+fixed tolerances. NumPy and SciPy are installed with the wheel.
+
+```sh
+/tmp/wellkit-bench/venv/bin/python -I /path/to/wellkit/evaluation/evaluate_segmented_thm.py
+```
+
 ## Results (Wellkit 0.6.0)
 
 Reproduced at the PR head on Python 3.11.15 using the installed wheel and the

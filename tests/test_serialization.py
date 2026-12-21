@@ -91,6 +91,19 @@ SAMPLES = (
 )
 
 
+# These public experimental records belong to the Python API only.
+PYTHON_ONLY_RECORDS = {
+    "decline.SegmentedTHM",
+    "production.ModularMonthlyForecast",
+    "production.MonthlyExponential",
+    "production.MonthlyFitDiagnostics",
+    "production.MonthlyObjective",
+    "production.MonthlyTHM",
+    "production.MonthlyWindow",
+    "production.THMRecipeP",
+}
+
+
 def public_records():
     return {
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
@@ -100,12 +113,25 @@ def public_records():
     }
 
 
+def codec_records():
+    return {name: record for name, record in public_records().items() if name not in PYTHON_ONLY_RECORDS}
+
+
 def test_samples_cover_all_public_types():
-    assert {type(value) for value in SAMPLES} == set(public_records().values())
-    assert len(SAMPLES) == len(public_records())
+    assert PYTHON_ONLY_RECORDS <= public_records().keys()
+    assert {type(value) for value in SAMPLES} == set(codec_records().values())
+    assert len(SAMPLES) == len(codec_records())
 
 
-@pytest.mark.parametrize("name,record", sorted(public_records().items()))
+@pytest.mark.parametrize("name", sorted(PYTHON_ONLY_RECORDS))
+def test_python_only_records_are_absent_from_the_codec(name):
+    data = {"wellkit": __version__, "type": name, "data": {}}
+    with pytest.raises(WellkitError, match="unsupported type") as error:
+        from_dict(data)
+    assert error.value.code == "invalid_envelope"
+
+
+@pytest.mark.parametrize("name,record", sorted(codec_records().items()))
 def test_public_record_round_trip(name, record):
     value = next(value for value in SAMPLES if type(value) is record)
     envelope = to_dict(value)

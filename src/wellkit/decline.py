@@ -27,6 +27,7 @@ from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.sepd import SEPD
+from ._kernels.decline.segmented_thm import SegmentedTHM
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
@@ -40,7 +41,7 @@ __all__ = [
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume",
     "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
     "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment",
-    "WeightedExponential", "WeightedMonthlyFit",
+    "SegmentedTHM", "WeightedExponential", "WeightedMonthlyFit",
     "effective_to_nominal", "fit_late", "fit_monthly", "fit_rate_cumulative",
     "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
     "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate",
@@ -48,7 +49,7 @@ __all__ = [
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF):
+for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF, SegmentedTHM):
     _record.__module__ = __name__
 
 

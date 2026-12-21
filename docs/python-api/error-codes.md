@@ -8,7 +8,8 @@ supplied details. See [serialization](serialization.md).
 
 The module column points to argument, unit and range requirements in the
 API reference. The list also reserves codes used by shared validation
-helpers. Individual operations raise the subset relevant to their inputs.
+helpers and experimental routes in these modules. Individual operations
+raise the subset relevant to their inputs.
 
 | Code | Module or codec |
 | --- | --- |
@@ -39,6 +40,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
+| `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
 | `function_evaluation_failed` | [series](series.md) |
 | `function_required` | [series](series.md) |
@@ -59,7 +61,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_b_bounds` | [decline](decline.md) |
 | `invalid_basis` | [decline](decline.md), [typewell](typewell.md) |
 | `invalid_bdf_window` | [decline](decline.md) |
-| `invalid_bounds` | [decline](decline.md) |
+| `invalid_bounds` | [decline](decline.md), [production](production.md) |
 | `invalid_bracket` | [series](series.md) |
 | `invalid_budget` | [decline](decline.md) |
 | `invalid_coefficients` | [production](production.md) |
@@ -80,7 +82,8 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_envelope` | [serialization](serialization.md) |
 | `invalid_event` | [typewell](typewell.md) |
 | `invalid_factor` | [typewell](typewell.md) |
-| `invalid_fallback` | [typewell](typewell.md) |
+| `invalid_fallback` | [production](production.md), [typewell](typewell.md) |
+| `invalid_fit_limit` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_flow` | [series](series.md) |
 | `invalid_function_value` | [series](series.md) |
 | `invalid_grid_steps` | [decline](decline.md) |
@@ -107,6 +110,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_nominal` | [decline](decline.md) |
 | `invalid_null_policy` | [series](series.md) |
 | `invalid_number` | [decline](decline.md), [series](series.md) |
+| `invalid_objective` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_operation` | [series](series.md) |
 | `invalid_origin` | [decline](decline.md) |
@@ -118,6 +122,7 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_profile_tolerance` | [decline](decline.md) |
 | `invalid_query` | [typewell](typewell.md) |
 | `invalid_rate` | [series](series.md) |
+| `invalid_recipe` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_reference_rate` | [decline](decline.md) |
 | `invalid_refinement_tolerance` | [decline](decline.md) |
 | `invalid_request` | [call](serialization.md#call-with-json-values) |
@@ -127,15 +132,18 @@ helpers. Individual operations raise the subset relevant to their inputs.
 | `invalid_segment` | [decline](decline.md) |
 | `invalid_selection` | [series](series.md) |
 | `invalid_starts` | [decline](decline.md) |
-| `invalid_time` | [series](series.md), [typewell](typewell.md) |
+| `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md) |
 | `invalid_tolerance` | [series](series.md) |
 | `invalid_unit` | [decline](decline.md), [series](series.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
 | `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md) |
+| `invalid_zero_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `mapping_required` | [series](series.md) |
-| `measured_zero` | [decline](decline.md) |
+| `measured_zero` | [decline](decline.md), [production](production.md) |
 | `missing_column` | [series](series.md) |
+| `missing_dependency` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
+| `missing_month` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `missing_support` | [series](series.md) |
 | `negative_rate` | [decline](decline.md) |
 | `no_valid_observation` | [typewell](typewell.md) |

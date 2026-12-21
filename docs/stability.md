@@ -51,6 +51,23 @@ this API emits no stability warnings.
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 
+### Experimental modular monthly fitting
+
+These exports are available through Python and may change in any minor
+release. Importing them emits no stability warnings.
+
+| Export | Experimental scope |
+| --- | --- |
+| `wellkit.decline.SegmentedTHM` | Entire export |
+| `wellkit.production.MonthlyExponential` | Entire export |
+| `wellkit.production.MonthlyTHM` | Entire export |
+| `wellkit.production.THMRecipeP` | Entire export |
+| `wellkit.production.MonthlyObjective` | Entire export |
+| `wellkit.production.MonthlyWindow` | Entire export |
+| `wellkit.production.MonthlyFitDiagnostics` | Entire export |
+| `wellkit.production.ModularMonthlyForecast` | Entire export |
+| `wellkit.production.forecast_monthly_modular` | Entire export |
+
 ## Experimental modules
 
 Any minor release may change an experimental module, including its public

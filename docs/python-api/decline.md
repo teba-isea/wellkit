@@ -306,3 +306,27 @@ Rejections, by `code`: `invalid_interval`, `invalid_b`, `invalid_convention`, `i
 decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effective_unit="fraction")  # 0.75
 decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```
+
+## Fractional-day segmented THM
+
+`SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
+keyword arguments. Initial rate and nominal daily decline are positive.
+`final_b` is dimensionless and lies in [0, 2]. `telf_days` is positive.
+
+```python
+from wellkit import decline
+
+curve = decline.SegmentedTHM(
+    q0_bbl_day=500, decline_per_day=0.013, final_b=0.75, telf_days=25.125
+)
+rate = curve.rate(49.5)           # surface bbl/d
+total = curve.cumulative(49.5)   # surface bbl since age zero
+volume = curve.volume(49.5, 80)  # surface bbl in [49.5, 80)
+```
+
+The first segment has exponent 2. Inspect `knots_days` for the three
+fractional segment start times. The three-segment approximation preserves
+rate, nominal decline and cumulative production at the transitions. Use
+`volume` for interval totals, especially when the interval is short relative
+to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
+for equations, sources, limits and numerical checks.

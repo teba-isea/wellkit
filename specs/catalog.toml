@@ -60,6 +60,7 @@ purpose = "Forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
+    "production.forecast_monthly_modular",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
     "production.persist_monthly",
@@ -84,6 +85,7 @@ routes = [
     "decline.scale_to_rate",
     "decline.scale_to_monthly_volume",
     "decline.Schedule",
+    "decline.SegmentedTHM",
     "decline.Segment",
     "decline.forecast_to_limits",
 ]
