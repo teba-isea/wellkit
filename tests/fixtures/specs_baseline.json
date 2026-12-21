@@ -5391,6 +5391,40 @@
     "```sh\n/tmp/pattern-venv/bin/python -I -c 'import wellkit._kernels.patterns.aggregation as a; print(a.__file__)'\n/tmp/pattern-venv/bin/python -I -m unittest discover -s tests -v\n```\n"
    ]
   },
+  "specs/multiphase-monthly.md": {
+   "numbers": [
+    "1",
+    "1,000,000",
+    "10",
+    "10",
+    "14.73",
+    "6",
+    "6",
+    "60",
+    "64"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "$ D_m $",
+    "$ V_ { c , m } = V_ { g , m } CGR_m / 10 ^ 6 $",
+    "$ V_ { g , m } = V_ { o , m } GOR_m $",
+    "$ V_ { i , m } $",
+    "$ V_ { i , m } / D_m $",
+    "$ V_ { w , m } = V_ { g , m } WGR_m / 10 ^ 6 $",
+    "$ V_ { w , m } = V_ { o , m } WOR_m $",
+    "$ \\ sum_ { j = 1 } ^ { m } V_ { i , j } $",
+    "$ i $",
+    "$ m $",
+    "$ q_s ( t ) = q_p ( t ) R ( t ) $",
+    "condensate = None",
+    "oil = None",
+    "wellkit . multiphase . forecast_gas ( primary , * , cgr , wgr , gas_basis )",
+    "wellkit . multiphase . forecast_oil ( primary , * , gor , wor , gas_basis )"
+   ],
+   "fences": [
+    "```text\nR_eff = integral(q_primary(t) * R(t), month) / integral(q_primary(t), month)\n```\n"
+   ]
+  },
   "specs/pattern-allocation.md": {
    "numbers": [
     "0",
