@@ -64,6 +64,13 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | --- | --- |
 | `wellkit.decline.SegmentedTHM` | Entire export |
 | `wellkit.decline.SmoothTHM` | Entire export |
+| `wellkit.decline.RansacControls` | Entire export |
+| `wellkit.decline.RateTimeOptions` | Entire export |
+| `wellkit.decline.WindowedRateTimeFit` | Entire export |
+| `wellkit.decline.EURScenario` | Entire export |
+| `wellkit.decline.EURSensitivity` | Entire export |
+| `wellkit.decline.fit_rate_time_window` | Entire export |
+| `wellkit.decline.eur_sensitivity` | Entire export |
 | `wellkit.series.bourdet_derivative` | Entire export |
 | `wellkit.series.log_time_grid` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |

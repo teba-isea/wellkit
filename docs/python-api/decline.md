@@ -8,7 +8,7 @@ from wellkit import decline
 
 All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; its `code` comes from the [stable error-code catalog](error-codes.md).
 
-The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
+The specifications linked in each section give the equations, sources and validation cases.
 
 The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental free-b paths in this stable module.
 
@@ -49,6 +49,34 @@ rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
 rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
 rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
 ```
+
+## Windowed rate-time fits and EUR sensitivity
+
+`fit_rate_time_window(points, *, start, stop, options, b=None, b_bounds=None)`
+is an experimental fit to instantaneous `RatePoint` values. Set the half-open
+calendar window `[start, stop)` and supply either fixed `b` or free `b_bounds`
+within [0, 1]. The returned `Arps` uses `start` as its anchor. Gaps preserve
+calendar days, zero rates remain in the window, and rates outside the window
+do not affect the model.
+
+`RateTimeOptions` requires bounds for the anchor rate in bbl/day and nominal
+decline in inverse days. It supports `method="ordinary"` for least squares,
+`method="soft_l1"` with `loss_scale_bbl_day`, and `method="ransac"` with
+`RansacControls(seed=..., threshold_bbl_day=..., trials=...)`. Each fit
+reports selected and fitted row indices, in-window predictions and residuals,
+RMSE, R² and solver diagnostics. RANSAC also reports final consensus indices.
+
+`eur_sensitivity(points, *, start, stop, b_scenarios, as_of, historical_bbl,
+minimum_rate_bbl_day, options)` refits each declared exponent. Supply measured
+surface oil through the start of `as_of`, on or after `stop`. Each scenario
+adds modeled production after `as_of` until the positive rate cutoff. The
+returned limits span successful scenarios and the result retains each
+scenario failure. The range describes sensitivity to the supplied exponents
+and cutoff. It carries no probability or confidence level.
+
+See the [worked example](../../examples/robust_rate_time.py) and
+[specification](../../specs/decline-rate-time-robust.md) for the objectives,
+fit and scenario failures, and extrapolation limits.
 
 ## Fractional decline ages
 

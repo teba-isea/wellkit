@@ -82,6 +82,7 @@ raise the subset relevant to their inputs.
 | `invalid_duplicates_policy` | [series](series.md) |
 | `invalid_effective` | [decline](decline.md) |
 | `invalid_envelope` | [serialization](serialization.md) |
+| `invalid_eur` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
 | `invalid_event` | [typewell](typewell.md) |
 | `invalid_factor` | [typewell](typewell.md) |
 | `invalid_fallback` | [production](production.md), [typewell](typewell.md) |
@@ -115,6 +116,7 @@ raise the subset relevant to their inputs.
 | `invalid_objective` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_operation` | [series](series.md) |
+| `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
 | `invalid_origin` | [decline](decline.md) |
 | `invalid_outside_policy` | [series](series.md) |
 | `invalid_pairs` | [decline](decline.md), [series](series.md) |
@@ -131,6 +133,7 @@ raise the subset relevant to their inputs.
 | `invalid_reset_indices` | [series](series.md) |
 | `invalid_samples` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_scale` | [production](production.md) |
+| `invalid_scenarios` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
 | `invalid_schedule` | [decline](decline.md) |
 | `invalid_segment` | [decline](decline.md) |
 | `invalid_selection` | [series](series.md) |
@@ -150,6 +153,7 @@ raise the subset relevant to their inputs.
 | `missing_month` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `missing_support` | [series](series.md) |
 | `negative_rate` | [decline](decline.md) |
+| `no_consensus` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
 | `no_valid_observation` | [typewell](typewell.md) |
 | `non_declining_fit` | [decline](decline.md) |
 | `non_finite_input` | [decline](decline.md) |

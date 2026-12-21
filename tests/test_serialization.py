@@ -36,6 +36,14 @@ PERIOD = s.Period(START, END)
 FLOW = s.DiscountedFlow(0, 2, 2)
 WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
 FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
+RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
+                               method="ransac", ransac=RANSAC)
+WINDOW_FIT = d.WindowedRateTimeFit(
+    d.Arps(START, 10, .1, .5), END, None, RATE_OPTIONS, (0, 1, 2), (0, 1, 2),
+    (0, 1, 2), (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (), 16, 16,
+)
+EUR_SCENARIO = d.EURScenario(.5, WINDOW_FIT, 0., 0., 100., None, None)
 
 SAMPLES = (
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
@@ -63,7 +71,8 @@ SAMPLES = (
                      decline_bounds_per_day=(0, 1)),
     d.RateTimeFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
                     decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
-    d.RefinementControls(),
+    d.RefinementControls(), RANSAC, RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
+    d.EURSensitivity(END, 100., 2., (EUR_SCENARIO,), 100., 100.),
     d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
                 d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
     d.Segment(START, END, 0, 0, "reset", 10),

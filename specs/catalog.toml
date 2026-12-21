@@ -115,6 +115,15 @@ contracts = [
     "forecast-limits",
 ]
 
+[workflows.rate_time_sensitivity]
+purpose = "Fit a declared Arps rate-time window and calculate EUR sensitivity"
+example = "examples/robust_rate_time.py"
+routes = [
+    "decline.fit_rate_time_window",
+    "decline.eur_sensitivity",
+]
+contracts = ["decline-rate-time-robust"]
+
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
 example = "examples/typewell_calendar.py"

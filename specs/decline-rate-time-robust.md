@@ -12,8 +12,8 @@ options = RateTimeOptions(
 fit = fit_rate_time_window(points, start=start, stop=stop, b=0.5, options=options)
 ```
 
-Supply exactly one of a fixed `b` in [0, 1] or `b_bounds=(lo, hi)` with
-0 ≤ lo < hi ≤ 1. Supply finite bounds with 0 < qlo < qhi and
+Supply exactly one of a fixed `b` in [0, 1] or `b_bounds=(lower, upper)` with
+0 ≤ lower < upper ≤ 1. Supply finite bounds with 0 < qlo < qhi and
 0 ≤ Dlo < Dhi. A `RatePoint` is an instantaneous surface oil rate in bbl/day
 at the start of a calendar date. The explicitly supplied half-open window
 `[start, stop)` anchors the model at `start`, even without a measurement

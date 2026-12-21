@@ -6,6 +6,7 @@ from math import expm1, log1p
 from typing import Literal
 
 from ..._errors import WellkitError
+from ._least_squares import dependencies, solve
 from .arps_monthly import (
     ForecastRow, MonthlyVolume, _finite_number, _first, _forecast_start, _next,
     forecast as _forecast, prepare as _prepare,
@@ -237,13 +238,7 @@ def _solve(ages, rates, names, bounds, objective, recipe, max_nfev):
     if len(rates) < len(bounds) or max(rates) <= 0:
         raise WellkitError("fit requires at least as many months as parameters and a positive rate",
                            code="insufficient_data")
-    try:
-        import numpy as np
-        import scipy
-        from scipy.optimize import least_squares
-    except ImportError as exc:
-        raise WellkitError("modular monthly fitting requires NumPy and SciPy. Reinstall Wellkit with its dependencies.",
-                           code="missing_dependency") from exc
+    np, scipy, least_squares = dependencies("modular monthly fitting")
 
     observed = np.asarray(rates, dtype=np.float64)
     lower, upper = np.asarray(bounds, dtype=np.float64).T
@@ -275,19 +270,15 @@ def _solve(ages, rates, names, bounds, objective, recipe, max_nfev):
                     raise WellkitError("recipe perturbation produced a nonpositive factor", code="fit_failed")
                 observed = observed * factors
             target = transformed(observed)
-            opt = least_squares(
-                residuals, midpoint, bounds=(lower, upper), method="trf", jac="2-point",
-                x_scale=None, ftol=1e-8, xtol=1e-8, gtol=1e-8, max_nfev=max_nfev,
-                loss=objective.loss, f_scale=objective.scale if objective.scale is not None else 1.0,
+            opt = solve(
+                np, least_squares, residuals, midpoint, (lower, upper), label="monthly fit",
+                max_nfev=max_nfev, loss=objective.loss,
+                scale=objective.scale if objective.scale is not None else 1.0,
             )
     except WellkitError:
         raise
     except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
         raise WellkitError(f"monthly fit failed: {exc}", code="fit_failed") from exc
-    if (not opt.success or not np.all(np.isfinite(opt.x)) or not np.all(np.isfinite(opt.fun))
-            or not np.isfinite(opt.cost) or not np.isfinite(opt.optimality)):
-        raise WellkitError(f"monthly fit failed (status {opt.status}): {opt.message}", code="fit_failed")
-
     values = tuple(map(float, opt.x))
     diagnostics = MonthlyFitDiagnostics(
         parameters=tuple(zip(names, values, strict=True)),

@@ -17,6 +17,7 @@ from ._kernels.decline import classic_rate_time as _rate_time
 from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline import conventions as _conventions
 from ._kernels.decline import forecast_limits as _limits
+from ._kernels.decline import rate_time_window as _windowed
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
@@ -26,6 +27,9 @@ from ._kernels.decline.arps_weighted import WeightedMonthlyFit
 from ._kernels.decline.duong import Duong
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.ple import PLE
+from ._kernels.decline.rate_time_window import (
+    EURScenario, EURSensitivity, RansacControls, RateTimeOptions, WindowedRateTimeFit,
+)
 from ._kernels.decline.sepd import SEPD
 from ._kernels.decline.segmented_thm import SegmentedTHM
 from ._kernels.decline.smooth_thm import SmoothTHM
@@ -37,20 +41,23 @@ from ._validation import _iterable
 __stability__ = "stable"
 
 __all__ = [
-    "PLE", "SEPD", "Arps", "CumulativePoint", "Duong", "Exponential", "ForecastRow",
+    "PLE", "SEPD", "Arps", "CumulativePoint", "Duong", "EURScenario", "EURSensitivity",
+    "Exponential", "ForecastRow",
     "FreeB", "FreeBMonthlyFit", "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume",
     "RateCumulativeBounds", "RateCumulativeFit", "RatePoint", "RateTimeFit",
-    "RateTimeFixedB", "RateTimeFreeB", "RefinementControls", "Schedule", "Segment",
-    "SegmentedTHM", "SmoothTHM", "WeightedExponential", "WeightedMonthlyFit",
-    "effective_to_nominal", "fit_late", "fit_monthly", "fit_rate_cumulative",
-    "fit_rate_time", "forecast", "forecast_to_limits", "late_from_match",
+    "RansacControls", "RateTimeFixedB", "RateTimeFreeB", "RateTimeOptions",
+    "RefinementControls", "Schedule", "Segment", "SegmentedTHM", "SmoothTHM",
+    "WeightedExponential", "WeightedMonthlyFit", "WindowedRateTimeFit",
+    "effective_to_nominal", "eur_sensitivity", "fit_late", "fit_monthly", "fit_rate_cumulative",
+    "fit_rate_time", "fit_rate_time_window", "forecast", "forecast_to_limits", "late_from_match",
     "nominal_to_effective", "reanchor", "scale_to_monthly_volume", "scale_to_rate",
 ]
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF, SegmentedTHM, SmoothTHM):
+for _record in (Arps, Duong, SEPD, PLE, Segment, Schedule, LateBDF, SegmentedTHM, SmoothTHM,
+                EURScenario, EURSensitivity, RansacControls, RateTimeOptions, WindowedRateTimeFit):
     _record.__module__ = __name__
 
 
@@ -107,6 +114,43 @@ class RatePoint:
     """Instantaneous surface rate at the start of a calendar day."""
     at: date
     rate_bbl_day: float
+
+
+def _window_rate_points(points, start, stop):
+    _windowed.validate_window(start, stop)
+    rows = []
+    for index, point in enumerate(_iterable(points, "points", code="invalid_observation")):
+        if type(point) is not RatePoint or type(point.at) is not date:
+            raise WellkitError("points must be RatePoint records with datetime.date values",
+                               code="invalid_observation")
+        if start <= point.at < stop:
+            rows.append((index, point.at, point.rate_bbl_day))
+    return rows
+
+
+def fit_rate_time_window(points, *, start: date, stop: date, options: RateTimeOptions,
+                         b: float | None = None,
+                         b_bounds: tuple[float, float] | None = None) -> WindowedRateTimeFit:
+    """Fit instantaneous Arps rates in [start, stop) with an explicit estimator."""
+    return _windowed.fit(_window_rate_points(points, start, stop), start=start, stop=stop,
+                         b=b, b_bounds=b_bounds, options=options)
+
+
+fit_rate_time_window.__stability__ = "experimental"
+
+
+def eur_sensitivity(points, *, start: date, stop: date, b_scenarios, as_of: date,
+                    historical_bbl: float, minimum_rate_bbl_day: float,
+                    options: RateTimeOptions) -> EURSensitivity:
+    """Refit each declared b and add the rate-limited tail to common-date history."""
+    return _windowed.sensitivity(
+        _window_rate_points(points, start, stop), start=start, stop=stop, b_scenarios=b_scenarios,
+        as_of=as_of, historical_bbl=historical_bbl, minimum_rate_bbl_day=minimum_rate_bbl_day,
+        options=options,
+    )
+
+
+eur_sensitivity.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)
