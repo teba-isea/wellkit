@@ -59,9 +59,9 @@ raised to n, with units of day to the power minus n. The constructor
 n=...)` accepts this positive coefficient. SEPD equals PLE at zero Dinf
 when their power coefficients match. Both become exponential at n equal
 to one. Both accept positive n through one, including small n for which a
-gamma prefactor can overflow. At any fixed positive age the limit as n
-decreases to zero gives finite exposure. At age zero the rate remains q0,
-so the rate limit is nonuniform there.
+gamma prefactor can overflow. At any fixed positive age as n decreases to
+zero, SEPD exposure tends to one and PLE exposure tends to Dinf times age
+plus C. At age zero the rate remains q0, so the rate limit is nonuniform there.
 
 ```text
 u = age / (1 day), uA = anchor age / (1 day)
@@ -80,8 +80,8 @@ An existing Duong record can anchor at any later date. The origin cumulative
 is the primitive with mathematical zero at the origin. To obtain volume
 since the anchor, pass the anchor age as the lower interval bound. As m
 approaches one from above, the positive-age rate relative to the anchor
-approaches a power with exponent a minus one. The origin integral need
-not have a finite limit for this parameter change.
+approaches a power with exponent a minus one. For fixed positive a, the
+cumulative also has a finite limit at each finite age.
 
 Integrate each requested interval directly, including small intervals late
 in a curve. Differences of rounded cumulative values can lose the interval

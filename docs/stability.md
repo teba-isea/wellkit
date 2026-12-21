@@ -56,6 +56,10 @@ this API emits no stability warnings.
 These exports are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
 
+On the stable `PLE`, `SEPD` and `Duong` records, the fractional-age methods
+and the alternative parameter constructors are experimental Python additions.
+See the [decline API](python-api/decline.md#fractional-decline-ages).
+
 | Export | Experimental scope |
 | --- | --- |
 | `wellkit.decline.SegmentedTHM` | Entire export |

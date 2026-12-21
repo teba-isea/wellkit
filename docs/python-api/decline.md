@@ -34,7 +34,8 @@ The [API stability policy](../stability.md#experimental-free-b-api-in-stable-mod
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-The Duong, SEPD and PLE curves are declared, not fitted. SEPD and PLE integrate numerically and reject a request whose exponent exceeds 700 instead of returning an unresolved volume.
+Duong, SEPD and PLE take declared parameters. Nonlinear SEPD and PLE retain
+the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
 from datetime import date
@@ -48,6 +49,38 @@ rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
 rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
 rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
 ```
+
+## Fractional decline ages
+
+PLE, SEPD and Duong expose experimental Python methods for finite, fractional
+days. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
+including positive ages before its rate anchor.
+
+| Method | Result |
+| --- | --- |
+| `model.rate_at_age(age_days)` | Instantaneous bbl/day. Duong requires a positive age. |
+| `model.cumulative_at_age(age_days)` | bbl from model age zero. This is a modeled primitive. |
+| `model.volume_between_ages(start_days, stop_days)` | Direct bbl over a positive-width interval. The calculation resolves short late intervals without subtracting rounded cumulative totals. |
+
+`PLE.from_loss_ratio` accepts the coefficient of `t**(n-1)` in the instantaneous
+loss ratio and divides it by n to obtain `d_hat_per_day_n`. Both coefficients
+have units of day to the power minus n. `d_infinity_per_day` is the constant
+term in inverse days. `SEPD.from_power_coefficient` converts the coefficient
+of `t**n` in the rate exponent into `tau_days`. `Duong.from_day_one` places
+the rate anchor one day after the origin.
+
+Nonlinear PLE and SEPD evaluate a scaled local integrand in log displacement.
+SciPy loads when that quadrature first runs. The quadrature uses a relative
+error target of 2e-12 for each side of the peak. Binary64 rounding can dominate
+this target and underflow can return zero. The age methods accept the full
+parameter domain, subject to numerical range and convergence limits. Duong
+and the exponential limits use analytical interval formulas.
+
+Invalid ages, nonpositive interval widths, numerical range failures and
+unresolved quadrature raise `WellkitError` with codes `invalid_time`,
+`invalid_interval`, `numeric_range` and `integration_limit`, respectively.
+See the [fractional-age specification](../../specs/decline-fractional-ages.md)
+and [synthetic example](../../examples/fractional_decline.py).
 
 ## `fit_monthly`
 

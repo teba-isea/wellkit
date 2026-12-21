@@ -103,6 +103,7 @@ contracts = [
     "duong",
     "sepd",
     "ple",
+    "decline-fractional-ages",
     "decline-classic-rate-time",
     "decline-rate-time-free-b",
     "decline-rate-time-refinement",

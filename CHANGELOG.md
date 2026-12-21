@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
 - Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration, plus a log-time grid and Bourdet derivative for irregular samples.
 - Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
 - Add NumPy and SciPy as runtime dependencies for modular fitting. Wellkit loads both on demand when a fit needs the solver.

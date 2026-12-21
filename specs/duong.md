@@ -1,5 +1,9 @@
 # Duong forecast with explicit parameters
 
+The [fractional-age extension](decline-fractional-ages.md) adds direct access
+to the origin-based primitive and to rates at positive ages before the anchor.
+The date methods follow the calendar rules below.
+
 ## Status and scope
 
 Completes «Duong forecast.» in the declared scope: base Duong model, additive
