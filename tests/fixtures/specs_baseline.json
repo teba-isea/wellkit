@@ -5437,6 +5437,57 @@
     "```text\ntime_days_m = (month_start_m - origin).days + d_m / 2\ncumulative_primary_m = prior_primary_volume + sum(V_j for j < m) + V_m / 2\n```\n"
    ]
   },
+  "specs/multiphase-continuous.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "1",
+    "1",
+    "10",
+    "10",
+    "10",
+    "10",
+    "10",
+    "2018",
+    "24",
+    "3",
+    "6",
+    "6",
+    "64",
+    "9"
+   ],
+   "signed_numbers": [
+    "-10",
+    "-9"
+   ],
+   "formulas": [
+    "$ 10 ^ 6 $",
+    "$ 10 ^ { - 9 } $",
+    "$ 3 \\ times 10 ^ { - 10 } $",
+    "$ C > 0 $",
+    "$ R ( t ) $",
+    "$ R ( t ) = \\ operatorname { clip } ( C ( t / t_a ) ^ m , R_ { \\ min } , R_ { \\ max } ) $",
+    "$ S = 1 $",
+    "$ S = 10 ^ 6 $",
+    "$ S V_s / V_p $",
+    "$ V_p > 0 $",
+    "$ [ a , b ) $",
+    "$ f $",
+    "$ f \\ int_a ^ b q ( t ) R ( t ) \\ , dt / S $",
+    "$ f \\ int_a ^ b q ( t ) \\ , dt $",
+    "$ q ( t ) $",
+    "$ t $",
+    "$ t_a > 0 $",
+    "PowerRatio ( kind , origin , anchor_days , value , early_slope , late_slope , minimum = 0 , maximum = None )",
+    "forecast_oil_continuous ( primary , * , start , horizon , gor , wor , gas_basis , availability = 1 , minimum_primary_rate = None )",
+    "start < horizon"
+   ],
+   "fences": []
+  },
   "specs/multiphase-monthly.md": {
    "numbers": [
     "1",
