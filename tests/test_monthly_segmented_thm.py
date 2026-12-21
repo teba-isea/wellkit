@@ -31,6 +31,29 @@ def forecast(rows, model=EXPONENTIAL, **settings):
     return p.forecast_monthly_modular(rows, model, **{"as_of": AS_OF, "months": 2, **settings})
 
 
+def test_modular_forecast_docstring_describes_solver_dependencies():
+    doc = " ".join(p.forecast_monthly_modular.__doc__.split())
+    assert "NumPy and SciPy" in doc
+    assert "direct dependencies" in doc
+    assert "imported only when a fit is solved" in doc
+
+
+@pytest.mark.parametrize(("settings", "code", "message"), [
+    ({"objective": p.MonthlyObjective(residual="unknown", log_offset_bbl_day=1)},
+     "invalid_objective", "residual must be 'linear' or 'log'"),
+    ({"objective": p.MonthlyObjective(residual="linear", log_offset_bbl_day=1)},
+     "invalid_objective", "residual='linear' requires log_offset_bbl_day=None"),
+    ({"window": p.MonthlyWindow(mode="unknown", start=date(2024, 1, 1))},
+     "invalid_window", "mode must be 'full', 'manual', or 'first_peak'"),
+    ({"window": p.MonthlyWindow(mode="first_peak", start=date(2024, 1, 1))},
+     "invalid_window", "start and stop are only supported with mode='manual'"),
+])
+def test_modular_validation_identifies_the_incompatible_setting(settings, code, message):
+    with pytest.raises(WellkitError, match=message) as error:
+        forecast(history(20, 15, 10, 5), **settings)
+    assert error.value.code == code
+
+
 def test_wheel_requirements_and_deferred_import(tmp_path):
     dependencies = {re.match(r"^[\w-]+", item)[0]: item for item in requires("wellkit")}
     assert {"numpy", "scipy"} <= dependencies.keys()

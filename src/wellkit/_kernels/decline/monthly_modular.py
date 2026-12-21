@@ -177,8 +177,11 @@ def _objective(value: MonthlyObjective):
         if not _finite_number(offset) or offset < 0:
             raise WellkitError("log residuals require a nonnegative log_offset_bbl_day",
                                code="invalid_objective")
-    elif value.residual != "linear" or value.log_offset_bbl_day is not None:
-        raise WellkitError("linear residuals use no log offset", code="invalid_objective")
+    elif value.residual != "linear":
+        raise WellkitError("residual must be 'linear' or 'log'", code="invalid_objective")
+    elif value.log_offset_bbl_day is not None:
+        raise WellkitError("residual='linear' requires log_offset_bbl_day=None",
+                           code="invalid_objective")
 
 
 def _window_bounds(window, cutoff):
@@ -192,8 +195,10 @@ def _window_bounds(window, cutoff):
             raise WellkitError("manual window must be ordered and end by the cutoff",
                                code="invalid_window")
         return start, stop
-    if window.mode not in ("full", "first_peak") or window.start is not None or window.stop is not None:
-        raise WellkitError("full and first_peak windows use no manual dates", code="invalid_window")
+    if window.mode not in ("full", "first_peak"):
+        raise WellkitError("mode must be 'full', 'manual', or 'first_peak'", code="invalid_window")
+    if window.start is not None or window.stop is not None:
+        raise WellkitError("start and stop are only supported with mode='manual'", code="invalid_window")
     return None, cutoff
 
 

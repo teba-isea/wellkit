@@ -86,7 +86,8 @@ def forecast_monthly_modular(
 ) -> ModularMonthlyForecast:
     """Fit complete monthly average rates and integrate future calendar months.
 
-    The first selected midpoint is age zero. Install the fit extra to solve.
+    The first selected midpoint is age zero. NumPy and SciPy are direct
+    dependencies imported only when a fit is solved.
     Pass THMRecipeP to select its fixed window, objective and zero policy.
     """
     return _modular_forecast(
