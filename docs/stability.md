@@ -47,8 +47,11 @@ this API emits no stability warnings.
 | Export | Experimental scope |
 | --- | --- |
 | `wellkit.decline.ArpsDiagnostics` | Entire export |
+| `wellkit.decline.ArpsParameter` | Entire export |
 | `wellkit.decline.ArpsProfile` | Entire export |
+| `wellkit.decline.ArpsSegment` | Entire export |
 | `wellkit.decline.ArpsTransition` | Entire export |
+| `wellkit.decline.GeneralArpsProfile` | Entire export |
 | `wellkit.decline.convert_decline` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |
@@ -84,6 +87,8 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | --- | --- |
 | `wellkit.decline.SegmentedTHM` | Entire export |
 | `wellkit.decline.SmoothTHM` | Entire export |
+| `wellkit.decline.THMExponentialTerminal` | Entire export |
+| `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.RansacControls` | Entire export |
 | `wellkit.decline.RateTimeOptions` | Entire export |
 | `wellkit.decline.WindowedRateTimeFit` | Entire export |

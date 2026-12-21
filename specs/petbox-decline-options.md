@@ -54,7 +54,7 @@ profile's floor for that profile's supported domain.
 ## THM inputs and terminals
 
 Both THM curves accept keyword-only `initial_b=2` and `terminal=None`.
-Inputs require (0 \le b_f \le b_i \le 2), positive rate, nominal daily
+Inputs require `0 <= bf <= bi <= 2`, positive rate, nominal daily
 initial decline and transition age. `from_annual_secant(q0_bbl_day=...,
 annual_secant=..., initial_b=..., final_b=..., telf_days=..., terminal=...)`
 converts an effective fraction in (0,1) via

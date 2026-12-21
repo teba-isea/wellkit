@@ -114,10 +114,15 @@ SAMPLES = (
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.ArpsDiagnostics",
+    "decline.ArpsParameter",
     "decline.ArpsProfile",
+    "decline.ArpsSegment",
     "decline.ArpsTransition",
+    "decline.GeneralArpsProfile",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
+    "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
     "production.MonthlyFitDiagnostics",
