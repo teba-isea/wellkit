@@ -3,15 +3,16 @@
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
-from math import exp, fsum, isfinite, log, sqrt
+from math import exp, expm1, fsum, inf, isfinite, log, sqrt
+from sys import float_info
 from typing import Literal
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
 from ._least_squares import _finite_result, _run, dependencies
-from .arps_general import Arps, _rate_at_scaled_age
+from .arps_general import Arps, _log_ratio, _rate_at_scaled_age
 from .arps_monthly import _next
-from .rate_time_window import RateTimeOptions, _bounds, _exponents, _initial_rate_time, _number, _options
+from .rate_time_window import RateTimeOptions, _bounds, _exponents, _number, _options
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -226,18 +227,44 @@ def _physical_cost(cost, rate_scale):
     return result if isfinite(result) else None
 
 
+def _decline_for_drop(log_drop, elapsed, b):
+    """Nominal decline that gives this log-rate drop over elapsed time."""
+    x = b * log_drop
+    try:
+        factor = expm1(x) / x if x else 1.0
+        return (log_drop / elapsed) * factor
+    except OverflowError:
+        return inf
+
+
+def _window_seed(times, observed, lower, upper, b, b_bounds):
+    if b_bounds is not None:
+        b = sum(b_bounds) / 2
+    first_age, last_age = float(times[0]), float(times[-1])
+    log_rate_limit = log(float(upper[0]))
+    log_window_rate = min(log_rate_limit, log(float(max(observed))))
+    log_drop = max(0.0, log(float(observed[0])) - log(float(observed[-1])))
+    local_decline = _decline_for_drop(log_drop, last_age - first_age, b)
+    # Invert the local Arps decline to keep the public history origin.
+    denominator = 1 - b * local_decline * first_age if b else 1.0
+    decline = local_decline / denominator if denominator > 0 else float(upper[1])
+    rate_limited_decline = _decline_for_drop(log_rate_limit - log_window_rate, first_age, b)
+    decline = max(float(lower[1]), min(float(upper[1]), decline, rate_limited_decline))
+    dt = decline * first_age
+    log_q0 = log_window_rate + dt * _log_ratio(b * dt)
+    q0 = float(upper[0]) if log_q0 >= log_rate_limit else exp(log_q0)
+    return (q0, decline, b) if b_bounds is not None else (q0, decline)
+
+
 def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
-             residuals, loss, loss_scale, names):
+             residuals, loss, loss_scale, objective, improved_by_lower_decline, names):
     initial = seed if start.initial is None else start.initial
     start_values = np.clip(np.asarray(initial) / scaling, lower, upper)
     rate_scale = float(scaling[0])
     initial_cost = None
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
-            initial_cost = _physical_cost(
-                np.sum(loss((residuals(start_values) / loss_scale)**2)[0]) * loss_scale**2,
-                rate_scale,
-            )
+            initial_cost = _physical_cost(objective(start_values), rate_scale)
             opt = _run(np, least_squares, residuals, start_values, (lower, upper),
                        label="historical monthly rate fit", loss=loss, scale=loss_scale,
                        method=start.method, max_nfev=budget, tolerance=1e-11)
@@ -248,6 +275,9 @@ def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
     finite = _finite_result(np, opt) and final_cost is not None and initial_cost is not None
     success = bool(opt.success and finite)
     message = str(opt.message) if finite else "initial or final objective or solver result is nonfinite"
+    if success and improved_by_lower_decline(opt):
+        success = False
+        message = "non-stationary all-underprediction stop: feasible lower-decline point improves objective"
     active = tuple((name, "lower" if flag < 0 else "upper")
                    for name, flag in zip(names, opt.active_mask, strict=True) if flag)
     attempt = HistoricalRateAttempt(start.method, budget, initial, initial_cost, final_cost,
@@ -276,7 +306,7 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
         raise WellkitError("scaled rates, bounds or loss exceed the numerical range", code="numeric_range")
     times = ages_days / span
     names = ("q0_bbl_day", "decline_per_day") + (("b",) if b_bounds is not None else ())
-    scaled_seed = np.clip(_initial_rate_time(times, observed, b_bounds), lower, upper)
+    scaled_seed = np.clip(_window_seed(times, observed, lower, upper, b, b_bounds), lower, upper)
     seed = tuple(map(float, np.clip(scaled_seed * scaling, physical_lower, physical_upper)))
     loss = _weighted_loss(np, weights, robust)
 
@@ -285,10 +315,32 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
         exponent = b if b_bounds is None else float(parameters[2])
         return np.asarray([_rate_at_scaled_age(q0, exponent, decline * float(t)) for t in times]) - observed
 
+    def objective(parameters):
+        return float(np.sum(loss((residuals(parameters) / loss_scale)**2)[0]) * squared_scale)
+
+    def improved_by_lower_decline(opt):
+        if opt.x[1] <= lower[1] or not np.all(opt.fun < 0):
+            return False
+        log_q0 = log(float(opt.x[0]))
+        exponent = b if b_bounds is None else float(opt.x[2])
+        # Decrease D only up to the first observation contact or the bound.
+        first_contact = max(_decline_for_drop(max(0.0, log_q0 - log(float(rate))),
+                                              float(age), exponent)
+                            for age, rate in zip(times, observed, strict=True))
+        decline = max(float(lower[1]), first_contact)
+        if decline >= opt.x[1]:
+            return False
+        witness = opt.x.copy()
+        witness[1] = decline
+        current = 2.0 * float(opt.cost)
+        # Compare scaled sums with a relative floating-point margin.
+        return current - objective(witness) > 64 * float_info.epsilon * current
+
     attempts = []
     for start in starts:
         attempt, values = _attempt(np, least_squares, start, start.max_nfev or options.max_nfev,
-                                   lower, upper, scaling, seed, residuals, loss, loss_scale, names)
+                                   lower, upper, scaling, seed, residuals, loss, loss_scale,
+                                   objective, improved_by_lower_decline, names)
         attempts.append(attempt)
         if values is not None:
             model_values = np.clip(values * scaling, physical_lower, physical_upper)
@@ -326,6 +378,8 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
         "window_start": start.isoformat() if start else None,
         "window_stop": stop.isoformat() if stop else None,
+        "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
+        "age_window_days": list(age_window) if age_window is not None else None,
         "proposed_start": proposed.isoformat() if proposed else None,
         "exclusions": [[month.isoformat(), why] for month, why in exclusions],
         "required": required, "retained": len(rows),

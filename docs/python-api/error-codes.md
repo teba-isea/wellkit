@@ -43,7 +43,7 @@ raise the subset relevant to their inputs.
 | `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
-| `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
+| `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
 | `fit_not_converged` | [decline](decline.md#classic-production-scenarios) |
 | `flat_rate` | [general Arps profiles](decline.md#general-arps-profiles) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
@@ -125,7 +125,7 @@ raise the subset relevant to their inputs.
 | `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_observations` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_operation` | [series](series.md) |
-| `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
+| `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
 | `invalid_origin` | [decline](decline.md) |
 | `invalid_outside_policy` | [series](series.md) |
 | `invalid_pairs` | [decline](decline.md), [series](series.md) |

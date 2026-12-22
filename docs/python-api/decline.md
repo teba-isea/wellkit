@@ -83,7 +83,8 @@ fit and scenario failures, and extrapolation limits.
 `fit_monthly_rate_window(reports, *, history_start, cutoff, options, ...)`
 accepts one oil well's versioned
 [`MonthlyReport`](production-clock.md) records. It fits
-measured bbl per active day at calendar midpoints. `history_start` sets
+measured bbl per active day at calendar midpoints. Partial months are dropped.
+`history_start` sets
 the Arps anchor. `cutoff` ends the history and includes releases made on
 that day. Both dates are month boundaries. Specify either `b` or
 `b_bounds` using the same domain as `fit_rate_time_window`.
@@ -102,7 +103,8 @@ fit = decline.fit_monthly_rate_window(
 - Use `window_start` and `window_stop` for half-open month boundaries or
   `age_window_days=(lo, hi)` for a half-open interval of midpoint ages.
   Narrow either interval to `last_n` eligible observations or use
-  `start_rule="latest_peak"` to propose a start from its available rates.
+  `start_rule="latest_peak"`, the only automatic rule, to propose a start
+  from the rates available at cutoff.
 - Supply `weights={month: weight, ...}` for all eligible months before the
   last-N or peak trim. Zero excludes the month. A malformed, incomplete or
   misaligned mapping raises `invalid_weights`. Factors multiply the recency
@@ -112,11 +114,19 @@ fit = decline.fit_monthly_rate_window(
   `invalid_options`.
 - Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
   the first attempt. Numerical alternatives must be explicitly ordered in
-  `alternatives`. The first converged fit ends the sequence.
+  `alternatives`. The first accepted convergence ends the sequence. If all
+  predictions are below the observed rates and a feasible lower decline
+  improves the objective, the stop is recorded as a failed attempt.
 - Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
   `exclusions`, each observation's `effective_weight`, and `attempts` for
   solver status, physical objective values and active bounds. Inspect
-  `WellkitError.context` for an insufficient window or exhausted solve.
+  `WellkitError.context` for requested and applied window bounds on an
+  insufficient window or exhausted solve.
+
+The route can raise `invalid_window`, `invalid_b`, `invalid_options`,
+`invalid_weights`, `insufficient_data`, `fit_failed`, `numeric_range`, or
+`missing_dependency`. Report validation also forwards `invalid_history`,
+`conflicting_history`, `invalid_month`, or `calendar_domain`.
 
 The [specification](../../specs/historical-rate-window.md) gives eligibility,
 weight normalization, and numerical limits. The
