@@ -36,6 +36,7 @@ __all__ = [
     "forecast_gas_continuous",
     "forecast_oil",
     "forecast_oil_continuous",
+    "water_cut",
 ]
 
 _RatioKind = Literal["GOR", "WOR", "CGR", "WGR"]
@@ -118,6 +119,14 @@ class MonthlyForecast:
 
     gas_basis: GasStandard
     rows: tuple[MonthlyForecastRow, ...]
+
+
+def water_cut(*, oil_bbl: float, water_bbl: float) -> float | None:
+    """Return the water fraction of produced liquid, or None for zero liquid."""
+    oil = Fraction(_number(oil_bbl, "oil_bbl", "invalid_liquid_volume"))
+    water = Fraction(_number(water_bbl, "water_bbl", "invalid_liquid_volume"))
+    total = oil + water
+    return _rounded(water / total, "water cut") if total else None
 
 
 def forecast_oil(
@@ -234,10 +243,10 @@ def _oil_months(primary):
         yield decline.MonthlyVolume(end.replace(day=1), row.volume_bbl)
 
 
-def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
+def _reported_volumes(records, row_type, volume_field, *, phase):
     code = f"invalid_{phase}"
     volumes = {}
-    for row in _iterable(primary, phase, code=code):
+    for row in _iterable(records, phase, code=code):
         if not isinstance(row, row_type):
             raise WellkitError(f"{phase} row has the wrong phase or record type", code=code)
         if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
@@ -246,8 +255,13 @@ def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
         if month in volumes:
             raise WellkitError(f"{phase} month appears more than once", code="duplicate_month")
         volumes[month] = _number(getattr(row, volume_field), volume_field, code)
+    return volumes
+
+
+def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
+    volumes = _reported_volumes(primary, row_type, volume_field, phase=phase)
     if not volumes:
-        raise WellkitError(f"{phase} must contain at least one month", code=code)
+        raise WellkitError(f"{phase} must contain at least one month", code=f"invalid_{phase}")
     months = sorted(volumes)
     for earlier, later in pairwise(months):
         if 12 * (later.year - earlier.year) + later.month - earlier.month != 1:

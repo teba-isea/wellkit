@@ -52,6 +52,17 @@ deterministic scenario arithmetic. The predictions inherit uncertainty in
 the primary volumes, ratios and reporting basis. There is no confidence
 interval or reservoir, separation, flow or reserves model.
 
+## Water cut
+
+Water cut is the fraction of total produced liquid volume attributable to water.
+For oil and water in barrels on the same surface basis and over the same
+interval, $f_w=V_w/(V_o+V_w)$. With positive oil volume, this is equivalent to
+$WOR/(1+WOR)$. The fraction is dimensionless and ranges from zero to one.
+It is undefined at zero total liquid. The calculation inherits uncertainty from
+both volume measurements and supplies no uncertainty interval. Low total liquid
+volumes can make the fraction sensitive to errors in either measurement.
+[SLB Oilfield Glossary, water cut](https://glossary.slb.com/terms/w/water_cut)
+
 ## Python contract
 
 - `wellkit.multiphase.forecast_oil(primary, *, gor, wor, gas_basis)` accepts an
@@ -84,6 +95,10 @@ interval or reservoir, separation, flow or reserves model.
   or `bbl`, with rates in the listed unit per day). Oil-primary rows have
   `condensate=None` and gas-primary rows have `oil=None`. Cumulative volumes
   start at zero for this projection and exclude upstream cumulative balances.
+- `wellkit.multiphase.water_cut(*, oil_bbl, water_bbl)` accepts finite,
+  nonnegative Python integers or floats, excluding booleans. It returns the
+  water fraction or `None` when both volumes are zero. Its input rejection
+  code is `invalid_liquid_volume`. Numeric range failures use `numeric_range`.
 - The method raises `WellkitError` with the codes below on rejected inputs.
   Volumes and ratios must be finite, nonnegative Python integers or floats,
   excluding booleans. Positive values rounding to zero or outputs exceeding
@@ -107,4 +122,6 @@ interval or reservoir, separation, flow or reserves model.
 The installed-wheel evaluator uses synthetic hand balances. It checks leap
 February, oil and gas primary paths, independent ratio selections, zero
 primary volume, and the absence of an implicit conversion from liquid
-barrels to standard cubic feet. See [evaluation/evaluate_multiphase.py](../evaluation/evaluate_multiphase.py).
+barrels to standard cubic feet. The [water-cut cases](cases/monthly-ratio-window.json)
+check hand-calculated liquid fractions to relative tolerance 10⁻¹² for nonzero
+fractions and exact equality for zero or undefined fractions. See [evaluation/evaluate_multiphase.py](../evaluation/evaluate_multiphase.py).

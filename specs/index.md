@@ -2,7 +2,7 @@
 
 The [working catalog](catalog.toml) links each question to an example, public routes and active specs. Shared helpers are listed under `series`. The `superseded` section identifies historical specs excluded from evaluation. Git revision fixes the version of the set. Synthetic results verify calculations within their scope. Field validation requires additional evidence.
 
-- [Associated-phase forecast](multiphase-monthly.md) and [example](../examples/multiphase_monthly.py).
+- [Associated-phase forecast and water cut](multiphase-monthly.md) and [example](../examples/multiphase_monthly.py).
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
 - [Monthly history preparation](monthly-history-preparation.md) and [example](../examples/monthly_history.py).
@@ -13,7 +13,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Statistical decline](statistical-decline.md) and [example](../examples/statistical_decline.py).
 - [Single-well statistical production paths](statistical-paths.md).
 - [Statistical decline batches and group forecasts](statistical-batch.md).
-- [Monthly effective ratio fits](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
+- [Monthly effective ratio fits and windows](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
 - [Closed-tank depletion](../examples/closed_tank.py) and [gas properties](../examples/gas_state.py).
 - [Volume with partial coverage](../examples/mapped_volume.py), [pattern allocation](../examples/pattern_balance.py) and [transit time](../examples/radial_transit.py).

@@ -5857,6 +5857,8 @@
     "10",
     "10",
     "10",
+    "10",
+    "10",
     "2",
     "2",
     "2.3.1",
@@ -5873,6 +5875,8 @@
     "64",
     "²",
     "¹²",
+    "¹²",
+    "¹⁰",
     "⁶",
     "⁶"
    ],
@@ -5880,14 +5884,19 @@
    "formulas": [
     "R = exp ( intercept + slope × log ( x / x_ref ) )",
     "R = intercept + slope × ( x / x_ref - 1 )",
+    "allow_missing_associated = True",
+    "allow_zero_primary = True",
     "c ( t / t0 ) ^ m",
     "domain = \" time \"",
+    "exclude_zero_ratios = True",
     "extrapolate = True",
-    "fit_monthly_ratio ( history , * , domain , method )",
+    "fit_monthly_ratio ( history , * , domain , method , start = None , stop = None , exclude_zero_ratios = False )",
     "method = \" power \"",
     "project_monthly_ratios ( fit , primary , * , gas_basis , extrapolate = False )",
     "value = None",
-    "wellkit . ratio_fit . derive_monthly_ratios ( kind , primary , associated , * , gas_basis , prior_primary_volume = 0 )"
+    "value = None",
+    "value = None",
+    "wellkit . ratio_fit . derive_monthly_ratios ( kind , primary , associated , * , gas_basis , prior_primary_volume = 0 , allow_missing_associated = False , allow_zero_primary = False )"
    ],
    "fences": [
     "```text\ntime_days_m = (month_start_m - origin).days + d_m / 2\ncumulative_primary_m = prior_primary_volume + sum(V_j for j < m) + V_m / 2\n```\n"
@@ -6005,14 +6014,17 @@
   "specs/multiphase-monthly.md": {
    "numbers": [
     "1",
+    "1",
     "1,000,000",
+    "10",
     "10",
     "10",
     "14.73",
     "6",
     "6",
     "60",
-    "64"
+    "64",
+    "¹²"
    ],
    "signed_numbers": [],
    "formulas": [
@@ -6023,14 +6035,17 @@
     "$ V_ { i , m } / D_m $",
     "$ V_ { w , m } = V_ { g , m } WGR_m / 10 ^ 6 $",
     "$ V_ { w , m } = V_ { o , m } WOR_m $",
+    "$ WOR / ( 1 + WOR ) $",
     "$ \\ sum_ { j = 1 } ^ { m } V_ { i , j } $",
+    "$ f_w = V_w / ( V_o + V_w ) $",
     "$ i $",
     "$ m $",
     "$ q_s ( t ) = q_p ( t ) R ( t ) $",
     "condensate = None",
     "oil = None",
     "wellkit . multiphase . forecast_gas ( primary , * , cgr , wgr , gas_basis )",
-    "wellkit . multiphase . forecast_oil ( primary , * , gor , wor , gas_basis )"
+    "wellkit . multiphase . forecast_oil ( primary , * , gor , wor , gas_basis )",
+    "wellkit . multiphase . water_cut ( * , oil_bbl , water_bbl )"
    ],
    "fences": [
     "```text\nR_eff = integral(q_primary(t) * R(t), month) / integral(q_primary(t), month)\n```\n"
