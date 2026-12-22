@@ -63,6 +63,9 @@ jobs:
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_segmented_thm.py"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_rate_curves.py" all
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_ratio_fit.py"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_multiphase.py"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_production_clock.py"
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done

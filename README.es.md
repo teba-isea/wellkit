@@ -49,7 +49,7 @@ La API experimental `decline.compare_monthly_rate_curves` compara curvas exponen
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
 | Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones con b libre. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
