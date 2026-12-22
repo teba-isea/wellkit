@@ -29,6 +29,9 @@ def main():
     wide_bounds = decline.TransformedRateOptions(
         method="ordinary", rate_bounds_bbl_day=(0.001, 50_000), decline_bounds_per_day=(0, 0.3),
     )
+    low_bounds = decline.TransformedRateOptions(
+        method="ordinary", rate_bounds_bbl_day=(1, 10), decline_bounds_per_day=(0, 0.03),
+    )
     comparison = decline.compare_monthly_rate_curves(
         reports, history_start=start, holdout_start=holdout, cutoff=cutoff,
         include_refit=False,
@@ -38,11 +41,12 @@ def main():
             decline.TransformedRateCandidate(label="Hyperbolic grid", options=transformed,
                                              b_grid=(0.25, 0.5, 0.75)),
             decline.DuongRateCandidate(label="Duong", options=duong),
+            decline.TransformedRateCandidate(label="Exponential with low rate bounds", options=low_bounds, b=0),
             decline.TransformedRateCandidate(label="Reciprocal with wide bounds", options=wide_bounds, b=1),
         ),
     )
     print(f"Order status {comparison.order_status} across {comparison.scored_months} reserved months")
-    print("Candidate | Weighted training RMSE (bbl/d) | Reserved RMSE (bbl/d) | Rank")
+    print("Candidate | Weighted training RMSE (bbl/d) | Reserved RMSE (bbl/d) | Rank | Training warnings")
     for outcome in comparison.outcomes:
         if outcome.failure:
             failure = outcome.failure
@@ -51,8 +55,9 @@ def main():
             for trial in trials:
                 print(f"  b={trial['b']:g} | {trial['status']}")
         else:
+            warnings = ", ".join(outcome.warnings) or "-"
             print(f"{outcome.label} | {outcome.training_weighted_rmse_bbl_day:.2f} | "
-                  f"{outcome.evaluation.rmse_bbl_day:.2f} | {outcome.rank}")
+                  f"{outcome.evaluation.rmse_bbl_day:.2f} | {outcome.rank} | {warnings}")
 
 
 if __name__ == "__main__":

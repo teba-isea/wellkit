@@ -32,6 +32,15 @@ Only RMSE orders curves. Against a group's lowest RMSE, a difference at most `0.
 
 The ranked fit accompanies its weighted training rate errors, rate objective and, for transformed fits, transform objective. A transformed fit passes its convex objective certificate. Raw Arps and Duong fits pass a finite reference screen and can return local solutions. For free-b soft-L1, compare with a separate candidate with a different primary start. Alternatives are attempted only after a failed start. Agreement between starts cannot certify a global optimum.
 
+Every fitted outcome reports `warnings` from the ranked fit's training
+months and effective weights. The `far_from_training_rates` mark uses the
+[shared transformed-fit smoothing and factor-of-two rule](transformed-monthly-rate.md).
+It includes months outside the band totaling strictly more than half the
+weighted smoothed rates. Only the ranked training predictions enter the
+diagnostic. Failed outcomes carry an empty tuple. Warnings leave scores
+and order as calculated. A marked curve can still forecast well,
+and an unmarked curve can forecast poorly.
+
 A raw or Duong outcome lists other fitted labels in input order if they use the same rate loss and scale, are feasible under its request, and improve its training objective beyond the last attempt's margin. For fixed Arps b the feasibility tolerance is `1e-10`; free b uses the declared bounds. Duong also requires identical origin and anchor. A feasible transformed fit can be a witness. The diagnostic leaves fits, refits, statuses, metrics and ranks as computed. An empty list only describes the requested candidates.
 
 Bad requests and missing dependencies raise. An individual `insufficient_data`, `fit_failed`, `numeric_range` or `invalid_origin` fit remains visible with its failure stage, code, message and canonical JSON context. A successful fit stays visible when prediction fails. Any rejected, negative or nonfinite scored prediction gives `prediction_out_of_range` with the affected months and removes the entire evaluation and rank for that curve. Finite underflow to zero is a prediction. Refit failures are reported separately. A successful candidate using a different training sample or weights indicates a programming error. The frozen records are experimental and Python-only.

@@ -15,6 +15,7 @@ from .duong import Duong
 from .duong_rate_fit import DuongRateFit, DuongRateOptions
 from .historical_rate_window import FitStart, HistoricalRateFit, _month_boundary, _window_request
 from .rate_time_window import RateTimeOptions
+from .transformed_rate import _far_from_training_rates, _smoothed_training
 
 if TYPE_CHECKING:
     from .transformed_rate import TransformedRateFit, TransformedRateOptions
@@ -109,6 +110,7 @@ class RateCurveOutcome:
     refit: "HistoricalRateFit | TransformedRateFit | DuongRateFit | None"
     refit_failure: RateCurveFailure | None
     lower_objective_labels: tuple[str, ...]
+    warnings: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,17 @@ _REQUIRED_MONTHS = 3
 _FAMILIES = ("exponential", "harmonic", "hyperbolic", "duong")
 _FIT_FAILURES = ("insufficient_data", "fit_failed", "numeric_range", "invalid_origin")
 _PREDICTION_FAILURES = ("numeric_range", "invalid_time", "before_anchor")
+
+
+def _training_warnings(observations):
+    smoothed, volume = _smoothed_training(
+        tuple(o.age_days for o in observations),
+        tuple(o.observed_rate_bbl_day for o in observations),
+        tuple(o.effective_weight for o in observations),
+    )
+    if _far_from_training_rates(smoothed, volume, tuple(o.predicted_rate_bbl_day for o in observations)):
+        return ("far_from_training_rates",)
+    return ()
 
 
 def _failure(stage, code, message, context):
@@ -351,11 +364,12 @@ def compare(reports, *, history_start, holdout_start, cutoff, candidates, includ
                 if refit_training is not None and sample != refit_training:
                     raise _SampleMismatch("candidate refits used different observations or weights")
                 refit_training = sample
+        warnings = _training_warnings(fit.observations) if fit is not None and failure is None else ()
         method = "transformed" if isinstance(candidate, TransformedRateCandidate) else "raw"
         outcomes.append(RateCurveOutcome(
             candidate.label, _requested_family(candidate), method + "_" + candidate.options.method,
             "fitted" if failure is None else "failed", failure, fit, rmse, bias, evaluation,
-            None, False, refit, refit_failure, (),
+            None, False, refit, refit_failure, (), warnings,
         ))
     diagnosed = tuple(replace(o, lower_objective_labels=_objective_labels(c, o, outcomes))
                       for c, o in zip(candidates, outcomes, strict=True))

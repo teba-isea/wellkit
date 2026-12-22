@@ -132,11 +132,18 @@ Several adjacent months with rate-unit errors of 10 to 1000 times can
 cause an erroneous mark. A collapse in only the first month is
 indistinguishable from a spike in that month under this rule.
 
-An accepted transformed fit can still predict rates many times lower than
-the observed rates. The absence of a `vanishing_curve` mark does not rule out
-this collapse. Compare the reported errors in bbl/d with the observed rates.
-The `nonpositive_unconstrained_intercept` diagnostic can accompany a
-collapsed fit.
+An accepted transformed fit can predict rates many times lower than the
+observations, even without a `vanishing_curve` mark. Compare the errors in
+bbl/d with the observed rates. `nonpositive_unconstrained_intercept` can
+accompany a collapsed fit.
+
+For every completed trial, use the same smoothed rates s_i and weights
+V_i. Add `far_from_training_rates` to diagnostics when the months with
+prediction ratios p_i/s_i outside `[0.5 - 0.5e-12, 2 + 2e-12]` account
+for strictly more than half the sum of V_i. Exact factor-of-two predictions
+are inside the band. This warning leaves the vanishing decision, fit
+acceptance and grid selection as calculated. A marked curve can still
+forecast well, and an unmarked curve can forecast poorly.
 
 ### Rate error and grid selection
 

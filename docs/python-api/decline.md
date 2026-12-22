@@ -178,11 +178,14 @@ checks for a feasible curve that follows the smoothed rates. Several adjacent
 months with large unit errors can falsely trigger it. An isolated first-month
 collapse is indistinguishable to the screen from a first-month spike.
 
-An accepted transformed fit can still predict rates many times lower than
-the observed rates. The absence of a `vanishing_curve` mark does not rule out
-this collapse. Compare the reported errors in bbl/d with the observed rates.
-The `nonpositive_unconstrained_intercept` diagnostic can accompany a
-collapsed fit.
+An accepted transformed fit can predict rates many times lower than the
+observations, even without a `vanishing_curve` mark. Compare the reported
+errors in bbl/d with the observed rates. `nonpositive_unconstrained_intercept`
+can accompany a collapsed fit. Each completed trial also records
+`far_from_training_rates` when its predictions fall outside a factor of two
+of the smoothed observations over more than half their weighted volume
+proxy. The factor bounds allow relative slack of 1e-12. This diagnostic
+does not affect fit acceptance or grid selection.
 [Transformed fit specification](../../specs/transformed-monthly-rate.md)
 
 ## Duong monthly rate fitting
@@ -220,6 +223,12 @@ error. Unweighted reserved-month RMSE determines rank. At least 3 scored
 reserved months are required and 6 to 12 are advised. One holdout gives
 one trial of forecast performance. Compare the reported RMSE values even
 when a training-rate-dependent tie margin gives two curves the same rank.
+
+Read `RateCurveOutcome.warnings` beside the rank. Every fitted family uses
+the same `far_from_training_rates` rule on its ranked training fit alone.
+Failed outcomes have an empty warning tuple. The mark does not affect
+reserved-month scores or order. A marked curve can still forecast well,
+and an unmarked curve can forecast poorly.
 
 A failed curve remains visible with a `RateCurveFailure` giving stage,
 code, message and context. A raw Arps or Duong outcome can list requested

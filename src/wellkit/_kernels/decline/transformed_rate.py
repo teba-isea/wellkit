@@ -280,7 +280,7 @@ def _bounded_line(ages, rates, weights, *, b, reference, rate_bounds, decline_bo
     return interior, alpha, beta
 
 
-def _vanishes(ages, rates, weights, predicted, b, options):
+def _smoothed_training(ages, rates, weights):
     logs = list(map(log, rates))
     smooth = logs.copy()
     for i in range(1, len(logs) - 1):
@@ -293,6 +293,16 @@ def _vanishes(ages, rates, weights, predicted, b, options):
     smoothed = tuple(map(exp, smooth))
     normalizer = max(smoothed)
     volume = tuple(w * (s / normalizer) for w, s in zip(weights, smoothed))
+    return smoothed, volume
+
+
+def _far_from_training_rates(smoothed, volume, predicted):
+    outside = fsum(v for v, s, p in zip(volume, smoothed, predicted)
+                   if not (0.5 - 0.5e-12) <= p / s <= (2 + 2e-12))
+    return outside > fsum(volume) / 2
+
+
+def _vanishes(ages, smoothed, volume, predicted, b, options):
     half = fsum(volume) / 2
     if fsum(v for v, p, s in zip(volume, predicted, smoothed) if p < s / 15) <= half:
         return False
@@ -393,6 +403,7 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
         raise WellkitError("common transformed fit data outside numerical range",
                            code="numeric_range", context=context) from error
 
+    smoothed, volume = _smoothed_training(ages, rates, effective)
     trials, predictions = [], {}
     total_weight = fsum(effective)
     for exponent in exponents:
@@ -424,10 +435,12 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
                 diagnostics.append("nonpositive_unconstrained_decline")
             if 1 - exponent * alpha <= 0:
                 diagnostics.append("nonpositive_unconstrained_intercept")
-            vanishing = _vanishes(ages, rates, effective, predicted, exponent, options)
+            vanishing = _vanishes(ages, smoothed, volume, predicted, exponent, options)
             info["status"] = "vanishing_curve" if vanishing else "ok"
             if vanishing:
                 diagnostics.append("vanishing_curve")
+            if _far_from_training_rates(smoothed, volume, predicted):
+                diagnostics.append("far_from_training_rates")
             qlo, qhi = options.rate_bounds_bbl_day
             dlo, dhi = options.decline_bounds_per_day
             contacts = tuple(_contacts(
