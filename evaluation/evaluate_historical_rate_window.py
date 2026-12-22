@@ -274,10 +274,16 @@ def check_plateau_and_controls():
                     primary=decline.FitStart(method="dogbox", initial=(120, 0)))
     assert flat.objective_bbl_day2 == 0 and flat.attempts[0].evaluations == 1
     noisy = late_fit(10, (100, 250, 100), last_n=3)
+    # Check the same noisy optimum exactly at the boundary. TRF may stop
+    # within objective tolerance while its iterate is still interior.
+    noisy_boundary = late_fit(10, (100, 250, 100), last_n=3,
+                             primary=decline.FitStart(method="dogbox", initial=(150, 0)))
+    assert noisy_boundary.attempts[0].evaluations == 1
+    assert ("decline_per_day", "lower") in noisy_boundary.attempts[0].active_bounds
     increasing = late_fit(10, (100, 150, 200), last_n=3)
-    for fit, expected in ((noisy, 15000), (increasing, 5000)):
+    for fit, expected in ((noisy, 15000), (noisy_boundary, 15000), (increasing, 5000)):
         assert isclose(fit.objective_bbl_day2, expected, rel_tol=1e-7)
-        assert ("decline_per_day", "lower") in fit.attempts[0].active_bounds
+    assert ("decline_per_day", "lower") in increasing.attempts[0].active_bounds
 
     # All predictions are practically zero, but the rate is at its upper
     # bound and decline at its positive lower bound. Every feasible curve
