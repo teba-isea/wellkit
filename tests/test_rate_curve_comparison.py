@@ -1,12 +1,15 @@
 from dataclasses import replace
 from datetime import date, timedelta
+from json import loads
 from math import exp
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from wellkit import WellkitError
 from wellkit._kernels.decline import rate_curve_comparison as comparison
+from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions
 from wellkit.decline import Arps, FitStart, RateTimeOptions, fit_monthly_rate_window
 from wellkit.production_clock import MonthlyReport
 
@@ -123,7 +126,7 @@ def test_sample_mismatch_is_a_programming_error(monkeypatch):
 
 @pytest.mark.parametrize("start", [
     FitStart(initial=(5000, 0.005)),
-    FitStart(method="dogbox", initial=(5000, 0.1)),
+    FitStart(method="dogbox", initial=(900 * exp(1.55), 0.1)),
     FitStart(method="dogbox", initial=(5000, 0.1), max_nfev=1),
 ])
 def test_h5_h9_vanishing_plateau_is_never_accepted(start):
@@ -137,7 +140,102 @@ def test_h5_h9_vanishing_plateau_is_never_accepted(start):
     for outcome in result.outcomes:
         if outcome.fit is None:
             assert outcome.failure.code == "fit_failed"
+            if start.method == "dogbox" and start.max_nfev is None:
+                attempt, = loads(dict(outcome.failure.context)["attempts"])
+                assert attempt["status"] > 0
+                assert attempt["reference_objectives_bbl_day2"]
             continue
         # D=0, q0=640 is a feasible witness with J=129600.
         assert outcome.fit.objective_bbl_day2 <= 129600 * (1 + 4e-6)
 
+
+def test_h12_transformed_witness_is_diagnostic_only(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / "specs/cases/rate-curve-comparison.json"
+    case = next(case for case in loads(path.read_text())["cases"] if case["id"] == "P-CMP-H12")
+    check = case["checks"][0]
+    reports = []
+    for text, rate in check["series"]:
+        begin = date.fromisoformat(text)
+        end = date(begin.year + begin.month // 12, begin.month % 12 + 1, 1)
+        days = (end - begin).days
+        reports.append(MonthlyReport(begin, end, end, days * rate, days))
+    options = replace(OPTIONS, method="soft_l1", loss_scale_bbl_day=0.42,
+                      rate_bounds_bbl_day=(1, 20000))
+    local = comparison.ArpsRateCandidate(
+        label="local", b_bounds=(0, 1), options=options,
+        primary=FitStart(initial=(68.79, 0.0148, 0.936)),
+    )
+    transformed = replace(TRANSFORMED, b=None, b_grid=(0, 0.63846, 1),
+                          options=SimpleNamespace(method="soft_l1", loss_scale_bbl_day=0.42))
+
+    def stub(*, options, b, b_grid, **kwargs):
+        # Use the existing second start as the feasible witness carried by
+        # the stub. This exercises transport, not transformed optimization.
+        result = fit_monthly_rate_window(
+            **kwargs, b_bounds=(0, 1), options=local.options,
+            primary=FitStart(initial=(30, 0.003, 0.5)),
+        )
+        return SimpleNamespace(**vars(result), weighted_rmse_bbl_day=0,
+                               weighted_mean_error_bbl_day=0)
+
+    monkeypatch.setattr(comparison, "_transformed_fit", stub)
+    prefix = dict(history_start=date(2010, 1, 1), holdout_start=date(2015, 1, 1),
+                  cutoff=date(2016, 1, 1), include_refit=False)
+    worse, better = comparison.compare(reports, candidates=(local, transformed), **prefix).outcomes
+    assert worse.lower_objective_labels == ("transformed",)
+    assert better.lower_objective_labels == ()
+    assert worse.fit.objective_bbl_day2 == pytest.approx(105.125933, rel=1e-6)
+    assert better.fit.objective_bbl_day2 == pytest.approx(104.312357, rel=1e-6)
+    assert (worse.rank, better.rank) == (2, 1)
+
+
+@pytest.mark.parametrize("window", [{"start_rule": "latest_peak"}, {"last_n": 5}])
+def test_release_boundaries_with_negative_controls(monkeypatch, window):
+    monkeypatch.setattr(comparison, "_transformed_fit", raw_backed_stub)
+    robust = replace(RAW, options=replace(OPTIONS, method="soft_l1", loss_scale_bbl_day=25))
+    duong = comparison.DuongRateCandidate(label="duong", options=DuongRateOptions(
+        origin=month(0), anchor=month(2), rate_bounds_bbl_day=(1, 4000),
+        a_bounds=(0.05, 15), m_bounds=(1.01, 3), method="ordinary",
+    ))
+    grid = replace(TRANSFORMED, b=None, b_grid=(0, 0.5, 1))
+    candidates = (robust, duong, grid)
+    rates = [900, 810, 730, 640, 600, 551, 522, 440, 421, 387, 355, 328]
+    original = tuple(report(i, rate) for i, rate in enumerate(rates))
+    args = dict(candidates=candidates, include_refit=True, half_life_months=4, **window)
+    baseline = compare(original, **args)
+    fits = tuple(o.fit for o in baseline.outcomes)
+    assert all(fit is not None for fit in fits)
+    late_issue = month(12) + timedelta(days=1)
+    restated_training = replace(report(3, 790), available_on=late_issue)
+    restated_reserve = replace(report(9, 200), available_on=late_issue)
+    future = tuple(report(i, 100) for i in range(12, 15))
+    assert compare((*original, restated_training, restated_reserve, *future), **args) == baseline
+    # The last_n refit excludes the revised training month.
+    visible_reserve = replace(restated_reserve, available_on=month(12))
+    assert compare((*original, visible_reserve), **args) != baseline
+    if "last_n" not in window:
+        visible_training = replace(restated_training, available_on=month(12))
+        assert compare((*original, visible_training), **args) != baseline
+    extended = comparison.compare(
+        (*original, *future), history_start=month(0), holdout_start=month(7),
+        cutoff=month(15), **args,
+    )
+    assert extended.scored_months == baseline.scored_months + 3
+
+    restatement = replace(restated_training, available_on=month(7) + timedelta(days=1))
+    changes = (*original[:7], *(report(i, rates[i] * 3) for i in range(7, 12)), restatement)
+    changes = (*changes[:10], report(10, None), *changes[11:])
+    shifted = compare(changes, **args)
+    assert tuple(o.fit for o in shifted.outcomes) == fits
+    assert all(a.evaluation != b.evaluation for a, b in zip(shifted.outcomes, baseline.outcomes))
+    assert all(a.refit != b.refit for a, b in zip(shifted.outcomes, baseline.outcomes))
+    timely = replace(restatement, available_on=month(7))
+    assert all(o.fit != f for o, f in zip(compare((*original, timely), **args).outcomes, fits))
+
+    original_run = comparison._run_fit
+
+    def leaky_run(candidate, common, cutoff, weights):
+        return original_run(candidate, common, month(12), weights)
+
+    monkeypatch.setattr(comparison, "_run_fit", leaky_run)
+    assert all(o.fit != f for o, f in zip(compare(changes, **args).outcomes, fits))
