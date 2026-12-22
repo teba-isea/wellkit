@@ -1,0 +1,119 @@
+# Assumed decline after a recent jump
+
+## Status and scope
+
+`production.forecast_monthly_assumed_decline(history, *, as_of, months,
+first_year_loss=0.65, b=1.0, base_months=12)` is an experimental Python
+fallback for a well or lease whose rate jumped recently and left too few
+months to fit a curve. It assumes a decline and estimates no parameter from
+the history. No other Wellkit function calls it, and `wellkit.call` does not
+expose it.
+
+The function does not test whether a jump exists or why it happened. The
+caller decides when to use it.
+
+## Inputs
+
+`history` contains complete `decline.MonthlyVolume` records in surface bbl,
+labeled by month start. `as_of` is a month end. Records after it are ignored.
+`months` is the number of calendar months to forecast after `as_of`.
+At least three months up to `as_of` need a positive volume.
+
+| Parameter | Default | Domain | Origin of the default |
+| --- | --- | --- | --- |
+| `first_year_loss` | 0.65 | Fraction, 0 < loss < 1 | Middle of the 60 to 70 % first-year decline that EIA reported for Eagle Ford wells |
+| `b` | 1 | 0 ≤ b ≤ 1 | Harmonic decline, the upper end of the domain |
+| `base_months` | 12 | Integer, at least 1 | One year of reports |
+
+None of the three defaults was tuned, and no other value was tested.
+
+## Rules
+
+Divide each volume by the calendar days of its month to get a daily rate.
+
+1. The peak is the highest daily rate. The latest month wins a tie.
+2. The base is the median daily rate of the last `base_months` reported months
+   before the peak. Reported zeros count. With fewer months, use those there
+   are. With none, the base is zero.
+3. A missing month is never read as zero. It adds no rate to the base, and the
+   base reaches further back to find its months.
+4. Let q be the last reported daily rate. If q is at or below the base, repeat q.
+5. Otherwise the base stays flat and the excess of q over the base declines.
+
+```text
+rate(t) = base + (q - base) * ((1 + b*D*tL) / (1 + b*D*t))**(1/b)
+D = ((1 - first_year_loss)**(-b) - 1) / b
+volume = rate(t) * days in the month
+```
+
+Here t is the time in years of 365.25 days from the middle of the peak month to
+the middle of the forecast month, and tL is the same for the last reported
+month. D is the nominal decline per year at the peak. At b = 0 use the limits
+`exp(-D*(t - tL))` and `D = -ln(1 - first_year_loss)`. With the defaults,
+D is 0.65/0.35 per year and the excess loses 65 % in one year from the peak.
+
+The curve passes through the last reported rate, not through the peak rate. Months
+between the last report and `as_of` count as elapsed time. The volume uses the
+rate at the middle of the month. It is not an integral of the curve.
+
+## Outputs
+
+`AssumedDeclineForecast` returns `peak_month`, `peak_rate_bbl_day`,
+`base_rate_bbl_day`, `base_used_months`, `excess_rate_bbl_day` (last rate minus
+base), the three parameters, `last_observed` and `months_since_last_observation`.
+`forecast` holds one `ScenarioVolume` per month with `month_end` and
+`volume_bbl`. Volumes are surface bbl and rates are bbl/d.
+
+`fitted` is always false and `notice` says that the result is not a fitted
+curve. `status` is `assumed_decline` or `persistence`. With `persistence`,
+`reason` is `last_rate_at_or_below_base` and the excess is zero or negative.
+The result carries no uncertainty band.
+
+## Rejections
+
+| Code | Condition |
+| --- | --- |
+| `insufficient_data` | Fewer than three positive months up to `as_of` |
+| `invalid_effective` | `first_year_loss` outside its domain |
+| `invalid_b` | `b` outside its domain |
+| `invalid_window` | `base_months` is not a positive integer |
+| `numeric_range` | A rate or volume cannot be represented |
+
+Calendar, volume, duplicate and partial-month rejections are those of the
+[monthly preparation](arps-monthly.md).
+
+## Synthetic cases and acceptance
+
+[Synthetic cases](cases/monthly-assumed-decline.json) evaluate the rule with
+exact fractions on calendar midpoints, outside the library. The exponential
+case uses 40-digit decimals. The relative tolerance is 1e-12. The cases cover
+no month before the peak, a short base, a last rate at and below the base, a
+tied peak, reported zeros, missing months and unpublished months.
+
+## Evidence and limits
+
+The lab chose this rule among three candidates on Texas leases of one half of
+the operators. The figures below come from its single confirmation on the other
+half. They cover requests where Wellkit's four-curve rule failed and the lease
+had at least three positive months. The error is total absolute error divided by oil produced. Repeating
+the last rate gave 0.703 at 6 months and 0.816 at 12. This rule gave 0.384
+and 0.461, which is 45 % and 44 % lower. The study did not test failures of
+`THMRecipeP`.
+
+- The cause of the jumps was not checked. A workover, a return to production or
+  a late report may behave differently from the assumption.
+- The first-year loss comes from one shale play. The leases covered all of Texas.
+- The three cutoffs were 6 to 12 months apart and share market conditions.
+- The rule does not act when a fit succeeds, even on very few points after a
+  jump. Leases with a jump and a successful fit kept an error of 0.622 at
+  6 months and 0.715 at 12.
+
+## Sources and decisions
+
+- [Arps (1945)](https://doi.org/10.2118/945228-G) gives the exponential,
+  hyperbolic and harmonic rate equations.
+- [EIA, 29 September 2014](https://www.eia.gov/todayinenergy/detail.php?id=18171)
+  reports that first-year decline rates in the Eagle Ford fluctuated between
+  60 % and 70 %.
+- The flat base, its median, the anchor at the last rate and the limit of three
+  positive months are Wellkit decisions.

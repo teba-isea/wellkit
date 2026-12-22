@@ -64,7 +64,7 @@ raise the subset relevant to their inputs.
 | `invalid_amount` | [series](series.md) |
 | `invalid_as_of` | [typewell](typewell.md) |
 | `invalid_availability` | [production](production.md) |
-| `invalid_b` | [decline](decline.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `invalid_b` | [decline](decline.md), [production](production.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_b_bounds` | [decline](decline.md) |
 | `invalid_basis` | [decline](decline.md), [typewell](typewell.md) |
 | `invalid_bdf_window` | [decline](decline.md) |
@@ -87,7 +87,7 @@ raise the subset relevant to their inputs.
 | `invalid_decline_limit` | [typewell](typewell.md) |
 | `invalid_domain` | [decline](decline.md) |
 | `invalid_duplicates_policy` | [series](series.md) |
-| `invalid_effective` | [decline](decline.md) |
+| `invalid_effective` | [decline](decline.md), [production](production.md) |
 | `invalid_envelope` | [serialization](serialization.md) |
 | `invalid_eur` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity) |
 | `invalid_event` | [typewell](typewell.md) |

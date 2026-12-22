@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.
 - Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.
 
 - Add experimental certified transformed monthly Arps fits with declared b-grid selection.
