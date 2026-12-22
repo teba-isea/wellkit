@@ -136,6 +136,14 @@ not statistical confidence limits. A true constrained optimum cannot be
 beaten by a feasible reference in exact arithmetic. This rule can reject
 a materially dominated stationary local minimum. Passing the finite set
 of comparisons cannot certify global optimality or detect every stall.
+Raw-rate fits are not convex in general. Free b with soft-L1 is the
+most exposed. Its default fit can raise `fit_failed` or return a local
+solution that every reference misses. A fixed-b fit from a custom start
+can also stop at a local solution.
+A second call with a different primary start is advisable. Compare the
+objectives for the same data, weights and loss. An alternative start
+runs only after a failed attempt and cannot expose an accepted local
+solution. Agreement between starts does not prove global optimality.
 
 Build references only on the retained support using the same loss, weights,
 history origin and bounds. Use 17 values equally spaced in log(1 + D T)
@@ -154,6 +162,8 @@ no witness. Never substitute a reference for the requested solution.
 Each solver success thus costs an additional 17 or 51 profiles (48
 derivative passes for soft-L1) and three TRF checks with at most 100
 reported function evaluations each, excluding finite differences. The
+median time per fit was 3 to 8 ms for 12 to 120 months in warm runs on
+one machine with one BLAS thread. This is an observation, not a limit. The
 requested budget and evaluation count apply only to the requested solve.
 Grid storage is linear in the number of observations. The attempt fields
 `reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2` report
@@ -167,7 +177,9 @@ bound c when the distance is at most 32 τ max(1, |c|), capped at one
 percent of the interval width. Use q0 divided by the smaller of the
 maximum retained rate and q0 upper bound, D multiplied by T and b unchanged.
 This includes small interior offsets from reflective steps. Contact does
-not establish a binding physical constraint. All attempts
+not establish a binding physical constraint. Missing contact does not
+establish an interior optimum, because a solve can stop farther inside
+where the objective is flat. All attempts
 on the same support and loss and their objectives are comparable. If every
 attempt fails, raise `fit_failed` and include the attempts, window and
 exclusions in structured error context. Check for budget exhaustion,
