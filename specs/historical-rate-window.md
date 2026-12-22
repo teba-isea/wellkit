@@ -125,11 +125,15 @@ are strictly below every retained rate, hold q0 and b fixed and consider a
 lower D up to the first observed-rate contact, or the lower decline bound
 if it comes first. The rates increase monotonically as D decreases, so
 the loss cannot increase before contact. A feasible trial whose objective
-improves beyond relative floating-point roundoff proves that the stop is
+improves beyond floating-point roundoff proves that the stop is
 not stationary along this direction. Record it as a failed attempt even if
 the solver reports convergence. Evaluate the same weighted loss in the
-solver's rate-scaled coordinates. This test uses no absolute rate or fit
-quality threshold and allows genuine boundary solutions with high loss.
+solver's rate-scaled coordinates. Allow for roundoff in each rate and for
+the effect of the Arps attenuation exponent on prediction precision. Compare
+the candidate's lower objective estimate to the trial's upper estimate,
+with a relative allowance for objective summation. This test uses no
+absolute rate or fit quality threshold. It allows genuine boundary
+solutions with high loss and exact fits at floating-point precision.
 Every attempt reports its method, requested
 budget, start after clipping, convergence, status, message, evaluations,
 initial and final objective and active bounds as available. For bound

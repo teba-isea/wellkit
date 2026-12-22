@@ -293,6 +293,24 @@ def check_plateau_and_controls():
     assert limited.attempts[0].success and limited.attempts[0].evaluations == 1
     assert limited.model.q0_bbl_day == 20000 and limited.model.decline_per_day == .015
 
+    # Converting exact synthetic rates to measured volumes and scaling them
+    # again can give all six residuals the same sign at roundoff scale.
+    anchor = date(2000, 1, 1)
+    edges = [date(2009, month, 1) for month in range(7, 13)] + [date(2010, 1, 1)]
+    reports = []
+    for month, end in zip(edges[:-1], edges[1:], strict=True):
+        length = (end - month).days
+        age = (month - anchor).days + length / 2
+        reports.append(clock.MonthlyReport(month, end, end, 10 * exp(-.005 * age) * length, length))
+    near_exact = decline.fit_monthly_rate_window(
+        reports, history_start=anchor, cutoff=edges[-1], last_n=6, b=0,
+        primary=decline.FitStart(initial=(10, .005)),
+        options=decline.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, .02)),
+    )
+    assert near_exact.attempts[0].evaluations == 1
+    for row in near_exact.observations:
+        assert isclose(row.predicted_rate_bbl_day, row.observed_rate_bbl_day, rel_tol=5e-14)
+
     empty = rejection("insufficient_data", age_window_days=(0, 1))
     assert empty["window_start"] is empty["window_stop"] is None
     assert empty["age_window_days"] == [0, 1]
