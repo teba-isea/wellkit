@@ -5,7 +5,7 @@ from math import fsum, isfinite, sqrt
 
 from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import Prepared, _finite_number, _next, prepare
+from .arps_monthly import Prepared, _finite_number, _FitInputs, _next, prepare
 
 __all__ = ["FitError", "MonthlyFit", "fit"]
 
@@ -44,7 +44,8 @@ def _positive_number(value, name):
 
 
 def fit(data: Prepared, *, b: float, start: date | None = None,
-        stop: date | None = None, max_decline_per_day: float = 1.0) -> MonthlyFit:
+        stop: date | None = None, max_decline_per_day: float = 1.0,
+        _on_fit_inputs: _FitInputs | None = None) -> MonthlyFit:
     """Fit q0 and nominal daily D to full-month integrals, holding b fixed.
 
     Search 0 <= D <= max_decline_per_day. D=0 is returned with a boundary
@@ -70,6 +71,8 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl / scale for o in data.observations]
     energy = fsum(v*v for v in y)
+    if _on_fit_inputs is not None:
+        _on_fit_inputs(data.observations, None)
 
     def profile(d):
         try:

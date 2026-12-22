@@ -5,12 +5,12 @@ from datetime import date
 from functools import cache
 from inspect import signature
 from math import isfinite
-from typing import get_args, get_origin, get_type_hints
+from typing import cast, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, production, series, typewell
 from ._errors import WellkitError
+from ._kernels.decline.arps_monthly_audit import _ledger
 from .serialize import _decode, to_dict
-
 
 # The wheel contains only the library. Tests compare these entries with
 # specs/catalog.toml, where the operation contracts are published.
@@ -115,6 +115,62 @@ def _argument(value, hint, field):
         raise
 
 
+def _json_snapshot(value):
+    """Keep the JSON-safe portion of a request without aliasing its containers."""
+    try:
+        _validate_json(value, "value")
+    except (WellkitError, RecursionError):
+        return None
+    if type(value) not in (list, dict):
+        return value
+    root = value.copy()
+    pending = [root]
+    while pending:
+        container = pending.pop()
+        keys = container if type(container) is dict else range(len(container))
+        for key in keys:
+            child = container[key]
+            if type(child) in (dict, list):
+                container[key] = child.copy()
+                pending.append(container[key])
+    return root
+
+
+def _early_monthly_audit(request, error):
+    audit = {
+        "schema_version": 1, "target": "measured_production", "clock": "calendar_days",
+        "stage": "before_monthly_decisions", "status": "rejected", "fit": None,
+        "code": error.code, "message": str(error), "anchor": None, "stop": None,
+        "requested_start": _json_snapshot(request.get("start")),
+        "requested_stop": _json_snapshot(request.get("stop")),
+        "rows": [],
+    }
+    if "history" not in request:
+        return audit
+    history = request["history"]
+    if (type(history) is dict and history.keys() == {"wellkit", "type", "data"}
+            and history["type"] in ("list", "tuple")):
+        history = history["data"]
+    if type(history) is not list:
+        audit["original_history"] = _json_snapshot(request["history"])
+        return audit
+    for index, item in enumerate(history):
+        data = item.get("data") if type(item) is dict and item.get("type") == "decline.MonthlyVolume" else None
+        if type(data) is not dict:
+            data = {}
+        audit["rows"].append({
+            "month": _json_snapshot(data.get("month")),
+            "input_index": index,
+            "original_volume_bbl": _json_snapshot(data.get("volume_bbl")),
+            "original_complete": _json_snapshot(data.get("complete")),
+            "original_observation": _json_snapshot(item),
+            "action": "withheld",
+            "reason": error.code,
+            "effective_volume_bbl": None,
+        })
+    return audit
+
+
 def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
@@ -126,22 +182,59 @@ def call(operation_id: str, request: dict) -> dict:
         return {"ok": False, "error": error.to_dict(), **response}
 
     function, _ = operation
+    monthly_call = name == "decline.fit_monthly" and type(request) is dict
+    diagnostics = monthly_call and request.get("diagnostics") is True
+    window = None
+    fit_inputs = {}
     try:
         if type(request) is not dict:
             raise WellkitError("request must be a JSON object", code="invalid_request", field="request")
         _validate_json(request, "request")
+        request_args = request
+        if monthly_call and "diagnostics" in request:
+            request_args = request.copy()
+            if type(request_args.pop("diagnostics")) is not bool:
+                raise WellkitError("diagnostics must be a boolean", code="invalid_request",
+                                   field="diagnostics")
         parameters, hints = _binding(name)
-        bound = parameters.bind(**request)
+        bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
                      for key, value in bound.arguments.items()}
         for key, value in arguments.items():
             if getattr(type(value), "__stability__", None) == "experimental":
                 raise WellkitError("experimental options have no stable call contract",
                                    code="experimental_operation", field=key)
-        result = to_dict(function(**arguments))
-    except WellkitError as error:
-        return {"ok": False, "error": error.to_dict(), **response}
+        if diagnostics:
+            window = {key: arguments.get(key) for key in ("history", "start", "stop")}
+
+            def record_fit_inputs(rows, root_weights):
+                months = (row.month for row in rows)
+                fit_inputs.update(dict.fromkeys(months) if root_weights is None else
+                                  zip(months, root_weights, strict=True))
+
+            fitted = decline._fit_stable_monthly(
+                **arguments, _on_fit_inputs=record_fit_inputs,
+            )
+            result = to_dict(_ledger(**window, fit_inputs=fit_inputs, fitted=fitted))
+        else:
+            result = to_dict(function(**arguments))
+    except WellkitError as exc:
+        error = exc
     except (TypeError, ValueError, AttributeError, ArithmeticError, RecursionError) as exc:
         error = WellkitError(str(exc), code="invalid_request")
-        return {"ok": False, "error": error.to_dict(), **response}
-    return {"ok": True, "result": result, **response}
+    else:
+        return {"ok": True, "result": result, **response}
+
+    details = error.to_dict()
+    if diagnostics:
+        audit = None
+        if window is not None:
+            try:
+                audit = to_dict(_ledger(**window, fit_inputs=fit_inputs, error=error))["data"]
+            except (WellkitError, RecursionError):
+                pass
+        if audit is None:
+            audit = _early_monthly_audit(request, error)
+        context = cast(dict, details.setdefault("context", {}))
+        context["monthly_audit"] = audit
+    return {"ok": False, "error": details, **response}

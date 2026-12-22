@@ -360,17 +360,25 @@ def fit_monthly(history, spec, *, start: date | None = None, stop: date | None =
 
     The curve is anchored at ``start``, or at the first selected month when ``start`` is None.
     """
+    if type(spec) is FreeB:
+        data = _exponential.prepare(history, start=start, stop=stop)
+        return _free_b.fit(data, b_bounds=spec.b_bounds,
+                           decline_bounds_per_day=spec.decline_bounds_per_day)
+    return _fit_stable_monthly(history, spec, start=start, stop=stop)
+
+
+def _fit_stable_monthly(history, spec, *, start=None, stop=None,
+                        _on_fit_inputs: _exponential._FitInputs | None = None):
     data = _exponential.prepare(history, start=start, stop=stop)
     kind = type(spec)
     if kind is Exponential:
-        return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day))
+        return from_exponential(_exponential.fit(data, max_decline_per_day=spec.max_decline_per_day,
+                                                _on_fit_inputs=_on_fit_inputs))
     if kind is WeightedExponential:
-        return _weighted._fit(data, half_life_months=spec.half_life_months)
+        return _weighted._fit(data, half_life_months=spec.half_life_months, _on_fit_inputs=_on_fit_inputs)
     if kind is Hyperbolic:
-        return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day)
-    if kind is FreeB:
-        return _free_b.fit(data, b_bounds=spec.b_bounds,
-                           decline_bounds_per_day=spec.decline_bounds_per_day)
+        return _fixed_b.fit(data, b=spec.b, max_decline_per_day=spec.max_decline_per_day,
+                            _on_fit_inputs=_on_fit_inputs)
     raise WellkitError("spec must be Exponential, WeightedExponential, Hyperbolic or FreeB", code="invalid_model")
 
 

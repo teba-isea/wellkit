@@ -27,6 +27,8 @@ and `wellkit.__version__` reports the installed package version. The
 [serialization API](python-api/serialization.md) covers public records in
 the four stable modules. [`wellkit.call`](python-api/serialization.md#call-with-json-values)
 returns a versioned result or error for every stable operation.
+For `decline.fit_monthly`, the optional `diagnostics` flag selects the
+[monthly decision audit](python-api/decline.md#monthly-decisions-in-json).
 
 ## Stable modules
 
