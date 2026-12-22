@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from wellkit import WellkitError
+from wellkit import WellkitError, decline
 from wellkit._kernels.decline import rate_curve_comparison as comparison
 from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions
 from wellkit.decline import Arps, FitStart, RateTimeOptions, fit_monthly_rate_window
@@ -37,6 +37,62 @@ def compare(reports, candidates=(RAW, TRANSFORMED), **kwargs):
         iter(reports), history_start=month(0), holdout_start=month(7),
         cutoff=month(12), candidates=candidates, **{"include_refit": False, **kwargs},
     )
+
+
+def _compare_bounded_exponentials(rates, holdout_index, *, include_refit=False, weights=None):
+    candidates = tuple(
+        decline.ArpsRateCandidate(
+            label=label, b=0,
+            options=RateTimeOptions(method="ordinary", rate_bounds_bbl_day=bounds,
+                                    decline_bounds_per_day=(0, 1e-5)),
+        )
+        for label, bounds in (("narrow", (90, 110)), ("wide", (80, 120)))
+    )
+    return decline.compare_monthly_rate_curves(
+        [report(i, rate) for i, rate in enumerate(rates)],
+        history_start=month(0), holdout_start=month(holdout_index), cutoff=month(len(rates)),
+        candidates=candidates, include_refit=include_refit, weights=weights,
+    ).outcomes[0]
+
+
+def test_far_from_training_rates_uses_training_weights():
+    rates = [100] * 14 + [1000] * 14 + [100] * 3
+    weights = {month(i): 1.0 if i < 14 else 0.01 for i in range(28)}
+
+    # The high-rate months contribute ten times as much volume at equal
+    # weights and one tenth as much when downweighted.
+    equal = _compare_bounded_exponentials(rates, 28)
+    downweighted = _compare_bounded_exponentials(rates, 28, weights=weights)
+    assert equal.warnings == ("far_from_training_rates",)
+    assert downweighted.status == "fitted"
+    assert downweighted.warnings == ()
+
+
+def test_far_from_training_rates_uses_evaluated_fit_with_refit_enabled():
+    rates = [100] * 12 + [10000] * 6
+
+    # The bounded curve is close to the 12 training months. The six high
+    # months dominate the refit's volume and would trigger the warning.
+    outcome = _compare_bounded_exponentials(rates, 12, include_refit=True)
+    assert outcome.status == "fitted"
+    assert outcome.refit is not None
+    assert outcome.warnings == ()
+
+
+def test_far_from_training_rates_is_absent_after_prediction_failure(monkeypatch):
+    rates = [1000] * 15
+    fitted = _compare_bounded_exponentials(rates, 12)
+    assert fitted.warnings == ("far_from_training_rates",)
+
+    def prediction_out_of_range(*args):
+        raise WellkitError("synthetic prediction failure", code="numeric_range")
+
+    monkeypatch.setattr(comparison, "_prediction", prediction_out_of_range)
+    failed = _compare_bounded_exponentials(rates, 12)
+    assert failed.status == "failed"
+    assert failed.fit is not None
+    assert failed.failure.stage == "prediction"
+    assert failed.warnings == ()
 
 
 def raw_backed_stub(*, options, b, b_grid, **kwargs):
