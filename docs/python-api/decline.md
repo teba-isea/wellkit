@@ -177,6 +177,12 @@ The vanishing screen compares the fitted and smoothed training rates and
 checks for a feasible curve that follows the smoothed rates. Several adjacent
 months with large unit errors can falsely trigger it. An isolated first-month
 collapse is indistinguishable to the screen from a first-month spike.
+
+An accepted transformed fit can still predict rates many times lower than
+the observed rates. The absence of a `vanishing_curve` mark does not rule out
+this collapse. Compare the reported errors in bbl/d with the observed rates.
+The `nonpositive_unconstrained_intercept` diagnostic can accompany a
+collapsed fit.
 [Transformed fit specification](../../specs/transformed-monthly-rate.md)
 
 ## Duong monthly rate fitting
@@ -186,8 +192,8 @@ fits at least four retained monthly active rates. In `DuongRateOptions`,
 declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
 and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
 midpoint must be after the origin. The instantaneous midpoint rate approximates
-the monthly mean. The specification gives the early-month discrepancy in
-synthetic examples. Cumulative production is unnecessary.
+the monthly mean. The discrepancy depends on the curve over the month and
+the distribution of producing days. Cumulative production is unnecessary.
 
 `DuongRateFit` exposes the model, observations, weighted training rate errors
 and solver attempts. Like raw Arps, Duong is screened against a finite reference

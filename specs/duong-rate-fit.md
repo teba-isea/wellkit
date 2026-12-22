@@ -10,7 +10,7 @@ Supply monthly reports, first-of-month `history_start` and `cutoff`, and `DuongR
 
 `window_start`, `window_stop`, `age_window_days`, `last_n`, `start_rule`, `weights`, `half_life_months` and `base_weight` follow [historical rate window selection and weighting](historical-rate-window.md). The latest version released by the inclusive cutoff supplies each month. Monthly active rate is measured volume in bbl divided by active days. The sample excludes measured zeros and incomplete or unobserved months. At least four positive rates and at least `last_n` if supplied are needed. Retained ages and effective weights are recorded from the history start and normalized to sum to the sample size, respectively.
 
-The model is evaluated at the calendar midpoint in fractional days from the declared origin, including positive ages before the anchor. A midpoint rate approximates the monthly mean. For the first two months, the difference is about 1–1.6% in synthetic examples with `(a, m) = (1.2, 1.1)` and `(2, 1.3)`. The discrepancy depends on the model and exposure.
+The model is evaluated at the calendar midpoint in fractional days from the declared origin, including positive ages before the anchor. A midpoint rate approximates the monthly mean. The discrepancy depends on the curve over the month and the distribution of producing days.
 
 ## Objective and convergence screen
 

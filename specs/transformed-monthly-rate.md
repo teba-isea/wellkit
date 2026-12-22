@@ -79,8 +79,9 @@ The physical bounds form a convex quadrilateral in (alpha, beta).
 The transformed weighted loss F is strictly convex for distinct ages
 and positive weights. Evaluate the unconstrained stationary point
 using centered and scaled ages, and minimize F on each polygon edge.
-A nonpositive unconstrained beta or nonpositive `1 - b alpha` is
-reported as a diagnostic. The constrained candidate still qualifies.
+A nonpositive unconstrained beta is reported as a diagnostic.
+A nonpositive unconstrained `1 - b alpha` is reported as
+`nonpositive_unconstrained_intercept`. The constrained candidate still qualifies.
 
 For a feasible candidate x, the first-order convexity inequality
 bounds its objective excess by the largest linearized decrease to
@@ -130,6 +131,12 @@ This is a diagnostic screening rule based on synthetic validation.
 Several adjacent months with rate-unit errors of 10 to 1000 times can
 cause an erroneous mark. A collapse in only the first month is
 indistinguishable from a spike in that month under this rule.
+
+An accepted transformed fit can still predict rates many times lower than
+the observed rates. The absence of a `vanishing_curve` mark does not rule out
+this collapse. Compare the reported errors in bbl/d with the observed rates.
+The `nonpositive_unconstrained_intercept` diagnostic can accompany a
+collapsed fit.
 
 ### Rate error and grid selection
 
