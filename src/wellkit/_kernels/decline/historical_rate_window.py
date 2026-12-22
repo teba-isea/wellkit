@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
 from math import exp, expm1, fsum, inf, isfinite, log, sqrt
-from sys import float_info
 from typing import Literal
 
 from ..._errors import WellkitError
@@ -56,6 +55,8 @@ class HistoricalRateAttempt:
     message: str
     evaluations: int | None
     active_bounds: tuple[tuple[str, str], ...]
+    reference_objectives_bbl_day2: tuple[tuple[str, float | None], ...] = ()
+    improvement_tolerance_bbl_day2: float | None = None
 
 
 @dataclass(frozen=True)
@@ -216,7 +217,7 @@ def _weighted_loss(np, weights, robust):
             inverse = 1 / root
             return np.array([weights * (z / (0.5 * (root + 1))),
                              weights * inverse, -0.5 * weights * inverse**3])
-        return np.array([weights * z, weights, np.zeros_like(z)])
+        return np.array([weights * z, np.broadcast_to(weights, z.shape), np.zeros_like(z)])
 
     return rho
 
@@ -256,8 +257,49 @@ def _window_seed(times, observed, lower, upper, b, b_bounds):
     return (q0, decline, b) if b_bounds is not None else (q0, decline)
 
 
+_TOL = 1e-11
+
+
+def _contacts(names, values, lower, upper):
+    for name, x, lo, hi in zip(names, values, lower, upper, strict=True):
+        bound, side = (lo, "lower") if x - lo <= hi - x else (hi, "upper")
+        if abs(x - bound) <= min(32 * _TOL * max(1, abs(bound)), .01 * (hi - lo)):
+            yield name, side
+
+
+def _profile_grid(np, times, observed, weights, lower, upper, b, robust, scale, loss):
+    """Profile the rate on a fixed grid of dimensionless declines and exponents."""
+    declines = np.expm1(np.linspace(np.log1p(lower[1]), np.log1p(upper[1]), 17))
+    declines[0], declines[-1] = lower[1], upper[1]
+    exponents = [b] if b is not None else np.linspace(lower[2], upper[2], 3)
+    d, power = np.meshgrid(declines, exponents)
+    d, power = d.ravel(), power.ravel()
+    age = d[:, None] * times
+    drop = np.divide(np.log1p(power[:, None] * age), power[:, None],
+                     out=age.copy(), where=power[:, None] != 0)
+    shape = np.exp(-drop)
+    weighted = shape * weights
+    if robust:
+        # The soft-L1 derivative in q0 is monotone. Bisect all rows together.
+        lo = np.full(len(d), lower[0])
+        hi = np.full(len(d), upper[0])
+        for _ in range(48):
+            q = lo + (hi - lo) / 2
+            r = q[:, None] * shape - observed
+            increasing = np.sum(weighted * (r / np.hypot(scale, r)), axis=1) > 0
+            lo, hi = np.where(increasing, lo, q), np.where(increasing, q, hi)
+    else:
+        den = np.sum(weighted * shape, axis=1)
+        q = np.divide(weighted @ observed, den, out=np.full_like(den, upper[0]), where=den > 0)
+    q = np.clip(q, lower[0], upper[0])
+    residual = q[:, None] * shape - observed
+    costs = np.sum(loss((residual / scale)**2)[0], axis=1)
+    i = int(np.argmin(np.where(np.isfinite(costs), costs, np.inf)))
+    return np.clip([q[i], d[i]] if b is not None else [q[i], d[i], power[i]], lower, upper)
+
+
 def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
-             residuals, loss, loss_scale, objective, improved_by_lower_decline, names):
+             residuals, loss, loss_scale, objective, references, names):
     initial = seed if start.initial is None else start.initial
     start_values = np.clip(np.asarray(initial) / scaling, lower, upper)
     rate_scale = float(scaling[0])
@@ -267,7 +309,7 @@ def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
             initial_cost = _physical_cost(objective(residuals(start_values)), rate_scale)
             opt = _run(np, least_squares, residuals, start_values, (lower, upper),
                        label="historical monthly rate fit", loss=loss, scale=loss_scale,
-                       method=start.method, max_nfev=budget, tolerance=1e-11)
+                       method=start.method, max_nfev=budget, tolerance=_TOL)
             final_cost = _physical_cost(2.0 * float(opt.cost), rate_scale)
     except (ArithmeticError, WellkitError) as exc:
         return HistoricalRateAttempt(start.method, budget, initial, initial_cost, None, False,
@@ -275,13 +317,18 @@ def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
     finite = _finite_result(np, opt) and final_cost is not None and initial_cost is not None
     success = bool(opt.success and finite)
     message = str(opt.message) if finite else "initial or final objective or solver result is nonfinite"
-    if success and improved_by_lower_decline(opt):
-        success = False
-        message = "non-stationary all-underprediction stop: feasible lower-decline point improves objective"
-    active = tuple((name, "lower" if flag < 0 else "upper")
-                   for name, flag in zip(names, opt.active_mask, strict=True) if flag)
+    checks, threshold = (), None
+    if success:
+        costs, margin = references(opt.x)
+        threshold = _physical_cost(margin, rate_scale)
+        checks = tuple((label, _physical_cost(cost, rate_scale) if cost is not None else None)
+                       for label, cost in costs.items())
+        if any(cost is not None and 2 * opt.cost - cost > margin for cost in costs.values()):
+            success = False
+            message = "materially better feasible reference found in checks including the lower-decline bound"
+    active = tuple(_contacts(names, opt.x, lower, upper))
     attempt = HistoricalRateAttempt(start.method, budget, initial, initial_cost, final_cost,
-                                    success, int(opt.status), message, int(opt.nfev), active)
+                                    success, int(opt.status), message, int(opt.nfev), active, checks, threshold)
     return attempt, opt.x if success else None
 
 
@@ -318,40 +365,34 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
     def objective(residual):
         return float(np.sum(loss((residual / loss_scale)**2)[0]) * squared_scale)
 
-    rounding = 64 * float_info.epsilon
-
-    def residual_roundoff(residual, decline, exponent):
-        # The largest scaled time is one. Roundoff in the attenuation
-        # exponent propagates proportionally to the predicted rate.
-        log_drop = decline * _log_ratio(exponent * decline)
-        return rounding * observed + (rounding + rounding * log_drop) * np.abs(observed + residual)
-
-    def improved_by_lower_decline(opt):
-        if opt.x[1] <= lower[1] or not np.all(opt.fun < 0):
-            return False
-        log_q0 = log(float(opt.x[0]))
-        exponent = b if b_bounds is None else float(opt.x[2])
-        # Decrease D only up to the first observation contact or the bound.
-        first_contact = max(_decline_for_drop(max(0.0, log_q0 - log(float(rate))),
-                                              float(age), exponent)
-                            for age, rate in zip(times, observed, strict=True))
-        decline = max(float(lower[1]), first_contact)
-        if decline >= opt.x[1]:
-            return False
-        witness = opt.x.copy()
-        witness[1] = decline
-        trial = residuals(witness)
-        with np.errstate(over="ignore", invalid="ignore"):
-            candidate_min = np.maximum(-opt.fun - residual_roundoff(opt.fun, float(opt.x[1]), exponent), 0)
-            trial_max = np.abs(trial) + residual_roundoff(trial, decline, exponent)
-            candidate_cost = objective(candidate_min)
-            return candidate_cost - objective(trial_max) > rounding * candidate_cost
+    def references(candidate):
+        # Every witness is rescored with the same scalar Arps kernel. Even
+        # an unfinished check can supply a feasible point, never a fit.
+        with np.errstate(all="ignore"):
+            grid = _profile_grid(np, times, observed, weights, lower, upper, b,
+                                 robust, loss_scale, loss)
+            costs = {}
+            for label, point in (("grid", grid), ("candidate_trf", candidate),
+                                 ("seed_trf", scaled_seed), ("grid_trf", grid)):
+                if label != "grid":
+                    try:
+                        check = _run(np, least_squares, residuals, point, (lower, upper),
+                                     label="reference", loss=loss, scale=loss_scale,
+                                     max_nfev=100, tolerance=_TOL)
+                    except WellkitError:
+                        costs[label] = None
+                        continue
+                    point = np.clip(check.x, lower, upper)
+                value = objective(residuals(point))
+                costs[label] = value if isfinite(value) else None
+            margin = sqrt(_TOL) * objective(residuals(candidate)) + 10 * _TOL * objective(observed)
+            return costs, margin
 
     attempts = []
     for start in starts:
         attempt, values = _attempt(np, least_squares, start, start.max_nfev or options.max_nfev,
                                    lower, upper, scaling, seed, residuals, loss, loss_scale,
-                                   objective, improved_by_lower_decline, names)
+                                   objective, references, names)
         attempts.append(attempt)
         if values is not None:
             model_values = np.clip(values * scaling, physical_lower, physical_upper)
@@ -405,7 +446,8 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
         context["attempts"] = [asdict(attempt) for attempt in attempts]
         context["effective_weights"] = [[row.observed.month.isoformat(), weight]
                                         for row, weight in zip(rows, effective, strict=True)]
-        raise WellkitError("no requested historical rate fit converged", code="fit_failed", context=context)
+        raise WellkitError("no historical rate attempt passed convergence and feasible reference checks",
+                           code="fit_failed", context=context)
     exponent = b if b_bounds is None else values[2]
     model = Arps(history_start, *values[:2], exponent)
     observations = tuple(HistoricalRateObservation(

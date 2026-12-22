@@ -119,28 +119,61 @@ fit can report a converged zero-decline boundary and does not require
 monotone observations.
 
 Try the primary first, advance only after a failed attempt, and return the
-first eligible converged finite fit. Check both default and explicit starts
-for a false convergence on a vanishing-prediction plateau. If predictions
-are strictly below every retained rate, hold q0 and b fixed and consider a
-lower D up to the first observed-rate contact, or the lower decline bound
-if it comes first. The rates increase monotonically as D decreases, so
-the loss cannot increase before contact. A feasible trial whose objective
-improves beyond floating-point roundoff proves that the stop is
-not stationary along this direction. Record it as a failed attempt even if
-the solver reports convergence. Evaluate the same weighted loss in the
-solver's rate-scaled coordinates. Allow for roundoff in each rate and for
-the effect of the Arps attenuation exponent on prediction precision. Compare
-the candidate's lower objective estimate to the trial's upper estimate,
-with a relative allowance for objective summation. This test uses no
-absolute rate or fit quality threshold. It allows genuine boundary
-solutions with high loss and exact fits at floating-point precision.
+first eligible converged finite fit. Use a single objective comparison for
+every finite solver success, independent of residual signs. Let τ = 1e-11
+(the solver's gradient, step and objective tolerances), J the candidate
+objective, and J0 the loss of predicting zero on the retained data with
+the same normalized weights and loss scale. Reject if any feasible
+reference has objective Jref satisfying
+
+`J - Jref > sqrt(τ) J + 10 τ J0`.
+
+The relative allowance is conservative because a solver termination
+test measures a step or gradient, not the error in the objective. The
+absolute floor allows solver-scale error near a zero objective and scales
+with the physical units and robust loss. These are numerical allowances,
+not statistical confidence limits. A true constrained optimum cannot be
+beaten by a feasible reference in exact arithmetic. This rule can reject
+a materially dominated stationary local minimum. Passing the finite set
+of comparisons cannot certify global optimality or detect every stall.
+
+Build references only on the retained support using the same loss, weights,
+history origin and bounds. Use 17 values equally spaced in log(1 + D T)
+including the endpoints, where T is the last retained age in days. Use
+fixed b or both bounds and their midpoint. At each pair let x be the
+predictions for unit q0 and y the observed rates. For ordinary loss clip
+sum(w x y) / sum(w x²) to the rate bounds (use upper if denominator
+vanishes). For soft-L1 bisect the rate bounds 48 times using the sign of
+sum(w x r / hypot(s, r)), the objective derivative divided by 2s.
+This derivative is monotone. Retain the lowest grid objective and check
+bounded TRF from the grid winner, candidate and default seed. A finite
+feasible iterate provides a witness even at the check budget. Rescore
+with the fit kernel. A failed check without a usable iterate contributes
+no witness. Never substitute a reference for the requested solution.
+
+Each solver success thus costs an additional 17 or 51 profiles (48
+derivative passes for soft-L1) and three TRF checks with at most 100
+reported function evaluations each, excluding finite differences. The
+requested budget and evaluation count apply only to the requested solve.
+Grid storage is linear in the number of observations. The attempt fields
+`reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2` report
+the checks and threshold in physical units, with None for unavailable
+values and an empty reference tuple when the solver failed.
+
 Every attempt reports its method, requested
 budget, start after clipping, convergence, status, message, evaluations,
-initial and final objective and active bounds as available. For bound
-contacts use the solver's active mask in scaled coordinates. All attempts
+initial and final objective and active bounds as available. Report contact with the nearest
+bound c when the distance is at most 32 τ max(1, |c|), capped at one
+percent of the interval width. Use q0 divided by the smaller of the
+maximum retained rate and q0 upper bound, D multiplied by T and b unchanged.
+This includes small interior offsets from reflective steps. Contact does
+not establish a binding physical constraint. All attempts
 on the same support and loss and their objectives are comparable. If every
 attempt fails, raise `fit_failed` and include the attempts, window and
-exclusions in structured error context. Invalid input never triggers a
+exclusions in structured error context. Check for budget exhaustion,
+nonfinite results or a materially better feasible reference. Inspect the
+window and bounds, increase the budget for exhausted solves or supply
+an alternative TRF start in physical units. Invalid input never triggers a
 retry. A successful result includes the composable physical Arps model,
 all used attempts and the objective in physical units. Numerical
 convergence is local and does not establish parameter identifiability,

@@ -114,14 +114,23 @@ fit = decline.fit_monthly_rate_window(
   `invalid_options`.
 - Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
   the first attempt. Numerical alternatives must be explicitly ordered in
-  `alternatives`. The first accepted convergence ends the sequence. If all
-  predictions are below the observed rates and a feasible lower decline
-  improves the objective, the stop is recorded as a failed attempt.
+  `alternatives`. The first accepted convergence ends the sequence.
+  A finite solver success fails if a feasible curve materially improves
+  the same weighted loss, even at a local minimum. Each success adds 17
+  or 51 rate profiles and three bounded TRF checks of up to 100 evaluations
+  each. Check curves never replace a requested fit. This finite search
+  cannot guarantee detection of every stall.
 - Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
   `exclusions`, each observation's `effective_weight`, and `attempts` for
   solver status, physical objective values and active bounds. Inspect
   `WellkitError.context` for requested and applied window bounds on an
-  insufficient window or exhausted solve.
+  insufficient window or exhausted solve. Bound contacts include small
+  interior distances within the scaled tolerance in the specification.
+- `fit_failed` means every attempt exhausted its budget, failed numerically
+  or lost to a feasible reference beyond tolerance. Inspect attempt messages,
+  `reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2`.
+  Check the retained data and physical bounds, increase `max_nfev` for
+  budget exhaustion or supply a different feasible TRF start.
 
 The route can raise `invalid_window`, `invalid_b`, `invalid_options`,
 `invalid_weights`, `insufficient_data`, `fit_failed`, `numeric_range`, or
