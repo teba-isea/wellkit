@@ -43,7 +43,7 @@ raise the subset relevant to their inputs.
 | `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
-| `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
+| `fit_failed` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `fit_not_converged` | [decline](decline.md#classic-production-scenarios) |
 | `flat_rate` | [general Arps profiles](decline.md#general-arps-profiles) |
 | `free_b_requires_empirical_bdf` | [decline](decline.md) |
@@ -54,7 +54,7 @@ raise the subset relevant to their inputs.
 | `inconsistent_match` | [decline](decline.md) |
 | `infeasible_constraints` | [decline](decline.md) |
 | `infeasible_target` | [decline](decline.md#classic-production-scenarios) |
-| `insufficient_data` | [decline](decline.md), [production](production.md) |
+| `insufficient_data` | [decline](decline.md), [production](production.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `insufficient_points` | [decline](decline.md), [series](series.md) |
 | `integer_offset_required` | [series](series.md) |
 | `integration_failed` | [smooth THM](decline.md#smooth-transient-hyperbolic-decline) |
@@ -64,7 +64,7 @@ raise the subset relevant to their inputs.
 | `invalid_amount` | [series](series.md) |
 | `invalid_as_of` | [typewell](typewell.md) |
 | `invalid_availability` | [production](production.md) |
-| `invalid_b` | [decline](decline.md) |
+| `invalid_b` | [decline](decline.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_b_bounds` | [decline](decline.md) |
 | `invalid_basis` | [decline](decline.md), [typewell](typewell.md) |
 | `invalid_bdf_window` | [decline](decline.md) |
@@ -102,7 +102,7 @@ raise the subset relevant to their inputs.
 | `invalid_identification_threshold` | [decline](decline.md) |
 | `invalid_input` | [decline](decline.md), [production](production.md) |
 | `invalid_interval` | [decline](decline.md) |
-| `invalid_iterable` | [series](series.md), [typewell](typewell.md) |
+| `invalid_iterable` | [series](series.md), [typewell](typewell.md), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_key` | [series](series.md) |
 | `invalid_limits` | [decline](decline.md) |
 | `invalid_max_iter` | [series](series.md) |
@@ -125,8 +125,8 @@ raise the subset relevant to their inputs.
 | `invalid_observation` | [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_observations` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_operation` | [series](series.md) |
-| `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
-| `invalid_origin` | [decline](decline.md) |
+| `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `invalid_origin` | [decline](decline.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_outside_policy` | [series](series.md) |
 | `invalid_pairs` | [decline](decline.md), [series](series.md) |
 | `invalid_period` | [series](series.md) |
@@ -159,13 +159,13 @@ raise the subset relevant to their inputs.
 | `invalid_unit` | [decline](decline.md), [series](series.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
-| `invalid_weights` | [historical monthly rate windows](decline.md#historical-monthly-rate-windows) |
-| `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md) |
+| `invalid_weights` | [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_zero_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `mapping_required` | [series](series.md) |
 | `measured_zero` | [decline](decline.md), [production](production.md) |
 | `missing_column` | [series](series.md) |
-| `missing_dependency` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
+| `missing_dependency` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `missing_month` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `missing_support` | [series](series.md) |
 | `negative_rate` | [decline](decline.md) |
@@ -177,10 +177,10 @@ raise the subset relevant to their inputs.
 | `non_finite_value` | [call](serialization.md#call-with-json-values), [serialization](serialization.md) |
 | `non_positive_fit` | [decline](decline.md) |
 | `nonmonotone_rate` | [extended Arps profiles](decline.md#extended-arps-profiles) |
-| `nonpositive_rate` | [decline](decline.md) |
+| `nonpositive_rate` | [decline](decline.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
-| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md) |
+| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `observation_outside_periods` | [series](series.md) |
 | `outside_declared_bdf` | [decline](decline.md) |
 | `outside_declared_bdf_window` | [decline](decline.md) |
@@ -192,7 +192,7 @@ raise the subset relevant to their inputs.
 | `position_absent` | [series](series.md) |
 | `positive_match_elapsed_required` | [decline](decline.md) |
 | `positive_required` | [decline](decline.md) |
-| `prediction_out_of_range` | [decline](decline.md), [series](series.md) |
+| `prediction_out_of_range` | [decline](decline.md), [series](series.md), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `projection_overlap` | [typewell](typewell.md) |
 | `query_outside_domain` | [series](series.md) |
 | `rank_deficient` | [series](series.md) |

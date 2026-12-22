@@ -123,6 +123,20 @@ SAMPLES = (
 
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
+    "decline.ArpsRateCandidate",
+    "decline.DuongRateCandidate",
+    "decline.DuongRateFit",
+    "decline.DuongRateOptions",
+    "decline.RateCurveComparison",
+    "decline.RateCurveEvaluation",
+    "decline.RateCurveFailure",
+    "decline.RateCurveOutcome",
+    "decline.RateEvaluationMonth",
+    "decline.TransformedRateCandidate",
+    "decline.TransformedRateFit",
+    "decline.TransformedRateObservation",
+    "decline.TransformedRateOptions",
+    "decline.TransformedRateTrial",
     "decline.ArpsDiagnostics",
     "decline.ArpsParameter",
     "decline.ArpsProfile",

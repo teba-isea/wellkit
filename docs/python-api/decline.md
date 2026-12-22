@@ -34,7 +34,8 @@ The [API stability policy](../stability.md#experimental-free-b-api-in-stable-mod
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-Duong, SEPD and PLE take declared parameters. Nonlinear SEPD and PLE retain
+Duong, SEPD and PLE forecast with declared parameters. The separate
+`fit_monthly_rate_duong` route estimates Duong parameters from historical rates. Nonlinear SEPD and PLE retain
 the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
@@ -115,22 +116,34 @@ fit = decline.fit_monthly_rate_window(
 - Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
   the first attempt. Numerical alternatives must be explicitly ordered in
   `alternatives`. The first accepted convergence ends the sequence.
-  A finite solver success fails if a feasible curve materially improves
-  the same weighted loss, even at a local minimum. Each success adds 17
+  A finite solver success fails if a curve in a finite check set materially
+  improves the same weighted loss. Each success adds 17
   or 51 rate profiles and three bounded TRF checks of up to 100 evaluations
   each. Check curves never replace a requested fit. This finite search
-  cannot guarantee detection of every stall.
+  cannot guarantee a global optimum or detection of every stall.
+- With free `b` and `soft_l1`, a fit can fail or stop at a local solution
+  that the check set misses. Other raw fits can too, more rarely. The
+  forecast can differ materially from that of the best fit. Make a second call with a different `primary` start and
+  compare `objective_bbl_day2` for the same data, weights and loss.
+  `alternatives` does not do this, because it runs only after a failed
+  attempt. Agreement between two starts does not prove a global optimum.
+- A fit typically takes 3 to 8 ms for 12 to 120 months (median of warm runs
+  on one machine with one BLAS thread). Longer histories take more time.
 - Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
   `exclusions`, each observation's `effective_weight`, and `attempts` for
   solver status, physical objective values and active bounds. Inspect
   `WellkitError.context` for requested and applied window bounds on an
   insufficient window or exhausted solve. Bound contacts include small
   interior distances within the scaled tolerance in the specification.
+  A solve that stops farther inside reports no contact, so also compare the
+  parameters with their bounds.
 - `fit_failed` means every attempt exhausted its budget, failed numerically
   or lost to a feasible reference beyond tolerance. Inspect attempt messages,
   `reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2`.
   Check the retained data and physical bounds, increase `max_nfev` for
-  budget exhaustion or supply a different feasible TRF start.
+  budget exhaustion or supply a different feasible TRF start. Noisy data can
+  cause an occasional failure with valid input, mostly with free `b` or
+  `soft_l1`. Handle it when fitting many wells.
 
 The route can raise `invalid_window`, `invalid_b`, `invalid_options`,
 `invalid_weights`, `insufficient_data`, `fit_failed`, `numeric_range`, or
@@ -141,6 +154,75 @@ The [specification](../../specs/historical-rate-window.md) gives eligibility,
 weight normalization, and numerical limits. The
 [runnable example](../../examples/historical_rate_window.py) includes a gap,
 late revision and a caller-authorized retry.
+
+## Transformed monthly rate fitting
+
+`fit_monthly_rate_transformed(reports, history_start=..., cutoff=..., options=...)`
+fits an Arps curve to release-isolated active rates on calendar midpoints.
+Provide either fixed `b` or an increasing `b_grid`. Use
+`TransformedRateOptions` to declare rate bounds in bbl/d, decline bounds per
+day and an ordinary or soft-L1 loss. Soft-L1 requires a dimensionless
+`transform_scale` and a `loss_scale_bbl_day` for the separate rate objective.
+The transformed scale approximates relative rate error near the training
+median. For positive b the approximation changes away from the median.
+
+Read `TransformedRateFit.observations` for the `TransformedRateObservation`
+records and `.trials` for the `TransformedRateTrial` diagnostics. The
+certificate covers only the transformed training objective within the
+declared bounds and gap tolerance. The grid uses the common training rate
+objective to choose among eligible trials, taking the smallest b on a tie.
+Training errors in bbl/d are reported separately from the transform loss.
+
+The vanishing screen compares the fitted and smoothed training rates and
+checks for a feasible curve that follows the smoothed rates. Several adjacent
+months with large unit errors can falsely trigger it. An isolated first-month
+collapse is indistinguishable to the screen from a first-month spike.
+[Transformed fit specification](../../specs/transformed-monthly-rate.md)
+
+## Duong monthly rate fitting
+
+`fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=...)`
+fits at least four retained monthly active rates. In `DuongRateOptions`,
+declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
+and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
+midpoint must be after the origin. The instantaneous midpoint rate approximates
+the monthly mean. The specification gives the early-month discrepancy in
+synthetic examples. Cumulative production is unnecessary.
+
+`DuongRateFit` exposes the model, observations, weighted training rate errors
+and solver attempts. Like raw Arps, Duong is screened against a finite reference
+set and an accepted fit can be a local solution. Try a separate primary
+start to check for a better solution on the same data, weights and loss.
+[Duong fit specification](../../specs/duong-rate-fit.md)
+
+## Comparison on reserved months
+
+`compare_monthly_rate_curves` takes `history_start`, `holdout_start`, `cutoff`,
+a sequence of uniquely labelled `ArpsRateCandidate`, `TransformedRateCandidate`
+or `DuongRateCandidate` records, and an explicit `include_refit` flag.
+Training uses months and releases available by the holdout boundary. Reserved
+months begin at that boundary and use releases available by the final cutoff.
+Choose bounds, loss scales, b grids and the Duong origin before inspecting
+the reserved observations. Explicit refit weights use a separate
+`refit_weights` map. The optional refit is unscored.
+
+There is no automatic selection. `RateCurveComparison` records the common
+`RateEvaluationMonth` entries and keeps each `RateCurveOutcome` in request
+order, including failures. Its `RateCurveEvaluation` reports reserved-month
+RMSE, MAE and signed mean error in bbl/d separately from weighted training
+error. Unweighted reserved-month RMSE determines rank. At least 3 scored
+reserved months are required and 6 to 12 are advised. One holdout gives
+one trial of forecast performance. Compare the reported RMSE values even
+when a training-rate-dependent tie margin gives two curves the same rank.
+
+A failed curve remains visible with a `RateCurveFailure` giving stage,
+code, message and context. A raw Arps or Duong outcome can list requested
+candidates that found a materially lower training objective with the same
+loss and feasible parameters. Use a second candidate with a different
+primary start to check free-b soft-L1 solutions. Alternatives run only
+after a failed attempt.
+[Comparison specification](../../specs/rate-curve-comparison.md)
+[Synthetic comparison example](../../examples/compare_rate_curves.py)
 
 ## Fractional decline ages
 

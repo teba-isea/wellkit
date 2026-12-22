@@ -157,6 +157,24 @@ example = "examples/historical_rate_window.py"
 routes = ["decline.fit_monthly_rate_window"]
 contracts = ["historical-rate-window"]
 
+[workflows.transformed-monthly-rate]
+purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.fit_monthly_rate_transformed"]
+contracts = ["transformed-monthly-rate"]
+
+[workflows.duong-rate-fit]
+purpose = "Fit an anchored Duong curve to release-isolated monthly active rates"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.fit_monthly_rate_duong"]
+contracts = ["duong-rate-fit"]
+
+[workflows.rate-curve-comparison]
+purpose = "Score declared decline curves on common reserved months"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.compare_monthly_rate_curves"]
+contracts = ["rate-curve-comparison"]
+
 [workflows.statistical_decline]
 purpose = "Fit a single well on released oil history and simulate production paths"
 example = "examples/statistical_decline.py"

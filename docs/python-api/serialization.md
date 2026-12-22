@@ -110,3 +110,12 @@ experimental free-b modes available through the Python API.
 The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
 records are Python-only. Use the Python API for these records and
 `convert_decline`. [Extended Arps profiles](decline.md#extended-arps-profiles)
+
+The experimental monthly rate fits and comparisons also use Python-only
+records. Transformed fits use `TransformedRateOptions`,
+`TransformedRateObservation`, `TransformedRateTrial` and `TransformedRateFit`.
+Duong fits use `DuongRateOptions` and `DuongRateFit`. Comparisons use
+`ArpsRateCandidate`, `TransformedRateCandidate`, `DuongRateCandidate`,
+`RateEvaluationMonth`, `RateCurveFailure`, `RateCurveEvaluation`,
+`RateCurveOutcome` and `RateCurveComparison`.
+[Decline API](decline.md#comparison-on-reserved-months)

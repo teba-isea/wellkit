@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add experimental certified transformed monthly Arps fits with declared b-grid selection.
+- Add experimental anchored Duong rate fits and comparisons of declared decline curves on reserved months.
+
 - Add experimental monthly history windows with separate training and validation releases, measured clock diagnostics, and bounded opt-in interpolation with provenance.
 - Add experimental general fractional Arps profiles with rate resets, shut-ins, parameter descriptors and inverse diagnostics for flats and multiple crossings.
 - Add optional initial exponents, annual secant constructors and terminal phases for segmented and smooth THM. Allow modular THM fits to skip missing months while retaining calendar midpoint distances.

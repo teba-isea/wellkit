@@ -19,8 +19,11 @@ from ._kernels.decline import classic_rate_time as _rate_time
 from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline import conventions as _conventions
 from ._kernels.decline import forecast_limits as _limits
+from ._kernels.decline import duong_rate_fit as _duong_rate_fit
 from ._kernels.decline import historical_rate_window as _historical_rate
+from ._kernels.decline import rate_curve_comparison as _rate_curve_comparison
 from ._kernels.decline import rate_time_window as _windowed
+from ._kernels.decline import transformed_rate as _transformed_rate
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
@@ -38,11 +41,23 @@ from ._kernels.decline.classic_production import (
 )
 from ._kernels.decline.conventions import convert_decline
 from ._kernels.decline.duong import Duong
+from ._kernels.decline.duong_rate_fit import DuongRateFit, DuongRateOptions
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.historical_rate_window import (
     FitStart, HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation,
 )
 from ._kernels.decline.ple import PLE
+from ._kernels.decline.rate_curve_comparison import (
+    ArpsRateCandidate,
+    TransformedRateCandidate,
+    DuongRateCandidate,
+    RateEvaluationMonth,
+    RateCurveFailure,
+    RateCurveEvaluation,
+    RateCurveOutcome,
+    RateCurveComparison,
+)
+
 from ._kernels.decline.rate_time_window import (
     EURScenario, EURSensitivity, RansacControls, RateTimeOptions, WindowedRateTimeFit,
 )
@@ -51,6 +66,12 @@ from ._kernels.decline.segmented_thm import (
     SegmentedTHM, THMExponentialTerminal, THMHyperbolicTerminal,
 )
 from ._kernels.decline.smooth_thm import SmoothTHM
+from ._kernels.decline.transformed_rate import (
+    TransformedRateOptions,
+    TransformedRateObservation,
+    TransformedRateTrial,
+    TransformedRateFit,
+)
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
@@ -59,6 +80,23 @@ from ._validation import _iterable
 __stability__ = "stable"
 
 __all__ = [
+    "ArpsRateCandidate",
+    "DuongRateCandidate",
+    "DuongRateFit",
+    "DuongRateOptions",
+    "RateCurveComparison",
+    "RateCurveEvaluation",
+    "RateCurveFailure",
+    "RateCurveOutcome",
+    "RateEvaluationMonth",
+    "TransformedRateCandidate",
+    "TransformedRateFit",
+    "TransformedRateObservation",
+    "TransformedRateOptions",
+    "TransformedRateTrial",
+    "compare_monthly_rate_curves",
+    "fit_monthly_rate_duong",
+    "fit_monthly_rate_transformed",
     "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsParameter", "ArpsProfile",
     "ArpsSegment", "ArpsTransition", "GeneralArpsProfile",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
@@ -86,7 +124,21 @@ for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, 
                 ProductionCurve, Ramp, RansacControls, RateTimeOptions, SEPD, Schedule, Segment,
                 SegmentedTHM, SmoothTHM, THMExponentialTerminal, THMHyperbolicTerminal,
                 TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
-                solve_target_eur):
+                solve_target_eur,
+                ArpsRateCandidate,
+                DuongRateCandidate,
+                DuongRateFit,
+                DuongRateOptions,
+                RateCurveComparison,
+                RateCurveEvaluation,
+                RateCurveFailure,
+                RateCurveOutcome,
+                RateEvaluationMonth,
+                TransformedRateCandidate,
+                TransformedRateFit,
+                TransformedRateObservation,
+                TransformedRateOptions,
+                TransformedRateTrial):
     _record.__module__ = __name__
 
 
@@ -114,6 +166,68 @@ def fit_monthly_rate_window(
 
 
 fit_monthly_rate_window.__stability__ = "experimental"
+
+
+def fit_monthly_rate_transformed(
+    reports, *, history_start: date, cutoff: date, options: TransformedRateOptions,
+    b: float | None = None, b_grid: tuple[float, ...] | list[float] | None = None,
+    window_start: date | None = None, window_stop: date | None = None,
+    age_window_days: tuple[float, float] | None = None, last_n: int | None = None,
+    start_rule: Literal["latest_peak"] | None = None, weights: Mapping[date, float] | None = None,
+    half_life_months: float | None = None,
+    base_weight: Literal["uniform", "exposure", "volume"] = "uniform",
+) -> TransformedRateFit:
+    """Fit a bounded Arps curve in transformed monthly active rates."""
+    return _transformed_rate.fit(
+        reports, history_start=history_start, cutoff=cutoff, options=options, b=b, b_grid=b_grid,
+        window_start=window_start, window_stop=window_stop, age_window_days=age_window_days,
+        last_n=last_n, start_rule=start_rule, weights=weights,
+        half_life_months=half_life_months, base_weight=base_weight,
+    )
+
+
+fit_monthly_rate_transformed.__stability__ = "experimental"
+
+
+def fit_monthly_rate_duong(
+    reports, *, history_start: date, cutoff: date, options: DuongRateOptions,
+    window_start: date | None = None, window_stop: date | None = None,
+    age_window_days: tuple[float, float] | None = None, last_n: int | None = None,
+    start_rule: Literal["latest_peak"] | None = None, weights: Mapping[date, float] | None = None,
+    half_life_months: float | None = None,
+    base_weight: Literal["uniform", "exposure", "volume"] = "uniform",
+    primary: FitStart = FitStart(), alternatives: Iterable[FitStart] = (),
+) -> DuongRateFit:
+    """Fit an explicitly anchored Duong curve to monthly active rates."""
+    return _duong_rate_fit.fit(
+        reports, history_start=history_start, cutoff=cutoff, options=options,
+        window_start=window_start, window_stop=window_stop, age_window_days=age_window_days,
+        last_n=last_n, start_rule=start_rule, weights=weights, half_life_months=half_life_months,
+        base_weight=base_weight, primary=primary, alternatives=alternatives,
+    )
+
+
+fit_monthly_rate_duong.__stability__ = "experimental"
+
+
+def compare_monthly_rate_curves(
+    reports, *, history_start: date, holdout_start: date, cutoff: date,
+    candidates: Iterable[ArpsRateCandidate | TransformedRateCandidate | DuongRateCandidate],
+    include_refit: bool, window_start: date | None = None, last_n: int | None = None,
+    start_rule: Literal["latest_peak"] | None = None, weights: Mapping[date, float] | None = None,
+    refit_weights: Mapping[date, float] | None = None, half_life_months: float | None = None,
+    base_weight: Literal["uniform", "exposure", "volume"] = "uniform",
+) -> RateCurveComparison:
+    """Compare declared curves on common reserved monthly active rates."""
+    return _rate_curve_comparison.compare(
+        reports, history_start=history_start, holdout_start=holdout_start, cutoff=cutoff,
+        candidates=candidates, include_refit=include_refit, window_start=window_start,
+        last_n=last_n, start_rule=start_rule, weights=weights, refit_weights=refit_weights,
+        half_life_months=half_life_months, base_weight=base_weight,
+    )
+
+
+compare_monthly_rate_curves.__stability__ = "experimental"
 
 
 def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,

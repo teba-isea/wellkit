@@ -42,6 +42,8 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
 
 These synthetic volumes follow an exponential decline. The model assumes that the rate falls by the same fraction over equal time intervals. March has no report, so the calendar advances without adding an observation. The fit uses data through May 31 and the projection starts June 1. [Adapt `forecast.py` to your monthly oil data](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md).
 
+Compare declared exponential, harmonic, hyperbolic and Duong curves on the same reserved months with the experimental `decline.compare_monthly_rate_curves` API. The example reports weighted training error, reserved-month error, ranks and fit failures. [Run the synthetic comparison](examples/compare_rate_curves.py).
+
 ## API stability
 
 | Tier | Modules | Compatibility |
