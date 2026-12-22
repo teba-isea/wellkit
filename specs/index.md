@@ -6,6 +6,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
 - [Monthly history preparation](monthly-history-preparation.md) and [example](../examples/monthly_history.py).
+- [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md). See the [example](../examples/interval_rate.py).
 - [Historical monthly rate fitting](historical-rate-window.md) and [example](../examples/historical_rate_window.py).
 - [Transformed monthly Arps fitting](transformed-monthly-rate.md) and [example](../examples/compare_rate_curves.py).
 - [Anchored Duong rate fitting](duong-rate-fit.md) and [example](../examples/compare_rate_curves.py).

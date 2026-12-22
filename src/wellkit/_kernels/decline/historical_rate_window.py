@@ -8,6 +8,7 @@ from typing import Literal
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
+from ..series.calendar import Period
 from ._least_squares import _finite_result, _run, dependencies
 from .arps_general import Arps, _log_ratio, _rate_at_scaled_age
 from .arps_monthly import _next
@@ -77,6 +78,40 @@ class HistoricalRateFit:
     b_bounds: tuple[float, float] | None
     base_weight: str
     half_life_months: float | None
+    attempts: tuple[HistoricalRateAttempt, ...]
+    objective_bbl_day2: float
+
+
+@dataclass(frozen=True)
+class IntervalRateObservation:
+    """Measured and predicted midpoint rates for one retained period."""
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    period: Period
+    available_on: date
+    age_days: float
+    observed_rate_bbl_day: float
+    predicted_rate_bbl_day: float
+    effective_weight: float
+
+
+@dataclass(frozen=True)
+class IntervalRateFit:
+    """A fitted Arps curve with its declared period audit."""
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    model: Arps
+    history_start: date
+    cutoff: date
+    exclusions: tuple[tuple[Period, str], ...]
+    observations: tuple[IntervalRateObservation, ...]
+    options: RateTimeOptions
+    b_bounds: tuple[float, float] | None
+    base_weight: Literal["uniform", "active_days"]
     attempts: tuple[HistoricalRateAttempt, ...]
     objective_bbl_day2: float
 
@@ -177,9 +212,13 @@ def _effective_weights(rows, factors, base_weight, half_life):
         months_back = 12 * (last.year - row.month.year) + last.month - row.month.month
         decay = 0 if half_life is None else log(2) * months_back / half_life
         logs.append(log(base) + log(factors[row.month]) - decay)
+    return _normalize_log_weights(logs)
+
+
+def _normalize_log_weights(logs):
     offset = max(logs)
     relative = [exp(value - offset) for value in logs]
-    norm = len(rows) / fsum(relative)
+    norm = len(logs) / fsum(relative)
     effective = [value * norm for value in relative]
     if min(effective) == 0:
         raise WellkitError("positive effective weight is below floating-point range", code="numeric_range")
@@ -332,10 +371,10 @@ def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
     return attempt, opt.x if success else None
 
 
-def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
-    np, _, least_squares = dependencies("historical monthly rate fitting")
-    ages_days = np.asarray([row.calendar_age_days for row in rows])
-    rates = np.asarray([row.observed.active_rate for row in rows])
+def _optimize(ages_days, rates, weights, *, bounds, starts, options, b, b_bounds, feature):
+    np, _, least_squares = dependencies(feature)
+    ages_days = np.asarray(ages_days)
+    rates = np.asarray(rates)
     span = float(ages_days[-1])
     rate_scale = min(float(max(rates)), bounds[0][1])
     scaling = np.asarray([rate_scale, 1 / span] + ([1.0] if b_bounds is not None else []))
@@ -400,6 +439,22 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
     return tuple(attempts), None
 
 
+def _fit_controls(options, b, b_bounds, primary, alternatives, label):
+    options = _options(options)
+    if options.ransac is not None:
+        raise WellkitError(f"{label} support ordinary and soft_l1", code="invalid_options")
+    b, b_bounds = _exponents(b, b_bounds)
+    bounds = [options.rate_bounds_bbl_day, options.decline_bounds_per_day]
+    if b_bounds is not None:
+        bounds.append(b_bounds)
+    starts = _starts(primary, alternatives, bounds)
+    return options, b, b_bounds, bounds, starts
+
+
+def _midpoint_rate(model, age):
+    return _rate_at_scaled_age(model.q0_bbl_day, model.b, model.decline_per_day * age)
+
+
 def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, window_stop,
         age_window_days, last_n, start_rule, weights, half_life_months, base_weight, primary, alternatives):
     # History preparation depends on production, which imports the public decline module.
@@ -407,14 +462,8 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
 
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
-    options = _options(options)
-    if options.ransac is not None:
-        raise WellkitError("historical monthly rates support ordinary and soft_l1", code="invalid_options")
-    b, b_bounds = _exponents(b, b_bounds)
-    bounds = [options.rate_bounds_bbl_day, options.decline_bounds_per_day]
-    if b_bounds is not None:
-        bounds.append(b_bounds)
-    starts = _starts(primary, alternatives, bounds)
+    options, b, b_bounds, bounds, starts = _fit_controls(
+        options, b, b_bounds, primary, alternatives, "historical monthly rates")
     if type(base_weight) is not str or base_weight not in ("uniform", "volume", "exposure"):
         raise WellkitError("unknown base weight", code="invalid_weights")
     if half_life_months is not None:
@@ -440,8 +489,11 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
         raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
                            code="insufficient_data", context=context)
     effective = _effective_weights(rows, factors, base_weight, half_life_months)
-    attempts, values = _optimize(rows, effective, bounds=bounds, starts=starts,
-                                 options=options, b=b, b_bounds=b_bounds)
+    attempts, values = _optimize(
+        [row.calendar_age_days for row in rows], [row.observed.active_rate for row in rows], effective,
+        bounds=bounds, starts=starts, options=options, b=b, b_bounds=b_bounds,
+        feature="historical monthly rate fitting",
+    )
     if values is None:
         context["attempts"] = [asdict(attempt) for attempt in attempts]
         context["effective_weights"] = [[row.observed.month.isoformat(), weight]
@@ -452,9 +504,59 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
     model = Arps(history_start, *values[:2], exponent)
     observations = tuple(HistoricalRateObservation(
         row.observed.month, row.observed.available_on, row.calendar_age_days, row.observed.active_rate,
-        _rate_at_scaled_age(model.q0_bbl_day, model.b, model.decline_per_day * row.calendar_age_days),
+        _midpoint_rate(model, row.calendar_age_days),
         weight,
     ) for row, weight in zip(rows, effective, strict=True))
     return HistoricalRateFit(model, history_start, cutoff, start, stop, proposed, exclusions,
                              observations, options, b_bounds, base_weight, half_life_months,
                              attempts, attempts[-1].objective_bbl_day2)
+
+
+def _fit_intervals(reports, *, periods, history_start, cutoff, options, base_weight, b, b_bounds,
+                   primary, alternatives):
+    from ..production_clock import prepare_interval_history
+
+    options, b, b_bounds, bounds, starts = _fit_controls(
+        options, b, b_bounds, primary, alternatives, "historical interval rates")
+    if type(base_weight) is not str or base_weight not in ("uniform", "active_days"):
+        raise WellkitError("base weight must be uniform or active_days", code="invalid_weights")
+    history = prepare_interval_history(reports, periods=periods, start=history_start, cutoff=cutoff)
+    rows, exclusions = [], []
+    for row in history:
+        reason = row.exclusion
+        if reason is None:
+            rows.append(row)
+        else:
+            exclusions.append((row.period, reason))
+    required = len(bounds) + 1
+    context = {
+        "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
+        "exclusions": [[p.start.isoformat(), p.stop.isoformat(), reason] for p, reason in exclusions],
+        "required": required, "retained": len(rows),
+    }
+    if len(rows) < required:
+        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
+                           code="insufficient_data", context=context)
+    effective = (_normalize_log_weights([log(row.active_days) for row in rows])
+                 if base_weight == "active_days" else [1.0] * len(rows))
+    attempts, values = _optimize(
+        [row.calendar_age_days for row in rows], [row.active_rate for row in rows], effective,
+        bounds=bounds, starts=starts, options=options, b=b, b_bounds=b_bounds,
+        feature="historical interval rate fitting",
+    )
+    if values is None:
+        context["attempts"] = [asdict(attempt) for attempt in attempts]
+        context["effective_weights"] = [
+            [row.period.start.isoformat(), row.period.stop.isoformat(), weight]
+            for row, weight in zip(rows, effective, strict=True)
+        ]
+        raise WellkitError("no historical rate attempt passed convergence and feasible reference checks",
+                           code="fit_failed", context=context)
+    exponent = b if b_bounds is None else values[2]
+    model = Arps(history_start, values[0], values[1], exponent)
+    observations = tuple(IntervalRateObservation(
+        row.period, row.available_on, row.calendar_age_days, row.active_rate,
+        _midpoint_rate(model, row.calendar_age_days), weight,
+    ) for row, weight in zip(rows, effective, strict=True))
+    return IntervalRateFit(model, history_start, cutoff, tuple(exclusions), observations, options,
+                           b_bounds, base_weight, attempts, attempts[-1].objective_bbl_day2)

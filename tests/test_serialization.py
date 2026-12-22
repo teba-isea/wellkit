@@ -127,6 +127,8 @@ PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
+    "decline.IntervalRateFit",
+    "decline.IntervalRateObservation",
     "decline.RateCurveComparison",
     "decline.RateCurveEvaluation",
     "decline.RateCurveFailure",

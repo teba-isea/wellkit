@@ -102,6 +102,9 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | `wellkit.decline.HistoricalRateAttempt` | Entire export |
 | `wellkit.decline.HistoricalRateFit` | Entire export |
 | `wellkit.decline.HistoricalRateObservation` | Entire export |
+| `wellkit.decline.fit_interval_rate` | Entire export |
+| `wellkit.decline.IntervalRateFit` | Entire export |
+| `wellkit.decline.IntervalRateObservation` | Entire export |
 | `wellkit.decline.fit_monthly_rate_window` | Entire export |
 | `wellkit.decline.ArpsRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateCandidate` | Entire export |

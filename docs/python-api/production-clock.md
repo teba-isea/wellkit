@@ -68,3 +68,15 @@ the curve resumes at the age reached on its chosen clock. A threshold is
 compared to capacity and ends the forecast permanently. The returned rows
 report calendar-month totals, calendar-day average rates and forecast
 cumulative volumes.
+
+## Declared interval history
+
+`prepare_interval_history(reports, *, periods, start, cutoff)` takes
+ordered `series.Period` values covering every day from `start` through
+`cutoff` exclusive. Use `IntervalReport(start, stop, available_on, volume,
+active_days)` for a release matching one whole period. The cutoff is
+inclusive for releases. Keep a period in the grid when its report is missing.
+
+Each `IntervalHistoryRow` gives the original period, selected release,
+observed values, normalized rates, midpoint ages in days and any exclusion.
+See the [interval history contract](../../specs/interval-history.md).
