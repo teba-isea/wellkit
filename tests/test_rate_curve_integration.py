@@ -157,3 +157,17 @@ def test_failed_curve_stays_visible_without_an_order_on_two_months(reports, cand
     assert (failed.failure.stage, failed.failure.code) == ("fit", "invalid_origin")
     assert failed.failure.message
     assert failed.evaluation is None
+
+
+def test_failed_refit_preserves_ranked_fit_and_evaluation(reports, candidates):
+    # Keep only two observations in the refit. The ranked four-family
+    # comparison retains its full training sample and all reserved months.
+    refit_weights = {report.month: float(i < 2) for i, report in enumerate(reports[:-1])}
+    baseline = _compare(reports, candidates, include_refit=False)
+    result = _compare(reports, candidates, refit_weights=refit_weights)
+    assert result.order_status == baseline.order_status == "ordered"
+    for original, outcome in zip(baseline.outcomes, result.outcomes, strict=True):
+        assert outcome.refit is None
+        assert outcome.refit_failure.code == "insufficient_data"
+        assert replace(outcome, refit_failure=None) == original
+        assert outcome.status == "fitted"

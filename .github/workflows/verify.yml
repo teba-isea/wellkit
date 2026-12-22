@@ -62,6 +62,7 @@ jobs:
           uv pip check --python "$python_bin"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_segmented_thm.py"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_rate_curves.py" all
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done

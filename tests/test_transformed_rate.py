@@ -163,3 +163,79 @@ def test_invalid_b(api, selection):
     with pytest.raises(WellkitError) as captured:
         fit([], history_start=START, cutoff=MONTHS[8], options=_options(cls), **selection)
     assert captured.value.code == "invalid_b"
+
+
+def _monthly_curve(month_count, rate_at_age):
+    boundaries = tuple(date(START.year + i // 12, i % 12 + 1, 1) for i in range(month_count + 1))
+    reports = []
+    for start, end in zip(boundaries, boundaries[1:]):
+        days = (end - start).days
+        age = (start - START).days + days / 2
+        reports.append(MonthlyReport(start, end, end, rate_at_age(age) * days, days))
+    return tuple(reports)
+
+
+def test_grid_prefers_lowest_exponent_within_rate_loss_margin():
+    # Exact harmonic data make b=1 strictly better in rate loss. The tiny
+    # decline puts all three losses within the absolute margin.
+    reports = _monthly_curve(12, lambda age: 500 / (1 + 0.00002 * age))
+    result = decline.fit_monthly_rate_transformed(
+        reports, history_start=START, cutoff=reports[-1].through, b_grid=(0, 0.5, 1),
+        options=_options(decline.TransformedRateOptions),
+    )
+    exponential, hyperbolic, harmonic = result.trials
+    assert harmonic.objective_bbl_day2 < hyperbolic.objective_bbl_day2 < exponential.objective_bbl_day2
+    assert tuple(trial.b for trial in result.trials if trial.tied) == (0, 0.5, 1)
+    assert result.model.b == 0
+    assert result.b_identified is False
+
+
+def test_vanishing_screen_needs_a_feasible_witness():
+    reports = _monthly_curve(24, lambda age: 500 * exp(-0.002 * age))
+    # Even the highest feasible initial rate is below half the smallest
+    # observation. No feasible exponential can serve as a witness.
+    result = decline.fit_monthly_rate_transformed(
+        reports, history_start=START, cutoff=reports[-1].through, b=0,
+        options=_options(decline.TransformedRateOptions, bounds=(0.001, 10),
+                         decline_bounds=(0, 0.01)),
+    )
+    assert result.model.q0_bbl_day == pytest.approx(10)
+    assert "vanishing_curve" not in result.trials[0].diagnostics
+
+
+def test_vanishing_screen_flags_reciprocal_collapse():
+    reports = _monthly_curve(24, lambda age: 500 * exp(-0.01 * age))
+    with pytest.raises(WellkitError) as raised:
+        decline.fit_monthly_rate_transformed(
+            reports, history_start=START, cutoff=reports[-1].through, b=1,
+            options=_options(decline.TransformedRateOptions, bounds=(0.001, 50_000),
+                             decline_bounds=(0, 0.3)),
+        )
+    assert raised.value.code == "fit_failed"
+    trial, = raised.value.context["trials"]
+    assert trial["status"] == "vanishing_curve"
+
+
+def test_certificate_rejects_suboptimal_interior_iterate(monkeypatch):
+    from wellkit._kernels.decline import transformed_rate
+
+    reports = _monthly_curve(12, lambda age: 500 * exp(-0.004 * age))
+    stationary = transformed_rate._stationary
+
+    def displaced_stationary(*args):
+        level, slope = stationary(*args)
+        return level + 0.01, slope
+
+    # Shift the log-rate intercept while leaving scoring, the gap
+    # calculation and the final acceptance check intact.
+    monkeypatch.setattr(transformed_rate, "_stationary", displaced_stationary)
+    with pytest.raises(WellkitError) as raised:
+        decline.fit_monthly_rate_transformed(
+            reports, history_start=START, cutoff=reports[-1].through, b=0,
+            options=_options(decline.TransformedRateOptions),
+        )
+    assert raised.value.code == "fit_failed"
+    trial, = raised.value.context["trials"]
+    assert trial["q0_bbl_day"] == pytest.approx(500 * exp(0.01))
+    assert trial["optimality_gap"] > trial["gap_tolerance"]
+    assert trial["status"] == "certificate_failed"
