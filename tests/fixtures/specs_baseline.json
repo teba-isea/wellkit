@@ -5847,6 +5847,14 @@
     "```text\nw = (x - x_left) / (x_right - x_left)\nq = (1 - w) * q_left + w * q_right\nV_est = q * A_measured\nA_est = V_measured / q\nq_calendar = V / L\n```\n"
    ]
   },
+  "specs/monthly-ratio-comparison.md": {
+   "numbers": [
+    "1e-9"
+   ],
+   "signed_numbers": [],
+   "formulas": [],
+   "fences": []
+  },
   "specs/monthly-ratio-fit.md": {
    "numbers": [
     "0",
