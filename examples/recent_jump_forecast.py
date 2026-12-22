@@ -1,21 +1,33 @@
-"""Use a fitted curve when there is one, and an assumed decline after a recent jump."""
+"""Use a fitted curve when there is one, and the experimental assumed decline after a recent jump."""
 
 from calendar import monthrange
 from datetime import date
 
 from wellkit import WellkitError, decline, production
 
-# Refused fits. A missing_month error still propagates: fit MonthlyTHM with gaps="skip" first.
-REFUSED = {"insufficient_data", "fit_failed", "numeric_range"}
+REFUSED = {"insufficient_data", "fit_failed", "numeric_range", "missing_month"}
+RECIPE = {"model": production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6)}
+# The recipe's bounds, objective and window, with missing months skipped.
+SKIP_GAPS = {
+    "model": production.MonthlyTHM(
+        q0_bounds_bbl_day=(10, 10000), annual_secant_bounds=(1e-6, 0.8),
+        final_b_bounds=(0.5, 1.5), telf_bounds_days=(5, 50), gaps="skip",
+    ),
+    "objective": production.MonthlyObjective(
+        residual="log", loss="soft_l1", scale=0.35, log_offset_bbl_day=1e-6,
+    ),
+    "window": production.MonthlyWindow(mode="first_peak"),
+}
 
 
 def forecast(history, *, as_of, months):
-    recipe = production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
-    try:
-        return production.forecast_monthly_modular(history, recipe, as_of=as_of, months=months)
-    except WellkitError as error:
-        if error.code not in REFUSED:
-            raise
+    history = tuple(history)
+    for fit in (RECIPE, SKIP_GAPS):
+        try:
+            return production.forecast_monthly_modular(history, **fit, as_of=as_of, months=months)
+        except WellkitError as error:
+            if error.code not in REFUSED:
+                raise
     positive = sum(row.volume_bbl > 0 for row in history if row.month <= as_of)
     if positive < 3:
         return production.persist_monthly(history, as_of=as_of, months=months)

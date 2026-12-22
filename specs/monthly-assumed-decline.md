@@ -15,7 +15,10 @@ caller decides when to use it.
 ## Inputs
 
 `history` contains complete `decline.MonthlyVolume` records in surface bbl,
-labeled by month start. `as_of` is a month end. Records after it are ignored.
+labeled by month start. `as_of` is a month end and selects production months.
+Records for later months are ignored. The function does not know when a volume
+was published or revised. For a historical forecast, the caller must supply only
+the volumes and revisions available at that cutoff.
 `months` is the number of calendar months to forecast after `as_of`.
 At least three months up to `as_of` need a positive volume.
 
@@ -77,7 +80,7 @@ The result carries no uncertainty band.
 | `invalid_effective` | `first_year_loss` outside its domain |
 | `invalid_b` | `b` outside its domain |
 | `invalid_window` | `base_months` is not a positive integer |
-| `numeric_range` | A rate or volume cannot be represented |
+| `numeric_range` | A rate, a volume or an intermediate value leaves the floating-point range. A forecast that is itself representable can be refused at extreme volumes and horizons |
 
 Calendar, volume, duplicate and partial-month rejections are those of the
 [monthly preparation](arps-monthly.md).
@@ -95,7 +98,8 @@ tied peak, reported zeros, missing months and unpublished months.
 The lab chose this rule among three candidates on Texas leases of one half of
 the operators. The figures below come from its single confirmation on the other
 half. They cover requests where Wellkit's four-curve rule failed and the lease
-had at least three positive months. The error is total absolute error divided by oil produced. Repeating
+had at least three positive months. The error is total absolute error divided by
+oil produced, with leases weighted to their natural mix. Repeating
 the last rate gave 0.703 at 6 months and 0.816 at 12. This rule gave 0.384
 and 0.461, which is 45 % and 44 % lower. The study did not test failures of
 `THMRecipeP`.

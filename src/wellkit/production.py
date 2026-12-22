@@ -616,7 +616,7 @@ def project_monthly_from_recent_rates(
 
 @dataclass(frozen=True)
 class AssumedDeclineForecast:
-    """Volumes from an assumed decline of the rate above an earlier base."""
+    """Experimental volumes from an assumed decline of the rate above an earlier base."""
 
     __stability__ = "experimental"
     __python_only__ = True
@@ -659,13 +659,17 @@ def forecast_monthly_assumed_decline(
     b: float = 1.0,
     base_months: int = 12,
 ) -> AssumedDeclineForecast:
-    """Forecast after a recent jump with an assumed decline, without fitting a curve.
+    """Experimental forecast after a recent jump: an assumed decline, not a fitted curve.
 
     The base is the median rate of up to base_months reported months before the
     latest highest rate. The part of the last rate above the base declines from
     that peak month and loses first_year_loss, a fraction in (0, 1), in one year
     with Arps exponent b in [0, 1]. The base stays flat. A last rate at or below
     the base is repeated. The history needs three positive months.
+
+    as_of selects production months. The function does not know when a volume was
+    published or revised. For a historical forecast, supply only the volumes and
+    revisions available at that cutoff.
 
     The 0.65 default is the middle of the 60 to 70 % first-year decline that EIA
     reported for Eagle Ford wells in 2014. It was not tuned.
