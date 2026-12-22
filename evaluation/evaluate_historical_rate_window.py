@@ -316,11 +316,79 @@ def check_plateau_and_controls():
     assert empty["age_window_days"] == [0, 1]
 
 
+def review_fit(rates, *, year=2024, cap=20000, scale=None, free=False, **kwargs):
+    edges = [date(year + i//12, i%12 + 1, 1) for i in range(len(rates)+1)]
+    reports = [clock.MonthlyReport(a, z, z, q*(z-a).days, (z-a).days)
+               for a, z, q in zip(edges[:-1], edges[1:], rates, strict=True) if q is not None]
+    options = decline.RateTimeOptions(
+        rate_bounds_bbl_day=(1, cap), decline_bounds_per_day=(0, .02),
+        method="ordinary" if scale is None else "soft_l1", loss_scale_bbl_day=scale)
+    return decline.fit_monthly_rate_window(
+        reports, history_start=edges[0], cutoff=edges[-1], options=options,
+        b=None if free else 0, b_bounds=(0, 1) if free else None, **kwargs)
+
+
+def check_bounded_optima():
+    # Every feasible prediction is <= cap. The constant cap attains the lower bound.
+    for rates, cap in (([900]*3, 900), ([900]*3, 899),
+                       ([1000, 1010, 1005, 1015, 1008, 1012], 1000),
+                       ([900, 700, 540, 420, 320, 250], 200)):
+        fit = review_fit(rates, cap=cap)
+        assert abs(fit.objective_bbl_day2 - sum((q-cap)**2 for q in rates)) < 1e-4
+
+
+def check_bound_reporting():
+    bounded = review_fit([100, 250, 100], cap=150)
+    assert set(bounded.attempts[0].active_bounds) == {
+        ("q0_bbl_day", "upper"), ("decline_per_day", "lower")}
+    assert not review_fit([900, 700, 540, 420]).attempts[0].active_bounds
+
+
+def check_gap():
+    fit = review_fit([900] + [None]*48 + [700, 540, 420], year=2000,
+                     primary=decline.FitStart(initial=(5000, .005)),
+                     alternatives=(decline.FitStart(method="dogbox"),))
+    assert [a.success for a in fit.attempts] == [False, True]
+    assert fit.objective_bbl_day2 < 37000
+
+
+def check_sparse_weights():
+    rates = [900]*114 + [900, 700, 540, 420, 320, 250]
+    for first, initial in ((1, (900, .00837211663700695)), (1e-12, (20000, .01))):
+        weights = {date(2015+i//12, i%12+1, 1): first if i == 0 else int(i >= 114)
+                   for i in range(120)}
+        try:
+            review_fit(rates, year=2015, weights=weights, primary=decline.FitStart(initial=initial))
+        except WellkitError as error:
+            assert error.code == "fit_failed"
+            assert error.context["attempts"][0]["objective_bbl_day2"] > 1900000
+        else:
+            raise AssertionError("accepted a stalled sparse-weight start")
+
+
+def check_dogbox_stalls():
+    import numpy as np
+
+    for n, scale, witness_d in ((60, None, .001794), (360, 5, .00035532)):
+        edges = [date(2000+i//12, i%12+1, 1) for i in range(n+1)]
+        ages = [(a-edges[0]).days + (z-a).days/2 for a, z in zip(edges, edges[1:])]
+        noise = np.random.default_rng(1).standard_normal(n)
+        rates = [8000 * (.2 if i < n-24 else exp(-.008*(age-(edges[-25]-edges[0]).days)))
+                 * exp(.05*noise[i]) for i, age in enumerate(ages)]
+        errors = [20000*exp(-witness_d*t)-q for t, q in zip(ages[-24:], rates[-24:])]
+        witness = sum(r*r if scale is None else 2*scale*(hypot(scale, r)-scale) for r in errors)
+        fit = review_fit(rates, year=2000, last_n=24, scale=scale, free=True,
+                         primary=decline.FitStart(method="dogbox"), alternatives=(decline.FitStart(),))
+        assert [a.success for a in fit.attempts] == [False, True]
+        assert fit.objective_bbl_day2 <= witness < .95*fit.attempts[0].objective_bbl_day2
+
+
 if __name__ == "__main__":
     if "--legacy-only" in sys.argv[1:]:
         legacy_snapshot()
     else:
         for check in (check_window, check_leakage, check_objective, check_rejections_and_attempts,
-                      check_late_windows, check_plateau_and_controls):
+                      check_late_windows, check_plateau_and_controls,
+                      check_bounded_optima, check_bound_reporting, check_gap, check_sparse_weights, check_dogbox_stalls):
             check()
             print(f"{check.__name__} passed")
