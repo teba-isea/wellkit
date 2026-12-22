@@ -12,6 +12,7 @@ CHECKS = run_path(str(Path(__file__).resolve().parents[1] / "evaluation" /
 
 @pytest.mark.parametrize("check", [
     "check_window", "check_leakage", "check_objective", "check_rejections_and_attempts",
+    "check_late_windows", "check_plateau_and_controls",
 ])
 def test_historical_rate_window(check):
     CHECKS[check]()

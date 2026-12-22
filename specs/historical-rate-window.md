@@ -12,6 +12,8 @@ fit the active rate V/A (bbl/day) at the calendar midpoint t, in elapsed days
 from history_start. The midpoint is a proxy for monthly mean active rate. The
 calendar clock advances across all gaps and the model does not infer when
 during a month the well was active.
+The training preparation drops partial months. The history envelope itself
+must start and end on month boundaries.
 
 ## Window and exclusions
 
@@ -22,7 +24,8 @@ with lower ≤ t < upper and 0 ≤ lower < upper ≤ the envelope length in days
 `last_n` to keep exactly the last N eligible positive-weight observations in
 that interval. Alternatively request `start_rule="latest_peak"` to propose
 and use the month with the largest eligible positive-weight active rate.
-Use the latest month on a tie. Keep that month and the interval after it.
+This is the only automatic start rule. Use the latest month on a tie. Keep
+that month and the interval after it.
 The peak can be a transient or an outlier. Inspect the proposal and choose
 explicit dates when the peak does not represent a decline regime. The rule
 neither scores windows nor changes the age origin.
@@ -48,6 +51,8 @@ outside the audit. Invalid selections raise `invalid_window`. A fixed-b fit
 needs three retained observations and a free-b fit needs four. An undersized window,
 or fewer eligible rows than requested by last N, raises `insufficient_data`
 with the actual and required counts, exclusions and window in error context.
+The context also reports the requested date bounds and any requested age
+bounds, even when the age interval contains no monthly midpoint.
 
 ## Objective and weights
 
@@ -97,19 +102,38 @@ with `primary=FitStart(...)` and optionally supply an ordered sequence of
 `alternatives` of the same type. Each attempt can choose `trf` or `dogbox`,
 its own positive `max_nfev` or the `RateTimeOptions` budget, and its own
 `initial` tuple in physical parameter order (q0, D, and b if free).
-Explicit starts must be finite and inside bounds. The default start uses the
-existing rate-time seed on retained rows: maximum observed rate, endpoint
-log-rate slope when declining (else one inverse fitted time span), and
-midpoint b when free. The default seed is clipped to the physical bounds.
+Explicit starts must be finite and inside bounds. The default start places
+the largest retained rate at the first retained age. It estimates decline
+at that age from the positive endpoint log-rate drop over the retained time
+span, using zero decline when the last rate equals or exceeds the first.
+It uses the midpoint b when free. For log drop g and elapsed time h, the
+Arps decline producing that drop is `expm1(b g)/(b h)` for positive b and
+`g/h` at b = 0. Map decline at the first age a back to the history origin
+with `D0 = D_at_a/(1 - b D_at_a a)` when the denominator is positive.
+Otherwise start from the upper decline bound. Reduce D0 as needed so the
+upper q0 bound can produce the chosen first-age rate if the decline bounds
+allow it, then map the rate back through the Arps equation. Apply the
+physical bounds to the seed. Fit ages and the model origin stay unchanged.
 Use the last retained midpoint age as the scaling time span. This historical
 fit can report a converged zero-decline boundary and does not require
 monotone observations.
 
 Try the primary first, advance only after a failed attempt, and return the
-first converged finite fit. Every attempt reports its method, requested
+first eligible converged finite fit. Check both default and explicit starts
+for a false convergence on a vanishing-prediction plateau. If predictions
+are strictly below every retained rate, hold q0 and b fixed and consider a
+lower D up to the first observed-rate contact, or the lower decline bound
+if it comes first. The rates increase monotonically as D decreases, so
+the loss cannot increase before contact. A feasible trial whose objective
+improves beyond relative floating-point roundoff proves that the stop is
+not stationary along this direction. Record it as a failed attempt even if
+the solver reports convergence. Evaluate the same weighted loss in the
+solver's rate-scaled coordinates. This test uses no absolute rate or fit
+quality threshold and allows genuine boundary solutions with high loss.
+Every attempt reports its method, requested
 budget, start after clipping, convergence, status, message, evaluations,
 initial and final objective and active bounds as available. For bound
-contacts use the solver's active mask in scaled coordinates. Both attempts
+contacts use the solver's active mask in scaled coordinates. All attempts
 on the same support and loss and their objectives are comparable. If every
 attempt fails, raise `fit_failed` and include the attempts, window and
 exclusions in structured error context. Invalid input never triggers a
@@ -122,7 +146,9 @@ The [synthetic case](cases/historical-rate-window.json) declares its
 parameter tolerance and calendar expectations. The
 [independent evaluator](../evaluation/evaluate_historical_rate_window.py)
 checks those inputs through the installed public API, including a profiled
-exponential reference and an intentionally leaked revision.
+exponential reference, an intentionally leaked revision, late-window
+regressions based on the independent review, ordered recovery after a poor
+explicit start, and noisy, flat, increasing and bound-limited controls.
 
 ## Relation to earlier work
 

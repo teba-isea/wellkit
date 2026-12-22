@@ -210,10 +210,93 @@ def check_rejections_and_attempts():
     assert isclose(bounded.model.q0_bbl_day, 160, rel_tol=1e-10)
 
 
+def late_fit(years, rates, *, unit=1, prior=300, loss_scale=None, rate_bounds=(1, 20000),
+             decline_bounds=(0, .02), **selection):
+    edges = [date(2025 - years + i//12, i%12 + 1, 1) for i in range(12*years + 1)]
+    rates = (prior,) * (len(edges) - 1 - len(rates)) + tuple(rates)
+    history = tuple(clock.MonthlyReport(a, z, z, q * unit * (z-a).days, (z-a).days)
+                    for a, z, q in zip(edges[:-1], edges[1:], rates, strict=True))
+    options = decline.RateTimeOptions(
+        rate_bounds_bbl_day=tuple(v * unit for v in rate_bounds),
+        decline_bounds_per_day=decline_bounds, method="ordinary" if loss_scale is None else "soft_l1",
+        loss_scale_bbl_day=None if loss_scale is None else loss_scale * unit,
+    )
+    return decline.fit_monthly_rate_window(history, history_start=edges[0], cutoff=edges[-1],
+                                           options=options, b=0, **selection)
+
+
+def check_late_windows():
+    # Review D1 reproduction: the window begins in July of the last year.
+    # Compare with a feasible constant witness, independently of SciPy.
+    cases = (
+        (10, (900, 700, 540, 420, 320, 250), dict(last_n=6)),
+        (15, (900, 740, 610, 500, 420, 350), dict(last_n=6)),
+        (15, (400, 410, 395, 405, 400, 150), dict(last_n=6)),
+        (20, (200, 198, 100), dict(last_n=3)),
+        (10, (1500, 1000, 700, 450, 300), dict(start_rule="latest_peak", prior=100)),
+        (10, (900, 700, 540, 420, 320, 250), dict(last_n=6, loss_scale=10)),
+    )
+    for years, rates, kwargs in cases:
+        fitter = late_fit(years, rates, **kwargs)
+        assert len(fitter.attempts) == 1 and fitter.attempts[0].method == "trf"
+        assert len(fitter.observations) == len(rates)
+        mid = fsum(rates) / len(rates)
+        s = kwargs.get("loss_scale")
+        witness = (fsum((mid-y)**2 for y in rates) if s is None else
+                   fsum(2*s*(hypot(s, mid-y)-s) for y in rates))
+        assert fitter.objective_bbl_day2 < witness, (years, rates, fitter.objective_bbl_day2, witness)
+        assert fitter.model.anchor == date(2025 - years, 1, 1)
+
+
+def check_plateau_and_controls():
+    declining = (900, 700, 540, 420, 320, 250)
+    for unit in (.01, 1, 100):
+        for scale in (None, 10):
+            bad = decline.FitStart(initial=(900 * unit, .015))
+            sh = dict(last_n=6, unit=unit, loss_scale=scale, primary=bad)
+            try:
+                late_fit(10, declining, **sh)
+            except WellkitError as error:
+                assert error.code == "fit_failed"
+                (stalled,) = error.context["attempts"]
+                assert not stalled["success"] and stalled["status"] == 1
+                assert stalled["evaluations"] == 1 and "lower-decline" in stalled["message"]
+            else:
+                raise AssertionError("accepted a vanishing explicit start")
+            good = decline.FitStart(method="dogbox", initial=(20000 * unit, .002))
+            fitted = late_fit(10, declining, alternatives=(good,), **sh)
+            failed, winner = fitted.attempts
+            assert not failed.success and winner.success and winner.method == "dogbox"
+            assert fitted.objective_bbl_day2 < failed.objective_bbl_day2
+
+    # A first-step stop is valid when already at a true optimum.
+    flat = late_fit(10, (120, 120, 120), last_n=3,
+                    primary=decline.FitStart(method="dogbox", initial=(120, 0)))
+    assert flat.objective_bbl_day2 == 0 and flat.attempts[0].evaluations == 1
+    noisy = late_fit(10, (100, 250, 100), last_n=3)
+    increasing = late_fit(10, (100, 150, 200), last_n=3)
+    for fit, expected in ((noisy, 15000), (increasing, 5000)):
+        assert isclose(fit.objective_bbl_day2, expected, rel_tol=1e-7)
+        assert ("decline_per_day", "lower") in fit.attempts[0].active_bounds
+
+    # All predictions are practically zero, but the rate is at its upper
+    # bound and decline at its positive lower bound. Every feasible curve
+    # predicts even less, so this is a genuine constrained optimum.
+    limited = late_fit(10, declining, last_n=6, decline_bounds=(.015, .02),
+                       primary=decline.FitStart(method="dogbox", initial=(20000, .015)))
+    assert limited.attempts[0].success and limited.attempts[0].evaluations == 1
+    assert limited.model.q0_bbl_day == 20000 and limited.model.decline_per_day == .015
+
+    empty = rejection("insufficient_data", age_window_days=(0, 1))
+    assert empty["window_start"] is empty["window_stop"] is None
+    assert empty["age_window_days"] == [0, 1]
+
+
 if __name__ == "__main__":
     if "--legacy-only" in sys.argv[1:]:
         legacy_snapshot()
     else:
-        for check in (check_window, check_leakage, check_objective, check_rejections_and_attempts):
+        for check in (check_window, check_leakage, check_objective, check_rejections_and_attempts,
+                      check_late_windows, check_plateau_and_controls):
             check()
             print(f"{check.__name__} passed")
