@@ -103,12 +103,14 @@ operation ID is reported as null. Successful calls preserve result status
 fields, nulls and persistence-only forecasts inside the result envelope.
 
 The [operation catalog](../../specs/catalog.toml) lists the stable function
-IDs with their integer contract versions. For a known operation, the response
-reports that version in `operation.contract`. The opt-in monthly audit changes
-the response payload when requested.
-`decline.fit_monthly` reports operation contract version 1 with or without
-diagnostics. The audit reports its own version in `schema_version`.
-The package version identifies the Wellkit release.
+IDs with their integer contract versions. A contract version starts at 1
+and is bumped when the operation's behaviour or result shape changes. The
+package version identifies the Wellkit release. The operation version
+identifies the contract of the named function within that release.
+
+An opt-in addition that leaves existing requests and their responses unchanged
+keeps the same contract version, so `decline.fit_monthly` stays at version 1.
+The audit reports its own version in `schema_version`.
 
 The JSON boundary covers `production`, `decline`, `typewell` and `series`
 in their stable modes. See [API stability](../stability.md) for the
