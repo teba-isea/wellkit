@@ -226,6 +226,7 @@ when a training-rate-dependent tie margin gives two curves the same rank.
 
 Read `RateCurveOutcome.warnings` beside the rank. Every fitted family uses
 the same `far_from_training_rates` rule on its ranked training fit alone.
+For direct Arps and Duong fits, this warning is exclusive to the comparison.
 Failed outcomes have an empty warning tuple. The mark does not affect
 reserved-month scores or order. A marked curve can still forecast well,
 and an unmarked curve can forecast poorly.
