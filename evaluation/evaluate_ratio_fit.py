@@ -1,7 +1,10 @@
 """Frozen synthetic expectations through the installed Wellkit Python API."""
 
+import json
 from datetime import date
 from math import inf, isclose, nan, sqrt
+
+from pathlib import Path
 
 from wellkit import WellkitError, decline, multiphase as mp, ratio_fit as rf
 
@@ -144,8 +147,50 @@ def rejections():
     reject("numeric_range", project, steep_fit, liquid((APR,), [100]))
 
 
+
+def window():
+    cases = json.loads(
+        (Path(__file__).resolve().parents[1] / "specs/cases/monthly-ratio-window.json").read_text()
+    )
+    months = tuple(date.fromisoformat(value) for value in cases["months"])
+    oil = liquid(months, cases["oil_bbl"])
+    for name, case in cases["fits"].items():
+        water = liquid(months, case["water_bbl"])
+        history = derive("WOR", oil, water)
+        first = case["first_fit_index"]
+        options = {"start": months[first]}
+        reason = "outside_window"
+        if name == "water_free":
+            reject("ratio_domain", rf.fit_monthly_ratio, history, domain="time", method="power")
+            options = {"exclude_zero_ratios": True}
+            reason = "zero_ratio"
+        fit = rf.fit_monthly_ratio(history, domain="time", method="power", **options)
+        close(fit.slope, case["slope"])
+        assert fit.origin == months[0] and fit.through == months[-1]
+        assert fit.fit_months == months[first:]
+        assert fit.skipped_months == months[:first]
+        assert [(item.month, item.reason) for item in fit.exclusions] == [
+            (month, reason) for month in months[:first]
+        ]
+        if name == "noisy_regime":
+            assert fit.rmse > 0.01
+        else:
+            assert fit.rmse < 1e-10
+        if name == "regime":
+            sliced = derive("WOR", oil[first:], water[first:])
+            sliced_fit = rf.fit_monthly_ratio(sliced, domain="time", method="power")
+            assert round(sliced_fit.slope, 3) == case["sliced_slope_rounded"]
+        if name == "water_free":
+            windowed = rf.fit_monthly_ratio(history, domain="time", method="power", start=months[first])
+            close(windowed.slope, case["slope"])
+            assert [(item.month, item.reason) for item in windowed.exclusions] == [
+                (month, "outside_window") for month in months[:first]
+            ]
+
+
 if __name__ == "__main__":
     oil()
     gas_well()
     rejections()
+    window()
     print("Monthly ratio fit expectations passed")
