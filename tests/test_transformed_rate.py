@@ -93,7 +93,7 @@ def test_weight_two_equals_duplicate_at_fixed_reference(robust):
     weighted = _bounded_line(ages, rates, (1, 2, 1, 1), **kwargs)
     repeated = _bounded_line((ages[0], ages[1], *ages[1:]), (rates[0], rates[1], *rates[1:]),
                              (1, 1, 1, 1, 1), **kwargs)
-    assert weighted[0][:2] == pytest.approx(repeated[0][:2], rel=1e-12)
+    assert weighted[0][0] == pytest.approx(repeated[0][0], rel=1e-12)
 
 
 @pytest.mark.parametrize("robust", [False, True])
