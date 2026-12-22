@@ -16,3 +16,13 @@ Each coordinate locates an effective interval observation at its calendar or pri
 - The checks apply when passing the projected schedule to delivery. A manually constructed `MonthlyRatios` or `ConstantRatio` is a caller-supplied assumption under the [delivery contract](multiphase.md). Constructing a manual schedule from projected values supplies those values without their projection metadata.
 
 [Oil and gas examples](../../examples/monthly_ratio_fit.py) · [Equations, units, assumptions and errors](../../specs/monthly-ratio-fit.md) · [Delivery API](multiphase.md)
+
+## Compare fits on reserved months
+
+Call `compare_monthly_ratio_fits` with one `production_clock.MonthlyReport` series per phase and at least two labelled `RatioCandidate` records. Set `history_start`, `holdout_start`, and `cutoff` to ordered first-of-month dates. Fit candidates on reports available at `holdout_start`. Score them on reserved months using reports available at `cutoff`. Report revisions can reach either comparison period only by that period's release deadline.
+
+Inspect `training_months` and `evaluation_months` for selected release dates and exclusions. An associated-phase zero with positive primary volume contributes a zero ratio. A zero primary volume and missing associated volume appear as separate reasons. A candidate that fails remains in `outcomes` with its failure reason.
+
+Read the associated-volume and ratio RMSE together. The rank uses associated-volume RMSE **conditional on primary** because scoring uses actual primary volumes. Fewer than three scored months gives no rank. One reserved period is one trial and does not guarantee future accuracy. Choose which fit to use after reviewing the results. The comparison is experimental and Python-only.
+
+[Comparison example](../../examples/monthly_ratio_comparison.py) · [Comparison contract](../../specs/monthly-ratio-comparison.md)

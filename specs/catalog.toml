@@ -202,6 +202,12 @@ routes = [
 ]
 contracts = ["monthly-ratio-fit"]
 
+[workflows.ratio_comparison]
+purpose = "Compare declared ratio fits on common reserved months"
+example = "examples/monthly_ratio_comparison.py"
+routes = ["ratio_fit.compare_monthly_ratio_fits"]
+contracts = ["monthly-ratio-comparison"]
+
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
 example = "examples/typewell_calendar.py"

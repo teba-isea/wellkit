@@ -14,6 +14,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Single-well statistical production paths](statistical-paths.md).
 - [Statistical decline batches and group forecasts](statistical-batch.md).
 - [Monthly effective ratio fits and windows](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
+- [Monthly ratio fit comparison on reserved months](monthly-ratio-comparison.md) and [example](../examples/monthly_ratio_comparison.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
 - [Closed-tank depletion](../examples/closed_tank.py) and [gas properties](../examples/gas_state.py).
 - [Volume with partial coverage](../examples/mapped_volume.py), [pattern allocation](../examples/pattern_balance.py) and [transit time](../examples/radial_transit.py).
