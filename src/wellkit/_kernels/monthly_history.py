@@ -11,7 +11,8 @@ from typing import Literal
 from .._errors import WellkitError
 from .._validation import _iterable
 from .production_clock import (
-    HistoryRow, MonthlyReport, _divide, _history_at_release, prepare_monthly_history,
+    HistoryRow, MonthlyReport, _calendar_midpoint, _divide, _exclusion, _history_at_release,
+    _productive_midpoint, prepare_monthly_history,
 )
 
 
@@ -78,32 +79,15 @@ class PreparedHistory:
     validation: HistoryWindow | None
 
 
-def _exclusion(row):
-    if row.reported_through is None:
-        return "missing_report"
-    if row.closed:
-        return "closed"
-    if row.measured_zero:
-        return "measured_zero"
-    if row.incomplete_coverage:
-        return "incomplete_coverage"
-    if row.missing_volume:
-        return "missing_volume"
-    if row.missing_exposure:
-        return "missing_exposure"
-    return None
-
-
 def _prepare_rows(history):
     rows = []
     seen_eligible = gap = False
     for observed in history:
         exclusion = _exclusion(observed)
-        cumulative = observed.cumulative_active_days
         rows.append(PreparedHistoryRow(
             observed=observed,
-            calendar_age_days=observed.elapsed_days - observed.calendar_days / 2,
-            productive_age_days=None if cumulative is None else cumulative - observed.active_days / 2,
+            calendar_age_days=_calendar_midpoint(observed),
+            productive_age_days=_productive_midpoint(observed),
             exclusion=exclusion,
             restart=exclusion is None and gap and seen_eligible,
         ))

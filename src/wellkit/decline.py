@@ -45,6 +45,7 @@ from ._kernels.decline.duong_rate_fit import DuongRateFit, DuongRateOptions
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.historical_rate_window import (
     FitStart, HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation,
+    IntervalRateFit, IntervalRateObservation,
 )
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.rate_curve_comparison import (
@@ -75,6 +76,7 @@ from ._kernels.decline.transformed_rate import (
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
+from ._kernels.series.calendar import Period
 from ._validation import _iterable
 
 __stability__ = "stable"
@@ -95,6 +97,7 @@ __all__ = [
     "TransformedRateOptions",
     "TransformedRateTrial",
     "compare_monthly_rate_curves",
+    "fit_interval_rate",
     "fit_monthly_rate_duong",
     "fit_monthly_rate_transformed",
     "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsParameter", "ArpsProfile",
@@ -102,7 +105,7 @@ __all__ = [
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
     "EURScenario", "EURSensitivity", "Exponential", "FitStart", "ForecastRow", "FreeB",
     "FreeBMonthlyFit", "HistoricalRateAttempt", "HistoricalRateFit", "HistoricalRateObservation",
-    "Hyperbolic", "LateBDF", "LateFit", "LateFreeB",
+    "Hyperbolic", "IntervalRateFit", "IntervalRateObservation", "LateBDF", "LateFit", "LateFreeB",
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyVolume", "Plateau",
     "ProductionCurve", "Ramp", "RansacControls", "RateCumulativeBounds",
     "RateCumulativeFit", "RatePoint", "RateTimeFit", "RateTimeFixedB", "RateTimeFreeB",
@@ -120,7 +123,8 @@ __all__ = [
 for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition,
                 GeneralArpsProfile, CumulativeTimeFit,
                 CumulativeTimePoint, Duong, EURScenario, EURSensitivity, FitStart,
-                HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation, LateBDF, PLE, Plateau,
+                HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation,
+                IntervalRateFit, IntervalRateObservation, LateBDF, PLE, Plateau,
                 ProductionCurve, Ramp, RansacControls, RateTimeOptions, SEPD, Schedule, Segment,
                 SegmentedTHM, SmoothTHM, THMExponentialTerminal, THMHyperbolicTerminal,
                 TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
@@ -166,6 +170,25 @@ def fit_monthly_rate_window(
 
 
 fit_monthly_rate_window.__stability__ = "experimental"
+
+
+_DEFAULT_INTERVAL_START = FitStart()
+
+
+def fit_interval_rate(
+    reports, *, periods: Iterable[Period], history_start: date, cutoff: date, options: RateTimeOptions,
+    base_weight: Literal["uniform", "active_days"],
+    b: float | None = None, b_bounds: tuple[float, float] | None = None,
+    primary: FitStart = _DEFAULT_INTERVAL_START, alternatives: Iterable[FitStart] = (),
+) -> IntervalRateFit:
+    """Fit bounded Arps to measured active rates at declared period midpoints."""
+    return _historical_rate._fit_intervals(
+        reports, periods=periods, history_start=history_start, cutoff=cutoff, options=options,
+        b=b, b_bounds=b_bounds, base_weight=base_weight, primary=primary, alternatives=alternatives,
+    )
+
+
+vars(fit_interval_rate)["__stability__"] = "experimental"
 
 
 def fit_monthly_rate_transformed(

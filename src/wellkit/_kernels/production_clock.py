@@ -1,4 +1,4 @@
-"""As-of monthly reports and calendar segments of constant availability."""
+"""As-of production reports and calendar segments of constant availability."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -6,12 +6,13 @@ from datetime import date
 from fractions import Fraction
 from itertools import pairwise
 from math import isfinite
-from typing import Literal
+from typing import Literal, TypedDict
 
 from .._errors import WellkitError
 from .._validation import _iterable
 from ..production import _availability_fraction
 from .decline.arps_monthly import _first, _next
+from .series.calendar import Period
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,54 @@ class HistoryRow:
     missing_volume: bool
     missing_exposure: bool
     incomplete_coverage: bool
+
+
+@dataclass(frozen=True)
+class IntervalReport:
+    """One released volume and exposure report for an entire declared period."""
+
+    start: date
+    stop: date
+    available_on: date
+    volume: float | None
+    active_days: float | None
+
+
+@dataclass(frozen=True)
+class IntervalHistoryRow:
+    """Observed normalization and ages for one declared period."""
+
+    period: Period
+    elapsed_days: int
+    reported_through: date | None
+    available_on: date | None
+    volume: float | None
+    active_days: float | None
+    cumulative_active_days: float | None
+    calendar_rate: float | None
+    active_rate: float | None
+    availability: float | None
+    closed: bool
+    measured_zero: bool
+    missing_volume: bool
+    missing_exposure: bool
+    incomplete_coverage: bool
+
+    @property
+    def calendar_days(self) -> int:
+        return self.period.days
+
+    @property
+    def calendar_age_days(self) -> float:
+        return _calendar_midpoint(self)
+
+    @property
+    def productive_age_days(self) -> float | None:
+        return _productive_midpoint(self)
+
+    @property
+    def exclusion(self) -> str | None:
+        return _exclusion(self)
 
 
 @dataclass(frozen=True)
@@ -97,12 +146,20 @@ def _months(start, stop):
         start = following
 
 
-def _report_data(report, following):
+def _monthly_through(report, following):
     if type(report.through) is not date or not report.month < report.through <= following:
         raise WellkitError("report must cover a positive prefix of its month", code="invalid_history")
-    if report.available_on < report.through:
+    return report.through
+
+
+def _report_data(report, following):
+    return _covered_report_data(report, report.month, _monthly_through(report, following))
+
+
+def _covered_report_data(report, start, through):
+    if report.available_on < through:
         raise WellkitError("release precedes report coverage end", code="invalid_history")
-    days = (report.through - report.month).days
+    days = (through - start).days
     volume = (None if report.volume is None else
               _nonnegative(report.volume, "volume", "invalid_history"))
     active = (None if report.active_days is None else
@@ -155,20 +212,98 @@ def _reports_at_release(reports, start, stop, as_of):
 
 def _history_at_release(reports, start, stop, as_of):
     latest = _reports_at_release(reports, start, stop, as_of)
-    rows = []
-    cumulative = Fraction(0)
-    for month, end in _months(start, stop):
+
+    def selected_month(month):
         report = latest.get(month)
-        covered, volume, active = _report_data(report, _next(month)) if report else (0, None, None)
-        days = (end - month).days
+        if report is None:
+            return None
+        return report, _monthly_through(report, _next(month))
+
+    return tuple(HistoryRow(month=left, calendar_days=(right - left).days, **values)
+                 for left, right, values in _history_rows(_months(start, stop), start, selected_month))
+
+
+def prepare_interval_history(
+    reports: Iterable[IntervalReport], *, periods: Iterable[Period], start: date, cutoff: date,
+) -> tuple[IntervalHistoryRow, ...]:
+    """Normalize a declared partition of [start, cutoff) using releases through cutoff."""
+    if type(start) is not date or type(cutoff) is not date or cutoff <= start:
+        raise WellkitError("history needs ordered start and cutoff dates", code="invalid_history")
+    grid = {}
+    cursor = start
+    for period in _iterable(periods, "periods", code="invalid_history"):
+        if not isinstance(period, Period):
+            raise WellkitError("expected a declared Period", code="invalid_history")
+        if period.start < cursor:
+            raise WellkitError("periods must be ordered and cannot overlap or precede start",
+                               code="invalid_history")
+        if period.start > cursor:
+            raise WellkitError("periods leave undeclared time in the history", code="invalid_history")
+        grid[period.start] = period
+        cursor = period.stop
+    if cursor < cutoff:
+        raise WellkitError("periods leave undeclared time before cutoff", code="invalid_history")
+    if cursor > cutoff:
+        raise WellkitError("declared periods extend beyond cutoff", code="invalid_history")
+
+    latest = {}
+    releases = set()
+    for report in _iterable(reports, "reports", code="invalid_history"):
+        if not isinstance(report, IntervalReport) or type(report.available_on) is not date:
+            raise WellkitError("expected IntervalReport with a release date", code="invalid_history")
+        if report.available_on > cutoff:
+            continue
+        if type(report.start) is not date or type(report.stop) is not date or report.start >= report.stop:
+            raise WellkitError("report must cover a positive dated interval", code="invalid_history")
+        if report.stop <= start or report.start >= cutoff:
+            continue
+        period = grid.get(report.start)
+        if period is None or period.stop != report.stop:
+            raise WellkitError("report must match one declared period exactly", code="invalid_history")
+        key = report.start, report.available_on
+        if key in releases:
+            raise WellkitError("duplicate release for the same period", code="conflicting_history")
+        releases.add(key)
+        previous = latest.get(report.start)
+        if previous is None or report.available_on > previous[0].available_on:
+            latest[report.start] = report, report.stop
+
+    edges = ((period.start, period.stop) for period in grid.values())
+    return tuple(IntervalHistoryRow(period=grid[left], **values)
+                 for left, _, values in _history_rows(edges, start, latest.get))
+
+
+class _HistoryFields(TypedDict):
+    elapsed_days: int
+    reported_through: date | None
+    available_on: date | None
+    volume: float | None
+    active_days: float | None
+    cumulative_active_days: float | None
+    calendar_rate: float | None
+    active_rate: float | None
+    availability: float | None
+    closed: bool
+    measured_zero: bool
+    missing_volume: bool
+    missing_exposure: bool
+    incomplete_coverage: bool
+
+
+def _history_rows(edges, start, selected_report):
+    cumulative = Fraction(0)
+    for left, end in edges:
+        selected = selected_report(left)
+        report, through = selected if selected else (None, None)
+        covered, volume, active = _covered_report_data(report, left, through) if selected else (0, None, None)
+        days = (end - left).days
         complete = covered == days
         if active is None or not complete:
             cumulative = None
         elif cumulative is not None:
             cumulative += Fraction(active)
-        rows.append(HistoryRow(
-            month=month, calendar_days=days, elapsed_days=(end - start).days,
-            reported_through=report.through if report else None,
+        yield left, end, _HistoryFields(
+            elapsed_days=(end - start).days, reported_through=through,
             available_on=report.available_on if report else None,
             volume=volume, active_days=active,
             cumulative_active_days=None if cumulative is None else float(cumulative),
@@ -178,8 +313,32 @@ def _history_at_release(reports, start, stop, as_of):
             closed=active == 0, measured_zero=volume == 0,
             missing_volume=volume is None, missing_exposure=active is None,
             incomplete_coverage=not complete,
-        ))
-    return tuple(rows)
+        )
+
+
+def _calendar_midpoint(row):
+    return row.elapsed_days - row.calendar_days / 2
+
+
+def _productive_midpoint(row):
+    cumulative = row.cumulative_active_days
+    return None if cumulative is None else cumulative - row.active_days / 2
+
+
+def _exclusion(row):
+    if row.reported_through is None:
+        return "missing_report"
+    if row.closed:
+        return "closed"
+    if row.measured_zero:
+        return "measured_zero"
+    if row.incomplete_coverage:
+        return "incomplete_coverage"
+    if row.missing_volume:
+        return "missing_volume"
+    if row.missing_exposure:
+        return "missing_exposure"
+    return None
 
 
 def _active_age(value, maximum, field):

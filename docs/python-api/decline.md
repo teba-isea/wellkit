@@ -155,6 +155,21 @@ weight normalization, and numerical limits. The
 [runnable example](../../examples/historical_rate_window.py) includes a gap,
 late revision and a caller-authorized retry.
 
+## Declared interval rate fitting
+
+`fit_interval_rate(reports, *, periods, history_start, cutoff, options, base_weight, ...)`
+fits one bounded Arps curve to active rates from declared calendar intervals.
+Pass `base_weight="uniform"` for equal weights or `base_weight="active_days"`
+for weights proportional to active days. Set fixed `b` or supply `b_bounds`.
+The fit evaluates the curve at calendar midpoints. Long intervals or uneven
+exposure can bias the fit.
+
+`IntervalRateFit` gives the model, exclusions keyed by period, retained
+`IntervalRateObservation` records, solver attempts and objective. Each
+observation includes its period, release date, midpoint age in days, measured
+and predicted rates in bbl/day, and effective weight. See the
+[contract](../../specs/interval-rate-fit.md) and [example](../../examples/interval_rate.py).
+
 ## Transformed monthly rate fitting
 
 `fit_monthly_rate_transformed(reports, history_start=..., cutoff=..., options=...)`

@@ -66,6 +66,8 @@ jobs:
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_ratio_fit.py"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_multiphase.py"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_production_clock.py"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_interval_history.py"
+          "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_interval_rate.py"
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done

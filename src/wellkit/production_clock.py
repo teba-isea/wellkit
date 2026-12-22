@@ -12,8 +12,11 @@ from ._kernels.production_clock import (
     ForecastClock,
     HistoryRow,
     Interruption,
+    IntervalHistoryRow,
+    IntervalReport,
     MonthlyAvailability,
     MonthlyReport,
+    prepare_interval_history,
     prepare_monthly_history,
 )
 from ._warnings import _warn_experimental
@@ -28,10 +31,13 @@ __all__ = [
     "HistoryRow",
     "HistoryWindow",
     "Interruption",
+    "IntervalHistoryRow",
+    "IntervalReport",
     "MonthlyAvailability",
     "MonthlyReport",
     "PreparedHistory",
     "PreparedHistoryRow",
+    "prepare_interval_history",
     "prepare_monthly_history",
     "prepare_monthly_windows",
 ]

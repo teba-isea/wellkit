@@ -157,6 +157,12 @@ example = "examples/historical_rate_window.py"
 routes = ["decline.fit_monthly_rate_window"]
 contracts = ["historical-rate-window"]
 
+[workflows.interval_rate]
+purpose = "Prepare declared reporting periods and fit Arps to their midpoint active rates"
+example = "examples/interval_rate.py"
+routes = ["production_clock.prepare_interval_history", "decline.fit_interval_rate"]
+contracts = ["interval-history", "interval-rate-fit"]
+
 [workflows.transformed-monthly-rate]
 purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
 example = "examples/compare_rate_curves.py"
