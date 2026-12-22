@@ -5614,6 +5614,72 @@
    ],
    "fences": []
   },
+  "specs/interval-history.md": {
+   "numbers": [
+    "1",
+    "1,500",
+    "100",
+    "15",
+    "17",
+    "2",
+    "7.5"
+   ],
+   "signed_numbers": [],
+   "formulas": [
+    "A / L",
+    "V / A",
+    "V / L",
+    "wellkit . production_clock . prepare_interval_history ( reports , periods = . . . , start = . . . , cutoff = . . . )"
+   ],
+   "fences": []
+  },
+  "specs/interval-rate-fit.md": {
+   "numbers": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0.004",
+    "0.18",
+    "0.6",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "10",
+    "13",
+    "1945",
+    "2",
+    "2",
+    "24",
+    "45",
+    "900"
+   ],
+   "signed_numbers": [
+    "-1"
+   ],
+   "formulas": [
+    "( 1 + b ) ( D_mid L ) ^ 2 / 24",
+    "D = 0.004",
+    "D_mid = D / ( 1 + b D t )",
+    "V / A",
+    "b = 0",
+    "b = 0.6",
+    "b > 0",
+    "base_weight = \" active_days \"",
+    "base_weight = \" uniform \"",
+    "q ' ' ( t ) / q ( t ) = ( 1 + b ) D_mid ^ 2",
+    "q ( t ) = q0 ( 1 + b D t ) ^ ( - 1 / b )",
+    "q ( t ) = q0 exp ( - D t )"
+   ],
+   "fences": []
+  },
   "specs/monthly-comparison.md": {
    "numbers": [
     "0",
