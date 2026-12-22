@@ -55,6 +55,14 @@ projected gas-related ratios and the monthly primary volumes carried by
 projected cumulative-axis ratios. See the [delivery checks](ratio-fit.md#delivery-checks)
 for when a projected schedule can be reused.
 
+## Water cut
+
+Call `water_cut(oil_bbl=100, water_bbl=300)` to get a water fraction of
+`0.75`. Supply oil and water volumes in barrels for the same interval and
+surface basis. A water-only interval gives `1.0`. An interval with zero total
+liquid gives `None`. Use the volumes in a forecast row's `oil` and `water`
+fields to compute that row's water cut.
+
 ## Instantaneous ratios
 
 Use `forecast_oil_continuous` or `forecast_gas_continuous` to integrate a

@@ -1,8 +1,9 @@
 """Frozen synthetic expectations against the installed Wellkit Python API."""
 
 from datetime import date
-from json import dumps
+from json import dumps, loads
 from math import isclose
+from pathlib import Path
 
 from wellkit import WellkitError, decline
 
@@ -77,6 +78,15 @@ def check(name, expected, measure):
     return dict(id=name, expected=expected, observed=observed, passed=passed)
 
 
+def water_cut_case(case):
+    from wellkit import multiphase as mp
+
+    try:
+        return mp.water_cut(oil_bbl=case["oil_bbl"], water_bbl=case["water_bbl"])
+    except WellkitError as exc:
+        return exc.code
+
+
 def checks():
     # Oil is 10 STB/day for 31 and 29 days. Gas increases from 6,000 to
     # 9,000 scf/day as GOR changes. March is shut in and adds no volume.
@@ -96,6 +106,14 @@ def checks():
          [232, 8, 356, "bbl"], [0, 0, 46.5, "bbl"], None],
     ], gas)
     yield check("liquid_record_rejected_as_gas", "invalid_primary", wrong_phase)
+
+    cases = loads(
+        (Path(__file__).resolve().parents[1] / "specs/cases/monthly-ratio-window.json").read_text()
+    )
+    for index, case in enumerate(cases["water_cut"]):
+        yield check(f"water_cut_{index}", case["fraction"], lambda: water_cut_case(case))
+    for index, case in enumerate(cases["water_cut_rejections"]):
+        yield check(f"water_cut_rejection_{index}", case["code"], lambda: water_cut_case(case))
 
 
 if __name__ == "__main__":
