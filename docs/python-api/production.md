@@ -300,3 +300,97 @@ fraction strictly between zero and one.
 
 Install Wellkit normally to get the optimizer dependencies. NumPy and
 SciPy are loaded on the first solve. See the [synthetic example](../../examples/monthly_segmented_thm.py).
+
+## Forecast after a recent jump when the fit is refused
+
+`forecast_monthly_assumed_decline(history, *, as_of, months,
+first_year_loss=0.65, b=1.0, base_months=12) -> AssumedDeclineForecast` is an
+experimental fallback, not a fitted curve. It keeps the earlier base rate flat
+and assumes that the part of the last rate above the base declines from the
+peak month. Wellkit never calls it for you.
+
+Use the fit when it succeeds. Use this forecast only when the fit is refused
+and the history has at least three positive months. With fewer, repeat the last
+rate.
+
+```python
+from wellkit import WellkitError, production
+
+REFUSED = {"insufficient_data", "fit_failed", "numeric_range", "missing_month"}
+RECIPE = {"model": production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6)}
+# The recipe's bounds, objective and window, with missing months skipped.
+SKIP_GAPS = {
+    "model": production.MonthlyTHM(
+        q0_bounds_bbl_day=(10, 10000), annual_secant_bounds=(1e-6, 0.8),
+        final_b_bounds=(0.5, 1.5), telf_bounds_days=(5, 50), gaps="skip",
+    ),
+    "objective": production.MonthlyObjective(
+        residual="log", loss="soft_l1", scale=0.35, log_offset_bbl_day=1e-6,
+    ),
+    "window": production.MonthlyWindow(mode="first_peak"),
+}
+
+
+def forecast(history, *, as_of, months):
+    history = tuple(history)
+    for fit in (RECIPE, SKIP_GAPS):
+        try:
+            return production.forecast_monthly_modular(history, **fit, as_of=as_of, months=months)
+        except WellkitError as error:
+            if error.code not in REFUSED:
+                raise
+    positive = sum(row.volume_bbl > 0 for row in history if row.month <= as_of)
+    if positive < 3:
+        return production.persist_monthly(history, as_of=as_of, months=months)
+    return production.forecast_monthly_assumed_decline(history, as_of=as_of, months=months)
+```
+
+The second fit handles a gap after the peak, which Recipe P refuses with
+`missing_month`. The bounds in `SKIP_GAPS` are the recipe's. They are not a
+recommendation, so choose bounds for your own wells. The assumed decline runs
+only when both fits are refused. An invalid history still raises `WellkitError`.
+Leave `fallback` at its default, because `fallback="persistence"` repeats the
+last rate instead of raising the refusal.
+
+`as_of` selects production months. The function does not know when a volume was
+published or revised. For a historical forecast, supply only the volumes and
+revisions available at that cutoff.
+
+| Parameter | Default | Range | Meaning |
+| --- | --- | --- | --- |
+| `first_year_loss` | 0.65 | Between 0 and 1, both excluded | Fraction of the excess lost one year after the peak month |
+| `b` | 1 | 0 to 1 | Arps exponent of the excess. 1 is harmonic and 0 is exponential |
+| `base_months` | 12 | Integer, at least 1 | Reported months before the peak that set the base |
+
+The 0.65 is the middle of the 60 to 70 % first-year decline that
+[EIA reported for Eagle Ford wells](https://www.eia.gov/todayinenergy/detail.php?id=18171)
+in 2014. It was not tuned. Change it when you have evidence from comparable wells.
+
+Read `peak_month`, `base_rate_bbl_day`, `base_used_months` and
+`excess_rate_bbl_day` before you use `forecast`. When the last rate is at or
+below the base, `status` is `persistence`, `reason` is
+`last_rate_at_or_below_base` and the forecast repeats the last rate.
+
+These figures were measured on Texas leases in the lab. They cover requests
+where Wellkit's four-curve rule failed and the lease had at least three positive
+months. They come from the half of the operators kept for confirmation, after
+the rule was chosen on the other half. The error is total absolute error divided
+by oil produced, with leases weighted to their natural mix. Failures of
+`THMRecipeP` were not measured.
+
+| Forecast | Error at 6 months | Error at 12 months |
+| --- | ---: | ---: |
+| Repeat the last rate | 0.70 | 0.82 |
+| Assumed decline | 0.38 | 0.46 |
+
+Three limits remain:
+
+- Nobody checked what caused the jumps. A workover or a return to production may
+  not follow the assumed decline.
+- The first-year loss comes from one shale play.
+- A fit can succeed on very few points after a jump and still be poor. Leases
+  with a jump and a successful fit had an error of 0.62 at 6 months and 0.72 at
+  12. This forecast does not correct it.
+
+[Runnable synthetic example](../../examples/recent_jump_forecast.py) ·
+[Rule, cases and rejection codes](../../specs/monthly-assumed-decline.md)

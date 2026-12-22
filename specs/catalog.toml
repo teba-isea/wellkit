@@ -61,6 +61,7 @@ example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
     "production.forecast_monthly_modular",
+    "production.forecast_monthly_assumed_decline",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
     "production.persist_monthly",
@@ -96,6 +97,7 @@ contracts = [
     "workflow-controls",
     "monthly-comparison",
     "monthly-forecast-methods",
+    "monthly-assumed-decline",
     "monthly-segmented-thm",
     "smooth-thm-log-time",
     "petbox-decline-options",

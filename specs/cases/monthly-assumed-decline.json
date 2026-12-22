@@ -1,0 +1,802 @@
+{
+ "oracle": "Written rule evaluated with exact fractions on Gregorian month midpoints and a 365.25-day year. The b=0 case uses 40-digit decimals. Base, peak and reason are set by hand. Volumes are fraction or decimal strings.",
+ "relative_tolerance": 1e-12,
+ "cases": [
+  {
+   "id": "peak_first_month",
+   "about": "No month before the peak. The base is zero and the whole rate declines.",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 46,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 0.0,
+    "base_used_months": [],
+    "excess_rate_bbl_day": 60.0,
+    "rows": [
+     {"month_end": "2023-04-30", "volume_bbl": "23931000/14881"},
+     {"month_end": "2023-12-31", "volume_bbl": "4945740/5519"},
+     {"month_end": "2024-01-31", "volume_bbl": "24728700/29207"},
+     {"month_end": "2027-01-31", "volume_bbl": "8242900/28733"}
+    ]
+   }
+  },
+  {
+   "id": "full_base",
+   "about": "Older months beyond the 12 before the peak do not enter the base.",
+   "history": [
+    ["2021-11-01", 2700.0],
+    ["2021-12-01", 2790.0],
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 12,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 59.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "30165914/13295"},
+     {"month_end": "2023-08-31", "volume_bbl": "35345270/21251"},
+     {"month_end": "2024-02-29", "volume_bbl": "38860174/30767"}
+    ]
+   }
+  },
+  {
+   "id": "peak_is_last_month",
+   "about": "The last reported month is the peak.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0]
+   ],
+   "as_of": "2023-01-31",
+   "months": 12,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 79.0,
+    "rows": [
+     {"month_end": "2023-02-28", "volume_bbl": "29537592/11761"},
+     {"month_end": "2024-01-31", "volume_bbl": "44059680/29207"}
+    ]
+   }
+  },
+  {
+   "id": "short_base",
+   "about": "Four months before the peak. The median averages the two middle rates.",
+   "history": [
+    ["2022-09-01", 240.0],
+    ["2022-10-01", 930.0],
+    ["2022-11-01", 360.0],
+    ["2022-12-01", 620.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 1792.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 6,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 16.0,
+    "base_used_months": [
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 48.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "24094688/13295"},
+     {"month_end": "2023-08-31", "volume_bbl": "28040864/21251"}
+    ]
+   }
+  },
+  {
+   "id": "last_rate_equals_base",
+   "about": "A last rate equal to the base repeats.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 588.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 3,
+   "options": {},
+   "expected": {
+    "status": "persistence",
+    "reason": "last_rate_at_or_below_base",
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 0.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "651"},
+     {"month_end": "2023-04-30", "volume_bbl": "630"},
+     {"month_end": "2023-05-31", "volume_bbl": "651"}
+    ]
+   }
+  },
+  {
+   "id": "last_rate_below_base",
+   "about": "A last rate below the base repeats.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 252.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 2,
+   "options": {},
+   "expected": {
+    "status": "persistence",
+    "reason": "last_rate_at_or_below_base",
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": -12.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "279"},
+     {"month_end": "2023-04-30", "volume_bbl": "270"}
+    ]
+   }
+  },
+  {
+   "id": "tied_peak",
+   "about": "January, February and April average 100 bbl/d over different month lengths. The latest is the peak and the earlier ones enter its base.",
+   "history": [
+    ["2022-11-01", 600.0],
+    ["2022-12-01", 930.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2800.0],
+    ["2023-03-01", 1240.0],
+    ["2023-04-01", 3000.0],
+    ["2023-05-01", 2790.0]
+   ],
+   "as_of": "2023-05-31",
+   "months": 3,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-04-01",
+    "base_rate_bbl_day": 40.0,
+    "base_used_months": [
+     "2022-11-01",
+     "2022-12-01",
+     "2023-01-01",
+     "2023-02-01",
+     "2023-03-01"
+    ],
+    "excess_rate_bbl_day": 50.0,
+    "rows": [
+     {"month_end": "2023-06-30", "volume_bbl": "33798300/13399"},
+     {"month_end": "2023-08-31", "volume_bbl": "38890430/16597"}
+    ]
+   }
+  },
+  {
+   "id": "zeros_in_base",
+   "about": "Reported zeros enter the base.",
+   "history": [
+    ["2022-07-01", 1240.0],
+    ["2022-08-01", 0.0],
+    ["2022-09-01", 0.0],
+    ["2022-10-01", 620.0],
+    ["2022-11-01", 0.0],
+    ["2022-12-01", 310.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 1960.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 2,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 5.0,
+    "base_used_months": [
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 65.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "5151828/2659"},
+     {"month_end": "2023-04-30", "volume_bbl": "25166100/14881"}
+    ]
+   }
+  },
+  {
+   "id": "last_month_zero",
+   "about": "A reported zero in the last month repeats as zero.",
+   "history": [
+    ["2022-11-01", 300.0],
+    ["2022-12-01", 620.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 0.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 2,
+   "options": {},
+   "expected": {
+    "status": "persistence",
+    "reason": "last_rate_at_or_below_base",
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 15.0,
+    "base_used_months": [
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": -15.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "0"},
+     {"month_end": "2023-04-30", "volume_bbl": "0"}
+    ]
+   }
+  },
+  {
+   "id": "missing_months",
+   "about": "Same calendar as zeros_in_base with the zeros unreported. Missing months are not zeros.",
+   "history": [
+    ["2022-07-01", 1240.0],
+    ["2022-10-01", 620.0],
+    ["2022-12-01", 310.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 1960.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 2,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 20.0,
+    "base_used_months": [
+     "2022-07-01",
+     "2022-10-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 50.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "5294490/2659"},
+     {"month_end": "2023-04-30", "volume_bbl": "26570100/14881"}
+    ]
+   }
+  },
+  {
+   "id": "missing_months_reach_back",
+   "about": "The base takes 12 reported months, so a gap reaches further back.",
+   "history": [
+    ["2021-11-01", 1500.0],
+    ["2021-12-01", 1612.0],
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-03-01", 2480.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 25.0,
+    "base_used_months": [
+     "2021-11-01",
+     "2021-12-01",
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 55.0,
+    "rows": [
+     {"month_end": "2023-04-30", "volume_bbl": "33097500/14881"},
+     {"month_end": "2023-05-31", "volume_bbl": "3220900/1497"}
+    ]
+   }
+  },
+  {
+   "id": "unpublished_months",
+   "about": "Two months before the cutoff are unpublished and count as elapsed time.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0]
+   ],
+   "as_of": "2023-04-30",
+   "months": 12,
+   "options": {},
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 59.0,
+    "rows": [
+     {"month_end": "2023-05-31", "volume_bbl": "32230886/16467"},
+     {"month_end": "2024-04-30", "volume_bbl": "42182160/33913"}
+    ]
+   }
+  },
+  {
+   "id": "declared_parameters",
+   "about": "Hyperbolic excess with b=0.5, a 75 % first-year loss and three base months.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 12,
+   "options": {
+    "first_year_loss": 0.75,
+    "b": 0.5,
+    "base_months": 3
+   },
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 30.0,
+    "base_used_months": [
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 50.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "6542745920/2879809"},
+     {"month_end": "2024-02-29", "volume_bbl": "11660681920/9247681"}
+    ]
+   }
+  },
+  {
+   "id": "exponential_excess",
+   "about": "Exponential excess with b=0 and a 50 % first-year loss.",
+   "history": [
+    ["2022-01-01", 310.0],
+    ["2022-02-01", 336.0],
+    ["2022-03-01", 434.0],
+    ["2022-04-01", 480.0],
+    ["2022-05-01", 558.0],
+    ["2022-06-01", 600.0],
+    ["2022-07-01", 682.0],
+    ["2022-08-01", 744.0],
+    ["2022-09-01", 780.0],
+    ["2022-10-01", 868.0],
+    ["2022-11-01", 900.0],
+    ["2022-12-01", 992.0],
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 12,
+   "options": {
+    "first_year_loss": 0.5,
+    "b": 0
+   },
+   "expected": {
+    "status": "assumed_decline",
+    "reason": null,
+    "peak_month": "2023-01-01",
+    "base_rate_bbl_day": 21.0,
+    "base_used_months": [
+     "2022-01-01",
+     "2022-02-01",
+     "2022-03-01",
+     "2022-04-01",
+     "2022-05-01",
+     "2022-06-01",
+     "2022-07-01",
+     "2022-08-01",
+     "2022-09-01",
+     "2022-10-01",
+     "2022-11-01",
+     "2022-12-01"
+    ],
+    "excess_rate_bbl_day": 59.0,
+    "rows": [
+     {"month_end": "2023-03-31", "volume_bbl": "2380.4202375998395383738182627"},
+     {"month_end": "2024-02-29", "volume_bbl": "1464.0942185019177298682162456"}
+    ]
+   }
+  }
+ ],
+ "rejections": [
+  {
+   "id": "two_positive_months",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 0.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {},
+   "code": "insufficient_data"
+  },
+  {
+   "id": "future_months_do_not_count",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-02-28",
+   "months": 2,
+   "options": {},
+   "code": "insufficient_data"
+  },
+  {
+   "id": "empty_history",
+   "history": [],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {},
+   "code": "insufficient_data"
+  },
+  {
+   "id": "duplicate_month",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0],
+    ["2023-01-01", 3100.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {},
+   "code": "duplicate_month"
+  },
+  {
+   "id": "negative_volume",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", -1.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {},
+   "code": "invalid_volume"
+  },
+  {
+   "id": "cutoff_inside_month",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-30",
+   "months": 2,
+   "options": {},
+   "code": "invalid_month"
+  },
+  {
+   "id": "loss_zero",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "first_year_loss": 0
+   },
+   "code": "invalid_effective"
+  },
+  {
+   "id": "loss_one",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "first_year_loss": 1
+   },
+   "code": "invalid_effective"
+  },
+  {
+   "id": "loss_percent",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "first_year_loss": 65
+   },
+   "code": "invalid_effective"
+  },
+  {
+   "id": "loss_boolean",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "first_year_loss": true
+   },
+   "code": "invalid_effective"
+  },
+  {
+   "id": "loss_text",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "first_year_loss": "0.65"
+   },
+   "code": "invalid_effective"
+  },
+  {
+   "id": "b_negative",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "b": -0.1
+   },
+   "code": "invalid_b"
+  },
+  {
+   "id": "b_above_one",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "b": 1.1
+   },
+   "code": "invalid_b"
+  },
+  {
+   "id": "b_missing",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "b": null
+   },
+   "code": "invalid_b"
+  },
+  {
+   "id": "base_months_zero",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "base_months": 0
+   },
+   "code": "invalid_window"
+  },
+  {
+   "id": "base_months_fraction",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "base_months": 12.0
+   },
+   "code": "invalid_window"
+  },
+  {
+   "id": "base_months_boolean",
+   "history": [
+    ["2023-01-01", 3100.0],
+    ["2023-02-01", 2240.0],
+    ["2023-03-01", 1860.0]
+   ],
+   "as_of": "2023-03-31",
+   "months": 2,
+   "options": {
+    "base_months": true
+   },
+   "code": "invalid_window"
+  }
+ ]
+}

@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
 from itertools import pairwise
-from math import isfinite
+from math import exp, isfinite
+from statistics import median
 from sys import float_info
 from typing import Literal
 
@@ -23,6 +24,7 @@ from ._kernels.decline.arps_monthly import (
     _validate_max_decline,
 )
 from ._kernels.decline.arps_monthly import prepare as _prepare
+from ._kernels.decline.conventions import effective_to_nominal as _effective_to_nominal
 from ._kernels.decline.monthly_modular import (
     ModularMonthlyForecast,
     MonthlyExponential,
@@ -33,11 +35,13 @@ from ._kernels.decline.monthly_modular import (
     THMRecipeP,
     _workflow as _modular_forecast,
 )
+from ._kernels.decline.segmented_thm import _Segment
 from ._validation import _iterable
 
 __stability__ = "stable"
 
 __all__ = [
+    "AssumedDeclineForecast",
     "AvailabilityForecast",
     "AvailabilityVolume",
     "ModularMonthlyForecast",
@@ -59,6 +63,7 @@ __all__ = [
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
+    "forecast_monthly_assumed_decline",
     "forecast_monthly_modular",
     "forecast_monthly_with_availability",
     "persist_monthly",
@@ -607,6 +612,143 @@ def project_monthly_from_recent_rates(
         rows.append(ScenarioVolume(end - timedelta(days=1), volume))
         begin = end
     return tuple(rows)
+
+
+@dataclass(frozen=True)
+class AssumedDeclineForecast:
+    """Experimental volumes from an assumed decline of the rate above an earlier base."""
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    as_of: date
+    last_observed: decline.MonthlyVolume
+    peak_month: date
+    peak_rate_bbl_day: float
+    base_rate_bbl_day: float
+    base_used_months: tuple[date, ...]
+    excess_rate_bbl_day: float
+    first_year_loss: float
+    b: float
+    base_months: int
+    status: Literal["assumed_decline", "persistence"]
+    reason: Literal["last_rate_at_or_below_base"] | None
+    forecast: tuple[ScenarioVolume, ...]
+    fitted: Literal[False] = field(default=False, init=False)
+    notice: str = field(
+        default="Assumed-decline fallback, not a fitted curve. The cause of the jump is not verified.",
+        init=False,
+    )
+    volume_unit: str = field(default="bbl", init=False)
+    rate_unit: str = field(default="bbl/d", init=False)
+    volume_basis: str = field(default="surface", init=False)
+
+    @property
+    def months_since_last_observation(self) -> int:
+        """Calendar distance from the last reported month to the cutoff."""
+        month = self.last_observed.month
+        return (self.as_of.year - month.year) * 12 + self.as_of.month - month.month
+
+
+def forecast_monthly_assumed_decline(
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    as_of: date,
+    months: int,
+    first_year_loss: float = 0.65,
+    b: float = 1.0,
+    base_months: int = 12,
+) -> AssumedDeclineForecast:
+    """Experimental forecast after a recent jump: an assumed decline, not a fitted curve.
+
+    The base is the median rate of up to base_months reported months before the
+    latest highest rate. The part of the last rate above the base declines from
+    that peak month and loses first_year_loss, a fraction in (0, 1), in one year
+    with Arps exponent b in [0, 1]. The base stays flat. A last rate at or below
+    the base is repeated. The history needs three positive months.
+
+    as_of selects production months. The function does not know when a volume was
+    published or revised. For a historical forecast, supply only the volumes and
+    revisions available at that cutoff.
+
+    The 0.65 default is the middle of the 60 to 70 % first-year decline that EIA
+    reported for Eagle Ford wells in 2014. It was not tuned.
+    """
+    stop = _forecast_start(as_of, months)
+    if not _finite_number(first_year_loss) or not 0 < first_year_loss < 1:
+        raise WellkitError(
+            "first_year_loss must be a fraction between zero and one",
+            code="invalid_effective",
+            field="first_year_loss",
+        )
+    if not _finite_number(b) or not 0 <= b <= 1:
+        raise WellkitError("b must be between zero and one", code="invalid_b", field="b")
+    if type(base_months) is not int or base_months < 1:
+        raise WellkitError(
+            "base_months must be a positive integer", code="invalid_window", field="base_months"
+        )
+    rows = _prepare(history, stop=stop).observations
+    if sum(row.volume_bbl > 0 for row in rows) < 3:
+        raise WellkitError(
+            "an assumed decline needs three positive months", code="insufficient_data"
+        )
+    rates = tuple(
+        float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] for row in rows
+    )
+    if any(rate == 0 and row.volume_bbl > 0 for row, rate in zip(rows, rates, strict=True)):
+        raise WellkitError("monthly average rate rounds to zero", code="numeric_range")
+
+    peak = max(range(len(rates)), key=lambda index: (rates[index], index))
+    first = max(0, peak - base_months)
+    base = median(rates[first:peak]) if peak else 0.0
+    excess = rates[-1] - base
+    last = rows[-1]
+    if excess > 0:
+        status, reason = "assumed_decline", None
+        nominal = _effective_to_nominal(first_year_loss, interval=365.25, b=b)
+        curve = _Segment(0, nominal, float(b))
+        origin = _month_middle(rows[peak].month)
+        last_decay, _ = curve.state(_month_middle(last.month) - origin)
+        projected = []
+        begin = stop
+        for _ in range(months):
+            end = _next(begin)
+            decay, _ = curve.state(_month_middle(begin) - origin)
+            volume = (base + excess * exp(last_decay - decay)) * (end - begin).days
+            if not isfinite(volume) or volume == 0:
+                raise WellkitError(
+                    "projected volume is outside floating-point range", code="numeric_range"
+                )
+            projected.append(ScenarioVolume(end - timedelta(days=1), volume))
+            begin = end
+    else:
+        status, reason = "persistence", "last_rate_at_or_below_base"
+        reference = _persistence_forecast(
+            last, as_of=as_of, forecast_start=stop, months=months
+        )
+        projected = [ScenarioVolume(row.month_end, row.persistence_bbl) for row in reference.rows]
+    return AssumedDeclineForecast(
+        as_of=as_of,
+        last_observed=last,
+        peak_month=rows[peak].month,
+        peak_rate_bbl_day=rates[peak],
+        base_rate_bbl_day=base,
+        base_used_months=tuple(row.month for row in rows[first:peak]),
+        excess_rate_bbl_day=excess,
+        first_year_loss=float(first_year_loss),
+        b=float(b),
+        base_months=base_months,
+        status=status,
+        reason=reason,
+        forecast=tuple(projected),
+    )
+
+
+forecast_monthly_assumed_decline.__stability__ = "experimental"
+
+
+def _month_middle(month: date) -> float:
+    return month.toordinal() + monthrange(month.year, month.month)[1] / 2
 
 
 @dataclass(frozen=True)
