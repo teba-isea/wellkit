@@ -68,12 +68,17 @@ error type.
 
 ## Call with JSON values
 
-`wellkit.call(operation_id, request)` takes a JSON object keyed by the
-operation's Python argument names. Use JSON arrays for iterables, ISO strings
+`wellkit.call(operation_id, request)` takes a JSON object. Use the operation's
+Python parameter names for its arguments. Use JSON arrays for iterables, ISO strings
 for date parameters and [envelopes](#serialization-for-stable-modules) for
 record arguments. To distinguish a date from a literal string in an argument
 that accepts both, such as a Pearson key, send `to_dict(my_date)`. Omitted
 optional keys use the Python defaults.
+
+The JSON operation `decline.fit_monthly` also accepts the optional boolean
+`diagnostics` key. Set it to `true` to request the
+[monthly decision audit](decline.md#monthly-decisions-in-json).
+Omit it or set it to `false` for the ordinary response.
 
 ```python
 from wellkit import call
@@ -98,10 +103,12 @@ operation ID is reported as null. Successful calls preserve result status
 fields, nulls and persistence-only forecasts inside the result envelope.
 
 The [operation catalog](../../specs/catalog.toml) lists the stable function
-IDs with their integer contract versions. A contract version starts at 1
-and is bumped when the operation's behaviour or result shape changes. The
-package version identifies the Wellkit release. The operation version
-identifies the contract of the named function within that release.
+IDs with their integer contract versions. For a known operation, the response
+reports that version in `operation.contract`. The opt-in monthly audit changes
+the response payload when requested.
+`decline.fit_monthly` reports operation contract version 1 with or without
+diagnostics. The audit reports its own version in `schema_version`.
+The package version identifies the Wellkit release.
 
 The JSON boundary covers `production`, `decline`, `typewell` and `series`
 in their stable modes. See [API stability](../stability.md) for the

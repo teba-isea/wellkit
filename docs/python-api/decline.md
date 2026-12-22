@@ -358,7 +358,10 @@ original input order. Each row
 has a month, a zero-based input index, original volume in bbl, original
 completeness, an action and a reason. Gaps have null original fields.
 Rows inside the window give their start and stop offsets in days from
-the anchor.
+the anchor. The audit includes at least one row for every month in the
+resolved window, including months without observations. A `start` far
+before the observations or a `stop` far after them can make the reply
+very large, including when the fit returns an error.
 
 Fit inputs have an effective volume equal to the original measured volume.
 Unweighted inputs have `weight` equal to 1. Weighted inputs report
