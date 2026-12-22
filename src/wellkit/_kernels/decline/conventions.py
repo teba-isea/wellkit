@@ -91,3 +91,77 @@ def effective_to_nominal(effective: float, *, interval: float, b: float = 0.0,
     # expm1(x)/x -> 1 without dividing by a potentially subnormal b.
     exposure = loss * (math.expm1(x) / x if x else 1.0)
     return _positive_finite(exposure / interval)
+
+
+def _effective_loss(value, scale):
+    fraction = value / scale
+    if fraction >= 1:
+        raise DeclineConventionError("invalid_effective", "effective must be below full loss")
+    if not fraction and value:
+        raise DeclineConventionError("numeric_range", "effective fraction rounds to zero")
+    return -math.log1p(-fraction)
+
+
+def _scale_period(value, source_days, target_days):
+    # Keep the period ratio in range even when no single float can store it.
+    fraction, exponent = math.frexp(value)
+    source, source_exponent = math.frexp(source_days)
+    target, target_exponent = math.frexp(target_days)
+    return math.ldexp(fraction * target / source, exponent + target_exponent - source_exponent)
+
+
+def convert_decline(value: float, *, from_period_days: float, to_period_days: float,
+                    from_convention: str = "nominal", to_convention: str = "nominal",
+                    b: float = 0.0, from_unit: str = "fraction",
+                    to_unit: str = "fraction") -> float:
+    """Convert signed decline between conventions, fixed periods, and units."""
+    value = _number(value, "value")
+    source_days = _number(from_period_days, "from_period_days")
+    target_days = _number(to_period_days, "to_period_days")
+    b = _number(b, "b")
+    if min(source_days, target_days) <= 0:
+        raise DeclineConventionError("invalid_interval", "period lengths must be positive")
+    for convention in (from_convention, to_convention):
+        if convention not in ("nominal", "secant", "tangent"):
+            raise DeclineConventionError("invalid_convention", "use nominal, secant or tangent")
+    for unit in (from_unit, to_unit):
+        if unit not in ("fraction", "percent"):
+            raise DeclineConventionError("invalid_unit", "use fraction or percent")
+    if (value and b and (value < 0) != (b < 0)
+            and "secant" in (from_convention, to_convention)):
+        raise DeclineConventionError("invalid_b", "nonzero secant decline and b must share a sign")
+    source_scale = 100.0 if from_unit == "percent" else 1.0
+    target_scale = 100.0 if to_unit == "percent" else 1.0
+
+    try:
+        exposure = (value / source_scale if from_convention == "nominal"
+                    else _effective_loss(value, source_scale))
+        if from_convention == "secant":
+            shape = b * exposure
+            if shape > 700:
+                exposure = math.copysign(math.exp(shape - math.log(abs(b))), b)
+            elif shape:
+                exposure *= math.expm1(shape) / shape
+        if value and not exposure:
+            raise DeclineConventionError("numeric_range", "decline exposure rounds to zero")
+
+        exposure = _scale_period(exposure, source_days, target_days)
+        if to_convention == "secant":
+            shape = b * exposure
+            if not math.isfinite(shape):
+                raise DeclineConventionError("numeric_range", "secant exposure exceeds float range")
+            if shape > 0.5:
+                exposure = math.log1p(shape) / b
+            elif shape:
+                exposure *= math.log1p(shape) / shape
+        result = (exposure if to_convention == "nominal" else -math.expm1(-exposure))
+        result *= target_scale
+    except OverflowError:
+        raise DeclineConventionError("numeric_range", "decline conversion exceeds float range") from None
+    if (not math.isfinite(result) or (value and not result)
+            or (to_convention != "nominal" and result >= target_scale)):
+        raise DeclineConventionError("numeric_range", "decline result is outside float range")
+    return result
+
+
+convert_decline.__stability__ = "experimental"

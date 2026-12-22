@@ -2,6 +2,18 @@
 
 The [working catalog](catalog.toml) links each question to an example, public routes and active specs. Shared helpers are listed under `series`. The `superseded` section identifies historical specs excluded from evaluation. Git revision fixes the version of the set. Synthetic results verify calculations within their scope. Field validation requires additional evidence.
 
+- [Associated-phase forecast](multiphase-monthly.md) and [example](../examples/multiphase_monthly.py).
+- [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
+- [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
+- [Monthly history preparation](monthly-history-preparation.md) and [example](../examples/monthly_history.py).
+- [Historical monthly rate fitting](historical-rate-window.md) and [example](../examples/historical_rate_window.py).
+- [Transformed monthly Arps fitting](transformed-monthly-rate.md) and [example](../examples/compare_rate_curves.py).
+- [Anchored Duong rate fitting](duong-rate-fit.md) and [example](../examples/compare_rate_curves.py).
+- [Decline curve comparison](rate-curve-comparison.md) and [example](../examples/compare_rate_curves.py).
+- [Statistical decline](statistical-decline.md) and [example](../examples/statistical_decline.py).
+- [Single-well statistical production paths](statistical-paths.md).
+- [Statistical decline batches and group forecasts](statistical-batch.md).
+- [Monthly effective ratio fits](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
 - [Closed-tank depletion](../examples/closed_tank.py) and [gas properties](../examples/gas_state.py).
 - [Volume with partial coverage](../examples/mapped_volume.py), [pattern allocation](../examples/pattern_balance.py) and [transit time](../examples/radial_transit.py).
@@ -11,6 +23,10 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 | Capability | Status | Spec | Cases |
 | --- | --- | --- | --- |
 | Monthly oil comparison | Arps fit, rescaling and persistence. Optional reference to review rejected fits | [monthly-comparison](monthly-comparison.md) | [Analytic controls](cases/monthly-comparison.json) |
+| Segmented THM and modular monthly fitting | Experimental Python API with explicit curve, objective, calendar window and fallback | [monthly-segmented-thm](monthly-segmented-thm.md) | [Installed-API checks](../evaluation/evaluate_segmented_thm.py) |
+| Smooth THM and log-time diagnostics | Experimental Gompertz decline, log-time grid and Bourdet derivative | [smooth-thm-log-time](smooth-thm-log-time.md) | [Installed-API checks](../evaluation/evaluate_smooth_thm_log_time.py) |
+| Fractional PLE, SEPD and Duong ages | Experimental Python rate, cumulative and direct interval volume | [decline-fractional-ages](decline-fractional-ages.md) | [Installed-API checks](../evaluation/evaluate_fractional_decline.py) |
+| Windowed Arps rate-time fits and EUR sensitivity | Experimental Python fits with ordinary least squares, soft-L1 and seeded RANSAC, with a common historical cutoff for EUR scenarios | [decline-rate-time-robust](decline-rate-time-robust.md) | [Installed-API checks](../evaluation/evaluate_robust_rate_time.py) |
 | Explicit monthly production methods | Persistence, weighted Arps, availability scenarios and recent rates and interval by ranges | [monthly-forecast-methods](monthly-forecast-methods.md) | [Synthetic cases](cases/monthly-forecast-methods.json) |
 | Monthly exponential Arps for oil | Implemented; initial port preserved | [arps-monthly](arps-monthly.md) | [Constant](cases/arps-monthly-constant.json), [fit](cases/arps-monthly-fit.json), [forecast](cases/arps-monthly-forecast.json), [measured zero](cases/arps-monthly-measured-zero.json), [rejections](cases/arps-monthly-rejections.json) |
 | Cell-by-cell subtraction of aligned grids | Implemented; 1 item, PR #5 | [grid-subtract-aligned](grid-subtract-aligned.md) | [Synthetic JSON](cases/grid-subtract-aligned.json) |
@@ -43,6 +59,8 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 | Valid coverage and integral with partial cells and gaps | Implemented; 2 items, PR #44; constant Cartesian surface per cell, explicit edges, zero with coverage and null without coverage | [grid-coverage-integral](grid-coverage-integral.md) | [Synthetic JSON](cases/grid-coverage-integral.json) |
 | Polygon intersection, union, difference and symmetric difference | Implemented; 4 items, PR #49; parts and holes in tested planar domain, 36 combinations and public composition with #44; no repair or arbitrary topology | [grid-overlay](grid-overlay.md), [coverage](grid-coverage-integral.md) | [Overlay](cases/grid-overlay.json), [coverage](cases/grid-coverage-integral.json) |
 | Anchoring and re-anchoring of a curve to history | Accepted in explicit Arps contract of #50; 1 item; forward translation and rescaling to declared instantaneous rate or positive monthly volume, without implicit selection or UI parity | [anchoring](anchoring.md) | [Synthetic JSON](cases/anchoring.json) |
+| Extended Arps profiles | Experimental period conversion, elapsed-day diagnostics and inversion, explicit transitions, and bounded growth | [Spec](arps-profiles.md) | [Installed evaluator](../evaluation/arps_profiles.py) |
+| Classic single-stream production | Experimental startup and terminal decline, bounded cumulative fit and inverse rate-limited target | [Spec](classic-production.md) | [Installed evaluator](../evaluation/classic_production.py) |
 | Arps forecast by calendar segments | Implemented; 1 item, PR #53; contiguous finite segments with rate continuity or explicit reset, monthly integrals and cumulative; no automatic cuts | [arps-schedule](arps-schedule.md) | [Synthetic JSON](cases/arps-schedule.json) |
 | Classic rate–time fit | Complete in explicit regions of #58 over #46/#52; Arps with q0/D/b bounds, common rate objective and local refinement with convergence status; no global certificate or statistical confidence | [refinement](decline-rate-time-refinement.md), [grid](decline-rate-time-free-b.md), [fixed b](decline-classic-rate-time.md) | [Refinement](cases/decline-rate-time-refinement.json), [grid](cases/decline-rate-time-free-b.json), [fixed b](cases/decline-classic-rate-time.json) |
 | Classic rate–cumulative fit | Accepted in convex domain of #62, fixed b in [0,1], positive floor and declared active constraints; excludes non-convex joint q0/D box for b>0, free b and selector | [active constraints](decline-rate-cum-active.md), [fixed b](decline-rate-cum-bounds.md), [initial cases](decline-classic-rate-cumulative.md) | [Active](cases/decline-rate-cum-active.json), [fixed b](cases/decline-rate-cum-bounds.json), [initial](cases/decline-classic-rate-cumulative.json) |
@@ -234,3 +252,6 @@ replaced by an unvalidated fit.
 Use the [spec template](template.md) to document scope, inputs, rules, rejections,
 outputs and reproducible evidence. All data in this catalog are synthetic, created
 from scratch; contracts do not depend on external files.
+
+General fractional Arps and opt-in THM extensions are specified in
+[General Arps and terminal THM options](petbox-decline-options.md).

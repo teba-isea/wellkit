@@ -36,6 +36,23 @@ PERIOD = s.Period(START, END)
 FLOW = s.DiscountedFlow(0, 2, 2)
 WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
 FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+RAMP = d.Ramp(0, 2.5)
+PLATEAU = d.Plateau(4)
+STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
+                           terminal_decline_per_day=.01)
+RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
+RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
+                               method="ransac", ransac=RANSAC)
+WINDOW_FIT = d.WindowedRateTimeFit(
+    d.Arps(START, 10, .1, .5), END, None, RATE_OPTIONS, (0, 1, 2), (0, 1, 2),
+    (0, 1, 2), (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (), 16, 16,
+)
+EUR_SCENARIO = d.EURScenario(.5, WINDOW_FIT, 0., 0., 100., None, None)
+HISTORICAL_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1))
+HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10., 1.)
+HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
+    "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
+)
 
 SAMPLES = (
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
@@ -47,7 +64,14 @@ SAMPLES = (
     PERSIST_ROW, SCENARIO, p.VolumeCalibration(310, 300, 10),
     p.VolumeInterval(280, 320, 0.9, 10, 1),
     d.PLE(START, 10, 0.1, 0, 0.5), d.SEPD(START, 10, 30, 0.5), CURVE,
-    d.CumulativePoint(0, 10), d.Duong(START, END, 10, 1, 1.5),
+    d.CumulativePoint(0, 10), d.CumulativeTimePoint(START, 5),
+    d.CumulativeTimeFit(CURVE, 5, "surface", (0, 10), (0, 0), 0,
+                        ("decline_lower",), "identified", "converged", 20),
+    RAMP, PLATEAU, STAGED,
+    d.solve_target_eur(anchor=START, historical_bbl=100, target_total_bbl=200,
+                       q0_bbl_day=10, b=0, minimum_rate_bbl_day=5,
+                       decline_bounds_per_day=(0, 1)),
+    d.Duong(START, END, 10, 1, 1.5),
     d.Exponential(), PROJECTION[0], d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)),
     FREE, d.Hyperbolic(b=0.5),
     d.LateBDF(START, END, 10, 0.01, 0, "single_phase_constant_pwf"),
@@ -63,7 +87,13 @@ SAMPLES = (
                      decline_bounds_per_day=(0, 1)),
     d.RateTimeFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
                     decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
-    d.RefinementControls(),
+    d.RefinementControls(), RANSAC, RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
+    d.EURSensitivity(END, 100., 2., (EUR_SCENARIO,), 100., 100.),
+    d.FitStart(method="dogbox", initial=(12., .1), max_nfev=20),
+    HISTORICAL_OBSERVATION, HISTORICAL_ATTEMPT,
+    d.HistoricalRateFit(CURVE, START, END, START, END, None, (),
+                        (HISTORICAL_OBSERVATION,), HISTORICAL_OPTIONS, None, "uniform", None,
+                        (HISTORICAL_ATTEMPT,), 0.),
     d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
                 d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
     d.Segment(START, END, 0, 0, "reset", 10),
@@ -91,6 +121,42 @@ SAMPLES = (
 )
 
 
+# These public experimental records belong to the Python API only.
+PYTHON_ONLY_RECORDS = {
+    "decline.ArpsRateCandidate",
+    "decline.DuongRateCandidate",
+    "decline.DuongRateFit",
+    "decline.DuongRateOptions",
+    "decline.RateCurveComparison",
+    "decline.RateCurveEvaluation",
+    "decline.RateCurveFailure",
+    "decline.RateCurveOutcome",
+    "decline.RateEvaluationMonth",
+    "decline.TransformedRateCandidate",
+    "decline.TransformedRateFit",
+    "decline.TransformedRateObservation",
+    "decline.TransformedRateOptions",
+    "decline.TransformedRateTrial",
+    "decline.ArpsDiagnostics",
+    "decline.ArpsParameter",
+    "decline.ArpsProfile",
+    "decline.ArpsSegment",
+    "decline.ArpsTransition",
+    "decline.GeneralArpsProfile",
+    "decline.SegmentedTHM",
+    "decline.SmoothTHM",
+    "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal",
+    "production.ModularMonthlyForecast",
+    "production.MonthlyExponential",
+    "production.MonthlyFitDiagnostics",
+    "production.MonthlyObjective",
+    "production.MonthlyTHM",
+    "production.MonthlyWindow",
+    "production.THMRecipeP",
+}
+
+
 def public_records():
     return {
         f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
@@ -100,12 +166,27 @@ def public_records():
     }
 
 
+def codec_records():
+    return {name: record for name, record in public_records().items() if name not in PYTHON_ONLY_RECORDS}
+
+
 def test_samples_cover_all_public_types():
-    assert {type(value) for value in SAMPLES} == set(public_records().values())
-    assert len(SAMPLES) == len(public_records())
+    assert PYTHON_ONLY_RECORDS == {
+        name for name, record in public_records().items() if getattr(record, "__python_only__", False)
+    }
+    assert {type(value) for value in SAMPLES} == set(codec_records().values())
+    assert len(SAMPLES) == len(codec_records())
 
 
-@pytest.mark.parametrize("name,record", sorted(public_records().items()))
+@pytest.mark.parametrize("name", sorted(PYTHON_ONLY_RECORDS))
+def test_python_only_records_are_absent_from_the_codec(name):
+    data = {"wellkit": __version__, "type": name, "data": {}}
+    with pytest.raises(WellkitError, match="unsupported type") as error:
+        from_dict(data)
+    assert error.value.code == "invalid_envelope"
+
+
+@pytest.mark.parametrize("name,record", sorted(codec_records().items()))
 def test_public_record_round_trip(name, record):
     value = next(value for value in SAMPLES if type(value) is record)
     envelope = to_dict(value)

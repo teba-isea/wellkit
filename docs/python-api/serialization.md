@@ -5,6 +5,8 @@ records from `production`, `decline`, `typewell` and `series`. Functions
 in those modules continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
+The [experimental segmented THM and modular fitting records](../stability.md#experimental-modular-monthly-fitting)
+are Python API types.
 
 ```python
 from datetime import date
@@ -104,3 +106,16 @@ identifies the contract of the named function within that release.
 The JSON boundary covers `production`, `decline`, `typewell` and `series`
 in their stable modes. See [API stability](../stability.md) for the
 experimental free-b modes available through the Python API.
+
+The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
+records are Python-only. Use the Python API for these records and
+`convert_decline`. [Extended Arps profiles](decline.md#extended-arps-profiles)
+
+The experimental monthly rate fits and comparisons also use Python-only
+records. Transformed fits use `TransformedRateOptions`,
+`TransformedRateObservation`, `TransformedRateTrial` and `TransformedRateFit`.
+Duong fits use `DuongRateOptions` and `DuongRateFit`. Comparisons use
+`ArpsRateCandidate`, `TransformedRateCandidate`, `DuongRateCandidate`,
+`RateEvaluationMonth`, `RateCurveFailure`, `RateCurveEvaluation`,
+`RateCurveOutcome` and `RateCurveComparison`.
+[Decline API](decline.md#comparison-on-reserved-months)

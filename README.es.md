@@ -42,12 +42,14 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 
 Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supone que la tasa cae en la misma proporción durante intervalos iguales. Falta el reporte de marzo, así que el calendario avanza sin añadir una observación. El ajuste usa datos hasta el 31 de mayo y la proyección comienza el 1 de junio. [Adapta `forecast.py` a tus datos mensuales de petróleo](docs/arps-monthly.md) en inglés.
 
+La API experimental `decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas, hiperbólicas y de Duong en los mismos meses reservados. El ejemplo muestra el error ponderado de ajuste, el error en los meses reservados, el orden y los fallos de ajuste. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
+
 ## Estabilidad de la API
 
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
 | Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones con b libre. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 

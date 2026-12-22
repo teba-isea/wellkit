@@ -1,0 +1,19 @@
+{
+  "oracle": "Exact constant-rate rectangles and the exponential q(t) = Q exp(-D t); terminal conversion uses 1 - exp(-D * 365.25).",
+  "arps": {
+    "q0_bbl_day": 16,
+    "shut_in_days": 2.5,
+    "restart_days": 4.25,
+    "restart_rate_bbl_day": 8,
+    "end_days": 9,
+    "cumulative_bbl": 78,
+    "unreachable_rate_bbl_day": 12
+  },
+  "thm_equal_floor": {
+    "q0_bbl_day": 128,
+    "decline_per_day": 0.0018977335538944429,
+    "annual_tangent": 0.5,
+    "elapsed_days": 365.25,
+    "rate_bbl_day": 64
+  }
+}

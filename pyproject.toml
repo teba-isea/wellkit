@@ -21,7 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
-dependencies = []
+dependencies = ["numpy>=1.26,<3", "scipy>=1.16,<2"]
 
 [project.optional-dependencies]
 geodesy = ["geographiclib>=2.1,<3"]

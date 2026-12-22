@@ -60,6 +60,7 @@ purpose = "Forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
+    "production.forecast_monthly_modular",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
     "production.persist_monthly",
@@ -84,6 +85,10 @@ routes = [
     "decline.scale_to_rate",
     "decline.scale_to_monthly_volume",
     "decline.Schedule",
+    "decline.SegmentedTHM",
+    "decline.SmoothTHM",
+    "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal",
     "decline.Segment",
     "decline.forecast_to_limits",
 ]
@@ -91,6 +96,9 @@ contracts = [
     "workflow-controls",
     "monthly-comparison",
     "monthly-forecast-methods",
+    "monthly-segmented-thm",
+    "smooth-thm-log-time",
+    "petbox-decline-options",
     "arps-monthly",
     "arps-general",
     "arps-general-fit",
@@ -98,6 +106,7 @@ contracts = [
     "duong",
     "sepd",
     "ple",
+    "decline-fractional-ages",
     "decline-classic-rate-time",
     "decline-rate-time-free-b",
     "decline-rate-time-refinement",
@@ -108,6 +117,90 @@ contracts = [
     "arps-schedule",
     "forecast-limits",
 ]
+
+[workflows.rate_time_sensitivity]
+purpose = "Fit a declared Arps rate-time window and calculate EUR sensitivity"
+example = "examples/robust_rate_time.py"
+routes = [
+    "decline.fit_rate_time_window",
+    "decline.eur_sensitivity",
+]
+contracts = ["decline-rate-time-robust"]
+
+[workflows.multiphase]
+purpose = "Forecast associated gas, condensate and water by calendar month"
+example = "examples/multiphase_monthly.py"
+routes = ["multiphase.forecast_oil", "multiphase.forecast_gas"]
+contracts = ["multiphase-monthly"]
+
+[workflows.multiphase_continuous]
+purpose = "Integrate instantaneous surface ratios with a primary decline curve"
+example = "examples/multiphase_continuous.py"
+routes = ["multiphase.forecast_oil_continuous", "multiphase.forecast_gas_continuous"]
+contracts = ["multiphase-continuous"]
+
+[workflows.production_clock]
+purpose = "Prepare as-of exposure history and apply calendar or productive ageing"
+example = "examples/production_clock.py"
+routes = ["production_clock.prepare_monthly_history"]
+contracts = ["production-clock", "multiphase-continuous"]
+
+[workflows.monthly_history_preparation]
+purpose = "Separate issue-time monthly history from later measured validation targets"
+example = "examples/monthly_history.py"
+routes = ["production_clock.prepare_monthly_windows"]
+contracts = ["monthly-history-preparation"]
+
+[workflows.historical_rate_window]
+purpose = "Fit monthly oil rates with a declared historical window, weights and solver starts"
+example = "examples/historical_rate_window.py"
+routes = ["decline.fit_monthly_rate_window"]
+contracts = ["historical-rate-window"]
+
+[workflows.transformed-monthly-rate]
+purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.fit_monthly_rate_transformed"]
+contracts = ["transformed-monthly-rate"]
+
+[workflows.duong-rate-fit]
+purpose = "Fit an anchored Duong curve to release-isolated monthly active rates"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.fit_monthly_rate_duong"]
+contracts = ["duong-rate-fit"]
+
+[workflows.rate-curve-comparison]
+purpose = "Score declared decline curves on common reserved months"
+example = "examples/compare_rate_curves.py"
+routes = ["decline.compare_monthly_rate_curves"]
+contracts = ["rate-curve-comparison"]
+
+[workflows.statistical_decline]
+purpose = "Fit a single well on released oil history and simulate production paths"
+example = "examples/statistical_decline.py"
+routes = [
+    "statistical_decline.fit_monthly",
+    "statistical_decline.objective",
+    "statistical_decline.curve_loss",
+    "statistical_decline.forecast_paths",
+]
+contracts = ["statistical-decline", "statistical-paths"]
+
+[workflows.statistical_batch]
+purpose = "Fit monthly oil batches as of one issue date and aggregate group paths"
+example = "examples/statistical_batch.py"
+routes = ["statistical_batch.forecast_batch"]
+contracts = ["statistical-batch"]
+
+[workflows.ratio_fit]
+purpose = "Fit effective calendar-month production ratios and project their schedules"
+example = "examples/monthly_ratio_fit.py"
+routes = [
+    "ratio_fit.derive_monthly_ratios",
+    "ratio_fit.fit_monthly_ratio",
+    "ratio_fit.project_monthly_ratios",
+]
+contracts = ["monthly-ratio-fit"]
 
 [workflows.typewell]
 purpose = "Compare a cohort on a common calendar"
@@ -324,6 +417,8 @@ routes = [
     "series.integrate",
     "series.fit_polynomial",
     "series.r_squared",
+    "series.log_time_grid",
+    "series.bourdet_derivative",
     "series.discount_flows",
 ]
 contracts = [
@@ -333,6 +428,36 @@ contracts = [
     "series-comparison",
     "series-interpolation",
     "series-numerics",
+    "smooth-thm-log-time",
     "series-polynomial-fit",
     "series-discount",
 ]
+
+[workflows.classic-production]
+purpose = "Evaluate staged classic production, fit cumulative, and invert a rate-limited target"
+example = "examples/classic_production.py"
+routes = [
+    "decline.Ramp",
+    "decline.Plateau",
+    "decline.ProductionCurve",
+    "decline.forecast",
+    "decline.CumulativeTimePoint",
+    "decline.fit_cumulative_time",
+    "decline.solve_target_eur",
+]
+contracts = ["classic-production"]
+
+[workflows.arps-profiles]
+purpose = "Convert decline periods and evaluate declared Arps growth and decline regimes"
+example = "examples/arps_profiles.py"
+routes = [
+    "decline.ArpsDiagnostics",
+    "decline.ArpsParameter",
+    "decline.ArpsSegment",
+    "decline.GeneralArpsProfile",
+    "decline.ArpsProfile",
+    "decline.ArpsTransition",
+    "decline.convert_decline",
+    "decline.forecast",
+]
+contracts = ["arps-profiles"]

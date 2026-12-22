@@ -1,5 +1,10 @@
 # PLE forecast (power-law exponential)
 
+The [fractional-age extension](decline-fractional-ages.md) supersedes the
+historical integration algorithm described here. Its shared implementation and
+the retained date restrictions are listed in the
+[Python API](../docs/python-api/decline.md#fractional-decline-ages).
+
 ## Status and scope
 
 Completes «PLE forecast (power-law exponential).» in the parameter and

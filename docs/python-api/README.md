@@ -7,6 +7,9 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | Module | Use it to | Reference |
 | --- | --- | --- |
 | `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
+| `wellkit.multiphase` | Forecast associated phases from monthly oil or gas volumes | [multiphase.md](multiphase.md) |
+| `wellkit.production_clock` | Prepare as-of monthly history and holdouts, inspect exposure, and select a forecast clock | [production-clock.md](production-clock.md) |
+| `wellkit.ratio_fit` | Derive, fit and project effective associated-phase ratios | [ratio-fit.md](ratio-fit.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |
 | `wellkit.series` | Calendar periods, rates from volumes, reductions, comparisons, interpolation, trend fits and discounting | [series.md](series.md) |
@@ -16,11 +19,11 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.fluids` | Oil, water and gas properties from correlations or composition | [fluids.md](fluids.md) |
 | `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses | [reservoir.md](reservoir.md) |
 
-The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md) (in Spanish).
+The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md).
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O, keeps no state between calls and has no required runtime dependency.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O and keeps no state between calls. NumPy and SciPy are installed as runtime dependencies. Stable module imports leave them unloaded until a calculation needs them.
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. The stable codec stores the public record name, such as `series.Sum`, with its fields. The experimental modules document their own records. Select the model, regime and any missing-data policy explicitly.
 

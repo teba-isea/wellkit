@@ -8,9 +8,9 @@ from wellkit import decline
 
 All dates are `datetime.date` values without a time. Rates are instantaneous surface rates in bbl/day at the start of a calendar day. Monthly volumes are full-calendar-month integrals in bbl. Nominal declines are fractional per day. Every rejection raises `wellkit.WellkitError`; its `code` comes from the [stable error-code catalog](error-codes.md).
 
-The detailed contract of each method, with sources and validation cases, is in the Spanish specs linked in each section.
+The specifications linked in each section give the equations, sources and validation cases.
 
-The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental free-b paths in this stable module.
+The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental paths in this stable module.
 
 ## Records
 
@@ -34,7 +34,9 @@ The [API stability policy](../stability.md#experimental-free-b-api-in-stable-mod
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-The Duong, SEPD and PLE curves are declared, not fitted. SEPD and PLE integrate numerically and reject a request whose exponent exceeds 700 instead of returning an unresolved volume.
+Duong, SEPD and PLE forecast with declared parameters. The separate
+`fit_monthly_rate_duong` route estimates Duong parameters from historical rates. Nonlinear SEPD and PLE retain
+the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
 from datetime import date
@@ -48,6 +50,226 @@ rows = decline.forecast(curve=schedule, as_of=date(2024, 1, 31), months=3)
 rows[1].volume_bbl   # 2640.6098006075877  (February 2024)
 rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedule end)
 ```
+
+## Windowed rate-time fits and EUR sensitivity
+
+`fit_rate_time_window(points, *, start, stop, options, b=None, b_bounds=None)`
+is an experimental fit to instantaneous `RatePoint` values. Set the half-open
+calendar window `[start, stop)` and supply either fixed `b` or free `b_bounds`
+within [0, 1]. The returned `Arps` uses `start` as its anchor. Gaps preserve
+calendar days, zero rates remain in the window, and rates outside the window
+do not affect the model.
+
+`RateTimeOptions` requires bounds for the anchor rate in bbl/day and nominal
+decline in inverse days. It supports `method="ordinary"` for least squares,
+`method="soft_l1"` with `loss_scale_bbl_day`, and `method="ransac"` with
+`RansacControls(seed=..., threshold_bbl_day=..., trials=...)`. Each fit
+reports selected and fitted row indices, in-window predictions and residuals,
+RMSE, R² and solver diagnostics. RANSAC also reports final consensus indices.
+
+`eur_sensitivity(points, *, start, stop, b_scenarios, as_of, historical_bbl,
+minimum_rate_bbl_day, options)` refits each declared exponent. Supply measured
+surface oil through the start of `as_of`, on or after `stop`. Each scenario
+adds modeled production after `as_of` until the positive rate cutoff. The
+returned limits span successful scenarios and the result retains each
+scenario failure. The range describes sensitivity to the supplied exponents
+and cutoff. It carries no probability or confidence level.
+
+See the [worked example](../../examples/robust_rate_time.py) and
+[specification](../../specs/decline-rate-time-robust.md) for the objectives,
+fit and scenario failures, and extrapolation limits.
+
+## Historical monthly rate windows
+
+`fit_monthly_rate_window(reports, *, history_start, cutoff, options, ...)`
+accepts one oil well's versioned
+[`MonthlyReport`](production-clock.md) records. It fits
+measured bbl per active day at calendar midpoints. Partial months are dropped.
+`history_start` sets
+the Arps anchor. `cutoff` ends the history and includes releases made on
+that day. Both dates are month boundaries. Specify either `b` or
+`b_bounds` using the same domain as `fit_rate_time_window`.
+
+```python
+fit = decline.fit_monthly_rate_window(
+    reports, history_start=first_month, cutoff=issue_month, last_n=12, b=0.4,
+    half_life_months=6, base_weight="exposure",
+    options=decline.RateTimeOptions(
+        rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.05),
+        method="soft_l1", loss_scale_bbl_day=5,
+    ),
+)
+```
+
+- Use `window_start` and `window_stop` for half-open month boundaries or
+  `age_window_days=(lo, hi)` for a half-open interval of midpoint ages.
+  Narrow either interval to `last_n` eligible observations or use
+  `start_rule="latest_peak"`, the only automatic rule, to propose a start
+  from the rates available at cutoff.
+- Supply `weights={month: weight, ...}` for all eligible months before the
+  last-N or peak trim. Zero excludes the month. A malformed, incomplete or
+  misaligned mapping raises `invalid_weights`. Factors multiply the recency
+  term and the chosen `base_weight` of `uniform`, `exposure` or `volume`.
+  The effective weights multiply the ordinary or soft-L1 loss outside its
+  robust scale. Passing RANSAC or AR(1) statistical fit options raises
+  `invalid_options`.
+- Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
+  the first attempt. Numerical alternatives must be explicitly ordered in
+  `alternatives`. The first accepted convergence ends the sequence.
+  A finite solver success fails if a curve in a finite check set materially
+  improves the same weighted loss. Each success adds 17
+  or 51 rate profiles and three bounded TRF checks of up to 100 evaluations
+  each. Check curves never replace a requested fit. This finite search
+  cannot guarantee a global optimum or detection of every stall.
+- With free `b` and `soft_l1`, a fit can fail or stop at a local solution
+  that the check set misses. Other raw fits can too, more rarely. The
+  forecast can differ materially from that of the best fit. Make a second call with a different `primary` start and
+  compare `objective_bbl_day2` for the same data, weights and loss.
+  `alternatives` does not do this, because it runs only after a failed
+  attempt. Agreement between two starts does not prove a global optimum.
+- A fit typically takes 3 to 8 ms for 12 to 120 months (median of warm runs
+  on one machine with one BLAS thread). Longer histories take more time.
+- Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
+  `exclusions`, each observation's `effective_weight`, and `attempts` for
+  solver status, physical objective values and active bounds. Inspect
+  `WellkitError.context` for requested and applied window bounds on an
+  insufficient window or exhausted solve. Bound contacts include small
+  interior distances within the scaled tolerance in the specification.
+  A solve that stops farther inside reports no contact, so also compare the
+  parameters with their bounds.
+- `fit_failed` means every attempt exhausted its budget, failed numerically
+  or lost to a feasible reference beyond tolerance. Inspect attempt messages,
+  `reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2`.
+  Check the retained data and physical bounds, increase `max_nfev` for
+  budget exhaustion or supply a different feasible TRF start. Noisy data can
+  cause an occasional failure with valid input, mostly with free `b` or
+  `soft_l1`. Handle it when fitting many wells.
+
+The route can raise `invalid_window`, `invalid_b`, `invalid_options`,
+`invalid_weights`, `insufficient_data`, `fit_failed`, `numeric_range`, or
+`missing_dependency`. Report validation also forwards `invalid_history`,
+`conflicting_history`, `invalid_month`, or `calendar_domain`.
+
+The [specification](../../specs/historical-rate-window.md) gives eligibility,
+weight normalization, and numerical limits. The
+[runnable example](../../examples/historical_rate_window.py) includes a gap,
+late revision and a caller-authorized retry.
+
+## Transformed monthly rate fitting
+
+`fit_monthly_rate_transformed(reports, history_start=..., cutoff=..., options=...)`
+fits an Arps curve to release-isolated active rates on calendar midpoints.
+Provide either fixed `b` or an increasing `b_grid`. Use
+`TransformedRateOptions` to declare rate bounds in bbl/d, decline bounds per
+day and an ordinary or soft-L1 loss. Soft-L1 requires a dimensionless
+`transform_scale` and a `loss_scale_bbl_day` for the separate rate objective.
+The transformed scale approximates relative rate error near the training
+median. For positive b the approximation changes away from the median.
+
+Read `TransformedRateFit.observations` for the `TransformedRateObservation`
+records and `.trials` for the `TransformedRateTrial` diagnostics. The
+certificate covers only the transformed training objective within the
+declared bounds and gap tolerance. The grid uses the common training rate
+objective to choose among eligible trials, taking the smallest b on a tie.
+Training errors in bbl/d are reported separately from the transform loss.
+
+The vanishing screen compares the fitted and smoothed training rates and
+checks for a feasible curve that follows the smoothed rates. Several adjacent
+months with large unit errors can falsely trigger it. An isolated first-month
+collapse is indistinguishable to the screen from a first-month spike.
+
+An accepted transformed fit can predict rates many times lower than the
+observations, even without a `vanishing_curve` mark. Compare the reported
+errors in bbl/d with the observed rates. `nonpositive_unconstrained_intercept`
+can accompany a collapsed fit. Each completed trial also records
+`far_from_training_rates` when its predictions fall outside a factor of two
+of the smoothed observations over more than half their weighted volume
+proxy. The factor bounds allow relative slack of 1e-12. This diagnostic
+does not affect fit acceptance or grid selection.
+[Transformed fit specification](../../specs/transformed-monthly-rate.md)
+
+## Duong monthly rate fitting
+
+`fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=...)`
+fits at least four retained monthly active rates. In `DuongRateOptions`,
+declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
+and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
+midpoint must be after the origin. The instantaneous midpoint rate approximates
+the monthly mean. The discrepancy depends on the curve over the month and
+the distribution of producing days. Cumulative production is unnecessary.
+
+`DuongRateFit` exposes the model, observations, weighted training rate errors
+and solver attempts. Like raw Arps, Duong is screened against a finite reference
+set and an accepted fit can be a local solution. Try a separate primary
+start to check for a better solution on the same data, weights and loss.
+[Duong fit specification](../../specs/duong-rate-fit.md)
+
+## Comparison on reserved months
+
+`compare_monthly_rate_curves` takes `history_start`, `holdout_start`, `cutoff`,
+a sequence of uniquely labelled `ArpsRateCandidate`, `TransformedRateCandidate`
+or `DuongRateCandidate` records, and an explicit `include_refit` flag.
+Training uses months and releases available by the holdout boundary. Reserved
+months begin at that boundary and use releases available by the final cutoff.
+Choose bounds, loss scales, b grids and the Duong origin before inspecting
+the reserved observations. Explicit refit weights use a separate
+`refit_weights` map. The optional refit is unscored.
+
+There is no automatic selection. `RateCurveComparison` records the common
+`RateEvaluationMonth` entries and keeps each `RateCurveOutcome` in request
+order, including failures. Its `RateCurveEvaluation` reports reserved-month
+RMSE, MAE and signed mean error in bbl/d separately from weighted training
+error. Unweighted reserved-month RMSE determines rank. At least 3 scored
+reserved months are required and 6 to 12 are advised. One holdout gives
+one trial of forecast performance. Compare the reported RMSE values even
+when a training-rate-dependent tie margin gives two curves the same rank.
+
+Read `RateCurveOutcome.warnings` beside the rank. Every fitted family uses
+the same `far_from_training_rates` rule on its ranked training fit alone.
+Failed outcomes have an empty warning tuple. The mark does not affect
+reserved-month scores or order. A marked curve can still forecast well,
+and an unmarked curve can forecast poorly.
+
+A failed curve remains visible with a `RateCurveFailure` giving stage,
+code, message and context. A raw Arps or Duong outcome can list requested
+candidates that found a materially lower training objective with the same
+loss and feasible parameters. Use a second candidate with a different
+primary start to check free-b soft-L1 solutions. Alternatives run only
+after a failed attempt.
+[Comparison specification](../../specs/rate-curve-comparison.md)
+[Synthetic comparison example](../../examples/compare_rate_curves.py)
+
+## Fractional decline ages
+
+PLE, SEPD and Duong expose experimental Python methods for finite, fractional
+days. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
+including positive ages before its rate anchor.
+
+| Method | Result |
+| --- | --- |
+| `model.rate_at_age(age_days)` | Instantaneous bbl/day. Duong requires a positive age. |
+| `model.cumulative_at_age(age_days)` | bbl from model age zero. This is a modeled primitive. |
+| `model.volume_between_ages(start_days, stop_days)` | Direct bbl over a positive-width interval. The calculation resolves short late intervals without subtracting rounded cumulative totals. |
+
+`PLE.from_loss_ratio` accepts the coefficient of `t**(n-1)` in the instantaneous
+loss ratio and divides it by n to obtain `d_hat_per_day_n`. Both coefficients
+have units of day to the power minus n. `d_infinity_per_day` is the constant
+term in inverse days. `SEPD.from_power_coefficient` converts the coefficient
+of `t**n` in the rate exponent into `tau_days`. `Duong.from_day_one` places
+the rate anchor one day after the origin.
+
+Nonlinear PLE and SEPD evaluate a scaled local integrand in log displacement.
+SciPy loads when that quadrature first runs. The quadrature uses a relative
+error target of 2e-12 for each side of the peak. Binary64 rounding can dominate
+this target and underflow can return zero. The age methods accept the full
+parameter domain, subject to numerical range and convergence limits. Duong
+and the exponential limits use analytical interval formulas.
+
+Invalid ages, nonpositive interval widths, numerical range failures and
+unresolved quadrature raise `WellkitError` with codes `invalid_time`,
+`invalid_interval`, `numeric_range` and `integration_limit`, respectively.
+See the [fractional-age specification](../../specs/decline-fractional-ages.md)
+and [synthetic example](../../examples/fractional_decline.py).
 
 ## `fit_monthly`
 
@@ -306,3 +528,140 @@ Rejections, by `code`: `invalid_interval`, `invalid_b`, `invalid_convention`, `i
 decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effective_unit="fraction")  # 0.75
 decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```
+
+## Extended Arps profiles
+
+`convert_decline(value, *, from_period_days, to_period_days,
+from_convention="nominal", to_convention="nominal", b=0,
+from_unit="fraction", to_unit="fraction")` converts a nominal slope or an
+effective loss at a shared starting instant. Supply each fixed period in days
+and choose `"nominal"`, `"tangent"` or `"secant"` for each representation.
+Fraction is the default for both units. Secant supports b above 1, and signed
+growth when b and decline are both negative. An effective loss close to 100%
+can lose precision on round-trip.
+
+`ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, end_days=None,
+transitions=(), terminal_decline_per_day=None)` evaluates a declared profile.
+Supply nominal decline per day and a positive surface rate in bbl/day. Use
+`rate_at_days`, `cumulative_at_days` and `volume_between_days` for fractional
+elapsed days. Use `rate`, `volume` and `forecast` for calendar dates.
+`diagnostics_at_days` returns nominal D, beta measured from the profile's
+origin, and the active b. `time_at_rate` gives an elapsed day for a strictly
+monotone profile.
+
+Pass `ArpsTransition(at_days, b)` in an ordered tuple to inherit rate and
+nominal decline while changing the exponent. To start with growth, give
+negative D and b and declare an endpoint or a splice. At a growth splice,
+supply the new nonnegative `decline_per_day` on the transition. A terminal
+decline threshold switches the last declining segment to exponential where it
+reaches that threshold. Diagnostics use the segment to the right of a knot.
+
+The profile and conversion are experimental Python APIs.
+[Equations and domain](../../specs/arps-profiles.md) ·
+[Runnable example](../../examples/arps_profiles.py)
+
+### General Arps profiles
+
+`GeneralArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, segments=(), end_days=None)`
+adds independent fractional-day splices. Each `ArpsSegment(at_days, *,
+q0_bbl_day=None, decline_per_day=None, b=None)` inherits unspecified values.
+Supply a zero rate to shut in and explicit nominal D to restart. Use the
+same fractional elapsed-day rate, volume and diagnostics as `ArpsProfile`.
+The general inverse returns the unique forward solution and reports
+`flat_rate`, `ambiguous_rate` or `unreachable_rate` otherwise. Both profiles
+and `ArpsSegment` expose `parameter_descriptors()`, a tuple of records with
+field names, units and domains. See the [general profile contract](../../specs/petbox-decline-options.md#general-fractional-arps).
+
+## Classic production scenarios
+
+These experimental Python operations use nominal decline per day and surface
+volumes in bbl. See the [equations and assumptions](../../specs/classic-production.md)
+and [runnable example](../../examples/classic_production.py).
+
+- `ProductionCurve(anchor, q0_bbl_day, decline_per_day, b, *, ramp=None, plateau=None,
+  terminal_decline_per_day=None)` starts at the beginning of `anchor`.
+  `Ramp(initial_rate_bbl_day, duration_days)` builds to `q0_bbl_day`.
+  `Plateau(duration_days)` holds that rate. Either stage can be omitted.
+  Arps starts at `decline_start_days`. With positive b and terminal decline
+  strictly between zero and initial decline, the exponential starts at
+  `terminal_start_days`. Both properties use elapsed days since `anchor`.
+  Use `rate_at_days`, `cumulative_at_days` and `volume_between_days` for
+  fractional times, or `rate`, `volume` and `forecast` for calendar dates.
+- `fit_cumulative_time(points, *, origin, cumulative_origin_bbl, basis, b,
+  decline_bounds_per_day, max_iterations=128)` fits dated
+  `CumulativeTimePoint(at, cumulative_bbl)` observations. Pass `basis="surface"`
+  and specify b or pass None to estimate it in [0, 1].
+  `CumulativeTimeFit` returns an Arps model, the supplied datum and basis, fitted
+  incremental bbl, residuals in bbl, RMSE, active bounds, identification,
+  convergence status and evaluations. SciPy refines sampled minima with
+  bounded scalar searches that use `max_iterations` per refinement. The
+  requested `xatol=1e-11` applies in normalized coordinates. Final numerical
+  precision depends on the solver's stopping criterion and the shape of the
+  objective. Endpoints compete with refined candidates and can be returned
+  exactly. A failed refinement raises
+  `fit_not_converged`. Identification measures local sensitivity of the
+  volume shape after eliminating amplitude and, for free b, decline.
+  Short or saturated histories can remain weakly identified even when the
+  solver succeeds or a bound is active. The diagnostic describes numerical
+  sensitivity near the chosen solution and supplies no confidence interval
+  or global uniqueness guarantee. The fit uses the cumulative volume
+  objective. `fit_rate_cumulative` uses instantaneous rates as the response.
+- `solve_target_eur(*, anchor, historical_bbl, target_total_bbl, q0_bbl_day, b,
+  minimum_rate_bbl_day, decline_bounds_per_day)` solves the initial nominal
+  decline for a single Arps segment. `TargetEUR` reports historical and
+  remaining volume separately, the modeled total, cutoff age and rate, and
+  the forward residual. The target is an engineering scenario conditional on
+  those inputs. The end condition is a positive rate floor.
+
+## Fractional-day segmented THM
+
+`SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
+keyword arguments. Initial rate and nominal daily decline are positive.
+`final_b` is dimensionless and lies in [0, 2]. `telf_days` is positive.
+
+```python
+from wellkit import decline
+
+curve = decline.SegmentedTHM(
+    q0_bbl_day=500, decline_per_day=0.013, final_b=0.75, telf_days=25.125
+)
+rate = curve.rate(49.5)           # surface bbl/d
+total = curve.cumulative(49.5)   # surface bbl since age zero
+volume = curve.volume(49.5, 80)  # surface bbl in [49.5, 80)
+```
+
+The first segment defaults to exponent 2. Inspect `knots_days` for the
+fractional start times of the active segments. Use `D`, `beta` and `b`
+for right-hand diagnostics. The three-segment approximation preserves
+rate, nominal decline and cumulative production at the transitions. Use
+`volume` for interval totals, especially when the interval is short relative
+to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
+for equations, sources, limits and numerical checks.
+
+## Smooth transient hyperbolic decline
+
+`SmoothTHM(q0_bbl_day=..., decline_per_day=..., final_b=..., telf_days=...)`
+uses the same elapsed-day units and rate, cumulative and interval-volume
+methods as the segmented curve. Initial decline is nominal per day.
+Use `D(days)` for instantaneous nominal decline, `beta(days)` for
+the dimensionless negative log-rate slope against log-time, and
+`b(days)` for the local exponent. The transition's inflection is
+at 2.5 times `telf_days`. The final exponent lies in [0, 2].
+
+This experimental curve is evaluable from supplied parameters. It uses
+the exponential integral for the loss ratio and adaptive quadrature for
+rate and volume. SciPy loads on demand. Quadrature targets a relative
+tolerance of 2e-10 per integral. The physical accuracy depends on the
+decline assumptions and supplied parameters. See the [scientific
+contract](../../specs/smooth-thm-log-time.md) for limits and error codes.
+
+### Initial and terminal THM options
+
+Both THM curves accept `initial_b` and `terminal` as keyword arguments.
+Use `SegmentedTHM.from_annual_secant(...)` or
+`SmoothTHM.from_annual_secant(...)` to supply an annual secant fraction
+on a fixed 365.25-day basis in place of nominal daily decline. Pass
+`THMHyperbolicTerminal(at_days=..., b=...)` for a timed tail, or
+`THMExponentialTerminal(annual_tangent=...)` for a decline threshold.
+Inspect `knots_days` on segmented THM and `terminal_start_days` on smooth
+THM for the realized switch. See the [terminal timing and decline rules](../../specs/petbox-decline-options.md#thm-inputs-and-terminals).

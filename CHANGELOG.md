@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+- Add experimental certified transformed monthly Arps fits with declared b-grid selection.
+- Add experimental anchored Duong rate fits and comparisons of declared decline curves on reserved months.
+
+- Add experimental monthly history windows with separate training and validation releases, measured clock diagnostics, and bounded opt-in interpolation with provenance.
+- Add experimental general fractional Arps profiles with rate resets, shut-ins, parameter descriptors and inverse diagnostics for flats and multiple crossings.
+- Add optional initial exponents, annual secant constructors and terminal phases for segmented and smooth THM. Allow modular THM fits to skip missing months while retaining calendar midpoint distances.
+
+- Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
+- Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
+
+- Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
+- Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
+- Add experimental windowed Arps rate-time fits with ordinary least squares, soft-L1 and seeded RANSAC, plus EUR sensitivity across explicit b scenarios and a common historical cutoff.
+- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
+- Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration, plus a log-time grid and Bourdet derivative for irregular samples.
+- Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
+- Add NumPy and SciPy as runtime dependencies for numerical fitting. Wellkit loads them on demand.
+- Add experimental in-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
+
+- Add experimental single-well oil production paths from statistical Arps fits. Forecast monthly and cumulative volumes with seeded residuals, scheduled availability, and petroleum P90/P50/P10 summaries.
+
+- Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.
+
+- Add experimental as-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts. Supply monthly availability or dated interruptions.
+
+- Add experimental oil- and gas-primary forecasts that integrate instantaneous surface ratios over calendar months, with one availability factor and a continuous capacity cutoff.
+
+- Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
+- Add experimental `wellkit.ratio_fit` to derive and fit effective monthly ratios independently and project them for associated-phase forecasts.
+- Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
+
 ## [0.6.0] - 2026-12-19
 
 - Add `wellkit.call` for the 47 stable operations, with per-operation contract versions and structured responses.

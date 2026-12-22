@@ -1,12 +1,16 @@
 # Duong forecast with explicit parameters
 
+The [fractional-age extension](decline-fractional-ages.md) adds direct access
+to the origin-based primitive and to rates at positive ages before the anchor.
+The date methods follow the calendar rules below.
+
 ## Status and scope
 
 Completes «Duong forecast.» in the declared scope: base Duong model, additive
-term q∞=0, instantaneous rate and analytic integral and monthly projection. There
-is no fitting, automatic family selection, a–m correlation, economic cutoff, EUR
-or extension with additive rate. TODO and Arps are not modified. Standard
-library, without vendor code, data or dependencies.
+term q∞=0, instantaneous rate and analytic integral and monthly projection.
+The separate [Duong rate-fit specification](duong-rate-fit.md) covers fitting.
+This forecast uses declared parameters and a zero additive rate. Its scope
+ends at the instantaneous rate, integral and monthly projection.
 
 ## Sources and decisions
 
