@@ -34,6 +34,7 @@
 - Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
 - Add experimental `wellkit.ratio_fit` to derive and fit effective monthly ratios independently and project them for associated-phase forecasts.
 - Add experimental monthly ratio fit windows, dated exclusions, and water cut from liquid volumes.
+- Add experimental comparisons of declared monthly ratio fits on reserved months, ranked by associated-volume error conditional on actual primary volumes.
 - Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
 
 ## [0.6.0] - 2026-12-19

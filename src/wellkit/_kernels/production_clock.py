@@ -132,7 +132,7 @@ def prepare_monthly_history(
     return _history_at_release(reports, start, cutoff, cutoff)
 
 
-def _history_at_release(reports, start, stop, as_of):
+def _reports_at_release(reports, start, stop, as_of):
     latest = {}
     releases = set()
     for report in _iterable(reports, "reports", code="invalid_history"):
@@ -150,7 +150,11 @@ def _history_at_release(reports, start, stop, as_of):
         previous = latest.get(report.month)
         if previous is None or report.available_on > previous.available_on:
             latest[report.month] = report
+    return latest
 
+
+def _history_at_release(reports, start, stop, as_of):
+    latest = _reports_at_release(reports, start, stop, as_of)
     rows = []
     cumulative = Fraction(0)
     for month, end in _months(start, stop):
