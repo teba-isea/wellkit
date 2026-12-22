@@ -1,5 +1,6 @@
 """Calendar-month exponential Arps, using only Python's standard library."""
 from calendar import monthrange
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
@@ -48,6 +49,9 @@ class MonthlyVolume:
     complete: bool = True
 
 
+_FitInputs = Callable[[tuple[MonthlyVolume, ...], Sequence[float] | None], None]
+
+
 @dataclass(frozen=True)
 class Prepared:
     observations: tuple[MonthlyVolume, ...]
@@ -86,30 +90,42 @@ def _tiny_exponential(q0: float, decline: float, offset: int, *, days: int = 0,
         return float(rate * integral * Decimal(fraction))
 
 
-def prepare(observations, *, start: date | None = None,
-            stop: date | None = None) -> Prepared:
-    """Select complete months in [start, stop), preserving measured zeros."""
+def _validate_window(start: date | None, stop: date | None) -> None:
     if start is not None:
         _first(start)
     if stop is not None:
         _first(stop)
     if start is not None and stop is not None and start >= stop:
         raise WellkitError("empty or reversed window", code="invalid_window")
+
+
+def _in_window(month: date, start: date | None, stop: date | None) -> bool:
+    return (start is None or start <= month) and (stop is None or month < stop)
+
+
+def _validate_volume(obs: MonthlyVolume) -> None:
+    if obs.complete is not True:
+        raise WellkitError("explicit partial month", code="partial_month")
+    if not _finite_number(obs.volume_bbl) or obs.volume_bbl < 0:
+        raise WellkitError("measured volumes must be finite and nonnegative", code="invalid_volume")
+
+
+def prepare(observations, *, start: date | None = None,
+            stop: date | None = None) -> Prepared:
+    """Select complete months in [start, stop), preserving measured zeros."""
+    _validate_window(start, stop)
     selected = []
     seen = set()
     for obs in _iterable(observations, "observations", code="invalid_observation"):
         if not isinstance(obs, MonthlyVolume):
             raise WellkitError("observations must contain MonthlyVolume records", code="invalid_observation")
         _first(obs.month)
-        if (start is not None and obs.month < start) or (stop is not None and obs.month >= stop):
+        if not _in_window(obs.month, start, stop):
             continue
         if obs.month in seen:
             raise WellkitError("duplicate month", code="duplicate_month")
         seen.add(obs.month)
-        if obs.complete is not True:
-            raise WellkitError("explicit partial month", code="partial_month")
-        if not _finite_number(obs.volume_bbl) or obs.volume_bbl < 0:
-            raise WellkitError("measured volumes must be finite and nonnegative", code="invalid_volume")
+        _validate_volume(obs)
         selected.append(obs)
     selected.sort(key=lambda obs: obs.month)
     if not selected:
@@ -186,7 +202,8 @@ def _validate_max_decline(upper: float) -> None:
 
 
 def fit(data: Prepared, *, start: date | None = None,
-        stop: date | None = None, max_decline_per_day: float = 1.0) -> FitResult:
+        stop: date | None = None, max_decline_per_day: float = 1.0,
+        _on_fit_inputs: _FitInputs | None = None) -> FitResult:
     """Unweighted monthly-volume least squares; profile q0 analytically.
 
     Search D in [0, max_decline_per_day]. Raise FitError at the upper bound
@@ -210,6 +227,8 @@ def fit(data: Prepared, *, start: date | None = None,
                  for o in data.observations]
     # Shift profiling to first observation to avoid underflow for a distant anchor.
     shift = intervals[0][0]
+    if _on_fit_inputs is not None:
+        _on_fit_inputs(data.observations, None)
 
     def profile(d):
         a = [exp(-d * (t - shift)) * (n if d == 0 else -expm1(-d * n) / d)

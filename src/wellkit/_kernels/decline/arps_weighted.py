@@ -5,7 +5,7 @@ from math import exp, expm1, fsum, hypot, log, sqrt, ulp
 
 from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import FitError, Prepared, _finite_number, _next
+from .arps_monthly import FitError, Prepared, _finite_number, _FitInputs, _next
 
 
 @dataclass(frozen=True)
@@ -17,7 +17,7 @@ class WeightedMonthlyFit:
     identification: str
 
 
-def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
+def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs | None = None) -> WeightedMonthlyFit:
     if not _finite_number(half_life_months) or half_life_months <= 0:
         raise WellkitError(
             "half_life_months must be finite and positive", code="invalid_model"
@@ -64,6 +64,8 @@ def _fit(data: Prepared, *, half_life_months: float) -> WeightedMonthlyFit:
             "positive weighted volume is below floating-point range",
             code="numeric_range",
         )
+    if _on_fit_inputs is not None:
+        _on_fit_inputs(observations, root_weights)
 
     def profile(decline: float) -> tuple[float, float, float]:
         # Factor out the largest exponent before taking a squared norm.

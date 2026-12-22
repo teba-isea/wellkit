@@ -38,6 +38,14 @@ The public entry point is `wellkit.decline.fit_monthly(history, Exponential(max_
 start=..., stop=...)`. It returns `MonthlyFit` with an `Arps` model with `b=0`.
 The preparation and fit contracts of the `arps_monthly` core are detailed below.
 
+The stable JSON call for `decline.fit_monthly` accepts a boolean `diagnostics`
+flag. When true, the response includes a
+[monthly decision audit](../docs/python-api/decline.md#monthly-decisions-in-json)
+with the measured rows, calendar gaps, fit inputs, and rejection or fit result.
+The audit uses the same calendar and validation rules as the fit. It reports
+volumes in bbl and month bounds in elapsed calendar days. It describes the
+inputs and decisions of the fit and gives no uncertainty estimate.
+
 `fit(prepared, *, start=None, stop=None, max_decline_per_day=1.0)` selects
 its own optional month-start window `[start, stop)` over the prepared data. If
 `start` is specified, it becomes the fit anchor; otherwise the prepared anchor

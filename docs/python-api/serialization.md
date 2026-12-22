@@ -68,12 +68,17 @@ error type.
 
 ## Call with JSON values
 
-`wellkit.call(operation_id, request)` takes a JSON object keyed by the
-operation's Python argument names. Use JSON arrays for iterables, ISO strings
+`wellkit.call(operation_id, request)` takes a JSON object. Use the operation's
+Python parameter names for its arguments. Use JSON arrays for iterables, ISO strings
 for date parameters and [envelopes](#serialization-for-stable-modules) for
 record arguments. To distinguish a date from a literal string in an argument
 that accepts both, such as a Pearson key, send `to_dict(my_date)`. Omitted
 optional keys use the Python defaults.
+
+The JSON operation `decline.fit_monthly` also accepts the optional boolean
+`diagnostics` key. Set it to `true` to request the
+[monthly decision audit](decline.md#monthly-decisions-in-json).
+Omit it or set it to `false` for the ordinary response.
 
 ```python
 from wellkit import call
@@ -102,6 +107,10 @@ IDs with their integer contract versions. A contract version starts at 1
 and is bumped when the operation's behaviour or result shape changes. The
 package version identifies the Wellkit release. The operation version
 identifies the contract of the named function within that release.
+
+An opt-in addition that leaves existing requests and their responses unchanged
+keeps the same contract version, so `decline.fit_monthly` stays at version 1.
+The audit reports its own version in `schema_version`.
 
 The JSON boundary covers `production`, `decline`, `typewell` and `series`
 in their stable modes. See [API stability](../stability.md) for the

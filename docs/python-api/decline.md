@@ -319,6 +319,64 @@ fit.model           # Arps(anchor=date(2024, 2, 1), q0_bbl_day=128.0, decline_pe
 fit.identification  # 'interior_bounded_profile'
 ```
 
+### Monthly decisions in JSON
+
+Pass `diagnostics` as a JSON boolean to
+`wellkit.call("decline.fit_monthly", request)`. Set it to `true` to
+inspect the measured-production inputs to an exponential, recency-weighted
+exponential or fixed-b hyperbolic fit. Omit it or set it to `false` for the
+ordinary response.
+
+```python
+from wellkit import call, decline, from_dict, to_dict
+
+reply = call("decline.fit_monthly", {
+    "history": [to_dict(row) for row in history],
+    "spec": to_dict(decline.Exponential()),
+    "start": "2024-02-01",
+    "stop": "2024-07-01",
+    "diagnostics": True,
+})
+audit = reply["result"]["data"]
+fit = from_dict(audit["fit"])
+```
+
+On success, the result is a `dict` envelope with audit schema version 1,
+target `measured_production`, status `fitted` and the ordinary fit envelope
+in `fit`. On failure, `ok` is false and the ordinary error code and message
+accompany the audit in `error.context.monthly_audit`. Its status is
+`rejected` before objective inputs are assembled or `abstained` after
+they are assembled. The audit's `fit` is null in either case.
+
+The audit records the requested bounds, calendar anchor and exclusive
+stop as ISO dates. With no requested stop, the audit ends after the last
+selected observation when that date is representable. Rows appear in
+calendar order, including gaps and submitted observations outside the
+window. The audit represents strict monthly volumes and applies no
+report-release filter or interpolation. Duplicate observations keep their
+original input order. Each row
+has a month, a zero-based input index, original volume in bbl, original
+completeness, an action and a reason. Gaps have null original fields.
+Rows inside the window give their start and stop offsets in days from
+the anchor. The audit includes at least one row for every month in the
+resolved window, including months without observations. A `start` far
+before the observations or a `stop` far after them can make the reply
+very large, including when the fit returns an error.
+
+Fit inputs have an effective volume equal to the original measured volume.
+Unweighted inputs have `weight` equal to 1. Weighted inputs report
+`root_weight`, the multiplier applied to the scaled observed volume.
+If this multiplier rounds to zero, the fitter still evaluates that row's
+model basis in log space. Withheld and excluded rows have a null effective
+volume. The ledger reports measured zeros and their position among positive
+months, and the fit still rejects measured zeros inside the window.
+
+When the call cannot construct a calendar ledger, the audit has stage
+`before_monthly_decisions`, null resolved bounds and any available
+submitted rows in input order. It retains the raw observation where
+JSON-safe, including malformed dates. Values outside the JSON domain are
+represented as null in this early audit.
+
 ### Monthly rejection codes
 
 Catch `wellkit.WellkitError` and read `error.code`. The monthly workflow

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.
+
 - Add experimental certified transformed monthly Arps fits with declared b-grid selection.
 - Add experimental anchored Duong rate fits and comparisons of declared decline curves on reserved months.
 
