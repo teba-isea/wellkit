@@ -1,0 +1,143 @@
+from dataclasses import replace
+from datetime import date, timedelta
+from math import exp
+from types import SimpleNamespace
+
+import pytest
+
+from wellkit import WellkitError
+from wellkit._kernels.decline import rate_curve_comparison as comparison
+from wellkit.decline import Arps, FitStart, RateTimeOptions, fit_monthly_rate_window
+from wellkit.production_clock import MonthlyReport
+
+
+def month(index):
+    return date(2024 + index // 12, index % 12 + 1, 1)
+
+
+def report(index, rate, *, delay=0):
+    begin, end = month(index), month(index + 1)
+    days = (end - begin).days if rate is not None else 0
+    return MonthlyReport(begin, end, end + timedelta(days=delay), (rate or 0) * days, days)
+
+
+OPTIONS = RateTimeOptions(method="ordinary", rate_bounds_bbl_day=(1, 6000),
+                          decline_bounds_per_day=(0, 0.1))
+RAW = comparison.ArpsRateCandidate(label="raw", b=0, options=OPTIONS)
+TRANSFORMED = comparison.TransformedRateCandidate(
+    label="transformed", b=0, options=SimpleNamespace(method="ordinary", loss_scale_bbl_day=None),
+)
+
+
+def compare(reports, candidates=(RAW, TRANSFORMED), **kwargs):
+    return comparison.compare(
+        iter(reports), history_start=month(0), holdout_start=month(7),
+        cutoff=month(12), candidates=candidates, **{"include_refit": False, **kwargs},
+    )
+
+
+def raw_backed_stub(*, options, b, b_grid, **kwargs):
+    fit = fit_monthly_rate_window(options=OPTIONS, b=b if b_grid is None else b_grid[0], **kwargs)
+    return SimpleNamespace(**vars(fit), weighted_rmse_bbl_day=0, weighted_mean_error_bbl_day=0)
+
+
+def test_prediction_and_refit_failures_are_independent(monkeypatch):
+    def stub(**kwargs):
+        if kwargs["cutoff"] == month(12):
+            raise WellkitError("synthetic refit failure", code="fit_failed", context={"detail": [2, 1]})
+        fit = raw_backed_stub(**kwargs)
+        # b*D*t remains finite in July through October. D*t first
+        # overflows in the final scored month, November.
+        fit.model = Arps(month(0), 1, 6e305, 1)
+        return fit
+
+    monkeypatch.setattr(comparison, "_transformed_fit", stub)
+    reports = [report(i, 900 * exp(-i / 10)) for i in range(11)]
+    result = compare(reports, include_refit=True)
+    raw, transformed = result.outcomes
+    assert result.scored_months == 4
+    assert result.order_status == "insufficient_curves"
+    assert raw.evaluation.rmse_bbl_day is not None and raw.rank is None
+    assert transformed.status == "failed" and transformed.fit is not None
+    assert transformed.evaluation is None and transformed.rank is None
+    assert transformed.failure.stage == "prediction"
+    assert transformed.failure.code == "prediction_out_of_range"
+    assert "2024-11-01" in str(transformed.failure.context)
+    assert "2024-10-01" not in str(transformed.failure.context)
+    assert transformed.refit is None and transformed.refit_failure.stage == "fit"
+    assert transformed.refit_failure.context == (("detail", "[2,1]"),)
+    plain = compare(reports).outcomes[0]
+    assert replace(raw, refit=None) == plain
+
+
+@pytest.mark.parametrize("code", ["insufficient_data", "fit_failed", "numeric_range", "invalid_origin",
+                                "invalid_window", "invalid_weights", "invalid_options", "invalid_b",
+                                "invalid_history", "missing_dependency", "nonpositive_rate", "other"])
+def test_candidate_error_boundary(monkeypatch, code):
+    failure = WellkitError("synthetic", code=code, context={"b": [1, 2], "a": None})
+
+    def stub(**kwargs):
+        raise failure
+
+    monkeypatch.setattr(comparison, "_transformed_fit", stub)
+    reports = [report(i, 900 * exp(-i / 10)) for i in range(12)]
+    if code in ("insufficient_data", "fit_failed", "numeric_range", "invalid_origin"):
+        result = compare(reports)
+        raw, failed = result.outcomes
+        assert raw.rank is None and raw.evaluation.rmse_bbl_day is not None
+        assert failed.failure == comparison.RateCurveFailure(
+            "fit", code, "synthetic", (("a", "null"), ("b", "[1,2]")),
+        )
+    else:
+        with pytest.raises(WellkitError) as raised:
+            compare(reports)
+        assert raised.value is failure
+
+
+def test_thirty_day_reporting_delay_and_shared_sample(monkeypatch):
+    monkeypatch.setattr(comparison, "_transformed_fit", raw_backed_stub)
+    reports = [report(i, 900 * exp(-i / 10), delay=30) for i in range(12)]
+    result = compare(reports, include_refit=True, half_life_months=3)
+    assert result.training_months == tuple(map(month, range(6)))
+    assert sum(result.training_weights) == pytest.approx(6)
+    assert result.scored_months == 4
+    assert result.evaluation_months[-1].exclusion == "missing_report"
+    for outcome in result.outcomes:
+        assert (month(6), "missing_report") in outcome.fit.exclusions
+        assert outcome.refit.observations[-1].month == month(10)
+        assert (month(11), "missing_report") in outcome.refit.exclusions
+        assert tuple(o.effective_weight for o in outcome.fit.observations) == result.training_weights
+
+
+def test_sample_mismatch_is_a_programming_error(monkeypatch):
+    def stub(**kwargs):
+        result = raw_backed_stub(**kwargs)
+        first, *rest = result.observations
+        result.observations = (replace(first, effective_weight=2), *rest)
+        return result
+
+    monkeypatch.setattr(comparison, "_transformed_fit", stub)
+    with pytest.raises(RuntimeError):
+        compare([report(i, 900 * exp(-i / 10)) for i in range(12)])
+
+
+@pytest.mark.parametrize("start", [
+    FitStart(initial=(5000, 0.005)),
+    FitStart(method="dogbox", initial=(5000, 0.1)),
+    FitStart(method="dogbox", initial=(5000, 0.1), max_nfev=1),
+])
+def test_h5_h9_vanishing_plateau_is_never_accepted(start):
+    reports = [report(0, 900), *(report(i, None) for i in range(1, 49)),
+               report(49, 700), report(50, 540), report(51, 420)]
+    candidate = replace(RAW, primary=start)
+    result = comparison.compare(
+        reports, history_start=month(0), holdout_start=month(52), cutoff=month(55),
+        candidates=(candidate, replace(candidate, label="duplicate")), include_refit=False,
+    )
+    for outcome in result.outcomes:
+        if outcome.fit is None:
+            assert outcome.failure.code == "fit_failed"
+            continue
+        # D=0, q0=640 is a feasible witness with J=129600.
+        assert outcome.fit.objective_bbl_day2 <= 129600 * (1 + 4e-6)
+
