@@ -346,10 +346,11 @@ def forecast(history, *, as_of, months):
 ```
 
 The second fit handles a gap after the peak, which Recipe P refuses with
-`missing_month`. The assumed decline runs only when both fits are refused. An
-invalid history still raises `WellkitError`. Leave `fallback` at its default,
-because `fallback="persistence"` repeats the last rate instead of raising the
-refusal.
+`missing_month`. The bounds in `SKIP_GAPS` are the recipe's. They are not a
+recommendation, so choose bounds for your own wells. The assumed decline runs
+only when both fits are refused. An invalid history still raises `WellkitError`.
+Leave `fallback` at its default, because `fallback="persistence"` repeats the
+last rate instead of raising the refusal.
 
 `as_of` selects production months. The function does not know when a volume was
 published or revised. For a historical forecast, supply only the volumes and
