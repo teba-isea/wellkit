@@ -239,3 +239,23 @@ def test_certificate_rejects_suboptimal_interior_iterate(monkeypatch):
     assert trial["q0_bbl_day"] == pytest.approx(500 * exp(0.01))
     assert trial["optimality_gap"] > trial["gap_tolerance"]
     assert trial["status"] == "certificate_failed"
+
+
+@pytest.mark.parametrize(
+    "rates, weights, predicted, marked",
+    [
+        ((100,) * 5, (1,) * 5, (210,) * 5, True),
+        ((100,) * 5, (1,) * 5, (49,) * 5, True),
+        ((100,) * 5, (1,) * 5, (50, 50, 200, 200, 200), False),
+        ((100,) * 5, (1,) * 5, (50 - 2e-11, 50, 200 + 1e-10, 200, 200), False),
+        ((100,) * 5, (2, 1, 1, 1, 1), (220, 100, 220, 100, 100), False),
+        ((100,) * 5, (3, 1, 1, 1, 1), (220, 100, 220, 100, 100), True),
+        ((100, 100, 10_000, 100, 100), (1,) * 5, (100,) * 5, False),
+    ],
+    ids=("high", "low", "factor-two", "relative-slack", "exact-half", "over-half", "spike"),
+)
+def test_far_from_training_rates_uses_smoothed_weighted_volume(rates, weights, predicted, marked):
+    from wellkit._kernels.decline.transformed_rate import _far_from_training_rates, _smoothed_training
+
+    smoothed, volume = _smoothed_training((15, 45, 75, 105, 135), rates, weights)
+    assert _far_from_training_rates(smoothed, volume, predicted) is marked

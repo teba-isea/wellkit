@@ -171,3 +171,75 @@ def test_failed_refit_preserves_ranked_fit_and_evaluation(reports, candidates):
         assert outcome.refit_failure.code == "insufficient_data"
         assert replace(outcome, refit_failure=None) == original
         assert outcome.status == "fitted"
+
+
+def _warning_reports(rate_at_age):
+    boundaries = tuple(date(2014 + i // 12, i % 12 + 1, 1) for i in range(32))
+    reports = []
+    for start, end in zip(boundaries, boundaries[1:]):
+        days = (end - start).days
+        age = (start - boundaries[0]).days + days / 2
+        reports.append(MonthlyReport(start, end, end, rate_at_age(age) * days, days))
+    return tuple(reports)
+
+
+def test_collapsed_transformed_curve_warns_without_affecting_comparison():
+    reports = _warning_reports(lambda age: 968.28 * exp(-0.0081418 * age))
+    start, holdout, cutoff = reports[0].month, reports[28].month, reports[-1].through
+    options = decline.TransformedRateOptions(
+        method="ordinary", rate_bounds_bbl_day=(968.28e-6, 96828), decline_bounds_per_day=(0, 0.3),
+    )
+    standalone = {
+        b: decline.fit_monthly_rate_transformed(reports, history_start=start, cutoff=holdout,
+                                               options=options, b=b)
+        for b in (0, 1)
+    }
+    warning = "far_from_training_rates"
+    assert warning in standalone[1].trials[0].diagnostics
+    assert warning not in standalone[0].trials[0].diagnostics
+
+    grid = decline.fit_monthly_rate_transformed(reports, history_start=start, cutoff=holdout,
+                                               options=options, b_grid=(0, 1))
+    assert grid.model.b == 0
+    assert warning in grid.trials[1].diagnostics
+
+    candidates = tuple(decline.TransformedRateCandidate(label=str(b), options=options, b=b)
+                       for b in (0, 1))
+
+    def compare(history):
+        return decline.compare_monthly_rate_curves(history, history_start=start, holdout_start=holdout,
+                                                  cutoff=cutoff, candidates=candidates, include_refit=False)
+
+    reference, collapsed = compare(reports).outcomes
+    assert (reference.warnings, reference.rank) == ((), 1)
+    assert collapsed.fit == standalone[1]
+    assert (collapsed.status, collapsed.warnings, collapsed.rank) == ("fitted", (warning,), 2)
+    squared_errors = [
+        (prediction - report.volume / report.active_days) ** 2
+        for (_, prediction), report in zip(collapsed.evaluation.predicted_rates_bbl_day,
+                                           reports[28:], strict=True)
+    ]
+    assert collapsed.evaluation.rmse_bbl_day == pytest.approx(sqrt(sum(squared_errors) / 3))
+
+    changed = compare(reports[:28] + tuple(replace(r, volume=r.volume * 20) for r in reports[28:]))
+    assert changed.outcomes[1].warnings == (warning,)
+    assert changed.outcomes[1].evaluation != collapsed.evaluation
+
+
+def test_raw_curve_warns_when_the_bounds_force_high_training_rates():
+    reports = _warning_reports(lambda age: 100)
+    candidates = tuple(
+        decline.ArpsRateCandidate(
+            label=label, b=0,
+            options=decline.RateTimeOptions(method="ordinary", rate_bounds_bbl_day=bounds,
+                                           decline_bounds_per_day=(0, 0.00001)),
+        )
+        for label, bounds in (("close", (1, 200)), ("high", (300, 400)))
+    )
+    result = decline.compare_monthly_rate_curves(
+        reports, history_start=reports[0].month, holdout_start=reports[28].month,
+        cutoff=reports[-1].through, candidates=candidates, include_refit=False,
+    )
+    close, high = result.outcomes
+    assert (close.warnings, close.rank) == ((), 1)
+    assert (high.status, high.warnings, high.rank) == ("fitted", ("far_from_training_rates",), 2)
