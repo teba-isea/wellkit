@@ -264,7 +264,7 @@ def _attempt(np, least_squares, start, budget, lower, upper, scaling, seed,
     initial_cost = None
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
-            initial_cost = _physical_cost(objective(start_values), rate_scale)
+            initial_cost = _physical_cost(objective(residuals(start_values)), rate_scale)
             opt = _run(np, least_squares, residuals, start_values, (lower, upper),
                        label="historical monthly rate fit", loss=loss, scale=loss_scale,
                        method=start.method, max_nfev=budget, tolerance=1e-11)
@@ -315,8 +315,16 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
         exponent = b if b_bounds is None else float(parameters[2])
         return np.asarray([_rate_at_scaled_age(q0, exponent, decline * float(t)) for t in times]) - observed
 
-    def objective(parameters):
-        return float(np.sum(loss((residuals(parameters) / loss_scale)**2)[0]) * squared_scale)
+    def objective(residual):
+        return float(np.sum(loss((residual / loss_scale)**2)[0]) * squared_scale)
+
+    rounding = 64 * float_info.epsilon
+
+    def residual_roundoff(residual, decline, exponent):
+        # The largest scaled time is one. Roundoff in the attenuation
+        # exponent propagates proportionally to the predicted rate.
+        log_drop = decline * _log_ratio(exponent * decline)
+        return rounding * observed + (rounding + rounding * log_drop) * np.abs(observed + residual)
 
     def improved_by_lower_decline(opt):
         if opt.x[1] <= lower[1] or not np.all(opt.fun < 0):
@@ -332,9 +340,12 @@ def _optimize(rows, weights, *, bounds, starts, options, b, b_bounds):
             return False
         witness = opt.x.copy()
         witness[1] = decline
-        current = 2.0 * float(opt.cost)
-        # Compare scaled sums with a relative floating-point margin.
-        return current - objective(witness) > 64 * float_info.epsilon * current
+        trial = residuals(witness)
+        with np.errstate(over="ignore", invalid="ignore"):
+            candidate_min = np.maximum(-opt.fun - residual_roundoff(opt.fun, float(opt.x[1]), exponent), 0)
+            trial_max = np.abs(trial) + residual_roundoff(trial, decline, exponent)
+            candidate_cost = objective(candidate_min)
+            return candidate_cost - objective(trial_max) > rounding * candidate_cost
 
     attempts = []
     for start in starts:
