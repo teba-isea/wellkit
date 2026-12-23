@@ -1,14 +1,14 @@
 """Midpoint monthly observations, bounded fit, and real calendar projection."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from math import expm1, log1p
 from typing import Literal
 
 from ..._errors import WellkitError
 from ._least_squares import dependencies, solve
 from .arps_monthly import (
-    ForecastRow, MonthlyVolume, _finite_number, _first, _forecast_start, _next,
+    ForecastRow, MonthlyVolume, _finite_number, _first, _forecast_start, _next, _reject_missing_months,
     forecast as _forecast, prepare as _prepare,
 )
 from .segmented_thm import SegmentedTHM, _Segment
@@ -339,11 +339,10 @@ def _workflow(history, model, *, as_of, months, objective, window, zeros, fallba
     origin = selected[0].month
     offset = lengths[first] / 2
     if gap_policy == "reject":
-        if window.mode == "manual" and (origin != start or _next(selected[-1].month) != stop):
-            raise WellkitError("manual window has a missing endpoint month", code="missing_month")
-        for left, right in zip(selected, selected[1:]):
-            if _next(left.month) != right.month:
-                raise WellkitError(f"missing month after {left.month.isoformat()}", code="missing_month")
+        begin, end = origin, selected[-1].month
+        if window.mode == "manual":
+            begin, end = start, (stop - timedelta(days=1)).replace(day=1)
+        _reject_missing_months([row.month for row in selected], begin, end, "the fitted period")
 
     zero_months = tuple(row.month for row in selected if row.volume_bbl == 0)
     if any(rate == 0 and row.volume_bbl > 0 for row, rate in zip(selected, rates, strict=True)):

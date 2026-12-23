@@ -90,6 +90,23 @@ def _tiny_exponential(q0: float, decline: float, offset: int, *, days: int = 0,
         return float(rate * integral * Decimal(fraction))
 
 
+def _reject_missing_months(reported: Sequence[date], first: date, last: date, period: str) -> None:
+    """Refuse a gap and count it. reported holds sorted, distinct months from first through last."""
+    missing = 12 * (last.year - first.year) + last.month - first.month + 1 - len(reported)
+    if not missing:
+        return
+    absent = first
+    for month in reported:
+        if month != absent:
+            break
+        absent = _next(absent)
+    count = "1 month is" if missing == 1 else f"{missing} months are"
+    raise WellkitError(
+        f"{count} missing from {period}, {first} through {last}. The first is {absent}",
+        code="missing_month",
+    )
+
+
 def _validate_window(start: date | None, stop: date | None) -> None:
     if start is not None:
         _first(start)

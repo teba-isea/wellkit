@@ -1,6 +1,8 @@
 """Acceptance checks for the experimental public fallback policy."""
 
+from calendar import monthrange
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 from runpy import run_path
 
@@ -16,6 +18,21 @@ EVALUATOR = run_path(
 @pytest.mark.parametrize("case", EVALUATOR["CASES"], ids=lambda case: case["id"])
 def test_fallback_sources_and_volumes(case):
     EVALUATOR["check_case"](case)
+
+
+def test_fallback_says_how_many_months_are_missing():
+    rates = {1: 10, 2: 20, 3: 100, 6: 80, 8: 70}
+    history = [decline.MonthlyVolume(date(2024, m, 1), rate * monthrange(2024, m)[1]) for m, rate in rates.items()]
+    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 8, 31), months=2)
+    assert result.fit_failure_code == "missing_month"
+    assert result.fit_failure_message == (
+        "3 months are missing from the fitted period, 2024-03-01 through 2024-08-01. The first is 2024-04-01"
+    )
+    # Base 15 bbl/d and excess 55, harmonic from the March peak, at calendar midpoints.
+    start = 1 + Fraction(13, 7) * 153 * 4 / 1461
+    expected = [days * (15 + 55 * start / (1 + Fraction(13, 7) * age * 4 / 1461))
+                for days, age in ((30, Fraction(367, 2)), (31, 214))]
+    assert [row.volume_bbl for row in result.forecast] == pytest.approx([float(v) for v in expected], rel=2e-12)
 
 
 @pytest.mark.parametrize(("volume", "as_of", "months", "code"), [

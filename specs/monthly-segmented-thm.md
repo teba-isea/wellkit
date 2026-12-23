@@ -47,7 +47,10 @@ half-open range with explicit month-start bounds within the cutoff, and
 calendar-average rate. Chronological order determines ties before
 perturbation. Duplicate months and invalid or partial observations in
 the candidate window are errors. By default, missing months in the selected range,
-including manual endpoints, are errors. No gaps are filled. A measured
+including manual endpoints, are errors. The message states how many months are
+missing from the fitted period and which is the first. The period runs from the
+first fitted month through the last report, or over the whole manual window.
+Months before the peak or after the last report are not counted. No gaps are filled. A measured
 zero inside the selected range is either retained or rejected by the
 explicit `zeros` policy. The default is `retain`.
 

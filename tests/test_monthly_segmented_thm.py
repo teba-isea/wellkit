@@ -160,6 +160,30 @@ def test_invalid_history_never_uses_fallback(rows, window, code):
     assert error.value.code == code
 
 
+def manual(first, stop):
+    return p.MonthlyWindow(mode="manual", start=date(2024, first, 1), stop=date(2024, stop, 1))
+
+
+@pytest.mark.parametrize(("reported", "window", "message"), [
+    ((1, 2, 4, 5), None,
+     "1 month is missing from the fitted period, 2024-01-01 through 2024-05-01. The first is 2024-03-01"),
+    ((1, 3, 6), None,
+     "3 months are missing from the fitted period, 2024-01-01 through 2024-06-01. The first is 2024-02-01"),
+    ((2, 5), p.MonthlyWindow(mode="first_peak"),
+     "2 months are missing from the fitted period, 2024-02-01 through 2024-05-01. The first is 2024-03-01"),
+    ((1, 2, 3), manual(1, 6),
+     "2 months are missing from the fitted period, 2024-01-01 through 2024-05-01. The first is 2024-04-01"),
+    ((3, 5), manual(1, 7),
+     "4 months are missing from the fitted period, 2024-01-01 through 2024-06-01. The first is 2024-01-01"),
+])
+def test_missing_month_message_counts_every_missing_month(reported, window, message):
+    rows = [d.MonthlyVolume(date(2024, month, 1), 1000 - month) for month in reported]
+    with pytest.raises(WellkitError) as error:
+        forecast(rows, window=window)
+    assert error.value.code == "missing_month"
+    assert str(error.value) == message
+
+
 @pytest.mark.parametrize(("settings", "code"), [
     ({"zeros": "reject"}, "measured_zero"),
     ({"objective": p.MonthlyObjective(residual="log", log_offset_bbl_day=0)}, "measured_zero"),

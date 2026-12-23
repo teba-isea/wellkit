@@ -81,6 +81,21 @@ def test_primary_schema(primary, code):
     assert caught.value.code == code
 
 
+@pytest.mark.parametrize(("months", "message"), [
+    ((1, 3), "1 month is missing from the primary volumes, 2024-01-01 through 2024-03-01. The first is 2024-02-01"),
+    ((6, 1, 3), "3 months are missing from the primary volumes, 2024-01-01 through 2024-06-01. The first is 2024-02-01"),
+])
+def test_missing_primary_months_are_counted(months, message):
+    oil = [decline.MonthlyVolume(date(2024, month, 1), 123) for month in months]
+    gas = [mp.GasMonthlyVolume(row.month, 123) for row in oil]
+    for refused in (lambda: mp.forecast_oil(oil, gor=GOR, wor=WOR, gas_basis=BASIS),
+                    lambda: mp.forecast_gas(gas, cgr=CGR, wgr=WGR, gas_basis=BASIS)):
+        with pytest.raises(WellkitError) as caught:
+            refused()
+        assert caught.value.code == "missing_month"
+        assert str(caught.value) == message
+
+
 @pytest.mark.parametrize(("gor", "code"), [
     (None, "invalid_ratio"),
     (CGR, "incompatible_ratio"),
