@@ -274,11 +274,11 @@ response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(oil))})
 assert response["ok"] and from_dict(response["result"]) == pb, response
 from wellkit import reservoir
 try:
-    reservoir.aquifer_response
+    reservoir.FracturedRectangle
 except ExperimentalWarning:
     pass
 else:
-    raise AssertionError("aquifer_response did not warn")
+    raise AssertionError("FracturedRectangle did not warn")
 """
 
 

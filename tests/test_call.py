@@ -391,7 +391,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
-    ("reservoir.aquifer_response", {}, "unknown_operation", None),
+    ("statistical_decline.fit_monthly", {}, "unknown_operation", None),
     (["series.shift_date"], {}, "unknown_operation", None),
     ("series.shift_date", [], "invalid_request", 1),
     ("series.shift_date", {"at": JAN}, "invalid_request", 1),
