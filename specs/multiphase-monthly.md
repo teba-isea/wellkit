@@ -88,8 +88,8 @@ volumes can make the fraction sensitive to errors in either measurement.
   ratio schedule must cover exactly the primary months with unique labels.
   There is no gap filling or extrapolation. Inputs represent full calendar-month
   realized volumes. Apply any uptime assumption upstream once.
-- The returned `MonthlyForecast(gas_basis, rows)` has time-ordered
-  `MonthlyForecastRow` records with `month`, `days`, `oil`, `gas`,
+- The returned `PhaseForecast(gas_basis, rows)` has time-ordered
+  `PhaseForecastRow` records with `month`, `days`, `oil`, `gas`,
   `condensate` and `water`. Each present phase has `PhaseVolume` fields
   `volume`, `average_rate`, `cumulative`, and `volume_unit` (`STB`, `scf`
   or `bbl`, with rates in the listed unit per day). Oil-primary rows have

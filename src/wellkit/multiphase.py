@@ -24,8 +24,8 @@ __all__ = [
     "GasMonthlyVolume",
     "GasStandard",
     "InstantaneousConstant",
-    "MonthlyForecast",
-    "MonthlyForecastRow",
+    "PhaseForecast",
+    "PhaseForecastRow",
     "MonthlyRatio",
     "MonthlyRatios",
     "PhaseVolume",
@@ -101,7 +101,7 @@ class PhaseVolume:
 
 
 @dataclass(frozen=True)
-class MonthlyForecastRow:
+class PhaseForecastRow:
     """Surface forecast for one month, with an absent oil or condensate phase."""
 
     month: date
@@ -113,11 +113,11 @@ class MonthlyForecastRow:
 
 
 @dataclass(frozen=True)
-class MonthlyForecast:
+class PhaseForecast:
     """Time-ordered forecasts at the declared gas reporting conditions."""
 
     gas_basis: GasStandard
-    rows: tuple[MonthlyForecastRow, ...]
+    rows: tuple[PhaseForecastRow, ...]
 
 
 def water_cut(*, oil_bbl: float, water_bbl: float) -> float | None:
@@ -136,7 +136,7 @@ def forecast_oil(
     gor: ConstantRatio | MonthlyRatios,
     wor: ConstantRatio | MonthlyRatios,
     gas_basis: GasStandard,
-) -> MonthlyForecast:
+) -> PhaseForecast:
     """Project gas and water from realized stock-tank oil and GOR/WOR."""
     volumes = _primary_volumes(_oil_months(primary), decline.MonthlyVolume, "volume_bbl")
     return _forecast(volumes, gor, wor, gas_basis, is_gas=False)
@@ -148,7 +148,7 @@ def forecast_gas(
     cgr: ConstantRatio | MonthlyRatios,
     wgr: ConstantRatio | MonthlyRatios,
     gas_basis: GasStandard,
-) -> MonthlyForecast:
+) -> PhaseForecast:
     """Project condensate and water from gas in scf and CGR/WGR in bbl/MMscf."""
     volumes = _primary_volumes(primary, GasMonthlyVolume, "volume_scf")
     return _forecast(volumes, cgr, wgr, gas_basis, is_gas=True)
@@ -190,7 +190,7 @@ class ContinuousForecast:
     """Phase volumes and first-stop offset in calendar days from forecast start."""
 
     gas_basis: GasStandard
-    rows: tuple[MonthlyForecastRow, ...]
+    rows: tuple[PhaseForecastRow, ...]
     elapsed_days: float
     causes: tuple[Literal["rate", "horizon"], ...]
 
@@ -347,7 +347,7 @@ def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
             _rounded(primary_volume * Fraction(water_ratios[month]) / divisor, "water volume"),
         )
         rows.append(_monthly_row(month, volumes, cumulative, is_gas=is_gas))
-    return MonthlyForecast(basis, tuple(rows))
+    return PhaseForecast(basis, tuple(rows))
 
 
 def _monthly_row(month, volumes, cumulative, *, is_gas):
@@ -361,7 +361,7 @@ def _monthly_row(month, volumes, cumulative, *, is_gas):
                                   _rounded(cumulative[index], "cumulative volume"), unit))
     main_phase, associated, water = phases
     oil, gas, condensate = (None, main_phase, associated) if is_gas else (main_phase, associated, None)
-    return MonthlyForecastRow(month, days, oil, gas, condensate, water)
+    return PhaseForecastRow(month, days, oil, gas, condensate, water)
 
 
 # Internal imports bypass the warning at the public boundary.
