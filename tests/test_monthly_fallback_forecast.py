@@ -45,6 +45,43 @@ def test_unexpected_optimizer_exception_raises(monkeypatch):
     assert caught.value is error
 
 
+def test_fit_uses_the_studied_evaluation_limit(monkeypatch):
+    def refuse(*args, max_nfev, **kwargs):
+        assert max_nfev == 400
+        raise ValueError("solver refused the synthetic fit")
+
+    monkeypatch.setattr("scipy.optimize.least_squares", refuse)
+    history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
+    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
+    assert result.fit_failure_code == "fit_failed"
+
+
+def test_missing_fit_dependency_raises(monkeypatch):
+    error = WellkitError("solver dependency unavailable", code="missing_dependency")
+
+    def refuse(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr("wellkit._kernels.decline.monthly_modular.dependencies", refuse)
+    history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
+    with pytest.raises(WellkitError) as caught:
+        production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
+    assert caught.value is error
+
+
+def test_assumed_decline_error_other_than_numeric_range_raises(monkeypatch):
+    error = WellkitError("unexpected assumed decline error", code="invalid_volume")
+
+    def refuse(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(production, "forecast_monthly_assumed_decline", refuse)
+    history = [decline.MonthlyVolume(date(2024, m, 1), 310) for m in range(1, 4)]
+    with pytest.raises(WellkitError) as caught:
+        production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1)
+    assert caught.value is error
+
+
 def test_python_only_experimental_api():
     assert production.forecast_monthly_with_fallback.__stability__ == "experimental"
     assert production.MonthlyFallbackForecast.__stability__ == "experimental"
