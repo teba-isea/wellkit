@@ -4,7 +4,7 @@ One radial, homogeneous, linear-diffusivity contract; exterior is infinite.
 Wd = integral_0^t q_D(s) ds, with the initial singular flux handled by mass
 conservation, never by evaluating q_D(0) or dropping an initial interval.
 """
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 from dataclasses import dataclass
 from math import exp, expm1, fsum, isfinite, log1p, sqrt
 
@@ -140,6 +140,6 @@ def wd_infinite_pressure(t_d, *, relative_tolerance=1e-4, max_cells=2048):
         cells *= 2
     raise WdError(
         "mesh_not_converged", 'mesh_change', difference,
-        f'at most {tolerance * value:g} at max_cells={max_cells}',
+        f'at most {_number_text(tolerance * value)} at max_cells={max_cells}',
         unit='dimensionless',
     )

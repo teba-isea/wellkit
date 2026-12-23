@@ -16,11 +16,37 @@
 - Stabilize `statistical_decline.objective` with `Observation`, `Noise`, `Weights`, `Loss` and the new `PowerLoss`, also through `wellkit.call` and as JSON. It replaces the experimental `curve_loss`, and its arguments changed: `objective(theta, noise, rows)` is now `objective(theta, rows, loss=noise, weights=weights)`, and `curve_loss(theta, rows, power=2, scale="log")` is now `objective(theta, rows, loss=PowerLoss(2, "log"), weights=weights)`.
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
 - Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
-  on lowercase snake case and report the rejected field, value, units and applicable limits.
-  Update handlers for experimental codes such as `OUTSIDE_DOMAIN` (now `invalid_domain`).
+  on lowercase snake case, and report the rejected field, value, units and applicable
+  limits. All of these codes belong to experimental functions or to Kestin. Codes of
+  functions that were already stable do not change. Update handlers as follows:
+  - Uppercase codes are now the same name in lowercase (`CRS_MISMATCH` is now
+    `crs_mismatch`), except the ones below.
+  - `OUTSIDE_DOMAIN` is now `invalid_domain`.
+  - `NON_FINITE_INPUT` is now `invalid_number`.
+  - `NON_FINITE_RESULT`, `NONFINITE_RESULT`, `UNREPRESENTABLE_RESULT`,
+    `UNREPRESENTABLE_AREA` and `OUTPUT_AREA_RANGE` are now `numeric_range`.
+  - `INCOMPATIBLE_STANDARD_BASE` is now `standard_condition_mismatch`, and
+    `NON_POSITIVE_COMPRESSIBILITY` is now `nonpositive_compressibility`.
+  - `fraction_sum` is now `sum_not_one`, and `viscosity_range` is now `numeric_range`.
+  - `density_outside_domain`, `radius_window`, `time_window` and, in
+    `aquifer_response`, `outside_time_domain` are now `invalid_domain`.
+  - The `binary_gas_viscosity` codes `invalid_temperature`, `invalid_viscosity`,
+    `invalid_interaction_viscosity`, `invalid_cross_section_ratio`,
+    `invalid_molar_mass`, `invalid_fraction`, `invalid_molar_density`,
+    `invalid_co_volumes` and `invalid_contact_diameters` are now `invalid_number`,
+    `invalid_domain` or, for a wrong number of values, `invalid_shape`.
+  - In `aquifer_response`, `invalid_time`, `invalid_tolerance` and
+    `invalid_radius_ratio` for a value that is not a finite number are now
+    `invalid_number`.
+  - In `spatial`, a coordinate, value, level or numeric parameter that is not a
+    finite number, including a boolean, is now `invalid_number`. An object that is
+    not a `Grid` is now `invalid_grid` in every operation.
+- Errors with a rejected field and value can be pickled, so a job in a process pool
+  returns its own error instead of breaking the pool.
 
 - `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
-  It is available through `wellkit.call` with the same inputs and results as in 0.6.0.
+  Its results match 0.6.0. It is new in `wellkit.call`, which 0.6.0 did not offer
+  for this function.
 
 - The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
   pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
@@ -69,7 +95,7 @@
 - Add experimental monthly ratio fit windows, dated exclusions, and water cut from liquid volumes.
 - Add experimental comparisons of declared monthly ratio fits on reserved months, ranked by associated-volume error conditional on actual primary volumes.
 - Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
-- Correct the experimental `fluids.water_viscosity_mccain` to use the published coefficient 0.9994. Its results increase by 0.32% to 0.54%.
+- Correct the experimental `fluids.water_viscosity_mccain` to use the published coefficient 0.9994, which raised its results by 0.32% to 0.54%. The function is removed in this same release (see above).
 
 ## [0.6.0] - 2026-12-19
 

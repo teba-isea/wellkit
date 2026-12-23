@@ -92,7 +92,7 @@ class CoverageIntegralTests(unittest.TestCase):
         for values in ([0],None,(0,1),[0,0],[1,0],[0,2]):
             self.assert_code('invalid_edges',grid(),p,x_edges=values,y_edges=[0,1])
         for value in (True,'0',None):
-            self.assert_code('invalid_edges',grid(),p,x_edges=[value,1],y_edges=[0,1])
+            self.assert_code('invalid_number',grid(),p,x_edges=[value,1],y_edges=[0,1])
         for value in (float('inf'),float('nan'),10**400):
             self.assert_code('invalid_number',grid(),p,x_edges=[0,value],y_edges=[0,1])
         self.assert_code('invalid_edges',grid([.5,1.5,2.5]),p,x_edges=[0,1,2,4],y_edges=[0,1])

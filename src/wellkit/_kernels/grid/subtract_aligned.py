@@ -12,7 +12,7 @@ class GridError(_ValueRejection):
 
 def _number(value, field, unit=""):
     if type(value) not in (int, float):
-        raise GridError('invalid_grid', field, value, 'a finite real number', unit=unit)
+        raise GridError('invalid_number', field, value, 'a finite real number', unit=unit)
     try:
         result = float(value)
     except OverflowError:

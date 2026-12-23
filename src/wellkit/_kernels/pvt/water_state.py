@@ -1,4 +1,5 @@
 """NaCl liquid viscosity and explicitly approximate undersaturated water state."""
+from ..._errors import _number_text
 from dataclasses import dataclass
 from math import isfinite
 
@@ -18,7 +19,7 @@ def _number(value, field, lower, upper):
     if not isfinite(value):
         raise WaterInputError('invalid_number', field, value, 'a finite real number')
     if not lower <= value <= upper:
-        raise WaterInputError('invalid_domain', field, value, f'from {lower:g} to {upper:g}, inclusive')
+        raise WaterInputError('invalid_domain', field, value, f'from {_number_text(lower)} to {_number_text(upper)}, inclusive')
     return value
 
 
@@ -87,7 +88,7 @@ def liquid_state(*, temperature_f, pressure_psia, salinity_weight_percent,
     if p < pb:
         raise WaterInputError(
             'unsupported_regime', 'pressure_psia', p,
-            f'at least the bubble point, {pb:g} psia',
+            f'at least the bubble point, {_number_text(pb)} psia',
         )
     eq = equilibrium_mccain_osif(temperature_f=temperature_f, pressure_psia=p,
         salinity_weight_percent=salinity_weight_percent, bubble_point_psia=pb,

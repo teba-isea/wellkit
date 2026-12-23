@@ -1,5 +1,5 @@
 """One explicit dry/sweet gravity-to-state contract; see specs/pvt-gas-state.md."""
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
 import math
@@ -83,7 +83,7 @@ def _kareem_slope(pr, tr, ppc, expected_z):
     if not math.isclose(computed_z,expected_z,rel_tol=1e-12,abs_tol=0):
         raise GasStateInputError(
             "derivative_model_mismatch", "z_factor", expected_z,
-            f'within 1e-12 relative of {computed_z:g}',
+            f'within 1e-12 relative of {_number_text(computed_z)}',
         )
     dh=(1+2*y-3*y*y)*dy
     dj=d+(2*e*y-f*g*y**(g-1))*dy
@@ -119,7 +119,7 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
                              (p,100.,8000.,"pressure_psia"),
                              (t,559.67,799.67,"temperature_rankine")):
         if not lo<=value<=hi:
-            raise GasStateInputError("invalid_domain",field, value, f'from {lo:g} to {hi:g}, inclusive')
+            raise GasStateInputError("invalid_domain",field, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
     mass=gamma*air
     if not 20.<=mass<=24.:
         raise GasStateInputError("invalid_domain","molar_mass_g_mol", mass, 'from 20.0 to 24.0, inclusive')

@@ -4,6 +4,7 @@ from fractions import Fraction
 import math
 
 from .polygon_mask import _area, _orient, _polygon
+from ..._errors import _number_text
 from .subtract_aligned import GridError, _grid
 
 
@@ -13,7 +14,7 @@ def _edges(values, centers, field, unit):
     converted = []
     for value in values:
         if type(value) not in (int, float):
-            raise GridError('invalid_edges', field, value, 'a finite coordinate', unit=unit)
+            raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit)
         try:
             value = float(value)
         except OverflowError:
@@ -34,7 +35,7 @@ def _edges(values, centers, field, unit):
         if abs(actual-expected) > tolerance:
             raise GridError(
                 'invalid_edges', field, actual,
-                f'within {tolerance!r} of edge {expected!r}',
+                f'within {_number_text(tolerance)} of edge {_number_text(expected)}',
                 unit=unit,
             )
     for center, lo, hi in zip(centers, converted, converted[1:]):
@@ -164,7 +165,7 @@ def coverage_integral(grid: dict, polygon: dict, *, x_edges: list, y_edges: list
             if not 0 <= area <= (xhi-xlo)*(yhi-ylo):
                 raise GridError(
                     'triangulation_failed', "covered_area", area,
-                    f'from 0 to {(xhi-xlo)*(yhi-ylo)!r}, inclusive',
+                    f'from 0 to {_number_text((xhi-xlo)*(yhi-ylo))}, inclusive',
                     unit=f"{grid['coordinate_unit']}²",
                 )
             value = grid['values'][j*nx+i]

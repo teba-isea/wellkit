@@ -1,4 +1,5 @@
 """Bounded McCain saturated volumes and derived integrated-Osif liquid branch."""
+from ..._errors import _number_text
 from dataclasses import dataclass
 from math import exp, isfinite, log1p
 
@@ -47,7 +48,7 @@ def equilibrium_mccain_osif(*, temperature_f, pressure_psia, salinity_weight_per
         (temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia), fields))
     for value, (lo, hi), field in zip(values, ((200.,250.), (1000.,10000.), (0.,26.), (1000.,5000.)), fields):
         if not lo <= value <= hi:
-            raise WaterInputError('invalid_domain', field, value, f'from {lo:g} to {hi:g}, inclusive')
+            raise WaterInputError('invalid_domain', field, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
     if salinity_basis != 'wt_percent_mccain_stock_density':
         raise WaterInputError(
             'unsupported_salinity_basis', 'salinity_basis', salinity_basis,

@@ -1,4 +1,5 @@
 """Documented oil correlations with caller-declared external gas-volume basis."""
+from ..._errors import _number_text
 import math
 
 from .gas_gravity import FreeGasVolumeFactor
@@ -38,13 +39,13 @@ def _gas_record(bg, fluid, p):
         if record[key] != fluid[key]:
             raise OilEquilibriumError(
                 'standard_condition_mismatch', 'gas_volume_factor.' + key, record[key],
-                f'{fluid[key]:g}',
+                f"{_number_text(fluid[key])} {'psia' if key.endswith('_psia') else '°F'}",
             )
     for key, expected in (('pressure_psia', p), ('temperature_f', fluid['temperature_f'])):
         if record[key] != expected:
             raise OilEquilibriumError(
                 'gas_state_mismatch', 'gas_volume_factor.' + key, record[key],
-                f'{expected:g}',
+                f"{_number_text(expected)} {'psia' if key.endswith('_psia') else '°F'}",
             )
     return FreeGasVolumeFactor(**record)
 

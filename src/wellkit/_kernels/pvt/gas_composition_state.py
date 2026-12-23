@@ -1,5 +1,5 @@
 """Explicit-composition PR gas state; see specs/pvt-gas-composition-state.md."""
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
 import math
@@ -49,17 +49,17 @@ def _text(value, field):
         )
 
 
-def _positive(value, field):
+def _positive(value, field, *, unit=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number')
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit)
     try:
         value = float(value)
     except (ValueError, OverflowError):
-        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number') from None
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit) from None
     if not math.isfinite(value):
-        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number')
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit)
     if value <= 0.0:
-        raise GasCompositionStateError("invalid_domain", field, value, 'greater than 0.0')
+        raise GasCompositionStateError("invalid_domain", field, value, 'greater than 0.0', unit=unit)
     return value
 
 
@@ -114,7 +114,7 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
                 "duplicate_molar_mass", row.name, row.name,
                 'a unique component name',
             )
-        mass = _positive(row.molar_mass_g_mol, "molar_masses."+row.name)
+        mass = _positive(row.molar_mass_g_mol, "molar_masses."+row.name, unit="g/mol")
         by_name[row.name] = ComponentMolarMass(row.name, mass, row.source)
     if set(by_name) != {r.name for r in state.components}:
         raise GasCompositionStateError(
@@ -132,7 +132,7 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
         if slope <= 1e-3*max(1.0, scale):
             raise GasCompositionStateError(
                 "ill_conditioned_root", label+".root", slope,
-                f'greater than {0.001 * max(1.0, scale):g}',
+                f'greater than {_number_text(0.001 * max(1.0, scale))}',
             )
     a, b, z, p = state.a_reduced, state.b_reduced, state.z_factor, state.pressure_kpa
     # F(Z,A,B)=0, A and B proportional to p at fixed T, y and kij.

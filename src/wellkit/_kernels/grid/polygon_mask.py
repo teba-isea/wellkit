@@ -8,7 +8,7 @@ from .subtract_aligned import GridError, _grid
 
 def _number(value, unit):
     if type(value) not in (int, float):
-        raise GridError('invalid_polygon', "point", value, 'a finite coordinate', unit=unit)
+        raise GridError('invalid_number', "point", value, 'a finite coordinate', unit=unit)
     try:
         value = float(value)
     except OverflowError:

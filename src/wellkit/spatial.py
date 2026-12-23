@@ -293,9 +293,9 @@ def contours(grid: Grid, *, levels: tuple[float, ...],
              saddle: Literal["high", "low"]) -> tuple[ContourLine, ...]:
     """Trace isolines by marching squares between centers; missing cells break lines."""
     if not isinstance(grid, Grid):
-        raise GridError("invalid_shape", "grid", grid, "a Grid")
-    x, y = _list(grid.x, "invalid_axis", "x"), _list(grid.y, "invalid_axis", "y")
-    values = _list(grid.values, "invalid_shape", "values")
+        raise GridError("invalid_grid", "grid", grid, "a Grid")
+    x, y = _list(grid.x, "invalid_grid", "x"), _list(grid.y, "invalid_grid", "y")
+    values = _list(grid.values, "invalid_grid", "values")
     if len(values) != len(x) * len(y):
         raise GridError("invalid_shape", "values", len(values), f"exactly {len(x) * len(y)} values")
     rows = [values[j * len(x):(j + 1) * len(x)] for j in range(len(y))]

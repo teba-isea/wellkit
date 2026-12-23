@@ -141,7 +141,7 @@ class PolygonMaskAreaTests(unittest.TestCase):
             self.assert_code('invalid_polygon',polygon_area,bad)
         # Resource bounds are checked before an invalid topology can be expensive.
         self.assert_code('invalid_polygon',polygon_area,polygon([[[i,0] for i in range(65)]+[[0,0]]]))
-        for value,code in ((True,'invalid_polygon'),('0','invalid_polygon'),(None,'invalid_polygon'),
+        for value,code in ((True,'invalid_number'),('0','invalid_number'),(None,'invalid_number'),
                            (float('nan'),'invalid_number'),(float('inf'),'invalid_number'),(10**400,'invalid_number')):
             bad=copy.deepcopy(p); bad['rings'][0][0][0]=value
             self.assert_code(code,polygon_area,bad)

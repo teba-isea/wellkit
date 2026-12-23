@@ -3,7 +3,7 @@
 Independent implementation of the explicit correlation, not an implicit HY/DAK
 solver. Source and transcription decisions: specs/pvt-gas-explicit-z.md.
 """
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 import math
 
@@ -47,7 +47,7 @@ def z_kareem(*, pressure_reduced: float, temperature_reduced: float,
     for value, low, high, field in ((p, 0.2, 15.0, "pressure_reduced"),
                                     (tr, 1.15, 3.0, "temperature_reduced")):
         if not low <= value <= high:
-            raise GasZInputError("invalid_domain", field, value, f'from {low:g} to {high:g}, inclusive')
+            raise GasZInputError("invalid_domain", field, value, f'from {_number_text(low)} to {_number_text(high)}, inclusive')
     if dry_hydrocarbon_gas is not True:
         raise GasZInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
     (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,

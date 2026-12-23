@@ -1,5 +1,5 @@
 """McCain (1991), SPE 18571, equations 49–61; see specs/pvt-water.md."""
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 import math
 from dataclasses import dataclass
@@ -51,7 +51,7 @@ def volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
         (s, 0.0, 26.0, "salinity_weight_percent"),
     ):
         if not low <= value <= high:
-            raise WaterInputError("invalid_domain", field, value, f'from {low:g} to {high:g}, inclusive')
+            raise WaterInputError("invalid_domain", field, value, f'from {_number_text(low)} to {_number_text(high)}, inclusive')
     if gas_saturated is not True:
         raise WaterInputError("unsupported_phase", "gas_saturated", gas_saturated, 'True')
     thermal_change = -0.010001 + 0.000133391*t + 0.000000550654*t*t
@@ -72,7 +72,7 @@ def _solution_state(temperature_f, pressure_psia, salinity_weight_percent,
         values, ((100., 250.), (1000., 10000.), (0., 30.), (1000., 10000.)), fields
     ):
         if not low <= value <= high:
-            raise WaterInputError("invalid_domain", field, value, f'from {low:g} to {high:g}, inclusive')
+            raise WaterInputError("invalid_domain", field, value, f'from {_number_text(low)} to {_number_text(high)}, inclusive')
     return values
 
 
@@ -114,12 +114,12 @@ def compressibility_above_bubble_point_osif(*, temperature_f: float,
         values, ((200., 270.), (1000., 20000.), (0., 200000.), (1000., 20000.)), fields
     ):
         if not low <= value <= high:
-            raise WaterInputError("invalid_domain", field, value, f'from {low:g} to {high:g}, inclusive')
+            raise WaterInputError("invalid_domain", field, value, f'from {_number_text(low)} to {_number_text(high)}, inclusive')
     t, p, s, pb = values
     if p < pb:
         raise WaterInputError(
             "below_bubble_point", "pressure_psia", p,
-            f'at least the bubble point, {pb:g} psia',
+            f'at least the bubble point, {_number_text(pb)} psia',
         )
     return 1.0 / (7.033*p + 0.5415*s - 537.0*t + 403300.0)
 
@@ -144,7 +144,7 @@ def compressibility_below_bubble_point_mccain(*, temperature_f: float,
     if p >= pb:
         raise WaterInputError(
             "not_below_bubble_point", "pressure_psia", p,
-            f'below the bubble point, {pb:g} psia',
+            f'below the bubble point, {_number_text(pb)} psia',
         )
     bw, bg, base = values
     _, b, c, factor = _solution_coefficients(t, s)

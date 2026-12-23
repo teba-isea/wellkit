@@ -1,4 +1,5 @@
 """Explicit dry-gas-volume contract for McCain effective water Cw below Pb."""
+from ..._errors import _number_text
 from dataclasses import dataclass
 from math import isfinite
 
@@ -54,13 +55,13 @@ def _check_bg(bg, t, p):
         if values[field] != expected:
             raise WaterInputError(
                 'standard_condition_mismatch', 'gas_volume_factor.'+field, values[field],
-                f'{expected:g}',
+                f"{_number_text(expected)} {'psia' if field.endswith('_psia') else '°F'}",
             )
     for field, expected in (('temperature_f', t), ('pressure_psia', p)):
         if values[field] != expected:
             raise WaterInputError(
                 'gas_state_mismatch', 'gas_volume_factor.'+field, values[field],
-                f'{expected:g}',
+                f"{_number_text(expected)} {'psia' if field.endswith('_psia') else '°F'}",
             )
     return values['bg_rb_scf']
 
@@ -82,7 +83,7 @@ def effective_state(*, temperature_f, pressure_psia, salinity_weight_percent,
     if not 1000 <= pb <= 30/psi_to_mpa:
         raise WaterInputError(
             'invalid_domain', 'bubble_point_psia', pb,
-            f'from 1000 to {30/psi_to_mpa:g}, inclusive',
+            f'from 1000 to {_number_text(30/psi_to_mpa)}, inclusive',
         )
     # For p<Pb, #84 evaluated at its liquid reference Pb_ref=p provides Eq59
     # liquid component at p, Eq49 volumes at p and gas-free viscosity. This is

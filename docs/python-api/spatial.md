@@ -11,7 +11,7 @@ from wellkit import spatial
 - Coordinates are planar and already projected. No operation reprojects, interprets longitude and latitude, or converts units.
 - `crs`, `coordinate_unit` and `value_unit` are labels the caller declares. Operations compare them literally and reject a mismatch with `crs_mismatch`, `coordinate_unit_mismatch` or `value_unit_mismatch`. Labels must be non-empty strings without surrounding spaces.
 - Numbers are Python `int` or `float`. `bool`, `NaN`, infinities and other numeric types are rejected, except that `contours` reads `NaN` as a missing value. Results are `float`.
-- Every rejection raises `wellkit.WellkitError` with a stable `code`. Contour codes are lowercase, as in their spec. All other codes are uppercase.
+- Every rejection raises `wellkit.WellkitError` with a stable `code`.
 - Results are frozen dataclasses. `dataclasses.asdict` gives JSON-ready data.
 
 ## Records
@@ -181,7 +181,7 @@ Marching squares between adjacent centers. A cell with a missing corner produces
 
 `ContourLine` fields: `level`, `points` (tuple of `(x, y)` in coordinate units, with the first point repeated last when closed), `closed`. Lines come sorted by level, then by points.
 
-Rejections: `invalid_saddle`, `invalid_axis`, `invalid_shape`, `invalid_value`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
+Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_axis`, `invalid_shape`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
 
 ```python
 peak = spatial.Grid(x=(0.0, 1.0, 2.0), y=(0.0, 1.0, 2.0),

@@ -1,5 +1,5 @@
 """Partial black-oil equilibrium: McCain (1991), Standing equations 2–6."""
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
 import math
@@ -58,9 +58,9 @@ def _fluid(fluid):
                       ('solution_gor_at_bubblepoint_scf_stb',20,1425)):
         value = result[key]
         if not lo <= value <= hi:
-            raise OilEquilibriumError('invalid_domain', key, value, f'from {lo:g} to {hi:g}, inclusive')
+            raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
         if key == 'stock_tank_api' and value == 45:
-            raise OilEquilibriumError('invalid_domain', key, value, f'from {lo:g} to {hi:g}, excluding 45')
+            raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, excluding 45')
     return result
 
 

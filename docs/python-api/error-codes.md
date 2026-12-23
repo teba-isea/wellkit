@@ -96,7 +96,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `invalid_cumulative_order` | [decline](decline.md) |
 | `invalid_date` | [decline](decline.md) |
 | `invalid_decline_limit` | [typewell](typewell.md) |
-| `invalid_domain` | [decline](decline.md) |
+| `invalid_domain` | [decline](decline.md), [fluids](fluids.md) |
 | `invalid_duplicates_policy` | [series](series.md) |
 | `invalid_effective` | [decline](decline.md), [production](production.md) |
 | `invalid_envelope` | [serialization](serialization.md) |
@@ -137,7 +137,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `invalid_moving_operation` | [series](series.md) |
 | `invalid_nominal` | [decline](decline.md) |
 | `invalid_null_policy` | [series](series.md) |
-| `invalid_number` | [decline](decline.md), [series](series.md) |
+| `invalid_number` | [decline](decline.md), [fluids](fluids.md), [series](series.md) |
 | `invalid_objective` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_observation` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [decline](decline.md), [production](production.md), [typewell](typewell.md) |
 | `invalid_observations` | [decline](decline.md#classic-production-scenarios) |
@@ -209,7 +209,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `nonpositive_resistance` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
-| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data) |
+| `numeric_range` | [decline](decline.md), [fluids](fluids.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data) |
 | `observation_outside_periods` | [series](series.md) |
 | `outside_declared_bdf` | [decline](decline.md) |
 | `outside_declared_bdf_window` | [decline](decline.md) |

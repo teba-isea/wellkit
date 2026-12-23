@@ -223,7 +223,7 @@ class SpatialApiTests(unittest.TestCase):
         self.assert_rejects("invalid_grid", spatial.subtract, {"x": [1]}, CELL)
         self.assert_rejects("invalid_grid", spatial.subtract,
                             dataclasses.replace(CELL, x=1), CELL)
-        self.assert_rejects("invalid_grid", spatial.subtract,
+        self.assert_rejects("invalid_number", spatial.subtract,
                             dataclasses.replace(CELL, values=(True,)), CELL)
         self.assert_rejects("invalid_samples", spatial.interpolate, [], TARGET,
                             spatial.IDW(power=2))

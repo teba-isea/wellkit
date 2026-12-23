@@ -1,14 +1,20 @@
 """Public fluid, spatial and aquifer range rejections with their physical limits."""
 
 import ast
+import importlib
 import inspect
+import multiprocessing
+import pickle
+import pkgutil
 import re
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, call, fluids, reservoir, spatial
+from wellkit import WellkitError, _kernels, call, fluids, reservoir, spatial
+from wellkit._errors import _ValueRejection
 
 
 def oil():
@@ -31,7 +37,7 @@ def coverage():
     return spatial.coverage_integral(grid, polygon, x_edges=(0,), y_edges=(0, 2))
 
 
-@pytest.mark.parametrize(("operation", "field", "details"), [
+REJECTIONS = [
     (lambda: fluids.oil_bubblepoint(replace(oil(), stock_tank_api=45)),
      "stock_tank_api", ("45.0", "°API", "excluding 45")),
     (lambda: fluids.oil(oil(), pressure_psia=100),
@@ -88,7 +94,10 @@ def coverage():
     (lambda: reservoir.aquifer_response(
         [200], inner_boundary="constant_rate", exterior=reservoir.SealedAquifer(radius_ratio=2)),
      "times_d", ("200.0", "dimensionless", "0.001 to 100")),
-])
+]
+
+
+@pytest.mark.parametrize(("operation", "field", "details"), REJECTIONS)
 def test_public_rejection_reports_value_units_and_limit(operation, field, details):
     with pytest.raises(WellkitError) as caught:
         operation()
@@ -143,3 +152,126 @@ def test_all_rejection_sites_supply_code_field_value_and_constraint():
                 assert isinstance(field.value, str) and field.value, location
             if isinstance(constraint, ast.Constant):
                 assert isinstance(constraint.value, str) and constraint.value, location
+
+
+def assert_round_trips(error):
+    for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+        copy = pickle.loads(pickle.dumps(error, protocol))
+        assert type(copy) is type(error)
+        assert str(copy) == str(error)
+        assert copy.args == error.args
+        assert copy.to_dict() == error.to_dict()
+        # code, field, value, limit and unit
+        assert repr(sorted(vars(copy).items())) == repr(sorted(vars(error).items()))
+
+
+@pytest.mark.parametrize("operation", [case[0] for case in REJECTIONS] + [
+    lambda: fluids.water_viscosity_kestin(temperature_c=19, pressure_mpa=20, nacl_molality=1),
+    lambda: spatial.subtract(1, 2),
+])
+def test_public_rejection_survives_pickle(operation):
+    with pytest.raises(WellkitError) as caught:
+        operation()
+    assert_round_trips(caught.value)
+
+
+def test_every_rejection_class_survives_pickle():
+    for module in pkgutil.walk_packages(_kernels.__path__, _kernels.__name__ + "."):
+        importlib.import_module(module.name)
+    classes = [_ValueRejection, *_ValueRejection.__subclasses__()]
+    assert len(classes) > 10
+    for cls in classes:
+        assert_round_trips(cls("invalid_domain", "pressure_mpa", 31.0, "from 1 to 30, inclusive"))
+
+
+def test_unpicklable_rejected_value_keeps_the_rest_of_the_error():
+    with pytest.raises(WellkitError) as caught:
+        spatial.subtract(lambda: None, None)
+    copy = pickle.loads(pickle.dumps(caught.value))
+    assert (str(copy), copy.code, copy.field) == (str(caught.value), "invalid_grid", "grid")
+    assert copy.expected == "a Grid"
+    assert copy.value.startswith("<function")
+
+
+def test_rejected_job_returns_its_error_and_the_other_job_finishes():
+    grid = spatial.Grid(x=(1,), y=(1,), values=(3,), crs="synthetic",
+                        coordinate_unit="m", value_unit="u")
+    other = replace(grid, crs="elsewhere")
+    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+        rejected = pool.submit(spatial.subtract, grid, other)
+        accepted = pool.submit(spatial.subtract, grid, grid)
+        with pytest.raises(WellkitError) as caught:
+            rejected.result(timeout=60)
+        assert accepted.result(timeout=60).values == (0.0,)
+    assert (type(caught.value).__name__, caught.value.code) == ("GridError", "crs_mismatch")
+
+
+@pytest.mark.parametrize(("field", "unit"), [
+    ("cg_per_kpa", "1/kPa"),
+    ("dz_dp_per_kpa", "1/kPa"),
+    ("cg_per_psi", "1/psi"),
+    ("first_density_coefficient_pa_s_m3_per_mol", "Pa·s·m³/mol"),
+    ("co_volumes_m3_per_mol", "m³/mol"),
+    ("viscosity_pa_s", "Pa·s"),
+    ("pressure_kpa", "kPa"),
+])
+def test_unit_follows_the_longest_field_suffix(field, unit):
+    assert _ValueRejection("numeric_range", field, 1.0, "a finite result").unit == unit
+
+
+@pytest.mark.parametrize("operation", [
+    lambda grid: spatial.subtract(1, grid),
+    lambda grid: spatial.contours(1, levels=(1,), saddle="high"),
+])
+def test_spatial_has_one_code_for_an_object_that_is_not_a_grid(operation):
+    with pytest.raises(WellkitError) as caught:
+        operation(None)
+    assert caught.value.code == "invalid_grid"
+
+
+def test_spatial_has_one_code_for_a_boolean_given_as_a_number():
+    grid = spatial.Grid(x=(1,), y=(1,), values=(1,), crs="synthetic",
+                        coordinate_unit="m", value_unit="u")
+    boolean = replace(grid, values=(True,))
+    square_grid = replace(grid, x=(1, 2), y=(1, 2), values=(1, 1, 1, 1))
+    square = ((0, 0), (2, 0), (2, 2), (0, 2), (0, 0))
+    polygon = spatial.Polygon(exterior=square, crs="synthetic", coordinate_unit="m")
+    operations = [
+        lambda: spatial.subtract(boolean, grid),
+        lambda: spatial.contours(replace(square_grid, values=(True, 1, 1, 1)), levels=(1,), saddle="high"),
+        lambda: spatial.contours(square_grid, levels=(True,), saddle="high"),
+        lambda: spatial.polygon_area(replace(polygon, exterior=((True, 0),) + square[1:])),
+        lambda: spatial.coverage_integral(grid, polygon, x_edges=(True, 2), y_edges=(0, 2)),
+        lambda: interpolate(spatial.IDW(power=True)),
+    ]
+    for operation in operations:
+        with pytest.raises(WellkitError) as caught:
+            operation()
+        assert caught.value.code == "invalid_number"
+
+
+def test_rational_values_and_limits_are_written_as_short_decimals():
+    grid = spatial.Grid(x=(1, 2), y=(1,), values=(1, 1), crs="synthetic",
+                        coordinate_unit="m", value_unit="u")
+    square = ((0, 0), (1e200, 0), (1e200, 1e200), (0, 1e200), (0, 0))
+    polygon = spatial.Polygon(exterior=square, crs="synthetic", coordinate_unit="m")
+    for operation, text in [
+        (lambda: spatial.coverage_integral(grid, polygon, x_edges=(0.5, 1.6, 2.5), y_edges=(0.5, 1.5)),
+         "within about "),
+        (lambda: spatial.polygon_area(polygon), "area = about 1.0e+400"),
+    ]:
+        with pytest.raises(WellkitError) as caught:
+            operation()
+        assert text in str(caught.value)
+        assert len(str(caught.value)) < 200
+
+
+def test_mismatched_gas_state_limit_carries_its_unit():
+    bg = fluids.FreeGasVolumeFactor(bg_rb_scf=0.001, pressure_psia=1999.5, temperature_f=150,
+                                    standard_pressure_psia=14.65, standard_temperature_f=60)
+    with pytest.raises(WellkitError) as caught:
+        fluids.water(temperature_f=220, pressure_psia=2000, salinity_weight_percent=4,
+                     bubble_point_psia=3000, gas_volume_factor=bg)
+    assert caught.value.code == "gas_state_mismatch"
+    assert str(caught.value) == (
+        "gas_state_mismatch: gas_volume_factor.temperature_f = 150.0 °F. Expected 220 °F")

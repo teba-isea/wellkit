@@ -2,7 +2,7 @@
 
 See specs/pvt-gas-transport.md for source versions, units and restricted domains.
 """
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 import math
 
@@ -94,7 +94,7 @@ def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
         if not lo <= value <= hi:
             raise GasTransportInputError(
                 "invalid_domain", field, value,
-                f'from {lo:g} to {hi:g}, inclusive',
+                f'from {_number_text(lo)} to {_number_text(hi)}, inclusive',
             )
     _gas(dry_sweet_hydrocarbon_gas)
     k = (9.4 + 0.02*mass)*t**1.5 / (209.0 + 19.0*mass + t)

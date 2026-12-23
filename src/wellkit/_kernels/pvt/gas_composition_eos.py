@@ -1,5 +1,5 @@
 """Original Peng–Robinson EOS with explicit data; see specs/pvt-gas-composition-eos.md."""
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
 import math
@@ -75,7 +75,7 @@ def _unique_root(a, b):
     if abs(d) <= 1e-12 * max(abs(u), abs(v), 1e-30):
         raise GasCompositionEOSError(
             "ambiguous_root", "state", d,
-            f'root discriminant magnitude greater than {1e-12 * max(abs(u), abs(v), 1e-30):g}',
+            f'root discriminant magnitude greater than {_number_text(1e-12 * max(abs(u), abs(v), 1e-30))}',
         )
     if d < 0.0:
         raise GasCompositionEOSError("non_unique_root", "state", d, 'a positive root discriminant')
@@ -229,7 +229,7 @@ def gas_volume_peng_robinson1976(components, *, interactions,
         if not math.isfinite(volume) or volume <= 0.0:
             raise GasCompositionEOSError(
                 "numerical_failure", "molar_volume", volume,
-                'finite and greater than 0',
+                'finite and greater than 0', unit="m³/mol"
             )
     except (OverflowError, ZeroDivisionError, ValueError) as exc:
         if isinstance(exc, GasCompositionEOSError):

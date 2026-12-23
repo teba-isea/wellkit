@@ -106,15 +106,18 @@ class GridSubtractAlignedTests(unittest.TestCase):
     def test_structure_types_and_result_ownership(self):
         a, b = self.operands()
         for key, values in {'shape': [None, [2], [2, -3], (2, 3)],
-                            'x': [None, [True, 110, 120]],
-                            'y': [[200, '210']],
-                            'values': [[0] * 5, [False] * 6],
+                            'x': [None],
+                            'values': [[0] * 5],
                             'crs': [' EPSG:32620', 'EPSG:32620 ', None],
                             'value_unit': [' ', 1]}.items():
             for value in values:
                 bad = copy.deepcopy(b)
                 bad[key] = value
                 self.assert_code('invalid_grid', a, bad)
+        for key, value in (('x', [True, 110, 120]), ('y', [200, '210']), ('values', [False] * 6)):
+            bad = copy.deepcopy(b)
+            bad[key] = value
+            self.assert_code('invalid_number', a, bad)
         for value in (None, [], 'grid'):
             self.assert_code('invalid_grid', value, b)
         result = subtract_aligned(a, b)

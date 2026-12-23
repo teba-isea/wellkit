@@ -4,7 +4,7 @@ Separate pressure-step cumulative influx and constant-rate pressure-drop modes.
 Standard-library finite volumes and converged spectral evaluation; no other
 boundary or dimensional-unit conversion is inferred.
 """
-from ..._errors import _ValueRejection
+from ..._errors import _ValueRejection, _number_text
 from dataclasses import dataclass
 from functools import lru_cache
 from math import exp, fsum, isfinite, log, log1p, sqrt
@@ -127,7 +127,7 @@ def _eigenpair(masses, conductances, left, diagonal, off, index):
         if not isfinite(candidate) or candidate <= 0 or abs(correction) > 1e-5*max(1, eigenvalue):
             raise SealedAnnulusError(
                 "eigensystem_not_converged", 'eigenvalue', candidate,
-                f'finite and positive with correction at most {1e-5*max(1,eigenvalue):g}',
+                f'finite and positive with correction at most {_number_text(1e-5*max(1,eigenvalue))}',
             )
         eigenvalue = candidate
         if abs(correction) <= 2e-14*max(1, eigenvalue):
@@ -136,7 +136,7 @@ def _eigenpair(masses, conductances, left, diagonal, off, index):
     if not isfinite(flux) or derivative == 0 or abs(flux/derivative) > 1e-11*max(1, eigenvalue):
         raise SealedAnnulusError(
             "eigensystem_not_converged", 'eigenvalue', eigenvalue,
-            f'finite flux and correction at most {1e-11*max(1,eigenvalue):g}',
+            f'finite flux and correction at most {_number_text(1e-11*max(1,eigenvalue))}',
         )
     norm = sqrt(fsum(mass*v*v for mass, v in zip(masses, vector)))
     if not isfinite(norm) or norm == 0:
@@ -155,7 +155,7 @@ def _eigenpair(masses, conductances, left, diagonal, off, index):
     if not isfinite(residual) or residual > 1e-7*max(1, eigenvalue):
         raise SealedAnnulusError(
             "eigensystem_not_converged", 'residual', residual,
-            f'finite and at most {1e-7*max(1,eigenvalue):g}',
+            f'finite and at most {_number_text(1e-7*max(1,eigenvalue))}',
         )
     return eigenvalue, normalized
 
@@ -267,7 +267,7 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
                (mode == 'pressure_step' and v > capacity) for v in values):
             raise SealedAnnulusError(
                 "eigensystem_not_converged", 'samples', values,
-                f'finite and nonnegative, at most {capacity:g} for pressure_step',
+                f'finite and nonnegative, at most {_number_text(capacity)} for pressure_step',
                 unit='dimensionless',
             )
         if previous is not None:
@@ -288,5 +288,5 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
             break
     raise SealedAnnulusError(
         "mesh_not_converged", 'max_cells', max_cells,
-        f'enough cells to meet atol={atol:g} and rtol={rtol:g}',
+        f'enough cells to meet atol={_number_text(atol)} and rtol={_number_text(rtol)}',
     )
