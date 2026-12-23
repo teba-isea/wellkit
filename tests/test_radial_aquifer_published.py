@@ -125,6 +125,19 @@ for neighbour in ("FracturedRectangle", "HorizontalPartial"):
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
+def test_surface_range_message_shows_the_exact_limit():
+    scales = reservoir.RadialScales(
+        permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, porosity=0.2,
+        total_compressibility_per_pa=1e-9, well_radius_m=0.1, initial_pressure_pa=2e7,
+        bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
+    low = 0.01 * scales.time_scale_s
+    with pytest.raises(wellkit.WellkitError) as caught:
+        reservoir.radial_surface_rate(0.0002, scales=scales)
+    assert low > 0.0002
+    assert f"from {low!r} to" in str(caught.value) and "this time gives t_D = 0.00999" in str(caught.value)
+    assert reservoir.radial_surface_rate(low, scales=scales).radial.time_d == pytest.approx(0.01)
+
+
 @pytest.mark.parametrize(("call", "code", "field"), [
     (lambda: reservoir.radial_rate("1"), "invalid_number", "time_d"),
     (lambda: reservoir.radial_rate(10**5000), "invalid_number", "time_d"),

@@ -102,11 +102,17 @@ def radial():
         permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, porosity=0.2,
         total_compressibility_per_pa=1e-9, well_radius_m=0.1, initial_pressure_pa=2e7,
         bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
-    time_scale = 0.2 * 0.001 * 1e-9 * 0.1**2 / 1e-13
     rate_scale = 2 * np.pi * 1e-13 * 10 * 1e7 / (0.001 * 1.2)
+    def surface(t):
+        elapsed = t * scales.time_scale_s
+        try:
+            return reservoir.radial_surface_rate(elapsed, scales=scales).surface_rate_m3_s
+        except ValueError:  # a rounded end of the range falls one float outside it
+            inward = float(np.nextafter(elapsed, np.inf if t < 1 else 0))
+            return reservoir.radial_surface_rate(inward, scales=scales).surface_rate_m3_s
+
     worst("radial_surface_rate, relative", [
-        (abs(reservoir.radial_surface_rate(t * time_scale, scales=scales).surface_rate_m3_s
-             / (rate_scale * rate(t)) - 1), t) for t in grid(0.0101, 9.9e5, 41)])
+        (abs(surface(t) / (rate_scale * rate(t)) - 1), t) for t in grid(0.01, 1e6, 43)])
 
 
 def _response(times, boundary, exterior):
