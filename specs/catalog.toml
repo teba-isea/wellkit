@@ -96,8 +96,10 @@ schema = 1
 "series.select_positions" = 1
 "series.shift_date" = 1
 "spatial.contours" = 1
+"spatial.convex_hull" = 1
 "spatial.coverage_integral" = 1
 "spatial.interpolate" = 1
+"spatial.kriging_variance" = 1
 "spatial.mask_centers" = 1
 "spatial.overlay" = 1
 "spatial.polygon_area" = 1
@@ -636,6 +638,8 @@ routes = [
     "spatial.Kriging",
     "spatial.LinearVariogram",
     "spatial.SphericalVariogram",
+    "spatial.kriging_variance",
+    "spatial.convex_hull",
     "spatial.mask_centers",
     "spatial.contours",
     "spatial.overlay",
@@ -648,6 +652,7 @@ contracts = [
     "grid-idw",
     "grid-thin-plate",
     "grid-ordinary-kriging",
+    "grid-convex-hull",
     "grid-polygon-mask-area",
     "grid-contours",
     "grid-overlay",
