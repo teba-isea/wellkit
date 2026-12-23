@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, spatial
+from wellkit import WellkitError, call, spatial, to_dict
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAME = {"crs": "LOCAL", "coordinate_unit": "m"}
@@ -177,6 +177,64 @@ def test_touching_input_rings_are_refused_with_a_remedy():
                                        [(0, 2), (2, 1), (2, 3), (0, 2)]]))
     assert caught.value.code == "invalid_polygon"
     assert "strictly inside the exterior" in str(caught.value)
+
+
+@pytest.mark.parametrize(("method", "change"), [
+    (spatial.IDW(power=2, max_neighbors=3), "omit"), (spatial.IDW(power=2), "null"),
+    (spatial.ThinPlate(max_neighbors=3), "omit"), (spatial.ThinPlate(), "null"),
+    (spatial.Kriging(variogram=spatial.LinearVariogram(nugget=0, slope=1)), "null"),
+])
+def test_call_names_a_missing_number_of_neighbors(method, change):
+    request = _interpolate_request(method)
+    if change == "omit":
+        del request["method"]["data"]["max_neighbors"]
+    error = call("spatial.interpolate", request)["error"]
+    assert (error["code"], error["field"]) == ("invalid_options", "max_neighbors")
+
+
+def _interpolate_request(method):
+    samples = spatial.SampleSet(samples=(spatial.Sample(x=0, y=0, value=1),), value_unit="u", **FRAME)
+    return {"samples": to_dict(samples), "method": to_dict(method),
+            "destination": to_dict(spatial.GridGeometry(x=(1,), y=(1,), **FRAME))}
+
+
+def test_an_option_a_method_does_not_use_is_refused():
+    with pytest.raises(TypeError):
+        spatial.ThinPlate(max_neighbors=3, min_neighbors=3)
+    request = _interpolate_request(spatial.ThinPlate(max_neighbors=3))
+    request["method"]["data"]["min_neighbors"] = 3
+    assert call("spatial.interpolate", request)["error"]["code"] == "invalid_envelope"
+
+
+@pytest.mark.parametrize(("method", "field", "text"), [
+    (spatial.IDW(power=2, max_neighbors=0), "max_neighbors", "Expected an integer at least 1"),
+    (spatial.Kriging(variogram=spatial.LinearVariogram(nugget=0, slope=1), max_neighbors=13),
+     "max_neighbors", "from 2 to 12"),
+    (spatial.Kriging(variogram=spatial.LinearVariogram(nugget=0, slope=1), max_neighbors=3, min_neighbors=1),
+     "min_neighbors", "from 2 to 12"),
+    (spatial.Kriging(variogram=spatial.LinearVariogram(nugget=-1, slope=1), max_neighbors=3),
+     "variogram.nugget", "at least 0"),
+    (spatial.Kriging(variogram=spatial.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=0),
+                     max_neighbors=3), "variogram", "'correlation_range': 0"),
+])
+def test_method_rejections_use_public_names(method, field, text):
+    with pytest.raises(WellkitError) as caught:
+        _value(((0, 0, 1), (1, 0, 2), (0, 1, 3)), (1, 1), method)
+    assert caught.value.field == field
+    assert text in str(caught.value)
+
+
+def test_uncovered_area_beyond_float_range_is_refused():
+    grid = _grid((1,), (1,), (10,))
+    with pytest.raises(WellkitError) as caught:
+        spatial.coverage_integral(grid, _rectangle(0, 0, 1e200, 1e200), x_edges=(0, 2), y_edges=(0, 2))
+    assert (caught.value.code, caught.value.field) == ("numeric_range", "uncovered_area")
+
+
+def test_contours_reports_a_bad_axis_as_an_invalid_grid():
+    with pytest.raises(WellkitError) as caught:
+        spatial.contours(_grid((1, 0), (0, 1), (0, 1, 0, 1)), levels=(0.5,), saddle="high")
+    assert caught.value.code == "invalid_grid"
 
 
 def test_precision_bounds_hold():

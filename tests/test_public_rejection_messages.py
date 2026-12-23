@@ -316,7 +316,7 @@ def test_mismatched_gas_state_limit_carries_its_unit():
     (spatial.SphericalVariogram(nugget=0, partial_sill=True, correlation_range=1),
      "variogram.partial_sill", "u²"),
     (spatial.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=True),
-     "variogram.range", "m"),
+     "variogram.correlation_range", "m"),
 ])
 def test_variogram_rejection_carries_its_unit(variogram, field, unit):
     with pytest.raises(WellkitError) as caught:
