@@ -61,7 +61,7 @@ class IntervalReport:
 
 @dataclass(frozen=True)
 class IntervalHistoryRow:
-    """Observed volume in the supplied unit, rates per day and ages in days."""
+    """Observed volume in the supplied unit, rates in that unit per day, and ages in days."""
 
     period: Period
     elapsed_days: int
