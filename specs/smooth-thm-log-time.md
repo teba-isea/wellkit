@@ -97,10 +97,23 @@ Shape and value errors use `invalid_samples`, time errors use
 `invalid_time`, invalid windows use `invalid_smoothing`, and
 unrepresentable derivatives use `numeric_range`.
 
-The stable log-time grid also has a named JSON operation. The experimental
-Bourdet derivative runs through Python and its float tuple can be serialized
-by Wellkit's JSON value API. The smooth curve, like the segmented curve, is
-a Python-only model.
+`wellkit.call("series.bourdet_derivative", request)` is method contract version
+1. The published check is Table 1 of SPE-12777 (superposition time, pressure
+change in psi and the derivative for L = 0 and L = 0.1), read through the
+[MIT-licensed transcription in petbox-dev/dca](https://github.com/petbox-dev/dca/blob/master/docs/bourdet_validation.py).
+The SPE paper itself was not read. The paper's L is in natural log units, so
+L = 0.1 is `smoothing_decades=0.1/ln(10)`, with `times=exp(superposition time)`.
+Over the 102 interior rows, 100 (L = 0) and 99 (L = 0.1) agree within 0.1 %.
+With the printed rounding (pressure 0.005 psi, time 0.000005) propagated through
+the stencil, all interior rows agree except those from 0.25 to 0.333 h for
+L = 0, where the largest difference is 0.32 psi (0.17 %), and from 0.229 to
+0.333 h for L = 0.1, also at most 0.32 psi. The cause of that difference was not found.
+The test copies the last 15 rows. On y = A ln(t) + B the derivative is A at
+every point to binary64 rounding.
+
+`log_time_grid` and `bourdet_derivative` are stable and have named JSON
+operations. Their float tuples can be serialized by Wellkit's JSON value API.
+The smooth curve, like the segmented curve, is a Python-only model.
 
 ## Acceptance
 

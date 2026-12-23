@@ -96,7 +96,9 @@ class THMExponentialTerminal:
     @property
     def decline_per_day(self) -> float:
         return convert_decline(self.annual_tangent, from_period_days=_YEAR_DAYS,
-                               to_period_days=1, from_convention="tangent")
+                               to_period_days=1, from_convention="tangent",
+                               to_convention="nominal", b=0.0, from_unit="fraction",
+                               to_unit="fraction")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -138,7 +140,8 @@ class _THMInputs:
         if not _finite_number(initial_b) or not 0 <= initial_b <= 2:
             raise WellkitError("initial_b must be in [0, 2]", code="invalid_b")
         decline = convert_decline(annual_secant, from_period_days=_YEAR_DAYS, to_period_days=1,
-                                  from_convention="secant", b=initial_b)
+                                  from_convention="secant", to_convention="nominal",
+                                  b=initial_b, from_unit="fraction", to_unit="fraction")
         return cls(q0_bbl_day=q0_bbl_day, decline_per_day=decline, final_b=final_b,
                    telf_days=telf_days, initial_b=initial_b, terminal=terminal)
 

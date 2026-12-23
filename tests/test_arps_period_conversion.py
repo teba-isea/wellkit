@@ -6,13 +6,19 @@ from wellkit import WellkitError
 from wellkit.decline import convert_decline
 
 
+EXPLICIT = {"from_convention": "nominal", "to_convention": "nominal", "b": 0,
+            "from_unit": "fraction", "to_unit": "fraction"}
+
+
 @pytest.mark.parametrize("b, nominal", [(0, -0.03), (-1, -0.03), (1e-320, 0.03),
                                           (1, 0.03), (2.5, 0.03)])
 def test_period_round_trip(b, nominal):
     annual_percent = convert_decline(nominal, from_period_days=1, to_period_days=365.25,
-                                     to_convention="secant", to_unit="percent", b=b)
+                                     from_convention="nominal", to_convention="secant",
+                                     from_unit="fraction", to_unit="percent", b=b)
     recovered = convert_decline(annual_percent, from_period_days=365.25, to_period_days=1,
-                                from_convention="secant", from_unit="percent", b=b)
+                                from_convention="secant", to_convention="nominal",
+                                from_unit="percent", to_unit="fraction", b=b)
     assert recovered == pytest.approx(nominal, rel=2e-11)
 
 
@@ -31,20 +37,20 @@ def test_period_round_trip(b, nominal):
 ])
 def test_period_rejections(value, options, code):
     with pytest.raises(WellkitError) as caught:
-        convert_decline(value, **({"from_period_days": 1, "to_period_days": 1} | options))
+        convert_decline(value, **(EXPLICIT | {"from_period_days": 1, "to_period_days": 1} | options))
     assert caught.value.code == code
 
 
 def test_period_ratio_need_not_fit_a_float():
     convert = convert_decline
-    assert convert(1e-200, from_period_days=1e-200, to_period_days=1e200) == 1e200
-    assert convert(1e200, from_period_days=1e200, to_period_days=1e-200) == 1e-200
+    assert convert(1e-200, from_period_days=1e-200, to_period_days=1e200, **EXPLICIT) == 1e200
+    assert convert(1e200, from_period_days=1e200, to_period_days=1e-200, **EXPLICIT) == 1e-200
 
 
 def test_conversion_accepts_near_harmonic_and_tiny_inputs():
     for b in (nextafter(1.0, 0.0), 1.0, nextafter(1.0, inf)):
         loss = convert_decline(1e-100, from_period_days=1, to_period_days=30,
-                               to_convention="secant", b=b)
+                               **(EXPLICIT | {"to_convention": "secant", "b": b}))
         assert loss == pytest.approx(3e-99, rel=1e-14, abs=0)
     assert convert_decline(0, from_period_days=5e-324, to_period_days=1e308,
-                           to_convention="secant", b=1e308) == 0
+                           **(EXPLICIT | {"to_convention": "secant", "b": 1e308})) == 0

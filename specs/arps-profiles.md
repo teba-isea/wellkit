@@ -15,8 +15,8 @@ cumulative.
 ### Period conversion
 
 `convert_decline(value, *, from_period_days, to_period_days,
-from_convention="nominal", to_convention="nominal", b=0,
-from_unit="fraction", to_unit="fraction")` returns a float. A period is a
+from_convention, to_convention, b, from_unit, to_unit)` returns a float. Every
+argument is required because each one changes the result. A period is a
 strictly positive fixed duration in days. Both conventions accept
 `"nominal"`, `"secant"` and `"tangent"`. Units are `"fraction"` or
 `"percent"` for each side, including nominal values. Nominal values are
@@ -36,6 +36,24 @@ boundary. Tangent and nominal ignore finite b. For participating secants b=0
 accepts either sign, and nonzero b must share the sign of nonzero D or e. A
 finite b > 1 is valid. Effective input must be strictly less than full loss.
 Growth can have effective loss less than -100%. Zero converts exactly.
+
+This conversion is stable. Its relations are exact. Published cases:
+PetroWiki, "Production forecasting decline curve analysis" (a web encyclopedia
+page, [archived copy](https://web.archive.org/web/2023id_/https://petrowiki.spe.org/Production_forecasting_decline_curve_analysis)),
+prints that an effective 10% per year equals a nominal 10.54% per year. Rfour
+Energy, ["Arps decline: a practical guide"](https://rfourenergy.com/blog/arps-dca-practical-guide),
+Table 2 (a company technical page with the author's own worked values, not a
+peer-reviewed source), prints tangent 55.1% and secant 55.1%, 49.0% and 44.4%
+for a nominal 0.80 per year with b = 0, 0.5 and 1. Both print rounded values.
+Period changes, b above 1 and growth are checked by hand-worked cases.
+
+The inputs are taken as exact. The result carries no uncertainty estimate, and
+binary64 rounding is the only numerical error. An effective loss close to 100%
+loses precision on the way back. Every rejection has `code` and, when one
+argument is at fault, `field`: `invalid_number`, `invalid_interval`,
+`invalid_convention`, `invalid_unit`, `invalid_b`, `invalid_effective` and
+`numeric_range`. `wellkit.call("decline.convert_decline", request)` takes the
+same argument names; the method contract is version 1.
 
 ### Single profile
 

@@ -6,9 +6,9 @@
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
 - Stabilize `production_clock.prepare_interval_history` and `series.log_time_grid`, with versioned JSON operations for both.
-- Warn on first access to the experimental `series.bourdet_derivative`.
 - Stabilize `reservoir.productivity` and its JSON contract for a centered `VerticalRectangle` with constant properties. Other well models still warn.
 - Add offending values and bounds to domain errors on the promoted operations, with lowercase error codes.
+- New since 0.6.0 and stable, with `wellkit.call` operations: `decline.convert_decline` (every convention, unit and `b` is a required argument), `decline.solve_target_eur`, `decline.eur_sensitivity` with `method="ordinary"` and `series.bourdet_derivative`.
 - Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The fractional-age methods and alternate constructors on `PLE`, `SEPD` and `Duong` also warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.

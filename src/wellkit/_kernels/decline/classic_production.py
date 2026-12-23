@@ -8,23 +8,32 @@ from ..._errors import WellkitError
 from .arps_general import Arps, _state_at, _unit_integral
 
 
+def _got(value):
+    # repr() of a huge int raises; describe it by size instead.
+    if type(value) is int and value.bit_length() > 128:
+        return f"a {value.bit_length()}-bit integer"
+    return repr(value) if type(value) in (int, float, type(None)) else type(value).__name__
+
+
 def _number(value, field, *, positive=False):
     if isinstance(value, bool) or not isinstance(value, (float, int)):
-        raise WellkitError(f"{field} must be a finite number", code="invalid_number", field=field)
+        raise WellkitError(f"{field} must be a finite number, got {_got(value)}",
+                           code="invalid_number", field=field)
     try:
         number = float(value)
     except OverflowError:
         number = float("inf")
     if not isfinite(number) or number < 0 or (positive and number == 0):
         qualifier = "positive" if positive else "nonnegative"
-        raise WellkitError(f"{field} must be finite and {qualifier}",
+        raise WellkitError(f"{field} must be finite and {qualifier}, got {_got(value)}",
                            code="invalid_number", field=field)
     return number
 
 
-def _date(value):
+def _date(value, field=None):
     if type(value) is not date:
-        raise WellkitError("expected datetime.date without a time component", code="invalid_date")
+        raise WellkitError(f"expected {field or 'a date'} as datetime.date without a time component",
+                           code="invalid_date", field=field)
     return value
 
 
@@ -37,7 +46,7 @@ def _elapsed(value):
 def _b(value):
     b = _number(value, "b")
     if b > 1:
-        raise WellkitError("b must be in [0, 1]", code="invalid_b")
+        raise WellkitError(f"b must be in [0, 1], got {b!r}", code="invalid_b", field="b")
     return b
 
 
@@ -47,10 +56,12 @@ def _decline_bounds(value):
         lower = _number(lower, "lower_decline_per_day")
         upper = _number(upper, "upper_decline_per_day", positive=True)
     except (TypeError, ValueError):
-        raise WellkitError("expected two finite decline bounds with a positive upper bound",
-                           code="invalid_bounds") from None
+        raise WellkitError("decline_bounds_per_day must be two finite bounds in 1/day, the lower "
+                           "one nonnegative and the upper one positive",
+                           code="invalid_bounds", field="decline_bounds_per_day") from None
     if lower >= upper:
-        raise WellkitError("decline bounds must be strictly increasing", code="invalid_bounds")
+        raise WellkitError(f"decline_bounds_per_day must increase, got ({lower!r}, {upper!r}) 1/day",
+                           code="invalid_bounds", field="decline_bounds_per_day")
     return lower, upper
 
 
@@ -222,8 +233,6 @@ class ProductionCurve:
 class TargetEUR:
     """Historical and projected volumes at the stated rate cutoff."""
 
-    __stability__ = "experimental"
-
     model: Arps
     historical_bbl: float
     remaining_bbl: float
@@ -237,7 +246,7 @@ def solve_target_eur(*, anchor: date, historical_bbl: float, target_total_bbl: f
                      q0_bbl_day: float, b: float, minimum_rate_bbl_day: float,
                      decline_bounds_per_day: tuple[float, float]) -> TargetEUR:
     """Solve initial nominal Arps decline from total volume at a positive rate floor."""
-    _date(anchor)
+    _date(anchor, "anchor")
     history = _number(historical_bbl, "historical_bbl")
     target = _number(target_total_bbl, "target_total_bbl")
     q0 = _number(q0_bbl_day, "q0_bbl_day", positive=True)
@@ -245,13 +254,19 @@ def solve_target_eur(*, anchor: date, historical_bbl: float, target_total_bbl: f
     b = _b(b)
     lower, upper = _decline_bounds(decline_bounds_per_day)
     if floor == 0:
-        raise WellkitError("a zero abandonment rate has no finite crossing", code="asymptotic_target")
+        raise WellkitError("minimum_rate_bbl_day must be above 0 bbl/day: a zero rate has no finite "
+                           "crossing", code="asymptotic_target", field="minimum_rate_bbl_day")
     if floor == q0:
-        raise WellkitError("the rate floor equals the initial rate, so crossing does not identify D",
-                           code="ambiguous_target")
-    if floor > q0 or target <= history:
-        raise WellkitError("require rate floor below q0 and target above history",
-                           code="infeasible_target")
+        raise WellkitError(f"minimum_rate_bbl_day equals q0_bbl_day ({q0!r} bbl/day), so the "
+                           "crossing does not identify the decline",
+                           code="ambiguous_target", field="minimum_rate_bbl_day")
+    if floor > q0:
+        raise WellkitError(f"minimum_rate_bbl_day ({floor!r} bbl/day) must be below q0_bbl_day "
+                           f"({q0!r} bbl/day)", code="infeasible_target",
+                           field="minimum_rate_bbl_day")
+    if target <= history:
+        raise WellkitError(f"target_total_bbl ({target!r} bbl) must be above historical_bbl "
+                           f"({history!r} bbl)", code="infeasible_target", field="target_total_bbl")
 
     relative_drop = (q0 - floor) / floor
     log_drop = log1p(relative_drop) if isfinite(relative_drop) else log(q0) - log(floor)
@@ -263,8 +278,9 @@ def solve_target_eur(*, anchor: date, historical_bbl: float, target_total_bbl: f
         # Arithmetic inversion may shift a feasible boundary solution by an ulp.
         boundary = lower if decline < lower else upper
         if not isclose(decline, boundary, rel_tol=4e-15, abs_tol=0):
-            raise WellkitError("target requires a decline outside the declared bounds",
-                               code="infeasible_target")
+            raise WellkitError(f"target_total_bbl requires a decline of {decline!r} 1/day, outside "
+                               f"decline_bounds_per_day ({lower!r}, {upper!r})",
+                               code="infeasible_target", field="decline_bounds_per_day")
         decline = boundary
     if decline == 0:
         raise WellkitError("solved decline has no representable positive value", code="numeric_range")

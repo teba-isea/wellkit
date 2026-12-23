@@ -34,7 +34,8 @@ def test_robust_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
 
     arps = fit.model
     loss = decline.convert_decline(arps.decline_per_day, from_period_days=1, to_period_days=29,
-                                   to_convention="secant", b=arps.b)
+                                   from_convention="nominal", to_convention="secant",
+                                   b=arps.b, from_unit="fraction", to_unit="fraction")
     assert loss == pytest.approx(1 - 1 / (1 + nominal * 29), rel=1e-8)
     profile = decline.ArpsProfile(arps.anchor, arps.q0_bbl_day, arps.decline_per_day, arps.b)
     phases = multiphase.forecast_oil_continuous(

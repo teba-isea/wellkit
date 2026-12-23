@@ -147,7 +147,6 @@ for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, 
 
 
 fit_cumulative_time.__stability__ = "experimental"
-solve_target_eur.__stability__ = "experimental"
 
 
 def fit_monthly_rate_window(
@@ -311,10 +310,15 @@ class RatePoint:
 def _window_rate_points(points, start, stop):
     _windowed.validate_window(start, stop)
     rows = []
-    for index, point in enumerate(_iterable(points, "points", code="invalid_observation")):
+    try:
+        items = _iterable(points, "points", code="invalid_observation")
+    except WellkitError as error:
+        error.field = "points"
+        raise
+    for index, point in enumerate(items):
         if type(point) is not RatePoint or type(point.at) is not date:
             raise WellkitError("points must be RatePoint records with datetime.date values",
-                               code="invalid_observation")
+                               code="invalid_observation", field=f"points[{index}]")
         if start <= point.at < stop:
             rows.append((index, point.at, point.rate_bbl_day))
     return rows
@@ -331,18 +335,20 @@ def fit_rate_time_window(points, *, start: date, stop: date, options: RateTimeOp
 fit_rate_time_window.__stability__ = "experimental"
 
 
-def eur_sensitivity(points, *, start: date, stop: date, b_scenarios, as_of: date,
+def eur_sensitivity(points: Iterable[RatePoint], *, start: date, stop: date,
+                    b_scenarios: Iterable[float], as_of: date,
                     historical_bbl: float, minimum_rate_bbl_day: float,
                     options: RateTimeOptions) -> EURSensitivity:
-    """Refit each declared b and add the rate-limited tail to common-date history."""
+    """Refit each declared b and add the rate-limited tail to common-date history.
+
+    Stable with ``options.method="ordinary"``. ``"soft_l1"`` and ``"ransac"`` are experimental
+    and, called directly from Python, emit no warning.
+    """
     return _windowed.sensitivity(
         _window_rate_points(points, start, stop), start=start, stop=stop, b_scenarios=b_scenarios,
         as_of=as_of, historical_bbl=historical_bbl, minimum_rate_bbl_day=minimum_rate_bbl_day,
         options=options,
     )
-
-
-eur_sensitivity.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)

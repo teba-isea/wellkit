@@ -40,6 +40,12 @@ def main():
         points, start=start, stop=as_of, b_scenarios=(.4, .5, .6), as_of=as_of,
         historical_bbl=13000, minimum_rate_bbl_day=5, options=consensus,
     )
+    stable = decline.eur_sensitivity(
+        points, start=start, stop=as_of, b_scenarios=(.4, .5, .6), as_of=as_of,
+        historical_bbl=13000, minimum_rate_bbl_day=5,
+        options=decline.RateTimeOptions(**bounds),
+    )
+    print(f"Ordinary least squares EUR {stable.eur_min_bbl:.0f} to {stable.eur_max_bbl:.0f} bbl")
     for row in band.scenarios:
         if row.error_code:
             print(f"b={row.b:.1f}: {row.error_code}")

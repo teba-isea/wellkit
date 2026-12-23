@@ -4,7 +4,7 @@ Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
 records from stable operations. Those functions continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
-The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-modular-monthly-fitting-and-log-time-diagnostics)
+The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting)
 are Python API types.
 
 ```python
@@ -124,8 +124,7 @@ See [API stability](../stability.md) for the experimental modes available
 through the Python API.
 
 The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
-records are Python-only. Use the Python API for these records and
-`convert_decline`. [Extended Arps profiles](decline.md#extended-arps-profiles)
+records are Python-only. Use the Python API for these records. [Extended Arps profiles](decline.md#extended-arps-profiles)
 
 The experimental monthly rate fits and comparisons also use Python-only
 records. Transformed fits use `TransformedRateOptions`,

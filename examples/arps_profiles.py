@@ -14,7 +14,9 @@ def main():
         from_period_days=365.25,
         to_period_days=1,
         from_convention="secant",
+        to_convention="nominal",
         from_unit="percent",
+        to_unit="fraction",
         b=2,
     )
 

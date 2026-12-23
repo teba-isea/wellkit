@@ -1,6 +1,8 @@
 # Classic single-stream production curves
 
-This experimental Python contract has three entry points. Each uses surface oil
+This contract has three entry points. `decline.solve_target_eur` and its
+`TargetEUR` result are stable; the staged production curve and the cumulative
+fit are experimental. Each uses surface oil
 rates in bbl/day, volumes in bbl, and elapsed days of uniform length. Calendar
 dates identify the beginning of the stated day. The methods are deterministic
 scenario calculations.
@@ -115,6 +117,27 @@ ambiguous. Zero floor is asymptotic for positive decline. Above-Q floor is
 infeasible. At zero D there is no finite positive-age crossing. The result
 does not include staged, terminal, economic cash-flow, or infinite-time
 inversion. Cutting at the target volume is a distinct forward workflow.
+
+`wellkit.call("decline.solve_target_eur", request)` is method contract version 1.
+The relations are the exact Arps ones
+([Arps, 1945](https://doi.org/10.2118/945228-G)); `b` is in [0, 1]. Inputs are
+taken as exact, so the result carries no uncertainty estimate. Rejections are
+`invalid_date`, `invalid_number`, `invalid_b`, `invalid_bounds`,
+`asymptotic_target`, `ambiguous_target`, `infeasible_target` and
+`numeric_range`.
+
+Two published cases check it.
+
+- Rfour Energy, ["Arps decline: a practical guide"](https://rfourenergy.com/blog/arps-dca-practical-guide), worked example 3 and Table 5, a company technical page with the
+  author's own worked values: qi 1000 bbl/d and a 50 bbl/d limit, targets of
+  1.735, 2.836 and 5.47 million bbl for b = 0, 0.5 and 1 give the page's Di of
+  0.20 per year, and 592 bbl/d with 0.843 million bbl produced gives 0.154.
+- Rahaman et al., [conference paper on arXiv](https://arxiv.org/abs/2505.12333),
+  Semutang gas field Well 5: 2.6755 to 0.03 MMscf/d with 10,941.9205 MMscf
+  produced, targets 11,139.34587 and 14,021.9205 MMscf, gives D = 0.0134 per
+  day (b = 0) and 0.0039 per day (b = 1). The arithmetic does not depend on the
+  volume unit. The paper's text prints a harmonic life of 22,611 days and its
+  equation prints 2611; the formula gives 22,611.
 
 ## Evidence and alternatives
 

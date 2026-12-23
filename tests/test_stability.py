@@ -175,7 +175,7 @@ def test_neighbours_of_promoted_operations_warn():
     code = """
 from dataclasses import fields
 import warnings
-from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir, series
+from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
@@ -183,7 +183,6 @@ exports = {
     production_clock: ("prepare_monthly_history", "prepare_monthly_windows"),
     ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
     reservoir: ("forecast", "forecast_tabulated"),
-    series: ("bourdet_derivative",),
 }
 for module, names in exports.items():
     for name in names:
