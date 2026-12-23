@@ -202,6 +202,12 @@ def _early_monthly_audit(request, error):
     return audit
 
 
+def _experimental_option(field, type_name):
+    return WellkitError(f"experimental_operation: {field} = {type_name}. "
+                        "Expected an option with a stable call contract",
+                        code="experimental_operation", field=field)
+
+
 def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
@@ -231,8 +237,7 @@ def call(operation_id: str, request: dict) -> dict:
         prior = request_args.get("prior")
         if (name == "statistical_decline.objective" and type(prior) is dict
                 and prior.get("type") == "statistical_decline.Prior"):
-            raise WellkitError("experimental options have no stable call contract",
-                               code="experimental_operation", field="prior")
+            raise _experimental_option("prior", "Prior")
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
@@ -240,9 +245,7 @@ def call(operation_id: str, request: dict) -> dict:
         for key, parameter in parameters.parameters.items():
             value = arguments.get(key, parameter.default)
             if getattr(type(value), "__stability__", None) == "experimental":
-                raise WellkitError(f"experimental_operation: {key} = {type(value).__name__}. "
-                                   "Expected an option with a stable call contract",
-                                   code="experimental_operation", field=key)
+                raise _experimental_option(key, type(value).__name__)
         if (name == "decline.eur_sensitivity"
                 and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):
             raise WellkitError("only method='ordinary' has a stable call contract",

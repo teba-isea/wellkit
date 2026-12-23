@@ -327,6 +327,17 @@ def test_error_response_preserves_an_operation_contract(name, request_value, exp
     json.dumps(reply, allow_nan=False)
 
 
+def test_experimental_option_refusal_names_the_field_and_type():
+    anisotropic = sw.Anisotropic(tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
+                                 origin=(0, 0))
+    reply = call("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
+                                 "permeability": to_dict(anisotropic)})
+    assert reply["error"] == {
+        "code": "experimental_operation", "field": "permeability",
+        "message": "experimental_operation: permeability = Anisotropic. "
+                   "Expected an option with a stable call contract"}
+
+
 def test_rejection_raises_in_python_but_fallback_is_still_a_successful_call():
     short = MONTHLY | {"history": VOLUMES[-1:]}
     with pytest.raises(WellkitError) as caught:
