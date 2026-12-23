@@ -122,8 +122,9 @@ def check_fit():
     options = dict(origin=ORIGIN, cumulative_origin_bbl=0, basis="surface",
                    b=None, decline_bounds_per_day=(0, .05))
     flat = decline.fit_cumulative_time(points, **options)
-    assert flat.model.decline_per_day == 0 and flat.identification == "weak"
-    close(flat.model.q0_bbl_day, 80)
+    # A line has zero decline, so b cannot be identified: no model is returned.
+    assert flat.model is None and flat.status == "bound_limited" and flat.identification == "weak"
+    assert "decline_lower" in flat.active_constraints
     reject("invalid_basis", decline.fit_cumulative_time, points, **(options | {"basis": "reservoir"}))
     reject("fit_not_converged", decline.fit_cumulative_time, points, **options, max_iterations=1)
 

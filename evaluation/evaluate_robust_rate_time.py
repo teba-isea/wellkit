@@ -34,7 +34,8 @@ def options(**kwargs):
 
 
 def fit(rows, **kwargs):
-    return decline.fit_rate_time_window(rows, start=START, stop=STOP, **kwargs)
+    return decline.fit_rate_time(rows, kwargs.pop("options"), origin=START, start=START, stop=STOP,
+                                 **kwargs)
 
 
 def close(value, expected, rel=2e-5, abs_tol=2e-6):
@@ -155,7 +156,7 @@ def check_sensitivity():
 if __name__ == "__main__":
     location = Path(wellkit.__file__).resolve()
     assert "site-packages" in location.parts, f"expected an installed wheel, got {location}"
-    missing = [name for name in ("RateTimeOptions", "RansacControls", "fit_rate_time_window",
+    missing = [name for name in ("RateTimeOptions", "RansacControls", "fit_rate_time",
                                 "eur_sensitivity") if not hasattr(decline, name)]
     assert not missing, f"installed wheel lacks 5S public API: {', '.join(missing)}"
     check_fits()
