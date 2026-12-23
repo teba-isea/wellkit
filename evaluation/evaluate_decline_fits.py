@@ -161,11 +161,13 @@ def check_intervals(path):
     for name, b in (("Misra1a", 0), ("Misra1b", 1 / 3), ("Misra1d", .5), ("Misra1c", 2 / 3)):
         error = sse(b) / float(cases[name]["residual_sum_of_squares"]) - 1
         assert abs(error) < 1e-9, (name, error)
-    misra = decline.fit_cumulative_time(
-        [decline.CumulativeTimePoint(ORIGIN + timedelta(days=round(10 * x)), value)
-         for value, x in rows],
-        origin=ORIGIN, cumulative_origin_bbl=0, basis="surface", b=None,
-        decline_bounds_per_day=(0, 1))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", wellkit.ExperimentalWarning)  # free b, cumulative
+        misra = decline.fit_cumulative_time(
+            [decline.CumulativeTimePoint(ORIGIN + timedelta(days=round(10 * x)), value)
+             for value, x in rows],
+            origin=ORIGIN, cumulative_origin_bbl=0, basis="surface", b=None,
+            decline_bounds_per_day=(0, 1))
     found = [("Misra1b cumulative", misra, sse, len(rows))]
 
     case = cases["Bennett5"]
