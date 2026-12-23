@@ -205,7 +205,7 @@ Each of these correlations covers a window that `water` rejects. They share no s
 
 ```python
 fluids.water_viscosity_mccain(temperature_f=140, pressure_psia=3000,
-                              salinity_weight_percent=5, bubble_point_psia=1000)   # 0.586726
+                              salinity_weight_percent=5, bubble_point_psia=1000)   # 0.589498
 fluids.water_viscosity_kestin(temperature_c=60, pressure_mpa=20, nacl_molality=1.0)  # 0.525668
 fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
                                           salinity_weight_percent=5).bw_rb_stb     # 1.020037
