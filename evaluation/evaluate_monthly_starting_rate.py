@@ -2,8 +2,9 @@
 
 import json
 from datetime import date
-from math import exp, isclose
+from math import e, exp, isclose
 from pathlib import Path
+from runpy import run_path
 
 from wellkit import decline, production
 
@@ -19,18 +20,58 @@ def add_months(first, count):
     return date(year, month + 1, 1)
 
 
-def reference(q0):
+def monthly_volumes(area):
+    """History and true forecast volumes from area(start, stop), in bbl between two ages in days."""
     first = date.fromisoformat(CASE["start"])
-    decay = CASE["decline_per_day"]
 
     def barrels(begin):
-        end = add_months(begin, 1)
-        return q0 / decay * (exp(-decay * (begin - first).days) - exp(-decay * (end - first).days))
+        return area((begin - first).days, (add_months(begin, 1) - first).days)
 
     months = [add_months(first, i) for i in range(CASE["history_months"])]
     history = [decline.MonthlyVolume(month, barrels(month)) for month in months]
     truth = [barrels(add_months(AS_OF, offset)) for offset in range(1, CASE["forecast_months"] + 1)]
     return history, truth
+
+
+def reference(q0):
+    decay = CASE["decline_per_day"]
+    return monthly_volumes(lambda start, stop: q0 / decay * (exp(-decay * start) - exp(-decay * stop)))
+
+
+def segmented_reference(q0):
+    """The same months on a three-segment decline, integrated without the library's curve."""
+    case = CASE["very_large"]
+    curve = run_path(str(Path(__file__).with_name("evaluate_segmented_thm.py")))
+    d0, bf, telf = case["decline_per_day"], case["final_b"], case["telf_days"]
+    knots = ((e - 1) * telf, (e + 1) * telf)
+    return monthly_volumes(lambda start, stop: curve["quadrature"](
+        lambda t: curve["reference_rate"](t, q0, d0, bf, telf), start, stop, knots
+    ))
+
+
+def check_very_large():
+    """The default follows a well above the fixed range, and a well scaled by ten scales the forecast."""
+    case = CASE["very_large"]
+    volumes = []
+    for factor in (1, case["scale_factor"]):
+        history, truth = segmented_reference(factor * case["q0_bbl_day"])
+        request = {"as_of": AS_OF, "months": len(truth)}
+        result = production.forecast_monthly_with_fallback(iter(history), **request)
+        assert result.source == "fit"
+        assert result.starting_rate_range == "lease_scaled"
+        assert result.kept_fixed_fit_reason is None
+        assert result == production.forecast_monthly_with_fallback(
+            history, starting_rate_range="lease_scaled", **request
+        )
+        assert all(isclose(row.volume_bbl, expected, rel_tol=case["relative_truth_tolerance"])
+                   for row, expected in zip(result.forecast, truth, strict=True))
+        fixed = production.forecast_monthly_with_fallback(history, starting_rate_range="fixed", **request)
+        assert fixed.starting_rate_range == "fixed"
+        error = sum(abs(row.volume_bbl - expected) for row, expected in zip(fixed.forecast, truth, strict=True))
+        assert error / sum(truth) > case["fixed_relative_error_minimum"]
+        volumes.append([row.volume_bbl for row in result.forecast])
+    assert all(isclose(large, case["scale_factor"] * small, rel_tol=case["relative_scale_tolerance"])
+               for small, large in zip(*volumes, strict=True))
 
 
 def check_decline(q0):
@@ -60,4 +101,5 @@ def check_decline(q0):
 if __name__ == "__main__":
     for rate in (CASE["small_bbl_day"], CASE["large_bbl_day"]):
         check_decline(rate)
-    print("Starting-rate range: two independent decline references passed.")
+    check_very_large()
+    print("Starting-rate range: four independent decline references passed.")

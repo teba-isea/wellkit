@@ -42,8 +42,10 @@ availability you supplied.
 
 Use `starting_rate_range="lease_scaled"` to try the lease-scaled fit on a
 small oil lease. The study defined small as under 10 bbl/d on average across
-the last three reported months. The choice is opt-in and the study gives
-no reason to prefer it on large leases.
+the last three reported months. For wells at or under 10,000 bbl/d the choice is
+opt-in, and the study gives no reason to prefer it on large leases. Above
+10,000 bbl/d the default already uses this range, because the fixed one cannot
+start a curve higher. That default does not come from this study.
 
 A six-month test drew 5,000 Texas oil leases, scored 4,469, and dropped
 531 because a month was missing. Among the scored leases with production,
