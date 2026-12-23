@@ -788,7 +788,7 @@ def forecast_monthly_with_fallback(
     *,
     as_of: date,
     months: int,
-    starting_rate_range: Literal["fixed", "lease_scaled"] = "fixed",
+    starting_rate_range: Literal["auto", "fixed", "lease_scaled"] = "auto",
 ) -> MonthlyFallbackForecast:
     """Try Recipe P, then assumed decline or persistence after a fit refusal.
 
@@ -796,10 +796,16 @@ def forecast_monthly_with_fallback(
     forecast, supply only reports and revisions available at that cutoff.
     The result identifies the method that produced the surface oil volumes.
     The lease-scaled choice tries a second fit only after Recipe P succeeds.
+    The default, auto, makes that choice only when the highest reported
+    calendar-day rate through as_of is over 10,000 bbl/d, the upper
+    starting-rate bound of Recipe P. The result names the range used.
     """
-    if not isinstance(starting_rate_range, str) or starting_rate_range not in ("fixed", "lease_scaled"):
+    if not isinstance(starting_rate_range, str) or starting_rate_range not in (
+        "auto", "fixed", "lease_scaled"
+    ):
         raise WellkitError(
-            "starting_rate_range must be 'fixed' or 'lease_scaled'", code="invalid_starting_rate_range"
+            "starting_rate_range must be 'auto', 'fixed' or 'lease_scaled'",
+            code="invalid_starting_rate_range",
         )
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
     recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
@@ -813,7 +819,9 @@ def forecast_monthly_with_fallback(
         failure_code, failure_message = error.code, str(error)
     else:
         kept = None
-        if starting_rate_range == "lease_scaled":
+        if starting_rate_range == "lease_scaled" or (
+            starting_rate_range == "auto" and _reported_rate_over(rows, as_of, 10_000)
+        ):
             fit, kept = _lease_scaled_fit(rows, fit)
         forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
         return MonthlyFallbackForecast("fit", forecast, None, None, fit, kept)
@@ -840,6 +848,13 @@ def forecast_monthly_with_fallback(
 
 
 forecast_monthly_with_fallback.__dict__["__stability__"] = "experimental"
+
+
+def _reported_rate_over(rows: tuple[decline.MonthlyVolume, ...], as_of: date, limit: float) -> bool:
+    return any(
+        float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] > limit
+        for row in rows if row.month <= as_of
+    )
 
 
 def _lease_scaled_fit(

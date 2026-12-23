@@ -125,7 +125,7 @@ and 0.461, which is 45 % and 44 % lower. The study did not test failures of
 
 ### Status and inputs
 
-`production.forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="fixed")` is an
+`production.forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="auto")` is an
 experimental Python API. It joins three existing methods under the policy
 used in Wellkit Lab's final comparison on Texas oil leases.
 
@@ -157,7 +157,34 @@ uses an unchanged average rate. Errors other than the specified refusals
 propagate. Persistence can itself raise, for example when no observation is
 available through the cutoff.
 
-### Lease-scaled starting rate
+### Starting-rate range
+
+`starting_rate_range` is `auto` by default. It chooses between the two ranges
+below and adds no third one.
+
+| Choice | Range of the starting rate |
+| --- | --- |
+| `fixed` | Recipe P's 10 to 10000 bbl/d, in every history |
+| `lease_scaled` | The range below, in every history whose fixed fit succeeds |
+| `auto` | `lease_scaled` if the highest reported rate is over 10000 bbl/d, otherwise `fixed` |
+
+For `auto`, divide the surface oil volume in bbl of each reported month through
+`as_of` by its calendar days, as the fit does, and take the highest rate.
+
+- The comparison is strict. A highest rate of exactly 10000 bbl/d uses `fixed`.
+- Every reported month through `as_of` counts, including months before a gap.
+  Later months do not count.
+- A reported zero is a rate of zero. It never triggers the change and stays in
+  either fit. A missing month has no rate.
+- The choice comes after the fixed fit. If that fit is refused, for a missing
+  month or another reason, the fallback supplies the volumes at any rate and
+  no range is used.
+
+The limit is Recipe P's upper bound. A starting rate cannot be fitted above it,
+so the fit of a well that reported more is forced below its own rates or into a
+flatter decline. Its forecast can be far too low or too high. Following the
+well's own rates is a Wellkit decision. The step at 10000 bbl/d is too: a well
+just under the limit keeps the fixed range, even if its fit ends near the bound.
 
 `starting_rate_range="fixed"` uses the original policy. With
 `starting_rate_range="lease_scaled"`, first require a successful fixed fit.
@@ -175,7 +202,7 @@ second fit, or one returning a negative or nonfinite volume, keeps the fixed
 fit. An unexpected second-fit calendar raises `invalid_forecast_calendar`.
 An unknown choice raises `invalid_starting_rate_range`.
 
-The range follows a six-month experiment on Texas oil leases. It does not
+The lease-scaled range follows a six-month experiment on Texas oil leases. It does not
 provide an uncertainty interval or project changes in the lease's well count.
 
 ### Output
@@ -198,9 +225,13 @@ fallback cases use a relative tolerance of 2e-12. Each forecast must also
 equal the issuing method's forecast exactly.
 
 `starting_rate_range` names the range used by the fit that supplied the
-volumes, or is `None` for a fallback. If the lease-scaled fit was attempted
+volumes, `fixed` or `lease_scaled`, or is `None` for a fallback. It is never
+`auto`. If the lease-scaled fit was attempted, by request or by `auto`,
 and the fixed fit was kept, `kept_fixed_fit_reason` records the refusal code,
 `wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
 exception, or `invalid_forecast` for invalid volumes. Otherwise the reason
 is `None`. The [starting-rate cases](cases/monthly-fallback-starting-rate.json)
-compare both choices with independently integrated exponential histories.
+compare both ranges with independently integrated exponential histories.
+They also integrate a three-segment decline from 30000 bbl/d and from ten times
+that rate. The default must forecast each month within 1 %, and the larger well
+at ten times the smaller within 0.1 %.
