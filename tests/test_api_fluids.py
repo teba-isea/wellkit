@@ -101,23 +101,24 @@ class FluidsApiTest(unittest.TestCase):
                 self.assertEqual(state.phase, case["phase"])
                 self.assertEqual(state.gas_volume_factor, bg)
                 for field, expected in public(case["expected"]).items():
+                    field = "viscosity_cp" if field == "live_oil_viscosity_cp" else field
                     self.close(getattr(state, field), expected, 3e-12)
         state = fluids.oil(OIL, pressure_psia=4000)
-        self.assertEqual(state.contract, "pvt-oil-checked-state/v1")
+        self.assertEqual(state.contract, "pvt-oil-checked-state/v2")
         self.assertEqual((state.standard_pressure_psia, state.standard_temperature_f), (14.65, 60.0))
         json.dumps(asdict(state))
         with self.assertRaises(FrozenInstanceError):
             state.phase = "bubblepoint"
 
     def test_oil_rejections(self):
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000), "missing_gas_volume_factor")
+        self.assertIsNone(fluids.oil(OIL, pressure_psia=1000).compressibility_per_psi)
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=4000,
                                         gas_volume_factor=free_gas(.003, 4000, 150)),
                      "unused_gas_volume_factor")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000,
                                         gas_volume_factor=free_gas(.003, 1001, 150)),
                      "gas_state_mismatch")
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=5001), "invalid_domain")
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia=7001), "invalid_domain")
         self.rejects(lambda: fluids.oil({"temperature_f": 150}, pressure_psia=4000), "invalid_fluid")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia="4000"), "invalid_number")
 
@@ -131,21 +132,20 @@ class FluidsApiTest(unittest.TestCase):
                 if case["operation"] == "bubblepoint":
                     actual = {"bubblepoint_pressure_psia": fluids.oil_bubblepoint(oil)}
                 else:
-                    actual = asdict(fluids.oil_equilibrium(
+                    actual = asdict(fluids.oil(
                         oil, pressure_psia=args["pressure_psia"],
                         above_bubblepoint_compressibility_per_psi=args["above_pb_compressibility_per_psi"]))
                     self.assertEqual(actual["phase"], args["phase"])
                 for field, expected in case["expected"]["values"].items():
                     self.close(actual[field], expected, 2e-12)
 
-    def test_oil_equilibrium_rejections(self):
+    def test_oil_above_standing_data_rejections(self):
         hot = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=.75,
                               solution_gor_at_bubblepoint_scf_stb=600)
-        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=6000), "missing_compressibility")
-        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=1000,
+        self.rejects(lambda: fluids.oil(hot, pressure_psia=1000,
                                                     above_bubblepoint_compressibility_per_psi=1e-5),
                      "unused_compressibility")
-        self.rejects(lambda: fluids.oil(hot, pressure_psia=6000), "invalid_domain")
+        self.rejects(lambda: fluids.oil(hot, pressure_psia=7001), "invalid_domain")
         self.rejects(lambda: fluids.oil_bubblepoint(fluids.BlackOil(
             temperature_f=150, stock_tank_api=45, gas_specific_gravity=.75,
             solution_gor_at_bubblepoint_scf_stb=600)), "invalid_domain")

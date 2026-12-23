@@ -2,11 +2,11 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-The water and gas-from-gravity correlations are stable, with their records and `wellkit.call` operations: `water`, `water_viscosity_kestin`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain`, `gas_z_kareem`, `gas_volume_factor_from_z` and the input record `FreeGasVolumeFactor`. The oil and composition functions are experimental.
+The water and gas-from-gravity correlations are stable, with their records and `wellkit.call` operations: `water`, `water_viscosity_kestin`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain`, `gas_z_kareem`, `gas_volume_factor_from_z` and the input record `FreeGasVolumeFactor`. So are `oil`, `oil_bubblepoint` and their records `BlackOil` and `OilState`. The composition functions are experimental.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
-Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation extrapolates, switches correlation or fills a missing input. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
+Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation switches correlation or fills a missing input. `oil` returns Rs and Bo beyond Standing's data, up to the 325 °F McCain states, and names it in `outside_data_reasons`; no other value is extrapolated past what its section says. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
 
 The specifications in [`specs/`](../../specs/index.md) hold the sources, derivations and validation cases.
 
@@ -14,9 +14,8 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 
 | Question | Operation | Window |
 | --- | --- | --- |
-| Oil Rs, Bo, co and viscosity at one pressure | [`oil`](#oil) | 100–175 °F, 130–5000 psia |
+| Oil Pb, Rs, Bo, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
 | Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–325 °F |
-| Oil Rs and Bo above 175 °F, with your own co | [`oil_equilibrium`](#oil_equilibrium) | 100–325 °F, 130–7000 psia |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
@@ -24,11 +23,11 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | Unique gas root |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 300 mol/m³ |
 
-`oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations and accept only the intersection of their windows, except that `water` and `gas_from_gravity` return `viscosity_cp=None` outside the viscosity data. The other operations expose one correlation each, for cases a state route rejects.
+`oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations and accept only the intersection of their windows, except that `oil`, `water` and `gas_from_gravity` return `viscosity_cp=None` outside the viscosity data. The other operations expose one correlation each, for cases a state route rejects.
 
 ## Free gas below the bubblepoint
 
-Below Pb, the oil and water compressibilities include the gas that leaves solution. They need the volume factor of that free gas at the same pressure and temperature. Pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` as `gas_volume_factor`. For a Bg from a laboratory report or another source, pass a `FreeGasVolumeFactor`.
+Below Pb, the oil and water compressibilities include the gas that leaves solution. They need the volume factor of that free gas at the same pressure and temperature. `water` requires it below Pb; `oil` without it returns everything but compressibility. Pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` as `gas_volume_factor`. For a Bg from a laboratory report or another source, pass a `FreeGasVolumeFactor`.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -58,12 +57,20 @@ The standard state is fixed at 14.65 psia and 60 °F. Results report it. A `Blac
 ### oil
 
 ```python
-fluids.oil(fluid, *, pressure_psia, gas_volume_factor=None) -> OilState
+fluids.oil(fluid, *, pressure_psia, gas_volume_factor=None,
+           above_bubblepoint_compressibility_per_psi=None) -> OilState
 ```
 
-This is the checked black-oil state. It uses the Standing bubblepoint, Rs and Bo, Ng–Egbogah dead-oil and Beggs–Robinson live-oil viscosity, and Vazquez–Beggs above Pb. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the supplied free-gas Bg. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above.
+This is the black-oil state. It uses Standing for Pb, Rs and Bo, Ng–Egbogah for dead-oil, Beggs–Robinson for live-oil and Vazquez–Beggs for undersaturated viscosity and co. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the free-gas Bg you pass. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above. With `above_bubblepoint_compressibility_per_psi` (0–0.001 1/psi, a measured value) co is that constant above Pb and Bo = Bob·exp(−co·(p − Pb)).
 
-Window: 100–175 °F, 130–5000 psia, and Pb ≤ 5000 psia.
+Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` limits. Outside it the call raises.
+
+**What can be `None`.** Rs, Bo and Pb need neither a gas state nor viscosity data. The rest is `None`, with a reason, where it cannot be given:
+
+- `viscosity_unavailable_reason`: each viscosity is `None` outside the data of its correlation: dead oil above 176 °F; live oil with Rs under 20 scf/STB; above Pb, under 140.65 psia or above 148 cP. The reason names the correlation, value, unit and limit.
+- `compressibility_unavailable_reason`: no `gas_volume_factor` below Pb, or a compressibility that is not positive. At Pb and above, the derivative fields are `None` with it.
+
+**Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names Rs under 20 scf/STB and a Vazquez–Beggs co under 140.65 psia. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
 
 `OilState` fields:
 
@@ -74,20 +81,25 @@ Window: 100–175 °F, 130–5000 psia, and Pb ≤ 5000 psia.
 | `bubblepoint_pressure_psia` | psia | Standing Pb |
 | `solution_gor_scf_stb` | scf/STB | Rs |
 | `formation_volume_factor_rb_stb` | RB/STB | Bo |
-| `compressibility_per_psi` | 1/psi | co, with the definition in `compressibility_definition` |
-| `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `live_oil_viscosity_cp` | cP | Viscosities |
+| `compressibility_per_psi` | 1/psi | co, with the definition in `compressibility_definition`, or `None` |
+| `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `viscosity_cp` | cP | Viscosities, or `None`. `viscosity_cp` is the live oil at this pressure |
 | `solution_gor_derivative_scf_stb_per_psi` | scf/STB/psi | dRs/dp on `derivative_side` |
 | `formation_volume_factor_derivative_rb_stb_per_psi` | RB/STB/psi | dBo/dp |
 | `negative_log_formation_volume_factor_derivative_per_psi` | 1/psi | −dln Bo/dp. Below Pb it is negative and differs from co |
 | `compressibility_definition`, `compressibility_branch`, `derivative_side`, `formation_volume_factor_model`, `viscosity_model` | | Labels for the branch used |
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
+| `above_bubblepoint_compressibility_per_psi` | 1/psi | The co you passed, or `None` |
+| `outside_data_reasons`, `viscosity_unavailable_reason`, `compressibility_unavailable_reason` | | See above |
+| `data_ranges` | | Data of each correlation |
 | `standard_pressure_psia`, `standard_temperature_f` | psia, °F | 14.65 and 60 |
-| `contract` | | `pvt-oil-checked-state/v1` |
+| `contract` | | `pvt-oil-checked-state/v2` |
 
-Main rejections: `missing_gas_volume_factor` below Pb, `unused_gas_volume_factor` at or above Pb, `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record, `invalid_domain`, and `nonpositive_compressibility`.
+Main rejections: `invalid_domain`, `missing_compressibility` above Pb when the Vazquez–Beggs co is not positive and you gave none, `unused_compressibility` at or below Pb, `unused_gas_volume_factor` at or above Pb, and `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record.
+
+`oil_equilibrium`, the 0.6.0 function for Rs, Bo and Pb, is now part of `oil`. The old name still works for one version, emits a `DeprecationWarning` and returns an `OilState`.
 
 ```python
-from wellkit import WellkitError, fluids
+from wellkit import fluids
 
 oil = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
                       solution_gor_at_bubblepoint_scf_stb=600)
@@ -96,21 +108,22 @@ above = fluids.oil(oil, pressure_psia=4000)
 above.phase                                    # 'undersaturated_oil'
 above.formation_volume_factor_rb_stb           # 1.28835
 above.compressibility_per_psi                  # 9.258e-06
-above.live_oil_viscosity_cp                    # 0.79718
+above.viscosity_cp                             # 0.79718
 
-gas = fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=1000,
-                              temperature_f=150, standard_z_factor=1.0)
-below = fluids.oil(oil, pressure_psia=1000, gas_volume_factor=gas)
+below = fluids.oil(oil, pressure_psia=1000)
 below.solution_gor_scf_stb                     # 222.421
-below.compressibility_per_psi                  # 5.138e-04
+below.compressibility_per_psi                  # None: no gas state
+gas = fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=1000, temperature_f=150)
+fluids.oil(oil, pressure_psia=1000, gas_volume_factor=gas).compressibility_per_psi   # 5.138e-04
 
-try:
-    fluids.oil(oil, pressure_psia=1000)
-except WellkitError as error:
-    error.code                                 # 'missing_gas_volume_factor'
+hot = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=0.75,
+                      solution_gor_at_bubblepoint_scf_stb=600)
+state = fluids.oil(hot, pressure_psia=1000)
+state.viscosity_cp                             # None
+state.outside_data_reasons                     # ('standing_1947: temperature_f = 300 degF is above ...',)
 ```
 
-Spec: [checked oil state](../../specs/pvt-oil-checked-state.md), [transport](../../specs/pvt-oil-transport.md).
+Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 
 ### oil_bubblepoint
 
@@ -118,31 +131,9 @@ Spec: [checked oil state](../../specs/pvt-oil-checked-state.md), [transport](../
 fluids.oil_bubblepoint(fluid) -> float   # psia
 ```
 
-This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. Window: 100–325 °F and the `BlackOil` limits. The result must fall within 130–7000 psia, or the call raises `invalid_domain` on `bubblepoint_pressure_psia`.
+This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. Window: 100–325 °F and the `BlackOil` limits. The result must fall within 130–7000 psia, or the call raises `invalid_domain` on `bubblepoint_pressure_psia`. Above 258 °F it is beyond Standing's data; the plain number cannot say so, `oil` does.
 
-Spec: [oil equilibrium](../../specs/pvt-oil-equilibrium.md).
-
-### oil_equilibrium
-
-```python
-fluids.oil_equilibrium(fluid, *, pressure_psia, above_bubblepoint_compressibility_per_psi=None) -> OilEquilibrium
-```
-
-This gives Standing Pb, Rs and Bo over the wider window of 100–325 °F and 130–7000 psia. It computes no viscosity and does not correlate co. Above Pb, Bo = Bob·exp(−co·(p − Pb)) with your constant co of 0–0.001 1/psi. At or below Pb, co must be `None`.
-
-`OilEquilibrium` fields are `phase`, `pressure_psia`, `temperature_f`, `bubblepoint_pressure_psia`, `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `above_bubblepoint_compressibility_per_psi` (the co used, or `None`), `correlation`, `standard_pressure_psia` and `standard_temperature_f`.
-
-Main rejections: `missing_compressibility` above Pb, `unused_compressibility` at or below Pb, and `invalid_domain`.
-
-```python
-hot = fluids.BlackOil(temperature_f=250, stock_tank_api=35, gas_specific_gravity=0.75,
-                      solution_gor_at_bubblepoint_scf_stb=600)
-eq = fluids.oil_equilibrium(hot, pressure_psia=5000, above_bubblepoint_compressibility_per_psi=1.2e-5)
-eq.bubblepoint_pressure_psia     # 2856.136
-eq.formation_volume_factor_rb_stb  # 1.34840
-```
-
-Spec: [oil equilibrium](../../specs/pvt-oil-equilibrium.md).
+Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 
 ## Water
 

@@ -161,10 +161,12 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_fit` | [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `invalid_fit_limit` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_flow` | [series](series.md) |
+| `invalid_fluid` | [fluids](fluids.md) |
 | `invalid_forecast_calendar` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
 | `invalid_function_value` | [series](series.md) |
 | `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_gas_basis` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios) |
+| `invalid_gas_volume_factor` | [fluids](fluids.md) |
 | `invalid_grid` | [spatial](spatial.md) |
 | `invalid_grid_steps` | [decline](decline.md) |
 | `invalid_half_width_m` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
@@ -288,6 +290,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `metric_range` | [closed tank](reservoir.md#rejections) |
 | `misaligned_path` | [sweep](sweep.md) |
 | `missing_column` | [series](series.md) |
+| `missing_compressibility` | [fluids](fluids.md) |
 | `missing_dependency` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `missing_gas_volume_factor` | [fluids](fluids.md) |
 | `missing_membership` | [patterns](patterns.md) |
@@ -397,6 +400,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `unsupported_topology` | [spatial](spatial.md) |
 | `unsupported_unit` | [typewell](typewell.md) |
 | `unsupported_well` | [Reservoir productivity](reservoir.md#productivity) |
+| `unused_compressibility` | [fluids](fluids.md) |
 | `unused_gas_volume_factor` | [fluids](fluids.md) |
 | `upper_boundary` | [decline](decline.md) |
 | `value_unit_mismatch` | [spatial](spatial.md) |

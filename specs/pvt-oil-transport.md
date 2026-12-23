@@ -2,6 +2,10 @@
 
 ## Status and scope
 
+This is an internal contract. The public, stable route is `wellkit.fluids.oil`,
+described in [black-oil state](pvt-oil-checked-state.md), which has wider windows
+and takes its data ranges and published cases from there.
+
 Contract `pvt-oil-transport/v1`: black-oil state with dead oil viscosity, live
 viscosity and co, coupled without changing [#68, Pb/Rs/Bo equilibrium](pvt-oil-equilibrium.md). It mathematically completes the basic properties in a **state conditioned** on the model and, below Pb, on supplied Bg. General empirical capability is not declared closed: primary calibration ranges for some branches are missing and the standard-basis/calibration limitations documented in #68 persist.
 
@@ -215,10 +219,9 @@ units, ranges, finiteness and non-mutation. Relative tolerance 3e-12 for
 references; 2e-8 for finite differences.
 
 Installed wheel in clean venv, import `Python -I` from outside checkout and full
-suite; SHA and wheel hash recorded in PR. The **mathematical state is closed
-conditionally** to explicit inputs, positive K/co and these windows. The general
-oil item **remains partial**: the article does not report a calibration thermal
-range for 11/18–19, there are no real data or published acceptance point, not all
-standard/original evidence of #68 was resolved, and Bg below Pb is an input, not
-an integrated EOS. The conservative window does not turn those gaps into empirical
-validity claims.
+suite. The **mathematical state is closed conditionally** to explicit inputs,
+positive K/co and these windows. The article does not report a calibration
+thermal range for 11/18–19, there are no real data, and Bg below Pb is an input,
+not an integrated EOS. Published cases and data ranges are in
+[black-oil state](pvt-oil-checked-state.md). The conservative window does not
+turn those gaps into empirical validity claims.

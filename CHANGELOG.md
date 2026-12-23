@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `fluids.oil` and `oil_bubblepoint` are now stable, with `BlackOil` and `OilState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **`oil_equilibrium` is now part of `oil`**, which takes its `above_bubblepoint_compressibility_per_psi`. The old name works for this version, emits a `DeprecationWarning` and returns an `OilState`; `OilEquilibrium` is gone.
+  - `oil` accepts 100–325 °F and 130–7000 psia instead of 100–175 °F and 130–5000 psia.
+  - **`live_oil_viscosity_cp` is now `viscosity_cp`** (the old name still reads it, with a `DeprecationWarning`).
+  - **Viscosities can be `None`**, with `viscosity_unavailable_reason`, outside the data of their correlation. New cases that 0.6.0 computed: Rs under 20 scf/STB, and above Pb a viscosity over 148 cP or a pressure under 140.65 psia.
+  - Below Pb, `gas_volume_factor` is now optional: without it, or where it gives no positive compressibility, `compressibility_per_psi` is `None` with a reason. `oil` no longer raises `missing_gas_volume_factor`.
+  - `OilState` adds `outside_data_reasons` (for example above Standing's 258 °F), `data_ranges` and the two reason fields; its `contract` is `pvt-oil-checked-state/v2`. Values that 0.6.0 returned are unchanged.
 - Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
   - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
   - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.

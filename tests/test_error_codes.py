@@ -49,8 +49,10 @@ PROMOTED_SOURCES = {
     "fluids.py": {
         "water", "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
         "gas_from_gravity", "gas_pseudocritical_mccain", "gas_z_kareem",
-        "gas_volume_factor_from_z", "_temperature", "_finite_ratio", "_public_names",
+        "gas_volume_factor_from_z", "oil", "oil_bubblepoint", "oil_equilibrium", "_temperature", "_finite_ratio", "_public_names",
     },
+    "_kernels/pvt/oil_equilibrium.py": {"_number", "_positive", "_fluid", "_pb", "black_oil_fluid"},
+    "_kernels/pvt/oil_checked_state.py": None,
     "_kernels/pvt/water.py": None,
     "_kernels/pvt/water_equilibrium.py": None,
     "_kernels/pvt/water_state.py": None,
@@ -91,6 +93,9 @@ WATER_GAS_KERNEL_SETUP = {
     "unsupported_viscosity_basis", "unsupported_regime", "below_bubble_point",
     "not_below_bubble_point",
 }
+
+# black_oil_fluid builds the mapping, so its declaration and units cannot be wrong.
+OIL_KERNEL_SETUP = {"unsupported_fluid", "unit_mismatch"}
 
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
@@ -194,6 +199,8 @@ def test_stable_error_codes_match_documentation():
             codes -= WELL_KERNEL_SETUP
         if path.endswith("pss_variable.py"):
             codes -= TABULATED_KERNEL_SETUP
+        if path.startswith("_kernels/pvt/oil_"):
+            codes -= OIL_KERNEL_SETUP
         if path.startswith(("_kernels/pvt/water", "_kernels/pvt/gas_")):
             codes -= WATER_GAS_KERNEL_SETUP
         actual.update(codes)

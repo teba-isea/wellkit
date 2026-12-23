@@ -136,6 +136,8 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
 | `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
+| `fluids.oil` | `BlackOil`, `OilState`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
+| `fluids.oil_bubblepoint` | `BlackOil` and plain values |
 | `fluids.gas_volume_factor_from_z` | `GasFormationVolumeFactor` and plain values |
 | `fluids.gas_from_gravity` | `GravityGasState` and plain values |
 | `fluids.gas_pseudocritical_mccain` | `PseudocriticalProperties` and plain values |

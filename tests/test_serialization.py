@@ -64,6 +64,8 @@ HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
 )
 WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
                      bubblepoint_pressure_psia=2500)
+BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
+                            solution_gor_at_bubblepoint_scf_stb=600)
 BASIS = mp.GasStandard(14.73, 60)
 GAS = mp.GasMonthlyVolume(START, 31_000_000)
 GOR = mp.ConstantRatio("GOR", 1000)
@@ -123,6 +125,7 @@ SAMPLES = (
     fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
                                               salinity_weight_percent=5),
     WATER, WATER.equilibrium,
+    BLACK_OIL, fluids.oil(BLACK_OIL, pressure_psia=1000),
     BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
                                           standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,

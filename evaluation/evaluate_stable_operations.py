@@ -121,6 +121,28 @@ def check_water_and_gas():
     check_route("fluids.water", water, request)
 
 
+def check_oil():
+    # SPE Handbook Example 6.1: Standing Pb 2,316 psia.
+    handbook = fluids.BlackOil(temperature_f=120, stock_tank_api=37.9, gas_specific_gravity=0.804,
+                               solution_gor_at_bubblepoint_scf_stb=769)
+    request = {"fluid": to_dict(handbook)}
+    bubblepoint = fluids.oil_bubblepoint(handbook)
+    assert abs(bubblepoint - 2316) < 0.5
+    check_route("fluids.oil_bubblepoint", bubblepoint, request)
+
+    # Blasingame (1988), example A-9: co = 14.134e-6 1/psi at 4000 psia; Bo from the
+    # definition co = -dln(Bo)/dp with co = K/p, so Bo/Bob = (Pb/p)^K.
+    a9 = fluids.BlackOil(temperature_f=220, stock_tank_api=40.7, gas_specific_gravity=0.786,
+                         solution_gor_at_bubblepoint_scf_stb=743.37)
+    state = fluids.oil(a9, pressure_psia=4000)
+    assert abs(state.compressibility_per_psi - 14.134e-6) < 5e-10
+    pb = state.bubblepoint_pressure_psia
+    bob = fluids.oil(a9, pressure_psia=pb).formation_volume_factor_rb_stb
+    assert isclose(state.formation_volume_factor_rb_stb,
+                   bob * (pb / 4000) ** (state.compressibility_per_psi * 4000), rel_tol=1e-13)
+    check_route("fluids.oil", state, {"fluid": to_dict(a9), "pressure_psia": 4000})
+
+
 def check_phases():
     month = date(2024, 2, 1)
     basis = multiphase.GasStandard(14.73, 60)
@@ -446,6 +468,7 @@ if __name__ == "__main__":
     check_spatial()
     check_gas_volume_factor()
     check_water_and_gas()
+    check_oil()
     check_phases()
     check_continuous_and_fit()
     check_times()

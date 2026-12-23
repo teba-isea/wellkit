@@ -36,6 +36,8 @@ _OPERATIONS = {
     "fluids.gas_pseudocritical_mccain": (fluids.gas_pseudocritical_mccain, 1),
     "fluids.gas_volume_factor_from_z": (fluids.gas_volume_factor_from_z, 1),
     "fluids.gas_z_kareem": (fluids.gas_z_kareem, 1),
+    "fluids.oil": (fluids.oil, 1),
+    "fluids.oil_bubblepoint": (fluids.oil_bubblepoint, 1),
     "fluids.water": (fluids.water, 1),
     "fluids.water_saturated_volumetrics_mccain": (fluids.water_saturated_volumetrics_mccain, 1),
     "fluids.water_solution_gas_mccain": (fluids.water_solution_gas_mccain, 1),

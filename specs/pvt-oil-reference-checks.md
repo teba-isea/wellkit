@@ -1,5 +1,9 @@
 # Oil reference checks (#68/#73)
 
+This is an internal contract. The public, stable route is `wellkit.fluids.oil`,
+described in [black-oil state](pvt-oil-checked-state.md), which has wider windows
+and takes its data ranges and published cases from there.
+
 ## Sources and decisions
 
 This review **does not empirically validate** Pb/Rs/Bo/co/viscosity. In the
@@ -22,9 +26,9 @@ do not contain a complete oil acceptance example; table 1 is water nomenclature.
 
 The original publications [Beggs–Robinson, SPE 5434-PA](https://doi.org/10.2118/5434-PA) and [Vazquez–Beggs, SPE 6719-PA](https://doi.org/10.2118/6719-PA) were also located. Their public bibliographic pages/abstracts did not resolve the joint example. That access is not presented as inspection of their full PDFs. The search does not prove nonexistence of examples in the entire literature. Direct verification of Standing's original separation and standard bases remains pending; McCain's gas basis is not equated with its entire original calibration.
 
-## Domain actually supported
+## Domain of these references
 
-The implemented intersection remains an **operating window**, not a new empirical
+The lower contracts' intersection remains an **operating window**, not a new empirical
 range: T100–175 °F, p130–5000 psia, correlated Pb130–5000 psia, API16.5..<45,
 gravity .59...95 and Rsb20–1425. See the contracts of [equilibrium](pvt-oil-equilibrium.md) and [transport](pvt-oil-transport.md). A state passing those limits does not certify validity for a real sample. Joint primary ranges of all branches and field accuracy have not been established.
 

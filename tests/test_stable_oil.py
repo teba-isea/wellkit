@@ -1,0 +1,302 @@
+"""Stable black oil: published values, independent checks and data limits.
+
+Expected numbers are copied from the pages cited beside them, or computed here
+from the printed equations. None comes from the code under test.
+"""
+import json
+import subprocess
+import sys
+from math import exp, inf, log, log10, nextafter, sqrt
+
+import pytest
+
+from wellkit import WellkitError, call, dumps, fluids, from_dict, loads
+from wellkit._kernels.pvt.oil_transport import (
+    _dead_viscosity, _live_viscosity, _undersaturated_viscosity,
+)
+
+
+def black_oil(temperature_f, stock_tank_api, gas_specific_gravity, solution_gor):
+    return fluids.BlackOil(
+        temperature_f=temperature_f, stock_tank_api=stock_tank_api,
+        gas_specific_gravity=gas_specific_gravity,
+        solution_gor_at_bubblepoint_scf_stb=solution_gor)
+
+
+# Standing (1947), Figs. 7 and 8, the printed example.
+STANDING = black_oil(200, 30, 0.75, 350)
+# SPE Petroleum Engineering Handbook vol. I, Table 6.12 and Example 6.1.
+HANDBOOK = black_oil(120, 37.9, 0.804, 769)
+# Blasingame (1988), Texas A&M PVT notes, example A-9.
+A9 = black_oil(220, 40.7, 0.786, 743.37)
+OIL = black_oil(150, 35, 0.75, 600)
+
+
+def bg(pressure_psia, value=0.003, temperature_f=150):
+    return fluids.FreeGasVolumeFactor(
+        formation_volume_factor_rb_scf=value, pressure_psia=pressure_psia,
+        temperature_f=temperature_f)
+
+
+def slope(function, x, step):
+    """Five-point numerical derivative."""
+    return (function(x - 2 * step) - 8 * function(x - step) + 8 * function(x + step)
+            - function(x + 2 * step)) / (12 * step)
+
+
+# Fig. 7 is read from a chart: the equation is within 2.1 % of the printed 1930 psia.
+def test_bubblepoint_standing_chart():
+    assert fluids.oil_bubblepoint(STANDING) == pytest.approx(1930, rel=0.021)
+
+
+# The same chart read backwards: at 1930 psia the oil holds 350 scf/STB.
+# Rs goes as p**1.2, so 2.1 % in pressure is 2.6 % in Rs.
+def test_solution_gor_standing_chart():
+    state = fluids.oil(black_oil(200, 30, 0.75, 600), pressure_psia=1930)
+    assert state.solution_gor_scf_stb == pytest.approx(350, rel=0.026)
+
+
+# Fig. 8, printed to three figures.
+def test_volume_factor_standing_chart():
+    state = fluids.oil(STANDING, pressure_psia=fluids.oil_bubblepoint(STANDING))
+    assert state.formation_volume_factor_rb_stb == pytest.approx(1.22, abs=0.005)
+
+
+def test_handbook_bubblepoint_and_two_known_differences():
+    bubblepoint = fluids.oil_bubblepoint(HANDBOOK)
+    assert bubblepoint == pytest.approx(2316, abs=0.5)
+    state = fluids.oil(HANDBOOK, pressure_psia=bubblepoint)
+    # The page's 1.410 is another published fit of the chart, 0.75 % above ours.
+    factor = 769 * sqrt(0.804 / (141.5 / (131.5 + 37.9))) + 1.25 * 120
+    assert 0.972 + 1.47e-4 * factor**1.175 == pytest.approx(1.410, abs=5e-4)
+    assert state.formation_volume_factor_rb_stb == pytest.approx(1.410, rel=0.008)
+    assert state.formation_volume_factor_rb_stb < 1.405
+    # The page's 0.515 cP enters Beggs-Robinson with the Glasø dead oil.
+    glaso = 3.141e10 * 120**-3.444 * log10(37.9)**(10.313 * log10(120) - 36.447)
+    assert _live_viscosity(glaso, 769) == pytest.approx(0.515, abs=1e-3)
+    assert state.viscosity_cp == pytest.approx(0.515 * 1.06, rel=0.002)
+
+
+# A-9 is at 220 degF, above the Ng-Egbogah data, so the printed viscosities are
+# checked on the internal equations. Printed to four decimals.
+def test_blasingame_viscosities_through_the_internal_equations():
+    dead = _dead_viscosity(220, 40.7)
+    assert dead == pytest.approx(1.1520, abs=5e-5)
+    assert _live_viscosity(dead, 569.54) == pytest.approx(0.4082, abs=5e-5)
+    assert _live_viscosity(dead, 743.37) == pytest.approx(0.3603, abs=5e-5)
+    assert _undersaturated_viscosity(0.3603, 2620, 4000) == pytest.approx(0.4165, abs=5e-5)
+
+
+@pytest.mark.parametrize("pressure, printed, rounding", [
+    (4000, 14.134e-6, 5e-10), (2620, 21.579e-6, 5e-10)])
+def test_blasingame_compressibility_through_the_public_function(pressure, printed, rounding):
+    state = fluids.oil(A9, pressure_psia=pressure)
+    assert state.compressibility_per_psi == pytest.approx(printed, abs=rounding)
+    assert state.viscosity_cp is None and "176 degF" in state.viscosity_unavailable_reason
+
+
+# A-9 prints Bo = 1.4373 from Bob 1.4656 (another fit), Pb 2620 and a constant co.
+def test_blasingame_volume_factor_constant_and_integrated_compressibility():
+    assert 1.4656 * exp(14.134e-6 * (2620 - 4000)) == pytest.approx(1.4373, abs=5e-5)
+    integrated = 1.4656 * (2620 / 4000)**(14.134e-6 * 4000)
+    assert integrated == pytest.approx(1.43096, abs=5e-5)
+    bubble = fluids.oil(A9, pressure_psia=fluids.oil_bubblepoint(A9))
+    at = fluids.oil(A9, pressure_psia=4000, above_bubblepoint_compressibility_per_psi=14.134e-6)
+    assert at.formation_volume_factor_rb_stb == pytest.approx(
+        bubble.formation_volume_factor_rb_stb
+        * exp(14.134e-6 * (bubble.bubblepoint_pressure_psia - 4000)), rel=1e-12)
+    assert at.compressibility_branch == "caller_supplied_constant_eq6"
+    assert at.compressibility_per_psi == 14.134e-6
+
+
+def test_compressibility_above_bubblepoint_is_the_derivative_and_integral_of_bo():
+    def bo(p):
+        return fluids.oil(OIL, pressure_psia=p).formation_volume_factor_rb_stb
+
+    state = fluids.oil(OIL, pressure_psia=4000)
+    k = (-1433 + 5 * 600 + 17.2 * 150 - 1180 * 0.75 + 12.61 * 35) / 1e5
+    assert state.compressibility_per_psi == pytest.approx(k / 4000, rel=1e-13)
+    assert -slope(bo, 4000, 1.0) / bo(4000) == pytest.approx(k / 4000, rel=1e-8)
+    # Simpson quadrature of -co from Pb, independent of the closed form.
+    pb, n = state.bubblepoint_pressure_psia, 200
+    h = (4000 - pb) / n
+    total = sum((1 if i in (0, n) else 4 if i % 2 else 2) * k / (pb + i * h) for i in range(n + 1))
+    assert bo(4000) == pytest.approx(bo(pb) * exp(-total * h / 3), rel=1e-10)
+
+
+def test_below_bubblepoint_balance_from_numerical_derivatives():
+    def at(p, name):
+        return getattr(fluids.oil(OIL, pressure_psia=p), name)
+
+    state = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=bg(1000))
+    drs = slope(lambda p: at(p, "solution_gor_scf_stb"), 1000, 0.5)
+    dbo = slope(lambda p: at(p, "formation_volume_factor_rb_stb"), 1000, 0.5)
+    balance = (0.003 * drs - dbo) / state.formation_volume_factor_rb_stb
+    assert state.compressibility_per_psi == pytest.approx(balance, rel=1e-8)
+    assert state.formation_volume_factor_derivative_rb_stb_per_psi == pytest.approx(dbo, rel=1e-8)
+    assert state.solution_gor_derivative_scf_stb_per_psi == pytest.approx(drs, rel=1e-8)
+
+
+def test_continuity_at_bubblepoint():
+    pb = fluids.oil_bubblepoint(OIL)
+    at = fluids.oil(OIL, pressure_psia=pb)
+    for side in (nextafter(pb, 0), nextafter(pb, inf)):
+        near = fluids.oil(OIL, pressure_psia=side)
+        for name in ("solution_gor_scf_stb", "formation_volume_factor_rb_stb", "viscosity_cp"):
+            assert getattr(near, name) == pytest.approx(getattr(at, name), rel=1e-12)
+
+
+def test_volume_factor_and_solution_gor_need_no_gas_state():
+    state = fluids.oil(OIL, pressure_psia=1000)
+    assert state.compressibility_per_psi is None
+    assert "gas_volume_factor" in state.compressibility_unavailable_reason
+    with_gas = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=bg(1000))
+    assert with_gas.compressibility_unavailable_reason is None
+    for name in ("solution_gor_scf_stb", "formation_volume_factor_rb_stb", "viscosity_cp"):
+        assert getattr(state, name) == getattr(with_gas, name)
+
+
+def test_gas_state_without_viscosity_works():
+    gas = fluids.gas_from_gravity(gas_specific_gravity=0.9, pressure_psia=1000, temperature_f=150)
+    assert gas.viscosity_cp is None
+    state = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=gas)
+    assert state.compressibility_per_psi > 0
+    request = json.loads(json.dumps({
+        "fluid": json.loads(dumps(OIL)), "pressure_psia": 1000,
+        "gas_volume_factor": json.loads(dumps(gas))}))
+    response = call("fluids.oil", request)
+    assert response["ok"] and from_dict(response["result"]) == state
+
+
+def test_gas_volume_factor_that_gives_no_positive_compressibility():
+    state = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=bg(1000, 1e-8))
+    assert state.compressibility_per_psi is None and state.compressibility_definition is None
+    assert "1e-08 RB/scf" in state.compressibility_unavailable_reason
+    assert state.formation_volume_factor_rb_stb > 1
+
+
+def test_above_the_standing_data_the_result_says_so():
+    hot = black_oil(300, 35, 0.75, 600)
+    state = fluids.oil(hot, pressure_psia=1000)
+    assert state.outside_data_reasons == (
+        "standing_1947: temperature_f = 300 degF is above its upper data limit of 258 degF",)
+    assert state.data_ranges["standing_1947"]["temperature_f"] == (100.0, 258.0)
+    assert state.viscosity_cp is state.dead_oil_viscosity_cp is None
+    assert "300 degF" in state.viscosity_unavailable_reason
+    assert state.solution_gor_scf_stb > 0 and state.formation_volume_factor_rb_stb > 1
+    assert not fluids.oil(OIL, pressure_psia=4000).outside_data_reasons
+
+
+def test_solution_gor_below_the_data():
+    state = fluids.oil(black_oil(150, 30, 0.75, 20), pressure_psia=130)
+    assert state.solution_gor_scf_stb < 20
+    assert "below its lower data limit of 20 scf/STB" in state.outside_data_reasons[0]
+    assert state.viscosity_cp is None and state.bubblepoint_viscosity_cp > 0
+    assert "beggs_robinson_1975" in state.viscosity_unavailable_reason
+
+
+def test_viscosity_above_148_cp_above_the_bubblepoint():
+    state = fluids.oil(black_oil(150, 17, 0.6, 20), pressure_psia=7000)
+    assert state.bubblepoint_viscosity_cp < 148 and state.dead_oil_viscosity_cp > 0
+    assert state.viscosity_cp is None
+    assert "above its upper data limit of 148 cP" in state.viscosity_unavailable_reason
+
+
+@pytest.mark.parametrize("temperature, has_viscosity", [(176, True), (176.5, False)])
+def test_dead_oil_temperature_limit(temperature, has_viscosity):
+    state = fluids.oil(black_oil(temperature, 35, 0.75, 600), pressure_psia=4000)
+    assert (state.viscosity_cp is not None) is has_viscosity
+
+
+def test_heavy_oil_without_vazquez_beggs_compressibility():
+    fluid = black_oil(100, 16.5, 0.95, 20)
+    pb = fluids.oil_bubblepoint(fluid)
+    at = fluids.oil(fluid, pressure_psia=pb)
+    assert at.compressibility_per_psi is None and at.formation_volume_factor_rb_stb > 1
+    assert "not positive" in at.compressibility_unavailable_reason
+    given = fluids.oil(fluid, pressure_psia=1000, above_bubblepoint_compressibility_per_psi=1e-5)
+    assert given.compressibility_per_psi == 1e-5
+    rejected("missing_compressibility", "above_bubblepoint_compressibility_per_psi",
+             fluid, pressure_psia=1000)
+
+
+def rejected(code, field, fluid=OIL, **arguments):
+    with pytest.raises(WellkitError) as error:
+        fluids.oil(fluid, **arguments)
+    assert (error.value.code, error.value.field) == (code, field), str(error.value)
+    return str(error.value)
+
+
+def test_refusals():
+    assert "130 to 7000" in rejected("invalid_domain", "pressure_psia", pressure_psia=7001)
+    rejected("invalid_number", "pressure_psia", pressure_psia=10**400)
+    rejected("invalid_number", "temperature_f", black_oil("150", 35, 0.75, 600), pressure_psia=1000)
+    rejected("invalid_domain", "temperature_f", black_oil(326, 35, 0.75, 600), pressure_psia=1000)
+    rejected("invalid_fluid", "fluid", {"temperature_f": 150}, pressure_psia=1000)
+    rejected("unused_gas_volume_factor", "gas_volume_factor",
+             pressure_psia=4000, gas_volume_factor=bg(4000))
+    rejected("unused_compressibility", "above_bubblepoint_compressibility_per_psi",
+             pressure_psia=1000, above_bubblepoint_compressibility_per_psi=1e-5)
+    rejected("invalid_domain", "above_bubblepoint_compressibility_per_psi",
+             pressure_psia=4000, above_bubblepoint_compressibility_per_psi=0.01)
+    rejected("invalid_domain", "gas_volume_factor.formation_volume_factor_rb_scf",
+             pressure_psia=1000, gas_volume_factor=bg(1000, 2.0))
+    rejected("invalid_gas_volume_factor", "gas_volume_factor",
+             pressure_psia=1000, gas_volume_factor=0.003)
+
+
+def test_deprecated_names():
+    state = fluids.oil(OIL, pressure_psia=4000)
+    with pytest.warns(DeprecationWarning, match="viscosity_cp"):
+        assert state.live_oil_viscosity_cp == state.viscosity_cp
+    with pytest.warns(DeprecationWarning, match="use oil") as caught:
+        old = fluids.oil_equilibrium(OIL, pressure_psia=4000,
+                                     above_bubblepoint_compressibility_per_psi=1e-5)
+    assert caught[0].filename == __file__
+    assert old == fluids.oil(OIL, pressure_psia=4000,
+                             above_bubblepoint_compressibility_per_psi=1e-5)
+
+
+INSTALLED = """
+import json, warnings
+from wellkit import ExperimentalWarning, call, dumps, from_dict, loads
+warnings.simplefilter("error", ExperimentalWarning)
+from wellkit import fluids
+oil = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=.75,
+                      solution_gor_at_bubblepoint_scf_stb=600)
+pb = fluids.oil_bubblepoint(oil)
+state = fluids.oil(oil, pressure_psia=1000)
+for value in (oil, state):
+    assert loads(dumps(value)) == value
+response = json.loads(json.dumps(call("fluids.oil", {"fluid": json.loads(dumps(oil)), "pressure_psia": 1000})))
+assert response["ok"] and from_dict(response["result"]) == state, response
+response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(oil))})
+assert response["ok"] and from_dict(response["result"]) == pb, response
+try:
+    fluids.gas_from_composition
+except ExperimentalWarning:
+    pass
+else:
+    raise AssertionError("gas_from_composition did not warn")
+"""
+
+
+def test_runs_directly_through_call_and_json_without_experimental_warnings():
+    subprocess.run([sys.executable, "-I", "-c", INSTALLED], check=True)
+
+
+@pytest.mark.parametrize("value", ["1", True, 10**400, -1e308, []])
+def test_absurd_input_is_a_coded_rejection(value):
+    for name in ("pressure_psia", "gas_volume_factor", "above_bubblepoint_compressibility_per_psi"):
+        arguments = {"fluid": OIL, "pressure_psia": 4000, name: value}
+        with pytest.raises(WellkitError) as error:
+            fluids.oil(**arguments)
+        assert error.value.code == error.value.code.lower()
+        response = call("fluids.oil", dict(arguments, fluid=json.loads(dumps(OIL))))
+        assert not response["ok"] and response["error"]["code"]
+    for name in ("temperature_f", "stock_tank_api", "gas_specific_gravity",
+                 "solution_gor_at_bubblepoint_scf_stb"):
+        values = dict(temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
+                      solution_gor_at_bubblepoint_scf_stb=600)
+        with pytest.raises(WellkitError):
+            fluids.oil_bubblepoint(fluids.BlackOil(**dict(values, **{name: value})))

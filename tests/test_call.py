@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from wellkit import (
-    WellkitError, __version__, call, decline as d, from_dict, production as p,
+    WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
@@ -62,6 +62,9 @@ SCATTER = spatial.SampleSet(samples=tuple(spatial.Sample(x=x, y=y, value=v) for 
 def _square(low, high):
     return spatial.Polygon(exterior=((low, low), (high, low), (high, high), (low, high), (low, low)),
                            crs="LOCAL", coordinate_unit="m")
+
+BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
+                            solution_gor_at_bubblepoint_scf_stb=600)
 
 
 REQUESTS = {
@@ -203,6 +206,8 @@ REQUESTS = {
     },
     "fluids.gas_pseudocritical_mccain": {"gas_specific_gravity": .65},
     "fluids.gas_z_kareem": {"pressure_reduced": 3, "temperature_reduced": 1.6},
+    "fluids.oil": {"fluid": BLACK_OIL, "pressure_psia": 4000},
+    "fluids.oil_bubblepoint": {"fluid": BLACK_OIL},
     "fluids.water": {
         "temperature_f": 220, "pressure_psia": 3500, "salinity_weight_percent": 10,
         "bubblepoint_pressure_psia": 2500,
@@ -357,7 +362,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
-    ("fluids.oil", {}, "unknown_operation", None),
+    ("fluids.gas_from_composition", {}, "unknown_operation", None),
     (["series.shift_date"], {}, "unknown_operation", None),
     ("series.shift_date", [], "invalid_request", 1),
     ("series.shift_date", {"at": JAN}, "invalid_request", 1),

@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from fractions import Fraction
 from math import isfinite
+from warnings import warn
 
 from ._errors import _ValueRejection, _number_text
 from ._kernels.pvt.dilute_gas_mixture_viscosity import (
@@ -36,7 +37,7 @@ from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
 from ._kernels.pvt.oil_checked_state import checked_oil_state
 from ._kernels.pvt.oil_equilibrium import (
-    BlackOil, black_oil_fluid, bubblepoint_pressure, oil_equilibrium as _oil_equilibrium, oil_phase,
+    BlackOil, black_oil_fluid, bubblepoint_pressure,
 )
 from ._kernels.pvt.water import solution_gas_mccain, volumetrics_mccain
 from ._kernels.pvt.water_effective_state import effective_state
@@ -48,8 +49,8 @@ from ._warnings import _warn_on_experimental_exports
 __stability__ = "experimental"
 
 __all__ = [
-    "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
-    "oil", "oil_bubblepoint", "oil_equilibrium",
+    "BlackOil", "FreeGasVolumeFactor", "OilState",
+    "oil", "oil_bubblepoint",
     "WaterState", "WaterEquilibrium", "WaterVolumetrics",
     "water", "water_viscosity_kestin",
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
@@ -62,6 +63,7 @@ __all__ = [
 ]
 
 BlackOil.__module__ = __name__
+BlackOil.__stability__ = "stable"
 
 # The correlation water() uses for viscosity, and the range of its public function.
 _KESTIN = dict(
@@ -310,7 +312,15 @@ class GravityGasState:
 
 @dataclass(frozen=True, kw_only=True)
 class OilState:
-    """Checked black-oil state at one pressure (contract pvt-oil-checked-state/v1)."""
+    """Black-oil state at one pressure (contract pvt-oil-checked-state/v2).
+
+    A None value has its cause in ``viscosity_unavailable_reason`` or
+    ``compressibility_unavailable_reason``. ``outside_data_reasons`` names each
+    input beyond the data behind Rs, Bo or compressibility, which are still
+    returned. ``data_ranges`` holds the data of every correlation by name.
+    """
+
+    __stability__ = "stable"
 
     phase: str
     pressure_psia: float
@@ -318,45 +328,32 @@ class OilState:
     bubblepoint_pressure_psia: float
     solution_gor_scf_stb: float
     formation_volume_factor_rb_stb: float
-    compressibility_per_psi: float
-    dead_oil_viscosity_cp: float
-    bubblepoint_viscosity_cp: float
-    live_oil_viscosity_cp: float
+    compressibility_per_psi: float | None
+    dead_oil_viscosity_cp: float | None
+    bubblepoint_viscosity_cp: float | None
+    viscosity_cp: float | None
     solution_gor_derivative_scf_stb_per_psi: float
-    formation_volume_factor_derivative_rb_stb_per_psi: float
-    negative_log_formation_volume_factor_derivative_per_psi: float
-    compressibility_definition: str
-    compressibility_branch: str
+    formation_volume_factor_derivative_rb_stb_per_psi: float | None
+    negative_log_formation_volume_factor_derivative_per_psi: float | None
+    compressibility_definition: str | None
+    compressibility_branch: str | None
     derivative_side: str
     formation_volume_factor_model: str
     viscosity_model: str
     gas_volume_factor: FreeGasVolumeFactor | None
+    above_bubblepoint_compressibility_per_psi: float | None
+    outside_data_reasons: tuple[str, ...]
+    viscosity_unavailable_reason: str | None
+    compressibility_unavailable_reason: str | None
+    data_ranges: dict[str, dict[str, tuple[float, float]]]
     standard_pressure_psia: float
     standard_temperature_f: float
     contract: str
 
+    live_oil_viscosity_cp = _renamed_attribute("live_oil_viscosity_cp", "viscosity_cp")
     negative_log_bo_derivative_per_psi = _renamed_attribute(
         "negative_log_bo_derivative_per_psi",
         "negative_log_formation_volume_factor_derivative_per_psi")
-
-
-@dataclass(frozen=True, kw_only=True)
-class OilEquilibrium:
-    """Standing Pb, Rs and Bo, with a caller-supplied constant co above Pb."""
-
-    phase: str
-    pressure_psia: float
-    temperature_f: float
-    bubblepoint_pressure_psia: float
-    solution_gor_scf_stb: float
-    formation_volume_factor_rb_stb: float
-    above_bubblepoint_compressibility_per_psi: float | None
-    correlation: str
-    standard_pressure_psia: float
-    standard_temperature_f: float
-
-    above_pb_compressibility_per_psi = _renamed_attribute(
-        "above_pb_compressibility_per_psi", "above_bubblepoint_compressibility_per_psi")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -495,46 +492,57 @@ def _public_free_gas(record):
 
 
 def oil_bubblepoint(fluid: BlackOil) -> float:
-    """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3)."""
+    """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3).
+
+    100-325 degF, result 130-7000 psia. Standing's data stop at 258 degF: above
+    it this value is an extrapolation, which ``oil`` says in
+    ``outside_data_reasons``.
+    """
     return bubblepoint_pressure(black_oil_fluid(fluid))
+
+
+oil_bubblepoint.__stability__ = "stable"
 
 
 def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
-        | GravityGasState | None = None) -> OilState:
-    """Checked black-oil Rs, Bo, co and viscosities; Bg is required below Pb only.
+        | GravityGasState | None = None,
+        above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
+    """Black-oil Pb, Rs, Bo, compressibility and viscosity at one pressure.
 
-    ``gas_volume_factor`` takes the result of ``gas_from_gravity`` or
-    ``gas_volume_factor_from_z`` at the same pressure and temperature, or a
-    ``FreeGasVolumeFactor`` with a Bg from elsewhere. The result reports the Bg,
-    its row and standard p and T; standard_z_factor is already inside Bg and is
-    not repeated.
+    100-325 degF and 130-7000 psia, standard 14.65 psia and 60 degF.
+    ``gas_volume_factor`` is only for compressibility below Pb: pass the result of
+    ``gas_from_gravity`` or ``gas_volume_factor_from_z`` at the same pressure and
+    temperature, or a ``FreeGasVolumeFactor`` with a Bg from elsewhere.
+    ``above_bubblepoint_compressibility_per_psi`` holds a measured co constant
+    above Pb in place of the Vazquez-Beggs one. Viscosity and compressibility are
+    None, with a reason, where they alone cannot be given.
     """
     data = black_oil_fluid(fluid)
     with _public_names():
-        result = checked_oil_state(data, pressure_psia=pressure_psia,
-                                   phase=oil_phase(data, pressure_psia),
-                                   gas_volume_factor=_free_gas(gas_volume_factor))
+        result = checked_oil_state(
+            data, pressure_psia=pressure_psia, gas_volume_factor=_free_gas(gas_volume_factor),
+            above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
     return _record(OilState, _standard(result),
                    gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
                    negative_log_formation_volume_factor_derivative_per_psi=result[
                        "negative_log_bo_derivative_per_psi"])
 
 
+oil.__stability__ = "stable"
+
+
+# The 0.6.0 name, outside __all__, kept for one version.
 @_renamed_arguments(
     above_pb_compressibility_per_psi=("above_bubblepoint_compressibility_per_psi", None))
 def oil_equilibrium(fluid: BlackOil, *, pressure_psia: float,
-                    above_bubblepoint_compressibility_per_psi: float | None = None,
-                    ) -> OilEquilibrium:
-    """Standing Rs and Bo over 100-325 degF; co is required above Pb only."""
-    data = black_oil_fluid(fluid)
-    co = above_bubblepoint_compressibility_per_psi
-    with _public_names():
-        result = _oil_equilibrium(data, pressure_psia=pressure_psia,
-                                  phase=oil_phase(data, pressure_psia),
-                                  above_pb_compressibility_per_psi=co)
-    return _record(OilEquilibrium, _standard(result), above_bubblepoint_compressibility_per_psi=(
-        None if result["compressibility_source"] is None else float(co)))
+                    above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
+    """Deprecated: use ``oil``, which takes the same arguments."""
+    # Level 3 passes the argument-renaming wrapper and names the caller.
+    warn("oil_equilibrium is deprecated and will be removed in the next minor release; use oil",
+         DeprecationWarning, stacklevel=3)
+    return oil(fluid, pressure_psia=pressure_psia,
+               above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
 
 
 @_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))

@@ -2,12 +2,15 @@
 
 ## Status and scope
 
+This is an internal contract. The public, stable route is `wellkit.fluids.oil`,
+described in [black-oil state](pvt-oil-checked-state.md), which has wider windows
+and takes its data ranges and published cases from there.
+
 Contract `pvt-oil-equilibrium/v1`: Pb, Rs and Bo of black oil using a single
 published equation set, Standing as presented in McCain (1991). Above Pb, Bo
 requires **supplied** constant isothermal compressibility, not correlated by this
-module. **The oil PVT capability remains partial and open:** coherent co and
-viscosity correlations are missing, and physical validation on real samples is
-not claimed.
+module. Co and viscosity are not part of this contract; the public state gives
+them. Physical validation on real samples is not claimed.
 
 Base `8a43265166db5e4d57499dc8de690162d7f344f6`. It partially covers the exact
 line, kept without editing:
@@ -206,8 +209,6 @@ metadata ownership. Numeric relative tolerance <=2e-12, metadata and Rs at/above
 exact.
 
 Installed wheel without dependencies in clean venv, import with `Python -I`
-outside checkout and full suite; SHA and wheel hash recorded in PR. No real data
-or verified published numerical oil example. Pending: correlated co, viscosity,
-broader primary verification of calibration bases/ranges, laboratory points and
-extension outside window. The oil PVT item remains **partial**, without claiming
-closure from these three properties.
+outside checkout and full suite. No real data is used here; the published cases
+of these equations are in [black-oil state](pvt-oil-checked-state.md), with
+laboratory points still missing.

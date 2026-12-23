@@ -23,6 +23,8 @@ schema = 1
 "fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
 "fluids.gas_z_kareem" = 1
+"fluids.oil" = 1
+"fluids.oil_bubblepoint" = 1
 "fluids.water" = 1
 "fluids.water_saturated_volumetrics_mccain" = 1
 "fluids.water_solution_gas_mccain" = 1
@@ -157,9 +159,11 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
+"fluids.BlackOil" = "stable"
 "fluids.FreeGasVolumeFactor" = "stable"
 "fluids.GasFormationVolumeFactor" = "stable"
 "fluids.GravityGasState" = "stable"
+"fluids.OilState" = "stable"
 "fluids.PseudocriticalProperties" = "stable"
 "fluids.WaterEquilibrium" = "stable"
 "fluids.WaterState" = "stable"
@@ -168,6 +172,8 @@ schema = 1
 "fluids.gas_pseudocritical_mccain" = "stable"
 "fluids.gas_volume_factor_from_z" = "stable"
 "fluids.gas_z_kareem" = "stable"
+"fluids.oil" = "stable"
+"fluids.oil_bubblepoint" = "stable"
 "fluids.water" = "stable"
 "fluids.water_saturated_volumetrics_mccain" = "stable"
 "fluids.water_solution_gas_mccain" = "stable"
@@ -562,13 +568,23 @@ contracts = [
     "pvt-gas-transport",
 ]
 
+[workflows.black_oil]
+purpose = "Black-oil Pb, Rs, Bo, compressibility and viscosity from correlations"
+example = "examples/black_oil.py"
+routes = ["fluids.oil", "fluids.oil_bubblepoint"]
+contracts = [
+    "pvt-oil-checked-state",
+    "pvt-oil-equilibrium",
+    "pvt-oil-transport",
+    "pvt-oil-reference-checks",
+]
+
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"
 example = "examples/gas_state.py"
 routes = [
     "fluids.oil",
     "fluids.oil_bubblepoint",
-    "fluids.oil_equilibrium",
     "fluids.water",
     "fluids.water_viscosity_kestin",
     "fluids.water_saturated_volumetrics_mccain",

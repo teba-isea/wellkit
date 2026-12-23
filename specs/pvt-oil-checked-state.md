@@ -1,127 +1,213 @@
-# Oil state with checked external Bg
+# Black-oil state
 
 ## Status and scope
 
-Contract `pvt-oil-checked-state/v1`. It composes the public APIs of
-[equilibrium #68](pvt-oil-equilibrium.md) and [transport #73](pvt-oil-transport.md),
-without modifying them. It brings to production the Bg metadata check that
-[#91](pvt-oil-reference-checks.md) performed only in tests. The result contains
-Pb/Rs/Bo/co and dead/live viscosities, plus derivatives and their explicit side.
+Contract `pvt-oil-checked-state/v2`, stable through `wellkit.fluids.oil` and
+`oil_bubblepoint`, with the records `BlackOil` and `OilState`, also through
+`wellkit.call` and as JSON. One state gives Pb, Rs, Bo, compressibility and
+dead, bubblepoint and live viscosity of a black oil at one pressure. Version 2
+merges the former `oil_equilibrium` into `oil`.
 
-## Inputs
+The evidence is published worked examples, chart readings and agreement between
+printed copies of each equation. No field or laboratory sample was compared.
+The lower contracts [equilibrium](pvt-oil-equilibrium.md) and
+[transport](pvt-oil-transport.md) and their
+[synthetic references](pvt-oil-reference-checks.md) are unchanged.
+
+## Sources
+
+Read as page images:
+
+- W. D. McCain Jr. (1991), SPE Reservoir Engineering, SPE 18571, pp. 266–267,
+  [public course copy](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf).
+- T. A. Blasingame (1988), Texas A&M PVT notes, pp. A-40 to A-53, and M. B.
+  Standing (1947), API Drilling and Production Practice, pp. 275–287, both in
+  the [public course archive](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_24A/P324_24A_Web_Reference/Refs_PVT_%28v20230618%29.zip).
+- A. El-Banbi, A. Alzahabi and A. El-Maraghi (2018), PVT Property Correlations,
+  from the same archive: its correlation tables, PDF pages 259, 273–274, 278–279,
+  287–288, 293 and 295.
+- S&P Global (IHS), [Harmony documentation, oil correlations](https://www.ihsenergy.ca/support/documentation_ca/Harmony_Enterprise/latest/content/html_files/ref_materials/calculations/oil_correlations.htm),
+  web page.
+- SPE Petroleum Engineering Handbook vol. I, Table 6.12 and Example 6.1, as
+  reproduced on [PetroWiki, archived copy](https://web.archive.org/web/2023id_/https://petrowiki.spe.org/Calculating_PVT_properties),
+  web page and table image.
+
+Four originals were not opened: Standing (1977), the source of the closed forms;
+Beggs and Robinson (1975); Vazquez and Beggs (1980); and Ng and Egbogah (1983).
+One search on 2026-12-23 found no open lawful copy. For their equations the
+evidence is one published example and printed copies that agree, listed here.
+
+| Equation | Constants | Copies compared |
+| --- | --- | --- |
+| Standing Pb and Rs | 18.2, 1.4, 0.83, 0.00091, 0.0125 | McCain eqs. 2–3; El-Banbi, row Standing (1947) |
+| Standing Bo | 0.9759, 0.000120, 1.2, 0.5, 1.25 | McCain eqs. 4–5; El-Banbi, row Standing (1981) |
+| Ng–Egbogah | 1.8653, 0.025086, 0.5644 | McCain eq. 14; Harmony; see below |
+| Beggs–Robinson | 10.715, 100, 0.515, 5.44, 150, 0.338 | McCain eqs. 15–17; El-Banbi; Harmony |
+| Vazquez–Beggs viscosity | 2.6, 1.187, 11.513, 0.0000898 | McCain eqs. 18–19; El-Banbi, whose row is labelled Beggs and Robinson |
+| Vazquez–Beggs co | 1433, 5, 17.2, 1180, 12.61, 100000 | McCain eq. 11; El-Banbi |
+
+Blasingame prints the same Ng–Egbogah, Beggs–Robinson and Vazquez–Beggs
+constants, but cites McCain, so it is not counted as independent. Copies that
+agree show that an equation was copied correctly, not that the original is right.
+
+No pair of independent copies prints the Ng–Egbogah equation identically:
+
+- McCain eq. 14 has the double logarithm and 1.8653, 0.025086 and 0.5644.
+- El-Banbi's row for Ng and Egbogah has the same double logarithm, 1.8653 and
+  0.025086, but 0.56411 for the last constant. Its rows for McCain and Standing
+  (1947) print 0.5644.
+- Harmony prints 1.8653, 0.025086 and 0.5644, but a single logarithm of
+  mu_dead + 1 and oil gravity written as gamma_o. This is read as a misprint.
+
+McCain's equation is used. With 0.56411 the dead oil viscosity would be 0.2 % to
+0.7 % higher between 100 and 176 °F and 16.5 and 44 °API.
+
+## Equations and units
+
+T in °F, pressure in psia, Rs in scf/STB, gas gravity air = 1, tank oil gravity
+in °API, viscosity in cP, Bo in RB/STB, Bg in RB/scf, compressibility in 1/psi.
+Standard conditions are 14.65 psia and 60 °F. Standing does not state the gas
+base of the 1947 data.
+
+```text
+Cpb = (Rsb/gas_gravity)^0.83 * 10^(0.00091*T - 0.0125*API)
+Pb = 18.2 * (Cpb - 1.4)
+Rs = gas_gravity * [(p/18.2 + 1.4) * 10^(0.0125*API - 0.00091*T)]^(1/0.83)     p < Pb
+Bo = 0.9759 + 0.000120 * [Rs*(gas_gravity/oil_gravity)^0.5 + 1.25*T]^1.2       p <= Pb
+oil_gravity = 141.5/(131.5 + API)
+log10(log10(mu_dead + 1)) = 1.8653 - 0.025086*API - 0.5644*log10(T)
+mu_live = 10.715*(Rs + 100)^(-0.515) * mu_dead^(5.44*(Rs + 150)^(-0.338))      p <= Pb
+mu(p) = mu_bubblepoint * (p/Pb)^(2.6*p^1.187*exp(-11.513 - 0.0000898*p))      p > Pb
+```
+
+At and above Pb, Rs = Rsb. The Vazquez–Beggs compressibility is K/p with
+K = (-1433 + 5*Rsb + 17.2*T - 1180*gas_gravity + 12.61*API)/100000, and Bo
+follows from the definition co = -dln(Bo)/dp:
+
+```text
+Bo(p) = Bob * (Pb/p)^K
+```
+
+With `above_bubblepoint_compressibility_per_psi` the caller's constant co
+(0 to 0.001) replaces K/p and Bo(p) = Bob * exp(-co*(p - Pb)), McCain eq. 6.
+
+Below Pb the compressibility includes the gas that leaves solution (Martin, McCain
+eq. 10): co = (Bg*dRs/dp - dBo/dp)/Bo, with the analytic derivatives of Rs and Bo.
+Bg comes from the caller, as a `gas_from_gravity` or
+`gas_volume_factor_from_z` result at the same pressure, temperature and standard
+conditions, or a `FreeGasVolumeFactor`; 0 < Bg <= 1. A gas state whose viscosity
+is `None` is accepted. Rs, Bo and Pb need no gas state.
+
+`oil` returns no oil density.
+
+Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
+every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig
+separator (El-Banbi); no correction is applied.
+
+## Window, data and uncertainty
+
+The call refuses outside: T 100–325 °F (McCain states that Standing is valid to
+325 °F), tank gravity 16.5 to under 45 °API, gas gravity 0.59–0.95, Rsb 20–1425
+scf/STB, and Pb and pressure 130–7000 psia. Above Pb it also refuses when K is
+not positive and no co is given (`missing_compressibility`), because Bo then
+has no basis.
+
+The data each correlation was fitted on are in `data_ranges`. Gauge pressures of
+the sources are converted with 14.65 psi.
+
+| Correlation | Data | Reported average error | Source of the data |
+| --- | --- | --- | --- |
+| Standing | 100–258 °F, Pb 130–7000 psia, Rs 20–1425, 16.5–63.8 °API, gas gravity 0.59–0.95 | Pb 4.8 %, Bo 1.17 % | Blasingame A-42 |
+| Ng–Egbogah | 59–176 °F, 5–58 °API | 6.6 % | Blasingame A-47 |
+| Beggs–Robinson | 70–295 °F, 0–5250 psig, Rs 20–2070, 16–58 °API | 1.83 % | Blasingame A-47; McCain p. 267 |
+| Vazquez–Beggs viscosity | 126–9500 psig, 0.117–148 cP, Rs 9.3–2199, 15.3–59.5 °API, gas gravity 0.511–1.351; no temperature range reported | 7.54 % | Blasingame A-48 |
+| Vazquez–Beggs co | as above without the viscosity range; no temperature range reported | not given | Blasingame A-46 |
+
+The Ng–Egbogah data also cover pour points from −58 to 59 °F (Blasingame
+A-47); no pour point is asked, so the function cannot check it. McCain gives
+60–175 °F for Ng–Egbogah; the wider printed pair is used. He states
+15 % for Pb and Rs, 5 % for Bo, a co that is low by up to 50 % at high pressure,
+and calls correlated viscosities order-of-magnitude estimates. These are the
+authors' or reviewer's figures, not errors measured here.
+
+Outside the data:
+
+- Viscosity is `None`, never extrapolated, and `viscosity_unavailable_reason`
+  names correlation, value, unit and limit. Dead oil needs Ng–Egbogah;
+  bubblepoint and live oil also need Beggs–Robinson; above Pb the live oil also
+  needs Vazquez–Beggs, whose viscosity limits apply to the bubblepoint and the
+  resulting value. A value that can still be given is kept.
+- Rs, Bo and the Vazquez–Beggs compressibility are returned, and
+  `outside_data_reasons` names the value: temperature above 258 °F, Rs under 20
+  below Pb, or a Vazquez–Beggs co under 140.65 psia. `oil_bubblepoint` returns
+  a number only: above 258 °F it is beyond Standing's data.
+- Compressibility is `None`, with `compressibility_unavailable_reason`, without
+  a gas state below Pb, where Bg gives a value that is not positive, or at Pb
+  when K is not positive. At and above Pb the two derivative fields of Bo are
+  then `None` too.
+
+## Published cases
+
+| Case | Printed | Test tolerance |
+| --- | --- | --- |
+| Standing Fig. 7: Pb at 200 °F, 30 °API, gravity 0.75, 350 scf/STB | 1930 psia, a chart reading | 2.1 % |
+| The same, Rs at 1930 psia | 350 scf/STB, a chart reading | 2.6 %, the same 2.1 % in pressure |
+| Standing Fig. 8: Bo of the same oil | 1.22, a chart reading | 0.005 |
+| Handbook Example 6.1: Pb at 120 °F, 37.9 °API, gravity 0.804, 769 scf/STB | 2,316 psia | 0.5 psia |
+| Blasingame A-9: co at 4000 and 2620 psia, 220 °F | 0.000014134 and 0.000021579 | print rounding |
+| Blasingame A-9: dead, live at 2100 psia and at Pb, undersaturated viscosity | 1.1520, 0.4082, 0.3603, 0.4165 cP | print rounding |
+
+The A-9 viscosities are at 220 °F, above the Ng–Egbogah data, so the public
+function returns `None` there and they are checked on the internal equations.
+
+Two known differences with Example 6.1 remain:
+
+- Its Standing Bo is 1.410. It is another published fit of the same chart,
+  0.972 + 0.000147*F^1.175. This contract gives 1.3994, 0.75 % lower.
+- Its Beggs–Robinson viscosity of 0.515 cP enters with the Glasø dead oil
+  (2.296 cP, computed here from the equation El-Banbi prints for Glasø 1980,
+  3.141e10*T^-3.444*log10(API)^(10.313*log10(T) - 36.447); the page does not
+  print the value). This
+  contract enters with Ng–Egbogah (2.555 cP) and gives 0.546 cP, 6 % higher.
+
+A-9 prints Bo = 1.4373 at 4000 psia from its own Bob 1.4656 and Pb 2620 psia and
+a constant co: 1.4656*exp(-0.000014134*1380). Integrating co = K/p from the same
+Bob and Pb gives 1.43096, because co is larger near Pb than at 4000 psia. The
+public function also has its own Standing Bob (1.4548) and Pb (2613.4 psia) and
+returns 1.4202; with the printed co held constant it returns 1.4266.
+
+Independent checks of what follows from definitions: values are continuous at Pb;
+above Pb the co equals minus the numerical derivative of ln Bo, and a numerical
+quadrature of K/p reproduces Bo; below Pb the balance is rebuilt from numerical
+derivatives of Rs and Bo.
+
+## API
 
 ```python
-from wellkit.fluids import BlackOil, FreeGasVolumeFactor, oil, oil_bubblepoint
+from wellkit.fluids import BlackOil, oil, oil_bubblepoint
 
 fluid = BlackOil(
     temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
     solution_gor_at_bubblepoint_scf_stb=600,
 )
-# Synthetic value declared by the caller.
-bg = FreeGasVolumeFactor(
-    formation_volume_factor_rb_scf=.003, pressure_psia=1000, temperature_f=150,
-    standard_pressure_psia=14.65, standard_temperature_f=60,
-)
-below = oil(fluid, pressure_psia=1000, gas_volume_factor=bg)
+below = oil(fluid, pressure_psia=1000)
 at = oil(fluid, pressure_psia=oil_bubblepoint(fluid))
 above = oil(fluid, pressure_psia=4000)
 ```
 
-`BlackOil` declares T, API, gas gravity and Rsb. The API fixes the standard basis
-at 14.65 psia and 60 °F. Query pressure is absolute in psia. Bg is a frozen
-`FreeGasVolumeFactor`, or the result of `gas_from_gravity` or
-`gas_volume_factor_from_z`. `formation_volume_factor_rb_scf` is in RB/scf. The
-standard conditions of `FreeGasVolumeFactor` default to 14.65 psia and 60 °F.
-The public result names `negative_log_formation_volume_factor_derivative_per_psi`. Absolute
-pressures and temperatures in the record are expressed in psia and °F. Numerator:
-barrels of dry gas at state; denominator: cubic feet of the same dry gas at the
-standard reference. Wet gas, oil volume, STB/scf or mixing ft³/scf with RB/scf
-are not accepted.
-
-Finite value 0<Bg<=1, p/T identical to the queried state and standard identical
-to the fluid (14.65 psia/60 °F) are checked. Comparison is exact after validating
-finite int/float numbers, excluding bool; no tolerance hides a different basis.
-Inconsistent metadata are rejected **before** invoking transport below Pb. It is
-a formal guarantee about declarations, not proof that the datum actually
-corresponds to the sample gas: identity/composition, measurement/EOS, Zsc and
-provenance remain the caller's responsibility. The API does not infer ideal gas,
-Bg, Z or field information.
-
-Below Pb Bg is required; at Pb and above it must be omitted (`None`). Even a valid
-Bg unused by that branch is not accepted. The result includes a copy of the
-validated record, or None. No output object shares dictionaries with inputs; the
-call does not modify them.
-
-## Intersection and branches
-
-Explicit inherited operating window, **not a calibration range**: T100–175 °F;
-p and correlated Pb130–5000 psia; API16.5..<45; gas gravity air=1 .59...95;
-Rsb20–1425 scf/STB; declared black oil. Additionally co>0 and K>0 must result
-where applicable. Standard and units are those of #68. `oil` assigns the
-`OilState` phase according to p<Pb, p==Pb or p>Pb, with exact comparison against
-the correlated Pb.
-
-The implementation calls public `bubblepoint_pressure` and `oil_transport`. The
-latter composes Standing below, Martin co below and documented viscosities. Above,
-co=K/p and Bo=Bob*(Pb/p)^K integration from #73 are used, **not** the constant-co
-branch of #68 nor substitution co(p)*(p−Pb).
-
-New outputs alongside all #73 values/labels:
-
-| Field | Below Pb | At Pb / above |
-| --- | --- | --- |
-| `derivative_side` | `saturated_local` | `undersaturated_right_limit` / `undersaturated_local` |
-| `compressibility_definition` | `martin_effective_with_gas_release` | `negative_log_bo_derivative_fixed_rsb` |
-| `solution_gor_derivative_scf_stb_per_psi` | Rs/[.83*(p+25.48)] | 0 |
-| `formation_volume_factor_derivative_rb_stb_per_psi` | (dBo/dRs)*(dRs/dp) | −co*Bo |
-| `negative_log_bo_derivative_per_psi` | −(dBo/dp)/Bo | co |
-
-With r=sqrt(g/(141.5/(131.5+API))), dBo/dRs=.000144*(Rs*r+1.25*T)^.2*r.
-Below Pb the identity **co=(Bg*dRs/dp−dBo/dp)/Bo** is kept: co is positive even
-though −dlogBo/dp is negative. The two quantities are not called the same
-derivative. Co and derivatives may jump at Pb; there the right limit is returned
-and labeled without requesting Bg. Rs/Bo/mu are algebraically continuous at the
-junction. Continuity of derivatives nor a left co without Bg of that state is not
-promised.
+The phase follows from p compared exactly with the correlated Pb. At Pb the
+compressibility is the limit from above and `derivative_side` says so.
+`negative_log_formation_volume_factor_derivative_per_psi` is -dln(Bo)/dp, which
+below Pb is negative and is not the compressibility.
 
 ## Rejections
 
-`OilEquilibriumError` with `code`/`field` from #68/#73 is kept. New codes:
-`missing_gas_volume_factor`, `invalid_gas_volume_factor`,
-`unused_gas_volume_factor`, `gas_state_mismatch`. Units/standard/numbers/domain
-reuse their existing codes, with field `gas_volume_factor.<name>` where applicable.
-Order: fluid and Pb, pressure/intersection, phase, Bg metadata, transport and
-derivatives. There are no partial results, sign repairs or filled missing data.
+`WellkitError` with `code` and `field`: `invalid_fluid`, `invalid_number`,
+`invalid_domain`, `numeric_range`, `standard_condition_mismatch`,
+`gas_state_mismatch`, `invalid_gas_volume_factor`,
+`unused_gas_volume_factor` (a Bg at or above Pb), `unused_compressibility` (a
+caller co at or below Pb) and `missing_compressibility`.
 
-[Synthetic fixture](cases/pvt-oil-checked-state.json): three fluids
-(T/API/g/Rsb=100/25/.65/300, 150/35/.75/600, 175/40/.9/900) with
-p=0.5/0.999/1.001/1.2 times Pb; Bg=.003 RB/scf is an invented external hypothesis
-at each lower state, **not** implicit ideal gas nor a measurement. Independent
-80-digit Decimal oracle of the declared equations and integral, using the actual
-binary64 supplied pressures; relative tolerance 3e-12. These twelve points are the
-compared synthetic domain, not a certification of every combination inside the
-window.
-
-Tests through the new API: equality of previous values with #73; both sides of Pb
-and continuity at one ULP; labels and co jump; derivatives against central
-differences at 1000/4000 psia; Martin balance; pressure error of one ULP;
-metadata, volume, unit and standard errors rejected before the backend; invalid/
-non-finite numbers, zeros/negatives, missing/unused Bg; intersection, phase and
-non-positive co; absence of mutation and aliasing. Final verification on installed
-wheel without dependencies, Python -I outside the checkout; SHA/digest/suite in PR.
-
-## Contract evaluation and limits
-
-**It does satisfy a bounded contract of documented correlations and conditioned
-state**, within its own intersection, named branches, positivity and verified
-external declarations. It makes both regimes usable without formal Bg ambiguity
-and without changing #73. It does not demonstrate the broader contract of
-empirically compared correlations for real samples: that part remains pending per
-#91. TODO is not modified nor general empirical closure claimed.
-
-The source and its audit are linked in [#91](pvt-oil-reference-checks.md) and
-previous specs: Standing's original bases not fully verified, primary ranges
-missing from some branches and absence of a joint primary laboratory example
-persist. No primary limits have been added nor coefficients fitted. Metadata
-checks do not calibrate equations and do not justify experimental accuracy,
-multiphase, volatile hydrocarbons or a field model.
+The [synthetic fixture](cases/pvt-oil-checked-state.json) holds three fluids at
+0.5, 0.999, 1.001 and 1.2 times Pb, computed with an 80-digit Decimal oracle of
+these equations; its Bg is an invented external value.
