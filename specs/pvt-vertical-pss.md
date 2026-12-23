@@ -249,6 +249,23 @@ well.
 | 0.999 | 1.2157 | 0.1131 |
 
 These rows have no skin. A positive skin lowers both errors: with skin 5 the
-ratio stays at or below 1.0024. Negative skin was not run against the transient.
-It acts approximately as a well of radius `rw*exp(-s)`, whose row then applies.
+ratio stays at or below 1.0024.
+
+A negative skin needs care. The library keeps the resistance F(rw)+s, which is
+not the resistance of a wider well of radius `r_eff = rw*exp(-s)`. The next
+table compares it with the finite-volume annulus of radius r_eff, for rw/re of
+1e-6 and 1e-4, which give the same rows.
+
+| r_eff/re | J / J of the wider well | Decline ratio | Recovery difference |
+| --- | --- | --- | --- |
+| 0.001 | 1.0000 | 1.0039 | 0.0034 |
+| 0.01 | 1.0002 | 1.0100 | 0.0081 |
+| 0.1 | 1.0269 | 1.0594 | 0.0297 |
+| 0.3 | 1.4416 | 1.4395 | 0.0970 |
+| 0.4 | 2.7263 | 2.5656 | 0.2749 |
+
+The total resistance reaches zero near r_eff/re = 0.47, and both errors grow
+without bound as it does. Such inputs are accepted, because the formula is
+defined by an additive skin, but they do not describe a wider well.
+
 No field uncertainty is stated: J is conditional on the supplied properties.

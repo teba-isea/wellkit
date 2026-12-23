@@ -15,6 +15,16 @@ from math import exp, log, pi
 from wellkit import reservoir
 
 
+# The numbers in specs/pvt-vertical-pss.md: decline ratio and recovery gap by rw/re,
+NO_SKIN = {1e-6: (1.0009, 0.0008), 1e-4: (1.0021, 0.0018), 1e-3: (1.0039, 0.0034),
+           0.01: (1.0099, 0.0081), 0.1: (1.0421, 0.0310), 0.5: (1.1408, 0.0844),
+           0.9: (1.2038, 0.1091), 0.999: (1.2157, 0.1131)}
+# and J ratio, decline ratio and recovery gap by r_eff/re for negative skin.
+NEGATIVE_SKIN = {0.001: (1.0, 1.0039, 0.0034), 0.01: (1.0002, 1.0100, 0.0081),
+                 0.1: (1.0269, 1.0594, 0.0297), 0.3: (1.4416, 1.4395, 0.0970),
+                 0.4: (2.7263, 2.5656, 0.2749)}
+
+
 def annulus(rw: float, cells: int):
     """Cell volumes and face conductances from r = rw to r = 1, on a log grid."""
     step = -log(rw) / cells
@@ -121,6 +131,7 @@ def main():
         for skin in (0.0, 5.0, 50.0):
             j, grid = disk_case(rw, skin)
             error = abs(j * pss_resistance(grid(2000)) - 1)
+            assert error <= (2e-5 if rw > 0.99 else 1e-6), (rw, skin, error)
             worst = max(worst, error)
         print(f"  rw/re {rw:g}: largest relative difference so far {worst:.1e}")
 
@@ -129,20 +140,38 @@ def main():
         for rw in (1e-6, 1e-4, 1e-3, 1e-2, 0.1, 0.5, 0.9, 0.999):
             j, grid = disk_case(rw, skin)
             decay = j / (pi * (1 - rw * rw))  # storage = drained area
-            coarse = grid(400)
+            ratio, gap = decay / late_decay(grid(4000)), recovery_gap(grid(400), decay)
             print(f"  skin {skin:g} rw/re {rw:g}: tank decline / true late decline "
-                  f"{decay / late_decay(grid(4000)):.4f}, largest recovery gap "
-                  f"{recovery_gap(coarse, decay):.4f}")
+                  f"{ratio:.4f}, largest recovery gap {gap:.4f}")
+            if skin == 0:
+                expected = NO_SKIN[rw]
+                assert abs(ratio - expected[0]) < 1e-4 and abs(gap - expected[1]) < 2e-4, rw
+            else:
+                assert 0.9999 < ratio <= 1.0025 and gap <= 0.0022, (rw, skin, ratio, gap)
+
+    print("VerticalDisk, negative skin against a well of radius rw*exp(-s)")
+    for rw in (1e-6, 1e-4):
+        for effective, expected in NEGATIVE_SKIN.items():
+            j, _ = disk_case(rw, -log(effective / rw))
+            decay = j / (pi * (1 - rw * rw))
+            measured = (j * pss_resistance(annulus(effective, 4000)),
+                        decay / late_decay(annulus(effective, 4000)),
+                        recovery_gap(annulus(effective, 400), decay))
+            print(f"  rw/re {rw:g} r_eff/re {effective:g}: J ratio {measured[0]:.4f}, "
+                  f"decline ratio {measured[1]:.4f}, recovery gap {measured[2]:.4f}")
+            assert all(abs(a - b) < 2e-4 for a, b in zip(measured, expected)), (rw, effective)
 
     print("FracturedSlabs (A = L = 1 per side, two sides in parallel)")
     j = reservoir.productivity(reservoir.FracturedSlabs(
         permeability_m2=1.0, area_per_side_m2=1.0, half_width_m=1.0,
         viscosity_pa_s=1.0)).productivity_m3_per_pa_s
-    print(f"  J relative difference {abs(j * pss_resistance(slab(4000)) / 2 - 1):.1e}")
+    error = abs(j * pss_resistance(slab(4000)) / 2 - 1)
     decay = j / 2  # storage = the volume of both slabs
-    print(f"  tank decline / true late decline {decay / late_decay(slab(4000)):.4f} "
-          f"(limit 12/pi^2 = {12 / pi ** 2:.4f}), largest recovery gap "
-          f"{recovery_gap(slab(400), decay):.4f}")
+    ratio, gap = decay / late_decay(slab(4000)), recovery_gap(slab(400), decay)
+    print(f"  J relative difference {error:.1e}")
+    print(f"  tank decline / true late decline {ratio:.4f} (limit 12/pi^2 = "
+          f"{12 / pi ** 2:.4f}), largest recovery gap {gap:.4f}")
+    assert error <= 1e-7 and abs(ratio - 12 / pi ** 2) < 1e-4 and abs(gap - 0.1131) < 2e-4
 
 
 if __name__ == "__main__":

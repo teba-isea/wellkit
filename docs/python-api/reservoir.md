@@ -62,9 +62,11 @@ See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 | `FracturedSlabs` | `resistance_per_side_pa_s_per_m3`, `resistance_pa_s_per_m3` | Pa·s/m³ |
 
 For these two wells, `forecast` and `fit` use the pseudo-steady J at constant
-bottomhole pressure. The true late decline is slower: by 0.1% to 22% for a disk
-without skin, as `well_radius_m / drainage_radius_m` goes from 1e-6 to 1, and by 21.6% for
-the two slabs. See the measured errors in the contracts.
+bottomhole pressure, so the forecast declines faster than the true late decline:
+by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
+goes from 1e-6 to 1, and by 21.6% for the two slabs. A strongly negative disk skin
+can make the error much larger.
+See the measured errors in the contracts.
 
 For `VerticalRectangle`, `Productivity.terms` contains these entries.
 
