@@ -1,4 +1,5 @@
 """Petroleum engineering methods built from public sources."""
+from importlib import import_module as _import_module
 from importlib.metadata import PackageNotFoundError, version as _version
 from typing import TYPE_CHECKING
 
@@ -16,10 +17,13 @@ if TYPE_CHECKING:
 
 __all__ = ["ExperimentalWarning", "WellkitError", "__version__", "call", "dumps", "from_dict",
            "loads", "to_dict"]
+_LAZY_MODULES = {"decline", "production", "series", "serialize", "typewell"}
 
 
 def __getattr__(name):
-    if name == "call":
+    if name in _LAZY_MODULES:
+        value = _import_module(f".{name}", __name__)
+    elif name == "call":
         from ._call import call
         value = call
     elif name in {"dumps", "from_dict", "loads", "to_dict"}:
@@ -32,4 +36,4 @@ def __getattr__(name):
 
 
 def __dir__():
-    return sorted(globals().keys() | set(__all__))
+    return sorted(globals().keys() | set(__all__) | _LAZY_MODULES)
