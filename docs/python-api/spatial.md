@@ -126,7 +126,7 @@ variance.value_unit, variance.values
 
 The variance is 0 at a sample, also with a nugget, because `interpolate` returns the observed value there. With a nugget, it jumps to at least the nugget right beside the sample.
 
-**The variance does not measure a wrong variogram.** It depends only on the variogram you pass and on where the neighbors are. A sill four times too small gives a variance four times too small, and nothing in the result shows it. It does not use the sample values, so it does not reveal a bad sample or a trend. It is not a confidence interval. It can exceed the sill, and with a `LinearVariogram` it grows with distance without limit.
+**The variance does not measure a wrong variogram.** It depends only on the variogram you pass and on where the neighbors are. A variogram four times too small gives a variance four times too small, and nothing in the result shows it. It does not use the sample values, so it does not reveal a bad sample or a trend. It is not a confidence interval. It can exceed the sill, and with a `LinearVariogram` it grows with distance without limit.
 
 Rejections: those of `interpolate` with `Kriging`, and `invalid_method` for any other method.
 
@@ -268,7 +268,7 @@ Spec: [grid-contours](../../specs/grid-contours.md).
 | `interpolate`, `IDW` | SOGA-R, Freie Universitaet Berlin | Printed 5.952 |
 | `interpolate`, `ThinPlate` | Bookstein 1989 | Printed coefficients |
 | `interpolate`, `Kriging` | Kitanidis 1997 as quoted in PyKrige; book not opened | Printed 1.6364 |
-| `kriging_variance` | USGS WRIR 98-4145, eqs. 3-35 to 3-42; Kitanidis 1997 as quoted in PyKrige; book not opened | Printed 0.4201, the two-sample solution, and a 60-digit solution with up to 12 neighbors: within 1.5e-14 of the largest semivariance |
+| `kriging_variance` | USGS WRIR 98-4145, eqs. 3-35 to 3-42; Kitanidis 1997 as quoted in PyKrige; book not opened | Printed 0.4201, the two-sample solution, and a 60-digit solution with up to 12 neighbors: about 1.5e-14 of the largest semivariance |
 | `convex_hull` | Andrew 1979; not opened | Printed 42-cell mask of the Verde documentation, and cases worked by hand |
 | `polygon_area` | Braden 1986; not opened | Case worked by hand |
 | `coverage_integral` | Jones 1999; not opened | Case worked by hand |

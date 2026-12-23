@@ -328,10 +328,13 @@ outside the binary64 range is rejected with `numeric_range`.
 - Independent solution: the [evaluation](../evaluation/evaluate_kriging_variance.py)
   solves the system with 60-digit decimals, for 40 samples, 64 centers inside, outside
   and beside a sample, 2, 5 and 12 neighbors, and both models with and without a nugget.
-  The largest difference is 1.5e-14 of the largest semivariance in the system. The
+  The largest difference is about 1.5e-14 of the largest semivariance in the system. The
   published bound is 1e-12.
 - [Cases with closed forms](cases/grid-kriging-variance.json), relative tolerance 1e-12.
 
-The sources give no example with more than two samples that this contract can reproduce.
-D. G. Rossiter's [worked example](https://css.cornell.edu/faculty/dgr2/_static/files/R_html/KrigingFromScratch.html)
-uses 155 neighbors, above the limit of 12.
+No published number for more than two samples was found that this contract can reproduce.
+Two examples were opened and not used. The five-sample example in a
+[University of Texas handout](https://sites.utexas.edu/utarima/wp-content/uploads/sites/4959/2026/04/week15_kriging_handout.pdf)
+uses an exponential semivariogram, which this contract does not have. Its variance, 11.22,
+also leaves out the multiplier that eq. 3-36 includes. D. G. Rossiter's [worked example](https://css.cornell.edu/faculty/dgr2/_static/files/R_html/KrigingFromScratch.html)
+uses 155 samples in one system, above the limit of 12 neighbors.
