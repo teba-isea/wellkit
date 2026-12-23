@@ -373,7 +373,7 @@ Inputs:
 
 Window: component reduced temperature 0.2–5, mixture A 1e-5–5, B 1e-5–0.5, and a well-conditioned gas root.
 
-`CompositionGasState` fields: `reservoir` and `standard` (each a `PRGasVolume` with `z_factor`, `molar_volume_m3_mol`, `a_reduced`, `b_reduced` and the sorted inputs), `molar_masses`, `molar_mass_g_mol`, `density_kg_m3`, `formation_volume_factor_m3_m3`, `dz_dp_per_kpa` and `compressibility_per_kpa`. The properties `z_factor` and `standard_z_factor` read the two roots.
+`CompositionGasState` fields: `reservoir` and `standard` (each a `PRGasVolume` with `z_factor`, `molar_volume_m3_mol`, `a_reduced`, `b_reduced`, `root_policy` and the sorted inputs), `molar_masses`, `molar_mass_g_mol`, `density_kg_m3`, `formation_volume_factor_m3_m3`, `dz_dp_per_kpa`, `compressibility_per_kpa` and `standard_unavailable_reason`. The properties `z_factor` and `standard_z_factor` read the two roots.
 
 Main rejections: `sum_not_one`, `missing_pair`, `molar_mass_names_mismatch`, `gas_root_not_stable`, `ambiguous_root`, `ill_conditioned_root` and `invalid_domain`. `error.field` starts with `reservoir.` or `standard.` when one state fails.
 
@@ -433,5 +433,3 @@ fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
 ```
 
 Spec: [zero density](../../specs/pvt-dilute-gas-mixture-viscosity.md), [first density and measurements](../../specs/pvt-first-density-gas-viscosity.md).
-
-Spec: [dilute viscosity](../../specs/pvt-dilute-gas-mixture-viscosity.md), [first-density viscosity](../../specs/pvt-first-density-gas-viscosity.md).

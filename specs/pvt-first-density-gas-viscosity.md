@@ -92,7 +92,8 @@ correction is our inference, not a published erratum.
 
 Deviation is 100·(model/measured − 1). Densities are the equation-of-state
 values the tables print. 154 of the 156 and all 56 points lie within their
-expanded uncertainty (k=2). Without the density term the largest error of those
+expanded uncertainty (k=2). The thesis table holds one more point below the
+density limit, just above the pressure range of its row; the row leaves it out. Without the density term the largest error of those
 low-pressure points is 1.6 %. The linear term was also run on the denser
 densimeter points outside the accepted range: −0.45 to +0.50 % at 800–1100
 mol/m3, −1.9 to +0.4 % at 1100–2000 and −8 % at the densest, which is why the
