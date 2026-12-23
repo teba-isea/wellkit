@@ -161,7 +161,8 @@ deprecation policy as any other stable API.
 
 Importing a module is silent. The first access to an experimental export
 in each experimental module emits `wellkit.ExperimentalWarning` once per
-Python process and names the export. Accessing stable exports is silent.
+Python process. It says the module still has experimental API and names
+the export that triggered the warning. Accessing stable exports is silent.
 Use Python’s standard warnings filter to silence the category.
 
 ```python
@@ -197,5 +198,6 @@ The English specification cites the evidence and documents units,
 assumptions, limits and uncertainty. The stable route accepts plain data
 and returns deterministic, serializable results with diagnostics and a
 versioned method contract. Record the scope in code, the catalog and this
-policy. Register the stable operation in `wellkit.call` and its public
-records in the serialization API.
+policy. Register stable functions in `wellkit.call` and their public
+records in the serialization API. Methods are covered by their record's
+Python API contract.

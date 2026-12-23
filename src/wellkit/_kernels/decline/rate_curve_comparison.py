@@ -198,7 +198,7 @@ def _evaluation_month(row, offset):
 
 def _prediction(model, history_start, age):
     if isinstance(model, Duong):
-        return model.rate_at_age(age + (history_start - model.origin).days)
+        return model._rate_at_age(age + (history_start - model.origin).days)
     age += (history_start - model.anchor).days
     if age < 0:
         raise WellkitError("midpoint precedes model anchor", code="before_anchor")

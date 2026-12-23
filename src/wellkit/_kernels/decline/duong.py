@@ -118,6 +118,9 @@ class Duong:
     @_experimental_method
     def rate_at_age(self, age_days: float) -> float:
         """Return instantaneous rate in bbl/day at a positive age since origin."""
+        return self._rate_at_age(age_days)
+
+    def _rate_at_age(self, age_days: float) -> float:
         return self._rate(_age(age_days, positive=True))
 
     @_experimental_method

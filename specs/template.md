@@ -20,10 +20,10 @@ Define shape, preserved metadata, units and precision. Describe whether failure 
 
 List stable codes and conditions, including non-finite data and incompatibilities where applicable. Distinguish input errors from valid absent results.
 
-## Synthetic cases and acceptance
+## Cases and acceptance
 
 Link self-contained JSON with unique identifiers, explicit inputs, expected result or rejection code. Include nominal cases, limits and rejections. Declare the numeric comparison, reproducible procedure and what was actually verified. Do not replace an expected result with the same implementation being validated.
 
 ## Sources and decisions
 
-Cite public sources if used and record new contract decisions. Use synthetic data; do not introduce dependencies on formats or executables outside the project.
+Cite public sources and any published cases used. Use synthetic data by default. Record new contract decisions and keep cases self-contained, without dependencies on formats or executables outside the project.

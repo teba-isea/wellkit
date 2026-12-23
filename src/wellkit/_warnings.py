@@ -16,11 +16,11 @@ _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
 
-def _warn_experimental(name: str, *, once: str) -> None:
+def _warn_experimental(message: str, *, once: str) -> None:
     if once in _warned:
         return
     warn(
-        f"{name} is experimental and may change in any minor release. "
+        f"{message} "
         "See https://github.com/teba-isea/wellkit/blob/main/docs/stability.md",
         ExperimentalWarning,
         stacklevel=3,
@@ -41,7 +41,11 @@ class _ExperimentalModule(ModuleType):
         namespace = vars(self)
         if name in namespace["__all__"] and _export_stability(self, name) == "experimental":
             module = namespace["__name__"]
-            _warn_experimental(f"{module}.{name}", once=module)
+            _warn_experimental(
+                f"{module} still has experimental API that may change in any minor release. "
+                f"Accessed experimental export {module}.{name}.",
+                once=module,
+            )
         return value
 
 
@@ -59,7 +63,7 @@ def _experimental_method(method: Callable[_P, _R]) -> Callable[_P, _R]:
             return method(*args, **kwargs)
         cls = receiver if isinstance(receiver, type) else type(receiver)
         name = f"{cls.__module__}.{cls.__name__}.{method.__name__}"
-        _warn_experimental(name, once=name)
+        _warn_experimental(f"{name} is experimental and may change in any minor release.", once=name)
         return method(*args, **kwargs)
 
     vars(wrapped)["__stability__"] = "experimental"

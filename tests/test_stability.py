@@ -9,7 +9,8 @@ import sys
 import tomllib
 from dataclasses import is_dataclass
 from pathlib import Path
-from typing import get_args, get_type_hints
+from types import UnionType
+from typing import Union, get_args, get_origin, get_type_hints
 
 import pytest
 
@@ -74,6 +75,7 @@ assert issubclass(ExperimentalWarning, UserWarning)
 assert len(caught) == 1, caught
 warning = caught[0]
 assert warning.category is ExperimentalWarning, warning
+assert f"{name} still has experimental API" in str(warning.message), warning
 assert f"{name}.{first}" in str(warning.message), warning
 assert "docs/stability.md" in str(warning.message), warning
 """
@@ -177,6 +179,33 @@ assert [str(item.message).split(" is experimental")[0] for item in caught] == [
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
+def test_examples_emit_experimental_warnings_at_the_public_boundary(tmp_path):
+    code = """
+import runpy
+import sys
+import warnings
+from pathlib import Path
+
+import wellkit
+from wellkit._warnings import _warned
+
+package_dir = Path(wellkit.__file__).resolve().parent
+for script in sorted(Path(sys.argv[1]).glob("*.py")):
+    _warned.clear()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", wellkit.ExperimentalWarning)
+        runpy.run_path(str(script), run_name="__main__")
+    internal = [warning for warning in caught if warning.category is wellkit.ExperimentalWarning
+                and Path(warning.filename).resolve().is_relative_to(package_dir)]
+    assert not internal, [(script.name, w.filename, w.lineno, str(w.message)) for w in internal]
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code, str(ROOT / "examples")],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_stability_metadata_matches_policy():
     expected = {f"wellkit.{name}": "stable" for name in STABLE}
     expected.update({f"wellkit.{name}": "experimental" for name in EXPERIMENTAL})
@@ -231,8 +260,17 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
                         members[f"{name}.{member}"] = "experimental"
 
     def mentioned(annotation):
-        found = {model for model in models if annotation is model}
+        found = set()
+        if isinstance(annotation, type) and (
+            annotation in models or getattr(annotation, "__stability__", None) == "experimental"
+        ):
+            found.add(annotation)
         return found.union(*(mentioned(arg) for arg in get_args(annotation)))
+
+    def requires_experimental(annotation):
+        if get_origin(annotation) in (Union, UnionType):
+            return all(requires_experimental(arg) for arg in get_args(annotation))
+        return bool(mentioned(annotation))
 
     def referenced(node, namespace):
         if isinstance(node, ast.Name):
@@ -243,8 +281,13 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
 
     for name, function in functions.items():
         hints = get_type_hints(function)
-        accepted = set().union(*(mentioned(hints.get(parameter))
-                                 for parameter in inspect.signature(function).parameters))
+        accepted = set()
+        for parameter in inspect.signature(function).parameters.values():
+            annotation = hints.get(parameter.name)
+            if parameter.default is inspect.Parameter.empty:
+                assert not requires_experimental(annotation), (name, parameter.name, annotation)
+            accepted.update(mentioned(annotation))
+        assert not mentioned(hints.get("return")), (name, hints.get("return"))
         # Older entry points express the accepted types through dispatch.
         for node in ast.walk(ast.parse(inspect.getsource(function))):
             if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
@@ -258,6 +301,8 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
             for candidate in candidates:
                 accepted.update(mentioned(referenced(candidate, function.__globals__)))
         if accepted:
+            assert all(getattr(model, "__stability__", None) == "experimental"
+                       for model in accepted), (name, accepted)
             options[name] = sorted(model.__name__ for model in accepted)
 
     assert documented == (

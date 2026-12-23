@@ -146,7 +146,7 @@ def _optimize(ages, rates, weights, options, bounds, starts):
 
     def residuals(point):
         model = Duong(options.origin, options.anchor, *map(float, point))
-        return np.asarray([model.rate_at_age(age) for age in ages]) - observed
+        return np.asarray([model._rate_at_age(age) for age in ages]) - observed
 
     def objective(residual):
         return float(np.sum(loss((residual / scale)**2)[0]) * squared_scale)
@@ -263,7 +263,7 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
                            code="fit_failed", context=context)
     observations = tuple(
         HistoricalRateObservation(row.observed.month, row.observed.available_on, row.calendar_age_days,
-                                  rate, model.rate_at_age(age), weight)
+                                  rate, model._rate_at_age(age), weight)
         for row, age, rate, weight in zip(rows, ages, rates, effective, strict=True)
     )
     residuals = tuple(o.predicted_rate_bbl_day - o.observed_rate_bbl_day for o in observations)
