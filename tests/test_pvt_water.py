@@ -3,7 +3,8 @@ import math
 from pathlib import Path
 import unittest
 
-from wellkit._kernels.pvt.water import (WaterInputError, viscosity_mccain, volumetrics_mccain,
+from wellkit.fluids import water_viscosity_mccain
+from wellkit._kernels.pvt.water import (WaterInputError, _viscosity_mccain, viscosity_mccain, volumetrics_mccain,
     solution_gas_mccain, compressibility_above_bubble_point_osif,
     compressibility_below_bubble_point_mccain)
 
@@ -19,9 +20,15 @@ class WaterTests(unittest.TestCase):
         data = json.loads(FIXTURE.read_text())
         for case in data['cases']:
             with self.subTest(case=case['id']):
-                value = viscosity_mccain(**case['inputs'])
+                value = water_viscosity_mccain(**case['inputs'])
                 self.assertTrue(math.isclose(value, float(case['expected_cp']),
                                             rel_tol=data['relative_tolerance']))
+
+    def test_blasingame_example_a10(self):
+        # Blasingame's Texas A&M PVT notes (1988), Example A-10, pp. A-58–A-59.
+        # At 200 °F the example is outside the public API's 100–167 °F window.
+        value = _viscosity_mccain(200, 2000, 20)
+        self.assertAlmostEqual(value, 0.5594, places=4)
 
     def test_invalid_numbers(self):
         for field in self.inputs:
