@@ -63,7 +63,7 @@ _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
 @dataclass(frozen=True, kw_only=True)
 class VerticalDisk:
     """Vertical well at the center of a sealed disk, finite well radius."""
-    __stability__ = "experimental"
+    __stability__ = "stable"
 
     permeability_m2: float
     thickness_m: float
@@ -133,11 +133,11 @@ class HorizontalPartial:
 @dataclass(frozen=True, kw_only=True)
 class FracturedSlabs:
     """Infinite-conductivity fracture between two equal closed linear slabs."""
-    __stability__ = "experimental"
+    __stability__ = "stable"
 
     permeability_m2: float
     area_per_side_m2: float
-    half_spacing_m: float
+    half_width_m: float
     viscosity_pa_s: float
 
 
@@ -277,7 +277,7 @@ def _warn_well(operation: str, well: object) -> None:
     if type(well) not in _KERNELS and type(well) is not ConstantProductivity:
         raise _rejection("unsupported_well", "well must be a supported well record, got "
                          f"{type(well).__name__}", "well")
-    if type(well) not in (VerticalRectangle, ConstantProductivity):
+    if type(well).__stability__ == "experimental":
         scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
         _warn_experimental(f"{scope} is experimental and may change in any minor release.",
                            once=scope, stacklevel=4)

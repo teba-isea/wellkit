@@ -195,8 +195,8 @@ for module, names in exports.items():
         else:
             raise AssertionError(name)
 
-for name in ("VerticalDisk", "HorizontalIsotropic", "HorizontalAnisotropic", "HorizontalPartial",
-             "FracturedSlabs", "FracturedRectangle"):
+for name in ("HorizontalIsotropic", "HorizontalAnisotropic", "HorizontalPartial",
+             "FracturedRectangle"):
     # Exercise dispatch with a previously obtained input, independently of export access.
     record = vars(reservoir)[name]
     well = record(**{field.name: 1 for field in fields(record)})
@@ -229,17 +229,18 @@ with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always", ExperimentalWarning)
     from wellkit import _warnings
     _warnings._warned.clear()
-    disk = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
-                                  well_radius_m=0.1, drainage_radius_m=100, skin=0)
-    reservoir.productivity(disk)
-    reservoir.forecast(disk, [0], initial_pressure_pa=2, bottomhole_pressure_pa=1,
+    well = reservoir.HorizontalIsotropic(permeability_m2=1e-13, viscosity_pa_s=0.001,
+                                         box_x_m=100, box_y_m=1000, thickness_m=10,
+                                         well_length_m=1000, well_radius_m=0.01)
+    reservoir.productivity(well)
+    reservoir.forecast(well, [0], initial_pressure_pa=2, bottomhole_pressure_pa=1,
                        storage_m3_per_pa=1)
     try:
-        reservoir.fit([], well=disk, parameters=None, initial_pressure_pa=2,
+        reservoir.fit([], well=well, parameters=None, initial_pressure_pa=2,
                       bottomhole_pressure_pa=1, fit_start_s=0, fit_stop_s=1)
     except ValueError:
         pass
-calls = [item.filename for item in caught if " with VerticalDisk " in str(item.message)]
+calls = [item.filename for item in caught if " with HorizontalIsotropic " in str(item.message)]
 assert calls == ["<string>"] * 3, caught
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)

@@ -1,18 +1,22 @@
 """Centered isotropic longitudinal partial penetration, Babu–Odeh Case 1 only."""
-from ..._errors import WellkitError
 from dataclasses import dataclass, field
 from fractions import Fraction
 from math import isfinite, log, log1p, pi
 
 from .horizontal_pss import CenteredHorizontalPSS, HorizontalPSSError
 from .pss_material_balance import pss_material_balance
+from .well_rejection import WellRejection, finite, number
+from .well_rejection import ratio as shown_ratio
 
 
-class PartialHorizontalPSSError(WellkitError):
+class PartialHorizontalPSSError(WellRejection):
     """Rejected scope or numeric range; code is stable."""
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+
+
+def _outside_range():
+    return PartialHorizontalPSSError(
+        'productivity_range', 'productivity_m3_per_pa_s must round to a positive finite float',
+        field='productivity_m3_per_pa_s', unit='m3/(Pa*s)')
 
 
 @dataclass(frozen=True)
@@ -31,7 +35,7 @@ class CenteredPartialHorizontalPSS:
     penetration_ratio: float = field(init=False)
     restricted_entry_skin: float = field(init=False)
     full_penetration_resistance: float = field(init=False)
-    resistance: float = field(init=False)
+    total_resistance: float = field(init=False)
     productivity_m3_per_pa_s: float = field(init=False)
 
     def __post_init__(self):
@@ -48,31 +52,30 @@ class CenteredPartialHorizontalPSS:
                 viscosity_unit=self.viscosity_unit,
             )
         except HorizontalPSSError as exc:
-            raise PartialHorizontalPSSError(exc.code) from exc
+            error = PartialHorizontalPSSError(exc.code)
+            error.args, error.field, error.context = exc.args, exc.field, exc.context
+            raise error from exc
         for name in ('permeability_m2','viscosity_pa_s','box_x_m','box_y_m',
                      'thickness_m','well_radius_m'):
             object.__setattr__(self,name,getattr(full,name))
-        length = self.well_length_m
-        if type(length) not in (int,float):
-            raise PartialHorizontalPSSError('invalid_well_length_m')
-        try:
-            length = float(length)
-        except OverflowError:
-            raise PartialHorizontalPSSError('invalid_well_length_m') from None
-        if not isfinite(length) or length <= 0:
-            raise PartialHorizontalPSSError('invalid_well_length_m')
+        length = number(self.well_length_m,PartialHorizontalPSSError,'well_length_m','m')
         object.__setattr__(self,'well_length_m',length)
         b, a, h = self.box_y_m, self.box_x_m, self.thickness_m
         penetration = Fraction(length)/Fraction(b)
         if not Fraction(1,2) <= penetration <= 1:
-            raise PartialHorizontalPSSError('penetration_domain')
+            raise PartialHorizontalPSSError('penetration_domain',
+                f'well_length_m / box_y_m must be from 0.5 to 1, got {shown_ratio(penetration)}',
+                field='well_length_m', value=finite(shown_ratio(penetration)),
+                unit='dimensionless', limit=[0.5, 1])
         # Original Case 1 in isotropy: a >= .75*b >= .75*h.
         if Fraction(a) < Fraction(3,4)*Fraction(b):
-            raise PartialHorizontalPSSError('case1_domain')
+            raise PartialHorizontalPSSError('case1_domain',
+                f'box_x_m must be at least 0.75 * box_y_m = {0.75*b} m, got {a} m',
+                field='box_x_m', value=a, unit='m', limit=0.75*b)
         if length == b:
             skin = 0.0
             productivity = full.productivity_m3_per_pa_s
-            resistance = full.resistance
+            resistance = full.total_resistance
         else:
             # d and q retain a strictly positive deficit even near L=b.
             d = float(1-penetration)
@@ -84,21 +87,23 @@ class CenteredPartialHorizontalPSS:
             pxyz = q*(-log(self.well_radius_m/h)-1.84)
             pxy = 2*(b/h)*(1+q)*difference
             skin = pxyz+pxy
-            resistance = full.resistance+skin
+            resistance = full.total_resistance+skin
             if not isfinite(skin) or skin <= 0 or not isfinite(resistance):
-                raise PartialHorizontalPSSError('skin_range')
+                raise PartialHorizontalPSSError('skin_range',
+                    f'restricted_entry_skin must be finite and > 0, got {skin}',
+                    field='well_length_m', value=finite(skin), unit='dimensionless', limit=0.0)
             exact = (Fraction(2*pi)*Fraction(self.permeability_m2)*Fraction(b)
                      /(Fraction(self.viscosity_pa_s)*Fraction(resistance)))
             try:
                 productivity = float(exact)
             except OverflowError:
-                raise PartialHorizontalPSSError('productivity_range') from None
+                raise _outside_range() from None
             if not isfinite(productivity) or productivity <= 0:
-                raise PartialHorizontalPSSError('productivity_range')
+                raise _outside_range()
         for name,value in (('penetration_ratio',float(penetration)),
                            ('restricted_entry_skin',skin),
-                           ('full_penetration_resistance',full.resistance),
-                           ('resistance',resistance),
+                           ('full_penetration_resistance',full.total_resistance),
+                           ('total_resistance',resistance),
                            ('productivity_m3_per_pa_s',productivity)):
             object.__setattr__(self,name,value)
 

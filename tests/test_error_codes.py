@@ -35,21 +35,25 @@ PROMOTED_SOURCES = {
         "prepare_interval_history", "prepare_monthly_history", "_reports_at_release",
         "_monthly_through", "_covered_report_data", "_nonnegative", "_divide",
     },
-    "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_number", "_positive_result"},
+    "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_positive_result"},
+    "_kernels/pvt/vertical_pss.py": {"VerticalPSS"},
+    "_kernels/pvt/fractured_linear_pss.py": {"FracturedLinearPSS", "_representable"},
+    "_kernels/pvt/well_rejection.py": {"number"},
     "_kernels/statistical_loss.py": None,
     "_kernels/statistical_curve.py": {"number", "vector", "finite", "_exponential"},
 }
 
 FORMATTED_CODES = {
     "multiphase.py": {"f'invalid_{phase}'": {"invalid_primary", "invalid_associated"}},
-    "vertical_rectangle_pss.py": {
+    "well_rejection.py": {
         "f'invalid_{name}'": {
+            "invalid_drainage_radius_m", "invalid_area_per_side_m2", "invalid_half_width_m",
             "invalid_permeability_m2", "invalid_thickness_m", "invalid_viscosity_pa_s",
             "invalid_well_radius_m", "invalid_side_x_m", "invalid_side_y_m", "invalid_skin",
         },
     },
 }
-RECTANGLE_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
+WELL_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
 TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
 
 # These helpers forward their code argument. Check defaults and callers below.
@@ -68,6 +72,7 @@ FORWARDING = {
     "reservoir.py": {"_rejection": 0, "_number": 1, "_items": 1},
     "ratio_fit.py": {"_number": 2},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
+    "fractured_linear_pss.py": {"_representable": 1},
 }
 
 
@@ -132,9 +137,9 @@ def test_stable_error_codes_match_documentation():
     actual = set().union(*(_source_codes(path) for path in SOURCES))
     for path, symbols in PROMOTED_SOURCES.items():
         codes = _source_codes(PACKAGE / path, symbols)
-        if path.endswith("vertical_rectangle_pss.py"):
+        if path.endswith(("vertical_rectangle_pss.py", "vertical_pss.py", "fractured_linear_pss.py")):
             # The public adapter supplies fixed units and context to the kernel.
-            codes -= RECTANGLE_KERNEL_SETUP
+            codes -= WELL_KERNEL_SETUP
         if path.endswith("pss_variable.py"):
             codes -= TABULATED_KERNEL_SETUP
         actual.update(codes)

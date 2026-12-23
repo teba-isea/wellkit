@@ -1,29 +1,14 @@
 """Finite-radius radial PSS productivity, composed with the public closed tank."""
-from ..._errors import WellkitError
 from dataclasses import dataclass, field
 from fractions import Fraction
 from math import expm1, fsum, isfinite, log, log1p, pi
 
 from .pss_material_balance import pss_material_balance
+from .well_rejection import WellRejection, finite, number
 
 
-class VerticalPSSError(WellkitError):
+class VerticalPSSError(WellRejection):
     """Invalid vertical geometry/context or numerical range, with stable code."""
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
-
-
-def _number(value, code):
-    if type(value) not in (int,float):
-        raise VerticalPSSError(code)
-    try:
-        value = float(value)
-    except OverflowError as exc:
-        raise VerticalPSSError(code) from exc
-    if not isfinite(value):
-        raise VerticalPSSError(code)
-    return value
 
 
 @dataclass(frozen=True)
@@ -47,16 +32,16 @@ class VerticalPSS:
             raise VerticalPSSError('unsupported_context')
         if (self.permeability_unit,self.length_unit,self.viscosity_unit) != ('m2','m','Pa*s'):
             raise VerticalPSSError('unsupported_units')
-        for name in ('permeability_m2','thickness_m','viscosity_pa_s','well_radius_m','drainage_radius_m'):
-            value = _number(getattr(self,name),'invalid_'+name)
-            if value <= 0:
-                raise VerticalPSSError('invalid_'+name)
-            object.__setattr__(self,name,value)
-        skin = _number(self.skin,'invalid_skin')
+        for name, unit in (('permeability_m2','m2'),('thickness_m','m'),('viscosity_pa_s','Pa*s'),
+                           ('well_radius_m','m'),('drainage_radius_m','m')):
+            object.__setattr__(self,name,number(getattr(self,name),VerticalPSSError,name,unit))
+        skin = number(self.skin,VerticalPSSError,'skin','dimensionless',positive=False)
         object.__setattr__(self,'skin',skin)
         rw,re = self.well_radius_m,self.drainage_radius_m
         if re <= rw:
-            raise VerticalPSSError('invalid_radii')
+            raise VerticalPSSError('invalid_radii',
+                f'drainage_radius_m must be above well_radius_m = {rw} m, got {re} m',
+                field='drainage_radius_m', value=re, unit='m', limit=rw)
         relative_gap = (re-rw)/rw
         logarithm = log1p(relative_gap) if isfinite(relative_gap) else log(re)-log(rw)
         z = -expm1(-2*logarithm)  # z = 1-(rw/re)**2, including close radii.
@@ -67,15 +52,19 @@ class VerticalPSS:
             geometric = (logarithm-z/2-z*z/4)/(z*z)
         total = float(Fraction(geometric)+Fraction(skin))
         if not isfinite(total) or total <= 0:
-            raise VerticalPSSError('nonpositive_resistance')
+            raise VerticalPSSError('nonpositive_resistance',
+                f'geometric resistance plus skin must be finite and > 0, got {total}',
+                field='skin', value=finite(total), unit='dimensionless', limit=0.0)
         exact_j = (Fraction(2*pi)*Fraction(self.permeability_m2)*Fraction(self.thickness_m)
                    / (Fraction(self.viscosity_pa_s)*Fraction(total)))
         try:
             productivity = float(exact_j)
-        except OverflowError as exc:
-            raise VerticalPSSError('productivity_range') from exc
+        except OverflowError:
+            productivity = 0.0
         if not isfinite(productivity) or productivity <= 0:
-            raise VerticalPSSError('productivity_range')
+            raise VerticalPSSError('productivity_range',
+                'productivity_m3_per_pa_s must round to a positive finite float',
+                field='productivity_m3_per_pa_s', unit='m3/(Pa*s)')
         object.__setattr__(self,'geometric_resistance',geometric)
         object.__setattr__(self,'total_resistance',total)
         object.__setattr__(self,'productivity_m3_per_pa_s',productivity)

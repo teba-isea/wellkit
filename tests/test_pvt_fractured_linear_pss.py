@@ -30,7 +30,7 @@ class FracturedLinearPSSTests(unittest.TestCase):
 
     def test_independent_nested_profile_integration_and_two_faces(self):
         geometry=FracturedLinearPSS(**self.case()['geometry'])
-        A,L,k,mu=geometry.area_per_side_m2,geometry.half_spacing_m,geometry.permeability_m2,geometry.viscosity_pa_s
+        A,L,k,mu=geometry.area_per_side_m2,geometry.half_width_m,geometry.permeability_m2,geometry.viscosity_pa_s
         q_side,pf=.01,1e7
         n=600;dx=L/n
         # Independent numerical oracle: integrate the linearly falling flow
@@ -82,13 +82,13 @@ class FracturedLinearPSSTests(unittest.TestCase):
             self.close(actual.average_pressure_pa,expected.average_pressure_pa)
             self.close(actual.rate_m3_per_s,2*expected.rate_m3_per_s)
             self.close(actual.cumulative_m3,2*expected.cumulative_m3)
-        for field in ['half_spacing_m','viscosity_pa_s']:
+        for field in ['half_width_m','viscosity_pa_s']:
             changed=FracturedLinearPSS(**dict(data['geometry'],**{field:2*getattr(base,field)}))
             self.close(changed.productivity_m3_per_pa_s,base.productivity_m3_per_pa_s/2,absolute=0)
 
     def test_validation_context_units_and_no_implicit_skin(self):
         params=self.case()['geometry']
-        for field in ['permeability_m2','area_per_side_m2','half_spacing_m','viscosity_pa_s']:
+        for field in ['permeability_m2','area_per_side_m2','half_width_m','viscosity_pa_s']:
             for value in [0,-1,None,True,'1',float('nan'),float('inf'),10**400]:
                 with self.subTest(field=field,value=value), self.assertRaises(FracturedLinearPSSError) as caught:
                     FracturedLinearPSS(**dict(params,**{field:value}))
@@ -116,14 +116,14 @@ class FracturedLinearPSSTests(unittest.TestCase):
                 geometry.forecast([],**dict(data['tank'],**changes))
             self.assertEqual(caught.exception.code,code)
         with self.assertRaises(MaterialBalanceError):geometry.forecast([-1],**data['tank'])
-        for params in [dict(permeability_m2=1e-300,area_per_side_m2=1e-300,half_spacing_m=1e300,viscosity_pa_s=1e300),
-                       dict(permeability_m2=1e300,area_per_side_m2=1e300,half_spacing_m=1e-300,viscosity_pa_s=1e-300)]:
+        for params in [dict(permeability_m2=1e-300,area_per_side_m2=1e-300,half_width_m=1e300,viscosity_pa_s=1e300),
+                       dict(permeability_m2=1e300,area_per_side_m2=1e300,half_width_m=1e-300,viscosity_pa_s=1e-300)]:
             with self.assertRaises(FracturedLinearPSSError) as caught:
                 FracturedLinearPSS(**dict(data['geometry'],**params))
             self.assertIn(caught.exception.code,('resistance_range','productivity_range'))
         # Intermediate k*A and mu*L overflow, but their rational ratio is finite.
         balanced=FracturedLinearPSS(**dict(data['geometry'],permeability_m2=1e200,
-                                         area_per_side_m2=1e200,half_spacing_m=1e200,viscosity_pa_s=1e200))
+                                         area_per_side_m2=1e200,half_width_m=1e200,viscosity_pa_s=1e200))
         self.close(balanced.resistance_pa_s_per_m3,1/6)
         self.close(balanced.productivity_m3_per_pa_s,6)
         self.assertEqual(balanced.forecast([0],**data['tank'])[0].rate_m3_per_s,6e7)

@@ -92,7 +92,12 @@ TANK_RECORDS = (
     FITTED, FITTED.modeled_states[0],
 )
 
+DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
+                              well_radius_m=0.1, drainage_radius_m=500, skin=0)
+SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
+                                 half_width_m=200, viscosity_pa_s=0.001)
 SAMPLES = (
+    DISK, SLABS,
     BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
                                           standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,

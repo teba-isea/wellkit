@@ -58,7 +58,7 @@ class WellTests(unittest.TestCase):
                 result = reservoir.forecast(well, data["times_s"], **data["closure"])
                 first = case["expected"][0]
                 self.assertAlmostEqual(result.productivity.productivity_m3_per_pa_s/float(first["productivity_m3_per_pa_s"]), 1, delta=4e-14)
-                self.assertAlmostEqual(result.productivity.terms["resistance"]/float(first["resistance"]), 1, delta=4e-14)
+                self.assertAlmostEqual(result.productivity.terms["total_resistance"]/float(first["total_resistance"]), 1, delta=4e-14)
                 for state, expected in zip(result.states, case["expected"]):
                     self.assertAlmostEqual(state.rate_m3_per_s, float(expected["rate_m3_per_s"]), delta=1e-13)
                 serializable(result)
@@ -238,7 +238,7 @@ class FitTests(unittest.TestCase):
                                             well_length_m=300, **(box | dict(box_y_m=300))),
             reservoir.HorizontalPartial(permeability_m2=1e-13, well_length_m=120, **box),
             reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=2000,
-                                     half_spacing_m=50, **common),
+                                     half_width_m=50, **common),
             reservoir.FracturedRectangle(permeability_m2=1e-14, fracture_conductivity_m3=1e-12,
                                          half_width_m=100, half_length_m=80, thickness_m=20,
                                          **common),

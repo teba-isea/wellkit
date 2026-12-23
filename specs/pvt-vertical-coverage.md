@@ -1,5 +1,7 @@
 # Vertical coverage: independent centered contracts
 
+In the public `reservoir` module, `VerticalDisk` and `VerticalRectangle` are stable.
+
 ## Status and scope
 
 The capability «Physical forecast for vertical geometry in the compared cases»

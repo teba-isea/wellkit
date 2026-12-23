@@ -103,7 +103,7 @@ An L/b below 0.5 or Case 2 geometry is rejected; no approximation from another
 branch is returned by presumed continuity.
 
 Derived properties: `penetration_ratio`, `restricted_entry_skin`,
-`full_penetration_resistance`, `resistance` and `productivity_m3_per_pa_s`.
+`full_penetration_resistance`, `total_resistance` and `productivity_m3_per_pa_s`.
 They are not allowed as input arguments. J uses Fraction before rounding to avoid
 overflow of cancellable intermediate products.
 
@@ -159,3 +159,12 @@ uniform/infinite-conductivity pressure along the segment, damage or stimulation,
 open boundaries, initial transient, multiphase and field.
 #69/#89 remain intact. The item `Physical forecast for horizontal geometry in the
 compared cases.` remains **partial**.
+
+## Public status: experimental
+
+`reservoir.HorizontalPartial` stays experimental: no published case inside its
+accepted range was found. The closest one, Example 3 (after Economides et al.,
+1996) on the PetroWiki page "Estimating horizontal well productivity" (read from an archived copy), has
+a/h = 200, b/h = 100 and rw/h = 0.02, outside the bounds on a/h and rw/h. Those
+bounds were chosen for this implementation, not taken from the method. Widening
+them needs an independent solution and a measured error over the wider range.

@@ -176,6 +176,7 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.FitStorage` | Stable export |
 | `wellkit.reservoir.Forecast` | Stable export |
 | `wellkit.reservoir.ForecastState` | Stable export |
+| `wellkit.reservoir.FracturedSlabs` | Stable export |
 | `wellkit.reservoir.PSSState` | Stable export |
 | `wellkit.reservoir.PhysicalFit` | Stable export |
 | `wellkit.reservoir.PressureInterval` | Stable export |
@@ -185,14 +186,15 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.TabulatedOptions` | Stable export |
 | `wellkit.reservoir.VariablePSSResult` | Stable export |
 | `wellkit.reservoir.VariablePSSState` | Stable export |
+| `wellkit.reservoir.VerticalDisk` | Stable export |
 | `wellkit.reservoir.VerticalRectangle` | Stable export |
 | `wellkit.reservoir.fit` | Stable export |
 | `wellkit.reservoir.forecast` | Stable export |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
-| `wellkit.reservoir.fit` | With `FracturedRectangle` or `FracturedSlabs` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` or `VerticalDisk` |
-| `wellkit.reservoir.forecast` | With `FracturedRectangle` or `FracturedSlabs` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` or `VerticalDisk` |
-| `wellkit.reservoir.productivity` | With `FracturedRectangle` or `FracturedSlabs` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` or `VerticalDisk` |
+| `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.forecast` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.productivity` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.statistical_decline.Loss` | Stable export |
 | `wellkit.statistical_decline.Noise` | Stable export |
 | `wellkit.statistical_decline.Observation` | Stable export |
@@ -202,7 +204,8 @@ deprecation policy as any other stable API.
 | `wellkit.statistical_decline.objective` | With `Prior` |
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable
-with a `VerticalRectangle` or a `ConstantProductivity` well. The other listed
+with a `VerticalRectangle`, `VerticalDisk`, `FracturedSlabs` or
+`ConstantProductivity` well. The other listed
 well models warn on their first call to each of these functions, even when the
 caller already holds the well record. `reservoir.forecast_tabulated` takes no
 well and is stable.

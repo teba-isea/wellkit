@@ -74,7 +74,7 @@ Las operaciones estables incluyen los pronósticos mensuales por fase, el
 corte de agua, el cálculo de relaciones mensuales, el historial mensual y por
 intervalos declarados, las mallas de tiempo logarítmicas, la comparación de
 una curva con datos y la productividad con propiedades constantes para pozos
-verticales centrados en rectángulos.
+verticales centrados en rectángulos y en discos, y fracturas de ancho completo entre dos bloques.
 Consulta la [referencia de Python](docs/python-api/README.md) y las
 [operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 

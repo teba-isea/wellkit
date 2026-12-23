@@ -71,7 +71,7 @@ See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/do
 Stable operations include monthly phase forecasts and water cut, monthly
 ratio derivation, declared interval and monthly history, geometric time grids,
 the statistical curve objective, and constant-property productivity for
-centered vertical wells in rectangles.
+centered vertical wells in rectangles and disks, and full-width fractures between two slabs.
 See the [Python module references](docs/python-api/README.md) and
 [JSON operations](docs/python-api/serialization.md#call-with-json-values).
 

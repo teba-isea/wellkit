@@ -201,3 +201,54 @@ The PR records exact SHA, wheel SHA256 and installed suite in a clean venv with
 Python -I outside the checkout. Full vertical forecast or other platforms/versions,
 excluded scenarios, field properties or external parity are not verified.
 No new dependencies or changes to composed modules.
+
+## Public contract: VerticalDisk
+
+`reservoir.productivity`, `forecast` and `fit` are stable with
+`reservoir.VerticalDisk`, in Python and through `wellkit.call`. Records hold
+permeability in m², thickness and radii in m, viscosity in Pa·s and a
+dimensionless skin. `Productivity.terms` holds the dimensionless
+`geometric_resistance` (F) and `total_resistance` (F+s). Rejections are those in
+the table above, each with a message, `field`, and value, unit and limit in
+`context` where there is one.
+
+### Published case
+
+Table 1.4 of Ahmed and McKinney, *Advanced Reservoir Engineering*, page 1/34
+(PDF page 34), reprints Earlougher (1977); the original was not read. For a well
+in the center of a circle it prints a shape factor of 31.62 and
+`0.5*ln(2.2458/CA) = -1.3224`.
+[Ahmed and McKinney, Table 1.4](https://booksite.elsevier.com/samplechapters/9780750677332/9780750677332.PDF#page=34)
+
+The table is the small-well limit, with total resistance
+`ln(sqrt(A)/rw) - 1.3224` and A the disk area. With rw/re = 1e-6 the library
+agrees within 5e-5, half a unit of the last printed digit.
+
+### Measured errors
+
+`evaluation/evaluate_well_geometries.py` solves the annulus with finite volumes
+and does not use the formula above. Skin enters as a series resistance at the
+well.
+
+- J agrees with the numerical pseudo-steady solution within 1e-6 relative for
+  rw/re from 1e-8 to 0.99, and within 2e-5 at 0.999, with skin 0, 5 and 50.
+- `forecast` and `fit` keep that J at constant bottomhole pressure. Against the
+  numerical transient from a uniform initial pressure, the table gives the tank
+  decline rate over the true late decline rate, and the largest difference in
+  recovered volume at any time as a fraction of the final volume.
+
+| rw/re | Decline ratio | Recovery difference |
+| --- | --- | --- |
+| 1e-6 | 1.0009 | 0.0008 |
+| 1e-4 | 1.0021 | 0.0018 |
+| 1e-3 | 1.0039 | 0.0034 |
+| 0.01 | 1.0099 | 0.0081 |
+| 0.1 | 1.0421 | 0.0310 |
+| 0.5 | 1.1408 | 0.0844 |
+| 0.9 | 1.2038 | 0.1091 |
+| 0.999 | 1.2157 | 0.1131 |
+
+These rows have no skin. A positive skin lowers both errors: with skin 5 the
+ratio stays at or below 1.0024. Negative skin was not run against the transient.
+It acts approximately as a well of radius `rw*exp(-s)`, whose row then applies.
+No field uncertainty is stated: J is conditional on the supplied properties.

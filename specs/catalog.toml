@@ -171,6 +171,7 @@ schema = 1
 "reservoir.FitStorage" = "stable"
 "reservoir.Forecast" = "stable"
 "reservoir.ForecastState" = "stable"
+"reservoir.FracturedSlabs" = "stable"
 "reservoir.PSSState" = "stable"
 "reservoir.PhysicalFit" = "stable"
 "reservoir.PressureInterval" = "stable"
@@ -180,6 +181,7 @@ schema = 1
 "reservoir.TabulatedOptions" = "stable"
 "reservoir.VariablePSSResult" = "stable"
 "reservoir.VariablePSSState" = "stable"
+"reservoir.VerticalDisk" = "stable"
 "reservoir.VerticalRectangle" = "stable"
 "reservoir.fit" = "stable"
 "reservoir.forecast" = "stable"
@@ -210,9 +212,9 @@ schema = 1
 "production.compare_monthly" = ["FreeB"]
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
-"reservoir.fit" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
-"reservoir.forecast" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
-"reservoir.productivity" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"reservoir.fit" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
+"reservoir.forecast" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
+"reservoir.productivity" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "statistical_decline.objective" = ["Prior"]
 
 [superseded]
@@ -410,6 +412,12 @@ purpose = "Calculate constant-property productivity of a centered vertical well 
 example = "examples/vertical_rectangle_productivity.py"
 routes = ["reservoir.productivity", "reservoir.VerticalRectangle"]
 contracts = ["pvt-vertical-rectangle"]
+
+[workflows.disk_and_slab_wells]
+purpose = "Forecast a closed tank from a centered well in a disk or a full-width fracture"
+example = "examples/disk_and_slab_wells.py"
+routes = ["reservoir.forecast", "reservoir.VerticalDisk", "reservoir.FracturedSlabs"]
+contracts = ["pvt-vertical-pss", "pvt-fractured-linear-pss"]
 
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"
