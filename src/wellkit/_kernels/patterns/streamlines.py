@@ -3,6 +3,8 @@
 No travel times or flow allocation; contract: specs/pattern-streamlines.md.
 """
 from ..._errors import WellkitError
+from ..._validation import shown
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from math import cos, sin, tau, hypot, fsum, isfinite, sqrt
 
@@ -10,27 +12,26 @@ from math import cos, sin, tau, hypot, fsum, isfinite, sqrt
 class StreamlineError(WellkitError):
     """Invalid input or arithmetic outside float range, with a stable code."""
 
-    def __init__(self, code, message):
-        self.code = code
-        super().__init__(f"{code}: {message}")
+    def __init__(self, code, message, field=None):
+        super().__init__(f"{code}: {message}", code=code, field=field)
 
 
-def _fail(code, message):
-    raise StreamlineError(code, message)
+def _fail(code, message, field=None):
+    raise StreamlineError(code, message, field)
 
 
-def _number(value, code):
+def _number(value, code, name):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail(code, "expected a finite Python number, excluding bool")
+            _fail(code, f"{name} must be a finite int or float, got {shown(value)}", name)
         return float(value)
     except OverflowError:
-        _fail(code, "number exceeds float range")
+        _fail(code, f"{name} exceeds float range, got {shown(value)}", name)
 
 
 def _finite(value):
     if not isfinite(value):
-        _fail("nonfinite_result", "arithmetic exceeds float range")
+        _fail("nonfinite_result", "streamline arithmetic exceeds float range", "wells")
     return value
 
 
@@ -43,9 +44,9 @@ class RadialWell:
 
     def __post_init__(self):
         if not isinstance(self.well_id, str) or not self.well_id.strip():
-            _fail("invalid_identity", "well_id must be a nonblank string")
+            _fail("invalid_identity", f"well_id must be a nonblank string, got {shown(self.well_id)}", "well_id")
         for field in ("x", "y", "rate"):
-            object.__setattr__(self, field, _number(getattr(self, field), "invalid_number"))
+            object.__setattr__(self, field, _number(getattr(self, field), "invalid_number", field))
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ def _sum(values):
     try:
         return _finite(fsum(values))
     except OverflowError:
-        _fail("nonfinite_result", "sum exceeds float range")
+        _fail("nonfinite_result", "sum of well contributions exceeds float range", "wells")
 
 
 def _direction(point, wells, rate_scale, tolerance):
@@ -80,7 +81,7 @@ def _direction(point, wells, rate_scale, tolerance):
         radius = _finite(hypot(dx, dy))
         # Caller checks capture disks before every field evaluation.
         if radius == 0:
-            _fail("nonfinite_result", "unresolved singularity at well")
+            _fail("nonfinite_result", f"unresolved singularity at well {shown(well.well_id)}", "wells")
         weight = _finite((well.rate / rate_scale) / radius)
         terms_x.append(_finite(weight * (dx / radius)))
         terms_y.append(_finite(weight * (dy / radius)))
@@ -125,7 +126,7 @@ def _trace(wells, *, bounds, seed_count, seed_radius, step, stop_radius,
                 if cancel is not None:
                     decision = cancel()
                     if type(decision) is not bool:
-                        _fail("invalid_cancel", "cancel must return bool")
+                        _fail("invalid_cancel", f"cancel must return a bool, got {shown(decision)}", "cancel")
                     if decision:
                         lines.append(Streamline(source.well_id, index, tuple(points),
                                                 "cancelled", None, steps))
@@ -180,9 +181,11 @@ def _trace(wells, *, bounds, seed_count, seed_radius, step, stop_radius,
     return tuple(lines), False
 
 
-def trace_streamlines(wells, *, coordinate_space, length_unit, rate_unit,
-                      bounds, seed_count, seed_radius, step, stop_radius,
-                      max_steps, cancellation_tolerance, cancel=None) -> StreamlineResult:
+def trace_streamlines(wells: Iterable[RadialWell], *, coordinate_space: str, length_unit: str,
+                      rate_unit: str, bounds: Iterable[float], seed_count: int,
+                      seed_radius: float, step: float, stop_radius: float, max_steps: int,
+                      cancellation_tolerance: float,
+                      cancel: Callable[[], bool] | None = None) -> StreamlineResult:
     """Trace fixed-step Euler curves through a normalized signed radial field.
 
     Rates share one explicit unit; positive injects, negative produces, zero
@@ -190,35 +193,46 @@ def trace_streamlines(wells, *, coordinate_space, length_unit, rate_unit,
     This is a geometric model, without physical speed or travel time.
     """
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", "coordinates must already be projected")
-    if length_unit not in ("m", "km", "ft") or rate_unit not in ("m3/day", "bbl/day"):
-        _fail("invalid_unit", "use m/km/ft and m3/day/bbl/day consistently")
+        _fail("invalid_coordinate_space", f"coordinate_space must be 'projected', "
+              f"got {shown(coordinate_space)}", "coordinate_space")
+    if length_unit not in ("m", "km", "ft"):
+        _fail("invalid_unit", f"length_unit must be m, km or ft, got {shown(length_unit)}", "length_unit")
+    if rate_unit not in ("m3/day", "bbl/day"):
+        _fail("invalid_unit", f"rate_unit must be m3/day or bbl/day, got {shown(rate_unit)}", "rate_unit")
     try:
         wells, bounds = tuple(wells), tuple(bounds)
     except TypeError:
-        _fail("invalid_input", "wells and bounds must be iterable")
+        _fail("invalid_input", "wells and metric_bounds must be iterable", "metric_bounds")
     if any(type(well) is not RadialWell for well in wells):
-        _fail("invalid_well", "expected RadialWell")
+        _fail("invalid_well", "wells must hold RadialWell records", "wells")
     if len({well.well_id for well in wells}) != len(wells):
-        _fail("duplicate_well", "well identities must be unique")
+        _fail("duplicate_well", "well_id values must be unique", "wells")
     if len(bounds) != 4:
-        _fail("invalid_bounds", "expected xmin, ymin, xmax, ymax")
-    bounds = tuple(_number(v, "invalid_bounds") for v in bounds)
+        _fail("invalid_bounds", f"metric_bounds must be xmin, ymin, xmax, ymax in {length_unit}, "
+              f"got {len(bounds)} values", "metric_bounds")
+    bounds = tuple(_number(v, "invalid_bounds", "metric_bounds") for v in bounds)
     if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
-        _fail("invalid_bounds", "bounds must have positive width and height")
+        _fail("invalid_bounds", f"metric_bounds {bounds} {length_unit} must have positive width and height",
+              "metric_bounds")
     if type(seed_count) is not int or not 1 <= seed_count <= 1024:
-        _fail("invalid_limit", "seed_count must be an integer from 1 to 1024")
+        _fail("invalid_limit", f"seed_count must be an integer from 1 to 1024 seeds, got {shown(seed_count)}",
+              "seed_count")
     if type(max_steps) is not int or not 1 <= max_steps <= 100000:
-        _fail("invalid_limit", "max_steps must be an integer from 1 to 100000")
+        _fail("invalid_limit", f"max_steps must be an integer from 1 to 100000 steps, got {shown(max_steps)}",
+              "max_steps")
     if sum(well.rate > 0 for well in wells) * seed_count * max_steps > 1000000:
-        _fail("invalid_limit", "planned step budget exceeds 1000000")
-    seed_radius, step, stop_radius = (_number(v, "invalid_setting")
-                                      for v in (seed_radius, step, stop_radius))
-    tolerance = _number(cancellation_tolerance, "invalid_setting")
+        _fail("invalid_limit", "injectors x seed_count x max_steps exceeds the limit of 1000000 steps",
+              "max_steps")
+    seed_radius = _number(seed_radius, "invalid_setting", "metric_seed_radius")
+    step = _number(step, "invalid_setting", "metric_step")
+    stop_radius = _number(stop_radius, "invalid_setting", "metric_stop_radius")
+    tolerance = _number(cancellation_tolerance, "invalid_setting", "cancellation_tolerance")
     if not (seed_radius > stop_radius > 0 and step > 0 and 0 <= tolerance < 1):
-        _fail("invalid_setting", "require seed_radius > stop_radius > 0, step > 0, 0 <= tolerance < 1")
+        _fail("invalid_setting", f"require metric_seed_radius > metric_stop_radius > 0 {length_unit}, "
+              f"metric_step > 0 {length_unit} and 0 <= cancellation_tolerance < 1; got {seed_radius}, "
+              f"{stop_radius}, {step} and {tolerance}", "controls")
     if cancel is not None and not callable(cancel):
-        _fail("invalid_cancel", "cancel must be callable or None")
+        _fail("invalid_cancel", f"cancel must be callable or None, got {shown(cancel)}", "cancel")
     lines, cancelled = _trace(tuple(sorted(wells, key=lambda well: well.well_id)),
                               bounds=bounds, seed_count=seed_count, seed_radius=seed_radius,
                               step=step, stop_radius=stop_radius, max_steps=max_steps,

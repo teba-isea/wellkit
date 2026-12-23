@@ -48,8 +48,8 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
 [Gas volume factor from Z](docs/python-api/fluids.md#gas_volume_factor_from_z) and
 [Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) are stable

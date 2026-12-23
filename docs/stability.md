@@ -11,8 +11,8 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.fluids` | experimental |
 | `wellkit.reservoir` | experimental |
 | `wellkit.spatial` | experimental |
-| `wellkit.sweep` | experimental |
-| `wellkit.patterns` | experimental |
+| `wellkit.sweep` | stable |
+| `wellkit.patterns` | stable |
 | `wellkit.multiphase` | experimental |
 | `wellkit.ratio_fit` | experimental |
 | `wellkit.production_clock` | experimental |
@@ -117,6 +117,14 @@ release. Importing them emits no stability warnings.
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
 | `wellkit.production.forecast_monthly_with_fallback` | Entire export |
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
+| `wellkit.sweep.Anisotropic` | Entire export |
+| `wellkit.sweep.fronts` | With `Anisotropic` |
+| `wellkit.sweep.trace` | With `Anisotropic` |
+
+`sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
+`Anisotropic` warns when first accessed and on its first call, and
+`wellkit.call` rejects it with `experimental_operation`. No published solved case
+was found for anisotropic streamlines.
 
 ### Experimental members of stable records
 

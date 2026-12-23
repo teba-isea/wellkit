@@ -4,6 +4,8 @@ Tracing controls are explicit metric-frame lengths, not physical circles/steps.
 No anisotropic transit, fronts or allocation; see specs/pattern-anisotropy.md.
 """
 from ..._errors import WellkitError
+from ..._validation import shown
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from math import fsum, hypot, isfinite, sqrt
 
@@ -13,27 +15,26 @@ from .streamlines import RadialWell, Streamline, StreamlineResult, trace_streaml
 class AnisotropyError(WellkitError):
     """Invalid tensor, coordinates or unrepresentable field, with a stable code."""
 
-    def __init__(self, code, message):
-        self.code = code
-        super().__init__(f"{code}: {message}")
+    def __init__(self, code, message, field=None):
+        super().__init__(f"{code}: {message}", code=code, field=field)
 
 
-def _fail(code, message):
-    raise AnisotropyError(code, message)
+def _fail(code, message, field=None):
+    raise AnisotropyError(code, message, field)
 
 
-def _number(value):
+def _number(value, name):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail("invalid_number", "expected finite Python int or float, excluding bool")
+            _fail("invalid_number", f"{name} must be a finite int or float, got {shown(value)}", name)
         return float(value)
     except OverflowError:
-        _fail("invalid_number", "number exceeds float range")
+        _fail("invalid_number", f"{name} exceeds float range, got {shown(value)}", name)
 
 
 def _finite(value):
     if not isfinite(value):
-        _fail("nonfinite_result", "affine arithmetic exceeds float range")
+        _fail("nonfinite_result", "affine arithmetic exceeds float range", "tensor")
     return value
 
 
@@ -41,17 +42,17 @@ def _sum(values):
     try:
         return _finite(fsum(_finite(v) for v in values))
     except OverflowError:
-        _fail("nonfinite_result", "sum exceeds float range")
+        _fail("nonfinite_result", "affine sum exceeds float range", "tensor")
 
 
-def _point(value):
+def _point(value, name):
     try:
         point = tuple(value)
     except TypeError:
-        _fail("invalid_point", "expected coordinate pair")
+        _fail("invalid_point", f"{name} must be an (x, y) pair, got {shown(value)}", name)
     if len(point) != 2:
-        _fail("invalid_point", "expected coordinate pair")
-    return tuple(_number(v) for v in point)
+        _fail("invalid_point", f"{name} must be an (x, y) pair, got {len(point)} values", name)
+    return tuple(_number(v, name) for v in point)
 
 
 @dataclass(frozen=True)
@@ -64,26 +65,30 @@ class PermeabilityTensor:
 
     def __post_init__(self):
         if self.tensor_unit != "relative":
-            _fail("invalid_tensor_unit", "supply a dimensionless relative permeability tensor")
-        xx, xy, yy = (_number(v) for v in (self.xx, self.xy, self.yy))
+            _fail("invalid_tensor_unit", f"tensor_unit must be 'relative' (dimensionless), "
+                  f"got {shown(self.tensor_unit)}", "tensor_unit")
+        xx, xy, yy = (_number(getattr(self, name), name) for name in ("xx", "xy", "yy"))
         if xx <= 0 or yy <= 0:
-            _fail("not_spd", "positive diagonal and determinant required")
+            _fail("not_spd", f"xx and yy must be above 0, got {xx} and {yy}", "tensor")
         scale = max(xx, abs(xy), yy)
         a, b, c = xx/scale, xy/scale, yy/scale
         if a == 0 or c == 0:
-            _fail("unrepresentable_tensor", "tensor ratios underflow")
+            _fail("unrepresentable_tensor", f"tensor ratios underflow for xx={xx}, xy={xy}, yy={yy}", "tensor")
         root = sqrt(a)
         lower = b/root
         remainder = c - lower*lower
         if remainder <= 0:
-            _fail("not_spd", "tensor is not positive definite at float precision")
+            _fail("not_spd", f"determinant of xx={xx}, xy={xy}, yy={yy} must be above 0 at float precision",
+                  "tensor")
         root_det = root*sqrt(remainder)
         if not isfinite(root_det) or root_det <= 0:
-            _fail("unrepresentable_tensor", "tensor determinant is not representable")
+            _fail("unrepresentable_tensor", f"determinant of xx={xx}, xy={xy}, yy={yy} is not representable",
+                  "tensor")
         normalizer = sqrt(root_det)
         affine = (root/normalizer, lower/normalizer, sqrt(remainder)/normalizer)
         if not all(isfinite(v) for v in affine) or affine[0] <= 0 or affine[2] <= 0:
-            _fail("unrepresentable_tensor", "normalized affine map is not representable")
+            _fail("unrepresentable_tensor", f"affine map of xx={xx}, xy={xy}, yy={yy} is not representable",
+                  "tensor")
         for name, value in (("xx", xx), ("xy", xy), ("yy", yy)):
             object.__setattr__(self, name, value)
         object.__setattr__(self, "_affine", affine)
@@ -94,34 +99,34 @@ class PermeabilityTensor:
         a, b, c = self._affine
         return ((a, 0.0), (b, c))
 
-    def to_metric(self, point, *, origin):
-        x, y = _point(point)
-        ox, oy = _point(origin)
+    def to_metric(self, point: Iterable[float], *, origin: Iterable[float]) -> tuple[float, float]:
+        x, y = _point(point, "point")
+        ox, oy = _point(origin, "origin")
         a, b, c = self._affine
         u = _finite((x-ox)/a)
         return u, _finite(_sum((y-oy, -b*u))/c)
 
-    def to_physical(self, point, *, origin):
-        u, v = _point(point)
-        ox, oy = _point(origin)
+    def to_physical(self, point: Iterable[float], *, origin: Iterable[float]) -> tuple[float, float]:
+        u, v = _point(point, "point")
+        ox, oy = _point(origin, "origin")
         a, b, c = self._affine
         return _sum((ox, a*u)), _sum((oy, b*u, c*v))
 
 
 def _tensor(value):
     if type(value) is not PermeabilityTensor:
-        _fail("invalid_tensor", "expected PermeabilityTensor")
+        _fail("invalid_tensor", f"tensor must be a PermeabilityTensor, got {shown(value)}", "tensor")
 
 
 def _wells(values):
     try:
         values = tuple(values)
     except TypeError:
-        _fail("invalid_well", "expected iterable of RadialWell")
+        _fail("invalid_well", f"wells must be an iterable of RadialWell, got {shown(values)}", "wells")
     if any(type(value) is not RadialWell for value in values):
-        _fail("invalid_well", "expected RadialWell")
+        _fail("invalid_well", "wells must hold RadialWell records", "wells")
     if len({w.well_id for w in values}) != len(values):
-        _fail("duplicate_well", "well identities must be unique")
+        _fail("duplicate_well", "well_id values must be unique", "wells")
     return tuple(sorted(values, key=lambda w: w.well_id))
 
 
@@ -132,7 +137,7 @@ def radial_field(wells, point, *, tensor) -> tuple[float, float]:
     and coherent volumetric units. This API does not return pore speed or time.
     """
     _tensor(tensor)
-    x, y = _point(point)
+    x, y = _point(point, "point")
     xs, ys = [], []
     a, b, c = tensor._affine
     for well in _wells(wells):
@@ -142,7 +147,7 @@ def radial_field(wells, point, *, tensor) -> tuple[float, float]:
         u, v = tensor.to_metric((dx, dy), origin=(0, 0))
         radius = _finite(hypot(u, v))
         if radius == 0:
-            _fail("singularity", "active well center has no finite field")
+            _fail("singularity", f"point is at the center of well {shown(well.well_id)}", "point")
         weight = _finite(well.rate/radius)
         fu, fv = _finite(weight*(u/radius)), _finite(weight*(v/radius))
         xs.append(_finite(a*fu))
@@ -158,10 +163,12 @@ class StreamlineTrace:
     origin: tuple[float, float]
 
 
-def trace_anisotropic(wells, *, tensor, origin, coordinate_space, length_unit,
-                      rate_unit, rate_basis, metric_bounds, seed_count,
-                      metric_seed_radius, metric_step, metric_stop_radius,
-                      max_steps, cancellation_tolerance, cancel=None) -> StreamlineTrace:
+def trace_anisotropic(wells: Iterable[RadialWell], *, tensor: PermeabilityTensor,
+                      origin: Iterable[float], coordinate_space: str, length_unit: str,
+                      rate_unit: str, rate_basis: str, metric_bounds: Iterable[float],
+                      seed_count: int, metric_seed_radius: float, metric_step: float,
+                      metric_stop_radius: float, max_steps: int, cancellation_tolerance: float,
+                      cancel: Callable[[], bool] | None = None) -> StreamlineTrace:
     """Trace in affine metric coordinates, then map every line to physical x/y.
 
     Metric circles map to physical ellipses; metric rectangles map to
@@ -169,10 +176,11 @@ def trace_anisotropic(wells, *, tensor, origin, coordinate_space, length_unit,
     """
     _tensor(tensor)
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", "coordinates must already be projected")
+        _fail("invalid_coordinate_space", f"coordinate_space must be 'projected', "
+              f"got {shown(coordinate_space)}", "coordinate_space")
     if rate_basis != "reservoir":
-        _fail("invalid_rate_basis", "use net rates at common reservoir conditions")
-    origin = _point(origin)
+        _fail("invalid_rate_basis", f"rate_basis must be 'reservoir', got {shown(rate_basis)}", "rate_basis")
+    origin = _point(origin, "origin")
     wells = _wells(wells)
     transformed = tuple(RadialWell(w.well_id, *tensor.to_metric((w.x, w.y), origin=origin), w.rate)
                         for w in wells)

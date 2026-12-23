@@ -206,3 +206,19 @@ Run the suite with `python -m unittest discover -s tests` after installing the
 package. Fixtures are repository files, not runtime resources.
 Distribution validation installs the wheel without dependencies in a clean venv
 and runs the copied suite outside the checkout with Python `-I`.
+
+## Stability and evidence
+
+`sweep.trace` is stable with `Isotropic()` permeability. The tracer is fixed-step
+Euler, so its evidence is an analytic solution and a measured error. For a pair
+of equal and opposite rates the difference between the polar angles seen from the
+two wells is constant along a streamline (the stream function of a source plus a
+sink). With wells 100 m apart, a seed radius of 1 m, a stop radius of 0.5 m and
+eight seeds, the largest drift of that difference was 0.197, 0.107, 0.050 and
+0.025 rad at steps of 2, 1, 0.5 and 0.25 m. The error roughly halves with the
+step, as first order predicts. These figures describe this case, not a bound for
+other fields: refine `metric_step` and compare. The published check of the direct
+line is in [multiwell time](pattern-multiwell-time.md#stability-and-evidence).
+
+Inputs are the field's wells and units (`sweep.WellField`), `permeability`,
+`controls` and an optional `cancel` callable, which plain JSON cannot carry.

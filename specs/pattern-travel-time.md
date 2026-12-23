@@ -204,3 +204,15 @@ converted to seconds, 1e-15 for speed in m/s, 1e-10 for differential quotient an
 Distribution validation installs the wheel without dependencies in a new venv
 and runs copied suite/fixtures outside the checkout with Python `-I`.
 After installing the package, run `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.radial_travel_time` is stable. Evidence:
+[USGS Water-Resources Investigations Report 90-4102](https://pubs.usgs.gov/wri/1990/4102/report.pdf),
+page 15, the volumetric method of equation 7, `r = sqrt(Qt/(pi*n*H))`. Its
+example (equation 8) has Q = 1,990,675 ft3/yr, n = 0.2 and H = 15 ft, and prints
+460 ft after 1 year and 2,055 ft after 20 years. Wellkit's time to those radii
+matches within what rounding the radius to the foot allows. The page prints
+3.1459 for pi; the printed radii agree with the usual value. The report treats
+flow toward a pumping well, whose radial time equals that of an injector with the
+same rate.

@@ -25,6 +25,12 @@ schema = 1
 "multiphase.forecast_oil" = 1
 "multiphase.water_cut" = 1
 "decline.solve_target_eur" = 1
+"patterns.aggregate_monthly" = 1
+"patterns.allocate_monthly" = 1
+"patterns.assign_monthly" = 1
+"patterns.geodesic_geometry" = 1
+"patterns.planar_geometry" = 1
+"patterns.reconcile_monthly" = 1
 "production.compare_monthly" = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
@@ -63,6 +69,11 @@ schema = 1
 "series.select_positions" = 1
 "series.shift_date" = 1
 "statistical_decline.objective" = 1
+"sweep.allocate" = 1
+"sweep.fronts" = 1
+"sweep.isolated_radial_partition" = 1
+"sweep.radial_travel_time" = 1
+"sweep.trace" = 1
 "typewell.align" = 1
 "typewell.cohort_volumes" = 1
 "typewell.empirical_cdf" = 1
@@ -80,8 +91,8 @@ schema = 1
 "fluids" = "experimental"
 "reservoir" = "experimental"
 "spatial" = "experimental"
-"sweep" = "experimental"
-"patterns" = "experimental"
+"sweep" = "stable"
+"patterns" = "stable"
 "multiphase" = "experimental"
 "ratio_fit" = "experimental"
 "production_clock" = "experimental"
@@ -193,6 +204,7 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+"sweep.Anisotropic" = "experimental"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
@@ -216,6 +228,8 @@ schema = 1
 "reservoir.forecast" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "reservoir.productivity" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "statistical_decline.objective" = ["Prior"]
+"sweep.fronts" = ["Anisotropic"]
+"sweep.trace" = ["Anisotropic"]
 
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
@@ -563,10 +577,7 @@ routes = [
     "patterns.reconcile_monthly",
     "patterns.assign_monthly",
     "patterns.allocate_monthly",
-    "patterns.select_pattern",
-    "patterns.union",
-    "patterns.intersect",
-    "patterns.filter_completions",
+    "patterns.Selection",
     "patterns.aggregate_monthly",
     "patterns.Sum",
     "patterns.Mean",
@@ -583,12 +594,11 @@ contracts = [
 
 [workflows.transport]
 purpose = "Estimate ideal radial transit time"
-example = "examples/radial_transit.py"
+example = "examples/pattern_sweep.py"
 routes = [
     "sweep.radial_travel_time",
     "sweep.trace",
     "sweep.fronts",
-    "sweep.seed_outcomes",
     "sweep.allocate",
     "sweep.isolated_radial_partition",
 ]

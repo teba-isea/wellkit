@@ -77,13 +77,16 @@ turned into time or physical arc length.
 ## Inputs
 
 ```python
-from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
+from wellkit.sweep import (
+    Anisotropic, PermeabilityTensor, RadialWell, TraceControls, WellField, trace,
+)
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
 result = trace(
-    [RadialWell("I", 0, 0, 100), RadialWell("P", 20, 0, -100)],
-    Anisotropic(tensor=tensor, origin=(0, 0)), coordinate_space="projected",
-    length_unit="m", rate_unit="m3/day", rate_basis="reservoir",
+    WellField(wells=[RadialWell("I", 0, 0, 100), RadialWell("P", 20, 0, -100)],
+              coordinate_space="projected", length_unit="m", rate_unit="m3/day",
+              rate_basis="reservoir"),
+    permeability=Anisotropic(tensor=tensor, origin=(0, 0)),
     controls=TraceControls(
         metric_bounds=(-5, -5, 25, 5), seed_count=1,
         metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
@@ -220,3 +223,11 @@ about real fields or vendor behavior.
 Distribution validation installs the wheel in a new venv and runs copied
 suite/fixtures outside the checkout with Python `-I`. After installing the package,
 use `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.Anisotropic` is experimental. The affine transform is derived above and
+checked against analytic fields, but no original source with a published solved
+case was found for anisotropic streamlines. It warns when first accessed and on
+its first call, and `wellkit.call` rejects it with `experimental_operation`.
+`PermeabilityTensor` is stable as part of the trace result.

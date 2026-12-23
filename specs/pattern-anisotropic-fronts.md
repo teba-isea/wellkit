@@ -63,16 +63,17 @@ error; it does not presume exact equality of both integrals on every Euler segme
 ```python
 from math import pi
 from wellkit.sweep import (
-    Anisotropic, PermeabilityTensor, RadialWell, TimingControls, TraceControls, fronts,
+    Anisotropic, PermeabilityTensor, RadialWell, TimingControls, TraceControls, WellField, fronts,
 )
 
 result = fronts(
-    [RadialWell("I", 0, 0, 10*pi), RadialWell("P", 20, 0, -10*pi)],
+    WellField(wells=[RadialWell("I", 0, 0, 10*pi), RadialWell("P", 20, 0, -10*pi)],
+              coordinate_space="projected", length_unit="m", rate_unit="m3/day",
+              rate_basis="reservoir"),
     [0, 1, 5, 100],
-    Anisotropic(tensor=PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0)),
-    thickness=10, porosity=.25, coordinate_space="projected",
-    length_unit="m", time_unit="day", rate_unit="m3/day", rate_basis="reservoir",
-    trace_controls=TraceControls(metric_bounds=(-5, -5, 25, 5), seed_count=2,
+    permeability=Anisotropic(tensor=PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0)),
+    thickness=10, porosity=.25, time_unit="day",
+    controls=TraceControls(metric_bounds=(-5, -5, 25, 5), seed_count=2,
                          metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
                          max_steps=30, cancellation_tolerance=1e-12),
     timing_controls=TimingControls(max_panel_length=.1, max_panels=100000,
@@ -215,3 +216,10 @@ front or evidence of field parity or external parity.
 Distribution validation installs the wheel without dependencies in a new venv,
 copies suite/fixtures outside the checkout and runs Python `-I`. After installing
 the package, run `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.fronts` is stable with `Isotropic()` permeability; its evidence is in
+[multiwell time](pattern-multiwell-time.md#stability-and-evidence). With
+`Anisotropic` it is experimental, see
+[anisotropy](pattern-anisotropy.md#stability-and-evidence).

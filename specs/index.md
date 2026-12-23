@@ -18,7 +18,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Monthly ratio fit comparison on reserved months](monthly-ratio-comparison.md) and [example](../examples/monthly_ratio_comparison.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
 - [Closed-tank depletion](../examples/closed_tank.py) and [gas properties](../examples/gas_state.py), and [gas volume factor from Z](../examples/gas_volume_factor.py).
-- [Volume with partial coverage](../examples/mapped_volume.py), [pattern allocation](../examples/pattern_balance.py) and [transit time](../examples/radial_transit.py).
+- [Volume with partial coverage](../examples/mapped_volume.py), [pattern allocation](../examples/pattern_balance.py) and [transit time](../examples/radial_transit.py) and [sweep from trace to allocation](../examples/pattern_sweep.py).
 
 ## Evidence and method limits
 

@@ -6,6 +6,7 @@ import json
 import tomllib
 from dataclasses import is_dataclass, replace
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
     multiphase as mp, production_clock as clock, reservoir, series as s, statistical_decline as sd,
-    to_dict, typewell as t,
+    patterns as pt, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -39,8 +40,51 @@ METHOD = {"missing": "raise"}
 BASIS = mp.GasStandard(14.73, 60)
 WELL = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,
                                    well_radius_m=0.1, side_x_m=1000, side_y_m=1000, skin=1)
+MEMBERSHIPS = (pt.Membership("C", "A", JAN, None, .75, .1),)
+COMPLETION_VOLUMES = (pt.CompletionVolume(JAN, "C", 100, 200),)
+KEY = pt.PatternKey("S", "A")
+UNITS = {"length_unit": "m", "rate_unit": "m3/day", "rate_basis": "reservoir"}
+FIELD = sw.WellField(wells=(sw.RadialWell("I", 0, 0, 100), sw.RadialWell("P", 10, 0, -100)),
+                     coordinate_space="projected", **UNITS)
+CONTROLS = sw.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=2, metric_seed_radius=1,
+                            metric_step=1, metric_stop_radius=.5, max_steps=50,
+                            cancellation_tolerance=1e-12)
+TIMING = sw.TimingControls(max_panel_length=.5, max_panels=1000, exclusion_radius=.25,
+                           minimum_speed=0, stagnation_tolerance=1e-12, minimum_forward_cosine=.9)
 
 REQUESTS = {
+    "patterns.aggregate_monthly": {
+        "contributions": (pt.MonthlyContribution(JAN, KEY, "C", "r", 5),),
+        "selection": pt.Selection.of_pattern(KEY, ("C",)), "reducer": pt.Mean(zero_policy="include"),
+        "unit": "m3"},
+    "patterns.allocate_monthly": {"volumes": COMPLETION_VOLUMES, "memberships": MEMBERSHIPS,
+                                  "volume_unit": "m3"},
+    "patterns.assign_monthly": {"months": (JAN, FEB), "memberships": MEMBERSHIPS},
+    "patterns.geodesic_geometry": {
+        "members": (pt.GeographicMember("I", "injector", 10, 20),
+                    pt.GeographicMember("P", "producer", 10, 20.01)),
+        "center_role": "injector", "datum": "WGS84", "angular_unit": "degree"},
+    "patterns.planar_geometry": {
+        "members": (pt.ProjectedMember("I", "injector", 0, 0), pt.ProjectedMember("P", "producer", 3, 4)),
+        "coordinate_space": "projected", "length_unit": "m", "center_role": "injector"},
+    "patterns.reconcile_monthly": {"volumes": COMPLETION_VOLUMES, "memberships": MEMBERSHIPS,
+                                   "volume_unit": "m3"},
+    "sweep.allocate": {
+        "injectors": (sw.Injector("I", 100, 2),), "producers": (sw.Producer("P", -100),),
+        "outcomes": (sw.Streamline("I", 0, ((1, 0), (10, 0)), "producer_reached", "P", 9),
+                     sw.SeedTermination("I", 1, "terminated")),
+        "weighting": sw.EqualSeeds(), "rate_unit": "m3/day", "rate_basis": "reservoir"},
+    "sweep.fronts": {"well_field": FIELD, "times": (0, 1), "permeability": sw.Isotropic(),
+                     "thickness": 10, "porosity": .25, "time_unit": "day", "controls": CONTROLS,
+                     "timing_controls": TIMING},
+    "sweep.isolated_radial_partition": {
+        "injector": sw.Injector("I", 90, 2), "boundaries_in_turns": (0, Fraction(1, 4), 1),
+        "rate_unit": "m3/day", "rate_basis": "reservoir"},
+    "sweep.radial_travel_time": {
+        "model": sw.RadialInjector(reservoir_rate=100, thickness=10, porosity=.2, time_unit="day",
+                                   **UNITS | {"rate_unit": "m3/day"}),
+        "start_radius": 1, "end_radius": 3},
+    "sweep.trace": {"well_field": FIELD, "permeability": sw.Isotropic(), "controls": CONTROLS},
     "decline.convert_decline": {"value": .5, "from_period_days": 30, "to_period_days": 1,
                                 "from_convention": "secant", "to_convention": "nominal", "b": .5,
                                 "from_unit": "fraction", "to_unit": "percent"},
@@ -185,6 +229,8 @@ REQUESTS = {
 
 
 def _wire(value, *, tagged_dates=False):
+    if type(value) is Fraction:
+        return to_dict(value)
     if type(value) is date:
         return to_dict(value) if tagged_dates else value.isoformat()
     if is_dataclass(value):
@@ -263,6 +309,14 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
     ("series.observation_change", {"base": float("nan"), "current": 0}, "non_finite_value", 1),
     ("decline.fit_monthly", {"history": _wire(VOLUMES), "spec": to_dict(
         d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)))}, "experimental_operation", 1),
+    ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
+                     "permeability": to_dict(sw.Anisotropic(
+                         tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
+                         origin=(0, 0)))}, "experimental_operation", 1),
+    ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
+                     "permeability": to_dict(sw.Isotropic()), "cancel": "stop"}, "invalid_cancel", 1),
+    ("patterns.geodesic_geometry", {"members": [], "center_role": "injector", "datum": "WGS84",
+                                    "angular_unit": "degree", "backend": "other"}, "invalid_backend", 1),
 ])
 def test_error_response_preserves_an_operation_contract(name, request_value, expected_code, contract):
     reply = call(name, request_value)

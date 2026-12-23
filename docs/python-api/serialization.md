@@ -111,6 +111,12 @@ An opt-in addition that leaves existing requests and their responses unchanged
 keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
 
+The `patterns` and `sweep` operations are stable module functions. Their
+records are registered under the same names, for example `sweep.WellField` or
+`patterns.Selection`. A `Fraction` boundary travels as its envelope or as a
+`"numerator/denominator"` string. `patterns.geodesic_geometry` requests omit
+`backend`, and `sweep.trace` and `sweep.fronts` requests omit `cancel`.
+
 The JSON boundary also covers these stable operations in experimental modules.
 
 | Operation | Registered inputs and results |

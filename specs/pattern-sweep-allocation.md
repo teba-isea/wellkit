@@ -70,7 +70,7 @@ result = allocate(
      SeedTermination("I", 5, "terminated"),
      SeedTermination("I", 6, "incomplete"),
      SeedTermination("I", 7, "incomplete")],
-    EqualSeeds(), rate_unit="m3/day", rate_basis="reservoir",
+    weighting=EqualSeeds(), rate_unit="m3/day", rate_basis="reservoir",
 )
 p1, p2 = result.pairs
 assert (p1.flow_fraction, p1.assigned_rate, p1.producer_factor) == (.3, 30, .5)
@@ -100,7 +100,7 @@ is reclassified. Revisions are not merged: one coherent snapshot must be supplie
 
 Numbers are finite Python int or float, without bool, converted to float.
 Seed quantities/indices are Python int without bool. There are no weighted seeds,
-time intervals or series. `allocate(..., EqualSeeds(), rate_unit=..., rate_basis=...)`
+time intervals or series. `allocate(..., weighting=EqualSeeds(), rate_unit=..., rate_basis=...)`
 takes copies of the three iterables. Each arrival must refer to a declared
 injector and producer. No input is modified nor state kept.
 
@@ -199,3 +199,22 @@ interpreted with tolerance, not universal binary equality. Extreme ratios may
 underflow to zero; indices/counts remain exact. Overflows in factors or totals
 are rejected. There is no geological validation or external parity. Run the suite
 with `python -m unittest discover -s tests` after installing the package.
+
+## Stability and evidence
+
+`sweep.allocate` is stable. It is a method defined by Wellkit: the share of an
+injector's flow that reaches a producer is the sum of the shares of its seeds
+that arrived there, and `weighting` states what each share is. There is no
+default: `EqualSeeds()` is a declared assumption. The open paper
+[doi:10.1007/s13202-020-01072-3](https://doi.org/10.1007/s13202-020-01072-3)
+describes streamline-based allocation factors; it does not print this sum rule.
+
+The third argument accepts traced `Streamline` records, `SeedTermination` rows or
+both. A line `producer_reached` counts as arrived; `cancelled`, `max_steps`,
+`stagnation` and `no_progress` as incomplete; `boundary`, `outside_bounds` and
+`source_encounter` as terminated.
+
+Hand case: an injector of 90 m3/day with three seeds, one to each of two
+producers and one terminated, gives 30, 30 and 30 unassigned. For every injector
+assigned plus unassigned rate equals its rate, within float rounding, also with
+shared, zero-rate and unreached wells.

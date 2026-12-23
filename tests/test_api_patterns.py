@@ -29,7 +29,7 @@ class PatternsApiTests(unittest.TestCase):
 
     def test_invalid_first_arguments_raise_wellkit_error(self):
         wrong_record = patterns.PatternKey("S", "A")
-        selection = patterns.select_pattern(wrong_record, ("C",))
+        selection = patterns.Selection.of_pattern(wrong_record, ("C",))
         calls = (
             (patterns.assign_monthly, ((),), {}),
             (patterns.allocate_monthly, ((),), dict(volume_unit="bbl")),
@@ -51,7 +51,8 @@ class PatternsApiTests(unittest.TestCase):
     def test_public_names(self):
         for name in patterns.__all__:
             self.assertTrue(hasattr(patterns, name), name)
-        for retired in ("monthly_sum", "monthly_average", "MonthlyVolume"):
+        for retired in ("monthly_sum", "monthly_average", "MonthlyVolume", "union", "intersect",
+                        "filter_completions", "select_pattern"):
             self.assertNotIn(retired, patterns.__all__)
 
     def allocation_inputs(self):
@@ -91,26 +92,27 @@ class PatternsApiTests(unittest.TestCase):
         self.assertRejected("invalid_date", patterns.CompletionVolume, date(2024, 2, 2), "C1", 1, 1)
 
     def selection(self, data):
-        picks = [patterns.select_pattern(patterns.PatternKey(s, p), ids) for s, p, ids in data["patterns"]]
-        return patterns.union(patterns.union(picks[0], picks[1]), picks[2])
+        picks = [patterns.Selection.of_pattern(patterns.PatternKey(s, p), ids) for s, p, ids in data["patterns"]]
+        return picks[0].union(picks[1]).union(picks[2])
 
     def test_selection_algebra(self):
         a, b = patterns.PatternKey("S", "A"), patterns.PatternKey("S", "B")
-        left = patterns.select_pattern(a, ["C1", "C2"])
-        right = patterns.union(patterns.select_pattern(a, ["C2", "C3"]), patterns.select_pattern(b, ["C1"]))
-        self.assertEqual(patterns.union(left, right).members,
+        left = patterns.Selection.of_pattern(a, ["C1", "C2"])
+        right = patterns.Selection.of_pattern(a, ["C2", "C3"]).union(
+            patterns.Selection.of_pattern(b, ["C1"]))
+        self.assertEqual(left.union(right).members,
                          ((a, ("C1", "C2", "C3")), (b, ("C1",))))
-        self.assertEqual(patterns.intersect(left, right).members, ((a, ("C2",)),))
-        self.assertEqual(patterns.filter_completions(right, ["C1"]).members, ((b, ("C1",)),))
-        many = [patterns.select_pattern(patterns.PatternKey("S", str(n)), ["C"]) for n in range(6)]
+        self.assertEqual(left.intersect(right).members, ((a, ("C2",)),))
+        self.assertEqual(right.restrict(["C1"]).members, ((b, ("C1",)),))
+        many = [patterns.Selection.of_pattern(patterns.PatternKey("S", str(n)), ["C"]) for n in range(6)]
         result = many[0]
         for other in many[1:5]:
-            result = patterns.union(result, other)
-        self.assertRejected("selection_scope", patterns.union, result, many[5])
+            result = result.union(other)
+        self.assertRejected("selection_scope", result.union, many[5])
 
     def test_selection_json_preserves_canonical_members(self):
         key = patterns.PatternKey("S", "A")
-        selection = patterns.select_pattern(key, ["C2", "C1", "C1"])
+        selection = patterns.Selection.of_pattern(key, ["C2", "C1", "C1"])
         decoded = json.loads(json.dumps(asdict(selection)))
         self.assertEqual(decoded, {"members": [[{"set_id": "S", "pattern_id": "A"}, ["C1", "C2"]]]})
 

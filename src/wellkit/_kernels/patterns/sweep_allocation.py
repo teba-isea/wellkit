@@ -3,6 +3,7 @@
 Contract: specs/pattern-sweep-allocation.md.
 """
 from ..._errors import WellkitError
+from ..._validation import shown
 from dataclasses import dataclass
 from math import isfinite
 
@@ -10,27 +11,26 @@ from math import isfinite
 class SweepAllocationError(WellkitError):
     """Invalid input or unrepresentable result, with a stable code."""
 
-    def __init__(self, code, message):
-        self.code = code
-        super().__init__(f"{code}: {message}")
+    def __init__(self, code, message, field=None):
+        super().__init__(f"{code}: {message}", code=code, field=field)
 
 
-def _fail(code, message):
-    raise SweepAllocationError(code, message)
+def _fail(code, message, field=None):
+    raise SweepAllocationError(code, message, field)
 
 
-def _identity(value):
+def _identity(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", "expected a nonblank identity")
+        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
 
 
 def _rate(value):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail("invalid_rate", "expected finite Python int or float, excluding bool")
+            _fail("invalid_rate", f"net_rate must be a finite int or float, got {shown(value)}", "net_rate")
         return float(value)
     except OverflowError:
-        _fail("invalid_rate", "rate exceeds float range")
+        _fail("invalid_rate", f"net_rate exceeds float range, got {shown(value)}", "net_rate")
 
 
 @dataclass(frozen=True)
@@ -40,12 +40,14 @@ class Injector:
     seed_count: int
 
     def __post_init__(self):
-        _identity(self.injector_id)
+        _identity(self.injector_id, "injector_id")
         object.__setattr__(self, "net_rate", _rate(self.net_rate))
         if self.net_rate < 0:
-            _fail("invalid_rate_sign", "injector net_rate must be nonnegative")
+            _fail("invalid_rate_sign", f"injector net_rate must be at least 0, got {self.net_rate}",
+                  "net_rate")
         if type(self.seed_count) is not int or self.seed_count <= 0:
-            _fail("invalid_seed_count", "expected a positive integer")
+            _fail("invalid_seed_count", f"seed_count must be an integer of at least 1 seed, "
+                  f"got {shown(self.seed_count)}", "seed_count")
 
 
 @dataclass(frozen=True)
@@ -54,11 +56,12 @@ class Producer:
     net_rate: float | None
 
     def __post_init__(self):
-        _identity(self.producer_id)
+        _identity(self.producer_id, "producer_id")
         if self.net_rate is not None:
             object.__setattr__(self, "net_rate", _rate(self.net_rate))
             if self.net_rate > 0:
-                _fail("invalid_rate_sign", "producer net_rate must be nonpositive or None")
+                _fail("invalid_rate_sign", f"producer net_rate must be at most 0 or None, got {self.net_rate}",
+                      "net_rate")
 
 
 @dataclass(frozen=True)
@@ -69,15 +72,18 @@ class SeedTermination:
     producer_id: str | None = None
 
     def __post_init__(self):
-        _identity(self.injector_id)
+        _identity(self.injector_id, "injector_id")
         if type(self.seed_index) is not int or self.seed_index < 0:
-            _fail("invalid_seed_index", "expected a nonnegative integer")
+            _fail("invalid_seed_index", f"seed_index must be an integer of at least 0, "
+                  f"got {shown(self.seed_index)}", "seed_index")
         if self.status not in ("arrived", "terminated", "incomplete"):
-            _fail("invalid_termination", "choose arrived, terminated or incomplete")
+            _fail("invalid_termination", f"status must be arrived, terminated or incomplete, "
+                  f"got {shown(self.status)}", "status")
         if self.status == "arrived":
-            _identity(self.producer_id)
+            _identity(self.producer_id, "producer_id")
         elif self.producer_id is not None:
-            _fail("invalid_termination", "only arrived may identify a producer")
+            _fail("invalid_termination", f"only status 'arrived' may name a producer, got "
+                  f"{shown(self.producer_id)} with {self.status}", "producer_id")
 
 
 @dataclass(frozen=True)

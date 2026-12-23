@@ -114,3 +114,10 @@ resource required by the installed package.
 The full item remains pending: specifying and validating geodesic behavior and
 global geometry policy in a separate work item. This core does not decide a library
 for it.
+
+## Stability and evidence
+
+`patterns.planar_geometry` is a stable method defined by Wellkit (convex hull,
+shoelace area and Euclidean distances). Hand case: a 400 m by 300 m rectangle has
+an area of 120000 m2 and a diagonal of 500 m. Coordinates are taken as given;
+projection distortion and position uncertainty are not estimated.

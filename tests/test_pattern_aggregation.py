@@ -6,13 +6,15 @@ import unittest
 
 from wellkit._kernels.patterns.aggregation import (
     AggregationError, PatternKey, Selection, MonthlyContribution,
-    select_pattern, union, intersect, filter_completions, monthly_sum, monthly_average,
+    monthly_sum, monthly_average,
 )
 from wellkit._kernels.patterns.allocation import Membership, CompletionVolume, allocate_monthly
 
 FIXTURE = Path(__file__).resolve().parents[1] / "specs/cases/pattern-aggregation.json"
 JAN = date(2024, 1, 1)
 A = PatternKey("S", "A")
+select_pattern, union = Selection.of_pattern, Selection.union
+intersect, filter_completions = Selection.intersect, Selection.restrict
 
 
 class PatternAggregationTests(unittest.TestCase):

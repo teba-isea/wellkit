@@ -1,4 +1,5 @@
 """Pattern membership, monthly allocation and aggregation, and pattern geometry."""
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import groupby
 from math import fsum, isfinite
@@ -10,12 +11,8 @@ from ._kernels.patterns.aggregation import (
     MonthlyContribution,
     PatternKey,
     Selection,
-    filter_completions,
-    intersect,
     monthly_average,
     monthly_sum,
-    select_pattern,
-    union,
 )
 from ._kernels.patterns.allocation import (
     AllocatedVolume,
@@ -26,6 +23,7 @@ from ._kernels.patterns.allocation import (
     assign_monthly,
 )
 from ._kernels.patterns.geodesic import (
+    GeodesicBackend,
     GeodesicDistance,
     GeodesicGeometry,
     GeographicLibBackend,
@@ -39,17 +37,16 @@ from ._kernels.patterns.geometry import (
     ProjectedMember,
     planar_geometry,
 )
-from ._validation import _iterable
+from ._validation import _iterable, shown
 
-from ._warnings import _warn_on_experimental_exports
-
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "AllocatedVolume",
     "AllocationBalance",
     "Assignment",
     "CompletionVolume",
+    "GeodesicBackend",
     "GeodesicDistance",
     "GeodesicGeometry",
     "GeographicLibBackend",
@@ -68,20 +65,14 @@ __all__ = [
     "aggregate_monthly",
     "allocate_monthly",
     "assign_monthly",
-    "filter_completions",
     "geodesic_geometry",
-    "intersect",
     "planar_geometry",
     "reconcile_monthly",
-    "select_pattern",
-    "union",
 ]
 
 
-def _reject(code, message) -> Never:
-    error = WellkitError(f"{code}: {message}")
-    error.code = code
-    raise error
+def _reject(code, message, field) -> Never:
+    raise WellkitError(f"{code}: {message}", code=code, field=field)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -97,16 +88,19 @@ class Mean:
 
     def __post_init__(self):
         if self.zero_policy not in ("include", "exclude"):
-            _reject("invalid_zero_policy", "choose include or exclude explicitly")
+            _reject("invalid_zero_policy",
+                    f"zero_policy must be include or exclude, got {shown(self.zero_policy)}", "zero_policy")
 
 
-def aggregate_monthly(contributions, selection, reducer, *, unit) -> tuple[MonthlyAggregate, ...]:
+def aggregate_monthly(contributions: Iterable[MonthlyContribution], selection: Selection,
+                      reducer: Sum | Mean, *, unit: str) -> tuple[MonthlyAggregate, ...]:
     """Reduce the selected contributions per month and pattern with ``Sum()`` or ``Mean(...)``."""
     if type(reducer) is Sum:
         return monthly_sum(contributions, selection, unit=unit)
     if type(reducer) is Mean:
         return monthly_average(contributions, selection, unit=unit, zero_policy=reducer.zero_policy)
-    _reject("invalid_reducer", "choose Sum() or Mean(zero_policy=...)")
+    _reject("invalid_reducer", f"reducer must be Sum() or Mean(zero_policy=...), got {shown(reducer)}",
+            "reducer")
 
 
 @dataclass(frozen=True)
@@ -122,9 +116,10 @@ class AllocationBalance:
     volume_unit: str
 
 
-def reconcile_monthly(volumes, memberships, *, volume_unit: str) -> tuple[AllocationBalance, ...]:
+def reconcile_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable[Membership], *,
+                      volume_unit: str) -> tuple[AllocationBalance, ...]:
     """Reconcile gross inputs against all active memberships, retaining unknowns."""
-    volumes = tuple(_iterable(volumes, "volumes"))
+    volumes = tuple(_iterable(volumes, "volumes", code="invalid_record"))
     allocated = allocate_monthly(volumes, memberships, volume_unit=volume_unit)
     sources = {(row.month, row.completion_id): row for row in volumes}
     balances = []
@@ -143,12 +138,11 @@ def reconcile_monthly(volumes, memberships, *, volume_unit: str) -> tuple[Alloca
                     if all(row.injection_loss is not None for row in rows):
                         loss = fsum(source.injection * row.factor * row.injection_loss for row in rows)
                 if any(v is not None and not isfinite(v) for v in (production, injection)):
-                    _reject("nonfinite_result", "residual exceeds float range")
+                    _reject("nonfinite_result", f"residual for {shown(source.completion_id)} exceeds float range "
+                            f"in {volume_unit}", "factor")
             except OverflowError:
-                _reject("nonfinite_result", "allocated total exceeds float range")
+                _reject("nonfinite_result", f"allocated total for {shown(source.completion_id)} exceeds "
+                        f"float range in {volume_unit}", "factor")
         balances.append(AllocationBalance(source, rows, factors, production, injection,
                                           loss, volume_unit))
     return tuple(balances)
-
-
-_warn_on_experimental_exports(__name__)

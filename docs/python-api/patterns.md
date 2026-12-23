@@ -1,6 +1,8 @@
 # `wellkit.patterns`
 
-Pattern membership by month, allocation of completion volumes to patterns, explicit pattern selections with monthly sums and means, and pattern geometry. Every rejection raises `wellkit.WellkitError` with a stable `error.code`.
+Pattern membership by month, allocation of completion volumes to patterns, explicit pattern selections with monthly sums and means, and pattern geometry. Every rejection raises `wellkit.WellkitError` with a stable `error.code`, `error.field` and a message that names the value and its limit.
+
+The module is stable, with `wellkit.call` operations `patterns.assign_monthly`, `patterns.allocate_monthly`, `patterns.reconcile_monthly`, `patterns.aggregate_monthly`, `patterns.planar_geometry` and `patterns.geodesic_geometry`. `Selection` operations are methods of the record.
 
 ## Monthly membership
 
@@ -41,10 +43,10 @@ Spec: [pattern-allocation.md](../../specs/pattern-allocation.md).
 
 A `Selection` stores a sorted tuple of (`PatternKey(set_id, pattern_id)`, completion IDs) pairs in `members`. Each pair contains a sorted tuple of unique completion IDs. A selection holds at most five nonempty patterns (`selection_scope`). Display names are never joined.
 
-- `select_pattern(key, completion_ids)`: explicit completions of one pattern.
-- `union(left, right)`: a pair present in both appears once.
-- `intersect(left, right)`: pairs present in both.
-- `filter_completions(selection, completion_ids)`: keeps only the given completions in every pattern.
+- `Selection.of_pattern(key, completion_ids)`: explicit completions of one pattern.
+- `selection.union(other)`: a pair present in both appears once.
+- `selection.intersect(other)`: pairs present in both.
+- `selection.restrict(completion_ids)`: keeps only the given completions in every pattern.
 
 ## Monthly aggregation
 
@@ -63,7 +65,7 @@ Reduces the selected contributions per month and pattern. Contributions of compl
 
 ```python
 a = patterns.PatternKey("S", "A")
-selection = patterns.select_pattern(a, ["C1", "C2"])
+selection = patterns.Selection.of_pattern(a, ["C1", "C2"])
 contributions = [
     patterns.MonthlyContribution(date(2024, 1, 1), a, "C1", "r1", 10.0),
     patterns.MonthlyContribution(date(2024, 1, 1), a, "C2", "r1", 0.0),
@@ -98,11 +100,11 @@ Spec: [pattern-geometry.md](../../specs/pattern-geometry.md).
 
 ## Geodesic geometry
 
-`geodesic_geometry(members, *, backend, center_role, datum, angular_unit) -> GeodesicGeometry`
+`geodesic_geometry(members, *, center_role, datum, angular_unit, backend=None) -> GeodesicGeometry`
 
 The same contour, area and distances on the WGS84 ellipsoid. `datum="WGS84"` and `angular_unit="degree"` are required declarations. The pattern must be local: |latitude| <= 80 degrees and spans of at most 2 degrees after unwrapping longitudes.
 
-- `backend` is explicit. `GeographicLibBackend()` uses the optional `geographiclib` package (install with `pip install "wellkit[geodesy]"`), imported only when the backend is constructed; without it construction raises `optional_backend_missing`. Any object with `a`, `f` equal to WGS84, a nonblank `name`, `inverse(lat1, lon1, lat2, lon2) -> InverseGeodesic(distance_m, initial_azimuth_deg)` and `polygon_area(vertices) -> float` also works.
+- `backend=None` uses `GeographicLibBackend()`, which needs the optional `geographiclib` package (install with `pip install "wellkit[geodesy]"`), imported only then; without it the call raises `optional_backend_missing` with that command. `wellkit.call` requests omit `backend`. Any object with `a`, `f` equal to WGS84, a nonblank `name`, `inverse(lat1, lon1, lat2, lon2) -> InverseGeodesic(distance_m, initial_azimuth_deg)` and `polygon_area(vertices) -> float` also works.
 - `GeographicMember(member_id, role, latitude, longitude)` in degrees.
 - `GeodesicGeometry(contour, area_m2, center_id, distances, unwrap_start, backend_name, datum, angular_unit, length_unit, area_unit)`: contour pairs are (latitude, longitude); longitudes may exceed 180 after unwrapping. `distances` are `GeodesicDistance(member_id, distance_m)`.
 - Rejections: `invalid_reference`, `invalid_backend`, `nonlocal_pattern`, `ambiguous_unwrap`, `ambiguous_center`, `backend_failure`, `invalid_backend_result`.
@@ -110,7 +112,7 @@ The same contour, area and distances on the WGS84 ellipsoid. `datum="WGS84"` and
 ```python
 geo = [patterns.GeographicMember("I1", "injector", 0, 0), patterns.GeographicMember("P1", "producer", 0, 1),
        patterns.GeographicMember("P2", "producer", 1, 1), patterns.GeographicMember("P3", "producer", 1, 0)]
-result = patterns.geodesic_geometry(geo, backend=patterns.GeographicLibBackend(), center_role="injector",
+result = patterns.geodesic_geometry(geo, center_role="injector",
                                     datum="WGS84", angular_unit="degree")
 # round(result.area_m2) == 12308778361, P1 distance_m == 111319.491 (GeographicLib 2.1)
 ```

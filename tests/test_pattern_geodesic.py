@@ -120,7 +120,7 @@ class GeodesicContractTests(unittest.TestCase):
         backend.inverse = broken
         self.assertCode("backend_failure", self.pattern, backend=backend)
         with self.assertRaises(TypeError):
-            geodesic_geometry(self.members, center_role="injector", datum="WGS84", angular_unit="degree")
+            geodesic_geometry(self.members, center_role="injector", datum="WGS84")
 
     def test_import_and_explicit_missing_optional_dependency_in_isolated_process(self):
         script = '''

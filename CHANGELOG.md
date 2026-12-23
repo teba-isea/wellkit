@@ -39,6 +39,13 @@
   - `transitions=` is now `segments=`.
   - `ArpsParameter` and `parameter_descriptors()` were removed with no replacement. Names, units and limits are in the [Arps profile reference](docs/python-api/decline.md#arps-profiles-with-segments).
   - On `ProductionCurve`, a negative elapsed day is now `invalid_time` instead of `before_anchor`, which now only means a date before `anchor`.
+- `wellkit.patterns` and `wellkit.sweep` are stable, with `wellkit.call` operations and JSON records for `patterns.aggregate_monthly`, `allocate_monthly`, `assign_monthly`, `reconcile_monthly`, `planar_geometry`, `geodesic_geometry` and `sweep.trace`, `fronts`, `radial_travel_time`, `allocate`, `isolated_radial_partition`. Only `sweep.Anisotropic` stays experimental. Numbers are unchanged; code written for 0.6.0 needs the changes below.
+- `sweep.trace` and `sweep.fronts` take the new `sweep.WellField(wells=, coordinate_space=, length_unit=, rate_unit=, rate_basis=)` and a required `permeability=`: `trace(well_field, permeability=..., controls=...)` and `fronts(well_field, times, permeability=..., thickness=, porosity=, time_unit=, controls=..., timing_controls=...)`. `trace_controls` is now `controls`.
+- `sweep.allocate` accepts traced lines directly and takes `weighting=` by keyword. `sweep.seed_outcomes` is removed: pass `trace(...).physical_lines` to `allocate`.
+- `patterns.select_pattern`, `union`, `intersect` and `filter_completions` are now `Selection.of_pattern`, `selection.union`, `selection.intersect` and `selection.restrict`.
+- The first argument of `patterns.allocate_monthly` is now `volumes`.
+- `patterns.geodesic_geometry` no longer needs `backend=`; it uses GeographicLib from the `geodesy` extra and says how to install it when missing.
+- Errors from both modules name the field, the value, its unit and the limit. Codes are unchanged, except that a non-`WellField` argument is `invalid_well_field` and a non-record allocation outcome is `invalid_record`.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.

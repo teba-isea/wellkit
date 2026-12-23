@@ -265,3 +265,26 @@ Global precision near separatrices or with any well configuration is not
 validated. Inputs are not field data or results from an external engine.
 Distribution validation installs the wheel in a new venv and runs the copied
 suite with fixtures outside the checkout using Python `-I`.
+
+## Stability and evidence
+
+`sweep.fronts` is stable with `Isotropic()` permeability and takes a
+`sweep.WellField`, the requested times, `thickness`, `porosity`, `time_unit`,
+`controls` and `timing_controls`.
+
+Evidence: M. J. Lippmann and C. F. Tsang,
+[Ground water use for cooling: associated aquifer temperature changes](https://digital.library.unt.edu/ark:/67531/metadc846373/m2/1/high_res_d/1030568.pdf),
+US DOE report, OSTI 1030568, after Tsang et al. (1977) and Gringarten and Sauty
+(1975). Table 2 gives a thickness of 50 m, porosity 0.20 and volumetric heat
+capacities of 1.0 for water and 0.5 for rock. With a rate of 1e4 m3/day, Table 3
+prints analytical thermal breakthrough times of 2.15, 4.83 and 8.59 years at
+500, 750 and 1000 m. The report's Equation 1 gives the ratio of water-swept to
+heated volume, 3 for these properties. The water arrival time that Wellkit
+computes, multiplied by that ratio, is compared with the printed values within
+0.2 %. The ratio comes from the report, not from Wellkit.
+
+The printed values differ from the report's own closed form (Equation 2) by up to
+0.17 %, more than their rounding; the cause was not found. Wellkit agrees with
+Equation 2 within 0.05 % in this case. The case covers the straight line between
+the wells and a balanced pair only. Uncertainty in thickness, porosity, rates
+and homogeneity is not estimated.

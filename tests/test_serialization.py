@@ -2,6 +2,7 @@
 
 import inspect
 import json
+from dataclasses import fields, is_dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -15,6 +16,10 @@ from wellkit import (fluids,
     statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
+from wellkit import patterns as pt, sweep as sw
+from wellkit._call import _OPERATIONS
+
+from .test_call import REQUESTS
 
 START = date(2024, 1, 1)
 END = date(2024, 2, 1)
@@ -175,6 +180,33 @@ SAMPLES = (
 )
 
 
+def _pattern_samples():
+    """One instance of each pattern and sweep record, taken from the JSON call requests."""
+    found = {}
+
+    def walk(value):
+        if is_dataclass(value):
+            if type(value).__module__.startswith(("wellkit.patterns", "wellkit.sweep",
+                                                  "wellkit._kernels.patterns")):
+                found.setdefault(type(value), value)
+            for field in fields(value):
+                walk(getattr(value, field.name))
+        elif type(value) is tuple:
+            for item in value:
+                walk(item)
+
+    walk((pt.Sum(), pt.InverseGeodesic(1., 90.), sw.ExplicitWeights(weights=(sw.SeedWeight("I", 0, 1, 2),)),
+          sw.Anisotropic(tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))))
+    for name, arguments in REQUESTS.items():
+        if name.startswith(("patterns.", "sweep.")):
+            walk(tuple(arguments.values()))
+            walk(_OPERATIONS[name][0](**arguments))
+    return tuple(found.values())
+
+
+SAMPLES += _pattern_samples()
+
+
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.ArpsRateCandidate",
@@ -214,7 +246,7 @@ def public_records():
         f"{module.__name__.removeprefix('wellkit.')}.{name}": record
         for module in _MODULES
         for name in module.__all__
-        if inspect.isclass(record := vars(module)[name])
+        if inspect.isclass(record := vars(module)[name]) and is_dataclass(record)
         and (module.__stability__ == "stable" or getattr(record, "__stability__", None) == "stable")
     }
 

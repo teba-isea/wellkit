@@ -70,7 +70,8 @@ result = allocate(
     [Injector("I", 100, 3)], [Producer("A", -50), Producer("B", -25)],
     [SeedTermination("I", 0, "arrived", "A"),
      SeedTermination("I", 1, "arrived", "B")],
-    ExplicitWeights(weights=(SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5))),
+    weighting=ExplicitWeights(
+        weights=(SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5))),
     rate_unit="m3/day", rate_basis="reservoir",
 )
 a, b = result.pairs
@@ -92,7 +93,7 @@ denominator>0. They reduce to canonical exact form; `.fraction` returns Fraction
 An index may represent a tube instead of a line, but must keep the link with its
 outcome and not duplicate the same physical flow under another identity.
 
-`allocate(injectors, producers, terminations, ExplicitWeights(weights=...), *, rate_unit, rate_basis)`
+`allocate(injectors, producers, outcomes, *, weighting=ExplicitWeights(weights=...), rate_unit, rate_basis)`
 copies iterables and validates all rows, even at zero rate. rate_unit admits
 m3/day or bbl/day; rate_basis requires reservoir. All rates must be in the same
 unit and reservoir conditions; PVT factors are not converted or inferred. Rates
@@ -113,7 +114,8 @@ records/tuples are immutable, ordered by identity:
   conversion. A zero-weight arrival counts once and assigns zero.
 - WeightedInjectorBalance(balance,weighted_seeds,unweighted_seeds,declared_fraction,
   assigned_fraction,terminated_fraction,incomplete_fraction,missing_outcome_fraction,
-  unrepresented_fraction): the six fractions are Fraction. balance is the public
+  unrepresented_fraction, exact): the six fractions are floats and `exact`
+  (ExactInjectorShares) holds them as "numerator/denominator" strings. balance is the public
   InjectorBalance record with counts, assigned rate and remainder. missing_seeds
   counts absent outcomes, whether their weights are known or not; unweighted_seeds
   counts indices without weight. They are distinct absences and are not summed as
@@ -215,3 +217,12 @@ validity of external weights or real fields is not tested.
 Distribution is validated by installing the wheel without dependencies in a new
 venv and running copied suite/fixtures outside the checkout with Python `-I`.
 After installing the package, use `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.allocate` and `sweep.isolated_radial_partition` are stable. Both are
+methods defined by Wellkit. The angular share of an isolated radial source is
+derived from radial symmetry in the section above; no page stating it was found
+to cite. Hand case: arcs of 1/4, 1/2 and 1/4 turn of a 90 m3/day source carry
+22.5, 45 and 22.5 m3/day, which add to 90. An exact share too long for Python to
+write is rejected with `unrepresentable_result`.

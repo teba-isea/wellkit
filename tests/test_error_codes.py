@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "wellkit"
 CATALOG = ROOT / "docs" / "python-api" / "error-codes.md"
 SOURCES = [
-    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "serialize", "_call")),
-    *(path for name in ("decline", "typewell", "series")
+    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "sweep", "patterns", "serialize",
+                                                "_call")),
+    *(path for name in ("decline", "typewell", "series", "patterns")
       for path in (PACKAGE / "_kernels" / name).glob("*.py")),
     *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
 ]
@@ -58,6 +59,12 @@ TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
 
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
+    **{f"{name}.py": {"_fail": 0} for name in (
+        "aggregation", "allocation", "anisotropic_fronts", "anisotropy", "fronts", "geodesic",
+        "geometry", "multiwell_time", "streamlines", "sweep_allocation", "travel_time",
+        "weighted_allocation")},
+    "sweep.py": {"_reject": 0},
+    "patterns.py": {"_reject": 0},
     "alignment.py": {"_fail": 0},
     "events.py": {"_fail": 0},
     "forecast.py": {"_fail": 0},

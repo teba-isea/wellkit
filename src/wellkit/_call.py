@@ -7,8 +7,8 @@ from inspect import signature
 from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, fluids, multiphase, production, production_clock, ratio_fit, reservoir
-from . import series, statistical_decline, typewell
+from . import __version__, decline, fluids, multiphase, patterns, production, production_clock, ratio_fit
+from . import reservoir, series, statistical_decline, sweep, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._kernels.pvt.water_state import water_viscosity_kestin
@@ -37,6 +37,12 @@ _OPERATIONS = {
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),
+    "patterns.aggregate_monthly": (patterns.aggregate_monthly, 1),
+    "patterns.allocate_monthly": (patterns.allocate_monthly, 1),
+    "patterns.assign_monthly": (patterns.assign_monthly, 1),
+    "patterns.geodesic_geometry": (patterns.geodesic_geometry, 1),
+    "patterns.planar_geometry": (patterns.planar_geometry, 1),
+    "patterns.reconcile_monthly": (patterns.reconcile_monthly, 1),
     "production.compare_monthly": (production.compare_monthly, 1),
     "production.compare_monthly_or_persistence": (production.compare_monthly_or_persistence, 1),
     "production.forecast_monthly": (production.forecast_monthly, 1),
@@ -75,6 +81,11 @@ _OPERATIONS = {
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
     "statistical_decline.objective": (statistical_decline.objective, 1),
+    "sweep.allocate": (sweep.allocate, 1),
+    "sweep.fronts": (sweep.fronts, 1),
+    "sweep.isolated_radial_partition": (sweep.isolated_radial_partition, 1),
+    "sweep.radial_travel_time": (sweep.radial_travel_time, 1),
+    "sweep.trace": (sweep.trace, 1),
     "typewell.align": (typewell.align, 1),
     "typewell.cohort_volumes": (typewell.cohort_volumes, 1),
     "typewell.empirical_cdf": (typewell.empirical_cdf, 1),

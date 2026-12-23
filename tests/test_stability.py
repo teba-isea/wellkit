@@ -18,8 +18,8 @@ from wellkit._warnings import _export_stability
 from wellkit.serialize import _RECORDS
 
 
-STABLE = ("production", "decline", "typewell", "series")
-EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit",
+STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns")
+EXPERIMENTAL = ("fluids", "reservoir", "spatial", "multiphase", "ratio_fit",
                 "production_clock", "statistical_decline", "statistical_batch")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
