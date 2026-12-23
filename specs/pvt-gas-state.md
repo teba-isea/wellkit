@@ -217,8 +217,11 @@ Evidence:
   residual was not found, and input rounding does not explain it.
 - Reprints of the Lee equations that agree: the 1970 monograph, p. 17, and Ahmed and
   McKinney, *Advanced Reservoir Engineering* (2005), chapter 1, example 1.4.
-- Measured viscosities of the monograph's samples 1 (M 16.60) and 8 (M 22.31),
-  pp. 19–20 and 61–62, are within the 8.99 % maximum: from −7.0 % to +1.5 % at the
+- The monograph's tables for samples 1 (M 16.60) and 8 (M 22.31), pp. 19–20 and 61–62,
+  print a rounded viscosity and, at some points, a four-digit value in parentheses. The
+  pages do not label them. The parenthesised values are read as the measured points,
+  because they scatter about the rounded column and section III calls its recommended
+  values smoothed. They are within the 8.99 % maximum: from −7.0 % to +1.5 % at the
   points tested.
 - Known difference: example 1.4 above (gravity 0.72, 2000 psia, 140 °F) prints
   0.0173 cP with Standing pseudocriticals and a chart Z of 0.78. This function gives

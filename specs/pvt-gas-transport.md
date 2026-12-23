@@ -89,6 +89,8 @@ The monograph reports data of eight natural gases at 100–340 °F and 14.7–80
 with a standard deviation of 2.69 % and a maximum deviation of 8.99 % for equations
 6–9. Blasingame, p. A-27, gives 100–8000 psia, 100–340 °F and 0.90–3.20 mol% CO2.
 This function admits 100–340 °F (559.67–799.67 °R) and 100–8000 psia, inclusive.
+Blasingame prints strict inequalities; admitting the endpoints, and keeping 100 psia
+although the monograph's data start at 14.7 psia, are Wellkit's choices.
 
 The molar mass is 16.6–22.31 g/mol inclusive. The monograph does not print it: the
 compositions of its table III-1 give 16.60 g/mol for the lightest gas and 22.31 for

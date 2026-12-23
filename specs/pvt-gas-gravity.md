@@ -32,7 +32,8 @@ It is named `mccain`, because the printed coefficient is 131.0; it is not replac
 by 131.07 from other reproductions of Sutton. Neither version is mixed.
 Pseudocriticals are correlation parameters, not a physical critical point of the
 gas. The accepted gravity is 0.57–1.68 inclusive, Sutton's data range as reprinted
-by Blasingame. McCain evaluates the chain up to 1.6. The article's Z precision
+by Blasingame, who prints strict inequalities; admitting the endpoints is Wellkit's
+choice. McCain evaluates the chain up to 1.6. The article's Z precision
 figures are not attributed to this API, which does not compute Z.
 
 ## Inputs

@@ -213,7 +213,7 @@ class FluidsApiTest(unittest.TestCase):
                     else:
                         self.close(getattr(state, field), expected, data["relative_tolerance"])
 
-    def test_gas_from_gravity_rejects_molar_mass_outside_lee_window(self):
+    def test_gas_from_gravity_rejects_gravity_below_sutton_range(self):
         inputs = {k: v for k, v in load("pvt-gas-state")["cases"][0]["inputs"].items()
                   if k != "dry_sweet_hydrocarbon_gas"}
         self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.55)),

@@ -91,9 +91,9 @@ def test_known_viscosity_difference_from_a_textbook_example():
     assert state.viscosity_cp == pytest.approx(0.0173, rel=0.02)
 
 
-# Lee, Gonzalez and Eakin, API Research Project 65 monograph (1970), measured
-# viscosities (in parentheses) of sample 1 (M 16.60, pp. 19-20) and sample 8
-# (M 22.31, pp. 61-62), in micropoise. Its fit of these gases states a maximum
+# Lee, Gonzalez and Eakin, API Research Project 65 monograph (1970), the values in
+# parentheses of sample 1 (M 16.60, pp. 19-20) and sample 8 (M 22.31, pp. 61-62), in
+# micropoise. The tables do not label them; they are read as the measured points. Its fit of these gases states a maximum
 # deviation of 8.99 %.
 @pytest.mark.parametrize("molar_mass, temperature_f, pressure_psia, micropoise", [
     (16.60, 340, 400, 166.5), (16.60, 340, 2000, 180.6), (16.60, 340, 5000, 231.3),
@@ -176,7 +176,8 @@ def test_lower_pressure_edge_of_the_viscosity_data():
     for gravity in (0.57, 1.68):
         message = rejected(fluids.gas_from_gravity, "pressure_reduced",
                            gas_specific_gravity=gravity, pressure_psia=100, temperature_f=200)
-        assert "pressure_psia 100" in message and "pseudocritical_pressure_psia" in message
+        assert "the pressure 100 over the pseudocritical pressure" in message
+        assert "psia" not in message
 
 
 def test_gas_state_without_viscosity_survives_routes_and_serves_as_volume_factor():

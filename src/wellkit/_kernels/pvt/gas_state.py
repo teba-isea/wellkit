@@ -147,14 +147,14 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
                      standard_z_factor=zs,dry_hydrocarbon_gas=True)
     except (GasGravityInputError,GasZInputError,GasTransportInputError) as error:
         expected=error.expected
-        origin={"pressure_reduced":("pressure_psia",p,"pseudocritical_pressure_psia",0),
-                "temperature_reduced":("temperature_degR",t,"pseudocritical_temperature_r",1)}
+        origin={"pressure_reduced":("pressure",p,0),
+                "temperature_reduced":("absolute temperature",t,1)}
         if error.field in origin:
-            name,value,critical_name,index=origin[error.field]
+            name,value,index=origin[error.field]
             pseudo=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
             divisor=(pseudo.pressure_psia,pseudo.temperature_rankine)[index]
-            expected=(f'{expected}; it is {name} {_number_text(value)} over '
-                      f'{critical_name} {_number_text(divisor)}')
+            expected=(f'{expected}; it is the {name} {_number_text(value)} over '
+                      f'the pseudocritical {name.split()[-1]} {_number_text(divisor)}')
         raise GasStateInputError(
             error.code, error.field, error.value,
             expected,

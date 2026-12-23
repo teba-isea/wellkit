@@ -64,7 +64,7 @@ REJECTIONS = [
     (lambda: fluids.gas_from_gravity(
         gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=1000,
         standard_z_factor=1),
-     "temperature_reduced", ("1459.67", "degR", "1.15 to 3")),
+     "temperature_reduced", ("absolute temperature 1459.67", "1.15 to 3")),
     (lambda: fluids.gas_from_composition(
         (), interactions=(), molar_masses=(), pressure_kpa=-1, temperature_k=300,
         standard_pressure_kpa=100, standard_temperature_k=300),
