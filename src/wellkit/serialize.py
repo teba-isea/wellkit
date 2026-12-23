@@ -14,17 +14,24 @@ from . import __version__, decline, production, series, typewell
 from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
+from ._warnings import _export_stability
 
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
 _MODULES = (production, decline, typewell, series)
-_RECORDS = {
-    f"{module.__name__.split('.')[-1]}.{name}": record
-    for module in _MODULES
-    for name in module.__all__
-    if isinstance(record := getattr(module, name), type) and is_dataclass(record)
-    and not getattr(record, "__python_only__", False)
-}
+
+
+def _module_records(module):
+    return {
+        f"{module.__name__.split('.')[-1]}.{name}": record
+        for name in module.__all__
+        if (module.__stability__ == "stable" or _export_stability(module, name) == "stable")
+        and isinstance(record := vars(module)[name], type) and is_dataclass(record)
+        and not getattr(record, "__python_only__", False)
+    }
+
+
+_RECORDS = {name: record for module in _MODULES for name, record in _module_records(module).items()}
 _NAMES = {record: name for name, record in _RECORDS.items()}
 _ATOMS = {date: date.fromisoformat, datetime: datetime.fromisoformat,
           Decimal: Decimal, Fraction: Fraction}

@@ -30,11 +30,9 @@ from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-
-_warn_experimental(__name__)
 
 __all__ = [
     "VerticalDisk", "VerticalRectangle", "HorizontalIsotropic", "HorizontalAnisotropic",
@@ -421,3 +419,6 @@ def aquifer_response(times_d, *, inner_boundary: str,
                            quantity=_QUANTITY[inner_boundary],
                            samples=tuple(AquiferSample(time_d=t, response_d=v) for t, v in pairs),
                            mesh_change_d=change)
+
+
+_warn_on_experimental_exports(__name__)

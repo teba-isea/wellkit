@@ -24,13 +24,12 @@ The public API of these modules consists of the names they export through
 `wellkit._kernels` are private. At the package root, `wellkit.WellkitError`
 is the error type, `wellkit.ExperimentalWarning` is the warning category,
 and `wellkit.__version__` reports the installed package version. The
-[serialization API](python-api/serialization.md) covers public records in
-the four stable modules. [`wellkit.call`](python-api/serialization.md#call-with-json-values)
+[serialization API](python-api/serialization.md) covers registered public records, including the inputs and results of stable operations. [`wellkit.call`](python-api/serialization.md#call-with-json-values)
 returns a versioned result or error for every stable operation.
 For `decline.fit_monthly`, the optional `diagnostics` flag selects the
 [monthly decision audit](python-api/decline.md#monthly-decisions-in-json).
 
-## Stable modules
+## Stable API
 
 Starting with the 0.x series, Wellkit issues a `DeprecationWarning` for at
 least one minor release before removing stable public API or changing it
@@ -43,8 +42,8 @@ incompatibly. For example, an API deprecated in 0.5.0 can be removed in
 
 The following exports may change in any minor release. Fully experimental
 exports declare `__stability__ = "experimental"`. Shared entry points are
-experimental only when called with the listed model. Importing and using
-this API emits no stability warnings.
+experimental only when called with the listed model. These export and
+option marks describe compatibility in the stable modules.
 
 | Export | Experimental scope |
 | --- | --- |
@@ -80,10 +79,6 @@ this API emits no stability warnings.
 
 These exports are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
-
-On the stable `PLE`, `SEPD` and `Duong` records, the fractional-age methods
-and the alternative parameter constructors are experimental Python additions.
-See the [decline API](python-api/decline.md#fractional-decline-ages).
 
 | Export | Experimental scope |
 | --- | --- |
@@ -138,17 +133,37 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | `wellkit.production.forecast_monthly_with_fallback` | Entire export |
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
 
+### Experimental members of stable records
+
+These fractional-age methods and parameter constructors warn on first call.
+See the [decline API](python-api/decline.md#fractional-decline-ages).
+
+| Member | Experimental scope |
+| --- | --- |
+| `wellkit.decline.PLE.cumulative_at_age` | Entire member |
+| `wellkit.decline.PLE.from_loss_ratio` | Entire member |
+| `wellkit.decline.PLE.rate_at_age` | Entire member |
+| `wellkit.decline.PLE.volume_between_ages` | Entire member |
+| `wellkit.decline.SEPD.cumulative_at_age` | Entire member |
+| `wellkit.decline.SEPD.from_power_coefficient` | Entire member |
+| `wellkit.decline.SEPD.rate_at_age` | Entire member |
+| `wellkit.decline.SEPD.volume_between_ages` | Entire member |
+| `wellkit.decline.Duong.cumulative_at_age` | Entire member |
+| `wellkit.decline.Duong.from_day_one` | Entire member |
+| `wellkit.decline.Duong.rate_at_age` | Entire member |
+| `wellkit.decline.Duong.volume_between_ages` | Entire member |
+
 ## Experimental modules
 
-Any minor release may change an experimental module, including its public
-API. Wellkit emits `wellkit.ExperimentalWarning`, a subclass of
-`UserWarning`, once per experimental module per Python process, on its
-first import. Importing `wellkit` or a stable module is silent. The
-[examples](../examples/) and [evaluator](../evaluation/evaluate.py)
-intentionally display the warning when they import experimental modules.
+Each export inherits its module tier unless it declares its own
+`__stability__`. Stable overrides are listed as `Stable export`. A stable export in an experimental module has the same
+deprecation policy as any other stable API.
 
-Use Python's standard warnings filter before importing an experimental
-module to silence this category.
+Importing a module is silent. The first access to an experimental export
+in each experimental module emits `wellkit.ExperimentalWarning` once per
+Python process. It says the module still has experimental API and names
+the export that triggered the warning. Accessing stable exports is silent.
+Use Python’s standard warnings filter to silence the category.
 
 ```python
 import warnings
@@ -156,15 +171,33 @@ import warnings
 from wellkit import ExperimentalWarning
 
 warnings.filterwarnings("ignore", category=ExperimentalWarning)
-
-from wellkit import fluids
 ```
 
 ## Promotion to stable
 
-An experimental module can become stable when all three conditions hold.
+A function, method or option can become stable independently. Promote its
+public input and result types with it. Both evidence and API readiness must
+pass.
 
-1. Its methods accept plain data and return deterministic, serializable
-   results that include diagnostics and the method version.
-2. Its specifications are in English and cite their sources.
-3. A consuming product needs the API.
+### Evidence
+
+| Kind | Required evidence |
+| --- | --- |
+| Exact method | Original source, unit review, limit cases and one published solved case. For a simple definition such as a ratio, sum or calendar rule, a hand-worked case is enough with a source or a statement that Wellkit defines the method. |
+| Correlation | The exact-method evidence plus the original data range and the behavior outside it. If the original is paywalled, use one published worked example and two independent reprints that agree, and state that the original was not read. |
+| Numerical method | The exact-method evidence plus agreement with an analytic solution or a published table, with the measured error. |
+| Project-defined rule | Field data. Only this kind of method may remain experimental for lack of evidence. |
+
+Standard methods do not require large datasets. Mark a project-defined
+option or default in a standard method experimental on its own so the
+supported modes can qualify separately.
+
+### API readiness
+
+The English specification cites the evidence and documents units,
+assumptions, limits and uncertainty. The stable route accepts plain data
+and returns deterministic, serializable results with diagnostics and a
+versioned method contract. Record the scope in code, the catalog and this
+policy. Register stable functions in `wellkit.call` and their public
+records in the serialization API. Methods are covered by their record's
+Python API contract.

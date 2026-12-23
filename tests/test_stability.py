@@ -6,16 +6,24 @@ import inspect
 import re
 import subprocess
 import sys
+import tomllib
+from dataclasses import is_dataclass
 from pathlib import Path
-from typing import get_args, get_type_hints
+from types import UnionType
+from typing import Union, get_args, get_origin, get_type_hints
 
 import pytest
+
+from wellkit._warnings import _export_stability
+from wellkit.serialize import _RECORDS
 
 
 STABLE = ("production", "decline", "typewell", "series")
 EXPERIMENTAL = ("fluids", "reservoir", "spatial", "sweep", "patterns", "multiphase", "ratio_fit",
                 "production_clock", "statistical_decline", "statistical_batch")
-POLICY = Path(__file__).resolve().parents[1] / "docs" / "stability.md"
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
+CATALOG = tomllib.loads((ROOT / "specs" / "catalog.toml").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("name", ["wellkit", *(f"wellkit.{name}" for name in STABLE)])
@@ -38,33 +46,28 @@ assert set(sys.argv[2:]).isdisjoint(sys.modules), sys.argv
 
 
 @pytest.mark.parametrize("name", EXPERIMENTAL)
-def test_experimental_import_warns_once_per_process(name):
+def test_experimental_export_warns_once_per_module(name):
     code = """
 import importlib
 import sys
 import warnings
 
 name = sys.argv[1]
-if name == "wellkit.ratio_fit":
-    # Ratio fitting imports the experimental multiphase record types.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        importlib.import_module("wellkit.multiphase")
-if name == "wellkit.statistical_batch":
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        importlib.import_module("wellkit.statistical_decline")
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     module = importlib.import_module(name)
-    assert len(caught) == 1, caught
+    assert not caught, caught
     if name in ("wellkit.statistical_decline", "wellkit.statistical_batch"):
         assert {"numpy", "scipy"}.isdisjoint(sys.modules)
 
+    first, *rest = module.__all__
+    getattr(module, first)
+    for export in rest:
+        getattr(module, export)
     assert importlib.import_module(name) is module
-    importlib.reload(module)
+    getattr(importlib.reload(module), first)
     del sys.modules[name]
-    importlib.import_module(name)
+    getattr(importlib.import_module(name), first)
 
 from wellkit import ExperimentalWarning
 
@@ -72,7 +75,8 @@ assert issubclass(ExperimentalWarning, UserWarning)
 assert len(caught) == 1, caught
 warning = caught[0]
 assert warning.category is ExperimentalWarning, warning
-assert name in str(warning.message), warning
+assert f"{name} still has experimental API" in str(warning.message), warning
+assert f"{name}.{first}" in str(warning.message), warning
 assert "docs/stability.md" in str(warning.message), warning
 """
     result = subprocess.run(
@@ -84,47 +88,189 @@ assert "docs/stability.md" in str(warning.message), warning
     assert result.stderr == ""
 
 
+def test_stable_operation_in_experimental_module(tmp_path):
+    (tmp_path / "mixed_fixture.py").write_text(
+        """
+from dataclasses import dataclass
+from wellkit._warnings import _warn_on_experimental_exports
+
+__stability__ = "experimental"
+__all__ = ["Result", "ExperimentalOption", "stable", "neighbour"]
+
+@dataclass(frozen=True)
+class Result:
+    __stability__ = "stable"
+    value: int
+
+@dataclass(frozen=True)
+class ExperimentalOption:
+    __stability__ = "experimental"
+    offset: int = 1
+
+def stable(value: int, *, option: ExperimentalOption | None = ExperimentalOption()) -> Result:
+    return Result(value + option.offset if option else value)
+
+stable.__stability__ = "stable"
+
+def neighbour():
+    return -1
+
+_warn_on_experimental_exports(__name__)
+""",
+        encoding="utf-8",
+    )
+    code = """
+import sys
+import warnings
+
+from wellkit import ExperimentalWarning, call, from_dict
+from wellkit._call import _OPERATIONS
+from wellkit.serialize import _NAMES, _RECORDS, _module_records
+
+sys.path.insert(0, sys.argv[1])
+with warnings.catch_warnings():
+    warnings.simplefilter("error", ExperimentalWarning)
+    import mixed_fixture
+    from mixed_fixture import Result, stable
+    assert stable(3, option=None) == Result(3)
+
+    records = _module_records(mixed_fixture)
+    assert records == {"mixed_fixture.Result": Result}
+    _RECORDS.update(records)
+    _NAMES[Result] = "mixed_fixture.Result"
+    _OPERATIONS["mixed_fixture.stable"] = (stable, 1)
+    reply = call("mixed_fixture.stable", {"value": 3, "option": None})
+    assert from_dict(reply["result"]) == Result(3)
+    assert call("mixed_fixture.stable", {"value": 3})["error"]["code"] == "experimental_operation"
+    assert call("mixed_fixture.neighbour", {})["error"]["code"] == "unknown_operation"
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always", ExperimentalWarning)
+    from mixed_fixture import neighbour
+    assert neighbour() == -1
+assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
+assert "mixed_fixture.neighbour" in str(caught[0].message), caught
+"""
+    subprocess.run([sys.executable, "-I", "-c", code, str(tmp_path)], check=True)
+
+
+def test_fractional_decline_members_warn_on_call():
+    code = """
+import warnings
+from datetime import date
+from wellkit import ExperimentalWarning
+from wellkit.decline import Duong
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always", ExperimentalWarning)
+    origin = date(2024, 1, 1)
+    anchor = date(2024, 1, 2)
+    model = Duong(origin, anchor, 10, 1, 2)
+    assert model.rate(anchor) == 10
+    assert not caught, caught
+    assert Duong.from_day_one(origin=origin, q1_bbl_day=10, a=1, m=2) == model
+    assert model.rate_at_age(1) == 10
+    assert model.rate_at_age(1) == 10
+assert [str(item.message).split(" is experimental")[0] for item in caught] == [
+    "wellkit.decline.Duong.from_day_one",
+    "wellkit.decline.Duong.rate_at_age",
+], caught
+"""
+    subprocess.run([sys.executable, "-I", "-c", code], check=True)
+
+
+def test_examples_emit_experimental_warnings_at_the_public_boundary(tmp_path):
+    code = """
+import runpy
+import sys
+import warnings
+from pathlib import Path
+
+import wellkit
+from wellkit._warnings import _warned
+
+package_dir = Path(wellkit.__file__).resolve().parent
+for script in sorted(Path(sys.argv[1]).glob("*.py")):
+    _warned.clear()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", wellkit.ExperimentalWarning)
+        runpy.run_path(str(script), run_name="__main__")
+    internal = [warning for warning in caught if warning.category is wellkit.ExperimentalWarning
+                and Path(warning.filename).resolve().is_relative_to(package_dir)]
+    assert not internal, [(script.name, w.filename, w.lineno, str(w.message)) for w in internal]
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code, str(ROOT / "examples")],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_stability_metadata_matches_policy():
     expected = {f"wellkit.{name}": "stable" for name in STABLE}
     expected.update({f"wellkit.{name}": "experimental" for name in EXPERIMENTAL})
     rows = re.findall(
         r"^\| `(wellkit\.\w+)` \| (stable|experimental) \|$",
-        POLICY.read_text(encoding="utf-8"),
+        POLICY,
         re.MULTILINE,
     )
     assert len(rows) == len(expected)
     assert dict(rows) == expected
     actual = {name: importlib.import_module(name).__stability__ for name in expected}
     assert actual == expected
+    assert CATALOG["stability"]["modules"] == {
+        name.removeprefix("wellkit."): tier for name, tier in actual.items()
+    }
 
 
-def test_documented_free_b_exceptions_match_public_exports():
+def test_code_catalog_and_policy_agree_for_every_public_name():
     rows = re.findall(
-        r"^\| `(wellkit\.\w+\.\w+)` \| (Entire export|With `\w+`(?: or `\w+`)*) \|$",
-        POLICY.read_text(encoding="utf-8"),
+        r"^\| `wellkit\.(\w+\.\w+(?:\.\w+)?)` \| "
+        r"(Entire export|Entire member|Stable export|With `\w+`(?: or `\w+`)*) \|$",
+        POLICY,
         re.MULTILINE,
     )
-    documented = dict(rows)
+    documented = set(rows)
     assert len(rows) == len(documented)
 
-    actual = {}
+    exports = {}
+    members = {}
+    options = {}
     models = set()
     functions = {}
-    for name in STABLE:
-        module = importlib.import_module(f"wellkit.{name}")
+    for module_name in (*STABLE, *EXPERIMENTAL):
+        module = importlib.import_module(f"wellkit.{module_name}")
+        assert len(module.__all__) == len(set(module.__all__))
         for export in module.__all__:
-            value = getattr(module, export)
-            name = f"{module.__name__}.{export}"
-            if getattr(value, "__stability__", None) == "experimental":
-                actual[name] = "Entire export"
-                if inspect.isclass(value):
-                    models.add(value)
-            elif inspect.isfunction(value):
+            value = vars(module)[export]
+            name = f"{module_name}.{export}"
+            tier = _export_stability(module, export)
+            assert tier in {"stable", "experimental"}, name
+            if tier != module.__stability__:
+                exports[name] = tier
+            if tier == "experimental" and inspect.isclass(value):
+                models.add(value)
+            elif tier == "stable" and inspect.isfunction(value):
                 functions[name] = value
+            elif tier == "stable" and inspect.isclass(value):
+                if is_dataclass(value):
+                    assert _RECORDS.get(name) is value, name
+                for member, method in inspect.getmembers(value):
+                    if not member.startswith("_") and getattr(method, "__stability__", None) == "experimental":
+                        members[f"{name}.{member}"] = "experimental"
 
     def mentioned(annotation):
-        found = {model for model in models if annotation is model}
+        found = set()
+        if isinstance(annotation, type) and (
+            annotation in models or getattr(annotation, "__stability__", None) == "experimental"
+        ):
+            found.add(annotation)
         return found.union(*(mentioned(arg) for arg in get_args(annotation)))
+
+    def requires_experimental(annotation):
+        if get_origin(annotation) in (Union, UnionType):
+            return all(requires_experimental(arg) for arg in get_args(annotation))
+        return bool(mentioned(annotation))
 
     def referenced(node, namespace):
         if isinstance(node, ast.Name):
@@ -135,8 +281,13 @@ def test_documented_free_b_exceptions_match_public_exports():
 
     for name, function in functions.items():
         hints = get_type_hints(function)
-        accepted = set().union(*(mentioned(hints.get(parameter))
-                                 for parameter in inspect.signature(function).parameters))
+        accepted = set()
+        for parameter in inspect.signature(function).parameters.values():
+            annotation = hints.get(parameter.name)
+            if parameter.default is inspect.Parameter.empty:
+                assert not requires_experimental(annotation), (name, parameter.name, annotation)
+            accepted.update(mentioned(annotation))
+        assert not mentioned(hints.get("return")), (name, hints.get("return"))
         # Older entry points express the accepted types through dispatch.
         for node in ast.walk(ast.parse(inspect.getsource(function))):
             if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
@@ -150,7 +301,20 @@ def test_documented_free_b_exceptions_match_public_exports():
             for candidate in candidates:
                 accepted.update(mentioned(referenced(candidate, function.__globals__)))
         if accepted:
-            names = sorted(model.__name__ for model in accepted)
-            actual[name] = "With " + " or ".join(f"`{name}`" for name in names)
+            assert all(getattr(model, "__stability__", None) == "experimental"
+                       for model in accepted), (name, accepted)
+            options[name] = sorted(model.__name__ for model in accepted)
 
-    assert documented == actual
+    assert documented == (
+        {(name, "Stable export" if tier == "stable" else "Entire export")
+         for name, tier in exports.items()}
+        | {(name, "Entire member") for name in members}
+        | {(name, "With " + " or ".join(f"`{option}`" for option in variants))
+           for name, variants in options.items()}
+    )
+    assert CATALOG["stability"] == {
+        "modules": CATALOG["stability"]["modules"],
+        "exports": exports,
+        "members": members,
+        "options": options,
+    }

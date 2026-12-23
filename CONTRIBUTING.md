@@ -42,7 +42,7 @@ CI builds a wheel, installs it in a clean environment outside the checkout and r
 Every new or changed method ships with four things in the same pull request.
 
 1. **A spec in [`specs/`](specs/index.md).** Start from [`specs/template.md`](specs/template.md). Define inputs, units, rules, outputs and rejections. Cite a public, verifiable source for each formula: a DOI, a public paper, a thesis or a textbook with edition and page. Record any decision the source does not make. Add a row to [`specs/index.md`](specs/index.md).
-2. **Synthetic cases in [`specs/cases/`](specs/cases/).** A self-contained JSON file with explicit inputs and expected results or rejection codes. Cover nominal cases, limits and rejections. Compute the expected numbers with an independent oracle, such as a closed form, a series or high-precision `Decimal` arithmetic. Never take them from the code under test. [`specs/cases/sepd.json`](specs/cases/sepd.json) names its oracle in the file.
+2. **Synthetic or published cases in [`specs/cases/`](specs/cases/).** A self-contained JSON file with explicit inputs and expected results or rejection codes. Cover nominal cases, limits and rejections. Compute the expected numbers with an independent oracle, such as a closed form, a series or high-precision `Decimal` arithmetic. Never take them from the code under test. Cite any published case and its expected result. [`specs/cases/sepd.json`](specs/cases/sepd.json) names its oracle in the file.
 3. **Tests that reproduce the spec's numbers.** Add `tests/test_<name>.py`. Load the JSON from `specs/cases/` and compare with the tolerance the spec declares. Also test validation and the documented limits.
 4. **A route through the public API.** Expose the method from the appropriate public module and document it in the matching page of [`docs/python-api/`](docs/python-api/README.md). Code under `wellkit._kernels` is private. [`tests/test_api_coverage.py`](tests/test_api_coverage.py) fails if a kernel function has no public route and is not listed in `INTERNAL`. Register the workflow, example and active contracts in [the catalog](specs/catalog.toml). Mark replaced contracts under `superseded`.
 
@@ -50,7 +50,7 @@ Follow the conventions in the [Python API reference](docs/python-api/README.md).
 
 ## What we do not accept
 
-- Real field data, or any data you are not free to publish. Cases and examples use synthetic data only.
+- Unpublished field data or data you are not free to publish. Use synthetic cases and examples by default. You may cite and use published cases under the [stability policy](docs/stability.md#promotion-to-stable).
 - Formulas, coefficients or tables from sources that cannot be cited and checked by others, such as internal reports, proprietary software or private correspondence.
 - Long verbatim copies of copyrighted text, tables or figures. Cite the source and write the method in your own words. A formula restated in a spec is fine.
 - Code copied from projects under licenses that are not compatible with Apache-2.0.

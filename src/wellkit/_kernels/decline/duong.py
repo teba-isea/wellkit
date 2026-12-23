@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from math import exp, expm1, inf, isfinite, log, log1p
 
 from ..._errors import WellkitError
+from ..._warnings import _experimental_method
 from ._age_math import _age, _finite_exp, _log_saturation, _number, _width
 from .arps_monthly import ForecastRow, forecast
 
@@ -43,6 +44,7 @@ class Duong:
             raise WellkitError("Duong shale domain requires m > 1", code="invalid_model")
 
     @classmethod
+    @_experimental_method
     def from_day_one(cls, *, origin: date, q1_bbl_day: float, a: float, m: float) -> "Duong":
         """Set the reference rate at one day after the declared origin."""
         if type(origin) is not date:
@@ -113,15 +115,21 @@ class Duong:
         _width(left, right)
         return self._volume(left, right)
 
+    @_experimental_method
     def rate_at_age(self, age_days: float) -> float:
         """Return instantaneous rate in bbl/day at a positive age since origin."""
+        return self._rate_at_age(age_days)
+
+    def _rate_at_age(self, age_days: float) -> float:
         return self._rate(_age(age_days, positive=True))
 
+    @_experimental_method
     def cumulative_at_age(self, age_days: float) -> float:
         """Return the analytical volume in bbl integrated from the origin."""
         age = _age(age_days)
         return self._volume(0.0, age) if age else 0.0
 
+    @_experimental_method
     def volume_between_ages(self, start_days: float, stop_days: float) -> float:
         """Return direct volume in bbl between two ages in days since origin."""
         left, right = _age(start_days), _age(stop_days)

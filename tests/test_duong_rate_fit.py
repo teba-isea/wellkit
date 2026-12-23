@@ -1,12 +1,14 @@
 from dataclasses import replace
 from datetime import date
 from math import exp
+from warnings import catch_warnings, simplefilter
 
 import pytest
 
-from wellkit import WellkitError
+from wellkit import ExperimentalWarning, WellkitError
 from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions, fit
-from wellkit.decline import FitStart
+from wellkit._warnings import _warned
+from wellkit.decline import FitStart, fit_monthly_rate_duong
 from wellkit.production_clock import MonthlyReport
 
 
@@ -18,7 +20,8 @@ OPTIONS = DuongRateOptions(
 )
 
 
-def test_exact_bound_and_fractional_midpoints():
+def test_exact_bound_and_fractional_midpoints(monkeypatch):
+    monkeypatch.setattr("wellkit._warnings._warned", _warned - {"wellkit.decline.Duong.rate_at_age"})
     reports = []
     for month in range(1, 9):
         begin, end = date(2024, month, 1), date(2024, month + 1, 1)
@@ -26,14 +29,20 @@ def test_exact_bound_and_fractional_midpoints():
         age = (begin - START).days + days / 2
         rate = 900 * (age / 100)**-1.25 * exp(1.5 / -0.25 * (age**-0.25 - 100**-0.25))
         reports.append(MonthlyReport(begin, end, end, days * rate, days))
-    result = fit(reports, history_start=START, cutoff=end, options=OPTIONS,
-                 primary=FitStart(method="dogbox", initial=(900, 1.5, 1.25)))
+    with catch_warnings():
+        simplefilter("error", ExperimentalWarning)
+        result = fit_monthly_rate_duong(
+            reports, history_start=START, cutoff=end, options=OPTIONS,
+            primary=FitStart(method="dogbox", initial=(900, 1.5, 1.25)),
+        )
     assert result.model.q_anchor_bbl_day == pytest.approx(900)
     assert result.model.a == pytest.approx(1.5)
     assert result.model.m == pytest.approx(1.25)
     assert result.observations[0].age_days == 15.5
     assert ("q_anchor_bbl_day", "upper") in result.attempts[-1].active_bounds
     assert result.weighted_rmse_bbl_day < 1e-7
+    with pytest.warns(ExperimentalWarning, match=r"Duong\.rate_at_age"):
+        assert result.model.rate_at_age(15.5) == result.observations[0].predicted_rate_bbl_day
 
 
 def test_late_window_and_tiny_first_weight_preserve_the_two_age_origins():

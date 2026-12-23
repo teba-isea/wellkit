@@ -20,11 +20,9 @@ from ._kernels.grid.resample import resample_bilinear as _resample_bilinear
 from ._kernels.grid.subtract_aligned import GridError, subtract_aligned
 from ._kernels.grid.thin_plate import interpolate_thin_plate
 
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-
-_warn_experimental(__name__)
 
 __all__ = [
     "ContourLine",
@@ -299,3 +297,6 @@ def contours(grid: Grid, *, levels: tuple[float, ...],
         raise GridError("invalid_shape")
     rows = [values[j * len(x):(j + 1) * len(x)] for j in range(len(y))]
     return _contours(rows, x=x, y=y, levels=_list(levels, "invalid_level"), saddle=saddle)
+
+
+_warn_on_experimental_exports(__name__)

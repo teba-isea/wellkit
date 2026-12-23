@@ -41,11 +41,9 @@ from ._kernels.patterns.geometry import (
 )
 from ._validation import _iterable
 
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-
-_warn_experimental(__name__)
 
 __all__ = [
     "AllocatedVolume",
@@ -151,3 +149,6 @@ def reconcile_monthly(volumes, memberships, *, volume_unit: str) -> tuple[Alloca
         balances.append(AllocationBalance(source, rows, factors, production, injection,
                                           loss, volume_unit))
     return tuple(balances)
+
+
+_warn_on_experimental_exports(__name__)

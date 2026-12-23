@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The fractional-age methods and alternate constructors on `PLE`, `SEPD` and `Duong` also warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.

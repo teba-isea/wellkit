@@ -13,6 +13,7 @@ from wellkit import (
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
     series as s, to_dict, typewell as t,
 )
+from wellkit.serialize import _MODULES
 
 START = date(2024, 1, 1)
 END = date(2024, 2, 1)
@@ -163,10 +164,11 @@ PYTHON_ONLY_RECORDS = {
 
 def public_records():
     return {
-        f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
-        for module in (d, p, s, t)
+        f"{module.__name__.removeprefix('wellkit.')}.{name}": record
+        for module in _MODULES
         for name in module.__all__
-        if inspect.isclass(getattr(module, name))
+        if inspect.isclass(record := vars(module)[name])
+        and (module.__stability__ == "stable" or getattr(record, "__stability__", None) == "stable")
     }
 
 

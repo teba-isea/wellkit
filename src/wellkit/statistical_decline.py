@@ -16,10 +16,9 @@ from ._kernels.statistical_paths import (
 )
 from ._kernels.production_clock import HistoryRow, prepare_monthly_history
 from ._validation import _iterable
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-_warn_experimental(__name__)
 
 __all__ = [
     "Curve", "Fit", "FitOptions", "Loss", "Noise", "Observation", "Prior", "Weights",
@@ -267,3 +266,13 @@ def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 100
         restarts.add(month)
     deliveries = tuple(_deliveries(fit, horizon, availability, monthly, interruptions))
     return _simulate_paths(fit, horizon, seed, simulations, deliveries, previous_residual, restarts)
+
+
+# Internal imports bypass the warning at the public boundary.
+_Fit = Fit
+_FitOptions = FitOptions
+_Prior = Prior
+_VolumeSummary = VolumeSummary
+_forecast_paths = forecast_paths
+
+_warn_on_experimental_exports(__name__)
