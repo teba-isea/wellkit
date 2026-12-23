@@ -7,7 +7,8 @@ from inspect import signature
 from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, production, series, typewell
+from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
+from . import series, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from .serialize import _decode, to_dict
@@ -27,6 +28,9 @@ _OPERATIONS = {
     "decline.reanchor": (decline.reanchor, 1),
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
+    "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
+    "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
+    "multiphase.water_cut": (multiphase.water_cut, 1),
     "production.compare_monthly": (production.compare_monthly, 1),
     "production.compare_monthly_or_persistence": (production.compare_monthly_or_persistence, 1),
     "production.forecast_monthly": (production.forecast_monthly, 1),
@@ -34,6 +38,9 @@ _OPERATIONS = {
     "production.persist_monthly": (production.persist_monthly, 1),
     "production.project_monthly_from_recent_rates": (production.project_monthly_from_recent_rates, 1),
     "production.volume_prediction_interval": (production.volume_prediction_interval, 1),
+    "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
+    "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
+    "reservoir.productivity": (reservoir.productivity, 1),
     "series.average_daily_rate": (series.average_daily_rate, 1),
     "series.combine_columns": (series.combine_columns, 1),
     "series.convert_series": (series.convert_series, 1),
@@ -45,6 +52,7 @@ _OPERATIONS = {
     "series.group_observations": (series.group_observations, 1),
     "series.integrate": (series.integrate, 1),
     "series.interpolate": (series.interpolate, 1),
+    "series.log_time_grid": (series.log_time_grid, 1),
     "series.moving_reduce": (series.moving_reduce, 1),
     "series.observation_change": (series.observation_change, 1),
     "series.pearson": (series.pearson, 1),

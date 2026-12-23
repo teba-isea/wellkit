@@ -30,15 +30,28 @@ def _log_span(left, right):
     return log1p(relative) if isfinite(relative) else log(right) - log(left)
 
 
+def _grid_endpoint(value: float, field: str) -> float:
+    try:
+        return _number(value, "invalid_time")
+    except SeriesError as exc:
+        if isinstance(exc.__cause__, OverflowError):
+            raise SeriesError("invalid_time", f"{field} exceeds finite floating-point range",
+                              field=field) from exc
+        raise SeriesError("invalid_time", f"{field} must be a finite real time, got {value!r}",
+                          field=field) from exc
+
+
 def log_time_grid(start: float, stop: float, *, count: int) -> tuple[float, ...]:
     """Return count equally log-spaced times with exact positive endpoints."""
-    start, stop = (_number(value, "invalid_time") for value in (start, stop))
+    start = _grid_endpoint(start, "start")
+    stop = _grid_endpoint(stop, "stop")
     if not 0 < start < stop:
-        raise SeriesError("invalid_time")
+        raise SeriesError("invalid_time", f"require 0 < start < stop, got start={start}, stop={stop}")
     if type(count) is not int or count < 2:
-        raise SeriesError("invalid_count")
+        raise SeriesError("invalid_count", f"count must be an integer >= 2, got {count!r}", field="count")
     if count > maxsize:
-        raise SeriesError("numeric_range")
+        label = str(count) if count.bit_length() <= 128 else f"an integer with {count.bit_length()} bits"
+        raise SeriesError("numeric_range", f"count must be <= {maxsize}, got {label}", field="count")
     span = _log_span(start, stop)
     if span < 1:
         points = (start + start * expm1(span * (i / (count - 1))) for i in range(1, count - 1))
@@ -48,7 +61,8 @@ def log_time_grid(start: float, stop: float, *, count: int) -> tuple[float, ...]
     grid = [start]
     for point in points:
         if not grid[-1] < point < stop:
-            raise SeriesError("numeric_range")
+            raise SeriesError("numeric_range",
+                              f"cannot represent {count} distinct log-spaced times from {start} to {stop}")
         grid.append(point)
     grid.append(stop)
     return tuple(grid)
@@ -110,5 +124,4 @@ def bourdet_derivative(times: Iterable[float], values: Iterable[float], *,
     return tuple(result)
 
 
-log_time_grid.__stability__ = "experimental"
 bourdet_derivative.__stability__ = "experimental"

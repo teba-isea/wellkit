@@ -67,7 +67,7 @@ def _training(kind, gas_basis, prior, months):
 
 
 def _reserve(months, history, start, stop, needs_cumulative):
-    balance = history._closing_balance
+    balance = history.closing_primary_volume
     for row, (month, following) in zip(months, _months(start, stop), strict=True):
         cumulative = None
         if row.primary_volume is None:

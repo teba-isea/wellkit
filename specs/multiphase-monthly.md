@@ -1,6 +1,6 @@
 # Monthly associated-phase forecast
 
-Status: experimental Python API.
+The monthly oil and gas forecasts and water cut are stable in Python and JSON.
 
 ## Method and sources
 
@@ -17,7 +17,8 @@ delivery uses primary volume increments times an endpoint-ratio approximation. I
 [pyResToolbox constant-ratio test](https://github.com/mwburgoyne/pyResToolbox/blob/575c783bfa78b4eb1beaefa352455a64d76a15d2/pyrestoolbox/tests/test_dca.py#L1047-L1053)
 
 For day count $D_m$ and interval volume $V_{i,m}$ of phase $i$, the three
-delivered phases follow these equations.
+delivered phases follow these equations. Wellkit defines the calendar-month
+delivery convention from the effective interval ratios.
 
 | Primary | Associated phase | Supplied ratio | Interval volume |
 | --- | --- | --- | --- |
@@ -78,7 +79,7 @@ volumes can make the fraction sensitive to errors in either measurement.
 - `GasStandard(pressure_psia, temperature_f)` is required for both entry points.
   Pressure must be positive and temperature above absolute zero.
 - Each argument is independently a `ConstantRatio(kind, value)` or
-  `MonthlyRatios(kind, values)` with `MonthlyRatio(month, value)` records.
+  `MonthlyRatios(kind, values)` with a tuple or list of `MonthlyRatio(month, value)` records.
   The kind must be the corresponding uppercase `GOR`, `WOR`, `CGR` or
   `WGR`. Both ratio arguments are required. A zero value represents an
   explicitly zero associated phase. Zero primary volume yields exact zero
@@ -103,7 +104,8 @@ volumes can make the fraction sensitive to errors in either measurement.
   Volumes and ratios must be finite, nonnegative Python integers or floats,
   excluding booleans. Positive values rounding to zero or outputs exceeding
   binary64 range are rejected. Finite subnormal values can be represented.
-  The API does not extend the stable JSON registry.
+  The [JSON API](../docs/python-api/serialization.md#call-with-json-values)
+  uses those same operation and parameter names and accepts registered records.
 
 | Code | Condition |
 | --- | --- |

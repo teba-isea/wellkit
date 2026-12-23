@@ -11,6 +11,12 @@ API reference. The list also reserves codes used by shared validation
 helpers and experimental routes in these modules. Individual operations
 raise the subset relevant to their inputs.
 
+The method contracts also describe domain errors for the
+[monthly phase operations](../../specs/multiphase-monthly.md#python-contract),
+[ratio derivation](ratio-fit.md),
+[declared interval history](production-clock.md#declared-interval-history),
+and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs).
+
 | Code | Module or codec |
 | --- | --- |
 | `ambiguous` | [decline](decline.md) |
