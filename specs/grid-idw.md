@@ -154,8 +154,8 @@ configuration, where its central value is known.
 | `invalid_samples` | Invalid structure, labels or types in source/samples. |
 | `duplicate_sample` | Two samples coincide in binary64 coordinates. |
 | `invalid_grid` | Invalid destination under the grid contract. |
-| `invalid_options` | Invalid type, range or relation among options. |
-| `invalid_number` | Non-finite input number or outside binary64 range. |
+| `invalid_options` | Non-integer count, or an option outside its range or relation. |
+| `invalid_number` | Input or option that is not a number, including booleans, or is non-finite or outside binary64 range. |
 | `crs_mismatch` | Different CRS labels. |
 | `coordinate_unit_mismatch` | Different coordinate-unit labels. |
 | `value_unit_mismatch` | Different value-unit labels. |

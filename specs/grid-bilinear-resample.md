@@ -89,8 +89,9 @@ Required order:
 3. Interpolate in row order. An overflow or non-finite intermediate result rejects
    the whole operation with `numeric_range`, without partial output.
 
-Other inherited codes: `invalid_grid` for structure, types, metadata and invalid
-axes; `invalid_number` for non-finite numeric inputs or outside binary64 range;
+Other inherited codes: `invalid_grid` for structure, container and label types, metadata
+and invalid axes; `invalid_number` for coordinates or values that are not numbers, including booleans, or
+are non-finite or outside binary64 range;
 `numeric_range` for internal non-finite geometric arithmetic with finite
 inputs. `GridError` is the same public class from #5, subclass of `ValueError`,
 with stable `code` attribute.

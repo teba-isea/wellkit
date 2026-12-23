@@ -187,8 +187,8 @@ operation, without partial output.
 | `invalid_samples` | Invalid structure, labels, types or 256-sample limit. |
 | `duplicate_sample` | Coincident source coordinates after binary64 conversion. |
 | `invalid_grid` | Invalid destination under the inherited contract. |
-| `invalid_options` | Radius or quota outside admitted type/range. |
-| `invalid_number` | Non-finite numeric input or outside binary64 range. |
+| `invalid_options` | Negative radius, or a quota that is not an integer in the admitted range. |
+| `invalid_number` | Input or option that is not a number, including booleans, or is non-finite or outside binary64 range. |
 | `crs_mismatch`, `coordinate_unit_mismatch`, `value_unit_mismatch` | First incompatible label in that order. |
 | `singular_system` | Zero pivot or zero spatial extent. |
 | `unreliable_system` | Pivot, conditioning, residual or cancellation failure. |

@@ -211,8 +211,8 @@ never hidden by absence or exact match.
 | `duplicate_sample` | Coincident source coordinates in binary64. |
 | `invalid_grid` | Invalid destination under inherited rules. |
 | `invalid_model` | Invalid model, physical parameters, fields or types. |
-| `invalid_options` | Invalid radius or counts. |
-| `invalid_number` | Non-finite number or outside binary64 range. |
+| `invalid_options` | Negative radius, or counts that are not integers in the admitted range. |
+| `invalid_number` | Parameter or option that is not a number, including booleans, or is non-finite or outside binary64 range. |
 | `crs_mismatch`, `coordinate_unit_mismatch`, `value_unit_mismatch` | First incompatible label in that order. |
 | `singular_system` | Zero gamma normalizer or zero pivot. |
 | `unreliable_system` | Conditioning, small pivot, residual or unreliable weights. |
