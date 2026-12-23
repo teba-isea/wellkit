@@ -14,7 +14,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 
 | Question | Operation | Window |
 | --- | --- | --- |
-| Oil Pb, Rs, Bo, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
+| Oil Pb, Rs, Bo, density, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
 | Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–258 °F |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
@@ -63,14 +63,16 @@ fluids.oil(fluid, *, pressure_psia, gas_volume_factor=None,
 
 This is the black-oil state. It uses Standing for Pb, Rs and Bo, Ng–Egbogah for dead-oil, Beggs–Robinson for live-oil and Vazquez–Beggs for undersaturated viscosity and co. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the free-gas Bg you pass. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above. With `above_bubblepoint_compressibility_per_psi` (0–0.001 1/psi, a measured value) co is that constant above Pb and Bo = Bob·exp(−co·(p − Pb)).
 
+`density_lbm_ft3` is McCain's mass balance (1991, eqs. 7–8): (62.368·γo + 0.01357·Rs·γg)/Bo, with the Rs and Bo of the same state. The water of reference is 62.368 lbm/ft³, at 60 °F. It is the density of the oil with its dissolved gas. Below Pb it leaves out the free gas, so do not use it as the density of the mixture in a well. McCain puts it within 5 % of laboratory values in practice; Wellkit has not measured it. It uses the one gas gravity you give at every pressure.
+
 Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` limits. Outside it the call raises.
 
-**What can be `None`.** Rs, Bo and Pb need neither a gas state nor viscosity data. The rest is `None`, with a reason, where it cannot be given:
+**What can be `None`.** Rs, Bo, density and Pb need neither a gas state nor viscosity data. The rest is `None`, with a reason, where it cannot be given:
 
 - `viscosity_unavailable_reason`: each viscosity is `None` outside the data of its correlation: dead oil above 176 °F; live oil with Rs under 20 scf/STB; above Pb, under 140.65 psia or above 148 cP. The reason names the correlation, value, unit and limit.
 - `compressibility_unavailable_reason`: no `gas_volume_factor` below Pb, or a compressibility that is not positive. At Pb and above, the derivative fields are `None` with it.
 
-**Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names Rs under 20 scf/STB and a Vazquez–Beggs co under 140.65 psia. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
+**Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names Rs under 20 scf/STB and a Vazquez–Beggs co under 140.65 psia. The density comes from Rs and Bo, so each of these reasons applies to it. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
 
 `OilState` fields:
 
@@ -81,6 +83,7 @@ Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` li
 | `bubblepoint_pressure_psia` | psia | Standing Pb |
 | `solution_gor_scf_stb` | scf/STB | Rs |
 | `formation_volume_factor_rb_stb` | RB/STB | Bo |
+| `density_lbm_ft3` | lbm/ft³ | Oil with its dissolved gas, without free gas |
 | `compressibility_per_psi` | 1/psi | co, with the definition in `compressibility_definition`, or `None` |
 | `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `viscosity_cp` | cP | Viscosities, or `None`. `viscosity_cp` is the live oil at this pressure |
 | `solution_gor_derivative_scf_stb_per_psi` | scf/STB/psi | dRs/dp on `derivative_side` |
@@ -107,6 +110,7 @@ fluids.oil_bubblepoint(oil)                    # 2311.398 psia
 above = fluids.oil(oil, pressure_psia=4000)
 above.phase                                    # 'undersaturated_oil'
 above.formation_volume_factor_rb_stb           # 1.28835
+above.density_lbm_ft3                          # 45.8803
 above.compressibility_per_psi                  # 9.258e-06
 above.viscosity_cp                             # 0.79718
 

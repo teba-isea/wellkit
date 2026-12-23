@@ -77,6 +77,55 @@ def test_handbook_bubblepoint_and_two_known_differences():
     assert state.viscosity_cp == pytest.approx(0.515 * 1.06, rel=0.002)
 
 
+# The same page, step 11: 45.0 lbm/ft3 at 4500 psia from its own Bo of 1.346.
+# It uses water of 62.42796 lbm/ft3 and 0.0136, which is 0.11 % above McCain.
+def test_handbook_density_with_the_printed_volume_factor():
+    assert (62.42796 * 0.8353 + 0.0136 * 0.804 * 769) / 1.346 == pytest.approx(45.0, abs=0.05)
+    bubble = fluids.oil(HANDBOOK, pressure_psia=fluids.oil_bubblepoint(HANDBOOK))
+    co = log(bubble.formation_volume_factor_rb_stb / 1.346) / (4500 - bubble.pressure_psia)
+    state = fluids.oil(HANDBOOK, pressure_psia=4500, above_bubblepoint_compressibility_per_psi=co)
+    assert state.formation_volume_factor_rb_stb == pytest.approx(1.346, rel=1e-12)
+    assert state.density_lbm_ft3 == pytest.approx(45.0, rel=0.002)
+    # Without a given co the Bo is 1.3627, 1.2 % above the page, and the density as much below.
+    own = fluids.oil(HANDBOOK, pressure_psia=4500)
+    assert own.density_lbm_ft3 == pytest.approx(45.0 * 1.346 / 1.3627, rel=0.002)
+
+
+# Worked by hand in specs/pvt-oil-checked-state.md from McCain's equations 2-8, 11 and 52.
+@pytest.mark.parametrize("pressure, co, tank_oil, gas, volume_factor, density", [
+    (1500, None, 53.00344, 3.38636, 1.202733, 46.8847),
+    (4000, None, 53.00344, 6.10650, 1.308148, 45.1860),
+    (4000, 1e-5, 53.00344, 6.10650, 1.314824, 44.9565)])
+def test_density_is_the_mass_of_oil_and_gas_over_the_volume(
+        pressure, co, tank_oil, gas, volume_factor, density):
+    assert (tank_oil + gas) / volume_factor == pytest.approx(density, abs=1e-4)
+    state = fluids.oil(black_oil(180, 35, 0.75, 600), pressure_psia=pressure,
+                       above_bubblepoint_compressibility_per_psi=co)
+    assert state.density_lbm_ft3 == pytest.approx(density, abs=5e-5)
+
+
+def test_gas_mass_factor_is_air_of_29_in_a_barrel():
+    # McCain eq. 26 takes air as 29 lbm/lbmol; 14.65 psia, 60 degF, 5.614583 ft3/bbl.
+    molar_volume = 10.732 * 519.67 / 14.65
+    assert 29 / molar_volume / 5.614583 == pytest.approx(0.01357, abs=5e-6)
+
+
+def test_density_above_bubblepoint_follows_equation_8():
+    bubble = fluids.oil(OIL, pressure_psia=fluids.oil_bubblepoint(OIL))
+    pb, at_pb = bubble.pressure_psia, bubble.density_lbm_ft3
+    for co in (0, 1e-5):
+        state = fluids.oil(OIL, pressure_psia=4000, above_bubblepoint_compressibility_per_psi=co)
+        assert state.density_lbm_ft3 == pytest.approx(at_pb * exp(co * (4000 - pb)), rel=1e-13)
+
+    def density(p):
+        return fluids.oil(OIL, pressure_psia=p).density_lbm_ft3
+
+    # McCain eq. 9c, with the Vazquez-Beggs co that changes with pressure.
+    state = fluids.oil(OIL, pressure_psia=4000)
+    assert slope(density, 4000, 1.0) / density(4000) == pytest.approx(
+        state.compressibility_per_psi, rel=1e-8)
+
+
 # A-9 is at 220 degF, above the Ng-Egbogah data, so the printed viscosities are
 # checked on the internal equations. Printed to four decimals.
 def test_blasingame_viscosities_through_the_internal_equations():
@@ -142,7 +191,8 @@ def test_continuity_at_bubblepoint():
     at = fluids.oil(OIL, pressure_psia=pb)
     for side in (nextafter(pb, 0), nextafter(pb, inf)):
         near = fluids.oil(OIL, pressure_psia=side)
-        for name in ("solution_gor_scf_stb", "formation_volume_factor_rb_stb", "viscosity_cp"):
+        for name in ("solution_gor_scf_stb", "formation_volume_factor_rb_stb", "density_lbm_ft3",
+                     "viscosity_cp"):
             assert getattr(near, name) == pytest.approx(getattr(at, name), rel=1e-12)
 
 
@@ -213,6 +263,7 @@ def test_heavy_oil_without_vazquez_beggs_compressibility():
     pb = fluids.oil_bubblepoint(fluid)
     at = fluids.oil(fluid, pressure_psia=pb)
     assert at.compressibility_per_psi is None and at.formation_volume_factor_rb_stb > 1
+    assert at.density_lbm_ft3 > 50
     assert "not positive" in at.compressibility_unavailable_reason
     given = fluids.oil(fluid, pressure_psia=1000, above_bubblepoint_compressibility_per_psi=1e-5)
     assert given.compressibility_per_psi == 1e-5
@@ -268,6 +319,7 @@ pb = fluids.oil_bubblepoint(oil)
 state = fluids.oil(oil, pressure_psia=1000)
 for value in (oil, state):
     assert loads(dumps(value)) == value
+assert json.loads(dumps(state))["data"]["density_lbm_ft3"] == state.density_lbm_ft3 > 40
 response = json.loads(json.dumps(call("fluids.oil", {"fluid": json.loads(dumps(oil)), "pressure_psia": 1000})))
 assert response["ok"] and from_dict(response["result"]) == state, response
 response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(oil))})

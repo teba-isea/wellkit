@@ -43,7 +43,8 @@
         "compressibility_per_psi": 0.000439509833126162,
         "solution_gor_derivative_scf_stb_per_psi": 0.17692465807325158,
         "formation_volume_factor_derivative_rb_stb_per_psi": 6.449567464051416e-05,
-        "negative_log_bo_derivative_per_psi": -6.079305690226387e-05
+        "negative_log_bo_derivative_per_psi": -6.079305690226387e-05,
+        "density_lbm_ft3": 54.25371437431709
       }
     },
     {
@@ -88,7 +89,8 @@
         "compressibility_per_psi": 0.00046971344452035495,
         "solution_gor_derivative_scf_stb_per_psi": 0.2032785240580204,
         "formation_volume_factor_derivative_rb_stb_per_psi": 8.138264994302036e-05,
-        "negative_log_bo_derivative_per_psi": -7.23366703462331e-05
+        "negative_log_bo_derivative_per_psi": -7.23366703462331e-05,
+        "density_lbm_ft3": 52.47148299445637
       }
     },
     {
@@ -123,7 +125,8 @@
         "compressibility_per_psi": 7.612623048637637e-06,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -8.565582376184693e-06,
-        "negative_log_bo_derivative_per_psi": 7.612623048637637e-06
+        "negative_log_bo_derivative_per_psi": 7.612623048637637e-06,
+        "density_lbm_ft3": 52.468324539362655
       }
     },
     {
@@ -158,7 +161,8 @@
         "compressibility_per_psi": 6.350196393071896e-06,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -7.127845145601559e-06,
-        "negative_log_bo_derivative_per_psi": 6.350196393071896e-06
+        "negative_log_bo_derivative_per_psi": 6.350196393071896e-06,
+        "density_lbm_ft3": 52.59550964663935
       }
     },
     {
@@ -203,7 +207,8 @@
         "compressibility_per_psi": 0.000594052213758631,
         "solution_gor_derivative_scf_stb_per_psi": 0.2689954700286106,
         "formation_volume_factor_derivative_rb_stb_per_psi": 0.00012266283589455605,
-        "negative_log_bo_derivative_per_psi": -0.00010648198010011164
+        "negative_log_bo_derivative_per_psi": -0.00010648198010011164,
+        "density_lbm_ft3": 48.34150984411533
       }
     },
     {
@@ -248,7 +253,8 @@
         "compressibility_per_psi": 0.0005862394169476082,
         "solution_gor_derivative_scf_stb_per_psi": 0.3092780192460097,
         "formation_volume_factor_derivative_rb_stb_per_psi": 0.00015726747179931953,
-        "negative_log_bo_derivative_per_psi": -0.00011964753293856257
+        "negative_log_bo_derivative_per_psi": -0.00011964753293856257,
+        "density_lbm_ft3": 44.96471697575395
       }
     },
     {
@@ -283,7 +289,8 @@
         "compressibility_per_psi": 1.600611417687533e-05,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -2.104384546880797e-05,
-        "negative_log_bo_derivative_per_psi": 1.600611417687533e-05
+        "negative_log_bo_derivative_per_psi": 1.600611417687533e-05,
+        "density_lbm_ft3": 44.95948123976134
       }
     },
     {
@@ -318,7 +325,8 @@
         "compressibility_per_psi": 1.3351766909210172e-05,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -1.7436593869537792e-05,
-        "negative_log_bo_derivative_per_psi": 1.3351766909210172e-05
+        "negative_log_bo_derivative_per_psi": 1.3351766909210172e-05,
+        "density_lbm_ft3": 45.26239963248724
       }
     },
     {
@@ -363,7 +371,8 @@
         "compressibility_per_psi": 0.0007205144808824056,
         "solution_gor_derivative_scf_stb_per_psi": 0.367337338498222,
         "formation_volume_factor_derivative_rb_stb_per_psi": 0.00020061619178234937,
-        "negative_log_bo_derivative_per_psi": -0.00016035893164377158
+        "negative_log_bo_derivative_per_psi": -0.00016035893164377158,
+        "density_lbm_ft3": 44.98936220688293
       }
     },
     {
@@ -408,7 +417,8 @@
         "compressibility_per_psi": 0.0006515373362280348,
         "solution_gor_derivative_scf_stb_per_psi": 0.42243015904185416,
         "formation_volume_factor_derivative_rb_stb_per_psi": 0.0002604382151036256,
-        "negative_log_bo_derivative_per_psi": -0.00016853040641716624
+        "negative_log_bo_derivative_per_psi": -0.00016853040641716624,
+        "density_lbm_ft3": 40.403012350164815
       }
     },
     {
@@ -443,7 +453,8 @@
         "compressibility_per_psi": 2.1700502392406162e-05,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -3.3547351756354177e-05,
-        "negative_log_bo_derivative_per_psi": 2.1700502392406162e-05
+        "negative_log_bo_derivative_per_psi": 2.1700502392406162e-05,
+        "density_lbm_ft3": 40.39642346245415
       }
     },
     {
@@ -478,7 +489,8 @@
         "compressibility_per_psi": 1.8101835745665474e-05,
         "solution_gor_derivative_scf_stb_per_psi": 0.0,
         "formation_volume_factor_derivative_rb_stb_per_psi": -2.7705417730852615e-05,
-        "negative_log_bo_derivative_per_psi": 1.8101835745665474e-05
+        "negative_log_bo_derivative_per_psi": 1.8101835745665474e-05,
+        "density_lbm_ft3": 40.80273618321158
       }
     }
   ]
