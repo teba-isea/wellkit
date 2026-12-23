@@ -266,3 +266,47 @@ else:
     import subprocess
     import sys
     subprocess.run([sys.executable, "-I", "-c", code], check=True, capture_output=True, text=True)
+
+
+def test_anisotropic_call_warning_points_at_the_caller(tmp_path):
+    code = '''
+import warnings
+from wellkit import ExperimentalWarning, sweep, _warnings
+field = sweep.WellField(wells=[sweep.RadialWell("I", 0, 0, 1)], coordinate_space="projected",
+                        length_unit="m", rate_unit="m3/day", rate_basis="reservoir")
+controls = sweep.TraceControls(metric_bounds=(-5, -5, 5, 5), seed_count=1, metric_seed_radius=1,
+                               metric_step=1, metric_stop_radius=.5, max_steps=3,
+                               cancellation_tolerance=1e-12)
+timing = sweep.TimingControls(max_panel_length=1, max_panels=100, exclusion_radius=.25,
+                              minimum_speed=0, stagnation_tolerance=1e-12, minimum_forward_cosine=0)
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    anisotropic = sweep.Anisotropic(tensor=sweep.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
+                                    origin=(0, 0))
+for call in (lambda: sweep.trace(field, permeability=anisotropic, controls=controls),
+             lambda: sweep.fronts(field, (), permeability=anisotropic, thickness=1, porosity=.2,
+                                  time_unit="day", controls=controls, timing_controls=timing)):
+    _warnings._warned.discard("wellkit.sweep.Anisotropic")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ExperimentalWarning)
+        call()
+    assert [item.filename for item in caught] == [__file__], caught
+'''
+    import subprocess
+    import sys
+    path = tmp_path / "caller.py"
+    path.write_text(code)
+    subprocess.run([sys.executable, "-I", str(path)], check=True, capture_output=True, text=True)
+
+
+# Hand case with losses: 200 m3 injected, factors 0.75 and 0.25 and 10 % loss give 135 and 45
+# allocated, 20 lost and no residual.
+def test_injection_with_losses_is_fully_accounted():
+    month = date(2024, 1, 1)
+    memberships = [patterns.Membership("C", name, month, None, factor, .1)
+                   for name, factor in (("A", .75), ("B", .25))]
+    balance, = patterns.reconcile_monthly([patterns.CompletionVolume(month, "C", 100, 200)], memberships,
+                                          volume_unit="m3")
+    assert [row.injection for row in balance.allocations] == [135, 45]
+    assert (balance.injection_loss, balance.injection_residual) == (20, 0)
+    assert sum(row.injection for row in balance.allocations) + balance.injection_loss == 200

@@ -2,22 +2,14 @@
 
 ## Status and scope
 
-An autonomous model of streamlines on a homogeneous plane, isotropic in affine
-coordinates, with constant physical anisotropy defined by a 2D symmetric positive
-definite (SPD) tensor is resolved. Signed net rates, coherent in one unit and at
-reservoir conditions. Single-phase incompressible flow; there is no field
-calibration, heterogeneity, geodesy or time dependence.
+Experimental through `sweep.trace` with `Anisotropic` permeability. A model of
+streamlines on a homogeneous plane with a constant symmetric positive definite
+(SPD) tensor, isotropic in affine coordinates. Signed net rates in one unit at
+reservoir conditions, single-phase incompressible flow, no field calibration,
+heterogeneity, geodesy or time dependence. The step and the capture disk are
+defined in the affine metric, not in the physical plane.
 
-The useful scope of «Streamlines of a producer–injector sweep» is implemented and
-checked **for this model and the step/capture contract in affine metric**. The
-general item remains partial: no parity with an external engine is attributed nor
-circular capture/constant step in the physical plane. TODO is not modified. No
-other item is closed. Anisotropic fronts, transit and allocation are outside this
-PR; no isotropic time model is used as if it described these anisotropic physical
-lines.
-
-trace_streamlines is reused through a reversible transformation of its inputs and
-outputs. There are no changes back to the core nor new dependencies.
+The tracer is the isotropic one applied to transformed inputs and outputs.
 Specification, fixture and tests are synthetic and use no external data.
 
 ## Darcy derivation and conservation

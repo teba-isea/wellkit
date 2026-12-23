@@ -2,17 +2,13 @@
 
 ## Status and scope
 
-Exact item «Producer–injector allocation factors from the sweep»:
-**partial**. This core computes accounting factors from supplied terminations
-and explicit net rates. It does not execute or validate the physical sweep model.
-Lines of the isotropic core can be explicitly adapted, without that completing the
-general behavior of the item.
+Stable as `sweep.allocate` with `EqualSeeds()`. It computes accounting factors
+from arrivals and explicit net rates. It does not execute or validate the
+physical sweep model: equal seed shares are a declared assumption.
 
-There are no real data, external code, new dependencies, anisotropy, fronts,
-calendars, losses, formation-volume factors, time selection or implicit
-multipliers. Rates are received already resolved in the same unit. Rates are not
-inferred from the number of lines nor physical percentages calibrated.
-No other item is completed.
+There are no calendars, losses, formation-volume factors, time selection or
+implicit multipliers. Rates are received already resolved in the same unit. Rates
+are not inferred from the number of lines nor physical percentages calibrated.
 
 ## Rules
 
@@ -205,9 +201,7 @@ with `python -m unittest discover -s tests` after installing the package.
 `sweep.allocate` is stable. It is a method defined by Wellkit: the share of an
 injector's flow that reaches a producer is the sum of the shares of its seeds
 that arrived there, and `weighting` states what each share is. There is no
-default: `EqualSeeds()` is a declared assumption. The open paper
-[doi:10.1007/s13202-020-01072-3](https://doi.org/10.1007/s13202-020-01072-3)
-describes streamline-based allocation factors; it does not print this sum rule.
+default: `EqualSeeds()` is a declared assumption.
 
 The third argument accepts traced `Streamline` records, `SeedTermination` rows or
 both. A line `producer_reached` counts as arrived; `cancelled`, `max_steps`,

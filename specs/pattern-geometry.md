@@ -2,16 +2,11 @@
 
 ## Status and scope
 
-Exact item: «Pattern geometry: contours, areas and distances»:
-**partial**. This core resolves the case of already projected planar coordinates.
-It does not complete any other TODO item. It includes no sweep, center selection
-by symbols, role inference, membership or unit conversion.
-
-This contract uses already projected planar coordinates. It does not include WGS84
-geodesic calculation, projection or spatial repair. Three non-collinear vertices
-suffice to obtain positive triangular area, without an additional four-vertex
-threshold. This specification and its fixture are autonomous and synthetic.
-Geographic geometry has its own [separate contract](pattern-geodesic.md).
+Stable as `patterns.planar_geometry`, for already projected planar coordinates.
+It includes no sweep, center selection by symbols, role inference, membership,
+unit conversion, projection or spatial repair. Three non-collinear vertices give
+a positive triangular area. Geographic coordinates have their own
+[separate contract](pattern-geodesic.md).
 
 ## Inputs
 
@@ -111,9 +106,8 @@ units are compared exactly. Run `python -m unittest discover -s tests` after
 installing the package. The fixture is distributed with the repository, not a
 resource required by the installed package.
 
-The full item remains pending: specifying and validating geodesic behavior and
-global geometry policy in a separate work item. This core does not decide a library
-for it.
+Geodesic behavior is specified in its [separate contract](pattern-geodesic.md);
+this core selects no geodesic library.
 
 ## Stability and evidence
 

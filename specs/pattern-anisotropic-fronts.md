@@ -2,19 +2,16 @@
 
 ## Status and scope
 
-«Advancing sweep fronts at requested times» is **complete within the tested
-homogeneous contract**: constant volumetric rates at reservoir, constant SPD
-tensor, supplied uniform thickness/porosity, numerical trajectories with metric
-capture and positions interpolated at requested times.
-The current composition admits m, day and m3/day. TODO and other APIs are not
-changed.
+The pipeline behind `sweep.fronts`: constant volumetric rates at reservoir
+conditions, a constant SPD tensor, supplied uniform thickness and porosity,
+numerical trajectories with metric capture and positions interpolated at the
+requested times. It admits m, day and m3/day. It is stable with `Isotropic()`
+permeability and experimental with `Anisotropic`.
 
 A front here is a set of identified particle positions, not a spatial polygon or
 continuous saturation front. It is not a multiphase, heterogeneous, compressible
-or field-calibrated model. It computes neither allocation nor weights.
-Lines and allocation keep their already accepted contracts; WGS84 geometry is not
-part of this work. The specification and fixture are autonomous and synthetic,
-without external data or software.
+or field-calibrated model. It computes neither allocation nor weights. The
+specification and fixture are synthetic, without external data or software.
 
 ## Affine clock derivation
 
@@ -218,6 +215,10 @@ copies suite/fixtures outside the checkout and runs Python `-I`. After installin
 the package, run `python -m unittest discover -s tests`.
 
 ## Stability and evidence
+
+`sweep.fronts` rejects a first argument that is not a `WellField` with
+`invalid_well_field` and a permeability that is not a known record with
+`invalid_field`.
 
 `sweep.fronts` is stable with `Isotropic()` permeability; its evidence is in
 [multiwell time](pattern-multiwell-time.md#stability-and-evidence). With

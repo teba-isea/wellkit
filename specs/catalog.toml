@@ -593,7 +593,7 @@ contracts = [
 ]
 
 [workflows.transport]
-purpose = "Estimate ideal radial transit time"
+purpose = "Trace a flow field, time its fronts and allocate injector rates"
 example = "examples/pattern_sweep.py"
 routes = [
     "sweep.radial_travel_time",

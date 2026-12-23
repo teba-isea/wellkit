@@ -1,4 +1,4 @@
-# Local WGS84 geometry with explicit optional backend
+# Local WGS84 geometry with an optional backend
 
 ## Status and scope
 
@@ -18,7 +18,7 @@ Primary sources consulted:
   WGS84, Inverse and Polygon/AddPoint/Compute; parameters a=6378137 m and
   f=1/298.257223563; output distance in m and area in m².
 
-Karney algorithms are not reimplemented. The backend is injectable and explicit.
+Karney algorithms are not reimplemented. The backend is injectable; by default it is GeographicLib.
 The optional adapter uses GeographicLib pure Python, tested with version **2.1**;
 it is the `geodesy` extra, not a required dependency, and no library code is copied. Its absence does not
 prevent importing or using the base package.

@@ -2,29 +2,19 @@
 
 ## Status and scope
 
-Autonomous core of **signed reservoir** volumetric rates, uniform in time, on a
-homogeneous isotropic plane with constant supplied thickness h and porosity phi.
-Single incompressible fluid and advective transport, without dispersion or
-saturation effects. q>0 emits and q<0 absorbs. The field is radial superposition
-on the open plane, without pressure boundary conditions or barriers; the tracer
-rectangle only limits its lines, not the physical field.
+The timing step of `sweep.fronts`: **signed reservoir** volumetric rates, uniform
+in time, on a homogeneous isotropic plane with constant supplied thickness h and
+porosity phi. Single incompressible fluid and advective transport, without
+dispersion or saturation effects. q>0 emits and q<0 absorbs. The field is radial
+superposition on the open plane, without pressure boundary conditions or
+barriers; the tracer rectangle only limits its lines, not the physical field.
 Rate balance is not required; a total net rate may flow to infinity.
 
-The public tracer API is connected to times, fronts and allocation through an
-explicit adapter. None of those APIs is modified. Thickness, porosity, volumetric
-basis, losses or surface conversions are not inferred.
-There is no anisotropy, geodesy, calendar, multiphase flow or field calibration.
-
-In the declared discrete scope, the tested isotropic chain delivers positions at
-requested times and factors by seed counting, including termination without
-arrival. It **does not close the general items** «Streamlines of a
-producer–injector sweep», «Advancing sweep fronts at requested times» and
-«Producer–injector allocation factors from the sweep»: they remain partial.
-Fronts is sample interpolation, and allocation remains the equal-weight seed
-convention, not per-tube flow integration. Uniform angular seeds at finite radius
-do not guarantee equal physical weights under influence of other wells.
-Anisotropy is outside even this model. No additional item is marked complete;
-nor WGS84 geometry.
+Thickness, porosity, volumetric basis, losses and surface conversions are not
+inferred. There is no geodesy, calendar, multiphase flow or field calibration.
+Allocation by seed counting is an equal-share convention, not per-tube flow
+integration: uniform angular seeds at finite radius do not guarantee equal
+physical weights under the influence of other wells.
 
 ## Velocity and time
 

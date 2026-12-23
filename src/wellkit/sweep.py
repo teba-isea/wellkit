@@ -124,11 +124,12 @@ def _frame(permeability):
     if type(permeability) is Isotropic:
         return _IDENTITY, (0.0, 0.0)
     if type(permeability) is Anisotropic:
-        _warn_experimental("Anisotropic permeability is experimental and may change in any minor release.",
-                           once="wellkit.sweep.Anisotropic")
         return permeability.tensor, permeability.origin
     _reject("invalid_field", "permeability must be Isotropic() or Anisotropic(tensor=..., origin=...), "
             f"got {shown(permeability)}", "permeability")
+
+
+_ANISOTROPIC = "Anisotropic permeability is experimental and may change in any minor release."
 
 
 def _field(value):
@@ -147,6 +148,8 @@ def _controls(value, kind, name):
 def trace(well_field: WellField, *, permeability: Isotropic | Anisotropic, controls: TraceControls,
           cancel: Callable[[], bool] | None = None) -> StreamlineTrace:
     """Trace streamlines seeded around every positive-rate well of a signed radial field."""
+    if type(permeability) is Anisotropic:
+        _warn_experimental(_ANISOTROPIC, once="wellkit.sweep.Anisotropic")
     units = _field(well_field)
     tensor, origin = _frame(permeability)
     return trace_anisotropic(well_field.wells, tensor=tensor, origin=origin, cancel=cancel,
@@ -162,6 +165,8 @@ def fronts(well_field: WellField, times: Iterable[float], *, permeability: Isotr
     ``thickness`` is in the field's ``length_unit``; ``times`` are in ``time_unit``.
     The pipeline accepts m, day and m3/day.
     """
+    if type(permeability) is Anisotropic:
+        _warn_experimental(_ANISOTROPIC, once="wellkit.sweep.Anisotropic")
     units = _field(well_field)
     tensor, origin = _frame(permeability)
     return anisotropic_fronts(well_field.wells, times, tensor=tensor, origin=origin,

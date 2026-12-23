@@ -61,6 +61,14 @@ option marks describe compatibility in the stable modules.
 | `wellkit.production.forecast_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
+| `wellkit.sweep.Anisotropic` | Entire export |
+| `wellkit.sweep.fronts` | With `Anisotropic` |
+| `wellkit.sweep.trace` | With `Anisotropic` |
+
+`sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
+`Anisotropic` warns when first accessed and on its first call, and
+`wellkit.call` rejects it with `experimental_operation`. No published solved case
+was found for anisotropic streamlines.
 
 `wellkit.decline.eur_sensitivity` is stable with `RateTimeOptions(method="ordinary")`.
 Its `"soft_l1"` and `"ransac"` methods, with `loss_scale_bbl_day` and
@@ -117,14 +125,6 @@ release. Importing them emits no stability warnings.
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
 | `wellkit.production.forecast_monthly_with_fallback` | Entire export |
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
-| `wellkit.sweep.Anisotropic` | Entire export |
-| `wellkit.sweep.fronts` | With `Anisotropic` |
-| `wellkit.sweep.trace` | With `Anisotropic` |
-
-`sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
-`Anisotropic` warns when first accessed and on its first call, and
-`wellkit.call` rejects it with `experimental_operation`. No published solved case
-was found for anisotropic streamlines.
 
 ### Experimental members of stable records
 
@@ -222,7 +222,7 @@ well and is stable.
 warns on its first call, even when the caller already holds the record.
 
 Importing a module is silent. The first access to an experimental export
-in each experimental module emits `wellkit.ExperimentalWarning` once per
+in a module with experimental API emits `wellkit.ExperimentalWarning` once per
 Python process. It says the module still has experimental API and names
 the export that triggered the warning. Accessing stable exports is silent.
 Use Python’s standard warnings filter to silence the category.

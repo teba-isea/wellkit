@@ -2,14 +2,11 @@
 
 ## Status and scope
 
-Exact candidate item: «Streamlines of a producer–injector sweep»:
-**partial**. An autonomous geometric model of point sources and sinks on an
-isotropic plane is implemented, bounded by a rectangle and stop disks.
-No equivalence with any external engine is claimed nor is the item completed.
-There are no temporal fronts, rate allocation, pattern contours, field metrics,
-anisotropy, geodesy, losses, formation-volume factors or temporal rate selection.
-Physical velocity or transit time is not computed. No other item is completed.
-There are no real data, fitted coefficients or dependencies.
+Stable through `sweep.trace` with `Isotropic()` permeability. A geometric model
+of point sources and sinks on an isotropic plane, bounded by a rectangle and stop
+disks. It computes no transit time, fronts or rate allocation; those have their
+own contracts. It does not cover geodesy, losses, formation-volume factors or
+rates that change with time. No equivalence with any external engine is claimed.
 
 ## Autonomous derivation
 
@@ -208,6 +205,10 @@ Distribution validation installs the wheel without dependencies in a clean venv
 and runs the copied suite outside the checkout with Python `-I`.
 
 ## Stability and evidence
+
+`sweep.trace` also rejects a first argument that is not a `WellField` with
+`invalid_well_field` and a permeability that is not a known record with
+`invalid_field`.
 
 `sweep.trace` is stable with `Isotropic()` permeability. The tracer is fixed-step
 Euler, so its evidence is an analytic solution and a measured error. For a pair

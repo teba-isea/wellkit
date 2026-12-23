@@ -2,22 +2,15 @@
 
 ## Status and scope
 
-Autonomous core to allocate net rates through declared arrivals and flow weights
-supplied per seed or tube. It does not replace or modify the equal-weight API of
-sweep_allocation. It keeps its sign convention: non-negative injector,
-non-positive or unknown producer, in common units and basis.
+Stable as `sweep.allocate` with `ExplicitWeights` and as
+`sweep.isolated_radial_partition`. Net rates are allocated through declared
+arrivals and flow shares supplied per seed or tube. The sign convention is a
+non-negative injector and a non-positive or unknown producer, in common units and
+basis.
 
-«Producer–injector allocation factors from the sweep» advances to the verified
-weighted contract. Calculation with supplied weights is resolved; the item
-remains **partial** as to obtaining general physical weights from the sweep under
-interference. Measurements are not invented nor is uniform angular spacing
-interpreted as proof of uniform flow. The only analytic weight generator in this
-module is limited to an **isolated** isotropic radial source.
-
-The previously tested isotropic/SPD homogeneous lines scope is preserved; its
-implementation and status are not modified. No field models, multiphase flow,
-losses, per-tube flow anisotropy, geodesy, times or fronts are added. Synthetic
-code and data only, without new dependencies.
+Wellkit does not derive physical shares under interference, and uniform angular
+spacing is not proof of uniform flow. The only share generator is limited to an
+**isolated** isotropic radial source. Synthetic code and data only.
 
 ## Weight and conservation contract
 
@@ -203,7 +196,8 @@ WeightedAllocationError(ValueError) exposes `.code`: invalid_record, invalid_uni
 invalid_rate_basis, invalid_identity, invalid_seed_index, invalid_weight,
 duplicate_well, ambiguous_role, unknown_injector, duplicate_weight,
 overallocated_weights, duplicate_seed, missing_weight, unknown_producer,
-invalid_isolated_source, invalid_partition, nonfinite_result. Reused public
+invalid_isolated_source, invalid_partition, nonfinite_result,
+unrepresentable_result (an exact share too long to write). Reused public
 constructors keep SweepAllocationError and its codes. Omitted required arguments
 raise TypeError. There is no partial result on error.
 

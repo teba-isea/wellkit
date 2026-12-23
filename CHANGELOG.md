@@ -45,7 +45,7 @@
 - `patterns.select_pattern`, `union`, `intersect` and `filter_completions` are now `Selection.of_pattern`, `selection.union`, `selection.intersect` and `selection.restrict`.
 - The first argument of `patterns.allocate_monthly` is now `volumes`.
 - `patterns.geodesic_geometry` no longer needs `backend=`; it uses GeographicLib from the `geodesy` extra and says how to install it when missing.
-- Errors from both modules name the field, the value, its unit and the limit. Codes are unchanged, except that a non-`WellField` argument is `invalid_well_field` and a non-record allocation outcome is `invalid_record`.
+- Errors from both modules name the field, the value and the limit, with units where they apply. Existing codes keep their meaning. New: `invalid_well_field` for a field that is not a `WellField`, `unrepresentable_result` for an exact share too long to write, and codes such as `invalid_record` or `invalid_selection` where a non-iterable argument had none.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
