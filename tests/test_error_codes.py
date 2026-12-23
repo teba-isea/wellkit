@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "wellkit"
 CATALOG = ROOT / "docs" / "python-api" / "error-codes.md"
 SOURCES = [
-    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "sweep", "patterns", "serialize",
+    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "serialize",
                                                 "_call")),
-    *(path for name in ("decline", "typewell", "series", "patterns")
+    *(path for name in ("decline", "typewell", "series", "patterns", "grid")
       for path in (PACKAGE / "_kernels" / name).glob("*.py")),
     *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
 ]
@@ -60,6 +60,16 @@ FORMATTED_CODES = {
         },
     },
 }
+# Grid kernels name a label mismatch after the label that differs.
+_LABELS = {"crs", "coordinate_unit", "value_unit"}
+_PLANE = {"crs", "coordinate_unit"}
+for _name, _variable, _keys in (
+        ("subtract_aligned.py", "key", _LABELS | {"shape", "x", "y"}),
+        ("resample.py", "key", _LABELS), ("idw.py", "key", _LABELS),
+        ("kriging.py", "key", _LABELS), ("thin_plate.py", "key", _LABELS),
+        ("coverage.py", "key", _PLANE), ("polygon_mask.py", "key", _PLANE),
+        ("overlay.py", "label", _PLANE)):
+    FORMATTED_CODES[_name] = {f"{_variable} + '_mismatch'": {f"{key}_mismatch" for key in _keys}}
 WELL_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
 TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
 
@@ -108,7 +118,7 @@ def _literals(node, formatted):
     # A rejection rethrown with its argument or month added keeps the code it had.
     if isinstance(node, ast.Attribute) and ast.unparse(node) == "exc.code":
         return set()
-    if isinstance(node, ast.JoinedStr) and ast.unparse(node) in formatted:
+    if isinstance(node, (ast.JoinedStr, ast.BinOp)) and ast.unparse(node) in formatted:
         return formatted[ast.unparse(node)]
     raise AssertionError(f"expected a literal code or forwarded code, got {ast.dump(node)}")
 

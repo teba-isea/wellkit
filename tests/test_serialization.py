@@ -16,7 +16,7 @@ from wellkit import (fluids,
     statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
-from wellkit import patterns as pt, sweep as sw
+from wellkit import patterns as pt, spatial as sp, sweep as sw
 from wellkit._call import _OPERATIONS
 
 from .test_call import REQUESTS
@@ -187,6 +187,20 @@ SAMPLES = (
     sd.Observation(0, 10, 1), sd.Noise(.5, .2, 1.5), sd.PowerLoss(2, "log"), sd.Weights(None, 0),
     sd.objective((1, 1, 0), [sd.Observation(0, 10, 1)], loss=sd.PowerLoss(2, "log"),
                  weights=sd.Weights(None, 0)),
+    sp.Grid(x=(0, 1), y=(0,), values=(1, None), crs="L", coordinate_unit="m", value_unit="u"),
+    sp.GridGeometry(x=(0,), y=(0,), crs="L", coordinate_unit="m"),
+    sp.Sample(x=0, y=0, value=1),
+    sp.SampleSet(samples=(sp.Sample(x=0, y=0, value=1),), crs="L", coordinate_unit="m", value_unit="u"),
+    sp.Polygon(exterior=((0, 0), (4, 0), (0, 4), (0, 0)), holes=(((1, 1), (2, 1), (1, 2), (1, 1)),),
+               crs="L", coordinate_unit="m"),
+    sp.CoverageIntegral(covered_area=1., uncovered_area=0., integral=None, has_coverage=True,
+                        crs="L", coordinate_unit="m", value_unit="u"),
+    sp.ContourLine(level=1., points=((0., 0.), (1., 1.)), closed=False, crs="L",
+                   coordinate_unit="m", value_unit="u"),
+    sp.IDW(power=2, max_neighbors=3), sp.ThinPlate(max_neighbors=3),
+    sp.LinearVariogram(nugget=0, slope=1),
+    sp.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=2),
+    sp.Kriging(variogram=sp.LinearVariogram(nugget=0, slope=1), max_neighbors=3),
 )
 
 

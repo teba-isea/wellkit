@@ -2,6 +2,7 @@
 
 import json
 import warnings
+from dataclasses import is_dataclass
 from datetime import date
 from fractions import Fraction
 from math import exp, expm1, isclose, pi
@@ -12,7 +13,7 @@ warnings.filterwarnings("error", category=ExperimentalWarning)
 
 from wellkit import (
     call, decline, dumps, fluids, from_dict, loads, multiphase, patterns, production_clock, ratio_fit,
-    reservoir, series, sweep, to_dict,
+    reservoir, series, spatial, sweep, to_dict,
 )
 
 
@@ -358,7 +359,47 @@ def check_sweep():
         "rate_unit": "m3/day", "rate_basis": "reservoir"})
 
 
+def check_spatial():
+    frame = {"crs": "LOCAL", "coordinate_unit": "m"}
+    grid = spatial.Grid(x=(0.0, 1.0), y=(0.0, 1.0), values=(0.0, 1.0, 0.0, 1.0),
+                        value_unit="m", **frame)
+    centers = spatial.GridGeometry(x=(0.25,), y=(0.5,), **frame)
+    samples = spatial.SampleSet(samples=tuple(spatial.Sample(x=x, y=y, value=x) for x, y in
+                                              ((0.0, 0.0), (1.0, 0.0), (0.0, 1.0))),
+                                value_unit="m", **frame)
+
+    def square(low, high):
+        ring = ((low, low), (high, low), (high, high), (low, high), (low, low))
+        return spatial.Polygon(exterior=ring, **frame)
+
+    def check(name, **arguments):
+        result = getattr(spatial, name)(**arguments)
+        request = {key: to_dict(value) if is_dataclass(value) else value
+                   for key, value in arguments.items()}
+        check_route(f"spatial.{name}", result, request)
+        return result
+
+    # v = x: 1 - 1 = 0 everywhere, 0.25 at x = 0.25, and the isoline of 0.25 is x = 0.25.
+    assert check("subtract", left=grid, right=grid).values == (0, 0, 0, 0)
+    assert check("resample_bilinear", source=grid, destination=centers).values == (0.25,)
+    # The thin plate through three points of a plane is that plane.
+    estimate = check("interpolate", samples=samples, destination=centers,
+                     method=spatial.ThinPlate(max_neighbors=3))
+    assert isclose(estimate.values[0], 0.25, rel_tol=1e-12)
+    assert check("mask_centers", grid=grid, polygon=square(0.5, 2.0)).values == (None, None, None, 1)
+    assert check("polygon_area", polygon=square(0.0, 2.0)) == 4
+    # Cells of 1 m2: values 1 and 1 lie in x = 0.5 to 1.5, over a polygon of 4 m2.
+    covered = check("coverage_integral", grid=grid, polygon=square(0.0, 2.0),
+                    x_edges=[-0.5, 0.5, 1.5], y_edges=[-0.5, 0.5, 1.5])
+    assert (covered.covered_area, covered.uncovered_area, covered.integral) == (2.25, 1.75, 1.5)
+    pieces = check("overlay", left=square(0.0, 2.0), right=square(1.0, 3.0), operation="intersection")
+    assert [spatial.polygon_area(piece) for piece in pieces] == [1]
+    line, = check("contours", grid=grid, levels=[0.25], saddle="high")
+    assert line.points == ((0.25, 0.0), (0.25, 1.0))
+
+
 if __name__ == "__main__":
+    check_spatial()
     check_gas_volume_factor()
     check_phases()
     check_continuous_and_fit()

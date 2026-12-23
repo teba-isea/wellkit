@@ -63,7 +63,7 @@ class SpatialApiTests(unittest.TestCase):
         calls = (
             (spatial.subtract, (CELL,), {}),
             (spatial.polygon_area, (), {}),
-            (spatial.interpolate, (TARGET, spatial.IDW(power=2)), {}),
+            (spatial.interpolate, (TARGET, spatial.IDW(power=2, max_neighbors=2)), {}),
         )
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
@@ -117,39 +117,42 @@ class SpatialApiTests(unittest.TestCase):
         for case in successes("idw"):
             with self.subTest(case=case["id"]):
                 data, options = case["input"], dict(case["input"]["options"])
+                if options.get("max_neighbors") is None:  # the fixtures' "all samples"
+                    options["max_neighbors"] = max(len(data["source"]["samples"]), options.get("min_neighbors", 1))
                 method = spatial.IDW(power=options.pop("exponent", 2.0), **options)
                 result = spatial.interpolate(samples(data["source"]), geometry(data["destination"]),
                                              method)
                 self.assert_grid(result, case["expected"]["grid"])
         self.assert_rejects("invalid_options", spatial.interpolate, POINTS, TARGET,
-                            spatial.IDW(power=0))
+                            spatial.IDW(power=0, max_neighbors=2))
 
     def test_interpolate_thin_plate(self):
         for case in successes("thin-plate"):
             with self.subTest(case=case["id"]):
                 data = case["input"]
                 result = spatial.interpolate(samples(data["source"]), geometry(data["destination"]),
-                                             spatial.ThinPlate(**data["options"]))
+                                             spatial.ThinPlate(**{"max_neighbors": 12, **data["options"]}))
                 self.assert_grid(result, case["expected"]["grid"])
         collinear = dataclasses.replace(POINTS, samples=POINTS.samples + (
             spatial.Sample(x=4, y=0, value=20),))
         target = dataclasses.replace(TARGET, y=(1,))
         self.assert_rejects("singular_system", spatial.interpolate, collinear, target,
-                            spatial.ThinPlate())
+                            spatial.ThinPlate(max_neighbors=12))
 
     def test_interpolate_kriging(self):
         for case in successes("ordinary-kriging"):
             with self.subTest(case=case["id"]):
                 data = case["input"]
-                method = spatial.Kriging(variogram=variogram(data["model"]), **data["options"])
+                method = spatial.Kriging(variogram=variogram(data["model"]),
+                                         **{"max_neighbors": 12, **data["options"]})
                 result = spatial.interpolate(samples(data["source"]), geometry(data["destination"]),
                                              method)
                 self.assert_grid(result, case["expected"]["grid"])
         method = spatial.Kriging(variogram=spatial.SphericalVariogram(
-            nugget=0, partial_sill=1, correlation_range=0))
+            nugget=0, partial_sill=1, correlation_range=0), max_neighbors=12)
         self.assert_rejects("invalid_model", spatial.interpolate, POINTS, TARGET, method)
         self.assert_rejects("invalid_model", spatial.interpolate, POINTS, TARGET,
-                            spatial.Kriging(variogram={"kind": "linear"}))
+                            spatial.Kriging(variogram={"kind": "linear"}, max_neighbors=12))
         self.assert_rejects("invalid_method", spatial.interpolate, POINTS, TARGET, "idw")
 
     def test_mask_centers_and_polygon_area(self):
@@ -177,11 +180,15 @@ class SpatialApiTests(unittest.TestCase):
                     grid(data["grid"]), polygon(shape["rings"], shape["crs"],
                                                 shape["coordinate_unit"]),
                     x_edges=tuple(data["x_edges"]), y_edges=tuple(data["y_edges"]))
+                whole = spatial.polygon_area(polygon(shape["rings"], shape["crs"],
+                                                     shape["coordinate_unit"]))
                 self.assertEqual(result, spatial.CoverageIntegral(
                     covered_area=expected["covered_area"], integral=expected["integral"],
+                    uncovered_area=result.uncovered_area,
                     has_coverage=expected["has_coverage"], crs=expected["crs"],
                     coordinate_unit=expected["area_unit"]["coordinate_unit"],
                     value_unit=expected["integral_unit"]["value_unit"]))
+                self.assertAlmostEqual(result.covered_area + result.uncovered_area, whole, places=12)
         self.assert_rejects("invalid_edges", spatial.coverage_integral, CELL, SQUARE,
                             x_edges=(0, 3), y_edges=(0, 2))
 
@@ -215,7 +222,7 @@ class SpatialApiTests(unittest.TestCase):
                              coordinate_unit="m", value_unit="u")
         self.assert_rejects("invalid_saddle", spatial.contours, plane, levels=(0.5,),
                             saddle="center")
-        self.assert_rejects("invalid_shape", spatial.contours,
+        self.assert_rejects("invalid_grid", spatial.contours,
                             dataclasses.replace(plane, values=(0, 1, 0)), levels=(0.5,),
                             saddle="high")
 
@@ -226,13 +233,13 @@ class SpatialApiTests(unittest.TestCase):
         self.assert_rejects("invalid_number", spatial.subtract,
                             dataclasses.replace(CELL, values=(True,)), CELL)
         self.assert_rejects("invalid_samples", spatial.interpolate, [], TARGET,
-                            spatial.IDW(power=2))
+                            spatial.IDW(power=2, max_neighbors=2))
         self.assert_rejects("invalid_polygon", spatial.polygon_area,
                             dataclasses.replace(SQUARE, exterior=None))
 
     def test_results_serialize_to_json(self):
         result = spatial.interpolate(POINTS, TARGET, spatial.Kriging(
-            variogram=spatial.LinearVariogram(nugget=0, slope=1)))
+            variogram=spatial.LinearVariogram(nugget=0, slope=1), max_neighbors=12))
         self.assertEqual(json.loads(json.dumps(dataclasses.asdict(result)))["values"], [2.5])
         pieces = spatial.overlay(SQUARE, SQUARE, operation="intersection")
         self.assertEqual(json.loads(json.dumps([dataclasses.asdict(p) for p in pieces]))[0]["exterior"][0],

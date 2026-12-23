@@ -75,7 +75,7 @@ REJECTIONS = [
                                   co_volumes_m3_per_mol=(1e-5, 1e-5, 1e-5),
                                   molar_density_mol_m3=301)),
      "molar_density_mol_m3", ("301.0", "mol/m³", "0 to 300")),
-    (lambda: interpolate(spatial.IDW(power=2, radius=-1)),
+    (lambda: interpolate(spatial.IDW(power=2, radius=-1, max_neighbors=1)),
      "radius", ("-1.0 m", "at least 0")),
     (lambda: interpolate(spatial.ThinPlate(max_neighbors=2)),
      "max_neighbors", ("2", "3 to 12")),
@@ -269,12 +269,12 @@ def test_spatial_has_one_code_for_a_boolean_given_as_a_number():
         lambda: spatial.contours(square_grid, levels=(True,), saddle="high"),
         lambda: spatial.polygon_area(replace(polygon, exterior=((True, 0),) + square[1:])),
         lambda: spatial.coverage_integral(grid, polygon, x_edges=(True, 2), y_edges=(0, 2)),
-        lambda: interpolate(spatial.IDW(power=True)),
-        lambda: interpolate(spatial.IDW(power=2, radius=True)),
-        lambda: interpolate(spatial.IDW(power=2, min_neighbors=True)),
+        lambda: interpolate(spatial.IDW(power=True, max_neighbors=1)),
+        lambda: interpolate(spatial.IDW(power=2, radius=True, max_neighbors=1)),
+        lambda: interpolate(spatial.IDW(power=2, min_neighbors=True, max_neighbors=1)),
         lambda: interpolate(spatial.IDW(power=2, max_neighbors=True)),
         lambda: interpolate(spatial.ThinPlate(max_neighbors=True)),
-        lambda: interpolate(spatial.Kriging(variogram=linear, min_neighbors=True)),
+        lambda: interpolate(spatial.Kriging(variogram=linear, min_neighbors=True, max_neighbors=4)),
         lambda: interpolate(spatial.Kriging(variogram=linear, max_neighbors="4")),
     ]
     for operation in operations:
@@ -320,5 +320,5 @@ def test_mismatched_gas_state_limit_carries_its_unit():
 ])
 def test_variogram_rejection_carries_its_unit(variogram, field, unit):
     with pytest.raises(WellkitError) as caught:
-        interpolate(spatial.Kriging(variogram=variogram))
+        interpolate(spatial.Kriging(variogram=variogram, max_neighbors=4))
     assert f"{field} = True {unit}. " in str(caught.value)

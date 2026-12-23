@@ -14,7 +14,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    statistical_decline as sd, patterns as pt, sweep as sw, to_dict, typewell as t,
+    statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -52,7 +52,29 @@ CONTROLS = sw.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=2, metric_
 TIMING = sw.TimingControls(max_panel_length=.5, max_panels=1000, exclusion_radius=.25,
                            minimum_speed=0, stagnation_tolerance=1e-12, minimum_forward_cosine=.9)
 
+GRID = spatial.Grid(x=(0.0, 1.0), y=(0.0, 1.0), values=(0.0, 1.0, None, 3.0), crs="LOCAL",
+                    coordinate_unit="m", value_unit="u")
+CENTERS = spatial.GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
+SCATTER = spatial.SampleSet(samples=tuple(spatial.Sample(x=x, y=y, value=v) for x, y, v in (
+    (0.0, 0.0, 1.0), (1.0, 0.0, 2.0), (0.0, 1.0, 3.0))), crs="LOCAL", coordinate_unit="m", value_unit="u")
+
+
+def _square(low, high):
+    return spatial.Polygon(exterior=((low, low), (high, low), (high, high), (low, high), (low, low)),
+                           crs="LOCAL", coordinate_unit="m")
+
+
 REQUESTS = {
+    "spatial.subtract": {"left": GRID, "right": GRID},
+    "spatial.resample_bilinear": {"source": GRID, "destination": CENTERS},
+    "spatial.interpolate": {"samples": SCATTER, "destination": CENTERS, "method": spatial.Kriging(
+        variogram=spatial.LinearVariogram(nugget=0.0, slope=1.0), max_neighbors=3)},
+    "spatial.mask_centers": {"grid": GRID, "polygon": _square(0.0, 1.0)},
+    "spatial.polygon_area": {"polygon": _square(0.0, 1.0)},
+    "spatial.coverage_integral": {"grid": GRID, "polygon": _square(-1.0, 1.0),
+                                  "x_edges": (-0.5, 0.5, 1.5), "y_edges": (-0.5, 0.5, 1.5)},
+    "spatial.overlay": {"left": _square(0.0, 2.0), "right": _square(1.0, 3.0), "operation": "union"},
+    "spatial.contours": {"grid": GRID, "levels": (0.5,), "saddle": "high"},
     "patterns.aggregate_monthly": {
         "contributions": (pt.MonthlyContribution(JAN, KEY, "C", "r", 5),),
         "selection": pt.Selection.of_pattern(KEY, ("C",)), "reducer": pt.Mean(zero_policy="include"),

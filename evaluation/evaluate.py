@@ -153,7 +153,7 @@ def interpolate(distance, power):
         value_unit="u",
     )
     target = spatial.GridGeometry(x=(0,), y=(0,), crs="LOCAL", coordinate_unit="m")
-    return spatial.interpolate(samples, target, spatial.IDW(power=power)).values[0]
+    return spatial.interpolate(samples, target, spatial.IDW(power=power, max_neighbors=2)).values[0]
 
 
 def covered_volume():
