@@ -95,6 +95,7 @@ raise the subset relevant to their inputs.
 | `invalid_fallback` | [production](production.md), [typewell](typewell.md) |
 | `invalid_fit_limit` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_flow` | [series](series.md) |
+| `invalid_forecast_calendar` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
 | `invalid_function_value` | [series](series.md) |
 | `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_grid_steps` | [decline](decline.md) |
@@ -149,6 +150,7 @@ raise the subset relevant to their inputs.
 | `invalid_segment` | [decline](decline.md) |
 | `invalid_selection` | [series](series.md) |
 | `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics) |
+| `invalid_starting_rate_range` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
 | `invalid_starts` | [decline](decline.md) |
 | `invalid_terminal` | [THM options](decline.md#initial-and-terminal-thm-options) |
 | `invalid_terminal_decline` | [classic production](decline.md#classic-production-scenarios), [extended Arps profiles](decline.md#extended-arps-profiles), [THM options](decline.md#initial-and-terminal-thm-options) |

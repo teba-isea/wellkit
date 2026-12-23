@@ -5687,6 +5687,7 @@
     "0",
     "0.000001",
     "0.0002",
+    "0.01",
     "0.35",
     "0.384",
     "0.461",
@@ -5710,7 +5711,9 @@
     "1",
     "1",
     "1",
+    "1",
     "1.0",
+    "10",
     "12",
     "12",
     "12",
@@ -5731,6 +5734,7 @@
     "4",
     "40",
     "400",
+    "400",
     "44",
     "45",
     "5",
@@ -5748,10 +5752,14 @@
    "formulas": [
     "0 ≤ b ≤ 1",
     "D = - ln ( 1 - first_year_loss )",
+    "[ 0.01 * q_peak , 10 * q_peak ]",
     "b = 0",
+    "crash_ < type >",
     "exp ( - D * ( t - tL ) )",
     "production . forecast_monthly_assumed_decline ( history , * , as_of , months , first_year_loss = 0.65 , b = 1.0 , base_months = 12 )",
-    "production . forecast_monthly_with_fallback ( history , * , as_of , months )"
+    "production . forecast_monthly_with_fallback ( history , * , as_of , months , starting_rate_range = \" fixed \" )",
+    "starting_rate_range = \" fixed \"",
+    "starting_rate_range = \" lease_scaled \""
    ],
    "fences": [
     "```text\nrate(t) = base + (q - base) * ((1 + b*D*tL) / (1 + b*D*t))**(1/b)\nD = ((1 - first_year_loss)**(-b) - 1) / b\nvolume = rate(t) * days in the month\n```\n"
