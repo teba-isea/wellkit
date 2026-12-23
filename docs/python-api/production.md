@@ -318,7 +318,7 @@ when that method repeats the last rate. `fit_failure_code` and
 The `notice` identifies a fallback and states that added wells are outside
 the forecast scope.
 
-This experimental API uses a single fit attempt and moves to the fallback
+By default, this experimental API uses a single fit attempt and moves to the fallback
 on `missing_month`. The recipe in the next section instead attempts a
 second fit that skips gaps. [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
 
@@ -327,12 +327,12 @@ starting-rate bounds to 0.01 and 10 times the highest reported monthly
 calendar-day rate through `as_of`. The second fit omits Recipe P's small
 random perturbation. The default retains the fixed 10 to 10,000 bbl/d range.
 
-The lease-scaled choice runs the fixed policy first. A successful fixed fit
-can trigger a second solve of up to 400 evaluations. If the second fit
+The lease-scaled choice runs the fixed policy first. Every successful fixed fit
+triggers a second solve of up to 400 evaluations. If the second fit
 fails, the fixed fit supplies the volumes. Read the result's
 `starting_rate_range` for the range actually used or `None` for a fallback.
-`kept_fixed_fit_reason` explains why a second fit was tried and the fixed
-fit was kept. See the [six-month study results and limits](../production-methods.md#starting-rate-range-for-small-oil-leases).
+`kept_fixed_fit_reason` explains why the fixed fit was kept after the second
+attempt. See the [six-month study results and limits](../production-methods.md#starting-rate-range-for-small-oil-leases).
 
 ## Forecast after a recent jump when the fit is refused
 

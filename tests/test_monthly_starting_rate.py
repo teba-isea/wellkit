@@ -29,6 +29,47 @@ def test_explicit_fixed_equals_the_default():
     )
 
 
+def test_candidate_settings(monkeypatch):
+    calls = []
+    modular = production.forecast_monthly_modular
+
+    def record_fit(rows, model, **options):
+        if isinstance(model, production.MonthlyTHM):
+            calls.append((model, options))
+        return modular(rows, model, **options)
+
+    monkeypatch.setattr(production, "forecast_monthly_modular", record_fit)
+    history, _ = EVAL["reference"](3)
+    production.forecast_monthly_with_fallback(
+        history, as_of=AS_OF, months=MONTHS, starting_rate_range="lease_scaled"
+    )
+    (model, options), = calls
+    assert model.annual_secant_bounds == (1e-6, 0.8)
+    assert model.final_b_bounds == (0.5, 1.5)
+    assert model.telf_bounds_days == (5, 50)
+    assert options["window"] == production.MonthlyWindow(mode="first_peak")
+    assert options["objective"] == production.MonthlyObjective(
+        residual="log", loss="soft_l1", scale=0.35, log_offset_bbl_day=1e-6
+    )
+    assert options["zeros"] == "retain"
+    assert options["fallback"] == "raise"
+    assert options["max_nfev"] == 400
+
+
+def test_future_volume_does_not_affect_the_lease_scaled_fit():
+    history, truth = EVAL["reference"](3)
+    request = {"as_of": AS_OF, "months": MONTHS, "starting_rate_range": "lease_scaled"}
+    forecast = production.forecast_monthly_with_fallback(history, **request)
+    history.append(decline.MonthlyVolume(date(2025, 1, 1), 31_000))
+    result = production.forecast_monthly_with_fallback(history, **request)
+    assert result.starting_rate_range == "lease_scaled"
+    assert result.detail.model.q0_bounds_bbl_day == forecast.detail.model.q0_bounds_bbl_day
+    assert result.forecast == forecast.forecast
+    assert [row.volume_bbl for row in result.forecast] == pytest.approx(
+        truth, rel=EVAL["CASE"]["relative_truth_tolerance"]
+    )
+
+
 @pytest.mark.parametrize("choice", ["auto", None, 10])
 def test_invalid_starting_rate_choice(choice):
     with pytest.raises(WellkitError) as caught:
@@ -97,8 +138,35 @@ def test_candidate_refusal_keeps_the_fixed_fit(monkeypatch, reason):
     assert kept.fit_failure_code is None
 
 
-def test_reported_zero_remains_in_the_fit_window():
+@pytest.mark.parametrize("volume", [-1, 0], ids=["negative", "zero"])
+def test_candidate_volume_validation(monkeypatch, volume):
     history, _ = EVAL["reference"](3)
+    request = {"as_of": AS_OF, "months": MONTHS}
+    fixed = production.forecast_monthly_with_fallback(history, **request)
+    modular = production.forecast_monthly_modular
+
+    def replace_candidate_volume(rows, model, **options):
+        fit = modular(rows, model, **options)
+        if isinstance(model, production.THMRecipeP):
+            return fit
+        head, *tail = fit.forecast
+        return replace(fit, forecast=(replace(head, volume_bbl=volume), *tail))
+
+    monkeypatch.setattr(production, "forecast_monthly_modular", replace_candidate_volume)
+    result = production.forecast_monthly_with_fallback(
+        history, starting_rate_range="lease_scaled", **request
+    )
+    if volume == -1:
+        assert result == replace(fixed, kept_fixed_fit_reason="invalid_forecast")
+        assert result.starting_rate_range == "fixed"
+    else:
+        assert result.starting_rate_range == "lease_scaled"
+        assert result.kept_fixed_fit_reason is None
+        assert result.forecast[0] == production.ScenarioVolume(fixed.forecast[0].month_end, 0)
+
+
+def test_reported_zero_remains_in_the_fit_window():
+    history, truth = EVAL["reference"](3)
     zero_month = history[12].month
     history[12] = replace(history[12], volume_bbl=0)
     result = production.forecast_monthly_with_fallback(
@@ -106,4 +174,6 @@ def test_reported_zero_remains_in_the_fit_window():
     )
     assert result.starting_rate_range == "lease_scaled"
     assert result.detail.zero_months == (zero_month,)
-    assert all(row.volume_bbl > 0 for row in result.forecast)
+    assert [row.volume_bbl for row in result.forecast] == pytest.approx(
+        truth, rel=EVAL["CASE"]["reported_zero_relative_truth_tolerance"]
+    )

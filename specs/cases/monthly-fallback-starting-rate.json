@@ -8,5 +8,6 @@
   "small_bbl_day": 3,
   "large_bbl_day": 1000,
   "relative_truth_tolerance": 0.10,
+  "reported_zero_relative_truth_tolerance": 0.06,
   "large_relative_change_limit": 0.015
 }

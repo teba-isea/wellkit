@@ -38,8 +38,6 @@ volumes for each method. Compare predictions of reported production with
 later reports. An operating-hours scenario describes volume for the future
 availability you supplied.
 
-[Python reference](python-api/production.md) · [Contract and synthetic cases](../specs/monthly-forecast-methods.md)
-
 ## Starting-rate range for small oil leases
 
 Use `starting_rate_range="lease_scaled"` to try the lease-scaled fit on a
@@ -47,8 +45,9 @@ small oil lease. The study defined small as under 10 bbl/d on average across
 the last three reported months. The choice is opt-in and the study gives
 no reason to prefer it on large leases.
 
-A six-month test drew 5,000 Texas oil leases. Among the scored leases with
-production, median error per lease fell from 37.1 % to 32.6 %. Total
+A six-month test drew 5,000 Texas oil leases, scored 4,469, and dropped
+531 because a month was missing. Among the scored leases with production,
+median error per lease fell from 37.1 % to 32.6 %. Total
 absolute error divided by observed oil for the small leases fell from
 62.1 % to 59.1 %. Overall total error was practically equal, at 32.43 %
 and 32.29 %. Forecasts for the small leases still came out 21 % low in total.
@@ -57,3 +56,5 @@ A rehearsal on earlier leases failed the total-bias condition because two
 very large leases moved the total further below reported production. The
 test covered six months of Texas oil leases, with simulated reporting delays.
 [Starting-rate options and result fields](python-api/production.md#monthly-forecast-with-fallback).
+
+[Python reference](python-api/production.md) · [Contract and synthetic cases](../specs/monthly-forecast-methods.md)
