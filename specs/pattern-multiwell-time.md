@@ -279,6 +279,8 @@ The report does not state how many days its year has. A year of 3.16e7 s
 (365.74 days) is **inferred from the three printed values, not stated by the
 report**: with it, the report's closed form (Equation 2) rounds to all three,
 and with 365.25 days it does not. Wellkit agrees with Equation 2, in days,
-within 0.05 % in this case. The case covers the straight line between
+within 0.05 % in this case. The report's conclusions also quote the
+injection rate as 3.65e6 m3/yr, which implies a 365-day year; with that year,
+Equation 2 does not reproduce all three printed times. The case covers the straight line between
 the wells and a balanced pair only. Uncertainty in thickness, porosity, rates
 and homogeneity is not estimated.

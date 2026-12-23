@@ -311,8 +311,8 @@ def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[
     if (boundaries[0] != 0 or boundaries[-1] != 1 or
             any(a >= b for a, b in zip(boundaries, boundaries[1:]))):
         _fail("invalid_partition",
-              "boundaries_in_turns do not increase. Expected values rising strictly from 0 to 1 "
-              "turn",
+              "boundaries_in_turns does not rise from 0 to 1. Expected values rising strictly from "
+              "0 to 1 turn",
               "boundaries_in_turns")
     weights = tuple(SeedWeight(injector.injector_id, index, (b-a).numerator, (b-a).denominator)
                     for index, (a, b) in enumerate(zip(boundaries, boundaries[1:])))

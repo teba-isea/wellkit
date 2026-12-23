@@ -240,7 +240,8 @@ def call(operation_id: str, request: dict) -> dict:
         for key, parameter in parameters.parameters.items():
             value = arguments.get(key, parameter.default)
             if getattr(type(value), "__stability__", None) == "experimental":
-                raise WellkitError("experimental options have no stable call contract",
+                raise WellkitError(f"experimental_operation: {key} = {type(value).__name__}. "
+                                   "Expected an option with a stable call contract",
                                    code="experimental_operation", field=key)
         if (name == "decline.eur_sensitivity"
                 and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):

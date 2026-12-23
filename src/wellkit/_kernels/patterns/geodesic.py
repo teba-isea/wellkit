@@ -164,7 +164,7 @@ def _inverse(backend, p, q):
     distance = _number(result.distance_m, "invalid_backend_result", "distance_m")
     azimuth = _number(result.initial_azimuth_deg, "invalid_backend_result", "initial_azimuth_deg")
     if distance < 0 or not -180 <= azimuth <= 180:
-        _fail("invalid_backend_result", f"backend returned {distance} m and {azimuth} degrees; require "
+        _fail("invalid_backend_result", f"backend = {distance} m and {azimuth} degrees. Expected "
               "distance >= 0 m and azimuth from -180 to 180 degrees", "backend")
     return InverseGeodesic(distance, azimuth)
 
@@ -259,7 +259,7 @@ def geodesic_geometry(members: Iterable[GeographicMember], *, center_role: str, 
                                 "backend") from error
         area = _number(area, "invalid_backend_result", "area_m2")
         if not 0 <= area < HEMISPHERE_M2:
-            _fail("invalid_backend_result", f"backend area {area} m2 must be from 0 (counterclockwise "
+            _fail("invalid_backend_result", f"backend area = {area} m2. Expected from 0 (counterclockwise "
                   f"positive) to below the hemisphere {HEMISPHERE_M2:g} m2", "backend")
         contour = vertices+vertices[:1]
     else:
