@@ -64,7 +64,7 @@ class WaterTests(unittest.TestCase):
         low = viscosity_mccain(**dict(self.inputs, pressure_psia=1000))
         high = viscosity_mccain(**dict(self.inputs, pressure_psia=10000))
         # Independently evaluated pressure factors at 1000 and 10000 psia.
-        self.assertAlmostEqual(high / low, 1.70757 / 1.0374012, places=12)
+        self.assertAlmostEqual(high / low, 1.71297 / 1.0428012, places=12)
 
     def test_missing_or_unknown_units_are_not_inferred(self):
         with self.assertRaises(TypeError):

@@ -202,7 +202,7 @@ def gas_from_gravity(*, gas_specific_gravity_air: float, air_molar_mass_g_mol: f
 
 
 def gas_pseudocritical_mccain(*, gas_specific_gravity_air: float) -> PseudocriticalProperties:
-    """Sutton pseudocritical pressure and temperature as printed by McCain (eqs. 23-24)."""
+    """Sutton pseudocritical pressure and temperature as printed by McCain (eqs. 24-25)."""
     return pseudocritical_mccain(gas_specific_gravity_air=gas_specific_gravity_air,
                                  dry_hydrocarbon_gas=True)
 

@@ -57,7 +57,7 @@ def _viscosity_mccain(t: float, p: float, s: float) -> float:
     b = (1.12166 - 0.0263951*s + 0.000679461*s**2
          + 0.0000547119*s**3 - 0.00000155586*s**4)
     atmospheric_cp = a * t**(-b)
-    return atmospheric_cp * (0.994 + 4.0295e-5*p + 3.1062e-9*p**2)
+    return atmospheric_cp * (0.9994 + 4.0295e-5*p + 3.1062e-9*p**2)
 
 
 @dataclass(frozen=True)
