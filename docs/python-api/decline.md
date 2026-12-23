@@ -263,7 +263,7 @@ after a failed attempt.
 ## Fractional decline ages
 
 PLE, SEPD and Duong expose experimental Python methods for finite, fractional
-days. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
+days. They stay experimental until a published solved value confirms them. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
 including positive ages before its rate anchor.
 
 | Method | Result |
@@ -272,6 +272,7 @@ including positive ages before its rate anchor.
 | `model.cumulative_at_age(age_days)` | bbl from model age zero. This is a modeled primitive. |
 | `model.volume_between_ages(start_days, stop_days)` | Direct bbl over a positive-width interval. The calculation resolves short late intervals without subtracting rounded cumulative totals. |
 
+The three parameter constructors are stable.
 `PLE.from_loss_ratio` accepts the coefficient of `t**(n-1)` in the instantaneous
 loss ratio and divides it by n to obtain `d_hat_per_day_n`. Both coefficients
 have units of day to the power minus n. `d_infinity_per_day` is the constant
@@ -424,7 +425,7 @@ Use the code to identify the rejection. See the [full catalog](error-codes.md) f
 forecast(curve, *, as_of, months) -> tuple[ForecastRow, ...]
 ```
 
-Projects any curve onto calendar months after `as_of`, which must be a month end. The first row is `as_of` with zero volume and the rate at the start of the next day. Each following row integrates one full calendar month.
+Projects a curve onto calendar months after `as_of`, which must be a month end. `curve` is an `Arps`, `Duong`, `SEPD`, `PLE`, `Schedule`, `LateBDF`, `ArpsProfile` or `ProductionCurve`. The THM curves have no calendar anchor and are not accepted. The first row is `as_of` with zero volume and the rate at the start of the next day. Each following row integrates one full calendar month.
 
 `ForecastRow`: `month_end` (date), `volume_bbl` (month integral), `cumulative_bbl` (since `as_of`), `rate_bbl_day` (instantaneous rate at the start of the day after `month_end`).
 
@@ -608,7 +609,7 @@ decline.nominal_to_effective(0.5, interval=4, b=0.5, convention="secant", effect
 decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective_unit="percent")     # 0.25
 ```
 
-## Extended Arps profiles
+## Period conversion and Arps profiles
 
 `convert_decline(value, *, from_period_days, to_period_days,
 from_convention, to_convention, b, from_unit, to_unit)` converts a nominal slope
@@ -618,44 +619,60 @@ days, choose `"nominal"`, `"tangent"` or `"secant"` for each representation and
 supports b above 1, and signed growth when b and decline are both negative. An effective loss close to 100%
 can lose precision on round-trip.
 
-`ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, end_days=None,
-transitions=(), terminal_decline_per_day=None)` evaluates a declared profile.
-Supply nominal decline per day and a positive surface rate in bbl/day. Use
-`rate_at_days`, `cumulative_at_days` and `volume_between_days` for fractional
-elapsed days. Use `rate`, `volume` and `forecast` for calendar dates.
-`diagnostics_at_days` returns nominal D, beta measured from the profile's
-origin, and the active b. `time_at_rate` gives an elapsed day for a strictly
-monotone profile.
-
-Pass `ArpsTransition(at_days, b)` in an ordered tuple to inherit rate and
-nominal decline while changing the exponent. To start with growth, give
-negative D and b and declare an endpoint or a splice. At a growth splice,
-supply the new nonnegative `decline_per_day` on the transition. A terminal
-decline threshold switches the last declining segment to exponential where it
-reaches that threshold. Diagnostics use the segment to the right of a knot.
-
-The conversion is stable and available through `wellkit.call`. The profiles are
-experimental Python APIs.
+The conversion is stable and available through `wellkit.call`.
 [Equations and domain](../../specs/arps-profiles.md) ·
 [Runnable example](../../examples/arps_profiles.py)
 
-### General Arps profiles
+### Arps profiles with segments
 
-`GeneralArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, segments=(), end_days=None)`
-adds independent fractional-day splices. Each `ArpsSegment(at_days, *,
-q0_bbl_day=None, decline_per_day=None, b=None)` inherits unspecified values.
-Supply a zero rate to shut in and explicit nominal D to restart. Use the
-same fractional elapsed-day rate, volume and diagnostics as `ArpsProfile`.
-The general inverse returns the unique forward solution and reports
-`flat_rate`, `ambiguous_rate` or `unreachable_rate` otherwise. Both profiles
-and `ArpsSegment` expose `parameter_descriptors()`, a tuple of records with
-field names, units and domains. See the [general profile contract](../../specs/petbox-decline-options.md#general-fractional-arps).
+`ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, segments=(),
+end_days=None, terminal_decline_per_day=None)` evaluates a declared profile of
+one surface stream. Rates are in bbl/day, ages in days since `anchor` and
+declines nominal per day. A negative decline is growth.
+
+| Argument | Meaning and limits |
+| --- | --- |
+| `q0_bbl_day` | At least 0. At 0, `decline_per_day` and `b` are 0. |
+| `decline_per_day` | Any finite value. 0 holds the rate. |
+| `b` | Dimensionless. Above 0 needs a decline of at least 0; below 0 needs a negative decline. |
+| `segments` | Tuple of `ArpsSegment(at_days, *, q0_bbl_day=None, decline_per_day=None, b=None)` in increasing order of `at_days`. An omitted value continues from the segment before. `q0_bbl_day=0` shuts the well in; restarting needs `decline_per_day`. |
+| `end_days` | Last valid age. Required when the last segment grows. |
+| `terminal_decline_per_day` | Turns the last segment exponential where its decline falls to this value. |
+
+`rate_at_days`, `cumulative_at_days` and `volume_between_days` take fractional
+elapsed days. `rate`, `volume` and `decline.forecast` take calendar dates.
+`knots_days` lists where segments start. `diagnostics_at_days` returns an
+`ArpsDiagnostics(decline_per_day, beta, b)`, using the segment to the right of a
+knot. `time_at_rate` returns the only elapsed day with that rate, and raises
+`flat_rate`, `ambiguous_rate` or `unreachable_rate` when there is no single one.
+The records serialize to JSON, and `wellkit.call("decline.forecast", ...)`
+accepts an `ArpsProfile`.
+
+```python
+from datetime import date
+from wellkit.decline import ArpsProfile, ArpsSegment
+
+curve = ArpsProfile(date(2024, 1, 1), 500, 0.01, 1.2,
+                    segments=(ArpsSegment(365, b=0.5),),
+                    terminal_decline_per_day=0.0002)
+curve.cumulative_at_days(3650)  # bbl
+```
+
+Use `Arps` for one segment with `b` in [0, 1] and calendar dates only. Use
+`ArpsProfile` for segments, fractional days, growth or `b` above 1. Use
+`ProductionCurve` when the well starts with a ramp or a plateau, which an Arps
+segment cannot express as a straight line. The dated `Schedule` remains for
+segments that start on calendar dates.
+[Equations and domain](../../specs/arps-profiles.md) ·
+[Runnable example](../../examples/arps_profiles.py)
 
 ## Classic production scenarios
 
 These operations use nominal decline per day and surface volumes in bbl.
-`solve_target_eur` and `TargetEUR` are stable and available through
-`wellkit.call`; the curve, its stages and the cumulative fit are experimental. See the [equations and assumptions](../../specs/classic-production.md)
+`ProductionCurve`, `Ramp` and `Plateau` are stable, and `decline.forecast`
+accepts the curve, also through `wellkit.call`. `solve_target_eur` and
+`TargetEUR` are stable and have their own `wellkit.call` operation; the
+cumulative fit is experimental. See the [equations and assumptions](../../specs/classic-production.md)
 and [runnable example](../../examples/classic_production.py).
 
 - `ProductionCurve(anchor, q0_bbl_day, decline_per_day, b, *, ramp=None, plateau=None,

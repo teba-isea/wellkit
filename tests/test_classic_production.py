@@ -90,7 +90,8 @@ def test_nonzero_ramp_without_plateau_and_fractional_intervals():
     response = call("decline.forecast", {
         "curve": serialize.to_dict(curve), "as_of": "2024-01-31", "months": 1,
     })
-    assert response["error"]["code"] == "experimental_operation"
+    assert serialize.from_dict(response["result"]) == decline.forecast(
+            curve, as_of=date(2024, 1, 31), months=1)
 
 
 def test_fit_minimizes_noisy_cumulative_volume_residuals_in_bbl():

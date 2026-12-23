@@ -47,19 +47,9 @@ option marks describe compatibility in the stable modules.
 
 | Export | Experimental scope |
 | --- | --- |
-| `wellkit.decline.ArpsDiagnostics` | Entire export |
-| `wellkit.decline.ArpsParameter` | Entire export |
-| `wellkit.decline.ArpsProfile` | Entire export |
-| `wellkit.decline.ArpsSegment` | Entire export |
-| `wellkit.decline.ArpsTransition` | Entire export |
-| `wellkit.decline.GeneralArpsProfile` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |
-| `wellkit.decline.Plateau` | Entire export |
-| `wellkit.decline.ProductionCurve` | Entire export |
-| `wellkit.decline.Ramp` | Entire export |
 | `wellkit.decline.fit_cumulative_time` | Entire export |
-| `wellkit.decline.forecast` | With `ArpsProfile` or `ProductionCurve` |
 | `wellkit.decline.FreeB` | Entire export |
 | `wellkit.decline.FreeBMonthlyFit` | Entire export |
 | `wellkit.decline.RateTimeFreeB` | Entire export |
@@ -130,21 +120,20 @@ release. Importing them emits no stability warnings.
 
 ### Experimental members of stable records
 
-These fractional-age methods and parameter constructors warn on first call.
+These fractional-age methods warn on first call. The parameter constructors
+`PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`
+are stable.
 See the [decline API](python-api/decline.md#fractional-decline-ages).
 
 | Member | Experimental scope |
 | --- | --- |
 | `wellkit.decline.PLE.cumulative_at_age` | Entire member |
-| `wellkit.decline.PLE.from_loss_ratio` | Entire member |
 | `wellkit.decline.PLE.rate_at_age` | Entire member |
 | `wellkit.decline.PLE.volume_between_ages` | Entire member |
 | `wellkit.decline.SEPD.cumulative_at_age` | Entire member |
-| `wellkit.decline.SEPD.from_power_coefficient` | Entire member |
 | `wellkit.decline.SEPD.rate_at_age` | Entire member |
 | `wellkit.decline.SEPD.volume_between_ages` | Entire member |
 | `wellkit.decline.Duong.cumulative_at_age` | Entire member |
-| `wellkit.decline.Duong.from_day_one` | Entire member |
 | `wellkit.decline.Duong.rate_at_age` | Entire member |
 | `wellkit.decline.Duong.volume_between_ages` | Entire member |
 

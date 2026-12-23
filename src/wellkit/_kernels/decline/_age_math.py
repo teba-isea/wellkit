@@ -1,21 +1,25 @@
 """Scalar validation and log-space arithmetic for fractional decline curves."""
 
-from math import exp, expm1, isfinite, log, log1p
+from math import exp, expm1, inf, isfinite, log, log1p
 
 from ..._errors import WellkitError
 from .arps_monthly import _finite_number
+from .classic_production import _got
 
 
 def _number(value, name, *, zero=False):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WellkitError(f"{name} must be a finite number", code="invalid_number")
+        raise WellkitError(f"{name} must be a finite number, got {_got(value)}",
+                           code="invalid_number", field=name)
     try:
-        value = float(value)
+        number = float(value)
     except OverflowError:
-        raise WellkitError(f"{name} must be finite", code="invalid_number") from None
-    if not isfinite(value) or (value < 0 if zero else value <= 0):
-        raise WellkitError(f"invalid {name}", code="invalid_number")
-    return value
+        number = inf
+    if not isfinite(number) or (number < 0 if zero else number <= 0):
+        limit = "at least 0" if zero else "above 0"
+        raise WellkitError(f"{name} must be finite and {limit}, got {_got(value)}",
+                           code="invalid_number", field=name)
+    return number
 
 
 def _age(days: float, *, positive: bool = False) -> float:

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Stabilize `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts them without a warning, also through `wellkit.call`, and the records can be stored as JSON.
+- `ArpsProfile` now covers `GeneralArpsProfile`, which is removed, as are `ArpsTransition`, `ArpsParameter` and `parameter_descriptors()`. Pass `segments=(ArpsSegment(at_days, b=b),)` where you passed `transitions=(ArpsTransition(at_days, b),)`, and replace `GeneralArpsProfile(` with `ArpsProfile(`. Values are unchanged.
+- A segment may now raise `b` or reset the decline, `b=0` allows exponential growth and a positive `b` is accepted on a flat segment. A last segment that grows needs `end_days`. `time_at_rate` answers whenever exactly one day has the rate, so `nonmonotone_rate` is gone; it raises `flat_rate` or `ambiguous_rate` otherwise, and a zero rate is now `unreachable_rate` or `flat_rate` instead of `invalid_rate`.
+- `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one` are stable. `from_day_one` names `q1_bbl_day` when it rejects the rate. The fractional-age methods stay experimental.
+- Rejections of these curves and constructors name the field, the value and the limit.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.

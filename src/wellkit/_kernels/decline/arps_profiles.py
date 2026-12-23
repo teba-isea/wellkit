@@ -1,4 +1,4 @@
-"""Scalar Arps profiles on a continuous elapsed-day clock."""
+"""Segmented Arps profile on a continuous elapsed-day clock."""
 
 from bisect import bisect_right
 from dataclasses import dataclass, field
@@ -8,30 +8,34 @@ from sys import float_info
 
 from ..._errors import WellkitError
 from .arps_general import _log_ratio
+from .classic_production import _got
 
 
-def _number(value: float, name: str, code: str) -> float:
+def _number(value: float, name: str, code: str, unit: str) -> float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         try:
-            value = float(value)
-            if isfinite(value):
-                return value
+            number = float(value)
+            if isfinite(number):
+                return number
         except OverflowError:
             pass
-    raise WellkitError(f"{name} must be finite", code=code, field=name)
+    raise WellkitError(f"{name} must be a finite number in {unit}, got {_got(value)}",
+                       code=code, field=name)
 
 
-def _date(value: date) -> date:
+def _date(value: date, name: str) -> date:
     if type(value) is not date:
-        raise WellkitError("expected datetime.date", code="invalid_date")
+        raise WellkitError(f"{name} must be a datetime.date without a time, got {_got(value)}",
+                           code="invalid_date", field=name)
     return value
 
 
-def _age(value: float) -> float:
-    value = _number(value, "elapsed_days", "invalid_time")
-    if value < 0:
-        raise WellkitError("elapsed days must be nonnegative", code="invalid_time")
-    return value
+def _age(value: float, name: str = "elapsed_days") -> float:
+    number = _number(value, name, "invalid_time", "days")
+    if number < 0:
+        raise WellkitError(f"{name} must be at least 0 days, got {number!r}",
+                           code="invalid_time", field=name)
+    return number
 
 
 def _exp_result(exponent: float, quantity: str) -> float:
@@ -45,57 +49,14 @@ def _exp_result(exponent: float, quantity: str) -> float:
 class ArpsDiagnostics:
     """Local nominal daily decline, global-age beta, and Arps exponent."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     decline_per_day: float
     beta: float
     b: float | None
 
 
 @dataclass(frozen=True)
-class ArpsTransition:
-    """A new exponent, with a declared D only for the end of growth."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    at_days: float
-    b: float
-    decline_per_day: float | None = field(default=None, kw_only=True)
-
-    def __post_init__(self):
-        age = _number(self.at_days, "at_days", "invalid_transition")
-        b = _number(self.b, "b", "invalid_transition")
-        decline = self.decline_per_day
-        if decline is not None:
-            decline = _number(decline, "decline_per_day", "invalid_transition")
-        if age <= 0 or b < 0 or (decline is not None and decline < 0):
-            raise WellkitError("transition needs positive age, nonnegative b and nonnegative new D",
-                               code="invalid_transition")
-        object.__setattr__(self, "at_days", age)
-        object.__setattr__(self, "b", b)
-        object.__setattr__(self, "decline_per_day", decline)
-
-
-@dataclass(frozen=True)
-class ArpsParameter:
-    """Name, units and domain of an Arps profile or segment input."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    name: str
-    unit: str
-    domain: str
-
-
-@dataclass(frozen=True)
 class ArpsSegment:
-    """Fractional knot with optional right-hand rate, decline and exponent."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
+    """A segment from at_days. An omitted value is inherited from the segment before."""
 
     at_days: float
     q0_bbl_day: float | None = field(default=None, kw_only=True)
@@ -103,25 +64,19 @@ class ArpsSegment:
     b: float | None = field(default=None, kw_only=True)
 
     def __post_init__(self):
-        age = _number(self.at_days, "at_days", "invalid_transition")
+        age = _number(self.at_days, "at_days", "invalid_transition", "days")
         if age <= 0:
-            raise WellkitError("segment age must be positive", code="invalid_transition")
+            raise WellkitError(f"at_days must be above 0 days, got {age!r}",
+                               code="invalid_transition", field="at_days")
         object.__setattr__(self, "at_days", age)
-        for name in ("q0_bbl_day", "decline_per_day", "b"):
+        for name, unit in (("q0_bbl_day", "bbl/day"), ("decline_per_day", "1/day"),
+                           ("b", "dimensionless units")):
             value = getattr(self, name)
             if value is not None:
-                object.__setattr__(self, name, _number(value, name, "invalid_transition"))
+                object.__setattr__(self, name, _number(value, name, "invalid_transition", unit))
         if self.q0_bbl_day is not None and self.q0_bbl_day < 0:
-            raise WellkitError("segment rate must be nonnegative", code="invalid_transition")
-
-    @classmethod
-    def parameter_descriptors(cls) -> tuple[ArpsParameter, ...]:
-        return (
-            ArpsParameter("at_days", "day", "Finite positive age, increasing and before the endpoint."),
-            ArpsParameter("q0_bbl_day", "bbl/day", "Inherit the incoming rate or specify a finite nonnegative rate."),
-            ArpsParameter("decline_per_day", "1/day", "Inherit local D or specify a finite signed D. A restart needs D."),
-            ArpsParameter("b", "dimensionless", "Inherit or specify finite b. Nonzero b shares the sign of nonzero D."),
-        )
+            raise WellkitError(f"q0_bbl_day must be at least 0 bbl/day, got {self.q0_bbl_day!r}",
+                               code="invalid_transition", field="q0_bbl_day")
 
 
 @dataclass(frozen=True)
@@ -214,8 +169,11 @@ def _splice(previous: _ArpsBranch, age: float, b: float,
 
 def _terminal(previous: _ArpsBranch, target: float) -> _ArpsBranch:
     if not 0 < target <= previous.decline or (target < previous.decline and not previous.b):
-        raise WellkitError("terminal decline must be positive and reachable",
-                           code="invalid_terminal_decline")
+        limit = ("at most" if previous.b > 0 else "equal to")
+        raise WellkitError(
+            f"terminal_decline_per_day must be above 0 and {limit} {previous.decline!r} 1/day, "
+            f"the decline of the last segment (b={previous.b!r}), got {target!r} 1/day",
+            code="invalid_terminal_decline", field="terminal_decline_per_day")
     if target == previous.decline:
         return _ArpsBranch(previous.start, previous.rate, target, 0.0)
 
@@ -235,10 +193,115 @@ def _terminal(previous: _ArpsBranch, target: float) -> _ArpsBranch:
     return _ArpsBranch(branch.start, branch.rate, target, 0.0)
 
 
-class _ElapsedArps:
+def _check_branch(branch: _ArpsBranch, code: str, where: str) -> None:
+    rate, decline, b = branch.rate, branch.decline, branch.b
+    if rate < 0:
+        name, limit = "q0_bbl_day", f"must be at least 0 bbl/day, got {rate!r}"
+    elif rate == 0 and (decline or b):
+        name = "decline_per_day" if decline else "b"
+        limit = (f"must be 0 when q0_bbl_day is 0 bbl/day, got {getattr(branch, name.split('_')[0])!r}"
+                 + (" 1/day" if decline else ""))
+    elif b > 0 and decline < 0:
+        name, limit = "b", f"must be at most 0 when decline_per_day is {decline!r} 1/day, got {b!r}"
+    elif b < 0 and decline >= 0:
+        name, limit = "b", f"must be at least 0 when decline_per_day is {decline!r} 1/day, got {b!r}"
+    else:
+        return
+    raise WellkitError(f"{where}{name} {limit}", code=code, field=where + name)
+
+
+@dataclass(frozen=True)
+class ArpsProfile:
+    """Arps rate and volume over one or more segments with fractional elapsed days.
+
+    Rates are in bbl/day, volumes in bbl and nominal declines in 1/day. A
+    negative decline is growth.
+    """
+
     anchor: date
-    end_days: float | None
-    _branches: tuple[_ArpsBranch, ...]
+    q0_bbl_day: float
+    decline_per_day: float
+    b: float
+    segments: tuple[ArpsSegment, ...] = field(default=(), kw_only=True)
+    end_days: float | None = field(default=None, kw_only=True)
+    terminal_decline_per_day: float | None = field(default=None, kw_only=True)
+    _branches: tuple[_ArpsBranch, ...] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        _date(self.anchor, "anchor")
+        for name, unit in (("q0_bbl_day", "bbl/day"), ("decline_per_day", "1/day"),
+                           ("b", "dimensionless units")):
+            object.__setattr__(self, name, _number(getattr(self, name), name, "invalid_model", unit))
+        end = self.end_days
+        if end is not None:
+            end = _age(end, "end_days")
+            if end == 0:
+                raise WellkitError("end_days must be above 0 days, got 0.0",
+                                   code="invalid_time", field="end_days")
+            object.__setattr__(self, "end_days", end)
+        first = _ArpsBranch(0.0, self.q0_bbl_day, self.decline_per_day, self.b)
+        _check_branch(first, "invalid_model", "")
+        if type(self.segments) is not tuple:
+            raise WellkitError(f"segments must be a tuple of ArpsSegment records, got {_got(self.segments)}",
+                               code="invalid_transition", field="segments")
+
+        branches = [first]
+        for index, segment in enumerate(self.segments):
+            previous = branches[-1]
+            where = f"segments[{index}]."
+            if type(segment) is not ArpsSegment:
+                raise WellkitError(f"segments[{index}] must be an ArpsSegment, got {_got(segment)}",
+                                   code="invalid_transition", field=f"segments[{index}]")
+            if segment.at_days <= previous.start or (end is not None and segment.at_days >= end):
+                limit = f"above {previous.start!r}" + (f" and below {end!r}" if end is not None else "")
+                raise WellkitError(f"{where}at_days must be {limit} days, got {segment.at_days!r}",
+                                   code="invalid_transition", field=where + "at_days")
+            age = segment.at_days - previous.start
+            rate = segment.q0_bbl_day
+            decline, b = segment.decline_per_day, segment.b
+            if rate == 0:
+                decline = 0.0 if decline is None else decline
+                b = 0.0 if b is None else b
+            else:
+                if rate is None:
+                    rate = previous.rate_at(age)
+                    if not rate and previous.rate:
+                        raise WellkitError("incoming splice rate rounds to zero", code="numeric_range")
+                elif not previous.rate and decline is None:
+                    raise WellkitError(f"{where}decline_per_day is required, in 1/day, to restart from "
+                                       "0 bbl/day", code="invalid_transition",
+                                       field=where + "decline_per_day")
+                if decline is None:
+                    _, decline = previous.state(age)
+                    if not decline and previous.decline:
+                        raise WellkitError("incoming splice decline rounds to zero", code="numeric_range")
+                b = previous.b if b is None else b
+            branch = _ArpsBranch(segment.at_days, rate, decline, b)
+            _check_branch(branch, "invalid_transition", where)
+            branches.append(branch)
+
+        last = branches[-1]
+        if self.terminal_decline_per_day is not None:
+            target = _number(self.terminal_decline_per_day, "terminal_decline_per_day",
+                             "invalid_terminal_decline", "1/day")
+            terminal = _terminal(last, target)
+            if end is not None and terminal.start >= end:
+                raise WellkitError(
+                    f"terminal_decline_per_day {target!r} 1/day is reached at {terminal.start!r} days, "
+                    f"which must be before end_days {end!r}",
+                    code="invalid_terminal_decline", field="terminal_decline_per_day")
+            if terminal.start == last.start:
+                branches[-1] = terminal
+            else:
+                branches.append(terminal)
+            object.__setattr__(self, "terminal_decline_per_day", target)
+        elif last.decline < 0:
+            if end is None:
+                raise WellkitError("end_days is required, in days, when the last segment grows: "
+                                   "set it or add a later segment", code="invalid_model",
+                                   field="end_days")
+            last.rate_at(end - last.start)
+        object.__setattr__(self, "_branches", tuple(branches))
 
     @property
     def knots_days(self) -> tuple[float, ...]:
@@ -248,7 +311,8 @@ class _ElapsedArps:
     def _checked_age(self, elapsed_days: float) -> float:
         days = _age(elapsed_days)
         if self.end_days is not None and days > self.end_days:
-            raise WellkitError("elapsed day exceeds profile endpoint", code="outside_profile")
+            raise WellkitError(f"elapsed_days must be at most end_days {self.end_days!r}, got {days!r}",
+                               code="outside_profile", field="elapsed_days")
         return days
 
     def _branch_at(self, days: float) -> _ArpsBranch:
@@ -265,7 +329,8 @@ class _ElapsedArps:
         """Integrate surface volume in bbl over [start, stop)."""
         start, stop = self._checked_age(start), self._checked_age(stop)
         if stop < start:
-            raise WellkitError("stop precedes start", code="invalid_interval")
+            raise WellkitError(f"stop must be at least start {start!r} days, got {stop!r}",
+                               code="invalid_interval", field="stop")
         if stop == start:
             return 0.0
         edges = (start, *(knot for knot in self.knots_days if start < knot < stop), stop)
@@ -292,223 +357,34 @@ class _ElapsedArps:
             raise WellkitError("beta exceeds floating-point range", code="numeric_range")
         return ArpsDiagnostics(decline, beta, branch.b if branch.decline else None)
 
-    def _elapsed(self, at: date) -> int:
-        elapsed = (_date(at) - self.anchor).days
+    def _elapsed(self, at: date, name: str) -> int:
+        elapsed = (_date(at, name) - self.anchor).days
         if elapsed < 0:
-            raise WellkitError("date precedes profile anchor", code="before_anchor")
+            raise WellkitError(f"{name} must be on or after anchor {self.anchor}, got {at}",
+                               code="before_anchor", field=name)
         return elapsed
 
     def rate(self, at: date) -> float:
         """Instantaneous rate in bbl/day at the start of a calendar date."""
-        return self.rate_at_days(self._elapsed(at))
+        return self.rate_at_days(self._elapsed(at, "at"))
 
     def volume(self, start: date, stop: date) -> float:
         """Surface volume in bbl between the starts of two calendar dates."""
-        return self.volume_between_days(self._elapsed(start), self._elapsed(stop))
-
-
-@dataclass(frozen=True)
-class ArpsProfile(_ElapsedArps):
-    """Experimental Arps rate and volume with fractional elapsed days."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    anchor: date
-    q0_bbl_day: float
-    decline_per_day: float
-    b: float
-    end_days: float | None = field(default=None, kw_only=True)
-    transitions: tuple[ArpsTransition, ...] = field(default=(), kw_only=True)
-    terminal_decline_per_day: float | None = field(default=None, kw_only=True)
-    _branches: tuple[_ArpsBranch, ...] = field(init=False, repr=False, compare=False)
-
-    def __post_init__(self):
-        _date(self.anchor)
-        for name in ("q0_bbl_day", "decline_per_day", "b"):
-            object.__setattr__(self, name, _number(getattr(self, name), name, "invalid_model"))
-        if self.q0_bbl_day <= 0 or (self.decline_per_day < 0) != (self.b < 0):
-            raise WellkitError("expected q0 > 0 and either nonnegative D and b or negative D and b",
-                               code="invalid_model")
-        end = self.end_days
-        if end is not None:
-            end = _age(end)
-            if end == 0:
-                raise WellkitError("profile endpoint must be positive", code="invalid_time")
-            object.__setattr__(self, "end_days", end)
-        if type(self.transitions) is not tuple:
-            raise WellkitError("transitions must be a tuple of ArpsTransition records",
-                               code="invalid_transition")
-
-        branches = [_ArpsBranch(0.0, self.q0_bbl_day, self.decline_per_day, self.b)]
-        for transition in self.transitions:
-            previous = branches[-1]
-            if (type(transition) is not ArpsTransition or transition.at_days <= previous.start
-                    or (end is not None and transition.at_days >= end)):
-                raise WellkitError("transition knots must increase strictly within the profile",
-                                   code="invalid_transition")
-            decline = transition.decline_per_day
-            if previous.decline < 0:
-                if decline is None:
-                    raise WellkitError("growth splice needs a declared nonnegative D",
-                                       code="invalid_transition")
-            elif decline is not None or transition.b > previous.b:
-                raise WellkitError("declining transitions inherit D and cannot increase b",
-                                   code="invalid_transition")
-            branches.append(_splice(previous, transition.at_days, transition.b, decline))
-
-        last = branches[-1]
-        if self.terminal_decline_per_day is not None:
-            target = _number(self.terminal_decline_per_day, "terminal_decline_per_day",
-                             "invalid_terminal_decline")
-            terminal = _terminal(last, target)
-            if end is not None and terminal.start >= end:
-                raise WellkitError("terminal knot must be inside the profile",
-                                   code="invalid_terminal_decline")
-            if terminal.start == last.start:
-                branches[-1] = terminal
-            else:
-                branches.append(terminal)
-            object.__setattr__(self, "terminal_decline_per_day", target)
-        if last.decline < 0:
-            if end is None:
-                raise WellkitError("an unspliced growth profile needs an endpoint", code="invalid_model")
-            last.rate_at(end)
-        object.__setattr__(self, "_branches", tuple(branches))
-
-    @classmethod
-    def parameter_descriptors(cls) -> tuple[ArpsParameter, ...]:
-        return (
-            ArpsParameter("anchor", "date", "Calendar date at elapsed day zero."),
-            ArpsParameter("q0_bbl_day", "bbl/day", "Finite and strictly positive."),
-            ArpsParameter("decline_per_day", "1/day", "Finite signed nominal D; negative for bounded growth or a growth splice."),
-            ArpsParameter("b", "dimensionless", "Finite; negative for growth, otherwise nonnegative."),
-            ArpsParameter("end_days", "day", "Optional finite positive endpoint, required for unspliced growth."),
-            ArpsParameter("transitions", "ArpsTransition", "Tuple of increasing knots with nonincreasing b in decline."),
-            ArpsParameter("terminal_decline_per_day", "1/day", "Optional positive decline reachable on the final branch."),
-        )
+        return self.volume_between_days(self._elapsed(start, "start"), self._elapsed(stop, "stop"))
 
     def time_at_rate(self, rate_bbl_day: float) -> float:
-        """Return the elapsed day of a positive rate on a strictly monotone profile."""
-        rate = _number(rate_bbl_day, "rate_bbl_day", "invalid_rate")
-        if rate <= 0:
-            raise WellkitError("inverse rate must be positive", code="invalid_rate")
-        growing = self.decline_per_day < 0 and len(self._branches) == 1
-        if not growing and any(branch.decline <= 0 for branch in self._branches):
-            raise WellkitError("inverse requires a strictly monotone profile", code="nonmonotone_rate")
-        if (growing and rate < self.q0_bbl_day) or (not growing and rate > self.q0_bbl_day):
-            raise WellkitError("rate is outside the forward profile", code="unreachable_rate")
-        if rate == self.q0_bbl_day:
-            return 0.0
-        if self.end_days is not None:
-            end_rate = self.rate_at_days(self.end_days)
-            if (growing and rate > end_rate) or (not growing and rate < end_rate):
-                raise WellkitError("rate is outside the bounded profile", code="unreachable_rate")
-            if rate == end_rate:
-                return self.end_days
-
-        branch = self._branches[0]
-        upper = self.end_days
-        for next_branch in self._branches[1:]:
-            if rate == next_branch.rate:
-                return next_branch.start
-            if rate > next_branch.rate:
-                upper = next_branch.start
-                break
-            branch = next_branch
-        elapsed = branch.start + branch.age_at_rate(rate)
-        if not isfinite(elapsed) or elapsed <= branch.start:
-            raise WellkitError("inverse is unresolved on the elapsed-day clock", code="numeric_range")
-        return min(elapsed, upper) if upper is not None else elapsed
-
-
-@dataclass(frozen=True)
-class GeneralArpsProfile(_ElapsedArps):
-    """Experimental Arps profile with fractional resets, flat spans and shut-ins."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    anchor: date
-    q0_bbl_day: float
-    decline_per_day: float
-    b: float
-    segments: tuple[ArpsSegment, ...] = field(default=(), kw_only=True)
-    end_days: float | None = field(default=None, kw_only=True)
-    _branches: tuple[_ArpsBranch, ...] = field(init=False, repr=False, compare=False)
-
-    def __post_init__(self):
-        _date(self.anchor)
-        for name in ("q0_bbl_day", "decline_per_day", "b"):
-            object.__setattr__(self, name, _number(getattr(self, name), name, "invalid_model"))
-        end = self.end_days
-        if end is not None:
-            end = _age(end)
-            if not end:
-                raise WellkitError("profile endpoint must be positive", code="invalid_time")
-            object.__setattr__(self, "end_days", end)
-        first = _ArpsBranch(0.0, self.q0_bbl_day, self.decline_per_day, self.b)
-        self._validate_branch(first, "invalid_model")
-        if type(self.segments) is not tuple:
-            raise WellkitError("segments must be a tuple of ArpsSegment records", code="invalid_transition")
-        branches = [first]
-        for segment in self.segments:
-            previous = branches[-1]
-            if (type(segment) is not ArpsSegment or segment.at_days <= previous.start
-                    or (end is not None and segment.at_days >= end)):
-                raise WellkitError("segment knots must increase strictly within the profile",
-                                   code="invalid_transition")
-            age = segment.at_days - previous.start
-            rate = segment.q0_bbl_day
-            d, b = segment.decline_per_day, segment.b
-            if rate == 0:
-                d = 0.0 if d is None else d
-                b = 0.0 if b is None else b
-            else:
-                if rate is None:
-                    rate = previous.rate_at(age)
-                    if not rate and previous.rate:
-                        raise WellkitError("incoming splice rate rounds to zero", code="numeric_range")
-                elif not previous.rate and d is None:
-                    raise WellkitError("a restart needs an explicit decline", code="invalid_transition")
-                if d is None:
-                    _, d = previous.state(age)
-                    if not d and previous.decline:
-                        raise WellkitError("incoming splice decline rounds to zero", code="numeric_range")
-                b = previous.b if b is None else b
-            branch = _ArpsBranch(segment.at_days, rate, d, b)
-            self._validate_branch(branch, "invalid_transition")
-            branches.append(branch)
-        object.__setattr__(self, "_branches", tuple(branches))
-
-    @staticmethod
-    def _validate_branch(branch, code):
-        q, d, b = branch.rate, branch.decline, branch.b
-        if q < 0 or (q == 0 and d) or (b and (not d or (d < 0) != (b < 0))):
-            raise WellkitError("segment requires nonnegative rate and compatible decline and exponent",
-                               code=code)
-
-    @classmethod
-    def parameter_descriptors(cls) -> tuple[ArpsParameter, ...]:
-        return (
-            ArpsParameter("anchor", "date", "Calendar date at elapsed day zero."),
-            ArpsParameter("q0_bbl_day", "bbl/day", "Finite and nonnegative. Zero requires flat decline."),
-            ArpsParameter("decline_per_day", "1/day", "Finite signed nominal D. Zero requires b=0."),
-            ArpsParameter("b", "dimensionless", "Finite; nonzero values share the sign of nonzero D."),
-            ArpsParameter("segments", "ArpsSegment", "Tuple of fractional knots in increasing order."),
-            ArpsParameter("end_days", "day", "Optional finite positive endpoint."),
-        )
-
-    def time_at_rate(self, rate_bbl_day: float) -> float:
-        """Return the unique age that attains the target on the forward profile."""
-        rate = _number(rate_bbl_day, "rate_bbl_day", "invalid_rate")
+        """Return the single elapsed day at which the profile has this rate."""
+        rate = _number(rate_bbl_day, "rate_bbl_day", "invalid_rate", "bbl/day")
         if rate < 0:
-            raise WellkitError("inverse rate must be nonnegative", code="invalid_rate")
+            raise WellkitError(f"rate_bbl_day must be at least 0 bbl/day, got {rate!r}",
+                               code="invalid_rate", field="rate_bbl_day")
+
         matches = []
         for branch, following in zip(self._branches, (*self._branches[1:], None), strict=True):
             if branch.decline == 0:
                 if rate == branch.rate:
-                    raise WellkitError("the requested rate occurs on a flat segment", code="flat_rate")
+                    raise WellkitError(f"rate_bbl_day {rate!r} bbl/day is held over a flat segment, "
+                                       "so no single day has it", code="flat_rate", field="rate_bbl_day")
                 continue
             if rate == 0:
                 continue
@@ -528,12 +404,14 @@ class GeneralArpsProfile(_ElapsedArps):
                 if growing != (rate < limit):
                     continue
             elapsed = branch.start + branch.age_at_rate(rate)
-            if elapsed <= branch.start or (stop is not None and elapsed >= stop) or not isfinite(elapsed):
+            if elapsed <= branch.start or not isfinite(elapsed):
                 raise WellkitError("inverse is unresolved on the elapsed-day clock", code="numeric_range")
-            matches.append(elapsed)
+            matches.append(elapsed if stop is None else min(elapsed, stop))
 
         if not matches:
-            raise WellkitError("rate is outside the active segment windows", code="unreachable_rate")
+            raise WellkitError(f"rate_bbl_day {rate!r} bbl/day is not reached by the profile",
+                               code="unreachable_rate", field="rate_bbl_day")
         if len(matches) > 1:
-            raise WellkitError("rate occurs more than once", code="ambiguous_rate")
+            raise WellkitError(f"rate_bbl_day {rate!r} bbl/day is reached {len(matches)} times, first "
+                               f"at day {matches[0]!r}", code="ambiguous_rate", field="rate_bbl_day")
         return matches[0]

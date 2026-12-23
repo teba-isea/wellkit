@@ -1,8 +1,9 @@
 # Classic single-stream production curves
 
-This contract has three entry points. `decline.solve_target_eur` and its
-`TargetEUR` result are stable; the staged production curve and the cumulative
-fit are experimental. Each uses surface oil
+This contract has three entry points. The staged production curve
+(`ProductionCurve`, `Ramp`, `Plateau`) and `decline.solve_target_eur` with its
+`TargetEUR` result are stable; the cumulative fit is experimental. Each uses
+surface oil
 rates in bbl/day, volumes in bbl, and elapsed days of uniform length. Calendar
 dates identify the beginning of the stated day. The methods are deterministic
 scenario calculations.
@@ -50,6 +51,27 @@ Date methods `rate(at)` and `volume(start, stop)` also support
 its actual days and can span multiple knots, including fractional ones.
 The first row is the reference with zero increment and zero forecast
 cumulative. A month-end rate is the rate immediately after that day.
+
+### Evidence
+
+A ramp is a trapezoid and a plateau a rectangle. A hand-worked case checks them
+with the decline that follows: 0 to 120 bbl/day in 10 days (600 bbl), 5 days at
+120 bbl/day (600 bbl), then a rate that halves every 20 days, which adds
+1200/ln 2 bbl over the next 20 days. No published ramp and plateau example was
+found.
+
+Rfour Energy, ["Arps decline: a practical guide"](https://rfourenergy.com/blog/arps-dca-practical-guide),
+a company web page with its author's own worked values and not a reviewed
+article, checks the decline and its terminal switch (Example 4, Table 6):
+1000 bbl/day, 0.80 per year, 8 % per year effective terminal decline and a
+10 bbl/day limit give 0.822 and 1.326 million bbl for b = 0.5 and 0.9, switching
+at 21.5 and 11.9 years of 365.25 days.
+
+The records serialize to JSON and `wellkit.call("decline.forecast", ...)`
+accepts the curve. Its rejections are `invalid_date`, `invalid_number`,
+`invalid_b`, `invalid_ramp`, `invalid_plateau`, `invalid_terminal_decline`,
+`before_anchor`, `invalid_interval` and `numeric_range`. Inputs are taken as
+exact, so there is no uncertainty estimate.
 
 ## Fit cumulative against elapsed time
 

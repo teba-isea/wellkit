@@ -42,6 +42,8 @@ RAMP = d.Ramp(0, 2.5)
 PLATEAU = d.Plateau(4)
 STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
                            terminal_decline_per_day=.01)
+SEGMENT = d.ArpsSegment(5, q0_bbl_day=0)
+PROFILE = d.ArpsProfile(START, 10, .02, .5, segments=(SEGMENT,), end_days=90)
 RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
 RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
                                method="ransac", ransac=RANSAC)
@@ -87,7 +89,7 @@ SAMPLES = (
     d.CumulativePoint(0, 10), d.CumulativeTimePoint(START, 5),
     d.CumulativeTimeFit(CURVE, 5, "surface", (0, 10), (0, 0), 0,
                         ("decline_lower",), "identified", "converged", 20),
-    RAMP, PLATEAU, STAGED,
+    RAMP, PLATEAU, STAGED, SEGMENT, PROFILE, PROFILE.diagnostics_at_days(1),
     d.solve_target_eur(anchor=START, historical_bbl=100, target_total_bbl=200,
                        q0_bbl_day=10, b=0, minimum_rate_bbl_day=5,
                        decline_bounds_per_day=(0, 1)),
@@ -165,12 +167,6 @@ PYTHON_ONLY_RECORDS = {
     "decline.TransformedRateObservation",
     "decline.TransformedRateOptions",
     "decline.TransformedRateTrial",
-    "decline.ArpsDiagnostics",
-    "decline.ArpsParameter",
-    "decline.ArpsProfile",
-    "decline.ArpsSegment",
-    "decline.ArpsTransition",
-    "decline.GeneralArpsProfile",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
     "decline.THMExponentialTerminal",

@@ -131,8 +131,10 @@ ranges, see [Water correlations](fluids.md#water-correlations).
 See [API stability](../stability.md) for the experimental modes available
 through the Python API.
 
-The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
-records are Python-only. Use the Python API for these records. [Extended Arps profiles](decline.md#extended-arps-profiles)
+`decline.forecast` accepts every stable curve, including `ArpsProfile` with its
+`ArpsSegment` records and `ProductionCurve` with `Ramp` and `Plateau`.
+[Arps profiles](decline.md#arps-profiles-with-segments) ·
+[Staged production](decline.md#classic-production-scenarios)
 
 The experimental monthly rate fits and comparisons also use Python-only
 records. Transformed fits use `TransformedRateOptions`,

@@ -1,4 +1,4 @@
-"""Independent synthetic controls for the installed experimental Arps API."""
+"""Independent synthetic controls for the installed Arps profile API."""
 
 import argparse
 from datetime import date
@@ -89,13 +89,13 @@ def profile():
     flat = cls(ORIGIN, 80, 0, 3)
     close(flat.cumulative_at_days(10), 800)
     assert flat.diagnostics_at_days(10).b is None
-    reject("nonmonotone_rate", lambda: flat.time_at_rate(80))
+    reject("flat_rate", lambda: flat.time_at_rate(80))
     reject("invalid_time", lambda: flat.rate_at_days(float("nan")))
 
 
 def transitions():
-    cls, knot = decline.ArpsProfile, decline.ArpsTransition
-    model = cls(ORIGIN, 140, 0.04, 2.2, transitions=(knot(12.5, 0.6),),
+    cls, knot = decline.ArpsProfile, decline.ArpsSegment
+    model = cls(ORIGIN, 140, 0.04, 2.2, segments=(knot(12.5, b=0.6),),
                 terminal_decline_per_day=0.01)
     q1 = lambda t: rate(140, 0.04, 2.2, t)
     d2 = 0.04 / 2.1
@@ -120,12 +120,12 @@ def transitions():
     close(bounded.time_at_rate(endpoint), 11)
     reject("outside_profile", lambda: bounded.rate_at_days(12))
     model = cls(ORIGIN, 20, -0.06, -0.8,
-                transitions=(knot(11, 1.2, decline_per_day=0.05),))
+                segments=(knot(11, b=1.2, decline_per_day=0.05),))
     shrink = lambda t: rate(grow(11), 0.05, 1.2, t - 11)
     close(model.rate_at_days(11), grow(11))
     close(model.diagnostics_at_days(11).decline_per_day, 0.05)
     close(model.volume_between_days(5, 29), integrate(grow, 5, 11) + integrate(shrink, 11, 29))
-    reject("nonmonotone_rate", lambda: model.time_at_rate(25))
+    reject("ambiguous_rate", lambda: model.time_at_rate(25))
 
 
 GROUPS = {"conversions": conversions, "profile": profile, "transitions": transitions}

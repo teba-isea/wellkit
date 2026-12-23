@@ -85,12 +85,7 @@ schema = 1
 "statistical_batch" = "experimental"
 
 [stability.exports]
-"decline.ArpsDiagnostics" = "experimental"
-"decline.ArpsParameter" = "experimental"
-"decline.ArpsProfile" = "experimental"
 "decline.ArpsRateCandidate" = "experimental"
-"decline.ArpsSegment" = "experimental"
-"decline.ArpsTransition" = "experimental"
 "decline.CumulativeTimeFit" = "experimental"
 "decline.CumulativeTimePoint" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
@@ -99,16 +94,12 @@ schema = 1
 "decline.FitStart" = "experimental"
 "decline.FreeB" = "experimental"
 "decline.FreeBMonthlyFit" = "experimental"
-"decline.GeneralArpsProfile" = "experimental"
 "decline.HistoricalRateAttempt" = "experimental"
 "decline.HistoricalRateFit" = "experimental"
 "decline.HistoricalRateObservation" = "experimental"
 "decline.IntervalRateFit" = "experimental"
 "decline.IntervalRateObservation" = "experimental"
 "decline.LateFreeB" = "experimental"
-"decline.Plateau" = "experimental"
-"decline.ProductionCurve" = "experimental"
-"decline.Ramp" = "experimental"
 "decline.RansacControls" = "experimental"
 "decline.RateCurveComparison" = "experimental"
 "decline.RateCurveEvaluation" = "experimental"
@@ -179,15 +170,12 @@ schema = 1
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
-"decline.Duong.from_day_one" = "experimental"
 "decline.Duong.rate_at_age" = "experimental"
 "decline.Duong.volume_between_ages" = "experimental"
 "decline.PLE.cumulative_at_age" = "experimental"
-"decline.PLE.from_loss_ratio" = "experimental"
 "decline.PLE.rate_at_age" = "experimental"
 "decline.PLE.volume_between_ages" = "experimental"
 "decline.SEPD.cumulative_at_age" = "experimental"
-"decline.SEPD.from_power_coefficient" = "experimental"
 "decline.SEPD.rate_at_age" = "experimental"
 "decline.SEPD.volume_between_ages" = "experimental"
 
@@ -195,7 +183,6 @@ schema = 1
 "decline.fit_late" = ["LateFreeB"]
 "decline.fit_monthly" = ["FreeB"]
 "decline.fit_rate_time" = ["RateTimeFreeB"]
-"decline.forecast" = ["ArpsProfile", "ProductionCurve"]
 "production.compare_monthly" = ["FreeB"]
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
@@ -633,11 +620,8 @@ purpose = "Convert decline periods and evaluate declared Arps growth and decline
 example = "examples/arps_profiles.py"
 routes = [
     "decline.ArpsDiagnostics",
-    "decline.ArpsParameter",
     "decline.ArpsSegment",
-    "decline.GeneralArpsProfile",
     "decline.ArpsProfile",
-    "decline.ArpsTransition",
     "decline.convert_decline",
     "decline.forecast",
 ]

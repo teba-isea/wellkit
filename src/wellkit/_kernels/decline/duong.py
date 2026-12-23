@@ -41,16 +41,19 @@ class Duong:
         for name in ("q_anchor_bbl_day", "a", "m"):
             object.__setattr__(self, name, _number(getattr(self, name), name))
         if self.m <= 1:
-            raise WellkitError("Duong shale domain requires m > 1", code="invalid_model")
+            raise WellkitError(f"Duong shale domain requires m > 1, got m={self.m!r}",
+                               code="invalid_model", field="m")
 
     @classmethod
-    @_experimental_method
     def from_day_one(cls, *, origin: date, q1_bbl_day: float, a: float, m: float) -> "Duong":
         """Set the reference rate at one day after the declared origin."""
         if type(origin) is not date:
-            raise WellkitError("origin must be datetime.date without time", code="invalid_date")
+            raise WellkitError("origin must be datetime.date without time", code="invalid_date",
+                               field="origin")
         if origin == date.max:
-            raise WellkitError("origin has no representable day-one date", code="calendar_domain")
+            raise WellkitError("origin has no representable day-one date", code="calendar_domain",
+                               field="origin")
+        q1_bbl_day = _number(q1_bbl_day, "q1_bbl_day")
         return cls(origin, origin + timedelta(days=1), q1_bbl_day, a, m)
 
     @property

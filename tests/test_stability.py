@@ -228,7 +228,6 @@ with warnings.catch_warnings(record=True) as caught:
     assert model.rate_at_age(1) == 10
     assert model.rate_at_age(1) == 10
 assert [str(item.message).split(" is experimental")[0] for item in caught] == [
-    "wellkit.decline.Duong.from_day_one",
     "wellkit.decline.Duong.rate_at_age",
 ], caught
 """

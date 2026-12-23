@@ -37,10 +37,11 @@ def _date(value, field=None):
     return value
 
 
-def _elapsed(value):
+def _elapsed(value, field="elapsed_days"):
     if isinstance(value, (float, int)) and not isinstance(value, bool) and value < 0:
-        raise WellkitError("elapsed day precedes the anchor", code="before_anchor")
-    return _number(value, "elapsed_days")
+        raise WellkitError(f"{field} must be at least 0 days after the anchor, got {_got(value)}",
+                           code="before_anchor", field=field)
+    return _number(value, field)
 
 
 def _b(value):
@@ -73,9 +74,7 @@ def _finite(value):
 
 @dataclass(frozen=True)
 class Ramp:
-    """Startup ramp ending at the production curve's initial decline rate."""
-
-    __stability__ = "experimental"
+    """Linear startup from initial_rate_bbl_day to the curve's q0_bbl_day."""
 
     initial_rate_bbl_day: float
     duration_days: float
@@ -89,9 +88,7 @@ class Ramp:
 
 @dataclass(frozen=True)
 class Plateau:
-    """Startup hold at the production curve's initial decline rate."""
-
-    __stability__ = "experimental"
+    """Constant rate q0_bbl_day between the startup ramp and the decline."""
 
     duration_days: float
 
@@ -103,8 +100,6 @@ class Plateau:
 @dataclass(frozen=True)
 class ProductionCurve:
     """Continuous ramp, plateau and Arps decline on an elapsed-day clock."""
-
-    __stability__ = "experimental"
 
     anchor: date
     q0_bbl_day: float
@@ -119,15 +114,20 @@ class ProductionCurve:
     _terminal_rate: float | None = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
-        _date(self.anchor)
+        _date(self.anchor, "anchor")
         peak = _number(self.q0_bbl_day, "q0_bbl_day", positive=True)
         decline = _number(self.decline_per_day, "decline_per_day")
         b = _b(self.b)
-        if self.ramp is not None and (type(self.ramp) is not Ramp
-                                      or self.ramp.initial_rate_bbl_day > peak):
-            raise WellkitError("ramp must start at or below q0_bbl_day", code="invalid_ramp")
+        if self.ramp is not None and type(self.ramp) is not Ramp:
+            raise WellkitError(f"ramp must be a Ramp or None, got {_got(self.ramp)}",
+                               code="invalid_ramp", field="ramp")
+        if self.ramp is not None and self.ramp.initial_rate_bbl_day > peak:
+            raise WellkitError(f"ramp.initial_rate_bbl_day must be at most q0_bbl_day {peak!r} "
+                               f"bbl/day, got {self.ramp.initial_rate_bbl_day!r}",
+                               code="invalid_ramp", field="ramp.initial_rate_bbl_day")
         if self.plateau is not None and type(self.plateau) is not Plateau:
-            raise WellkitError("expected a Plateau", code="invalid_plateau")
+            raise WellkitError(f"plateau must be a Plateau or None, got {_got(self.plateau)}",
+                               code="invalid_plateau", field="plateau")
         ramp_end = self.ramp.duration_days if self.ramp else 0.0
         plateau_days = self.plateau.duration_days if self.plateau else 0.0
         decline_start = _finite(ramp_end + plateau_days)
@@ -139,8 +139,10 @@ class ProductionCurve:
         if terminal is not None:
             terminal = _number(terminal, "terminal_decline_per_day")
             if not (b > 0 and 0 < terminal < decline):
-                raise WellkitError("terminal decline requires b > 0 and 0 < terminal < initial decline",
-                                   code="invalid_terminal_decline")
+                raise WellkitError(
+                    f"terminal_decline_per_day needs b > 0 and a value above 0 and below "
+                    f"decline_per_day {decline!r} 1/day, got {terminal!r} 1/day with b={b!r}",
+                    code="invalid_terminal_decline", field="terminal_decline_per_day")
             denominator = b * terminal
             relative_drop = (decline - terminal) / decline
             switch_age = relative_drop / denominator if denominator else (relative_drop / b) / terminal
@@ -189,9 +191,10 @@ class ProductionCurve:
 
     def volume_between_days(self, start, stop):
         """Direct integration in bbl over an elapsed-day interval."""
-        start, stop = _elapsed(start), _elapsed(stop)
+        start, stop = _elapsed(start, "start"), _elapsed(stop, "stop")
         if stop < start:
-            raise WellkitError("stop must be at or after start", code="invalid_interval")
+            raise WellkitError(f"stop must be at least start {start!r} days, got {stop!r}",
+                               code="invalid_interval", field="stop")
         if stop == start:
             return 0.0
         parts = []
@@ -222,11 +225,13 @@ class ProductionCurve:
         return self.volume_between_days(0, elapsed_days)
 
     def rate(self, at: date) -> float:
-        return self.rate_at_days((_date(at) - self.anchor).days)
+        """Instantaneous rate in bbl/day at the start of a calendar date."""
+        return self.rate_at_days((_date(at, "at") - self.anchor).days)
 
     def volume(self, start: date, stop: date) -> float:
-        return self.volume_between_days((_date(start) - self.anchor).days,
-                                        (_date(stop) - self.anchor).days)
+        """Surface volume in bbl between the starts of two calendar dates."""
+        return self.volume_between_days((_date(start, "start") - self.anchor).days,
+                                        (_date(stop, "stop") - self.anchor).days)
 
 
 @dataclass(frozen=True)
