@@ -1,8 +1,9 @@
 # `wellkit.multiphase`
 
 Forecast associated surface phases using two independently selected ratios
-and a primary curve or monthly volumes. First access to an export in this experimental module emits
-`wellkit.ExperimentalWarning`. Its records and functions are Python-only.
+and a primary curve or monthly volumes. The monthly forecasts and
+`water_cut` are stable and available through [`wellkit.call`](serialization.md#call-with-json-values).
+The continuous forecasts remain experimental.
 
 ## Effective monthly ratios
 
@@ -19,6 +20,9 @@ so availability is counted once. To use the output of `decline.forecast`,
 take `rows[1:]` and convert each row to
 `decline.MonthlyVolume(row.month_end.replace(day=1), row.volume_bbl)`.
 For gas, supply `GasMonthlyVolume` records in scf.
+Both monthly forecasts return `PhaseForecast`, which holds the gas reporting
+basis and a tuple of `PhaseForecastRow` records. Use a tuple or list of
+`MonthlyRatio` records for a monthly ratio schedule.
 
 ```python
 from datetime import date

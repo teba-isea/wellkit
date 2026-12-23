@@ -1,5 +1,8 @@
 # Declared interval history
 
+This operation is stable in Python and JSON. Wellkit defines the release
+selection and age conventions on the explicit reporting grid.
+
 Use `wellkit.production_clock.prepare_interval_history(reports, periods=..., start=..., cutoff=...)`
 for one well on an explicit calendar grid. Supply ordered, adjacent
 `wellkit.series.Period` values that partition `[start, cutoff)`. Use Gregorian
@@ -33,7 +36,9 @@ unknown from that interval onward. The first applicable exclusion is
 
 The rates describe averages over their reported support. Exposure alone
 does not locate production within the period. The API makes no inference
-about missing reports or within-period operations.
+about missing reports or within-period operations. Volumes and exposure come
+from the selected report and carry its measurement uncertainty. Normalized
+rates have units of supplied volume per day, and availability is dimensionless.
 
 The installed-package [expectation](../evaluation/evaluate_interval_history.py)
 checks that 1,500 bbl in 15 active days from January 17 through February 1

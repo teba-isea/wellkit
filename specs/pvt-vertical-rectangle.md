@@ -2,6 +2,11 @@
 
 ## Status and scope
 
+`reservoir.productivity` is stable in Python and JSON for `VerticalRectangle`
+with constant permeability and viscosity. The result gives reservoir volume
+per unit pressure and time. The stable scope covers the centered small-radius
+line source in the sealed, homogeneous single-phase PSS model below.
+
 Base `1e7126bc6be02ee2530120d74a40c12117b1c10f`. Extends the vertical case of
 TODO.md L89, `Physical forecast for vertical geometry in the compared cases.`
 It covers the **centered sealed rectangle** within the line-source, small-well,
@@ -178,6 +183,22 @@ without forcing identity with older tables of different precision.
 Orientation, scale, equal area with different resistance, skin, limits, extreme
 representability and conservation with public #59 forecast are tested. With
 S=1e−5 and pi−pwf=2e7, t=S*ln(2)/J gives N=100 m3 and pbar=2e7 Pa.
+
+Table 1.4 in Ahmed and McKinney, *Advanced Reservoir Engineering*, page 1/34
+(PDF page 34), reprints Earlougher (1977). The centered rectangle shape
+factors at aspect ratios 1:1, 2:1 and 4:1 are 30.8828, 21.8369 and 5.3790.
+The implementation differs from these three values by at most 0.017% relative.
+The published values validate the geometric shape factor.
+[Ahmed and McKinney, Table 1.4](https://booksite.elsevier.com/samplechapters/9780750677332/9780750677332.PDF#page=34)
+
+For a separate hand-worked productivity check, take a 1000 m square, a
+0.1 m well radius, permeability of 1e−12 m², thickness of 10 m, viscosity of
+0.001 Pa·s and skin of 1. Using the published square shape factor in the
+resistance equation gives F ≈ 7.899780 and total resistance ≈ 8.899780.
+Then J = 2πkh/(μ(F+s)) ≈ 7.05993327e−9 m³/(Pa·s). The check allows 0.001%
+relative error to account for the difference in the shape factor. The
+productivity remains conditional on the prescribed fluid and rock properties,
+geometry and skin. The shape-factor check supplies no field uncertainty interval.
 
 ## Delivery and pending limits
 

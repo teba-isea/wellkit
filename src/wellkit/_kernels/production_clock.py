@@ -133,7 +133,7 @@ def _nonnegative(value, field, code):
                                code="numeric_range", field=field) from exc
         if isfinite(number) and number >= 0:
             return abs(number)
-    raise WellkitError(f"{field} must be finite and nonnegative", code=code, field=field)
+    raise WellkitError(f"{field} must be finite and >= 0, got {value!r}", code=code, field=field)
 
 
 def _months(start, stop):
@@ -158,16 +158,19 @@ def _report_data(report, following):
 
 def _covered_report_data(report, start, through):
     if report.available_on < through:
-        raise WellkitError("release precedes report coverage end", code="invalid_history")
+        raise WellkitError(f"release {report.available_on} precedes report coverage end {through}",
+                           code="invalid_history", field="available_on")
     days = (through - start).days
     volume = (None if report.volume is None else
               _nonnegative(report.volume, "volume", "invalid_history"))
     active = (None if report.active_days is None else
               _nonnegative(report.active_days, "active_days", "invalid_history"))
     if active is not None and active > days:
-        raise WellkitError("active days exceed report coverage", code="conflicting_history")
+        raise WellkitError(f"active days {active} exceed report coverage of {days} days",
+                           code="conflicting_history", field="active_days")
     if active == 0 and volume is not None and volume > 0:
-        raise WellkitError("positive volume with zero active days", code="conflicting_history")
+        raise WellkitError(f"volume must be zero with zero active days, got {volume}",
+                           code="conflicting_history", field="volume")
     return days, volume, active
 
 
@@ -228,23 +231,27 @@ def prepare_interval_history(
 ) -> tuple[IntervalHistoryRow, ...]:
     """Normalize a declared partition of [start, cutoff) using releases through cutoff."""
     if type(start) is not date or type(cutoff) is not date or cutoff <= start:
-        raise WellkitError("history needs ordered start and cutoff dates", code="invalid_history")
+        raise WellkitError(f"history needs dates with start < cutoff, got {start!r} and {cutoff!r}",
+                           code="invalid_history")
     grid = {}
     cursor = start
     for period in _iterable(periods, "periods", code="invalid_history"):
         if not isinstance(period, Period):
             raise WellkitError("expected a declared Period", code="invalid_history")
         if period.start < cursor:
-            raise WellkitError("periods must be ordered and cannot overlap or precede start",
-                               code="invalid_history")
+            raise WellkitError(f"periods cannot overlap or precede start, expected {cursor}, got {period.start}",
+                               code="invalid_history", field="periods")
         if period.start > cursor:
-            raise WellkitError("periods leave undeclared time in the history", code="invalid_history")
+            raise WellkitError(f"periods leave undeclared time from {cursor} to {period.start}",
+                               code="invalid_history", field="periods")
         grid[period.start] = period
         cursor = period.stop
     if cursor < cutoff:
-        raise WellkitError("periods leave undeclared time before cutoff", code="invalid_history")
+        raise WellkitError(f"periods leave undeclared time from {cursor} to cutoff {cutoff}",
+                           code="invalid_history", field="periods")
     if cursor > cutoff:
-        raise WellkitError("declared periods extend beyond cutoff", code="invalid_history")
+        raise WellkitError(f"declared periods end at {cursor}, beyond cutoff {cutoff}",
+                           code="invalid_history", field="periods")
 
     latest = {}
     releases = set()
@@ -254,12 +261,14 @@ def prepare_interval_history(
         if report.available_on > cutoff:
             continue
         if type(report.start) is not date or type(report.stop) is not date or report.start >= report.stop:
-            raise WellkitError("report must cover a positive dated interval", code="invalid_history")
+            raise WellkitError(f"report requires dates with start < stop, got {report.start!r} and {report.stop!r}",
+                               code="invalid_history", field="reports")
         if report.stop <= start or report.start >= cutoff:
             continue
         period = grid.get(report.start)
         if period is None or period.stop != report.stop:
-            raise WellkitError("report must match one declared period exactly", code="invalid_history")
+            raise WellkitError(f"report [{report.start}, {report.stop}) must match one declared period exactly",
+                               code="invalid_history", field="reports")
         key = report.start, report.available_on
         if key in releases:
             raise WellkitError("duplicate release for the same period", code="conflicting_history")

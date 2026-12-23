@@ -312,7 +312,9 @@ Spec: [series-numerics](../../specs/series-numerics.md).
 ## Log-time diagnostics
 
 `log_time_grid(start, stop, *, count)` returns equally log-spaced
-times with exact positive endpoints and at least two points.
+times with exact positive endpoints and at least two points, in the units of
+the supplied times. This function is stable in Python and
+through [`wellkit.call`](serialization.md#call-with-json-values).
 
 `bourdet_derivative(times, values, *, smoothing_decades)` returns
 `dy/dln(t)` at strictly increasing positive sample times. Pass zero
@@ -321,7 +323,7 @@ each side at least that many decades away, with the outermost sample
 as the fallback on that side. Endpoints use one-sided secants. Values
 can be signed and the derivative has the units of the input values.
 
-Both functions are experimental and return tuples of floats. See the
+`bourdet_derivative` is experimental and warns on first access. Both functions return tuples of floats. See the
 [scientific contract](../../specs/smooth-thm-log-time.md) for the
 stencil, log convention, errors and limitations.
 

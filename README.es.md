@@ -66,6 +66,12 @@ propios por separado.
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
+Las operaciones estables incluyen los pronósticos mensuales por fase, el
+corte de agua, el cálculo de relaciones mensuales, el historial por
+intervalos declarados, las mallas de tiempo logarítmicas y la productividad
+con propiedades constantes para pozos verticales centrados en rectángulos.
+La [referencia de la API](docs/python-api/README.md) enumera las rutas en Python y JSON.
+
 Usa la [API de serialización](docs/python-api/serialization.md), en inglés, para guardar y recuperar entradas y resultados estables en JSON estricto.
 
 ## Por dónde seguir

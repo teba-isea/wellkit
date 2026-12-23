@@ -1,4 +1,4 @@
-"""Experimental monthly history and continuous-forecast clock controls."""
+"""Declared interval history, monthly history and continuous-forecast clock controls."""
 
 from ._kernels.monthly_history import (
     HistoryEstimate,
@@ -41,5 +41,9 @@ __all__ = [
     "prepare_monthly_windows",
 ]
 
+for _record in (IntervalReport, IntervalHistoryRow):
+    _record.__module__ = __name__
+    _record.__stability__ = "stable"
+prepare_interval_history.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)
