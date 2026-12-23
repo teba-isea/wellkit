@@ -79,8 +79,9 @@ physical approximations or new integration core.
   [Table 7](https://pubs.usgs.gov/pp/0708/report.pdf), p. 24**, after Jacob and
   Lohman (1952): the function G(alpha), which is q_D at t_D = alpha. The tests
   use alpha = 0.01, 0.1, 1, 2, 5, 10, 20, 50, 100, 1e3, 1e4, 1e5 and 1e6 with a
-  0.4 % relative tolerance. This is wider than print rounding: the table was
-  summed by hand in 1952 and is the less exact side. An independent numerical
+  0.4 % relative tolerance. This is wider than print rounding: the integral was
+  replaced by a summation and solved numerically (p. 23), and the table is the
+  less exact side. An independent numerical
   Laplace inversion agrees with Wellkit within 2e-10 where the table differs by
   up to 0.3 %.
 - **[van Everdingen and Hurst 1949](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf), Table I, p. 314**: the cumulative influx W_D printed at t_D = 1 and 20
@@ -105,7 +106,7 @@ functions, at the default controls:
 | --- | --- | --- |
 | `radial_rate` | t_D 0.01 to 1e6, 243 points | 1.5e-10 |
 | `radial_mean_rate` | intervals from 1e-9 of the start to the whole of [1, 1e6], 33 | 4.2e-11 |
-| `radial_surface_rate` | t_D 0.0101 to 9.9e5, 41 | 4.6e-11 |
+| `radial_surface_rate` | t_D 0.01 to 1e6, 43 | 4.1e-11 |
 
 At the change of evaluator, t_D = 1, the step is 2e-16 at a relative tolerance of
 1e-10. These errors are numerical. The physical uncertainty is that of the

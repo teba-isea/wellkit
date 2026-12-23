@@ -53,7 +53,8 @@ copied, in [the case file](cases/radial-aquifer-published.json).
 
 Rows from t_D = 0.01 to 20 (27 of W_D and 27 of p_D) and later rows of W_D to
 t_D = 1e6 and of p_D to 1e3 are compared with a 0.5 % relative tolerance. That is
-wider than print rounding: the table was computed by hand with Simpson's rule.
+wider than print rounding: the paper integrated numerically with Simpson's rule
+(p. 316) and the print is less exact than its three or four digits suggest.
 
 Seven printed values are **not used**, each because an independent numerical
 Laplace inversion (fixed Talbot contour, spot-checked with mpmath)
@@ -73,7 +74,9 @@ inversion:
 All seven differences exceed the half unit of the last printed digit. At
 t_D = 0.01 the print gives 0.112 for both W_D and p_D, which is the linear-flow
 value 2 sqrt(t_D/pi) = 0.1128 of the paper's Eq. VI-30, the leading term that the
-two responses share and not either of them.
+two responses share and not either of them. The middle digit of the printed p_D
+at t_D = 0.25 is blurred in the scan; it is read as 0.469, and neither 0.459 nor
+0.489 would match the inversion either.
 
 ### Table II, sealed, pressure step
 
@@ -102,8 +105,8 @@ The library computes **cumulative Wd under fixed inner pressure** in two explici
 contracts: infinite exterior and sealed finite outer ring. Their complementary
 responses to **fixed inner rate** are pressure pD, not Wd or volume.
 This independent functional scope is implemented and checked within the domains
-of the following specs. It is not a general case catalog nor parity with printed
-figures.
+of the following specs. It is not a general case catalog, and the printed tables
+are matched only as stated under [Published evidence](#published-evidence).
 
 | Delivery and spec | Inner condition | Exterior | Output | Current public domain |
 | --- | --- | --- | --- | --- |
@@ -163,10 +166,9 @@ of the solvers and does not by itself verify another outer boundary.
 | Convolution, normalizations and distinct domains | [Tests #109](../tests/test_pvt_aquifer_infinite_crosscheck.py): `test_vi31_monotone_stieltjes_enclosures_and_physical_balance`, `test_distinct_normalizations_and_early_limits`, `test_separate_domain_endpoints_and_rejections` |
 | Ring: oracles, capacity, slope/intercept, conservation and lack of convergence | [Tests #110](../tests/test_pvt_aquifer_finite_sealed.py): `test_independent_laplace_references_through_public_batch_api`, `test_capacity_late_slope_and_independently_integrated_intercept`, `test_direct_time_domain_mass_conservation`, `test_mesh_refinement_tolerance_and_budget_rejection` |
 
-All fixtures of those tests are synthetic. Tabular discrepancies declared in
-specs #99/#110 remain open; the comparison is not repeated nor used to move
-scales, coefficients or tolerances. This review does not incorporate printed or
-measured rows and does not declare their cause resolved.
+All fixtures of those tests are synthetic. The printed rows are tested
+separately, as listed under [Published evidence](#published-evidence). They are
+not used to move scales, coefficients or numerical tolerances.
 
 ## Bounded R=5 investigation: evidence and budget limit
 

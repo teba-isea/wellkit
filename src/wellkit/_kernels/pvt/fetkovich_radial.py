@@ -42,8 +42,8 @@ def physical_rate(scales, elapsed_s, *, relative_tolerance=1e-8,
     if not .01 <= t_d <= 1e6:
         raise TransientError(
             'invalid_domain', 'elapsed_s', elapsed,
-            f'from {.01*scales.time_scale_s:.6g} to {1e6*scales.time_scale_s:.6g} s for these scales '
-            '(t_D from 0.01 to 1e6)', unit='s')
+            f'from {.01*scales.time_scale_s!r} to {1e6*scales.time_scale_s!r} s for these scales '
+            f'(t_D from 0.01 to 1e6; this time gives t_D = {t_d!r})', unit='s')
     radial = radial_rate(t_d, relative_tolerance=relative_tolerance,
                          max_evaluations=max_evaluations)
     rate = _result(Fraction(radial.rate_d)*Fraction(scales.surface_rate_scale_m3_s),

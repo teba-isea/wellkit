@@ -5,7 +5,8 @@
 Contract `pvt-aquifer-rate-pressure/v1`: **dimensionless pressure response** at
 inner boundary rD=1 to unit constant extraction. It is not volumetric Wd or
 cumulative volume at imposed pressure; it neither changes nor imports that
-calculation. Only new own files, without published data/tables, references to
+calculation. The numerical core uses no published data or tables. Only new own files, without
+references to
 historical files, TODO, dependencies or infrastructure.
 
 ## Sources and decisions
