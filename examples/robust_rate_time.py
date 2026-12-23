@@ -16,20 +16,24 @@ def main():
         points.append(decline.RatePoint(start + timedelta(days=day), rate))
 
     bounds = {"rate_bounds_bbl_day": (1, 600), "decline_bounds_per_day": (0, .2)}
-    ordinary = decline.fit_rate_time_window(
-        points, start=start, stop=as_of, b=.5, options=decline.RateTimeOptions(**bounds),
+    window = {"origin": start, "start": start, "stop": as_of}
+    ordinary = decline.fit_rate_time(points, decline.RateTimeOptions(**bounds), b=.5, **window)
+    robust = decline.fit_rate_time(
+        points, decline.RateTimeOptions(**bounds, method="soft_l1", loss_scale_bbl_day=2),
+        b=.5, **window,
     )
-    robust = decline.fit_rate_time_window(
-        points, start=start, stop=as_of, b=.5,
-        options=decline.RateTimeOptions(**bounds, method="soft_l1", loss_scale_bbl_day=2),
+    # Weights are explicit: one per selected date. Here the two spikes are set aside.
+    weighted = decline.fit_rate_time(
+        points, decline.RateTimeOptions(**bounds), b=.5, **window,
+        weights=[(point.at, 0 if (point.at - start).days in (17, 101) else 1) for point in points],
     )
+    print(f"weighted: q0={weighted.model.q0_bbl_day:.2f} bbl/day, "
+          f"window RMSE={weighted.rmse_bbl_day:.2f} bbl/day")
     consensus = decline.RateTimeOptions(
         **bounds, method="ransac",
         ransac=decline.RansacControls(seed=42, threshold_bbl_day=1, trials=64),
     )
-    sampled = decline.fit_rate_time_window(
-        points, start=start, stop=as_of, b_bounds=(0, 1), options=consensus,
-    )
+    sampled = decline.fit_rate_time(points, consensus, b_bounds=(0, 1), **window)
     for fitted in (ordinary, robust, sampled):
         print(f"{fitted.options.method}: q0={fitted.model.q0_bbl_day:.2f} bbl/day, "
               f"D={fitted.model.decline_per_day:.5f}/day, b={fitted.model.b:.3f}, "

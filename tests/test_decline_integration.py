@@ -28,7 +28,7 @@ def test_robust_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
         rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .2),
         method="ransac", ransac=decline.RansacControls(seed=42, threshold_bbl_day=1e-4, trials=64),
     )
-    fit = decline.fit_rate_time_window(points, start=JANUARY, stop=FEBRUARY, b=1, options=options)
+    fit = decline.fit_rate_time(points, options, origin=JANUARY, start=JANUARY, stop=FEBRUARY, b=1)
     assert loads(dumps(fit)) == fit
     assert fit.consensus_indices == (0, 1, 2, 4, 5)
 

@@ -56,7 +56,7 @@ def legacy_snapshot():
     points = tuple(decline.RatePoint(row.month, row.volume / row.active_days) for row in complete)
     for options in (decline.RateTimeOptions(**BOUNDS),
                     decline.RateTimeOptions(**BOUNDS, method="soft_l1", loss_scale_bbl_day=4)):
-        print(decline.fit_rate_time_window(points, start=START, stop=CUTOFF, b=.4, options=options))
+        print(decline.fit_rate_time(points, options, origin=START, start=START, stop=CUTOFF, b=.4))
     print(statistical_decline.fit_monthly(source, start=START, cutoff=CUTOFF,
                                          clock="calendar", time_unit="day"))
 
