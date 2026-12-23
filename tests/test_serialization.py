@@ -111,6 +111,18 @@ TANK_RECORDS = (
     FITTED, FITTED.modeled_states[0],
 )
 
+SCALES = reservoir.RadialScales(
+    permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, porosity=0.2,
+    total_compressibility_per_pa=1e-9, well_radius_m=0.1, initial_pressure_pa=2e7,
+    bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
+SEALED = reservoir.aquifer_response([0.1, 1], inner_boundary="constant_rate",
+                                    exterior=reservoir.SealedAquifer(radius_ratio=2))
+RADIAL_RECORDS = (
+    SCALES, reservoir.radial_rate(2), reservoir.radial_surface_rate(3600, scales=SCALES),
+    reservoir.radial_mean_rate(1, 20), SEALED, SEALED.exterior, SEALED.samples[0],
+    reservoir.InfiniteAquifer(),
+)
+
 DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
                               well_radius_m=0.1, drainage_radius_m=500, skin=0)
 SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
@@ -131,6 +143,7 @@ SAMPLES = (
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
     *TANK_RECORDS,
+    *RADIAL_RECORDS,
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),

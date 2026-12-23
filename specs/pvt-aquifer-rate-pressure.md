@@ -10,7 +10,7 @@ historical files, TODO, dependencies or infrastructure.
 
 ## Sources and decisions
 
-A. F. van Everdingen and W. Hurst (1949), *The Application of the Laplace Transformation to Flow Problems in Reservoirs*, T.P.2732, [DOI](https://doi.org/10.2118/949305-G), [complete TAMU PDF, 20 pages](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf). SHA256 of the reviewed PDF: `322a7846582e037878c5b5891ce5e1982d9f2a879d130e41f7b74313101a6020`. Visual inspection of printed pages 306,308,311–313: II-4, IV-10/11, condition and transform VI-3/4, limits VI-7/15 and solution VI-24. The full publication was downloaded; its numerical table is neither distributed nor transcribed.
+A. F. van Everdingen and W. Hurst (1949), *The Application of the Laplace Transformation to Flow Problems in Reservoirs*, T.P.2732, [DOI](https://doi.org/10.2118/949305-G), [complete TAMU PDF, 20 pages](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P620_12C/P620_12C_Final_Exam/P620_12C_Prob_01_ref_AIME_Trans_TP_2732_%28VEH%29_%28pdf%29.pdf). SHA256 of the reviewed PDF: `322a7846582e037878c5b5891ce5e1982d9f2a879d130e41f7b74313101a6020`. Visual inspection of printed pages 306,308,311–313: II-4, IV-10/11, condition and transform VI-3/4, limits VI-7/15 and solution VI-24. The full publication was downloaded. The rows of its Table I used as test expectations are listed in the [coverage contract](pvt-aquifer-coverage-contract.md#published-evidence).
 
 The source prescribes gradient −1 at unit radius for constant rate and computes
 pressure drawdown, initially zero. Its IV-11 uses rate per thickness; including h
@@ -65,7 +65,7 @@ pressure_d = constant_rate_pressure_dimensionless(1)  # aproximadamente 0.802145
 Finite int/float input, excluding bool. Accepts exactly **tD=0**, or
 **1e-4<=tD<=1e3**. Returns a dimensionless float, positive for tD>0. All
 0<tD<1e-4 and tD>1e3 are rejected, without extrapolation or saturation.
-`AquiferRatePressureError(ValueError)` includes `code` and
+The rejection is a `wellkit.WellkitError` that includes `code` and
 `field='times_d'`: `invalid_number`,
 `invalid_domain`. The domain is an own verified numerical decision, not an empirical
 calibration range. Acceptance target relative **2e-9** on compared points;

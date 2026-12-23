@@ -1,5 +1,9 @@
 # Early transient radial: verified positive threshold
 
+> The public, stable names and error codes are those of the
+> [unified contract](fetkovich-radial.md). This document describes the numerical
+> evaluator.
+
 ## Status and scope
 
 Separate interface `wellkit._kernels.pvt.fetkovich_early_radial` for instantaneous
@@ -79,7 +83,7 @@ reservoir.radial_surface_rate(elapsed_s, *, scales, relative_tolerance=1e-8,
 
 The first returns the immutable `RadialRate` of #83: t_D, dimensionless q_D,
 quadrature estimate and evaluations. The second requires public `RadialScales`
-already validated by #83 and returns its `PhysicalRate`. It reuses existing scales:
+already validated by #83 and returns its `RadialSurfaceRate`. It reuses existing scales:
 
 ```
 tau_s = phi*mu*c_t*r_w²/k
@@ -94,14 +98,12 @@ scaling are verified separately at the same dimensionless time. There is no
 implicit conversion of bbl/d, gauge pressure or field units.
 
 Exact finite Python int/float types; bool and subclasses are not accepted. Budget
-is an integer 64–100000. Existing `TransientError.code`: invalid_number,
-outside_time_domain, invalid_tolerance, invalid_budget, quadrature_not_converged,
-bessel_not_converged, positive_required, numeric_range; invalid_scales is added
-for an incompatible physical object.
+is an integer 64–100000. Rejection codes are those of the
+[unified contract](fetkovich-radial.md#public-contract-stable).
 
 ```python
 from wellkit._kernels.pvt.fetkovich_early_radial import early_radial_rate
-assert abs(early_radial_rate(.01).q_d - 6.12891178495) < 1e-8
+assert abs(early_radial_rate(.01).rate_d - 6.12891178495) < 1e-8
 ```
 
 ## Synthetic cases and acceptance

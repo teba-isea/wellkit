@@ -201,6 +201,8 @@ deprecation policy as any other stable API.
 | `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
 | `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
 | `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
+| `wellkit.reservoir.AquiferResponse` | Stable export |
+| `wellkit.reservoir.AquiferSample` | Stable export |
 | `wellkit.reservoir.ConstantProductivity` | Stable export |
 | `wellkit.reservoir.ConstitutivePoint` | Stable export |
 | `wellkit.reservoir.CumulativeObservation` | Stable export |
@@ -209,21 +211,31 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.Forecast` | Stable export |
 | `wellkit.reservoir.ForecastState` | Stable export |
 | `wellkit.reservoir.FracturedSlabs` | Stable export |
+| `wellkit.reservoir.InfiniteAquifer` | Stable export |
 | `wellkit.reservoir.PSSState` | Stable export |
 | `wellkit.reservoir.PhysicalFit` | Stable export |
 | `wellkit.reservoir.PressureInterval` | Stable export |
 | `wellkit.reservoir.PressureObservation` | Stable export |
 | `wellkit.reservoir.Productivity` | Stable export |
+| `wellkit.reservoir.RadialMeanRate` | Stable export |
+| `wellkit.reservoir.RadialRate` | Stable export |
+| `wellkit.reservoir.RadialScales` | Stable export |
+| `wellkit.reservoir.RadialSurfaceRate` | Stable export |
 | `wellkit.reservoir.RateObservation` | Stable export |
+| `wellkit.reservoir.SealedAquifer` | Stable export |
 | `wellkit.reservoir.TabulatedOptions` | Stable export |
 | `wellkit.reservoir.VariablePSSResult` | Stable export |
 | `wellkit.reservoir.VariablePSSState` | Stable export |
 | `wellkit.reservoir.VerticalDisk` | Stable export |
 | `wellkit.reservoir.VerticalRectangle` | Stable export |
+| `wellkit.reservoir.aquifer_response` | Stable export |
 | `wellkit.reservoir.fit` | Stable export |
 | `wellkit.reservoir.forecast` | Stable export |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
+| `wellkit.reservoir.radial_mean_rate` | Stable export |
+| `wellkit.reservoir.radial_rate` | Stable export |
+| `wellkit.reservoir.radial_surface_rate` | Stable export |
 | `wellkit.multiphase.forecast_gas_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
 | `wellkit.multiphase.forecast_oil_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
 | `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |

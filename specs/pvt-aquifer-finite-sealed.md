@@ -14,8 +14,8 @@ of the Laplace Transformation to Flow Problems in Reservoirs*, Transactions AIME
 Definitions of sections II/IV, early VI limit, sealed boundary and VII transforms
 were verified, and Tables II–III visually on printed pages 315–316.
 VII-11–13, page 321, allow comparing the late solution of the rate mode.
-Tables only receive the aggregate comparison indicated at the end; they are not
-fixtures or fitting data.
+A few printed rows are test expectations, listed at the end; they are not fitting
+data.
 
 Homogeneous slightly compressible single-phase radial medium, constant properties
 and linear Darcy are assumed. No gravity, well storage/damage, PVT variation or
@@ -155,20 +155,22 @@ extrapolation to positive time below the minimum.
 Finite Python int/float numerical inputs, without bool, text, subclasses or implicit
 conversions. Output rows and result are immutable. Order and repeats are kept,
 without mutating the iterable; empty and all-zero times return analytic states
-without grid. A missing or non-iterable iterable keeps Python TypeError.
+without grid. Through `reservoir.aquifer_response` a non-iterable `times_d` raises
+`invalid_iterable`.
 quantity identifies the magnitude; response_D has that meaning and
 mean_drawdown_D corresponds to the normalization of **its own mode**.
 capacity_D and diagnostics rate_late_slope_D/rate_late_intercept_D describe the
 annulus; the latter are from rate mode even when pressure is queried.
 The spatial field and singular initial derivative are not exposed.
 
-SealedAnnulusError(ValueError) exposes code:
+Rejections carry these codes. In the public `SealedAquifer`, `atol` and `rtol` are
+`absolute_tolerance` and `relative_tolerance`:
 
 | code | condition |
 | --- | --- |
-| invalid_number / invalid_number | Invalid type or finiteness |
-| invalid_domain / invalid_domain | Outside declared window |
-| unsupported_mode | Inner condition other than the two admitted ones |
+| invalid_number | Invalid type or finiteness |
+| invalid_domain | Outside declared window |
+| unsupported_inner_boundary | Inner condition other than the two admitted ones |
 | invalid_tolerance / invalid_budget | Inadmissible tolerance or budget |
 | eigensystem_not_converged | Unreliable numeric root or vector |
 | spectral_not_converged | Insufficient mode budget for tail |
@@ -205,22 +207,10 @@ explicit time integration of fluxes, both mean-pressure types, order/repeats,
 non-mutation and budget/domain errors. Explicit integration is a separate coarse-
 grid conservation and consistency check, not the source of 16-digit references.
 
-Visual comparison of Tables II–III: only selectors and aggregate differences are
-kept; rows are not transcribed nor used as test expectations.
-Comparison used an independent 2048-cell grid, without modifying scale:
-
-| Table/mode | Selectors (R; times t_D) | Maximum absolute difference | RMS difference | Within half a unit of .001 |
-| --- | --- | --- | --- | --- |
-| II / pressure | 1.5: .05/.1/.2; 2: .1/.5/1; 3: .5/1/3 | .001327545 (R3,t.5) | .000602596 | 5 of 9 |
-| III / rate | 1.5: .1/.3/.6; 2: .3/1/3; 3: .6/1/3 | .000498302 (R3,t1) | .000299400 | 9 of 9 |
-
-Table II is not uniformly reproduced to the last printed digit: four selectors
-exceed half a unit of .001, and maximum exceeds one unit. No undemonstrated cause
-is attributed nor tolerance widened to hide it.
-The core is grounded in conservation and independent PDE/Laplace agreement, not
-tabular parity. That comparison limit remains explicitly open. Table III meets the
-rounding threshold at indicated selectors, without claiming all its values or radii
-are covered.
+The stable public contract and the current comparison with the printed rows of
+Tables II and III are in the [coverage contract](pvt-aquifer-coverage-contract.md#published-evidence).
+The cause of the 0.0013 difference at R = 3, t_D = 0.5 remains unknown, and no
+tolerance in this contract's own numerics depends on the tables.
 
 Delivery records SHA, wheel digest and installed suite in a clean venv with
 Python -I outside the checkout. Field, nonlinearity, other boundaries, other

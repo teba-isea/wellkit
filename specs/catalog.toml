@@ -53,10 +53,14 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = 1
 "ratio_fit.fit_monthly_ratio" = 1
 "ratio_fit.project_monthly_ratios" = 1
+"reservoir.aquifer_response" = 1
 "reservoir.fit" = 1
 "reservoir.forecast" = 1
 "reservoir.forecast_tabulated" = 1
 "reservoir.productivity" = 1
+"reservoir.radial_mean_rate" = 1
+"reservoir.radial_rate" = 1
+"reservoir.radial_surface_rate" = 1
 "series.average_daily_rate" = 1
 "series.bourdet_derivative" = 1
 "series.combine_columns" = 1
@@ -219,6 +223,8 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = "stable"
 "ratio_fit.fit_monthly_ratio" = "stable"
 "ratio_fit.project_monthly_ratios" = "stable"
+"reservoir.AquiferResponse" = "stable"
+"reservoir.AquiferSample" = "stable"
 "reservoir.ConstantProductivity" = "stable"
 "reservoir.ConstitutivePoint" = "stable"
 "reservoir.CumulativeObservation" = "stable"
@@ -227,21 +233,31 @@ schema = 1
 "reservoir.Forecast" = "stable"
 "reservoir.ForecastState" = "stable"
 "reservoir.FracturedSlabs" = "stable"
+"reservoir.InfiniteAquifer" = "stable"
 "reservoir.PSSState" = "stable"
 "reservoir.PhysicalFit" = "stable"
 "reservoir.PressureInterval" = "stable"
 "reservoir.PressureObservation" = "stable"
 "reservoir.Productivity" = "stable"
+"reservoir.RadialMeanRate" = "stable"
+"reservoir.RadialRate" = "stable"
+"reservoir.RadialScales" = "stable"
+"reservoir.RadialSurfaceRate" = "stable"
 "reservoir.RateObservation" = "stable"
+"reservoir.SealedAquifer" = "stable"
 "reservoir.TabulatedOptions" = "stable"
 "reservoir.VariablePSSResult" = "stable"
 "reservoir.VariablePSSState" = "stable"
 "reservoir.VerticalDisk" = "stable"
 "reservoir.VerticalRectangle" = "stable"
+"reservoir.aquifer_response" = "stable"
 "reservoir.fit" = "stable"
 "reservoir.forecast" = "stable"
 "reservoir.forecast_tabulated" = "stable"
 "reservoir.productivity" = "stable"
+"reservoir.radial_mean_rate" = "stable"
+"reservoir.radial_rate" = "stable"
+"reservoir.radial_surface_rate" = "stable"
 "statistical_decline.Loss" = "stable"
 "statistical_decline.Noise" = "stable"
 "statistical_decline.Observation" = "stable"
@@ -500,10 +516,6 @@ routes = [
     "decline.fit_late",
     "decline.late_from_match",
     "decline.LateBDF",
-    "reservoir.radial_rate",
-    "reservoir.radial_surface_rate",
-    "reservoir.radial_mean_rate",
-    "reservoir.aquifer_response",
 ]
 contracts = [
     "pvt-vertical-pss",
@@ -524,6 +536,21 @@ contracts = [
     "pvt-physical-typecurve-observables",
     "fetkovich-late",
     "fetkovich-late-free-b",
+]
+
+[workflows.radial_and_aquifer]
+purpose = "Rate of a well at constant bottomhole pressure in transient flow, and dimensionless aquifer response"
+example = "examples/radial_aquifer.py"
+routes = [
+    "reservoir.radial_surface_rate",
+    "reservoir.radial_rate",
+    "reservoir.radial_mean_rate",
+    "reservoir.RadialScales",
+    "reservoir.aquifer_response",
+    "reservoir.InfiniteAquifer",
+    "reservoir.SealedAquifer",
+]
+contracts = [
     "fetkovich-transient",
     "fetkovich-radial",
     "fetkovich-early-radial",

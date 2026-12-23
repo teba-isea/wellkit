@@ -2,7 +2,7 @@
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from math import isfinite
-from typing import Union
+from typing import Literal, Union
 
 from ._errors import WellkitError, _ValueRejection
 from ._validation import _iterable, shown as _shown
@@ -10,8 +10,8 @@ from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
 from ._kernels.pvt.fetkovich_radial import physical_rate as _physical_rate
 from ._kernels.pvt.fetkovich_radial import radial_rate as _radial_rate
-from ._kernels.pvt.fetkovich_transient import (IntervalMean, PhysicalRate, RadialRate,
-                                               RadialScales, interval_mean)
+from ._kernels.pvt.fetkovich_transient import (RadialMeanRate, RadialRate, RadialScales,
+                                               RadialSurfaceRate, interval_mean)
 from ._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
 from ._kernels.pvt.fractured_rectangle_pss import FracturedRectanglePSS
 from ._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
@@ -46,15 +46,16 @@ __all__ = [
     "forecast_tabulated",
     "RateObservation", "PressureObservation", "CumulativeObservation",
     "FitStorage", "FitProductivityAndStorage", "PhysicalFit", "fit",
-    "RadialScales", "RadialRate", "PhysicalRate", "IntervalMean",
+    "RadialScales", "RadialRate", "RadialSurfaceRate", "RadialMeanRate",
     "radial_rate", "radial_surface_rate", "radial_mean_rate",
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
 ]
 
-for _record in (RadialScales, ConstitutivePoint, VariablePSSState, VariablePSSResult, PSSState,
-                RateObservation, PressureObservation, CumulativeObservation):
+for _record in (RadialScales, RadialRate, RadialSurfaceRate, RadialMeanRate, ConstitutivePoint,
+                VariablePSSState, VariablePSSResult, PSSState, RateObservation,
+                PressureObservation, CumulativeObservation):
     _record.__module__ = __name__
-    _record.__stability__ = "experimental" if _record is RadialScales else "stable"
+    _record.__stability__ = "stable"
 
 _SI = dict(permeability_unit="m2", length_unit="m", viscosity_unit="Pa*s")
 _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
@@ -726,31 +727,46 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
 fit.__stability__ = "stable"
 
 
-def radial_rate(t_d: float, *, relative_tolerance: float = 1e-8,
-                max_evaluations: int = 20000) -> RadialRate:
-    """Dimensionless constant-pwf radial rate q_D for 0.01 <= t_D <= 1e6, infinite exterior."""
-    return _radial_rate(t_d, relative_tolerance=relative_tolerance,
-                        max_evaluations=max_evaluations)
-
-
 def radial_surface_rate(elapsed_s: float, *, scales: RadialScales,
                         relative_tolerance: float = 1e-8,
-                        max_evaluations: int = 20000) -> PhysicalRate:
-    """Surface rate in m3/s at an elapsed time, from explicit SI radial scales."""
+                        max_evaluations: int = 20000) -> RadialSurfaceRate:
+    """Surface rate in m3/s of a well at constant bottomhole pressure, at an elapsed time.
+
+    Finite well radius, infinite reservoir, no skin or storage. The time since the
+    pressure step must give t_D = elapsed_s / scales.time_scale_s in [0.01, 1e6].
+    """
     return _physical_rate(scales, elapsed_s, relative_tolerance=relative_tolerance,
                           max_evaluations=max_evaluations)
 
 
-def radial_mean_rate(start_t_d: float, stop_t_d: float, *, relative_tolerance: float = 1e-8,
-                     max_evaluations: int = 20000) -> IntervalMean:
-    """Mean q_D over [start, stop] with both ends in [1, 1e6]."""
-    return interval_mean(start_t_d, stop_t_d, relative_tolerance=relative_tolerance,
+radial_surface_rate.__stability__ = "stable"
+
+
+def radial_rate(time_d: float, *, relative_tolerance: float = 1e-8,
+                max_evaluations: int = 20000) -> RadialRate:
+    """Dimensionless rate q_D of the same solution, for 0.01 <= t_D <= 1e6."""
+    return _radial_rate(time_d, relative_tolerance=relative_tolerance,
+                        max_evaluations=max_evaluations)
+
+
+radial_rate.__stability__ = "stable"
+
+
+def radial_mean_rate(start_time_d: float, stop_time_d: float, *, relative_tolerance: float = 1e-8,
+                     max_evaluations: int = 20000) -> RadialMeanRate:
+    """Mean q_D over [start_time_d, stop_time_d] with both ends in [1, 1e6]."""
+    return interval_mean(start_time_d, stop_time_d, relative_tolerance=relative_tolerance,
                          max_evaluations=max_evaluations)
+
+
+radial_mean_rate.__stability__ = "stable"
 
 
 @dataclass(frozen=True, kw_only=True)
 class InfiniteAquifer:
     """Infinite radial exterior. The controls apply to the pressure-step mesh solve only."""
+    __stability__ = "stable"
+
     relative_tolerance: float = 1e-4
     max_cells: int = 2048
 
@@ -758,21 +774,27 @@ class InfiniteAquifer:
 @dataclass(frozen=True, kw_only=True)
 class SealedAquifer:
     """Sealed radial annulus with outer/inner radius ratio 1.5 to 3."""
+    __stability__ = "stable"
+
     radius_ratio: float
-    atol: float = 3e-5
-    rtol: float = 1e-5
+    absolute_tolerance: float = 3e-5
+    relative_tolerance: float = 1e-5
     max_cells: int = 1024
     max_modes: int = 128
 
 
 @dataclass(frozen=True, kw_only=True)
 class AquiferSample:
+    __stability__ = "stable"
+
     time_d: float
     response_d: float
 
 
 @dataclass(frozen=True, kw_only=True)
 class AquiferResponse:
+    __stability__ = "stable"
+
     inner_boundary: str
     exterior: InfiniteAquifer | SealedAquifer
     quantity: str
@@ -783,9 +805,14 @@ class AquiferResponse:
 _QUANTITY = {"pressure_step": "cumulative_influx_d", "constant_rate": "pressure_drop_d"}
 
 
-def aquifer_response(times_d, *, inner_boundary: str,
+def aquifer_response(times_d: tuple[float, ...], *,
+                     inner_boundary: Literal["pressure_step", "constant_rate"],
                      exterior: InfiniteAquifer | SealedAquifer) -> AquiferResponse:
-    """Dimensionless aquifer response: Wd for a pressure step, pD for a constant rate."""
+    """Dimensionless aquifer response at unit inner radius.
+
+    ``"pressure_step"`` gives the cumulative influx W_D for a unit pressure drop,
+    ``"constant_rate"`` the inner pressure drop p_D for a unit rate.
+    """
     if not isinstance(inner_boundary, str) or inner_boundary not in _QUANTITY:
         raise _ValueRejection("unsupported_inner_boundary", "inner_boundary", inner_boundary,
                               "pressure_step or constant_rate")
@@ -798,7 +825,7 @@ def aquifer_response(times_d, *, inner_boundary: str,
                               "an iterable of dimensionless times") from exc
     if type(exterior) is SealedAquifer:
         r = sealed_annulus_response(times, radius_ratio=exterior.radius_ratio, mode=inner_boundary,
-                                    atol=exterior.atol, rtol=exterior.rtol,
+                                    atol=exterior.absolute_tolerance, rtol=exterior.relative_tolerance,
                                     max_cells=exterior.max_cells, max_modes=exterior.max_modes)
         pairs, change = [(s.time_D, s.response_D) for s in r.samples], r.mesh_change_D
     elif type(exterior) is InfiniteAquifer and inner_boundary == "pressure_step":
@@ -820,6 +847,9 @@ def aquifer_response(times_d, *, inner_boundary: str,
                            quantity=_QUANTITY[inner_boundary],
                            samples=tuple(AquiferSample(time_d=t, response_d=v) for t, v in pairs),
                            mesh_change_d=change)
+
+
+aquifer_response.__stability__ = "stable"
 
 
 _warn_on_experimental_exports(__name__)

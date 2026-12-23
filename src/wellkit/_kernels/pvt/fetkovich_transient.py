@@ -3,13 +3,13 @@
 Dimensionless radial q_D/t_D, never late-decline q_Dd/t_Dd or aquifer Wd.
 Numerical contract: 1 <= t_D <= 1e6; no t=0 or outer finite boundary.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 from dataclasses import dataclass
 from fractions import Fraction
 from math import atan, exp, expm1, fsum, isfinite, log, pi
 
-__all__ = ["TransientError", "RadialRate", "IntervalMean", "radial_rate",
-           "interval_mean", "RadialScales", "PhysicalRate"]
+__all__ = ["TransientError", "RadialRate", "RadialMeanRate", "radial_rate",
+           "interval_mean", "RadialScales", "RadialSurfaceRate"]
 
 _GAMMA = 0.577215664901532860606512090082
 _LOW = -24.0
@@ -18,46 +18,64 @@ _FACTOR = 4 / pi**2
 _TAIL = 2 / pi * atan(pi / (2 * (24 + log(2) - _GAMMA)))
 
 
-class TransientError(WellkitError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+class TransientError(_ValueRejection):
+    """A rejected radial transient input or unfinished quadrature."""
 
 
-def _number(value):
+def _number(value, field, unit="dimensionless"):
     if type(value) not in (int, float):
-        raise TransientError("invalid_number")
-    try:
-        value = float(value)
-    except OverflowError:
-        raise TransientError("invalid_number") from None
-    if not isfinite(value):
-        raise TransientError("invalid_number")
-    return value
-
-
-def _positive(value):
-    value = _number(value)
-    if value <= 0:
-        raise TransientError("positive_required")
-    return value
-
-
-def _result(value):
+        raise TransientError("invalid_number", field, value, "a finite real number", unit=unit)
     try:
         out = float(value)
     except OverflowError:
-        raise TransientError("numeric_range") from None
-    if not isfinite(out) or out <= 0:
-        raise TransientError("numeric_range")
+        raise TransientError("invalid_number", field, value, "a finite real number",
+                             unit=unit) from None
+    if not isfinite(out):
+        raise TransientError("invalid_number", field, value, "a finite real number", unit=unit)
     return out
 
 
-def _time(value):
-    value = _number(value)
+def _positive(value, field, unit):
+    number = _number(value, field, unit)
+    if number <= 0:
+        raise TransientError("invalid_domain", field, number, "greater than 0", unit=unit)
+    return number
+
+
+def _result(value, field):
+    """A derived quantity as a positive float, or ``numeric_range``."""
+    try:
+        out = float(value)
+    except OverflowError:
+        out = None
+    if out is None or not isfinite(out) or out <= 0:
+        raise TransientError("numeric_range", field, out,
+                             "a positive result within floating-point range", unit="")
+    return out
+
+
+def _time(value, field):
+    value = _number(value, field)
     if not 1 <= value <= 1e6:
-        raise TransientError("outside_time_domain")
+        raise TransientError("invalid_domain", field, value, "from 1 to 1e6, inclusive",
+                             unit="dimensionless")
     return value
+
+
+def _controls(relative_tolerance, max_evaluations):
+    tolerance = _number(relative_tolerance, "relative_tolerance")
+    if not 1e-10 <= tolerance <= 1e-4:
+        raise TransientError("invalid_tolerance", "relative_tolerance", tolerance,
+                             "from 1e-10 to 1e-4, inclusive", unit="dimensionless")
+    if type(max_evaluations) is not int or not 64 <= max_evaluations <= 100000:
+        raise TransientError("invalid_budget", "max_evaluations", max_evaluations,
+                             "an integer from 64 to 100000, inclusive", unit="")
+    return tolerance
+
+
+def _unconverged(max_evaluations):
+    return TransientError("quadrature_not_converged", "max_evaluations", max_evaluations,
+                          "enough evaluations to meet relative_tolerance", unit="")
 
 
 def _bessel_pair(u):
@@ -72,18 +90,15 @@ def _bessel_pair(u):
         if abs(term) < 1e-18 and k > 3:
             break
     else:
-        raise TransientError("bessel_not_converged")
+        raise TransientError("bessel_not_converged", "u", u, "a converged Bessel series",
+                             unit="dimensionless")
     j = fsum(terms)
     y = 2/pi*((log(u/2)+_GAMMA)*j+fsum(harmonic_terms))
     return j, y
 
 
 def _quadrature(start, stop, relative_tolerance, max_evaluations):
-    tol = _number(relative_tolerance)
-    if not 1e-10 <= tol <= 1e-4:
-        raise TransientError("invalid_tolerance")
-    if type(max_evaluations) is not int or not 64 <= max_evaluations <= 100000:
-        raise TransientError("invalid_budget")
+    tol = _controls(relative_tolerance, max_evaluations)
     cache = {}
     width = None if stop is None else stop-start
 
@@ -91,7 +106,7 @@ def _quadrature(start, stop, relative_tolerance, max_evaluations):
         if v in cache:
             return cache[v]
         if len(cache) >= max_evaluations:
-            raise TransientError("quadrature_not_converged")
+            raise _unconverged(max_evaluations)
         u = exp(v)
         j, y = _bessel_pair(u)
         kernel = exp(-start*u*u)
@@ -100,7 +115,8 @@ def _quadrature(start, stop, relative_tolerance, max_evaluations):
             kernel *= 1.0 if x == 0 else -expm1(-x)/x
         value = kernel/(j*j+y*y)
         if not isfinite(value) or value < 0:
-            raise TransientError("numeric_range")
+            raise TransientError("numeric_range", "integrand", value,
+                                 "a finite nonnegative value", unit="")
         cache[v] = value
         return value
 
@@ -123,27 +139,31 @@ def _quadrature(start, stop, relative_tolerance, max_evaluations):
                 values.append(refined+difference/15)
                 errors.append(abs(difference)/15)
             elif depth >= 24:
-                raise TransientError("quadrature_not_converged")
+                raise _unconverged(max_evaluations)
             else:
                 stack.append((m,b,fm,fr,fb,right,target/2,depth+1))
                 stack.append((a,m,fa,fl,fm,left,target/2,depth+1))
-    value = _result(_TAIL+_FACTOR*fsum(values))
+    value = _result(_TAIL+_FACTOR*fsum(values), "rate_d")
     return value, _FACTOR*fsum(errors), len(cache)
 
 
 @dataclass(frozen=True)
 class RadialRate:
-    t_d: float
-    q_d: float
+    """Dimensionless rate q_D at dimensionless time t_D."""
+
+    time_d: float
+    rate_d: float
     quadrature_error_estimate: float
     evaluations: int
 
 
 @dataclass(frozen=True)
-class IntervalMean:
-    start_t_d: float
-    stop_t_d: float
-    mean_q_d: float
+class RadialMeanRate:
+    """Mean dimensionless rate over a dimensionless time interval."""
+
+    start_time_d: float
+    stop_time_d: float
+    mean_rate_d: float
     quadrature_error_estimate: float
     evaluations: int
 
@@ -154,29 +174,42 @@ def radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000):
     q_D=4/pi^2 * integral exp(-u^2*t_D)/(u*(J0(u)^2+Y0(u)^2)) du.
     Error estimate is quadrature only, not a rigorous total error bound.
     """
-    t_d = _time(t_d)
+    t_d = _time(t_d, "time_d")
     value, error, count = _quadrature(t_d, None, relative_tolerance, max_evaluations)
     return RadialRate(t_d, value, error, count)
 
 
 def interval_mean(start_t_d, stop_t_d, *, relative_tolerance=1e-8, max_evaluations=20000):
     """Mean flux over an explicit positive interval, both ends >=1; not q(t=0)."""
-    start, stop = _time(start_t_d), _time(stop_t_d)
+    start, stop = _time(start_t_d, "start_time_d"), _time(stop_t_d, "stop_time_d")
     if stop <= start:
-        raise TransientError("invalid_interval")
+        raise TransientError("invalid_interval", "stop_time_d", stop,
+                             f"above start_time_d = {start!r}", unit="dimensionless")
     value, error, count = _quadrature(start, stop, relative_tolerance, max_evaluations)
-    return IntervalMean(start, stop, value, error, count)
+    return RadialMeanRate(start, stop, value, error, count)
 
 
 @dataclass(frozen=True)
-class PhysicalRate:
+class RadialSurfaceRate:
+    """Surface rate at an elapsed time, with the dimensionless rate behind it."""
+
     elapsed_s: float
     radial: RadialRate
     surface_rate_m3_s: float
 
 
+_SCALE_UNITS = {
+    "permeability_m2": "m2", "thickness_m": "m", "viscosity_pa_s": "Pa*s",
+    "porosity": "dimensionless", "total_compressibility_per_pa": "1/Pa", "well_radius_m": "m",
+    "initial_pressure_pa": "Pa", "bottomhole_pressure_pa": "Pa",
+    "formation_volume_factor_m3_m3": "m3/m3",
+}
+
+
 @dataclass(frozen=True, kw_only=True)
 class RadialScales:
+    """SI properties of one well that turn t_D and q_D into seconds and surface m3/s."""
+
     permeability_m2: float
     thickness_m: float
     viscosity_pa_s: float
@@ -184,20 +217,28 @@ class RadialScales:
     total_compressibility_per_pa: float
     well_radius_m: float
     initial_pressure_pa: float
-    flowing_pressure_pa: float
-    formation_volume_factor: float
+    bottomhole_pressure_pa: float
+    formation_volume_factor_m3_m3: float
 
     def __post_init__(self):
-        for name in self.__dataclass_fields__:
-            object.__setattr__(self, name, _positive(getattr(self, name)))
+        for name, unit in _SCALE_UNITS.items():
+            object.__setattr__(self, name, _positive(getattr(self, name), name, unit))
         if self.porosity > 1:
-            raise TransientError("invalid_porosity")
-        if self.initial_pressure_pa <= self.flowing_pressure_pa:
-            raise TransientError("positive_drawdown_required")
+            raise TransientError("invalid_domain", "porosity", self.porosity, "at most 1",
+                                 unit="dimensionless")
+        if self.initial_pressure_pa <= self.bottomhole_pressure_pa:
+            raise TransientError("invalid_domain", "bottomhole_pressure_pa",
+                                 self.bottomhole_pressure_pa,
+                                 f"below initial_pressure_pa = {self.initial_pressure_pa!r} Pa",
+                                 unit="Pa")
         c = Fraction(self.total_compressibility_per_pa)
-        drawdown = Fraction(self.initial_pressure_pa)-Fraction(self.flowing_pressure_pa)
+        drawdown = Fraction(self.initial_pressure_pa)-Fraction(self.bottomhole_pressure_pa)
         if c*drawdown > Fraction(1,10):
-            raise TransientError("outside_linearized_drawdown")
+            raise TransientError("invalid_domain", "total_compressibility_per_pa",
+                                 self.total_compressibility_per_pa,
+                                 "compressibility times drawdown "
+                                 "(initial_pressure_pa - bottomhole_pressure_pa) at most 0.1",
+                                 unit="1/Pa")
         # Validate scales now; no object with unusable physical scales is returned.
         self.time_scale_s
         self.surface_rate_scale_m3_s
@@ -206,11 +247,12 @@ class RadialScales:
     def time_scale_s(self):
         f = Fraction
         return _result(f(self.porosity)*f(self.viscosity_pa_s)*f(self.total_compressibility_per_pa)
-                       *f(self.well_radius_m)**2/f(self.permeability_m2))
+                       *f(self.well_radius_m)**2/f(self.permeability_m2), "time_scale_s")
 
     @property
     def surface_rate_scale_m3_s(self):
         f = Fraction
         return _result(f(2*pi)*f(self.permeability_m2)*f(self.thickness_m)
-                       *(f(self.initial_pressure_pa)-f(self.flowing_pressure_pa))
-                       /(f(self.viscosity_pa_s)*f(self.formation_volume_factor)))
+                       *(f(self.initial_pressure_pa)-f(self.bottomhole_pressure_pa))
+                       /(f(self.viscosity_pa_s)*f(self.formation_volume_factor_m3_m3)),
+                       "surface_rate_scale_m3_s")

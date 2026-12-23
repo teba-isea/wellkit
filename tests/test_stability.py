@@ -184,7 +184,7 @@ exports = {
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     ratio_fit: ("compare_monthly_ratio_fits", "RatioComparison"),
-    reservoir: ("radial_rate", "aquifer_response"),
+    reservoir: ("FracturedRectangle", "HorizontalPartial"),
 }
 for module, names in exports.items():
     for name in names:

@@ -17,7 +17,9 @@ SOURCES = [
                                                 "_call")),
     *(path for name in ("decline", "typewell", "series", "patterns", "grid")
       for path in (PACKAGE / "_kernels" / name).glob("*.py")),
-    *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
+    *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_*.py"),
+    *(PACKAGE / "_kernels" / "pvt" / f"{name}.py"
+      for name in ("aquifer_finite_sealed", "aquifer_rate_pressure", "wd_infinite_pressure")),
 ]
 
 PROMOTED_SOURCES = {
@@ -35,7 +37,7 @@ PROMOTED_SOURCES = {
     "reservoir.py": {
         "productivity", "_productivity", "_warn_well", "_items", "_number",
         "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
-        "_observed", "_bounds", "fit",
+        "_observed", "_bounds", "fit", "aquifer_response",
     },
     "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_items", "_number", "_exhausted", "_out"},
     "_kernels/production_clock.py": {

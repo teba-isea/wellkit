@@ -1,5 +1,9 @@
 # Fetkovich: transient radial flow at constant bottomhole pressure
 
+> The public, stable names and error codes are those of the
+> [unified contract](fetkovich-radial.md). This document describes the numerical
+> evaluator.
+
 ## Status and scope
 
 **Partial** delivery of «Fetkovich in transient regime». The verifiable domain of
@@ -109,8 +113,8 @@ The public API is `wellkit.reservoir.radial_rate` and
 the following contract for dimensionless times starting at 1.
 
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` returns
-  immutable `RadialRate(t_d,q_d,quadrature_error_estimate,evaluations)`.
-- `interval_mean(start_t_d,stop_t_d,...)` returns `IntervalMean` with the
+  immutable `RadialRate(time_d,rate_d,quadrature_error_estimate,evaluations)`.
+- `interval_mean(start_t_d,stop_t_d,...)` returns `RadialMeanRate` with the
   dimensionless **mean** rate, not instantaneous, over a positive interval. Both
   endpoints must belong to [1,10^6]. It integrates the factor
   exp(-start*u²)*(-expm1(-width*u²))/(width*u²), avoiding subtracting cumulatives.
@@ -137,23 +141,23 @@ linearized contract, not a universal empirical domain attributed to the article.
 
 It exposes `time_scale_s` and `surface_rate_scale_m3_s`. For physical rate use
 `wellkit.reservoir.radial_surface_rate(elapsed_s, scales=scales)`.
-`PhysicalRate` keeps time, dimensionless result and surface rate m³/s. Unified
+`RadialSurfaceRate` keeps time, dimensionless result and surface rate m³/s. Unified
 evaluation admits physical times giving t_D in [0.01,10^6].
 There is no transition date, fitting, pressure superposition, implicit bbl/d
 conversion or inversion to obtain k or PVT.
 
 ```python
 from wellkit.reservoir import RadialScales, radial_mean_rate, radial_rate, radial_surface_rate
-print(radial_rate(1).q_d)             # 0.98377094169...
-print(radial_mean_rate(1, 2).mean_q_d)  # 0.87710695956...
+print(radial_rate(1).rate_d)             # 0.98377094169...
+print(radial_mean_rate(1, 2).mean_rate_d)  # 0.87710695956...
 scales = RadialScales(
     permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=.001,
     porosity=.2, total_compressibility_per_pa=1e-9, well_radius_m=.1,
-    initial_pressure_pa=2e7, flowing_pressure_pa=1e7,
-    formation_volume_factor=1.2,
+    initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
+    formation_volume_factor_m3_m3=1.2,
 )
 state = radial_surface_rate(100*scales.time_scale_s, scales=scales)
-assert abs(state.radial.q_d-.3455600042869674) < 1e-8
+assert abs(state.radial.rate_d-.3455600042869674) < 1e-8
 print(scales.time_scale_s, state.surface_rate_m3_s)
 ```
 
@@ -182,11 +186,10 @@ and separation from initial time/line source.
 Acceptance relative error against references is 1e-8; it is not a demonstrated
 uniform bound or experimental validation.
 
-`TransientError(ValueError).code`: `invalid_number`, `positive_required`,
-`outside_time_domain`, `numeric_range`, `invalid_tolerance`, `invalid_budget`,
-`quadrature_not_converged`, `bessel_not_converged`, `invalid_interval`,
-`invalid_porosity`, `positive_drawdown_required`,
-`outside_linearized_drawdown`. There are no partial results on failure.
+Rejections raise a `wellkit.WellkitError` with `code`, `field`, the value, its
+unit and the limit; the codes are those of the
+[unified contract](fetkovich-radial.md#public-contract-stable). There are no
+partial results on failure.
 
 The broad item remains partial: 0<t_D<1, initial mean, finite outer boundary,
 well damage/storage, variable PVT/multiphase, variable radii, data fitting,
