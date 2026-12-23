@@ -142,8 +142,8 @@ Explicit deterministic diagnostics:
   They are numeric indicators; an extremely narrow interval may activate both.
   They are not automatic widening of bounds.
 - response_span_relative is RMS of `(q_upper-q_lower)/scale` over selected times.
-  If <1e-6 refinement is skipped and the best grid candidate is kept as
-  low-information diagnostic.
+  If <1e-6 the fit is labelled as a low-information diagnostic; the search is
+  unchanged.
 - rms_log_storage_sensitivity uses `dq/dlog(S)=q*J*t/S`, normalized by scale.
   It is evaluated so numerically null tails do not generate 0*inf.
 - informative is True only if span and sensitivity are both >=1e-6. It is a

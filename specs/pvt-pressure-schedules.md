@@ -1,5 +1,14 @@
 # Flowing-pressure schedules in a linear single-phase PSS tank
 
+## Public route
+
+`reservoir.forecast` is the public entry: pass contiguous `PressureInterval`
+records, in Pa and s from 0 s, as `bottomhole_pressure_pa`. See
+[the public contract](pvt-pss-material-balance.md#public-contract-reservoirforecast).
+The kernel below also accepts psia with other volume and time labels and requires
+a positive J in its original scope; the public route is SI only and also accepts
+J = 0.
+
 ## Status and scope
 
 Completes in this domain the TODO.md items at the requested base
@@ -22,7 +31,7 @@ legacy material.
 
 ## Inputs
 
-Storage S>0 and productivity J>0 are supplied constant:
+Storage S>0 and productivity J≥0 are supplied constant:
 
 `S * dp_res/dt = -q`, `q=J*(p_res-p_wf(t))`.
 
@@ -85,9 +94,8 @@ must be ≥0. Numeric origin need not be zero and dates/times are not interprete
   Zero slope and jumps between intervals are allowed: each segment's endpoints are
   declared separately. Continuity of p_wf is not forced if not supplied.
 
-S and J must be strictly positive: the J=0 case accepted by #59 is not part of this
-requested contract. There are no missing or inferred parameters. `units` must be
-ScheduleUnits; output keeps them as metadata.
+S must be strictly positive. J = 0, as accepted by #59, leaves the pressure and
+the cumulative volume unchanged.
 
 ## Constant and affine analytic propagation
 

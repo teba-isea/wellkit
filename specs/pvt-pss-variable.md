@@ -1,5 +1,39 @@
 # Conservative single-phase PSS with tabulated storage and productivity
 
+## Public contract: `reservoir.forecast_tabulated`
+
+Stable since the release after 0.6.0, in Python and `wellkit.call`. Units are
+absolute Pa, s, reservoir m³/Pa for S and reservoir m³/(Pa·s) for J. The seven
+numerical settings are the fields of `TabulatedOptions`, with the defaults below.
+It returns one state per requested time or raises `WellkitError`; the code is one
+of the statuses of this document, and `field` names what to change. The table is
+the caller's model: its uncertainty is not estimated.
+
+### Published case and measured error
+
+OpenStax, Calculus Volume 2,
+[section 4.4, The Logistic Equation](https://openstax.org/books/calculus-volume-2/pages/4-4-the-logistic-equation),
+deer population: K = 1,072,764, P₀ = 900,000, r = 0.2311 per year and
+P(3) ≈ 978,830. With x = K − P, S = 1 and J(x) = r(K − x)/K, the tank equation
+S dx/dt = −J x is the logistic equation and cumulative volume is P − P₀. Here t is
+the book's years entered as seconds. Wellkit gives P(3) = 978,830.23.
+
+Against the closed form x(t) = q j₀/(1 − q b), q = H e^(−j₀t)/(j₀ + bH), for the
+two table nodes J = j₀ + b x, 200 times from 0.5 to 100 with the default settings
+have a largest pressure error of 5.4e-7 Pa on a 172,764 Pa drawdown (1,873
+evaluations).
+
+### Cost
+
+`max_evaluations` is shared by all the times of a call. Times are solved in
+increasing order. The integral accepted so far is kept, so each new point only
+integrates the gap from the nearest point below it, and each time is found with a
+Newton step (dt/dy is S/J) kept inside the bracket. Before this, every bisection
+step integrated again from zero: the case above needed 30,909 evaluations at
+t = 33, over the default 30,000, and now needs 861; 200 daily times on a
+three-row field table needed 3.6 million and now need 2,977. Results differ from
+the earlier solver by less than 4e-10 relative in those comparisons.
+
 ## Status and scope
 
 Base `e90e81b5dd68dc3cc2e3c72ab5290b9d7c0f666d`. Extends TODO.md item L94,
@@ -52,7 +86,7 @@ r = variable_pss([0,1,2], table=[ConstitutivePoint(0,1,0.5),
     pressure_unit="Pa", volume_unit="m3", time_unit="s",
     time_atol_s=1e-10, time_rtol=1e-11, pressure_atol_pa=1e-8,
     pressure_rtol=1e-11, max_evaluations=30000, max_depth=20, max_iter=100)
-assert r.converged and r.states is not None
+assert len(r.states) == 3
 ```
 
 `ConstitutivePoint(pressure_pa, storage_m3_per_pa, productivity_m3_per_pa_s)` requires
@@ -116,10 +150,11 @@ with y_table=ln((p_initial-pwf)/(p_min-pwf)) if p_min>pwf. For p_min≤pwf there
 no exit through table minimum before reaching numerical limit y=60.
 A law is never extended to construct a bracket.
 
-Inversion uses bisection and the positive dt/dy bound to reduce the interval while
-preserving time sign when estimated error allows distinguishing it.
-If quadrature uncertainty prevents reducing the bracket, it tightens tolerance by
-four. Simpson correction `abs((S_izq+S_der-S_total)/15)` is a numerical error
+Inversion takes Newton steps with dt/dy = S/J, bisects when a step leaves the
+bracket, and uses the positive dt/dy lower bound to shrink the bracket while
+preserving the time sign. If quadrature uncertainty hides that sign, it tightens
+the tolerance by four and integrates again.
+Simpson correction `abs((S_izq+S_der-S_total)/15)` is a numerical error
 estimate, **not a universal mathematical certificate**; it is compared with
 independent oracles. It is not parameter fitting or statistical confidence.
 
@@ -143,26 +178,24 @@ Fixed limit y≤60 is an explicit conservative numerical domain, not a physical 
 or table saturation.
 
 `max_evaluations` limits new S/J integrand evaluations for the whole call; there is
-a shared cache between quadratures/queries. `max_depth` is maximum subdivision
+a shared cache and a shared accepted integral between queries. `max_depth` is maximum subdivision
 depth per segment, integer between 1 and 40. `max_iter` limits time inversions per
 unique query, positive integer. There are no implicit retries outside those budgets
 nor substitution by a frozen-coefficient formula.
 
-Returns `VariablePSSResult(status, states, method, evaluations, iterations,
-inventory_reference_pressure_pa)`. With `status="converged"`, states is a tuple of
-VariablePSSState and converged=True. For any of the following states,
-**states=None and converged=False for the whole call**, even if previous queries
-converged:
+Returns `VariablePSSResult(states, method, evaluations, iterations,
+inventory_reference_pressure_pa)`. Any of the following raises `WellkitError` with
+that code **for the whole call**, even if other times would converge:
 
-- evaluation_limit, quadrature_limit, root_limit: corresponding budget.
+- evaluation_limit, quadrature_limit, root_limit: the matching setting.
 - outside_table: requested time requires leaving the minimum pressure.
 - time_domain_limit: requires y>60.
 - domain_boundary_ambiguous: estimated time error cannot decide a boundary query;
   not accepted by clipping/tolerance outward.
 - precision_limit, unattainable_tolerance: insufficient precision as defined above.
 
-These failures are diagnostics, not partial physical states. Invalid inputs raise
-ValueError. A converged state contains time_s, pressure_pa, rate_m3_per_s,
+No partial states are returned. Invalid inputs raise `WellkitError` too.
+A converged state contains time_s, pressure_pa, rate_m3_per_s,
 cumulative_m3, inventory_m3 and estimated_time_error_s as floats.
 The last is time discrepancy plus estimated quadrature error, not a CI.
 Volume accounting conserves I+N at final rounding level; exported pressure,

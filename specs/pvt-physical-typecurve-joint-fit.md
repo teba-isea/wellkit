@@ -137,7 +137,7 @@ the bound box through C. `active_bounds` names `J_lower`, `J_upper`, `S_lower`,
 `interior`. A good residual does not replace these warnings nor prove the model.
 
 The fit is rejected with `PhysicalFitError('numerical_domain')` if corner λ
-ratios are not positive finite representable/distinct, if (JU/SL)tmax >100, or
+ratios are not positive finite representable/distinct, if (JU/SL)tmax >1e6, or
 if λ_min tmin is not positive representable. Also if JH, k transformation or
 corner SH capacities are not representable in the public model. JL/JU >=1e-50
 and JU H/C >=1e-50 are required to keep conditioned regression in range. Other

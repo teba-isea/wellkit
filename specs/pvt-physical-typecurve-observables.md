@@ -1,5 +1,41 @@
 # PSS physical fit by mean pressure or cumulative
 
+## Public contract: `reservoir.fit`
+
+Stable since the release after 0.6.0, in Python and `wellkit.call`, with a
+`VerticalRectangle` or `ConstantProductivity` well. It is a numerical method:
+unweighted least squares of the closed-tank model at constant pressures, in Pa, s,
+reservoir m³ and m³/s. Public combinations:
+
+| Observations | S, with J from the well | J and S |
+| --- | --- | --- |
+| rate | at least 3 rows | at least 4 rows |
+| average reservoir pressure | at least 3 rows | rejected: pressure depends only on J/S |
+| cumulative volume from t = 0 | at least 3 rows | at least 4 rows |
+
+Every well model can be used. For J and S, the fitted J is returned in the well by
+scaling its permeability (both kx and kz; permeability and fracture conductivity
+together for `FracturedRectangle`, so anisotropy and dimensionless conductivity
+stay as supplied), or by replacing the constant J. Except in the rate S-only fit,
+the highest J times the last fitted time over the lowest storage bound must be at
+most 1e6.
+
+`informative`, and the `weak_identification` status, come from fixed sensitivity
+thresholds. **The thresholds only label the result.** They do not change the
+search, the fitted values or the bounds, and they are not a statistical test or
+uncertainty interval. No parameter uncertainty is estimated.
+
+### Published case and measured error
+
+NIST Statistical Reference Datasets,
+[Misra1a](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat),
+y = b₁(1 − e^(−b₂x)), 14 points. **These are dental adsorption data, not data from
+a well.** With x read as seconds and y as cumulative m³, the model is this tank at
+constant pwf: b₁ = S(pᵢ − pwf) and b₂ = J/S. With pᵢ − pwf = 1e7 Pa, Wellkit gives
+b₁ and b₂ within 4.2e-9 relative of the certified 238.94212918 and
+5.5015643181e-4, and a residual sum of squares within 4e-11 relative of the
+certified 0.12455138894.
+
 ## Status and scope
 
 This contract completes selection of **observable objectives** of the physical fit
@@ -159,7 +195,7 @@ logarithmic distance<=1e-8 (only S in pressure). `status` prioritizes
 active.
 
 Conservative numeric domain: extreme λ positive finite representable and distinct;
-λ_max tmax<=100 and λ_min tmin positive representable. All corner models, SH and
+λ_max tmax<=1e6 and λ_min tmin positive representable. All corner models, SH and
 k transformation must be representable in public APIs.
 Amplitude/C>=1e-50 required, for cumulative SL/SU>=1e-50, and for pressure
 H/pi>=1e-12 to resolve the differential. A conditioned denominator that underflows

@@ -1,5 +1,48 @@
 # Linear single-phase closed balance with pseudo-steady productivity
 
+## Public contract: `reservoir.forecast`
+
+Stable since the release after 0.6.0, in Python and `wellkit.call`, with a
+`VerticalRectangle` or `ConstantProductivity` well. This is an exact method: the
+solution of `S dp/dt = -J (p - pwf)`. Pressures are absolute Pa, times elapsed s,
+S is reservoir m³/Pa and J reservoir m³/(Pa·s). S and J are constant and supplied,
+the tank is closed, single-phase and homogeneous, and nothing is said about when
+pseudo-steady state starts. The result carries no statistical uncertainty: its
+error is that of the inputs and of the lumped model.
+
+A constant `bottomhole_pressure_pa` uses the closed form of this document. A
+sequence of `PressureInterval` uses the segment solution of
+[the schedule contract](pvt-pressure-schedules.md). The intervals are contiguous,
+start at 0 s and cover every requested time. `at_steps` picks the side of a rate
+jump. A bottomhole pressure above the tank pressure needs `allow_injection=true`.
+`J = 0` leaves the pressure unchanged. Rejections carry a code, field and, where
+there is one, unit and limit.
+
+### Published case
+
+The method is Fetkovich's finite aquifer: M. J. Fetkovich, "A Simplified Approach
+to Water Influx Calculations. Finite Aquifer Systems", J. Pet. Technol. 23 (1971),
+doi:10.2118/2603-PA. **That paper was not read.** The numbers come from a teaching
+reprint, the University of Mosul reservoir engineering
+[tutorial, lecture 9](https://uomosul.edu.iq/science/wp-content/uploads/sites/12/2025/03/Tutorial-Lec-9-.docx),
+images 27 to 29: maximum encroachable water 211.9e6 bbl, initial pressure
+2740 psi, J 62.2 bbl/(day·psi), 365-day steps with boundary pressure means 2620,
+2395, 2199 and 2029 psi. S is 211.9e6/2740 bbl/psi.
+
+| Step | Tutorial cumulative, bbl | Wellkit, bbl | Difference |
+| --- | --- | --- | --- |
+| 1 | 2,360,811 | 2,360,893 | 0.0035% |
+| 2 | 8,538,267 | 8,547,851 | 0.11% |
+| 3 | 17,009,645 | 17,016,981 | 0.043% |
+| 4 | 26,670,372 | 26,676,175 | 0.022% |
+
+The differences come from the tutorial's rounding: the factor
+1 − exp(−J·p_i·Δt/We_max) as 0.25439, and the aquifer pressure of each step to
+1 psi or better (2709 psi for 2709.47). Each step alone, from the printed pressures,
+agrees within 0.004% for steps 1 to 3; step 4 differs by 0.008% because the source
+prints 9,660,727 for a product of 9,659,654. The four-step call agrees with the
+closed form of the same recurrence to 1e-12 relative.
+
 ## Status and scope
 
 New independent core of the capability in TODO.md line 94:

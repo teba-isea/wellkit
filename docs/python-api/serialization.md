@@ -119,7 +119,10 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
-| `reservoir.productivity` | `VerticalRectangle`, `Productivity` for a constant-property rectangle |
+| `reservoir.productivity` | `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
+| `reservoir.forecast` | `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
+| `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
+| `reservoir.fit` | `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
 | `fluids.water_viscosity_kestin` | plain values |
 
