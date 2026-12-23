@@ -48,6 +48,7 @@ __all__ = [
     "MonthlyComparison",
     "MonthlyComparisonRow",
     "MonthlyExponential",
+    "MonthlyFallbackForecast",
     "MonthlyFitDiagnostics",
     "MonthlyForecast",
     "MonthlyObjective",
@@ -66,6 +67,7 @@ __all__ = [
     "forecast_monthly_assumed_decline",
     "forecast_monthly_modular",
     "forecast_monthly_with_availability",
+    "forecast_monthly_with_fallback",
     "persist_monthly",
     "project_monthly_from_recent_rates",
     "volume_prediction_interval",
@@ -745,6 +747,78 @@ def forecast_monthly_assumed_decline(
 
 
 forecast_monthly_assumed_decline.__stability__ = "experimental"
+
+
+@dataclass(frozen=True)
+class MonthlyFallbackForecast:
+    """Experimental monthly volumes with the source and original forecast record."""
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    source: Literal["fit", "assumed_decline", "last_rate"]
+    forecast: tuple[ScenarioVolume, ...]
+    fit_failure_code: str | None
+    fit_failure_message: str | None
+    detail: ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast
+
+    @property
+    def fitted(self) -> bool:
+        return self.source == "fit"
+
+    @property
+    def notice(self) -> str:
+        scope = "Added wells are not forecast."
+        if self.fitted:
+            return scope
+        return f"Fallback forecast, not a fitted curve. {scope}"
+
+
+def forecast_monthly_with_fallback(
+    history: Iterable[decline.MonthlyVolume], *, as_of: date, months: int
+) -> MonthlyFallbackForecast:
+    """Try Recipe P, then assumed decline or persistence after a fit refusal.
+
+    The policy uses the reported history through as_of. For a historical
+    forecast, supply only reports and revisions available at that cutoff.
+    The result identifies the method that produced the surface oil volumes.
+    """
+    rows = tuple(_iterable(history, "observations", code="invalid_observation"))
+    recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
+    try:
+        fit = forecast_monthly_modular(
+            rows, recipe, as_of=as_of, months=months, fallback="raise", max_nfev=400
+        )
+    except WellkitError as error:
+        if error.code not in ("insufficient_data", "fit_failed", "numeric_range", "missing_month"):
+            raise
+        failure_code, failure_message = error.code, str(error)
+    else:
+        forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
+        return MonthlyFallbackForecast("fit", forecast, None, None, fit)
+
+    if sum(row.volume_bbl > 0 for row in rows if row.month <= as_of) >= 3:
+        try:
+            assumed = forecast_monthly_assumed_decline(
+                rows, as_of=as_of, months=months, first_year_loss=0.65, b=1.0, base_months=12
+            )
+        except WellkitError as error:
+            if error.code != "numeric_range":
+                raise
+        else:
+            source: Literal["assumed_decline", "last_rate"] = (
+                "assumed_decline" if assumed.status == "assumed_decline" else "last_rate"
+            )
+            return MonthlyFallbackForecast(
+                source, assumed.forecast, failure_code, failure_message, assumed
+            )
+
+    reference = persist_monthly(rows, as_of=as_of, months=months)
+    forecast = tuple(ScenarioVolume(row.month_end, row.persistence_bbl) for row in reference.rows)
+    return MonthlyFallbackForecast("last_rate", forecast, failure_code, failure_message, reference)
+
+
+forecast_monthly_with_fallback.__dict__["__stability__"] = "experimental"
 
 
 def _month_middle(month: date) -> float:

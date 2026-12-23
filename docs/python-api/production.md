@@ -301,13 +301,34 @@ fraction strictly between zero and one.
 Install Wellkit normally to get the optimizer dependencies. NumPy and
 SciPy are loaded on the first solve. See the [synthetic example](../../examples/monthly_segmented_thm.py).
 
+## Monthly forecast with fallback
+
+`forecast_monthly_with_fallback(history, *, as_of, months) -> MonthlyFallbackForecast`
+uses Recipe P with the fixed settings from Wellkit Lab's Texas oil lease
+comparison. When Recipe P refuses a fit, the policy tries an assumed decline
+if at least three reported months through `as_of` have positive volumes.
+It repeats the last rate if there are fewer positive months or if the
+assumed decline runs outside the numeric range. Invalid input raises.
+
+`forecast` holds month ends and surface bbl. Use `source` to distinguish
+`fit`, `assumed_decline`, and `last_rate`. `fitted` is true only for `fit`.
+`detail` holds the original result, including the `AssumedDeclineForecast`
+when that method repeats the last rate. `fit_failure_code` and
+`fit_failure_message` give the fit refusal when a fallback issues the volumes.
+The `notice` identifies a fallback and states that added wells are outside
+the forecast scope.
+
+This experimental API uses a single fit attempt and moves to the fallback
+on `missing_month`. The recipe in the next section instead attempts a
+second fit that skips gaps. [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
+
 ## Forecast after a recent jump when the fit is refused
 
 `forecast_monthly_assumed_decline(history, *, as_of, months,
 first_year_loss=0.65, b=1.0, base_months=12) -> AssumedDeclineForecast` is an
 experimental fallback, not a fitted curve. It keeps the earlier base rate flat
 and assumes that the part of the last rate above the base declines from the
-peak month. Wellkit never calls it for you.
+peak month. The experimental `forecast_monthly_with_fallback` can select it.
 
 Use the fit when it succeeds. Use this forecast only when the fit is refused
 and the history has at least three positive months. With fewer, repeat the last

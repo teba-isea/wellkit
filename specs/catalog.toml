@@ -62,6 +62,7 @@ routes = [
     "production.forecast_monthly",
     "production.forecast_monthly_modular",
     "production.forecast_monthly_assumed_decline",
+    "production.forecast_monthly_with_fallback",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
     "production.persist_monthly",

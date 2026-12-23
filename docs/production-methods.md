@@ -15,6 +15,7 @@ to try multiple methods on a shared history.
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
 | What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
+| How do I forecast with a fallback when Recipe P is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` before using the volumes. |
 | What volume does a declared uptime imply? | `production.forecast_monthly_with_availability` | Fit equivalent volumes, declare future availability and check the quality of the hours. |
 | How can I apply coefficients learned on comparable wells? | `production.project_monthly_from_recent_rates` | Declare a triple per month. Record the origin, well age and horizon of the coefficients. |
 | How can I estimate variation using past errors? | `production.volume_prediction_interval` | Use comparable expired forecasts and check coverage on a separate sample. Calibrate totals directly. |
@@ -26,6 +27,11 @@ Evaluate the combination as a separate method. If a fit is rejected,
 with its review code.
 
 ## Compare forecasts
+
+In Wellkit Lab's final comparison on Texas oil leases, the fallback policy
+forecast 12 % below reported production at 6 months and 14 % below at
+12 months. Recipe P fit coverage was 82 %. The policy does not forecast
+added wells. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
 Use the same forecast cutoffs, inputs available at each cutoff and observed
 volumes for each method. Compare predictions of reported production with
