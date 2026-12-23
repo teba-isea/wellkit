@@ -107,6 +107,13 @@ sufficient improvement, it keeps searching even when h is small. Each run record
 final h and iterations. The refined minimum cannot be worse than the best
 included grid start.
 
+After all runs converge, each run's point is finished by a Levenberg-Marquardt
+descent in floating point over u and v with q0 projected into its bounds, and the
+exact objective is evaluated at its end, outside `max_evaluations`. That point
+replaces the run's point only when L falls by more than loss_atol +
+loss_rtol*|L|. The solution is the best of the resulting points, and the
+ambiguity test compares those points. Run records keep the poll's own points.
+
 This is a reproducible local numerical convergence criterion at finite
 resolution. It does not guarantee a global minimum, exact zero gradient, bounded
 parameter error or reliability on any multimodal surface. Grid, multiple starts
@@ -220,3 +227,24 @@ installed in a clean venv. The installed suite runs with Python -I, portable
 copies of tests/specs and cwd outside the checkout; it confirms import from
 site-packages without source code on sys.path. Not verified against vendor
 evaluator, other Python versions or operating systems. No merge or reruns.
+
+## Public route and status
+
+`decline.fit_rate_time` with `RateTimeFreeB`, and `decline.fit_late` with
+`LateFreeB`, are stable. The `converged` of `RefinementResult` above is numerical
+only. The public status is `"converged"` only for an interior solution that also
+has a 95 % interval of b that reaches neither b bound, as in the
+[API reference](../docs/python-api/decline.md#free-b); otherwise it is
+`"bound_limited"` or `"b_unidentified"` and the model is None. The grid and
+ambiguity flags above stay in `diagnostics` and do not decide the public status.
+`free_b` holds the candidate and the interval.
+The public bound test uses a tolerance, not the exact equality above.
+
+The finishing descent exists because the pattern poll can stop early in the
+narrow valley that D and b form: without it, Bennett5 stopped at b = 0.9304
+against 0.9322 with parameter_atol=1e-6.
+
+Published case: [NIST StRD Bennett5](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Bennett5.dat),
+laboratory data and not well data, described with its rounding tolerance in the
+[rate fit specification](decline-rate-time-robust.md#evidence-for-the-fit).
+Against the optimum of the rounded data both routes are within 1e-7 relative.

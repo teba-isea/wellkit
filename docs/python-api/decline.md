@@ -53,19 +53,26 @@ rows[3].rate_bbl_day # 39.452036222514785  (May 1 start, left side of the schedu
 
 ## Windowed rate-time fits and EUR sensitivity
 
-`fit_rate_time_window(points, *, start, stop, options, b=None, b_bounds=None)`
-is an experimental fit to instantaneous `RatePoint` values. Set the half-open
-calendar window `[start, stop)` and supply either fixed `b` or free `b_bounds`
-within [0, 1]. The returned `Arps` uses `start` as its anchor. Gaps preserve
-calendar days, zero rates remain in the window, and rates outside the window
-do not affect the model.
+[`fit_rate_time`](#fit_rate_time) with `RateTimeOptions` is least squares on
+instantaneous rates, with an optional window, optional weights and a choice of
+estimator. It replaces the experimental `fit_rate_time_window`:
+
+```python
+# Before
+decline.fit_rate_time_window(points, start=start, stop=stop, b=0.5, options=options)
+# Now
+decline.fit_rate_time(points, options, origin=start, start=start, stop=stop, b=0.5)
+```
 
 `RateTimeOptions` requires bounds for the anchor rate in bbl/day and nominal
-decline in inverse days. It supports `method="ordinary"` for least squares,
-`method="soft_l1"` with `loss_scale_bbl_day`, and `method="ransac"` with
-`RansacControls(seed=..., threshold_bbl_day=..., trials=...)`. Each fit
-reports selected and fitted row indices, in-window predictions and residuals,
-RMSE, R² and solver diagnostics. RANSAC also reports final consensus indices.
+decline in inverse days. `method="ordinary"` minimizes `sum(w r^2)` and
+`method="soft_l1"` with `loss_scale_bbl_day=s` minimizes
+`sum(w 2 s^2 (sqrt(1 + (r/s)^2) - 1))`, where `r` is predicted minus observed
+rate in bbl/day. Both are stable with a declared `b`; with `b_bounds`, only
+`"ordinary"` is. `method="ransac"` with
+`RansacControls(seed=..., threshold_bbl_day=..., trials=...)` is experimental,
+takes no weights and is rejected by `wellkit.call`; used directly from Python it
+emits no warning.
 
 `eur_sensitivity(points, *, start, stop, b_scenarios, as_of, historical_bbl,
 minimum_rate_bbl_day, options)` refits each declared exponent. Supply measured
@@ -77,8 +84,7 @@ and cutoff. It carries no probability or confidence level.
 
 `eur_sensitivity` is stable with `method="ordinary"` and available through
 `wellkit.call`. With `"soft_l1"` or `"ransac"` it remains experimental and
-`wellkit.call` rejects it with `experimental_operation`. Calling those
-methods directly from Python emits no warning.
+`wellkit.call` rejects it with `experimental_operation`.
 
 See the [worked example](../../examples/robust_rate_time.py) and
 [specification](../../specs/decline-rate-time-robust.md) for the objectives,
@@ -93,7 +99,7 @@ measured bbl per active day at calendar midpoints. Partial months are dropped.
 `history_start` sets
 the Arps anchor. `cutoff` ends the history and includes releases made on
 that day. Both dates are month boundaries. Specify either `b` or
-`b_bounds` using the same domain as `fit_rate_time_window`.
+`b_bounds` within [0, 1], as `fit_rate_time` does with `RateTimeOptions`.
 
 ```python
 fit = decline.fit_monthly_rate_window(
@@ -462,32 +468,91 @@ cut.stop, cut.causes, cut.volume_bbl  # datetime(2024, 2, 11, 12, 0), ('rate',),
 ## `fit_rate_time`
 
 ```python
-fit_rate_time(points, spec, *, origin) -> RateTimeFit
+fit_rate_time(points, spec, *, origin, start=None, stop=None, weights=None,
+              b=None, b_bounds=None) -> RateTimeFit | RateTimeResidualFit
 ```
 
-Fits Arps to dated instantaneous rates. Time counts calendar days from `origin`, and the returned curve is anchored at `origin`. Points may be sparse or out of order. Points before `origin` are rejected.
+Fits Arps to dated instantaneous rates. Time counts calendar days from `origin`, and the returned curve is anchored at `origin`. Points before `origin` are rejected.
 
 | Spec | Objective | Controls |
 | --- | --- | --- |
-| `RateTimeFixedB(b, reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` | Least squares in `log(q/q_ref)` for b = 0, or in `(q/q_ref)^-b` for `1e-6 <= b <= 1`, solved exactly inside the bounds. Needs two distinct dates and positive rates. [Spec](../../specs/decline-classic-rate-time.md) | All required. |
-| `RateTimeFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls())` (experimental) | Normalized rate error `sum(((q - q_fit)/q_ref)^2)` for every b, profiled on a grid then refined by bounded multistart pattern search. Needs three distinct dates. Zero rates are allowed. [Spec](../../specs/decline-rate-time-refinement.md) | Bounds required, controls defaulted. |
+| `RateTimeFixedB(b, reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day)` | Least squares in `log(q/q_ref)` for b = 0, or in `(q/q_ref)^-b` for `1e-6 <= b <= 1`, solved exactly inside the bounds. Needs two distinct dates and positive rates. Points may be out of order. [Spec](../../specs/decline-classic-rate-time.md) | All required. |
+| `RateTimeFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls())` | Normalized rate error `sum(((q - q_fit)/q_ref)^2)` for every b, profiled on a grid, refined by bounded multistart pattern search and finished by a least-squares descent. Needs three distinct dates. Zero rates are allowed. It runs in exact arithmetic: 154 points took about 25 s. [Spec](../../specs/decline-rate-time-refinement.md) | Bounds required, controls defaulted. |
+| `RateTimeOptions(rate_bounds_bbl_day, decline_bounds_per_day, method="ordinary", loss_scale_bbl_day=None, ransac=None, max_nfev=500)` | Least squares or soft-L1 on rates in bbl/day, with `b` or `b_bounds`. Needs more points than parameters, in strictly increasing date order. Needs NumPy and SciPy. [Spec](../../specs/decline-rate-time-robust.md) | Bounds required. |
 
-The two objectives are not comparable: never compare a fixed-b loss with a free-b loss to choose a family.
+The first two objectives are not comparable: never compare a fixed-b loss with a free-b loss to choose a family.
 
-The experimental `RefinementControls` record sets the solver defaults. The refinement and Fetkovich oracles verify `decline_steps=4`, `b_steps=4`, `profile_atol=1e-12`, `profile_rtol=0.0`, `starts=3`, `parameter_atol=1e-6`, `loss_atol=1e-20`, `loss_rtol=1e-12`, `ambiguity_distance=0.02`, `max_iter=3000` and `max_evaluations=50000`.
+### Window and weights
 
-`RateTimeFit`:
+- `start` and `stop` keep the points dated in the half-open `[start, stop)`. Either may be None for no limit. They work with every spec and do not move `origin`.
+- `weights` is taken only with `RateTimeOptions`: `(date, weight)` pairs, one for each point in the window and no others. Weights are dimensionless, finite and 0 or more. A weight of 0 removes the point from the fit and from RMSE and R²; it is still predicted. `weights=None` gives every point weight 1. Nothing else weights the data: there is no recency, volume or exposure weighting. The objective is multiplied by `w`; the soft-L1 scale is not changed by it.
+- `b` and `b_bounds` are taken only with `RateTimeOptions`. With the other specs they are rejected, never ignored.
+
+### Free b
+
+`model` is None unless the status is `"converged"`:
+
+| `status` | Meaning |
+| --- | --- |
+| `"converged"` | Nothing rests on a bound and the interval of b reaches neither b bound. |
+| `"bound_limited"` | b, the decline or the anchor rate rests on a bound, listed in `active_constraints`. A bound of b counts within 1e-6 of the b range, the others within 1e-8 of theirs. |
+| `"b_unidentified"` | The interval of b reaches a bound of b, or it could not be computed. |
+| `"evaluation_limit"`, `"iteration_limit"` | `RateTimeFreeB` did not converge. With `RateTimeOptions` a solver that does not converge raises `fit_failed`. |
+
+**The interval of b** holds b at a value, refits the other parameters and keeps every b whose sum of squares `S(b)` satisfies
+
+`S(b) <= S_min * (1 + F(0.95; 1, n - p) / (n - p))`
+
+where n counts the fitted observations (weight above 0; in the cumulative fit, those after `origin`), p the fitted parameters (b, and q0 and D unless equal bounds fix one) and F is the quantile from SciPy. It is the F test for one parameter of a nonlinear least-squares fit: A. Ruckstuhl, [Introduction to Nonlinear Regression](https://stat.ethz.ch/~stahel/courses/cheming/nlreg10E.pdf) (ZHAW, 2010), section 4.d. Bates and Watts, *Nonlinear Regression Analysis and Its Applications* (1988), is the usual reference and was not consulted.
+
+Read it with these limits:
+
+- It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Errors of cumulative volumes are correlated in time, so for `fit_cumulative_time` the interval is usually too narrow.
+- It is cut at the declared b range. An end equal to a bound says that the bound is not excluded; it is not a confidence limit. The calibration is weaker when the estimate itself rests on a bound.
+- It runs from the lowest to the highest accepted b, even across a rejected gap.
+- `"converged"` says only that the data exclude both b bounds at this level. Judge the width of `b_interval` yourself.
+
+With `soft_l1` and free b, which is experimental, there is no interval: `b_interval` is None and the status rests on a screen of Wellkit's own at the two b bounds. A direct call emits `ExperimentalWarning` and `wellkit.call` rejects it with `experimental_operation`. An exponential or harmonic history fitted with `b_bounds=(0, 1)` ends on a bound: declare `b` instead.
+
+**The numbers are always shown.** `free_b` holds a `FreeBEvidence`, also when `model` is None. These are candidate values, not an accepted curve; `free_b` itself is None for fixed b, and when `RateTimeFreeB` or `LateFreeB` found no solution.
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `candidate_q0_bbl_day`, `candidate_decline_per_day`, `candidate_b` | bbl/day, 1/day, 1 | The fitted point, with rate and decline at `origin`. |
+| `b_interval` | | `(low, high)`, or None: not computed, or `soft_l1` or `ransac`. |
+| `level` | | 0.95, or None when no interval is claimed. |
+| `degrees_of_freedom` | | n - p (with `soft_l1` or `ransac`, fitted points minus 3). |
+| `interval_problem` | | None, `"no_degrees_of_freedom"`, `"profile_not_evaluated"` or `"profile_found_lower_objective"`: the refits found a sum of squares below that of the candidate, which is then not the best fit. |
+
+`RateTimeFit` (from `RateTimeFixedB` and `RateTimeFreeB`):
 
 | Field | Meaning |
 | --- | --- |
-| `status` | `"solved"` (fixed b), `"converged"`, `"evaluation_limit"` or `"iteration_limit"` (free b). |
-| `model` | `Arps` at `origin`, or None when refinement did not converge or the best q0 is 0. |
+| `status` | `"solved"` (fixed b) or a free-b status above. |
+| `model` | `Arps` at `origin`, or None as above. |
 | `objective` | `"transformed_fixed_b_sse"` or `"normalized_rate_sse"`. Dimensionless. |
 | `loss` | Objective value, None without a solution. |
 | `active_constraints` | Bounds the solution sits on, such as `"rate_upper"` or `"b_lower"`. |
-| `diagnostics` | Free-b flags such as `"constraint_limited"`, `"ambiguous_refined_solutions"`, `"zero_rate_unidentified"`. |
+| `diagnostics` | Free-b flags such as `"constraint_limited"`, `"b_not_identified"`, `"ambiguous_refined_solutions"`, `"zero_rate_unidentified"`. They do not decide `status`. |
 
-Rejections: fewer points than required, a single distinct date, a nonpositive rate (fixed b), a negative rate (free b), invalid bounds, unsupported b, a non-`date` value.
+`RateTimeFreeB` returns a `FreeBRateTimeFit`, a `RateTimeFit` with the added field `free_b`.
+
+`RateTimeResidualFit` (from `RateTimeOptions`):
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `status`, `model` | | `"solved"` (fixed b) or a free-b status above. |
+| `objective` | | `"rate_residual_sse"` or `"rate_residual_soft_l1"`. |
+| `loss` | (bbl/day)² | Objective value over the fitted points. |
+| `active_constraints`, `diagnostics` | | As above. |
+| `start`, `stop`, `b_bounds`, `options`, `weights` | | What was asked; `weights` in the order of `selected_indices`. |
+| `selected_indices`, `fit_indices`, `consensus_indices` | | Positions in `points`: in the window, used by the fit, and agreeing with a RANSAC curve. |
+| `predicted_rates_bbl_day`, `residuals_bbl_day` | bbl/day | One per selected point, predicted minus observed, as in `WindowedRateTimeFit`. `CumulativeTimeFit` and `RateCumulativeFit` report observed minus model. |
+| `rmse_bbl_day`, `r_squared` | bbl/day | Weighted by `weights`, over the points with weight above 0. |
+| `solver_status`, `nfev`, `trials_attempted`, `hypotheses_solved` | | Solver record. |
+| `free_b` | | `FreeBEvidence` with `b_bounds`, None with `b`. |
+
+Rejections: fewer points than required, a single distinct date, a nonpositive rate (fixed b), a negative rate (other specs), invalid bounds, unsupported b, a non-`date` value, `invalid_window`, `invalid_weights`.
 
 ```python
 origin = date(2024, 1, 1)
@@ -514,18 +579,20 @@ Fits the late boundary-dominated branch of Fetkovich (1980) to dated surface oil
 | Spec | Behavior |
 | --- | --- |
 | `RateTimeFixedB(...)` | Same fixed-b objective as `fit_rate_time`. At least three distinct dates. |
-| `LateFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls(), b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8)` (experimental) | Same refinement as `RateTimeFreeB`, `empirical_arps_bdf` only, at least four distinct dates. The two floors flag weak b sensitivity and correlated parameters. |
+| `LateFreeB(reference_rate_bbl_day, rate_bounds_bbl_day, decline_bounds_per_day, b_bounds, controls=RefinementControls(), b_sensitivity_floor=1e-6, sensitivity_det_floor=1e-8)` | Same refinement as `RateTimeFreeB`, `empirical_arps_bdf` only, at least four distinct dates. The two floors flag weak b sensitivity and correlated parameters. |
 
 `LateFit`:
 
 | Field | Unit | Meaning |
 | --- | --- | --- |
-| `status` | | `"solved"` (fixed b) or the refinement status. |
-| `identification` | | `"b_fixed"`, `"not_flagged"`, `"weak"`, `"not_evaluated"` or `"undefined_time_scale"`. |
-| `model` | | `LateBDF`, or None without a usable solution. |
+| `status` | | `"solved"` (fixed b) or a [free-b status](#free-b). |
+| `identification` | | `"b_fixed"`, `"not_flagged"`, `"weak"`, `"not_evaluated"` or `"undefined_time_scale"`. A sensitivity flag at the candidate: it does not decide `status`, so a `"converged"` fit can be `"weak"`. |
+| `model` | | `LateBDF`, or None without a usable solution or, with free b, unless `"converged"`. |
 | `rate_sse_bbl2_day2` | (bbl/day)² | Rate residual sum of squares. |
 | `active_constraints`, `diagnostics` | | As in `fit_rate_time`. |
 | `b_sensitivity_rms`, `sensitivity_determinant` | | Free-b identification evidence, None for fixed b. |
+
+`LateFreeB` returns a `FreeBLateFit`, a `LateFit` with the added field `free_b`.
 
 `late_from_match` scales a declared curve through one type-curve match point: `q_i = rate/q_Dd` and `D_i = t_Dd/(at - origin)`. `q_dd` must agree with the curve at `t_dd` within relative 1e-10, or it raises `code="inconsistent_match"`.
 
@@ -672,7 +739,7 @@ These operations use nominal decline per day and surface volumes in bbl.
 `ProductionCurve`, `Ramp` and `Plateau` are stable, and `decline.forecast`
 accepts the curve, also through `wellkit.call`. `solve_target_eur` and
 `TargetEUR` are stable and have their own `wellkit.call` operation; the
-cumulative fit is experimental. See the [equations and assumptions](../../specs/classic-production.md)
+cumulative fit is stable. See the [equations and assumptions](../../specs/classic-production.md)
 and [runnable example](../../examples/classic_production.py).
 
 - `ProductionCurve(anchor, q0_bbl_day, decline_per_day, b, *, ramp=None, plateau=None,
@@ -688,9 +755,12 @@ and [runnable example](../../examples/classic_production.py).
   decline_bounds_per_day, max_iterations=128)` fits dated
   `CumulativeTimePoint(at, cumulative_bbl)` observations. Pass `basis="surface"`
   and specify b or pass None to estimate it in [0, 1].
-  `CumulativeTimeFit` returns an Arps model, the supplied datum and basis, fitted
-  incremental bbl, residuals in bbl, RMSE, active bounds, identification,
-  convergence status and evaluations. SciPy refines sampled minima with
+  `CumulativeTimeFit` returns an Arps model (None for a free b whose status is
+  `"bound_limited"` or `"b_unidentified"`, as in [free b](#free-b)), the supplied
+  datum and basis, fitted incremental bbl, residuals in bbl (observed minus model),
+  RMSE, active bounds, identification, convergence status, evaluations and, for a
+  free b, `free_b` with the candidate and the interval of b. Fitted values,
+  residuals and RMSE describe the candidate. SciPy refines sampled minima with
   bounded scalar searches that use `max_iterations` per refinement. The
   requested `xatol=1e-11` applies in normalized coordinates. Final numerical
   precision depends on the solver's stopping criterion and the shape of the
@@ -701,7 +771,9 @@ and [runnable example](../../examples/classic_production.py).
   Short or saturated histories can remain weakly identified even when the
   solver succeeds or a bound is active. The diagnostic describes numerical
   sensitivity near the chosen solution and supplies no confidence interval
-  or global uniqueness guarantee. The fit uses the cumulative volume
+  or global uniqueness guarantee. It does not decide a free-b status, so a
+  `"converged"` fit can be `"weak"`; a `"b_unidentified"` fit is always `"weak"`.
+  The fit uses the cumulative volume
   objective. `fit_rate_cumulative` uses instantaneous rates as the response.
 - `solve_target_eur(*, anchor, historical_bbl, target_total_bbl, q0_bbl_day, b,
   minimum_rate_bbl_day, decline_bounds_per_day)` solves the initial nominal

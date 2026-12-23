@@ -47,17 +47,9 @@ option marks describe compatibility in the stable modules.
 
 | Export | Experimental scope |
 | --- | --- |
-| `wellkit.decline.CumulativeTimeFit` | Entire export |
-| `wellkit.decline.CumulativeTimePoint` | Entire export |
-| `wellkit.decline.fit_cumulative_time` | Entire export |
 | `wellkit.decline.FreeB` | Entire export |
 | `wellkit.decline.FreeBMonthlyFit` | Entire export |
-| `wellkit.decline.RateTimeFreeB` | Entire export |
-| `wellkit.decline.LateFreeB` | Entire export |
-| `wellkit.decline.RefinementControls` | Entire export |
 | `wellkit.decline.fit_monthly` | With `FreeB` |
-| `wellkit.decline.fit_rate_time` | With `RateTimeFreeB` |
-| `wellkit.decline.fit_late` | With `LateFreeB` |
 | `wellkit.production.forecast_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
@@ -70,10 +62,17 @@ option marks describe compatibility in the stable modules.
 `wellkit.call` rejects it with `experimental_operation`. No published solved case
 was found for anisotropic streamlines.
 
+`wellkit.decline.fit_rate_time` with `RateTimeOptions` is stable with
+`method="ordinary"` and `method="soft_l1"`. `method="ransac"` with
+`RansacControls` remains experimental, and so does `method="soft_l1"` with a free
+b (`b_bounds`), which emits `ExperimentalWarning` once.
+
 `wellkit.decline.eur_sensitivity` is stable with `RateTimeOptions(method="ordinary")`.
-Its `"soft_l1"` and `"ransac"` methods, with `loss_scale_bbl_day` and
-`RansacControls`, remain experimental and `wellkit.call` rejects them with
-`experimental_operation`. Used directly from Python they emit no warning.
+Its `"soft_l1"` and `"ransac"` methods remain experimental.
+
+`wellkit.call` rejects each experimental method above with
+`experimental_operation`. Used directly from Python they emit no warning, except
+`soft_l1` with a free b.
 
 ### Experimental decline and modular monthly fitting
 
@@ -87,7 +86,6 @@ release. Importing them emits no stability warnings.
 | `wellkit.decline.THMExponentialTerminal` | Entire export |
 | `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.fit_rate_time_window` | Entire export |
 | `wellkit.decline.FitStart` | Entire export |
 | `wellkit.decline.HistoricalRateAttempt` | Entire export |
 | `wellkit.decline.HistoricalRateFit` | Entire export |

@@ -8,9 +8,11 @@ schema = 1
 "decline.effective_to_nominal" = 1
 # Stable with options.method="ordinary"; soft_l1 and ransac stay experimental.
 "decline.eur_sensitivity" = 1
+"decline.fit_cumulative_time" = 1
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1
 "decline.fit_rate_cumulative" = 1
+# options.method="ransac", and "soft_l1" with b_bounds, stay experimental.
 "decline.fit_rate_time" = 1
 "decline.forecast" = 1
 "decline.forecast_to_limits" = 1
@@ -127,8 +129,6 @@ schema = 1
 
 [stability.exports]
 "decline.ArpsRateCandidate" = "experimental"
-"decline.CumulativeTimeFit" = "experimental"
-"decline.CumulativeTimePoint" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
@@ -140,15 +140,12 @@ schema = 1
 "decline.HistoricalRateObservation" = "experimental"
 "decline.IntervalRateFit" = "experimental"
 "decline.IntervalRateObservation" = "experimental"
-"decline.LateFreeB" = "experimental"
 "decline.RansacControls" = "experimental"
 "decline.RateCurveComparison" = "experimental"
 "decline.RateCurveEvaluation" = "experimental"
 "decline.RateCurveFailure" = "experimental"
 "decline.RateCurveOutcome" = "experimental"
 "decline.RateEvaluationMonth" = "experimental"
-"decline.RateTimeFreeB" = "experimental"
-"decline.RefinementControls" = "experimental"
 "decline.SegmentedTHM" = "experimental"
 "decline.SmoothTHM" = "experimental"
 "decline.THMExponentialTerminal" = "experimental"
@@ -159,12 +156,10 @@ schema = 1
 "decline.TransformedRateOptions" = "experimental"
 "decline.TransformedRateTrial" = "experimental"
 "decline.compare_monthly_rate_curves" = "experimental"
-"decline.fit_cumulative_time" = "experimental"
 "decline.fit_interval_rate" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
-"decline.fit_rate_time_window" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -261,9 +256,7 @@ schema = 1
 "decline.SEPD.volume_between_ages" = "experimental"
 
 [stability.options]
-"decline.fit_late" = ["LateFreeB"]
 "decline.fit_monthly" = ["FreeB"]
-"decline.fit_rate_time" = ["RateTimeFreeB"]
 "multiphase.forecast_gas_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
 "multiphase.forecast_oil_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
 "production.compare_monthly" = ["FreeB"]
@@ -349,7 +342,7 @@ contracts = [
 purpose = "Fit a declared Arps rate-time window and calculate EUR sensitivity"
 example = "examples/robust_rate_time.py"
 routes = [
-    "decline.fit_rate_time_window",
+    "decline.fit_rate_time",
     "decline.eur_sensitivity",
 ]
 contracts = ["decline-rate-time-robust"]

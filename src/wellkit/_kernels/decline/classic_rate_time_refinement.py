@@ -3,8 +3,10 @@ from ..._errors import WellkitError
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
-from math import isfinite
+from math import exp, expm1, isfinite, log1p, sqrt
 
+from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
+                              profile_interval)
 from .classic_rate_time_free_b import (
     FreeBFit, ProfilePoint, _bounds, _grid, _number, _shape, fit_rate_time_free_b,
 )
@@ -63,6 +65,119 @@ class _Budget(Exception):
     pass
 
 
+def _float_residuals(rows, decline, b, amplitude_bounds):
+    """Float residuals of the normalized rate, with q0 projected into its bounds."""
+    shapes = []
+    for t, _ in rows:
+        dt = decline*t
+        product = b*dt
+        shapes.append(exp(-dt*(log1p(product)/product if product else 1.0)))
+    norm = sum(g*g for g in shapes)
+    low, high = amplitude_bounds
+    amplitude = sum(y*g for (_, y), g in zip(rows, shapes))/norm if norm else low
+    amplitude = max(low, min(high, amplitude))
+    return [y-amplitude*g for (_, y), g in zip(rows, shapes)]
+
+
+def _polish(residuals, start):
+    """Levenberg-Marquardt on the unit square.
+
+    The pattern poll stalls in the narrow D/b valley; this finishes the descent.
+    """
+    point = list(start)
+    current = residuals(point)
+    loss = sum(r*r for r in current)
+    damping = 1e-3
+    for _ in range(200):
+        columns = []
+        for axis in range(2):
+            step = 1e-7*max(point[axis], 1e-3)
+            low, high = max(0.0, point[axis]-step), min(1.0, point[axis]+step)
+            ends = []
+            for value in (low, high):
+                moved = list(point)
+                moved[axis] = value
+                ends.append(residuals(moved))
+            columns.append([(right-left)/(high-low) for left, right in zip(*ends)])
+        a, c = (sum(v*v for v in column) for column in columns)
+        cross = sum(u*v for u, v in zip(*columns))
+        g, h = (sum(v*r for v, r in zip(column, current)) for column in columns)
+        while damping < 1e12:
+            aa, cc = a*(1+damping), c*(1+damping)
+            determinant = aa*cc-cross*cross
+            if determinant > 0:
+                move = (-(cc*g-cross*h)/determinant, -(aa*h-cross*g)/determinant)
+            else:
+                move = (-g/aa if aa else 0.0, -h/cc if cc else 0.0)
+            trial = [max(0.0, min(1.0, x+d)) for x, d in zip(point, move)]
+            candidate = residuals(trial)
+            value = sum(r*r for r in candidate)
+            if value < loss:
+                break
+            damping *= 10
+        else:
+            break
+        size = max(abs(x-y) for x, y in zip(trial, point))
+        point, current, loss = trial, candidate, value
+        damping = max(damping/10, 1e-9)
+        if size < 1e-13:
+            break
+    return tuple(point)
+
+
+def _held_b_loss(rows, b, decline_bounds, amplitude_bounds):
+    """Smallest float loss over D with b held: a log-spaced scan, then golden section."""
+    low, high = decline_bounds
+    span = max(t for t, _ in rows) or 1.0
+
+    def loss(decline):
+        return sum(r*r for r in _float_residuals(rows, decline, b, amplitude_bounds))
+
+    first, last = log1p(low*span), log1p(high*span)
+    grid = sorted({low, high, *(expm1(first+(last-first)*i/64)/span for i in range(1, 64)),
+                   *(low+(high-low)*2.0**-i for i in range(1, 41))})
+    values = [loss(d) for d in grid]
+    at = min(range(len(grid)), key=values.__getitem__)
+    left, right = grid[max(at-1, 0)], grid[min(at+1, len(grid)-1)]
+    ratio = (sqrt(5)-1)/2
+    for _ in range(60):
+        x, z = right-ratio*(right-left), left+ratio*(right-left)
+        if loss(x) < loss(z):
+            right = z
+        else:
+            left = x
+    return min(values[at], loss((left+right)/2))
+
+
+def judge(refined, pairs, rate_bounds, decline_bounds, b_bounds):
+    """Return (status, active bounds, diagnostics, evidence) of a converged refinement.
+
+    Only "converged" is an ordinary answer: nothing rests on a bound and the interval
+    of b reaches neither b bound. The other diagnostics of the refinement decide nothing.
+    """
+    solution = refined.solution
+    reference = float(solution.reference_rate)
+    bounds = [(float(lo), float(hi)) for lo, hi in (rate_bounds, decline_bounds, b_bounds)]
+    values = (float(solution.initial_rate), float(solution.decline), float(solution.b))
+    # A rate or decline fixed by equal bounds is a declaration, not a limit reached.
+    active = tuple(found for name, value, (lo, hi) in zip(("rate", "decline", "b"), values, bounds)
+                   if hi > lo and (found := on_bound(name, value, lo, hi)))
+    rows = [(float(_number(t)-solution.anchor), float(q)/reference)
+            for t, q in pairs if t is not None and q is not None]
+    amplitudes = tuple(value/reference for value in bounds[0])
+    parameters = 1 + sum(hi > lo for lo, hi in bounds[:2])
+    interval, degrees, problem = profile_interval(
+        lambda b: _held_b_loss(rows, b, bounds[1], amplitudes), values[2], bounds[2],
+        float(solution.loss), len(rows), parameters, LOSS_FLOOR*sum(y*y for _, y in rows))
+    evidence = FreeBEvidence(*values, interval, LEVEL, degrees, problem)
+    diagnostics = refined.diagnostics if problem is None else (*refined.diagnostics, problem)
+    if active:
+        return "bound_limited", active, diagnostics, evidence
+    if not b_identified(interval, bounds[2]):
+        return "b_unidentified", active, (*diagnostics, "b_not_identified"), evidence
+    return "converged", active, diagnostics, evidence
+
+
 def refine_rate_time(pairs, *, anchor, reference_rate, rate_bounds, decline_bounds,
                      b_bounds, decline_steps, b_steps, profile_atol, profile_rtol,
                      missing, starts, parameter_atol, loss_atol, loss_rtol,
@@ -107,14 +222,30 @@ def refine_rate_time(pairs, *, anchor, reference_rate, rate_bounds, decline_boun
         if evaluations >= max_evaluations:
             raise _Budget
         evaluations += 1
+        cache[coordinates] = exact(coordinates)
+        return cache[coordinates]
+
+    def exact(coordinates):
         decline, b = (low+span*x for low, span, x in zip(lows, spans, coordinates))
         gs = [_shape(decline, b, t) for t, _ in rows]
         amplitude = sum(y*g for (_, y), g in zip(rows, gs))/sum(g*g for g in gs)
         amplitude = max(qlo/grid.reference_rate, min(qhi/grid.reference_rate, amplitude))
         loss = sum((y-amplitude*g)**2 for (_, y), g in zip(rows, gs))
-        point = ProfilePoint(b, decline, amplitude*grid.reference_rate, loss)
-        cache[coordinates] = point
-        return point
+        return ProfilePoint(b, decline, amplitude*grid.reference_rate, loss)
+
+    float_rows = [(float(t), float(y)) for t, y in rows]
+    amplitude_bounds = (float(qlo/grid.reference_rate), float(qhi/grid.reference_rate))
+
+    def float_residuals(unit):
+        decline, b = (float(low)+float(span)*x for low, span, x in zip(lows, spans, unit))
+        return _float_residuals(float_rows, decline, b, amplitude_bounds)
+
+    def polished(point):
+        unit = _polish(float_residuals, tuple(map(float, coordinates(point))))
+        unit = (0.0 if x < 1e-9 else 1.0 if x > 1-1e-9 else x for x in unit)
+        other = exact(tuple(Fraction(x) if span else Fraction(0) for x, span in zip(unit, spans)))
+        # The poll's own threshold: rounding noise must not move a point off a bound.
+        return other if point.loss-other.loss > fatol+frtol*abs(point.loss) else point
 
     def coordinates(point):
         return tuple((value-low)/span if span else Fraction(0)
@@ -174,7 +305,7 @@ def refine_rate_time(pairs, *, anchor, reference_rate, rate_bounds, decline_boun
     if any(run.status != "converged" for run in runs):
         return RefinementResult("iteration_limit", None, grid, tuple(runs), evaluations,
                                 ("no_converged_solution",))
-    points = [run.candidate for run in runs]
+    points = [polished(run.candidate) for run in runs]
     best = min(points, key=order)
     active = []
     for name, value, low, high in (("rate", best.initial_rate, qlo, qhi),

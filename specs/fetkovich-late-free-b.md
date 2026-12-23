@@ -78,7 +78,8 @@ result = fit_late(
 ```
 
 The public entry point `wellkit.decline.fit_late` with `LateFreeB` returns
-`LateFit`. In the core, all named arguments are required. Dates exactly
+`LateFit`, whose `model` is None unless `status` is `"converged"`; see
+[public status](#public-status). In the core, all named arguments are required. Dates exactly
 datetime.date, without datetime, implicit units or parser.
 origin<=bdf_since<=bdf_until.
 Observations are copied and sorted without mutating them; each pair is
@@ -148,6 +149,9 @@ are not claimed.
 
 ## Result, budgets and null scale
 
+This section describes the core result `LateFreeBFit`. The public `LateFit`
+returns less: see [public status](#public-status).
+
 LateFreeBFit is immutable and keeps status, identification, model, refinement,
 bdf_until, rate_sse_bbl2_day2, sensitivity and diagnostics. refinement is the
 complete public RefinementResult: normalized loss, grid, profile, constraints,
@@ -161,7 +165,8 @@ runs, evaluations and auditable stopping criterion.
   not define t_Dd and a small positive decline is not fabricated to create LateBDF.
 - D_i>0: model is LateBDF with fixed origin and empirical basis. Identification
   weak if there are flags; it allows inspection of the conditional candidate, not
-  silent acceptance of an identified family. If no flags, not_flagged.
+  silent acceptance of an identified family; the public route returns no model for
+  it. If no flags, not_flagged.
 
 Original-rate SSE is recomputed through LateBDF predictions, in (bbl/day)². It
 must match q_reference²*loss up to rounding of Fraction parameters to float and
@@ -212,3 +217,15 @@ Python -I outside the checkout and suite/fixtures exported from the tested SHA.
 Optional geodesic tests may be skipped in the base environment without
 GeographicLib; they are not dependencies of this fit. SHA, digest and results are
 recorded in the PR.
+
+## Public status
+
+`decline.fit_late` with `LateFreeB` is stable. It uses the finishing descent and
+status of the [refinement](decline-rate-time-refinement.md#public-route-finishing-descent-and-status):
+`model` is None unless `status` is `"converged"`. The interval of b decides
+`"b_unidentified"`; `identification`, described above, is a sensitivity flag only. `free_b`
+holds the candidate and the interval. A candidate on a bound, including D = 0 with
+a lower bound of 0, gives `"bound_limited"`. Rejections keep the codes above and
+carry a message and `field`. Published case: NIST StRD Bennett5, as there,
+with the origin at x = 0 and the window over all observations. It checks the
+fit, not the late-time regime: the data are not from a well.
