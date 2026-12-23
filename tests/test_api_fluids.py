@@ -467,7 +467,8 @@ class FluidsApiTest(unittest.TestCase):
                     temperature_k=options["temperature_k"],
                     model=fluids.FirstDensity(
                         contact_diameters_m=tuple(options["contact_diameters_m"]),
-                        co_volumes_m3_per_mol=tuple(options["co_volumes_m3_per_mol"]),
+                        pure_co_volumes_m3_per_mol=tuple(options["co_volumes_m3_per_mol"][:2]),
+                        cross_co_volume_m3_per_mol=options["co_volumes_m3_per_mol"][2],
                         molar_density_mol_m3=case["density_mol_m3"]))
                 self.assertIsInstance(result, fluids.FirstDensityViscosity)
                 self.close(result.viscosity_pa_s, case["viscosity_pa_s"], 3e-14)
@@ -477,8 +478,8 @@ class FluidsApiTest(unittest.TestCase):
         common = dict(interaction_viscosity_pa_s=1.5e-5, cross_section_ratio=1, temperature_k=350)
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model="dilute"), "invalid_model")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
-            contact_diameters_m=(2e-10, 3e-10), co_volumes_m3_per_mol=(4e-5, 6e-5, 5e-5),
-            molar_density_mol_m3=301)), "invalid_domain")
+            contact_diameters_m=(2e-10, 3e-10), pure_co_volumes_m3_per_mol=(4e-5, 6e-5), cross_co_volume_m3_per_mol=5e-5,
+            molar_density_mol_m3=671)), "invalid_domain")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows[:1], **common, model=fluids.DiluteLimit()),
                      "binary_required")
 

@@ -72,9 +72,10 @@ REJECTIONS = [
     (lambda: fluids.binary_gas_viscosity(
         (), interaction_viscosity_pa_s=1e-5, cross_section_ratio=1, temperature_k=300,
         model=fluids.FirstDensity(contact_diameters_m=(1e-10, 1e-10),
-                                  co_volumes_m3_per_mol=(1e-5, 1e-5, 1e-5),
-                                  molar_density_mol_m3=301)),
-     "molar_density_mol_m3", ("301.0", "mol/m³", "0 to 300")),
+                                  pure_co_volumes_m3_per_mol=(1e-5, 1e-5),
+                                  cross_co_volume_m3_per_mol=1e-5,
+                                  molar_density_mol_m3=671)),
+     "molar_density_mol_m3", ("671.0", "mol/m³", "0 to 670")),
     (lambda: interpolate(spatial.IDW(power=2, radius=-1, max_neighbors=1)),
      "radius", ("-1.0 m", "at least 0")),
     (lambda: interpolate(spatial.ThinPlate(max_neighbors=2)),
