@@ -104,11 +104,14 @@ class RateTimeTests(unittest.TestCase):
                     decline_bounds_per_day=tuple(case["decline_bounds"]),
                     b_bounds=tuple(case["b_bounds"])), origin=self.origin)
                 oracle = case["oracle"]
+                self.assertAlmostEqual(fit.loss, oracle["loss"], delta=2e-10)
+                if not case["id"].startswith("off_grid"):  # the oracle sits on a bound
+                    self.assertEqual((fit.status, fit.model), ("bound_limited", None))
+                    continue
                 self.assertEqual(fit.status, "converged")
                 self.assertAlmostEqual(fit.model.q0_bbl_day, oracle["initial_rate"], delta=3e-4)
                 self.assertAlmostEqual(fit.model.decline_per_day, oracle["decline"], delta=3e-5)
                 self.assertAlmostEqual(fit.model.b, oracle["b"], delta=3e-4)
-                self.assertAlmostEqual(fit.loss, oracle["loss"], delta=2e-10)
 
     def test_free_b_budget_is_reported_not_raised(self):
         case = load("decline-rate-time-refinement")["cases"][0]

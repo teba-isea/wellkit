@@ -6,6 +6,8 @@ from math import exp, expm1, isfinite, log, log1p, sqrt
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
+from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
+                              profile_interval)
 from ._least_squares import dependencies, solve
 from .arps_general import Arps, _rate_at_scaled_age
 from .arps_monthly import _finite_number
@@ -22,7 +24,12 @@ class RansacControls:
 
 @dataclass(frozen=True, kw_only=True)
 class RateTimeOptions:
-    """Bounds and estimator; only method="ordinary" is stable."""
+    """Bounds and estimator for least squares on rates.
+
+    ``fit_rate_time`` is stable with ``"ordinary"``, and with ``"soft_l1"`` for a declared b;
+    ``eur_sensitivity`` only with ``"ordinary"``. ``"ransac"`` and ``"soft_l1"`` with a
+    free b are experimental.
+    """
 
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
@@ -50,6 +57,41 @@ class WindowedRateTimeFit:
     active_bounds: tuple[tuple[str, str], ...]
     trials_attempted: int
     hypotheses_solved: int
+
+
+@dataclass(frozen=True)
+class RateTimeResidualFit:
+    """Result of ``fit_rate_time`` with RateTimeOptions.
+
+    ``model`` is None unless ``status`` is ``"solved"`` (fixed b) or ``"converged"``
+    (free b). ``selected_indices`` are positions in ``points`` inside the window;
+    predictions, residuals and weights follow that order. With free b, ``free_b``
+    holds the candidate parameters and the interval of b.
+    """
+
+    status: str
+    model: Arps | None
+    objective: str
+    loss: float
+    active_constraints: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+    start: date | None
+    stop: date | None
+    b_bounds: tuple[float, float] | None
+    options: RateTimeOptions
+    weights: tuple[float, ...] | None
+    selected_indices: tuple[int, ...]
+    fit_indices: tuple[int, ...]
+    consensus_indices: tuple[int, ...] | None
+    predicted_rates_bbl_day: tuple[float, ...]
+    residuals_bbl_day: tuple[float, ...]
+    rmse_bbl_day: float
+    r_squared: float
+    solver_status: int
+    nfev: int
+    trials_attempted: int
+    hypotheses_solved: int
+    free_b: FreeBEvidence | None
 
 
 @dataclass(frozen=True)
@@ -157,7 +199,10 @@ def _options(options):
 
 def _exponents(b, b_bounds):
     if (b is None) == (b_bounds is None):
-        raise WellkitError("supply exactly one of b or b_bounds", code="invalid_b")
+        bounds = (f"({', '.join(map(_got, b_bounds))})" if type(b_bounds) in (tuple, list)
+                  else _got(b_bounds))
+        raise WellkitError(f"supply exactly one of b or b_bounds, got b={_got(b)} and "
+                           f"b_bounds={bounds}", code="invalid_b", field="b")
     if b_bounds is not None:
         b_bounds = _bounds(b_bounds, "b_bounds", "invalid_b")
     else:
@@ -219,8 +264,22 @@ def _initial_rate_time(times, rates, b_bounds):
     return initial
 
 
-def _fit(data, *, start, stop, b, b_bounds, options):
+def _weighted_soft_l1(np, weights):
+    """SciPy rho for sum(w * soft_l1); scaling the residual instead would move the loss scale."""
+    def rho(z):
+        root = np.sqrt(1 + z)
+        return np.array([weights * (2 * z / (root + 1)), weights / root, -0.5 * weights / root**3])
+    return rho
+
+
+def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
     indices, dates, rates = data
+    if weights is not None:
+        # A zero weight removes the observation from the fit; it is still predicted.
+        kept = [i for i, weight in enumerate(weights) if weight > 0]
+        every = indices, dates, rates
+        indices, dates, rates = ([column[i] for i in kept] for column in every)
+        indices = tuple(indices)
     parameters = 2 if b_bounds is None else 3
     if len(rates) <= parameters:
         raise WellkitError(f"fit needs more than {parameters} observations in [start, stop), "
@@ -249,18 +308,48 @@ def _fit(data, *, start, stop, b, b_bounds, options):
         return np.asarray([_rate_at_scaled_age(q0, exponent, decline * float(t))
                            for t in times])
 
+    relative, weighting = None, None
+    if weights is not None:
+        relative = np.asarray([weights[i] for i in kept], dtype=float)
+        relative = relative / relative.max()
+        if np.any(relative == 0):
+            raise WellkitError("weights differ by more than the numerical range allows",
+                               code="numeric_range", field="weights")
+        weighting = np.sqrt(relative)
+
     loss = "soft_l1" if options.method == "soft_l1" else "linear"
     scale = options.loss_scale_bbl_day / rate_scale if loss == "soft_l1" else 1.0
     if scale <= 0 or not isfinite(scale):
         raise WellkitError("scaled loss scale is outside the numerical range", code="numeric_range")
 
-    def solve_subset(subset):
+    def run(subset, initial, box):
         times, selected = ages[subset], y[subset]
+        rho, factor = loss, 1.0
+        if weighting is not None:
+            if loss == "soft_l1":
+                rho = _weighted_soft_l1(np, relative[subset])
+            else:
+                factor = weighting[subset]
+        return solve(np, least_squares, lambda values: factor * (predict(values, times) - selected),
+                     np.clip(initial, *box), box, label="rate-time fit",
+                     loss=rho, scale=scale, max_nfev=options.max_nfev, tolerance=1e-11)
+
+    def solve_subset(subset):
         # The seed uses the selected rates only, including for each RANSAC hypothesis.
-        initial = _initial_rate_time(times, selected, b_bounds)
-        opt = solve(np, least_squares, lambda values: predict(values, times) - selected,
-                    np.clip(initial, lower, upper), (lower, upper), label="rate-time fit",
-                    loss=loss, scale=scale, max_nfev=options.max_nfev, tolerance=1e-11)
+        initial = _initial_rate_time(ages[subset], y[subset], b_bounds)
+        opt = run(subset, initial, (lower, upper))
+        # A free-b fit reported as a RateTimeResidualFit also searches from both ends of b.
+        if extra is not None and b_bounds is not None and options.ransac is None:
+            for share in (0.1, 0.9):
+                initial[2] = b_bounds[0] + share * (b_bounds[1] - b_bounds[0])
+                try:
+                    other = run(subset, initial, (lower, upper))
+                except WellkitError as error:
+                    if error.code != "fit_failed":
+                        raise
+                    continue
+                if other.cost < opt.cost - max(1e-9 * opt.cost, 1e-20):
+                    opt = other
         if lower[1] == 0 and (opt.active_mask[1] < 0 or opt.x[1] == 0):
             raise WellkitError("fit reached the zero-decline boundary", code="non_declining_fit")
         return opt
@@ -290,13 +379,95 @@ def _fit(data, *, start, stop, b, b_bounds, options):
                 consensus = tuple(indices[i] for i in np.flatnonzero(np.abs(normalized) <= threshold))
                 if len(consensus) < minimum:
                     raise WellkitError("RANSAC refit lost consensus", code="no_consensus")
-            mse = float(np.mean(normalized**2))
-            r_squared = 1 - mse / float(np.var(y))
+            if relative is None:
+                mse = float(np.mean(normalized**2))
+                variance = float(np.var(y))
+            else:
+                mse = float(np.average(normalized**2, weights=relative))
+                mean = np.average(y, weights=relative)
+                variance = float(np.average((y - mean)**2, weights=relative))
+            r_squared = 1 - mse / variance
             rmse = sqrt(mse) * rate_scale
             if not isfinite(r_squared) or not isfinite(rmse):
                 raise WellkitError("fit metrics are outside the numerical range", code="numeric_range")
     except ArithmeticError as exc:
         raise WellkitError("fit exceeded the numerical range", code="numeric_range") from exc
+
+    if extra is not None:
+        columns = every if weights is not None else (indices, dates, rates)
+        all_predicted = tuple(model.rate(at) for at in columns[1])
+        extra.update(
+            selected_indices=columns[0], predicted=all_predicted,
+            residuals=tuple(p - q for p, q in zip(all_predicted, columns[2])),
+        )
+        size = np.abs(errors[support]) if options.ransac is not None else np.abs(errors)
+        given = np.ones(len(rates)) if weights is None else np.asarray([weights[i] for i in kept])
+        given = given[support]
+        if loss == "soft_l1":
+            c = options.loss_scale_bbl_day
+            cost = 2 * c * c * (np.hypot(1.0, size / c) - 1)
+        else:
+            cost = size**2
+        extra["loss"] = float(np.sum(given * cost))
+        if not isfinite(extra["loss"]):
+            raise WellkitError("fit objective is outside the numerical range", code="numeric_range")
+        names_short = ("rate", "decline", "b")
+        found = [on_bound(names_short[i], float(opt.x[i]), float(lower[i]), float(upper[i]))
+                 or (f"{names_short[i]}_{'lower' if opt.active_mask[i] < 0 else 'upper'}"
+                     if opt.active_mask[i] else None) for i in range(parameters)]
+        extra["active"] = tuple(name for name in found if name)
+        extra["free_b"], extra["identified"], extra["problem"] = None, True, None
+        if b_bounds is not None:
+            warm = [opt.x[:2]]
+
+            def held(value):
+                def shape(values):
+                    return predict((values[0], values[1], value), ages[support])
+                chosen = y[support]
+                rho, factor = loss, 1.0
+                if weighting is not None:
+                    if loss == "soft_l1":
+                        rho = _weighted_soft_l1(np, relative[support])
+                    else:
+                        factor = weighting[support]
+                try:
+                    other = solve(np, least_squares, lambda v: factor * (shape(v) - chosen),
+                                  warm[0], (lower[:2], upper[:2]), label="rate-time profile",
+                                  loss=rho, scale=scale, max_nfev=options.max_nfev,
+                                  tolerance=1e-11)
+                except WellkitError as error:
+                    if error.code != "fit_failed":
+                        raise
+                    return None
+                warm[0] = other.x
+                return 2 * float(other.cost)  # least_squares reports half the sum
+
+            count = len(support)
+            best = float(opt.x[2])
+            energy = y[support]**2 * (1.0 if relative is None else relative[support])
+            floor = LOSS_FLOOR * float(np.sum(energy))
+            interval, level, degrees = None, None, count - parameters
+            if loss == "soft_l1":
+                # Experimental: an unpublished median-based scatter, so no interval is claimed.
+                sigma = 1.4826 * float(np.median(np.abs(errors[support]))) / rate_scale
+                share = 1.0 if relative is None else float(np.mean(relative[support]))
+                identified = degrees > 0
+                if identified:
+                    rise = 4 * share * sigma**2 / sqrt(1 + (sigma / scale)**2) * count / degrees
+                    target = 2 * float(opt.cost) + max(floor, rise)
+                    ends = [held(value) for value in b_bounds]
+                    identified = all(end is not None and end > target for end in ends)
+            else:
+                interval, degrees, extra["problem"] = profile_interval(
+                    held, best, b_bounds, 2 * float(opt.cost), count, parameters, floor)
+                identified = b_identified(interval, b_bounds)
+                if options.method == "ransac":
+                    interval = None  # The consensus set was chosen by the data.
+                elif interval is not None:
+                    level = LEVEL
+            extra["identified"] = identified
+            extra["free_b"] = FreeBEvidence(q0, decline, best, interval, level, degrees,
+                                            extra["problem"])
 
     active = tuple((name, "lower" if flag < 0 else "upper")
                    for name, flag in zip(names, opt.active_mask, strict=True) if flag)
@@ -307,10 +478,76 @@ def _fit(data, *, start, stop, b, b_bounds, options):
     )
 
 
-def fit(rows, *, start, stop, b, b_bounds, options):
+def validate_optional_window(start, stop):
+    for name, value in (("start", start), ("stop", stop)):
+        if value is not None and type(value) is not date:
+            raise WellkitError(f"{name} must be a datetime.date without time or None, got "
+                               f"{type(value).__name__}", code="invalid_window", field=name)
+    if start is not None and stop is not None and start >= stop:
+        raise WellkitError(f"start ({start}) must be before stop ({stop})",
+                           code="invalid_window", field="stop")
+
+
+def _weights(weights, dates):
+    """One weight per selected date, in date order. Nothing is filled in."""
+    code = "invalid_weights"
+    given = {}
+    try:
+        items = _iterable(weights, "weights", code=code)
+    except WellkitError as error:
+        error.field = "weights"
+        raise
+    for index, pair in enumerate(items):
+        field = f"weights[{index}]"
+        if type(pair) not in (tuple, list) or len(pair) != 2 or type(pair[0]) is not date:
+            raise WellkitError(f"{field} must be a (datetime.date, weight) pair", code=code,
+                               field=field)
+        at, value = pair
+        weight = _number(value, field, code)
+        if weight < 0:
+            raise WellkitError(f"{field} must be 0 or more (dimensionless), got {weight!r}",
+                               code=code, field=field)
+        if at in given:
+            raise WellkitError(f"{field} repeats the date {at}", code=code, field=field)
+        given[at] = weight
+    missing = sorted(set(dates) - given.keys())
+    unused = sorted(given.keys() - set(dates))
+    if missing or unused:
+        detail = (f"no weight for {missing[0]}" if missing
+                  else f"{unused[0]} is not a selected observation date")
+        raise WellkitError(f"weights need exactly one pair per selected observation: {detail}",
+                           code=code, field="weights")
+    return tuple(given[at] for at in dates)
+
+
+def fit_record(rows, *, anchor, start, stop, b, b_bounds, options, weights):
+    """Run the windowed fit anchored at anchor and report it as a RateTimeResidualFit."""
     b, b_bounds = _exponents(b, b_bounds)
-    return _fit(_observations(rows), start=start, stop=stop, b=b, b_bounds=b_bounds,
-                options=_options(options))
+    data = _observations(rows)
+    options = _options(options)
+    if weights is not None:
+        if options.method == "ransac":
+            raise WellkitError("ransac takes no weights", code="invalid_weights", field="weights")
+        weights = _weights(weights, data[1])
+    extra = {}
+    core = _fit(data, start=anchor, stop=stop, b=b, b_bounds=b_bounds, options=options,
+                weights=weights, extra=extra)
+    status, diagnostics = "solved", ()
+    if b_bounds is not None:
+        status = "converged"
+        if extra["active"]:
+            status, diagnostics = "bound_limited", ("fit_rests_on_a_bound",)
+        elif not extra["identified"]:
+            status, diagnostics = "b_unidentified", ("b_not_identified",)
+        if extra["problem"]:
+            diagnostics = (*diagnostics, extra["problem"])
+    return RateTimeResidualFit(
+        status, core.model if status in ("solved", "converged") else None,
+        "rate_residual_soft_l1" if options.method == "soft_l1" else "rate_residual_sse",
+        extra["loss"], extra["active"], diagnostics, start, stop, b_bounds, options, weights,
+        extra["selected_indices"], core.fit_indices, core.consensus_indices, extra["predicted"],
+        extra["residuals"], core.rmse_bbl_day, core.r_squared, core.solver_status, core.nfev,
+        core.trials_attempted, core.hypotheses_solved, extra["free_b"])
 
 
 def _remaining(model, as_of, limit):

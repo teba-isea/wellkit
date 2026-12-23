@@ -298,7 +298,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
 | `invalid_weight` | [sweep](sweep.md) |
 | `invalid_weighting` | [sweep](sweep.md) |
-| `invalid_weights` | [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `invalid_weights` | [rate fits with weights](decline.md#window-and-weights), [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_well` | [sweep](sweep.md) |
 | `invalid_well_field` | [sweep](sweep.md) |
 | `invalid_well_radius_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |

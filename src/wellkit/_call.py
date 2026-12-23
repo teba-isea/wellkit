@@ -20,6 +20,7 @@ _OPERATIONS = {
     "decline.convert_decline": (decline.convert_decline, 1),
     "decline.effective_to_nominal": (decline.effective_to_nominal, 1),
     "decline.eur_sensitivity": (decline.eur_sensitivity, 1),
+    "decline.fit_cumulative_time": (decline.fit_cumulative_time, 1),
     "decline.fit_late": (decline.fit_late, 1),
     "decline.fit_monthly": (decline.fit_monthly, 1),
     "decline.fit_rate_cumulative": (decline.fit_rate_cumulative, 1),
@@ -127,9 +128,11 @@ _NUMBER = float | None
 _OBSERVATIONS = Iterable[tuple[date, _NUMBER]]
 _KEYED_VALUES = Iterable[tuple[str | int | date, _NUMBER]]
 _WIRE_HINTS = {
+    "decline.fit_cumulative_time": {"points": Iterable[decline.CumulativeTimePoint]},
     "decline.fit_late": {"points": Iterable[decline.RatePoint]},
     "decline.fit_monthly": {"history": Iterable[decline.MonthlyVolume]},
-    "decline.fit_rate_time": {"points": Iterable[decline.RatePoint]},
+    "decline.fit_rate_time": {"points": Iterable[decline.RatePoint],
+                              "weights": tuple[tuple[date, float], ...] | None},
     "decline.fit_rate_cumulative": {"points": Iterable[decline.CumulativePoint]},
     "decline.late_from_match": dict.fromkeys(("origin", "bdf_since", "at"), date),
     "series.group_observations": {"observations": Iterable[tuple[date, object]]},
@@ -295,6 +298,20 @@ def call(operation_id: str, request: dict) -> dict:
             raise _experimental_option("prior", "Prior")
         if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
             raise _experimental_option(*refused)
+        # RansacControls has no record either, so refuse ransac before decoding.
+        spec = request_args.get("spec")
+        if (name == "decline.fit_rate_time" and type(spec) is dict
+                and type(spec.get("data")) is dict):
+            method = spec["data"].get("method")
+            if method == "ransac":
+                raise _experimental_option("spec.method", method)
+            if method == "soft_l1" and request_args.get("b_bounds") is not None:
+                raise _experimental_option("spec.method", "soft_l1 with b_bounds")
+        if (name == "decline.fit_cumulative_time" and "b" in request_args
+                and request_args["b"] is None):
+            raise WellkitError("experimental_operation: b = null (free b) has no stable call "
+                               "contract. Declare b, or fit rates with decline.fit_rate_time",
+                               code="experimental_operation", field="b")
         # The codec would only say "unexpected fields"; name the missing one.
         if name == "spatial.interpolate" and _lacks_neighbor_count(request_args.get("method")):
             raise WellkitError("invalid_options: method.max_neighbors is missing. Expected the number "

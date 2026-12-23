@@ -1,13 +1,19 @@
 """Classical Arps fitting with a cumulative-volume residual."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from math import expm1, fsum, hypot, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
+from ..._warnings import _warn_experimental
+from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
+                              profile_interval)
+from ._least_squares import dependencies
 from .arps_general import Arps, _unit_integral
 from .classic_production import _b, _date, _decline_bounds, _finite, _number
+from .rate_time_window import _got
 
 _PROFILE_STEPS = 16
 _PROFILE_TOLERANCE = 1e-11
@@ -19,19 +25,20 @@ _SENSITIVITY_FLOOR = 1e-5
 class CumulativeTimePoint:
     """Surface cumulative production at the beginning of a day."""
 
-    __stability__ = "experimental"
-
     at: date
     cumulative_bbl: float
 
 
 @dataclass(frozen=True)
 class CumulativeTimeFit:
-    """Fitted Arps curve and diagnostics in observation order."""
+    """Fitted Arps curve and diagnostics in observation order.
 
-    __stability__ = "experimental"
+    A free b (``b=None``) is experimental. With it, ``model`` is None unless ``status`` is ``"converged"``; ``free_b``
+    holds the candidate parameters and the interval of b, and the fitted values,
+    residuals and RMSE describe that candidate.
+    """
 
-    model: Arps
+    model: Arps | None
     cumulative_origin_bbl: float
     basis: str
     fitted_incremental_bbl: tuple[float, ...]
@@ -41,6 +48,7 @@ class CumulativeTimeFit:
     identification: str
     status: str
     evaluations: int
+    free_b: FreeBEvidence | None = None
 
 
 def _profile_minimum(score, max_iterations):
@@ -61,8 +69,9 @@ def _profile_minimum(score, max_iterations):
         )
         x, loss = float(result.x), float(result.fun)
         if not result.success or not (left <= x <= right and isfinite(loss)):
-            raise WellkitError("cumulative fit could not resolve a sampled minimum",
-                               code="fit_not_converged")
+            raise WellkitError("cumulative fit could not resolve a sampled minimum within "
+                               f"max_iterations={max_iterations} iterations",
+                               code="fit_not_converged", field="max_iterations")
         best = min(best, (loss, x))
     return best[1]
 
@@ -99,43 +108,63 @@ def _identification(shape, exposure, b, free_b):
     return "identified"
 
 
-def fit_cumulative_time(points, *, origin: date, cumulative_origin_bbl: float,
+def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, cumulative_origin_bbl: float,
                         basis: str, b: float | None, decline_bounds_per_day: tuple[float, float],
                         max_iterations: int = 128) -> CumulativeTimeFit:
-    """Fit Arps by bounded least squares on cumulative surface-volume increments."""
+    """Fit Arps by bounded least squares on cumulative surface-volume increments.
+
+    A declared ``b`` is stable. ``b=None``, which estimates it, is experimental.
+    """
     _date(origin)
     datum = _number(cumulative_origin_bbl, "cumulative_origin_bbl")
     if basis != "surface":
-        raise WellkitError("basis must be 'surface'", code="invalid_basis")
+        raise WellkitError("basis must be 'surface'", code="invalid_basis", field="basis")
+    dependencies("cumulative-time fitting")
     free_b = b is None
-    if not free_b:
+    if free_b:
+        _warn_experimental(
+            "decline.fit_cumulative_time with b=None is experimental and may change in any "
+            "minor release: its interval of b assumes independent errors, which cumulative "
+            "volumes do not have. Declare b, or fit rates with decline.fit_rate_time.",
+            once="decline.fit_cumulative_time free b")
+    else:
         b = _b(b)
     lower, upper = _decline_bounds(decline_bounds_per_day)
     if type(max_iterations) is not int or max_iterations < 1:
-        raise WellkitError("max_iterations must be a positive integer", code="invalid_budget")
+        raise WellkitError("max_iterations must be an integer of 1 or more, got "
+                           f"{_got(max_iterations)}", code="invalid_budget",
+                           field="max_iterations")
 
     dates, times, increments = [], [], []
     previous = None
     previous_total = datum
-    for point in _iterable(points, "points", code="invalid_observations"):
+    for index, point in enumerate(_iterable(points, "points", code="invalid_observations")):
         if type(point) is not CumulativeTimePoint:
-            raise WellkitError("expected CumulativeTimePoint observations", code="invalid_observations")
+            raise WellkitError("expected CumulativeTimePoint observations",
+                               code="invalid_observations", field=f"points[{index}]")
         elapsed = (_date(point.at) - origin).days
         total = _number(point.cumulative_bbl, "cumulative_bbl")
         if elapsed < 0 or (previous is not None and elapsed <= previous):
-            raise WellkitError("dates must increase strictly on or after origin", code="invalid_times")
+            raise WellkitError(f"points[{index}].at must be on or after origin {origin} and after "
+                               f"the previous date, got {point.at}", code="invalid_times",
+                               field=f"points[{index}].at")
         if total < previous_total or (elapsed == 0 and total != datum):
-            raise WellkitError("cumulative must be nondecreasing and match the datum at origin",
-                               code="invalid_cumulative")
+            raise WellkitError(
+                f"points[{index}].cumulative_bbl must not fall and must equal "
+                f"cumulative_origin_bbl at origin; got {total!r} bbl, previous {previous_total!r} "
+                f"bbl", code="invalid_cumulative", field=f"points[{index}].cumulative_bbl")
         dates.append(point.at)
         times.append(elapsed)
         increments.append(total - datum)
         previous, previous_total = elapsed, total
-    if sum(t > 0 for t in times) < (4 if free_b else 3):
-        raise WellkitError("insufficient positive-age cumulative observations", code="insufficient_points")
+    positive, needed = sum(t > 0 for t in times), 4 if free_b else 3
+    if positive < needed:
+        raise WellkitError(f"need at least {needed} observations after origin, got {positive}",
+                           code="insufficient_points", field="points")
     volume_scale = increments[-1]
     if volume_scale == 0:
-        raise WellkitError("zero cumulative growth cannot identify a positive rate", code="unidentifiable_fit")
+        raise WellkitError("zero cumulative growth cannot identify a positive rate",
+                           code="unidentifiable_fit", field="points")
 
     time_scale = times[-1]
     t_scaled = tuple(t / time_scale for t in times)
@@ -195,8 +224,30 @@ def fit_cumulative_time(points, *, origin: date, cumulative_origin_bbl: float,
     active = []
     if x in (0, 1):
         active.append("decline_lower" if x == 0 else "decline_upper")
-    if free_b and b in (0, 1):
-        active.append("b_lower" if b == 0 else "b_upper")
+    elif bound := on_bound("decline", decline, lower, upper):
+        active.append(bound)
+    if free_b and (bound := on_bound("b", b, 0.0, 1.0)):
+        active.append(bound)
     identification = _identification(shape, exposure, b, free_b)
-    return CumulativeTimeFit(model, datum, basis, fitted, residuals, rmse, tuple(active),
-                             identification, "converged", evaluations)
+    status, evidence = "converged", None
+    if free_b:
+        def held(value):
+            try:
+                return profile(value)[0]
+            except WellkitError as error:
+                if error.code != "fit_not_converged":
+                    raise
+                return None
+
+        interval, degrees, problem = profile_interval(
+            held, b, (0.0, 1.0), profile(b)[0], positive, 3 if upper > lower else 2,
+            LOSS_FLOOR * fsum(y * y for y in y_scaled))
+        evidence = FreeBEvidence(q0, decline, b, interval, None if interval is None else LEVEL,
+                                 degrees, problem)
+        if active:
+            status = "bound_limited"
+        elif not b_identified(interval, (0.0, 1.0)):
+            identification, status = "weak", "b_unidentified"
+    return CumulativeTimeFit(model if status == "converged" else None, datum, basis, fitted,
+                             residuals, rmse, tuple(active), identification, status, evaluations,
+                             evidence)

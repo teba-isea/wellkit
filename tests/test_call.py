@@ -193,6 +193,12 @@ REQUESTS = {
         bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)},
     "series.log_time_grid": {"start": 1, "stop": 16, "count": 3},
     "decline.effective_to_nominal": {"effective": 0.2, **FRACTION},
+    "decline.fit_cumulative_time": {
+        "points": tuple(d.CumulativeTimePoint(date(2024, 1, 1 + t), 100.0 * t / (1 + 0.1 * t))
+                        for t in (0, 3, 7, 12, 20)),
+        "origin": JAN, "cumulative_origin_bbl": 0, "basis": "surface", "b": 0.5,
+        "decline_bounds_per_day": (0, 1),
+    },
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
                          "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
     "decline.fit_monthly": {"history": VOLUMES, "spec": d.Exponential()},

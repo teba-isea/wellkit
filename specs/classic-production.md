@@ -2,8 +2,8 @@
 
 This contract has three entry points. The staged production curve
 (`ProductionCurve`, `Ramp`, `Plateau`) and `decline.solve_target_eur` with its
-`TargetEUR` result are stable; the cumulative fit is experimental. Each uses
-surface oil
+`TargetEUR` result are stable, and so is the cumulative fit with a declared b;
+with `b=None` it is experimental. Each uses surface oil
 rates in bbl/day, volumes in bbl, and elapsed days of uniform length. Calendar
 dates identify the beginning of the stated day. The methods are deterministic
 scenario calculations.
@@ -91,14 +91,38 @@ unweighted least squares in volume. For given D and b, let G be cumulative
 from zero with unit initial rate. The positive initial rate is profiled as
 `Q = sum(G_i * Y_i) / sum(G_i^2)`. Search D within caller-supplied finite
 bounds, including zero if allowed. Supply b in [0, 1] to hold it fixed, or
-explicitly supply None to search [0, 1]. A bounded deterministic search
+explicitly supply None to search [0, 1]. A declared b is stable; None is
+experimental ([stability](../docs/stability.md)). A bounded deterministic search
 examines minima sampled on each profile, refines their brackets with
 SciPy, and compares endpoints explicitly. Every refinement must succeed
 before the fit reports `converged`. The fit raises `fit_not_converged`
 when a refinement fails, including on iteration exhaustion. Convergence
 describes the sampled searches. [SciPy bounded scalar minimization](https://docs.scipy.org/doc/scipy/reference/optimize.minimize_scalar-bounded.html)
 
-The result includes the fitted `Arps` model, fitted incremental volumes and
+With free b, `status` is `"bound_limited"` when b or D rests on a bound, and
+`"b_unidentified"` when the interval of b reaches 0 or 1 or cannot be computed.
+In both cases `model` is None; `free_b` holds the candidate and the interval:
+every b with SSE(b) <= SSE_min (1 + F(0.95; 1, n − p)/(n − p)), D and q0
+refitted, n the dates after origin and p = 3 (2 with equal decline bounds).
+Source and limits are in the [API reference](../docs/python-api/decline.md#free-b).
+Each error of a cumulative volume carries into the next, so this interval is too
+narrow. For that reason a free b is experimental here: it warns, and
+`wellkit.call` rejects it. Declare b, or fit rates. A published interval for
+correlated errors, or field data, would promote it. The sensitivity diagnostic
+below does not decide the status.
+
+Published cases, with b fixed: NIST StRD
+[Misra1a](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat),
+[Misra1b](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1b.dat),
+[Misra1c](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1c.dat),
+[Misra1d](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1d.dat)
+and [BoxBOD](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/BoxBOD.dat).
+These are laboratory data, not well data. Their curves are cumulative Arps with
+b = 0, 1/3, 2/3, 1/2 and 0: q0 = b1 b2, and D = b2, 1.5 b2, 3 b2, 2 b2 and b2.
+One unit of x is taken as 10 days, so q0 and D divide by 10 and no time is
+rounded. The fit reaches the certified values within 1e-8 relative.
+
+The result includes the fitted `Arps` model (None for a refused free b), fitted incremental volumes and
 residuals (observed minus model) in bbl, RMSE, objective evaluation count,
 active bounds and local identification status. The diagnostic examines local
 shape sensitivity near the selected parameters after eliminating amplitude,

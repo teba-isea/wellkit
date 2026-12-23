@@ -24,8 +24,8 @@ def options(**overrides):
     return decline.RateTimeOptions(**fields)
 
 
-def fit(rows, **kwargs):
-    return decline.fit_rate_time_window(rows, start=START, stop=STOP, **kwargs)
+def fit(rows, *, options, **kwargs):
+    return decline.fit_rate_time(rows, options, origin=START, start=START, stop=STOP, **kwargs)
 
 
 def test_fit_uses_declared_anchor_and_original_indices():
@@ -43,10 +43,10 @@ def test_fit_uses_declared_anchor_and_original_indices():
 def test_declared_active_bounds_and_free_b_domain():
     result = fit(points(), b=0, options=options(rate_bounds_bbl_day=(10, 100)))
     assert result.model.q0_bbl_day == pytest.approx(100)
-    assert ("q0_bbl_day", "upper") in result.active_bounds
+    assert "rate_upper" in result.active_constraints
     result = fit(points(), b_bounds=(.2, .8), options=options())
-    assert result.model.b == pytest.approx(.2)
-    assert ("b", "lower") in result.active_bounds
+    assert result.status == "bound_limited" and result.model is None
+    assert "b_lower" in result.active_constraints
 
 
 @pytest.mark.parametrize("rows", [
