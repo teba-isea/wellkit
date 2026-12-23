@@ -38,7 +38,7 @@ cd /tmp/wellkit-bench
 
 Use an absolute path to `evaluation/evaluate.py`; `-I` keeps the checkout and
 `PYTHONPATH` out of the import path. The script exits with status 0 when every
-check passes and 1 otherwise. Importing experimental modules emits
+check passes and 1 otherwise. Accessing experimental exports emits
 `ExperimentalWarning` on stderr; that is expected and does not affect the JSON
 result on stdout. Replace the Python version and temporary paths as appropriate
 for your environment.

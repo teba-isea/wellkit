@@ -200,7 +200,8 @@ def call(operation_id: str, request: dict) -> dict:
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
                      for key, value in bound.arguments.items()}
-        for key, value in arguments.items():
+        for key, parameter in parameters.parameters.items():
+            value = arguments.get(key, parameter.default)
             if getattr(type(value), "__stability__", None) == "experimental":
                 raise WellkitError("experimental options have no stable call contract",
                                    code="experimental_operation", field=key)

@@ -13,13 +13,13 @@ from ._kernels.production_clock import (
 from ._kernels.statistical_curve import number
 from ._kernels.statistical_paths import _summary
 from ._validation import _iterable
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 from .statistical_decline import (
-    Fit, FitOptions, Prior, VolumeSummary, _fit_history, _validate_path_request, forecast_paths,
+    _Fit as Fit, _FitOptions as FitOptions, _Prior as Prior, _VolumeSummary as VolumeSummary,
+    _fit_history, _validate_path_request, _forecast_paths as forecast_paths,
 )
 
 __stability__ = "experimental"
-_warn_experimental(__name__)
 
 __all__ = [
     "BatchResult", "Group", "GroupMonth", "GroupResult", "MedianPrior", "WellInput",
@@ -267,3 +267,6 @@ def forecast_batch(wells: Iterable[WellInput], groups: Iterable[Group], *,
     results = tuple(_group_forecast(group, inputs, seeds, cutoff, horizon, clock, time_unit, simulations)
                     for group in partition)
     return BatchResult(cutoff, horizon, clock, time_unit, seed, simulations, results)
+
+
+_warn_on_experimental_exports(__name__)

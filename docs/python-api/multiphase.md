@@ -1,7 +1,7 @@
 # `wellkit.multiphase`
 
 Forecast associated surface phases using two independently selected ratios
-and a primary curve or monthly volumes. Importing this experimental module emits
+and a primary curve or monthly volumes. First access to an export in this experimental module emits
 `wellkit.ExperimentalWarning`. Its records and functions are Python-only.
 
 ## Effective monthly ratios

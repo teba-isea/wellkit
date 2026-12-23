@@ -1,5 +1,6 @@
 """Exercise every stable JSON route through its installed entry point."""
 
+import importlib
 import inspect
 import json
 import tomllib
@@ -14,6 +15,7 @@ from wellkit import (
     series as s, to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
+from wellkit._warnings import _export_stability
 
 
 JAN = date(2024, 1, 1)
@@ -127,15 +129,16 @@ def _wire(value, *, tagged_dates=False):
 
 
 def test_registry_catalog_and_requests_cover_every_stable_function():
-    expected = {
-        f"{module.__name__.split('.')[-1]}.{name}": getattr(module, name)
-        for module in (d, p, s, t)
-        for name in module.__all__
-        if inspect.isfunction(getattr(module, name))
-        and getattr(getattr(module, name), "__stability__", None) != "experimental"
-    }
     with (Path(__file__).resolve().parents[1] / "specs" / "catalog.toml").open("rb") as file:
-        contracts = tomllib.load(file)["operations"]
+        catalog = tomllib.load(file)
+    modules = [importlib.import_module(f"wellkit.{name}") for name in catalog["stability"]["modules"]]
+    expected = {
+        f"{module.__name__.removeprefix('wellkit.')}.{name}": vars(module)[name]
+        for module in modules
+        for name in module.__all__
+        if inspect.isfunction(vars(module)[name]) and _export_stability(module, name) == "stable"
+    }
+    contracts = catalog["operations"]
     assert _OPERATIONS == {name: (function, contracts[name]) for name, function in expected.items()}
     assert set(REQUESTS) == set(contracts) == set(expected)
     assert all(type(contract) is int and contract >= 1 for contract in contracts.values())

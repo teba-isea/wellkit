@@ -48,8 +48,21 @@ La API experimental `decline.compare_monthly_rate_curves` compara curvas exponen
 
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones con b libre. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Pueden cambiar en cualquier versión menor. Emiten un aviso por módulo y por proceso de Python. |
+| Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+
+Una función puede pasar a estable junto con sus tipos de entrada y resultado
+dentro de un módulo experimental. La promoción exige que la API esté lista y
+que la evidencia corresponda al método. Usa la fuente original, una revisión
+de unidades, casos límite y un caso resuelto publicado. Para una definición
+simple basta un caso calculado a mano y una fuente o la indicación de que
+Wellkit la define. Las correlaciones también requieren el rango de los datos
+y el comportamiento fuera de él. Si el original es de pago, cita un ejemplo
+resuelto publicado y dos reimpresiones independientes que coincidan, e indica
+que el original no se leyó. Los métodos numéricos requieren medir el error
+frente a una solución analítica o una tabla publicada. Solo las reglas propias
+requieren datos de campo. Marca las opciones y los valores predeterminados
+propios por separado.
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 

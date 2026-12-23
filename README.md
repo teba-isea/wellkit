@@ -48,8 +48,19 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The free-b exceptions are listed in the policy below. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | May change in any minor release. Warn once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+
+Functions can become stable with their input and result types inside an
+experimental module. Promotion requires both a ready API and evidence suited
+to the method. Use the original source, unit review, limit cases and a published
+solved case. A simple definition can use a hand-worked case and either cite a
+source or say that Wellkit defines it. Correlations also need the data range
+and out-of-range behavior. If the original is paywalled, cite a published
+worked example and two independent reprints that agree, and state that the
+original was not read. Numerical methods need a measured error against an
+analytic solution or a published table. Only project-defined rules need field
+data. Mark project-defined options and defaults separately.
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 

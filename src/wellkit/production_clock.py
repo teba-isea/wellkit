@@ -19,10 +19,9 @@ from ._kernels.production_clock import (
     prepare_interval_history,
     prepare_monthly_history,
 )
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-_warn_experimental(__name__)
 
 __all__ = [
     "ForecastClock",
@@ -41,3 +40,6 @@ __all__ = [
     "prepare_monthly_history",
     "prepare_monthly_windows",
 ]
+
+
+_warn_on_experimental_exports(__name__)

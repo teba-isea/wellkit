@@ -16,11 +16,9 @@ from ._kernels.patterns.weighted_allocation import (
     allocate_equal_seeds, allocate_weighted, isolated_radial_partition,
 )
 
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-
-_warn_experimental(__name__)
 
 __all__ = [
     "RadialWell", "PermeabilityTensor", "Isotropic", "Anisotropic", "TraceControls", "TimingControls",
@@ -153,3 +151,6 @@ def allocate(injectors, producers, terminations, weighting, *, rate_unit, rate_b
         return allocate_weighted(injectors, producers, weighting.weights, terminations,
                                  rate_unit=rate_unit, rate_basis=rate_basis)
     _reject("invalid_weighting", "choose EqualSeeds() or ExplicitWeights(weights=...)")
+
+
+_warn_on_experimental_exports(__name__)

@@ -14,10 +14,9 @@ from ._errors import WellkitError
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-_warn_experimental(__name__)
 
 __all__ = [
     "ConstantRatio",
@@ -363,3 +362,12 @@ def _monthly_row(month, volumes, cumulative, *, is_gas):
     main_phase, associated, water = phases
     oil, gas, condensate = (None, main_phase, associated) if is_gas else (main_phase, associated, None)
     return MonthlyForecastRow(month, days, oil, gas, condensate, water)
+
+
+# Internal imports bypass the warning at the public boundary.
+_GasMonthlyVolume = GasMonthlyVolume
+_GasStandard = GasStandard
+_MonthlyRatio = MonthlyRatio
+_MonthlyRatios = MonthlyRatios
+
+_warn_on_experimental_exports(__name__)

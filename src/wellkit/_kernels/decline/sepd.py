@@ -5,6 +5,7 @@ from datetime import date
 from math import log
 
 from ..._errors import WellkitError
+from ..._warnings import _experimental_method
 from ._age_math import _number
 from ._power_exponential import _PowerExponential, _PowerExponentialCalendar
 from .arps_monthly import ForecastRow, forecast
@@ -28,6 +29,7 @@ class SEPD(_PowerExponentialCalendar):
             raise WellkitError("stretched exponential requires 0 < n <= 1", code="invalid_model")
 
     @classmethod
+    @_experimental_method
     def from_power_coefficient(cls, *, anchor: date, q0_bbl_day: float,
                                coefficient_per_day_n: float, n: float) -> "SEPD":
         """Construct from q(t) = q0 exp(-C t**n), with age in days."""

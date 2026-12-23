@@ -5,6 +5,7 @@ from datetime import date
 from math import inf, isfinite, log
 
 from ..._errors import WellkitError
+from ..._warnings import _experimental_method
 from ._age_math import _number
 from ._power_exponential import _PowerExponential, _PowerExponentialCalendar
 from .arps_monthly import ForecastRow, forecast
@@ -30,6 +31,7 @@ class PLE(_PowerExponentialCalendar):
             raise WellkitError("PLE requires 0 < n <= 1", code="invalid_model")
 
     @classmethod
+    @_experimental_method
     def from_loss_ratio(cls, *, anchor: date, q0_bbl_day: float, d1_per_day_n: float,
                         d_infinity_per_day: float, n: float) -> "PLE":
         """Construct from D(t) = D_inf + D1 t**(n - 1), with age in days."""

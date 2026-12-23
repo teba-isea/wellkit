@@ -28,11 +28,9 @@ from ._kernels.pvt.water_effective_state import WaterState, effective_state
 from ._kernels.pvt.water_equilibrium import WaterEquilibrium
 from ._kernels.pvt.water_state import viscosity_kestin
 
-from ._warnings import _warn_experimental
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
-
-_warn_experimental(__name__)
 
 __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
@@ -254,3 +252,6 @@ def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
             diameter_unit="m", co_volume_unit="m3/mol", regime="first_density_expansion",
             **common)
     raise DiluteViscosityError("invalid_model")
+
+
+_warn_on_experimental_exports(__name__)

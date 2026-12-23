@@ -1,11 +1,11 @@
-# Serialization for stable modules
+# Serialization for public records
 
 Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
 records from `production`, `decline`, `typewell` and `series`. Functions
 in those modules continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
-The [experimental segmented THM and modular fitting records](../stability.md#experimental-modular-monthly-fitting)
+The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-modular-monthly-fitting-and-log-time-diagnostics)
 are Python API types.
 
 ```python
