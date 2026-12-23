@@ -1,0 +1,13 @@
+{
+  "oracle": "Integrate q(t) = q0 exp(-Dt) over calendar intervals in days. The forecast uses fitted THM, so the tolerance covers the difference between the exponential history and the fitted family. Synthetic reported zeros are kept as observations.",
+  "start": "2021-01-01",
+  "as_of": "2024-12-31",
+  "history_months": 46,
+  "forecast_months": 6,
+  "decline_per_day": 0.0005,
+  "small_bbl_day": 3,
+  "large_bbl_day": 1000,
+  "relative_truth_tolerance": 0.10,
+  "reported_zero_relative_truth_tolerance": 0.06,
+  "large_relative_change_limit": 0.015
+}

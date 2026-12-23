@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
 from itertools import pairwise
+from logging import getLogger
 from math import exp, isfinite
 from statistics import median
 from sys import float_info
@@ -761,10 +762,18 @@ class MonthlyFallbackForecast:
     fit_failure_code: str | None
     fit_failure_message: str | None
     detail: ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast
+    kept_fixed_fit_reason: str | None = None
 
     @property
     def fitted(self) -> bool:
         return self.source == "fit"
+
+    @property
+    def starting_rate_range(self) -> Literal["fixed", "lease_scaled"] | None:
+        """Range used by the fit that supplied the forecast, if any."""
+        if self.fitted and isinstance(self.detail, ModularMonthlyForecast):
+            return "fixed" if isinstance(self.detail.model, THMRecipeP) else "lease_scaled"
+        return None
 
     @property
     def notice(self) -> str:
@@ -775,14 +784,23 @@ class MonthlyFallbackForecast:
 
 
 def forecast_monthly_with_fallback(
-    history: Iterable[decline.MonthlyVolume], *, as_of: date, months: int
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    as_of: date,
+    months: int,
+    starting_rate_range: Literal["fixed", "lease_scaled"] = "fixed",
 ) -> MonthlyFallbackForecast:
     """Try Recipe P, then assumed decline or persistence after a fit refusal.
 
     The policy uses the reported history through as_of. For a historical
     forecast, supply only reports and revisions available at that cutoff.
     The result identifies the method that produced the surface oil volumes.
+    The lease-scaled choice tries a second fit only after Recipe P succeeds.
     """
+    if not isinstance(starting_rate_range, str) or starting_rate_range not in ("fixed", "lease_scaled"):
+        raise WellkitError(
+            "starting_rate_range must be 'fixed' or 'lease_scaled'", code="invalid_starting_rate_range"
+        )
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
     recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
     try:
@@ -794,8 +812,11 @@ def forecast_monthly_with_fallback(
             raise
         failure_code, failure_message = error.code, str(error)
     else:
+        kept = None
+        if starting_rate_range == "lease_scaled":
+            fit, kept = _lease_scaled_fit(rows, fit)
         forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
-        return MonthlyFallbackForecast("fit", forecast, None, None, fit)
+        return MonthlyFallbackForecast("fit", forecast, None, None, fit, kept)
 
     if sum(row.volume_bbl > 0 for row in rows if row.month <= as_of) >= 3:
         try:
@@ -819,6 +840,47 @@ def forecast_monthly_with_fallback(
 
 
 forecast_monthly_with_fallback.__dict__["__stability__"] = "experimental"
+
+
+def _lease_scaled_fit(
+    rows: tuple[decline.MonthlyVolume, ...], fixed: ModularMonthlyForecast
+) -> tuple[ModularMonthlyForecast, str | None]:
+    try:
+        highest = max(
+            row.volume_bbl / monthrange(row.month.year, row.month.month)[1]
+            for row in rows if row.month <= fixed.as_of
+        )
+        candidate = forecast_monthly_modular(
+            rows,
+            MonthlyTHM(
+                q0_bounds_bbl_day=(0.01 * highest, 10 * highest),
+                annual_secant_bounds=(1e-6, 0.8),
+                final_b_bounds=(0.5, 1.5),
+                telf_bounds_days=(5, 50),
+            ),
+            as_of=fixed.as_of,
+            months=len(fixed.forecast),
+            window=MonthlyWindow(mode="first_peak"),
+            objective=MonthlyObjective(
+                residual="log", loss="soft_l1", scale=0.35, log_offset_bbl_day=1e-6,
+            ),
+            zeros="retain",
+            fallback="raise",
+            max_nfev=400,
+        )
+    except WellkitError as error:
+        return fixed, error.code or "wellkit_error"
+    except Exception as error:
+        getLogger(__name__).debug("Lease-scaled fit crashed. Keeping the fixed fit.", exc_info=True)
+        return fixed, f"crash_{type(error).__name__}"
+
+    if tuple(row.month_end for row in candidate.forecast) != tuple(
+        row.month_end for row in fixed.forecast
+    ):
+        raise WellkitError("lease-scaled fit returned the wrong months", code="invalid_forecast_calendar")
+    if any(not isfinite(row.volume_bbl) or row.volume_bbl < 0 for row in candidate.forecast):
+        return fixed, "invalid_forecast"
+    return candidate, None
 
 
 def _month_middle(month: date) -> float:

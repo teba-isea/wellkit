@@ -125,7 +125,7 @@ and 0.461, which is 45 % and 44 % lower. The study did not test failures of
 
 ### Status and inputs
 
-`production.forecast_monthly_with_fallback(history, *, as_of, months)` is an
+`production.forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="fixed")` is an
 experimental Python API. It joins three existing methods under the policy
 used in Wellkit Lab's final comparison on Texas oil leases.
 
@@ -157,6 +157,27 @@ uses an unchanged average rate. Errors other than the specified refusals
 propagate. Persistence can itself raise, for example when no observation is
 available through the cutoff.
 
+### Lease-scaled starting rate
+
+`starting_rate_range="fixed"` uses the original policy. With
+`starting_rate_range="lease_scaled"`, first require a successful fixed fit.
+For each reported month through the cutoff, divide its surface oil volume in
+bbl by its calendar days. Let q_peak be the largest resulting rate in bbl/d.
+The second fit bounds its starting rate to `[0.01 * q_peak, 10 * q_peak]`.
+It uses the first-peak window, retains reported zeros, and uses the same
+non-rate bounds and log soft L1 objective as Recipe P. It starts at the
+midpoint of each bound and omits Recipe P's random perturbation.
+
+Each solve can use up to 400 evaluations. Matching starting-rate bounds
+alone cannot remove the second solve because the perturbation also differs.
+A failed fixed fit follows the original fallback rules. A refused or crashed
+second fit, or one returning a negative or nonfinite volume, keeps the fixed
+fit. An unexpected second-fit calendar raises `invalid_forecast_calendar`.
+An unknown choice raises `invalid_starting_rate_range`.
+
+The range follows a six-month experiment on Texas oil leases. It does not
+provide an uncertainty interval or project changes in the lease's well count.
+
 ### Output
 
 `MonthlyFallbackForecast` is a frozen record. `forecast` contains a
@@ -175,3 +196,11 @@ calendar, volumes, source and refusal codes. The fit case uses a relative
 tolerance of 0.0002 across solver builds. The calendar and harmonic
 fallback cases use a relative tolerance of 2e-12. Each forecast must also
 equal the issuing method's forecast exactly.
+
+`starting_rate_range` names the range used by the fit that supplied the
+volumes, or is `None` for a fallback. If the lease-scaled fit was attempted
+and the fixed fit was kept, `kept_fixed_fit_reason` records the refusal code,
+`wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
+exception, or `invalid_forecast` for invalid volumes. Otherwise the reason
+is `None`. The [starting-rate cases](cases/monthly-fallback-starting-rate.json)
+compare both choices with independently integrated exponential histories.
