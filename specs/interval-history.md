@@ -40,6 +40,13 @@ about missing reports or within-period operations. Volumes and exposure come
 from the selected report and carry its measurement uncertainty. Normalized
 rates have units of supplied volume per day, and availability is dimensionless.
 
+`invalid_history` covers invalid dates, a grid that does not partition the
+window, invalid report data, a report that does not match a period, and
+a selected release before its period ends. `conflicting_history` covers
+duplicate releases, exposure exceeding the period length, and positive volume
+with zero exposure. `numeric_range` covers unrepresentable numeric inputs
+or normalized rates.
+
 The installed-package [expectation](../evaluation/evaluate_interval_history.py)
 checks that 1,500 bbl in 15 active days from January 17 through February 1
 exclusive gives 100 bbl/day at age 7.5 days.

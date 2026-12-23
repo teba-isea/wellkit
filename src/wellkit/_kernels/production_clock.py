@@ -50,7 +50,7 @@ class HistoryRow:
 
 @dataclass(frozen=True)
 class IntervalReport:
-    """One released volume and exposure report for an entire declared period."""
+    """Released volume in the supplied volume unit and exposure in days for one period."""
 
     start: date
     stop: date
@@ -61,7 +61,7 @@ class IntervalReport:
 
 @dataclass(frozen=True)
 class IntervalHistoryRow:
-    """Observed normalization and ages for one declared period."""
+    """Observed volume in the supplied unit, rates per day and ages in days."""
 
     period: Period
     elapsed_days: int
@@ -271,7 +271,11 @@ def prepare_interval_history(
                                code="invalid_history", field="reports")
         key = report.start, report.available_on
         if key in releases:
-            raise WellkitError("duplicate release for the same period", code="conflicting_history")
+            raise WellkitError(
+                f"duplicate release on {report.available_on} for [{report.start}, {report.stop}). "
+                "At most one release per date is allowed for a period",
+                code="conflicting_history", field="available_on",
+            )
         releases.add(key)
         previous = latest.get(report.start)
         if previous is None or report.available_on > previous[0].available_on:

@@ -228,8 +228,16 @@ def derive_monthly_ratios(
     if kind not in ("GOR", "WOR", "CGR", "WGR"):
         raise WellkitError(f"kind must be GOR, WOR, CGR or WGR, got {kind!r}",
                            code="invalid_kind", field="kind")
-    if type(allow_missing_associated) is not bool or type(allow_zero_primary) is not bool:
-        raise WellkitError("exclusion options must be booleans", code="invalid_exclusion")
+    for field_name, option in (("allow_missing_associated", allow_missing_associated),
+                               ("allow_zero_primary", allow_zero_primary)):
+        if type(option) is bool:
+            continue
+        if type(option) is int and option.bit_length() > 128:
+            label = f"an integer with {option.bit_length()} bits"
+        else:
+            label = repr(option)
+        raise WellkitError(f"{field_name} must be True or False, got {label}",
+                           code="invalid_exclusion", field=field_name)
     basis = _gas_standard(gas_basis)
     prior = _number(prior_primary_volume, "prior_primary_volume", "invalid_primary")
     is_gas = kind in ("CGR", "WGR")

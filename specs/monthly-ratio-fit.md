@@ -38,8 +38,11 @@ cumulative_primary_m = prior_primary_volume + sum(V_j for j < m) + V_m / 2
 The cumulative origin is the caller's opening balance in primary volume units, default zero. Half the interval volume locates the effective observation in primary-volume space and assumes no intra-month production profile. Calendar time still advances during shut-ins. A 0/0 month is retained with `value=None` and excluded from fitting. Positive associated volume at zero primary volume raises an error by default. Set `allow_zero_primary=True` to retain the interval with `value=None`. An absent associated report also gives `value=None`. The full primary history still determines the time origin and cumulative coordinates. `history.exclusions` contains one immutable `RatioExclusion(month, reason)` for each undefined observation, in calendar order. Reasons are `missing_associated` for absent reports, `no_production` for paired zeros, and `zero_primary` for a positive associated volume at zero primary. A zero numerator with positive primary volume produces an exact zero ratio. Supply realized volumes with any availability already applied.
 
 `closing_primary_volume` adds the opening balance and every primary interval
-volume exactly as a fraction of the supplied numeric values. Its unit is STB
-for oil or scf for gas. The JSON record stores the fraction without rounding.
+volume in STB for oil or scf for gas. It is a `Fraction` to preserve the exact
+balance of the supplied values across JSON round trips. Use
+`float(history.closing_primary_volume)` for a rounded floating-point value.
+The `outside_window` and `zero_ratio` exclusion reasons belong to the
+experimental fit.
 
 ## Fit
 

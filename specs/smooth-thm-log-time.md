@@ -97,10 +97,10 @@ Shape and value errors use `invalid_samples`, time errors use
 `invalid_time`, invalid windows use `invalid_smoothing`, and
 unrepresentable derivatives use `numeric_range`.
 
-The diagnostics are experimental Python functions. Their float tuples
-can be serialized by Wellkit's JSON value API. The smooth curve, like
-the segmented curve, is a Python-only model. Existing JSON operations
-retain their contracts.
+The stable log-time grid also has a named JSON operation. The experimental
+Bourdet derivative runs through Python and its float tuple can be serialized
+by Wellkit's JSON value API. The smooth curve, like the segmented curve, is
+a Python-only model.
 
 ## Acceptance
 

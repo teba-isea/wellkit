@@ -83,4 +83,7 @@ inclusive for releases. Keep a period in the grid when its report is missing.
 
 Each `IntervalHistoryRow` gives the original period, selected release,
 observed values, normalized rates, midpoint ages in days and any exclusion.
+Rates use the supplied volume unit per day. Invalid periods or report data
+raise `invalid_history`, conflicting exposures or duplicate release dates
+raise `conflicting_history`, and unrepresentable values raise `numeric_range`.
 See the [interval history contract](../../specs/interval-history.md).

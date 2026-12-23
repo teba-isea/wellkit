@@ -47,11 +47,13 @@ def log_time_grid(start: float, stop: float, *, count: int) -> tuple[float, ...]
     stop = _grid_endpoint(stop, "stop")
     if not 0 < start < stop:
         raise SeriesError("invalid_time", f"require 0 < start < stop, got start={start}, stop={stop}")
-    if type(count) is not int or count < 2:
+    if type(count) is not int:
         raise SeriesError("invalid_count", f"count must be an integer >= 2, got {count!r}", field="count")
-    if count > maxsize:
-        label = str(count) if count.bit_length() <= 128 else f"an integer with {count.bit_length()} bits"
-        raise SeriesError("numeric_range", f"count must be <= {maxsize}, got {label}", field="count")
+    if not 2 <= count <= maxsize:
+        bits = count.bit_length()
+        label = str(count) if bits <= 128 else f"a {'negative' if count < 0 else 'positive'} {bits}-bit integer"
+        code = "invalid_count" if count < 2 else "numeric_range"
+        raise SeriesError(code, f"count must be from 2 through {maxsize}, got {label}", field="count")
     span = _log_span(start, stop)
     if span < 1:
         points = (start + start * expm1(span * (i / (count - 1))) for i in range(1, count - 1))

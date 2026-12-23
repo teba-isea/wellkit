@@ -1,8 +1,10 @@
 """Centered small-radius vertical line-source PSS in a closed rectangle."""
 from ..._errors import WellkitError
 from dataclasses import dataclass, field
+from decimal import Context, Decimal
 from fractions import Fraction
-from math import exp, fsum, isfinite, log, pi, sqrt
+from math import exp, fsum, inf, isfinite, log, pi, sqrt, ulp
+from sys import float_info
 
 from .pss_material_balance import pss_material_balance
 
@@ -30,14 +32,19 @@ def _number(value, name, *, positive=False):
     return value
 
 
-def _positive_result(value, code):
+def _positive_result(value: Fraction, code: str, name: str) -> float:
     try:
-        value = float(value)
-    except OverflowError as exc:
-        raise RectanglePSSError(code) from exc
-    if not isfinite(value) or value <= 0:
-        raise RectanglePSSError(code)
-    return value
+        rounded = float(value)
+    except OverflowError:
+        rounded = inf
+    if isfinite(rounded) and rounded > 0:
+        return rounded
+    shown = Context(prec=6).divide(Decimal(value.numerator), Decimal(value.denominator))
+    raise RectanglePSSError(
+        code,
+        f"{name} must round to a float from {ulp(0.0)} through {float_info.max}, got {shown:.6g}",
+        field=name,
+    )
 
 
 @dataclass(frozen=True)
@@ -83,7 +90,7 @@ class CenteredRectanglePSS:
                                     f"well radius divided by short side must be <= 0.001, got {radius_ratio:g}",
                                     field="well_radius_m")
         aspect = float(ratio)
-        area = _positive_result(Fraction(short)*Fraction(long), "area_range")
+        area = _positive_result(Fraction(short)*Fraction(long), "area_range", "area_m2")
         # Centered specialization of the published rectangular influence function.
         q = exp(-2*pi*aspect)
         correction = fsum(q**n/(n*(1-q**n)) for n in range(1, 17))
@@ -97,7 +104,7 @@ class CenteredRectanglePSS:
                                     field="skin")
         exact = (Fraction(2*pi)*Fraction(self.permeability_m2)*Fraction(self.thickness_m)
                  / (Fraction(self.viscosity_pa_s)*Fraction(total)))
-        productivity = _positive_result(exact, "productivity_range")
+        productivity = _positive_result(exact, "productivity_range", "productivity_m3_per_pa_s")
         for name, value in (("area_m2", area), ("aspect_ratio", aspect),
             ("equal_area_radius_m", sqrt(area)/sqrt(pi)), ("dietz_shape_factor", ca),
             ("geometric_resistance", geometric), ("total_resistance", total),

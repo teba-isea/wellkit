@@ -70,7 +70,8 @@ Las operaciones estables incluyen los pronósticos mensuales por fase, el
 corte de agua, el cálculo de relaciones mensuales, el historial por
 intervalos declarados, las mallas de tiempo logarítmicas y la productividad
 con propiedades constantes para pozos verticales centrados en rectángulos.
-La [referencia de la API](docs/python-api/README.md) enumera las rutas en Python y JSON.
+Consulta la [referencia de Python](docs/python-api/README.md) y las
+[operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 
 Usa la [API de serialización](docs/python-api/serialization.md), en inglés, para guardar y recuperar entradas y resultados estables en JSON estricto.
 
