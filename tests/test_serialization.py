@@ -11,7 +11,8 @@ import pytest
 
 from wellkit import (
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
-    series as s, to_dict, typewell as t,
+    multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
+    to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
 
@@ -54,8 +55,26 @@ HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10.,
 HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
     "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
 )
+BASIS = mp.GasStandard(14.73, 60)
+GAS = mp.GasMonthlyVolume(START, 31_000_000)
+GOR = mp.ConstantRatio("GOR", 1000)
+MONTHLY_RATIO = mp.MonthlyRatio(START, 0.5)
+WOR = mp.MonthlyRatios("WOR", [MONTHLY_RATIO])
+PHASE_FORECAST = mp.forecast_oil([VOLUME], gor=GOR, wor=WOR, gas_basis=BASIS)
+RATIO_HISTORY = rf.derive_monthly_ratios("GOR", [VOLUME], [], gas_basis=BASIS,
+                                         allow_missing_associated=True)
+REPORT = clock.IntervalReport(START, END, END, 310, 10)
+INTERVAL, = clock.prepare_interval_history(
+    [REPORT], periods=[s.Period(START, END)], start=START, cutoff=END,
+)
+RECTANGLE = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10,
+                                         viscosity_pa_s=0.001, well_radius_m=0.1,
+                                         side_x_m=1000, side_y_m=2000, skin=1)
 
 SAMPLES = (
+    BASIS, GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
+    PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
+    *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
