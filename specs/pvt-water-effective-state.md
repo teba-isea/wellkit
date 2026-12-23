@@ -60,7 +60,7 @@ T=200–250 F; p=1000–10000 psia and Pb=1000–5000 psia absolute, inclusive.
 Viscosity is returned only up to 30 MPa (~4351.13 psia); above it `viscosity_cp`
 is None and `viscosity_unavailable_reason` says why.
 The restrictions of #79/#84 are inherited: 0–26 wt% **NaCl** and stock conversion
-<=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O for Kestin.
+<=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O, where Kestin's measurements end.
 Percentage is not ppm or mg/L; stock conversion uses the density of #79.
 
 A narrower non-empty joint rectangle is **200–250 F, p/Pb between 1000–4000 psia,
@@ -148,7 +148,7 @@ Eq. 49; the effective assembly keeps its published uncertainty.
 
 The viscosity correlation is chosen inside: it is
 `water_viscosity_kestin`, for methane-free NaCl brine. The result names it in
-`viscosity_model` (`kestin_khalifa_correia_1981`) and gives its range in
+`viscosity_model` (`kestin_khalifa_correia_1981`) and gives the range in which `water` applies it in
 `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and
 `viscosity_molality_range_mol_kg` (0–5.4).
 

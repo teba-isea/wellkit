@@ -27,14 +27,47 @@ For Bw, density, Rsw, stock salinity conversion and Osif liquid Cw see
 
 ## Viscosity contract
 
-`water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality) -> float` returns cP.
+`water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality,
+extrapolate_beyond_measurements=False) -> float` returns cP.
 The versioned operation `fluids.water_viscosity_kestin` takes the same named
 inputs and returns the viscosity in the standard JSON float envelope.
 Temperature is C, pressure is **absolute MPa**, molality is mol NaCl per kg
-**pure H2O**, not per kg solution. Bounds are inclusive: 20–150 C, 1–30 MPa,
-0–5.4 mol/kg. The pressure floor conservatively excludes the vapor region
-without adding a vapor-pressure correlation. Reject outside; no extrapolation.
-The liquid contains only water and NaCl; dissolved methane is excluded.
+**pure H2O**, not per kg solution. Bounds are inclusive: 20–150 C, p*–35 MPa,
+0–6 mol/kg, the range of the 1981 tables. The liquid contains only water and
+NaCl; dissolved methane is excluded.
+
+p* is 0.1 MPa or the vapour pressure of the solution, whichever is higher
+(1981, p73). The vapour pressure is that of Haas, J.L. (1976),
+[USGS Bulletin 1421-A](https://pubs.usgs.gov/bul/1421a/report.pdf), pp. A4–A8,
+which the authors name for it (their reference 4 cites the companion 1421-B),
+with a stated standard error of 0.32 %. With t in C and m in mol/kg:
+
+```
+T = t+273.15
+a = 1 + 5.93582e-6*m - 5.19386e-5*m² + 1.23156e-5*m³
+b = 1.15420e-6*m + 1.41254e-7*m² - 1.92476e-8*m³ - 1.70717e-9*m⁴ + 1.05390e-10*m⁵
+ln T0 = ln T / (a + b*T)
+z = T0+0.01;  y = 647.27-T0;  w = z²-293700
+ln p_bar = 12.50849 - 4616.913/z + 3.193455e-4*w/z*(10**(1.1965e-11*w²) - 1)
+           - 1.013137e-2*10**(-5.7148e-3*y**1.25)
+p_vapour_MPa = p_bar/10
+```
+
+The measurements end at 30 MPa and 5.4 mol/kg (1981, pp71–72). The authors allow
+"limited extrapolation in the pressure-temperature plane", and their tables also
+extend past the measured molality. They estimate ±0.5 % for the tabulated values,
+and for the correlation on the basis of the data; no separate figure is given
+beyond the measurements.
+
+Above 100 C the printed p* columns do not follow their footnote exactly: they
+agree within 0.05 microPa s with Eqs1–10 evaluated at 0.1 MPa, and differ by up
+to 0.14 microPa s (below 0.1 %) from the same equations at the vapour pressure.
+The floor follows the footnote.
+Above either limit the call is refused (`extrapolation_required`) unless
+`extrapolate_beyond_measurements` is `True`. The keyword is a strict boolean
+(`invalid_option`) and changes no value. Outside the tables the call is refused
+in both cases (`invalid_domain`). The stable `water` keeps to 30 MPa: above it
+`viscosity_cp` is None.
 
 With t in C, m in mol/kg, p in MPa, d=20−t:
 
@@ -99,7 +132,9 @@ code/field. There is no default regime or salinity/viscosity acknowledgement.
 ## Verification
 
 Synthetic fixture uses 60-digit Decimal direct sums and exp(log(10)*x), without
-importing production code. Tests exercise pressure sign, zero-salt limit,
+importing production code. Range tests use printed values of Tables 1, 3, 12 and 13 to 0.1 microPa s and
+printed vapour pressures of Haas Tables 1, 9 and 18, with 0.05 microPa s
+tolerance, and 0.15 for p* above 100 C. Tests exercise pressure sign, zero-salt limit,
 boundaries, rejection, primary-table unit checks, #79 reuse, Pb right continuity
 and a central numerical derivative of the composed Bw. Binary64 comparisons
 use 1e-14 absolute for synthetic viscosity and 1e-7 relative for derivative.

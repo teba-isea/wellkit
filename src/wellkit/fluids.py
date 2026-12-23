@@ -68,7 +68,8 @@ for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, P
     _record_type.__stability__ = "stable"
 del _record_type
 
-# The correlation water() uses for viscosity, and the range of its public function.
+# The correlation water() uses for viscosity, and the range in which water()
+# applies it. The public function takes a wider one.
 _KESTIN = dict(
     viscosity_model="kestin_khalifa_correia_1981",
     viscosity_temperature_range_c=(20.0, 150.0),

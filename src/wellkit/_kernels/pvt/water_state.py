@@ -1,7 +1,7 @@
 """NaCl liquid viscosity and explicitly approximate undersaturated water state."""
 from ..._errors import _number_text
 from dataclasses import dataclass
-from math import isfinite
+from math import exp, inf, isfinite, log
 
 from .water import WaterInputError, compressibility_above_bubble_point_osif
 from .water_equilibrium import WaterEquilibrium, equilibrium_mccain_osif
@@ -23,17 +23,55 @@ def _number(value, field, lower, upper):
     return value
 
 
+# Haas 1976, USGS Bulletin 1421-A, pp. A4-A8: vapour pressure of NaCl solutions.
+def _nacl_vapor_pressure_mpa(t, m):
+    """Vapour pressure in MPa at t in C and m in mol NaCl/kg H2O."""
+    a = 1+m*(5.93582e-6+m*(-5.19386e-5+m*1.23156e-5))
+    b = m*(1.15420e-6+m*(1.41254e-7+m*(-1.92476e-8+m*(-1.70717e-9+m*1.05390e-10))))
+    kelvin = t+273.15
+    # Temperature at which pure water has the same vapour pressure.
+    z = exp(log(kelvin)/(a+b*kelvin))+.01
+    w = z*z-293700
+    y = 647.27-(z-.01)
+    log_bar = (12.50849-4616.913/z+3.193455e-4*w/z*(10**(1.1965e-11*w*w)-1)
+               -1.013137e-2*10**(-5.7148e-3*y**1.25))
+    return exp(log_bar)/10
+
+
 def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,
-                           nacl_molality: float) -> float:
+                           nacl_molality: float,
+                           extrapolate_beyond_measurements: bool = False) -> float:
     """Methane-free NaCl dynamic viscosity, cP; Kestin et al. 1981 Eqs1–10.
 
-    Deliberately bounded to 20–150 C, 1–30 MPa absolute, 0–5.4 mol NaCl/kg
-    H2O. The pressure floor keeps this API within the liquid region without an
-    implicit vapor-pressure correlation. This is not viscosity of dissolved gas.
+    20–150 C and 0–6 mol NaCl/kg H2O. Absolute pressure from p*, the higher of
+    0.1 MPa and the vapour pressure of the solution (Haas 1976), to 35 MPa.
+    The measurements end at 30 MPa and 5.4 mol/kg. Beyond either, the authors'
+    tables extrapolate and give no separate uncertainty, so the call needs
+    ``extrapolate_beyond_measurements=True``. This is not viscosity of
+    dissolved gas.
     """
     t = _number(temperature_c, 'temperature_c', 20, 150)
-    p = _number(pressure_mpa, 'pressure_mpa', 1, 30)
-    m = _number(nacl_molality, 'nacl_molality', 0, 5.4)
+    m = _number(nacl_molality, 'nacl_molality', 0, 6)
+    floor = max(.1, _nacl_vapor_pressure_mpa(t, m))
+    p = _number(pressure_mpa, 'pressure_mpa', -inf, inf)
+    if not floor <= p <= 35:
+        raise WaterInputError(
+            'invalid_domain', 'pressure_mpa', p,
+            f'from {_number_text(floor)} to 35, inclusive; the lower end is 0.1 MPa or the '
+            'vapour pressure of the solution (Haas 1976), whichever is higher')
+    if type(extrapolate_beyond_measurements) is not bool:
+        raise WaterInputError('invalid_option', 'extrapolate_beyond_measurements',
+                              extrapolate_beyond_measurements, 'True or False')
+    if not extrapolate_beyond_measurements:
+        for field, value, measured, tabulated, unit in (
+                ('pressure_mpa', p, 30, 35, 'MPa'),
+                ('nacl_molality', m, 5.4, 6, 'mol/kg')):
+            if value > measured:
+                raise WaterInputError(
+                    'extrapolation_required', field, value,
+                    f'at most {_number_text(measured)} {unit}, where the measurements end; '
+                    f"the authors' tables extrapolate to {_number_text(tabulated)} {unit}; "
+                    'pass extrapolate_beyond_measurements=True to use that range')
     d = 20-t
     log_water_ratio = d*(1.2378+d*(-1.303e-3+d*(3.06e-6+d*2.55e-8)))/(96+t)
     a = m*(3.324e-2+m*(3.624e-3-m*1.879e-4))

@@ -152,7 +152,8 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `fluids.gas_from_composition` | `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `CompositionGasState`, `PRGasVolume` |
 
 For Kestin, pass `temperature_c` in °C, `pressure_mpa` in absolute MPa and
-`nacl_molality` in mol/kg as JSON numbers. The result envelope has
+`nacl_molality` in mol/kg as JSON numbers. `extrapolate_beyond_measurements` is an
+optional JSON boolean, `false` by default. The result envelope has
 `"type": "float"` and its `data` is the viscosity in cP. For the input
 ranges, see [Water correlations](fluids.md#water-correlations).
 

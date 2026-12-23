@@ -133,6 +133,13 @@
 - `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
   Its results match 0.6.0. It is new in `wellkit.call`, which 0.6.0 did not offer
   for this function.
+- `water_viscosity_kestin` now covers the whole range of its authors' tables. It
+  accepts pressures from 0.1 MPa, or the vapour pressure of the solution if higher,
+  instead of 1 MPa. With the new keyword `extrapolate_beyond_measurements=True` it
+  reaches 35 MPa and 6 mol/kg; the measurements end at 30 MPa and 5.4 mol/kg, and
+  the authors give no separate uncertainty beyond them. Without the keyword, 30–35 MPa
+  and 5.4–6 mol/kg are now refused with `extrapolation_required` instead of
+  `invalid_domain`. Inputs that 0.6.0 accepted give the same results.
 
 - The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
   pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
@@ -140,7 +147,8 @@
   `pressure_mpa = pressure_psia * 0.006894757293168` and
   `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
   divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
-  pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
+  pressures below about 14.5 psia or above 5076 psia and salinity above about 26 wt%
+  uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia or 24 wt%.
 
 - Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.

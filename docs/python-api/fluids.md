@@ -191,7 +191,7 @@ w.viscosity_cp               # 0.342963
 w.viscosity_model            # 'kestin_khalifa_correia_1981'
 ```
 
-`water` chooses the viscosity correlation itself: `water_viscosity_kestin`. The result names it in `viscosity_model` and gives its range in `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and `viscosity_molality_range_mol_kg` (0–5.4). The window of `water` is narrower than these except in pressure.
+`water` chooses the viscosity correlation itself: `water_viscosity_kestin`. The result names it in `viscosity_model` and gives the range in which `water` applies it in `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and `viscosity_molality_range_mol_kg` (0–5.4). `water` does not extrapolate, and its own window is narrower than these except in pressure.
 
 No published worked example covers the whole state. Each part has its own case, listed in the specification. Pure-water density differs from NIST by −0.67 % to +0.03 % over 200–250 °F and 1000–10,000 psia.
 
@@ -203,7 +203,7 @@ Each of these correlations covers a window that `water` rejects. They share no s
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality)` (stable) | cP | 20–150 °C, 1–30 MPa absolute, 0–5.4 mol/kg. Methane-free NaCl brine |
+| `water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality, extrapolate_beyond_measurements=False)` (stable) | cP | 20–150 °C, p* to 35 MPa absolute, 0–6 mol/kg. Methane-free NaCl brine |
 | `water_saturated_volumetrics_mccain(*, temperature_f, pressure_psia, salinity_weight_percent)` (stable) | `WaterVolumetrics` | 100–260 °F, 1000–5000 psia, 0–26 wt%. Gas-saturated brine only, so p ≤ Pb |
 | `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubblepoint_pressure_psia)` (stable) | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
 
@@ -223,13 +223,36 @@ Use `wellkit.call("fluids.water_viscosity_kestin", request)` for the versioned
 JSON operation. It takes the same named inputs and returns a float in cP.
 See the [runnable brine example](../../examples/brine_viscosity.py).
 
+#### Range of `water_viscosity_kestin`
+
+The range is that of the authors' tables (Kestin, Khalifa & Correia 1981). The
+lowest pressure, p*, is 0.1 MPa or the vapour pressure of the solution, whichever
+is higher. The vapour pressure follows Haas (1976, USGS Bulletin 1421-A), which
+the authors name for it; Haas states a standard error of 0.32 %. A lower
+pressure is refused with `invalid_domain`.
+
+The measurements behind the correlation end at 30 MPa and 5.4 mol/kg. From there
+to 35 MPa and 6 mol/kg the tables go past them. The authors estimate ±0.5 % for
+the tabulated values, and for the correlation on the basis of their data. **They
+give no separate uncertainty for the part beyond the measurements.** To compute
+there, pass `extrapolate_beyond_measurements=True`.
+Without it the call is refused with `extrapolation_required`. The keyword
+must be `True` or `False`, and it changes no result inside the measured range.
+
+```python
+fluids.water_viscosity_kestin(temperature_c=60, pressure_mpa=35, nacl_molality=6,
+                              extrapolate_beyond_measurements=True)  # 0.947555
+```
+
 The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
 pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
 Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,
 `pressure_mpa = pressure_psia * 0.006894757293168` and
 `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
 divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
-pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
+pressures below about 14.5 psia or above 5076 psia and salinity above about 26 wt%
+uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia
+or 24 wt%.
 
 Spec: [McCain water](../../specs/pvt-water.md), [Kestin](../../specs/pvt-water-state.md).
 
