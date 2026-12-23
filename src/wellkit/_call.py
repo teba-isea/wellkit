@@ -210,6 +210,12 @@ def call(operation_id: str, request: dict) -> dict:
             if type(request_args.pop("diagnostics")) is not bool:
                 raise WellkitError("diagnostics must be a boolean", code="invalid_request",
                                    field="diagnostics")
+        # The codec does not register Prior, so name the refusal before decoding rejects it.
+        prior = request_args.get("prior")
+        if (name == "statistical_decline.objective" and type(prior) is dict
+                and prior.get("type") == "statistical_decline.Prior"):
+            raise WellkitError("experimental options have no stable call contract",
+                               code="experimental_operation", field="prior")
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)

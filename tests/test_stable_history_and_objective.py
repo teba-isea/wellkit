@@ -8,6 +8,7 @@ import sys
 from dataclasses import replace
 from datetime import date
 from math import log, pi
+from typing import get_args, get_type_hints
 
 import pytest
 
@@ -230,6 +231,16 @@ def test_call_matches_python_for_both_operations():
             "loss": wire(loss), "weights": wire(EQUAL)})
         assert reply["ok"], reply
         assert reply["result"] == to_dict(result) and loads(dumps(result)) == result
+
+
+def test_prior_is_experimental_in_the_signature_and_refused_by_call():
+    hint = get_type_hints(objective)["prior"]
+    assert get_args(hint)[0].__module__ == "wellkit.statistical_decline"
+    reply = call("statistical_decline.objective", {
+        "theta": list(THETA), "observations": [to_dict(row) for row in ROWS],
+        "loss": to_dict(PowerLoss(2, "log")), "weights": to_dict(EQUAL),
+        "prior": {"wellkit": "0.6.0", "type": "statistical_decline.Prior", "data": {}}})
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", "prior")
 
 
 def test_stable_path_is_silent_and_experimental_neighbours_warn():

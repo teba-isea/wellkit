@@ -138,7 +138,8 @@ from information available by cutoff.
 
 The `prior` option is experimental. Its defaults are copied from public code
 without a published reason, and passing a `Prior` warns with
-`wellkit.ExperimentalWarning`. `wellkit.call` does not accept it. With no
+`wellkit.ExperimentalWarning`. `wellkit.call` refuses it with
+`experimental_operation`. With no
 prior the penalty is zero.
 
 ### Errors and uncertainty

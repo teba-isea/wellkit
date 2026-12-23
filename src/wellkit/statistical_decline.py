@@ -274,6 +274,7 @@ for _record in (Observation, Noise, PowerLoss, Weights, Loss):
     _record.__module__ = __name__
     _record.__stability__ = "stable"
 objective.__stability__ = "stable"
+Prior.__module__ = __name__
 Prior.__stability__ = "experimental"
 
 # Internal imports bypass the warning at the public boundary.

@@ -66,7 +66,8 @@ assert round(result.data, 6) == 112.5
 Choose `PowerLoss(power, scale)` for weighted absolute residuals, or
 `Noise(sigma, phi, p)` for the AR(1) log-rate negative log likelihood. Both
 fields of `Weights` are required. `half_life` uses the unit of age. A
-`prior=Prior(...)` penalty is experimental and warns. Rejections raise
+`prior=Prior(...)` penalty is experimental and warns, and
+`wellkit.call` refuses it with `experimental_operation`. Rejections raise
 `invalid_statistical_input` or `numeric_range`. The
 [specification](../specs/statistical-decline.md#loss-and-noise) defines every
 term, and the [example](../examples/curve_objective.py) compares two curves.
