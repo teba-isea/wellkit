@@ -355,6 +355,54 @@ class FluidsApiTest(unittest.TestCase):
                                             temperature_rankine=599.67, z_factor=.8,
                                             standard_z_factor=1)
 
+    def test_old_rankine_names_convert_every_accepted_number_type(self):
+        class Float(float):
+            def __repr__(self):  # as numpy.float64 does
+                return f"Float({float(self)})"
+
+        class Int(int):
+            pass
+
+        def outcome(call, **arguments):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                try:
+                    return call(**arguments)
+                except WellkitError as error:
+                    return error.code, error.field
+
+        cases = (
+            (fluids.gas_volume_factor_from_z, "temperature",
+             dict(pressure_psia=2000, z_factor=.8, standard_z_factor=1), 140),
+            (fluids.gas_volume_factor_from_z, "standard_temperature",
+             dict(pressure_psia=2000, temperature_f=140, z_factor=.8), 60),
+            (fluids.gas_from_gravity, "temperature",
+             dict(gas_specific_gravity=.75, pressure_psia=2000), 150),
+            (fluids.gas_from_gravity, "standard_temperature",
+             dict(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150), 60),
+        )
+        for function, stem, base, degf in cases:
+            rankine = float(Fraction(degf) + Fraction("459.67"))
+            expected = function(**base, **{f"{stem}_f": degf})
+            for value in (rankine, Float(rankine)):
+                with self.subTest(function=function.__name__, stem=stem, value=value):
+                    self.assertEqual(outcome(function, **base, **{f"{stem}_rankine": value}), expected)
+            self.assertEqual(outcome(function, **base, **{f"{stem}_rankine": Int(600)}),
+                             outcome(function, **base, **{f"{stem}_rankine": 600}))
+            for value in (True, None, "600", math.nan, math.inf, 10**400, -5, Float(-5), 0):
+                with self.subTest(function=function.__name__, stem=stem, refused=type(value)):
+                    old = outcome(function, **base, **{f"{stem}_rankine": value})
+                    self.assertEqual(old[1], f"{stem}_f")
+                    self.assertEqual(old[0], "invalid_domain" if type(value) in (int, Float)
+                                     and value <= 0 else "invalid_number")
+
+    def test_unrepresentable_gas_state_volume_factor_has_no_kernel_terms(self):
+        with self.assertRaises(WellkitError) as caught:
+            fluids.gas_from_gravity(gas_specific_gravity=.75, pressure_psia=1000, temperature_f=150,
+                                    standard_pressure_psia=1e308, standard_z_factor=1e-10)
+        self.assertEqual(caught.exception.code, "numeric_range")
+        self.assertNotIn("((", str(caught.exception))
+
     def composition(self, case):
         return dict(components=[fluids.PRComponent(**row) for row in case["components"]],
                     interactions=[fluids.PRInteraction(**row) for row in case["interactions"]],

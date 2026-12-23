@@ -88,13 +88,17 @@ class _FromRankine(float):
 
 
 def _from_rankine(value):
-    if type(value) not in (int, float):
+    # Accept what the validators accept, subclasses such as numpy.float64 included,
+    # so that no number in degR is ever read as degF. They reject everything else.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return value
     try:
         rankine = float(value)
     except OverflowError:
         return value
-    if not isfinite(rankine) or rankine <= 0:
+    if not isfinite(rankine):
+        return value
+    if rankine <= 0:
         return rankine - 459.67
     result = _FromRankine(_to_fahrenheit(rankine))
     result.rankine = rankine
@@ -161,10 +165,10 @@ def _finite_ratio() -> Iterator[None]:
     """Report an unrepresentable Bg as the result, not as the kernel's terms."""
     try:
         yield
-    except GasGravityInputError as error:
+    except (GasGravityInputError, GasStateInputError) as error:
         if error.code != "numeric_range" or not isinstance(error.value, tuple):
             raise
-        raise GasGravityInputError(
+        raise type(error)(
             error.code, error.field, float("inf"), "a finite Bg", unit=error.unit) from None
 
 
@@ -445,7 +449,9 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
 
     ``gas_volume_factor`` takes the result of ``gas_from_gravity`` or
     ``gas_volume_factor_from_z`` at the same pressure and temperature, or a
-    ``FreeGasVolumeFactor`` with a Bg from elsewhere.
+    ``FreeGasVolumeFactor`` with a Bg from elsewhere. The result reports the Bg,
+    its row and standard p and T; standard_z_factor is already inside Bg and is
+    not repeated.
     """
     data = black_oil_fluid(fluid)
     with _public_names():
@@ -529,7 +535,8 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
     temperature, rankine = _temperature(temperature_f, "temperature_f", GasStateInputError)
     standard, standard_rankine = _temperature(
         standard_temperature_f, "standard_temperature_f", GasStateInputError)
-    with _public_names(temperature_rankine=(temperature, "from 100 to 340, inclusive")):
+    with _public_names(temperature_rankine=(temperature, "from 100 to 340, inclusive")), \
+            _finite_ratio():
         result = gas_state_from_gravity(
             gas_specific_gravity_air=gas_specific_gravity,
             air_molar_mass_g_mol=air_molar_mass_g_mol, pressure_psia=pressure_psia,

@@ -124,6 +124,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
 | `reservoir.fit` | `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
+| `fluids.gas_volume_factor_from_z` | `GasFormationVolumeFactor` and plain values |
 | `fluids.water_viscosity_kestin` | plain values |
 
 For Kestin, pass `temperature_c` in °C, `pressure_mpa` in absolute MPa and

@@ -89,7 +89,7 @@ overall `passed` is `true`.
 | `spatial.covered_m3` | 6 | 6.0 | pass |
 | `patterns.injection_m3` | 180 | 180.0 | pass |
 | `sweep.radial_days` | 3 | 2.9999999999999996 | pass |
-| `fluids.bg_rcf_scf` | 0.01039120980622318 | 0.010391209806223182 | pass |
+| `fluids.formation_volume_factor_rcf_scf` | 0.01039120980622318 | 0.010391209806223182 | pass |
 | `reservoir.average_pressure_pa.0` | 20000000.0 | 20000000.0 | pass |
 | `reservoir.rate_m3_per_s.0` | 0.01 | 0.01 | pass |
 | `reservoir.cumulative_m3.0` | 0 | 0.0 | pass |

@@ -25,7 +25,7 @@
   | `state.reference`, `state.reference_z_factor` | `state.standard`, `state.standard_z_factor` |
   | `density_g_cm3` | `density_lbm_ft3` (field units) |
 
-  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Rejections name the new field and, for temperatures, give the value and limit in °F.
+  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Result records are built by the library: they are keyword-only and have no defaults, so `WaterVolumetrics`, `WaterEquilibrium` and `WaterState` no longer fill in standard conditions or `viscosity_basis`. Rejections name the new field and, for temperatures, give the value and limit in °F.
 - New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
 - New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
 - If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:

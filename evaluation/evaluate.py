@@ -254,18 +254,18 @@ def checks():
     )
     gas = {
         "pressure_psia": 1465,
-        "temperature_rankine": 600,
+        "temperature_f": 140.33,  # 600 degR
         "z_factor": 0.9,
         "standard_pressure_psia": 14.65,
-        "standard_temperature_rankine": 519.67,
+        "standard_temperature_f": 60,
         "standard_z_factor": 1,
     }
     # Bg = (Z/Zsc) * (T/Tsc) * (Psc/P) in cubic feet per standard cubic foot.
     yield check(
-        "fluids.bg_rcf_scf",
+        "fluids.formation_volume_factor_rcf_scf",
         gas,
         float(Fraction(9, 10) * Fraction(60000, 51967) / 100),
-        lambda: fluids.gas_volume_factor_from_z(**gas).bg_rcf_scf,
+        lambda: fluids.gas_volume_factor_from_z(**gas).formation_volume_factor_rcf_scf,
     )
     # Closed tank: each (S/J)*ln(2) halves drawdown. Withdrawal is S*(pi-p).
     controls = {

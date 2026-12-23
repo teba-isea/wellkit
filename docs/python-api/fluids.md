@@ -40,7 +40,7 @@ class FreeGasVolumeFactor:
     standard_temperature_f: float = 60.0    # must be 60
 ```
 
-Every record must be at 14.65 psia and 60 °F. The library checks only the row and standard state, not where the value came from. At or above Pb, pass `None`. A Bg there is rejected with `unused_gas_volume_factor`. Results report the Bg used as a `FreeGasVolumeFactor`.
+Every record must be at 14.65 psia and 60 °F. The library checks only the row and standard state, not where the value came from. At or above Pb, pass `None`. A Bg there is rejected with `unused_gas_volume_factor`. Results report the Bg used as a `FreeGasVolumeFactor`. It holds Bg, the row and the standard pressure and temperature. The `standard_z_factor` of a gas record is already inside Bg and is not repeated; keep that record if you need it.
 
 ## Oil
 
@@ -237,7 +237,7 @@ fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, s
 
 This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. The standard-state Z defaults to 1.0. That is the usual convention, not a measured value. The result repeats the one used.
 
-Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 100–340 °F, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.01–0.30 g/cm³.
+Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 100–340 °F, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.624–18.73 lbm/ft³ (0.01–0.30 g/cm³ in the Lee correlation, which rejections name).
 
 `GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
 
@@ -364,7 +364,7 @@ This gives the kinetic-theory viscosity of a binary gas from external transport 
 | `DiluteLimit()` | none | `DiluteViscosity`: zero-density viscosity |
 | `FirstDensity(contact_diameters_m, co_volumes_m3_per_mol, molar_density_mol_m3)` | two contact diameters in m, thermal co-volumes (b11, b22, b12) in m³/mol, molar density 0–300 mol/m³ | `FirstDensityViscosity`: μ0 + μ1·ρ, with `zero_density_viscosity_pa_s`, `first_density_coefficient_pa_s_m3_per_mol` and `density_correction_pa_s` |
 
-`components` holds exactly two `DiluteComponent(name, mole_fraction, molar_mass_kg_per_mol, viscosity_pa_s)` records. Each viscosity is the pure gas at the zero-density limit and at `temperature_k`. The fractions must sum to exactly 1. `interaction_viscosity_pa_s` is η12 and `cross_section_ratio` is A*12, both at the same temperature. `gas_from_composition` can supply a molar density as `1 / state.reservoir.molar_volume_m3_mol`. No species data is built in. The first-density model has finite evidence only for a CO₂/N₂ mixture. It does not validate methane-rich gas.
+The viscosity functions are SI throughout, so molar mass here is `molar_mass_kg_per_mol`, not the g/mol of `ComponentMolarMass`. `components` holds exactly two `DiluteComponent(name, mole_fraction, molar_mass_kg_per_mol, viscosity_pa_s)` records. Each viscosity is the pure gas at the zero-density limit and at `temperature_k`. The fractions must sum to exactly 1. `interaction_viscosity_pa_s` is η12 and `cross_section_ratio` is A*12, both at the same temperature. `gas_from_composition` can supply a molar density as `1 / state.reservoir.molar_volume_m3_mol`. No species data is built in. The first-density model has finite evidence only for a CO₂/N₂ mixture. It does not validate methane-rich gas.
 
 Rejections set lowercase codes: `binary_required`, `sum_not_one`, `invalid_domain`, `invalid_model` and others listed in the spec.
 
