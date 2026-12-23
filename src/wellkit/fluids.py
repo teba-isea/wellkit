@@ -3,7 +3,13 @@
 Field units (degF, psia, RB/scf, cP) name every parameter and result, except
 Kestin viscosity and the composition functions, which keep their own units and
 name them too. Standard conditions of field-unit gas functions default to
-14.65 psia and 60 degF.
+14.65 psia and 60 degF, and standard_z_factor to 1.0: the usual convention,
+not a measured value.
+
+One exception to degF: ``pseudocritical_temperature_r`` is in degrees Rankine,
+as every source prints it. It only forms a ratio of absolute temperatures::
+
+    temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r
 """
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -209,11 +215,10 @@ class PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature of a dry hydrocarbon gas."""
 
     pseudocritical_pressure_psia: float
-    pseudocritical_temperature_f: float
+    pseudocritical_temperature_r: float
 
     pressure_psia = _renamed_attribute("pressure_psia", "pseudocritical_pressure_psia")
-    temperature_rankine = _renamed_attribute(
-        "temperature_rankine", "pseudocritical_temperature_f", _to_rankine)
+    temperature_rankine = _renamed_attribute("temperature_rankine", "pseudocritical_temperature_r")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -226,7 +231,7 @@ class GravityGasState:
     air_molar_mass_g_mol: float
     molar_mass_g_mol: float
     pseudocritical_pressure_psia: float
-    pseudocritical_temperature_f: float
+    pseudocritical_temperature_r: float
     pressure_reduced: float
     temperature_reduced: float
     z_factor: float
@@ -243,7 +248,7 @@ class GravityGasState:
     temperature_rankine = _renamed_attribute("temperature_rankine", "temperature_f", _to_rankine)
     gas_specific_gravity_air = _renamed_attribute("gas_specific_gravity_air", "gas_specific_gravity")
     pseudocritical_temperature_rankine = _renamed_attribute(
-        "pseudocritical_temperature_rankine", "pseudocritical_temperature_f", _to_rankine)
+        "pseudocritical_temperature_rankine", "pseudocritical_temperature_r")
     bg_rcf_scf = _renamed_attribute("bg_rcf_scf", "formation_volume_factor_rcf_scf")
     bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
     density_g_cm3 = _renamed_attribute(
@@ -516,7 +521,7 @@ def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
     temperature_rankine=("temperature_f", _from_rankine),
     standard_temperature_rankine=("standard_temperature_f", _from_rankine))
 def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
-                     temperature_f: float, standard_z_factor: float,
+                     temperature_f: float, standard_z_factor: float = 1.0,
                      air_molar_mass_g_mol: float = 28.9647,
                      standard_pressure_psia: float = 14.65,
                      standard_temperature_f: float = 60.0) -> GravityGasState:
@@ -533,7 +538,7 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
             standard_z_factor=standard_z_factor, dry_sweet_hydrocarbon_gas=True)
     return _record(
         GravityGasState, result, temperature_f=temperature, standard_temperature_f=standard,
-        pseudocritical_temperature_f=_to_fahrenheit(result.pseudocritical_temperature_rankine))
+        pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
 
 
 @_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))
@@ -544,7 +549,7 @@ def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalP
                                        dry_hydrocarbon_gas=True)
     return PseudocriticalProperties(
         pseudocritical_pressure_psia=result.pressure_psia,
-        pseudocritical_temperature_f=_to_fahrenheit(result.temperature_rankine))
+        pseudocritical_temperature_r=result.temperature_rankine)
 
 
 def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> float:
@@ -557,14 +562,15 @@ def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> floa
     temperature_rankine=("temperature_f", _from_rankine),
     standard_temperature_rankine=("standard_temperature_f", _from_rankine))
 def gas_volume_factor_from_z(*, pressure_psia: float, temperature_f: float,
-                             z_factor: float, standard_z_factor: float,
+                             z_factor: float, standard_z_factor: float = 1.0,
                              standard_pressure_psia: float = 14.65,
                              standard_temperature_f: float = 60.0) -> GasFormationVolumeFactor:
     """Gas-law Bg of a dry hydrocarbon gas from Z at the state and at standard conditions.
 
     Bg = z T Psc / (zsc Tsc p), with absolute pressures and T = degF + 459.67.
-    Standard conditions are 14.65 psia and 60 degF unless given. Both Z values
-    are yours; neither is computed or assumed.
+    Standard conditions are 14.65 psia and 60 degF unless given. z_factor is
+    yours. standard_z_factor is 1.0 unless given: the usual convention, not a
+    measured value. The result repeats every value used.
     """
     temperature, rankine = _temperature(temperature_f, "temperature_f", GasGravityInputError)
     standard, standard_rankine = _temperature(

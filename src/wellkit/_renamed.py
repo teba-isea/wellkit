@@ -12,13 +12,14 @@ _R = TypeVar("_R")
 _UNIT_CHANGES = {
     "temperature_rankine": "degF = degR - 459.67",
     "standard_temperature_rankine": "degF = degR - 459.67",
-    "pseudocritical_temperature_rankine": "degF = degR - 459.67",
     "density_g_cm3": "lbm/ft3 = 62.42796 * g/cm3",
 }
 
 
 def _deprecated(old: str, new: str) -> None:
-    note = f" ({_UNIT_CHANGES[old]})" if old in _UNIT_CHANGES else ""
+    # PseudocriticalProperties.temperature_rankine stays in degR, so it needs no note.
+    changes = old in _UNIT_CHANGES and not new.endswith("_r")
+    note = f" ({_UNIT_CHANGES[old]})" if changes else ""
     warn(f"{old} is deprecated and will be removed in the next minor release; use {new}{note}",
          DeprecationWarning, stacklevel=3)
 

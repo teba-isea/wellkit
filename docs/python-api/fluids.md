@@ -1,6 +1,6 @@
 # fluids
 
-`wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names.
+`wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
 `gas_volume_factor_from_z` and its `GasFormationVolumeFactor` result are [stable](#gas_volume_factor_from_z), as is `water_viscosity_kestin`. The rest of the module is experimental.
 
@@ -230,16 +230,16 @@ Spec: [McCain water](../../specs/pvt-water.md), [Kestin](../../specs/pvt-water-s
 ### gas_from_gravity
 
 ```python
-fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, standard_z_factor,
+fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, standard_z_factor=1.0,
                         air_molar_mass_g_mol=28.9647, standard_pressure_psia=14.65,
                         standard_temperature_f=60.0) -> GravityGasState
 ```
 
-This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. You supply the standard-state Z. It is not inferred.
+This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. The standard-state Z defaults to 1.0. That is the usual convention, not a measured value. The result repeats the one used.
 
 Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 100–340 °F, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.01–0.30 g/cm³.
 
-`GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_f`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
+`GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
 
 Main rejection: `invalid_domain`, with `error.field` naming the first violated input or derived quantity.
 
@@ -259,12 +259,12 @@ Spec: [gas state](../../specs/pvt-gas-state.md).
 Stable. It is the gas law between the state and standard conditions, for a Z you measured, charted or computed.
 
 ```python
-fluids.gas_volume_factor_from_z(*, pressure_psia, temperature_f, z_factor, standard_z_factor,
+fluids.gas_volume_factor_from_z(*, pressure_psia, temperature_f, z_factor, standard_z_factor=1.0,
                                 standard_pressure_psia=14.65,
                                 standard_temperature_f=60.0) -> GasFormationVolumeFactor
 ```
 
-Bg = z·T·Psc / (zsc·Tsc·p) in rcf/scf, with T = °F + 459.67. One barrel is 539/96 ft³. Pressures are absolute. It assumes the same dry hydrocarbon gas in one gas phase at both states. The identity is exact, so the error of Bg is that of your Z values and base. Pressures and Z values must be positive and temperatures above −459.67 °F.
+Bg = z·T·Psc / (zsc·Tsc·p) in rcf/scf, with T = °F + 459.67. One barrel is 539/96 ft³. `standard_z_factor` defaults to 1.0, the usual convention and not a measured value. Pressures are absolute. It assumes the same dry hydrocarbon gas in one gas phase at both states. The identity is exact, so the error of Bg is that of your Z values and base. Pressures and Z values must be positive and temperatures above −459.67 °F.
 
 `GasFormationVolumeFactor` repeats the six inputs and adds `formation_volume_factor_rcf_scf` and `formation_volume_factor_rb_scf`.
 
@@ -285,16 +285,16 @@ These correlations reach gases that `gas_from_gravity` rejects for Lee's molar-m
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_f)` | γ 0.6–1.6, dry hydrocarbon gas |
+| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_r)` | γ 0.6–1.6, dry hydrocarbon gas |
 | `gas_z_kareem(*, pressure_reduced, temperature_reduced)` | Z | Ppr 0.2–15, Tpr 1.15–3 |
 
-Form Ppr and Tpr from absolute values. For temperature, add 459.67 to both °F values before you divide. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.
+Form Ppr and Tpr from absolute values. The pseudocritical temperature is already in °R, so add 459.67 only to your temperature: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.
 
 ```python
 pc = fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65)
-# PseudocriticalProperties(pseudocritical_pressure_psia=670.129, pseudocritical_temperature_f=-94.56)
+# PseudocriticalProperties(pseudocritical_pressure_psia=670.129, pseudocritical_temperature_r=365.11)
 z = fluids.gas_z_kareem(pressure_reduced=2000 / pc.pseudocritical_pressure_psia,
-                        temperature_reduced=(180.33 + 459.67) / (pc.pseudocritical_temperature_f + 459.67))  # 0.876462
+                        temperature_reduced=(180.33 + 459.67) / pc.pseudocritical_temperature_r)  # 0.876462
 fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=180.33, z_factor=z,
                                 standard_z_factor=1.0).formation_volume_factor_rb_scf  # 0.00140824
 ```

@@ -82,7 +82,7 @@ water standard conditions are not taken.
 
 This section describes the private kernel records. The public
 `fluids.PseudocriticalProperties` has `pseudocritical_pressure_psia` and
-`pseudocritical_temperature_f` (°F).
+`pseudocritical_temperature_r` (°R).
 
 `pseudocritical_mccain` returns immutable `PseudocriticalProperties` with
 `pressure_psia` and `temperature_rankine`. `pseudoreduced_mccain` returns
@@ -207,13 +207,14 @@ Bg [RB/scf]  = Bg [ft3/scf] * 96/539
 | `pressure_psia` | psia, absolute | required |
 | `temperature_f` | degF | required |
 | `z_factor` | dimensionless | required |
-| `standard_z_factor` | dimensionless | required |
+| `standard_z_factor` | dimensionless | 1.0 |
 | `standard_pressure_psia` | psia, absolute | 14.65 |
 | `standard_temperature_f` | degF | 60 |
 
 The result repeats all six values and gives `formation_volume_factor_rcf_scf`
 and `formation_volume_factor_rb_scf`. A temperature is converted as the decimal
-number written plus 459.67 and rounded once.
+number written plus 459.67 and rounded once. The default `standard_z_factor=1.0`
+is the usual convention, not a measured value.
 
 Assumptions: the same moles of a dry hydrocarbon gas of fixed composition, in a
 single gas phase at both states. Domain: finite positive pressures and Z values,

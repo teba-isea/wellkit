@@ -2,17 +2,17 @@
 
 ## Unreleased
 
-- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` is still required.
-- `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results and `PseudocriticalProperties` report °F. Add 459.67 before you divide by a pseudocritical temperature. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
+- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` now defaults to 1.0, the usual convention and not a measured value. The result repeats it.
+- `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results report °F. The one exception is `pseudocritical_temperature_r`, in °R: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
 - Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
-- `gas_from_gravity` now defaults to 14.65 psia, 60 °F and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
+- `gas_from_gravity` now defaults to 14.65 psia, 60 °F, `standard_z_factor=1.0` and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
 - Renamed `fluids` arguments and result fields. The old names still work for this version and emit a `DeprecationWarning`:
 
   | 0.6.0 | Now |
   | --- | --- |
   | `temperature_rankine`, `standard_temperature_rankine` (°R) | `temperature_f`, `standard_temperature_f` (°F) |
-  | `pseudocritical_temperature_rankine` (°R) | `pseudocritical_temperature_f` (°F) |
-  | `PseudocriticalProperties.pressure_psia`, `.temperature_rankine` (°R) | `pseudocritical_pressure_psia`, `pseudocritical_temperature_f` (°F) |
+  | `pseudocritical_temperature_rankine` | `pseudocritical_temperature_r` (still °R) |
+  | `PseudocriticalProperties.pressure_psia`, `.temperature_rankine` | `pseudocritical_pressure_psia`, `pseudocritical_temperature_r` (still °R) |
   | `gas_specific_gravity_air` | `gas_specific_gravity` |
   | `bubble_point_psia` | `bubblepoint_pressure_psia` |
   | `bg_rb_scf`, `bg_rcf_scf`, `bg_m3_m3` | `formation_volume_factor_rb_scf`, `_rcf_scf`, `_m3_m3` |

@@ -24,10 +24,10 @@ RENAMED = {"gas_specific_gravity_air": "gas_specific_gravity", "bg_rb_scf": "for
            "reference_pressure_kpa": "standard_pressure_kpa",
            "reference_temperature_k": "standard_temperature_k",
            "reference_z_factor": "standard_z_factor",
+           "pseudocritical_temperature_rankine": "pseudocritical_temperature_r",
            "negative_log_bo_derivative_per_psi": "negative_log_formation_volume_factor_derivative_per_psi"}
 RANKINE = {"temperature_rankine": "temperature_f",
-           "standard_temperature_rankine": "standard_temperature_f",
-           "pseudocritical_temperature_rankine": "pseudocritical_temperature_f"}
+           "standard_temperature_rankine": "standard_temperature_f"}
 
 
 def public(mapping):
@@ -226,7 +226,7 @@ class FluidsApiTest(unittest.TestCase):
                 result = fluids.gas_pseudocritical_mccain(
                     gas_specific_gravity=case["inputs"]["gas_specific_gravity_air"])
                 self.close(result.pseudocritical_pressure_psia, case["expected"]["pressure_psia"], 1e-12)
-                self.close(result.pseudocritical_temperature_f + 459.67, case["expected"]["temperature_rankine"], 1e-12)
+                self.close(result.pseudocritical_temperature_r, case["expected"]["temperature_rankine"], 1e-12)
         for case in gravity["bg_from_z"]["cases"]:
             with self.subTest(case=case["id"]):
                 inputs = {k: v for k, v in case["inputs"].items() if k != "dry_hydrocarbon_gas"}
@@ -311,6 +311,17 @@ class FluidsApiTest(unittest.TestCase):
             self.assertNotIn("((", str(caught.exception))
             self.assertNotIn("599.67", str(caught.exception))
 
+    def test_standard_z_factor_defaults_to_one_and_is_echoed(self):
+        for function, arguments in (
+                (fluids.gas_volume_factor_from_z,
+                 dict(pressure_psia=2000, temperature_f=140, z_factor=.8)),
+                (fluids.gas_from_gravity,
+                 dict(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=140))):
+            with self.subTest(function=function.__name__):
+                state = function(**arguments)
+                self.assertEqual(state.standard_z_factor, 1.0)
+                self.assertEqual(state, function(**arguments, standard_z_factor=1.0))
+
     def test_names_from_0_6_0_warn_and_agree(self):
         new = fluids.gas_volume_factor_from_z(
             pressure_psia=2000, temperature_f=140, z_factor=.8, standard_z_factor=1)
@@ -327,6 +338,11 @@ class FluidsApiTest(unittest.TestCase):
             self.assertEqual(fluids.gas_from_gravity(
                 gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150,
                 standard_z_factor=1).temperature_rankine, 609.67)
+        critical = fluids.gas_pseudocritical_mccain(gas_specific_gravity=.65)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self.assertEqual(critical.temperature_rankine, critical.pseudocritical_temperature_r)
+        self.assertTrue(str(caught[0].message).endswith("use pseudocritical_temperature_r"))
         with self.assertWarnsRegex(DeprecationWarning, "use density_lbm_ft3 .lbm/ft3 = 62.42796"):
             fluids.gas_from_gravity(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150,
                                     standard_z_factor=1).density_g_cm3

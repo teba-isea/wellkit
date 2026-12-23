@@ -48,8 +48,9 @@ state = gas_from_gravity(
 ```
 
 All arguments are keyword-only. `standard_pressure_psia` defaults to 14.65,
-`standard_temperature_f` to 60 and `air_molar_mass_g_mol` to 28.9647; the others
-are required. Numbers must be finite `int`/`float`, not booleans. The public
+`standard_temperature_f` to 60, `standard_z_factor` to 1.0 (the usual convention,
+not a measured value) and `air_molar_mass_g_mol` to 28.9647; the others are
+required. Numbers must be finite `int`/`float`, not booleans. The public
 function takes °F and adds 459.67 to the decimal number written; gauge pressures
 are not converted. The table gives the public names; the °R limits are those of
 the calculation.
@@ -66,7 +67,7 @@ the calculation.
 | computed rho | [0.01,0.30] g/cm³, required for Lee |
 | `standard_pressure_psia` | Finite positive, absolute in psia |
 | `standard_temperature_f` | Finite, above -459.67 °F |
-| `standard_z_factor` | Finite positive, dimensionless, imposed |
+| `standard_z_factor` | Finite positive, dimensionless; 1.0 unless given |
 | Cg and other positive properties | Finite and representable |
 
 All intervals are inclusive. The domain is the intersection of conditions, not
@@ -129,7 +130,7 @@ another default model.
 
 ## Outputs
 
-Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°F,
+Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°R (`pseudocritical_temperature_r`),
 Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`,
 `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`,
 `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, and the three
