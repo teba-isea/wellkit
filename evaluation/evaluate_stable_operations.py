@@ -111,7 +111,7 @@ def check_rectangle():
 
 def check_forecast():
     # Fetkovich finite aquifer, University of Mosul reservoir engineering tutorial
-    # (Lec. 9, images 27-29), a teaching reprint of the method and not the 1971 paper.
+    # (Lec. 9, images 8-11 and 26-29), a teaching reprint of the method and not the 1971 paper.
     # We_max 211.9e6 bbl, p_i 2740 psi, J 62.2 bbl/(day psi), 365-day steps.
     barrel, psi, year = 0.158987294928, 6894.757293168, 365 * 86400.0
     encroachable, initial = 211.9e6, 2740

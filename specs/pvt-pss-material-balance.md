@@ -25,9 +25,12 @@ to Water Influx Calculations. Finite Aquifer Systems", J. Pet. Technol. 23 (1971
 doi:10.2118/2603-PA. **That paper was not read.** The numbers come from a teaching
 reprint, the University of Mosul reservoir engineering
 [tutorial, lecture 9](https://uomosul.edu.iq/science/wp-content/uploads/sites/12/2025/03/Tutorial-Lec-9-.docx),
-images 27 to 29: maximum encroachable water 211.9e6 bbl, initial pressure
-2740 psi, J 62.2 bbl/(day·psi), 365-day steps with boundary pressure means 2620,
-2395, 2199 and 2029 psi. S is 211.9e6/2740 bbl/psi.
+images 8 to 11 (inputs) and 26 to 29 (steps): maximum encroachable water
+211.9e6 bbl, initial pressure 2740 psi, J 62.2 bbl/(day·psi), 365-day steps with
+boundary pressure means 2620, 2395, 2199 and 2029 psi. S is 211.9e6/2740 bbl/psi.
+The last two means are used as printed; the exact means of the boundary pressures
+are 2199.5 and 2029, and using 2199.5 gives 17,007,144 and 26,668,840 bbl for
+steps 3 and 4.
 
 | Step | Tutorial cumulative, bbl | Wellkit, bbl | Difference |
 | --- | --- | --- | --- |
@@ -47,17 +50,19 @@ closed form of the same recurrence to 1e-12 relative.
 
 New independent core of the capability in TODO.md line 94:
 `- [ ] Material balance in pseudo-steady state (PSS_MB).`
-The item remains **partial**. Only a homogeneous, closed, single-phase tank is
-implemented with constant positive effective storage, constant bottomhole pressure
-and supplied constant pseudo-steady productivity. Equivalence with a complete
-physical controller is not claimed nor TODO modified.
+The item remains **partial**. This kernel covers a homogeneous, closed,
+single-phase tank with constant positive effective storage, constant bottomhole
+pressure and supplied constant pseudo-steady productivity. Steps, ramps and
+injection are in [the schedule contract](pvt-pressure-schedules.md), tabulated
+properties in [the variable contract](pvt-pss-variable.md) and fitting in the fit
+contracts. Equivalence with a complete physical controller is not claimed nor
+TODO modified.
 
 The client resolves pseudo-steady regime and its coefficients before calling.
 Its onset time is not predicted, nor is J derived from permeability, geometry,
 skin, boundaries or properties. Tank mean pressure is evaluated, not a spatial
 pressure field nor a transient diffusivity solution.
-No aquifer, injection, compartments, multiphase, real gas, variable properties,
-piecewise bottomhole pressure, calendar, parameter fitting, economic reserves or
+No aquifer, compartments, multiphase, real gas, calendar, economic reserves or
 operational limits are included.
 
 Concrete gap to widen the item: an additional public contract must specify how

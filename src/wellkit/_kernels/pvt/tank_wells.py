@@ -2,6 +2,8 @@
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
+from ..._errors import WellkitError
+
 from .fractured_linear_pss import FracturedLinearPSS
 from .fractured_rectangle_pss import FracturedRectanglePSS
 from .horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
@@ -41,7 +43,11 @@ def scaled_inputs(geometry, productivity: float) -> dict[str, float]:
     if type(geometry) is ConstantPSS:
         return {"productivity_m3_per_pa_s": productivity}
     factor = Fraction(productivity)/Fraction(geometry.productivity_m3_per_pa_s)
-    return {name: float(Fraction(getattr(geometry, name))*factor) for name in _SCALED[type(geometry)]}
+    try:
+        return {name: float(Fraction(getattr(geometry, name))*factor)
+                for name in _SCALED[type(geometry)]}
+    except OverflowError as exc:
+        raise WellkitError("numerical_domain", code="numerical_domain") from exc
 
 
 def with_productivity(geometry, productivity: float):

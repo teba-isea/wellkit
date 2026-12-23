@@ -112,7 +112,8 @@ or by another module's schedules.
 
 `times_s` contains non-negative elapsed times from initial pressure; order and
 repetitions are kept. Each query depends on the same initial state, not the previous
-query. Table/iterables are not mutated. Repeated queries are resolved once. An empty
+query. The accepted integral is shared, so a state can change in its last digits,
+within the tolerances, with the other times of the call. Table/iterables are not mutated. Repeated queries are resolved once. An empty
 list validates the contract and returns states=().
 
 ## Temporal evolution and monotone regime
@@ -171,9 +172,9 @@ independent oracles. It is not parameter fitting or statistical confidence.
   its tolerance may be tightened if the bracket is ambiguous.
 
 Precision beyond the context is not promised: if T_tol<t*1e−30 or
-P_tol<|p_initial|*1e−30, it returns `unattainable_tolerance`. If Decimal
+P_tol<|p_initial|*1e−30, it raises `unattainable_tolerance`. If Decimal
 representation loses a positive drop or the state reaches pwf by finite-time
-rounding, it returns `precision_limit` instead of inventing stationary pressure/rate.
+rounding, it raises `precision_limit` instead of inventing stationary pressure/rate.
 Fixed limit y≤60 is an explicit conservative numerical domain, not a physical cutoff
 or table saturation.
 

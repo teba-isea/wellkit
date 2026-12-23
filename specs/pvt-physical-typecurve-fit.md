@@ -5,21 +5,18 @@
 New independent contract for a subset of TODO.md line 95 at base
 `b5d490e33f3cfb7f7af5d3ed6170a8cb5ee259f9`:
 `- [ ] Physical typecurve fitting with explicit parameters and geometry.`
-The item remains **partial**. It fits **storage S only** with geometry,
+The item remains **partial**. This rate fit solves for **storage S only**, with
 productivity J, initial mean pressure and bottomhole pressure fixed and explicit.
 It does not infer geometry from data nor accept a generic prediction callback.
 
-It composes only the verified public forecast of
-[VerticalPSS](pvt-vertical-pss.md) or
-[CenteredHorizontalPSS](pvt-horizontal-pss.md), both based on
-[closed single-phase PSS balance](pvt-pss-material-balance.md). Their
-assumptions, limits, approximate corrections, boundary conditions and units are
-kept. The horizontal branch remains partial, centered/isotropic/full-penetration;
-these tests do not widen its geometry nor validate new coefficients.
+J comes from any tank closure behind the public well records (vertical disk or rectangle, the
+three horizontal models, the two fracture models, or a supplied constant J).
+Each keeps the assumptions, limits and units of its own contract, over the
+[closed single-phase PSS balance](pvt-pss-material-balance.md).
 
 Simultaneous fitting of permeability/J and S, other physical parameters,
 variable PVT, multiphase, variable bottomhole-pressure history, volume per period,
-cumulative objective, history offsets, area/skin or regime identification,
+history offsets, area/skin or regime identification,
 uncertainty, confidence intervals and equivalence with another optimizer remain
 outside. A second parameter requires an identifiability design and additional
 oracles; a free degree that data or domain cannot justify is not added.
@@ -79,7 +76,7 @@ assert forecast[0].cumulative_m3 == 0
 `fit_storage(observations, *, geometry, initial_pressure_pa,
 bottomhole_pressure_pa, bounds_m3_per_pa, fit_start_s, fit_stop_s, pressure_unit,
 volume_unit, time_unit, rate_unit, storage_unit)` accepts only exact-type
-VerticalPSS or CenteredHorizontalPSS instances, not subclasses/callbacks/strings
+`geometry` is an exact instance of one of those closures, not a subclass, callback or string
 that automatically select a family. k, radii, thickness, skin, length, context
 or pressures of supplied geometry are not changed.
 
@@ -164,7 +161,7 @@ No confidence intervals are computed nor field decision suggested.
 
 | Code | Condition |
 | --- | --- |
-| unsupported_geometry | Type other than the two explicit geometries |
+| unsupported_geometry | Type other than the explicit tank closures |
 | unsupported_units | Labels do not match declared SI |
 | invalid_bounds | Non-positive/coherent/finite bounds or invalid structure |
 | invalid_window | Invalid window |

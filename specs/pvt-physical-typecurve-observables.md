@@ -40,8 +40,10 @@ certified 0.12455138894.
 
 This contract completes selection of **observable objectives** of the physical fit
 in an explicit useful domain: homogeneous closed linear single-phase tank, constant
-bottomhole pressure, validated centered vertical geometry and SI units.
-J comes from radial PSS productivity, with constant effective storage S.
+bottomhole pressure and SI units.
+J comes from any tank closure behind the public well records (vertical disk or rectangle, the
+three horizontal models, the two fracture models, or a supplied constant J),
+with constant effective storage S.
 Historical selection and bounds are required. Geometry, PVT properties or time
 origin are not estimated.
 
@@ -51,25 +53,23 @@ origin are not estimated.
 | Rate | J and S | [fit_productivity_storage](pvt-physical-typecurve-joint-fit.md), unchanged |
 | Mean absolute pressure | S with fixed J | `fit_pressure_storage` |
 | Cumulative volume from t=0 | J and S | `fit_cumulative_productivity_storage` |
+| Cumulative volume from t=0 | S with fixed J | `fit_cumulative_storage` |
 
-The last two entries are imported from
-`wellkit._kernels.pvt.physical_typecurve_observables`. The exclusion of cumulative
-objective in previous specs is overcome **for this new vertical API**;
-their implementations' physics and API are not widened. `PhysicalFitError`,
-[vertical geometry](pvt-vertical-pss.md) and
+The last three entries are imported from
+`wellkit._kernels.pvt.physical_typecurve_observables`. `PhysicalFitError`, the
+[well closures](pvt-vertical-pss.md) and the
 [public balance](pvt-pss-material-balance.md) are reused.
 
 The capability «Physical typecurve fitting with explicit parameters and geometry»
 is **closable within this bounded domain**: verifiable fitting of one or two
 parameters identifiable by the signal, rate/pressure/cumulative objectives,
 explicit selection, forecast of all three observables and diagnostics.
-This does not close equivalence with all geometries or physical formulations.
+This does not close equivalence with all physical formulations.
 Interval-volume objectives, mixed signals, dates/offsets, flowing-pressure
-schedules, variable PVT, unknown initial pressure, surface volume, inferred
-geometry, fractures, other vertical branches and horizontal expansions remain
-excluded. Previous horizontal scope remains partial.
-TODO is not changed. There is no global minimum, uniqueness, statistical confidence
-certificate nor field-data applicability guarantee.
+schedules, variable PVT, unknown initial pressure, surface volume and inferred
+geometry remain excluded. TODO is not changed. There is no global minimum,
+uniqueness, statistical confidence certificate nor field-data applicability
+guarantee.
 
 ## Model and identification
 
@@ -81,7 +81,7 @@ For H=pi−pwf>0, q=J(p−pwf) and S dp/dt=−q produce, with λ=J/S:
 - N(t)=S[pi−p(t)], with N(0)=0.
 
 Pressure alone observes **λ**: changing J→cJ and S→cS leaves p(t) identical.
-Therefore `fit_pressure_storage` fixes J through supplied `VerticalPSS` and fits
+Therefore `fit_pressure_storage` fixes J through the supplied geometry and fits
 only S. The API admits no J bounds nor two parameters. Its rate and volume forecast
 depends on that external J; it is not presented as inferred from pressure.
 
@@ -92,10 +92,11 @@ but early cumulative N≈JHt barely observes S; late N≈SH barely observes J.
 A very short time window may also be ill-conditioned.
 A good SSE is not turned into an identification guarantee.
 
-Geometry has exact type `VerticalPSS`, already validated dimensions/viscosity/skin/
-context. For cumulative, k_fitted=k_reference J/J_reference, since
-J=2πkh/[μ(F+skin)] with fixed geometry. A new geometry is built through the public
-constructor and the original kept. For pressure the same geometry is returned,
+Geometry is an exact instance of one of the closures above, already validated.
+When J and S are fitted, J is proportional to the scaled inputs (permeability; kx
+and kz together; permeability and fracture conductivity together; or the supplied
+constant), so a new geometry is built through the public constructor and the
+original kept. When only S is fitted the same geometry is returned,
 without changing k. Final states and forecast always come from public geometry
 and balance, without duplicating implementation.
 

@@ -223,6 +223,24 @@ for name in ("VerticalDisk", "HorizontalIsotropic", "HorizontalAnisotropic", "Ho
             assert name in str(exc) and operation.__name__ in str(exc)
         else:
             raise AssertionError(name)
+
+# The warning names the caller's line, not the library's.
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always", ExperimentalWarning)
+    from wellkit import _warnings
+    _warnings._warned.clear()
+    disk = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
+                                  well_radius_m=0.1, drainage_radius_m=100, skin=0)
+    reservoir.productivity(disk)
+    reservoir.forecast(disk, [0], initial_pressure_pa=2, bottomhole_pressure_pa=1,
+                       storage_m3_per_pa=1)
+    try:
+        reservoir.fit([], well=disk, parameters=None, initial_pressure_pa=2,
+                      bottomhole_pressure_pa=1, fit_start_s=0, fit_stop_s=1)
+    except ValueError:
+        pass
+calls = [item.filename for item in caught if " with VerticalDisk " in str(item.message)]
+assert calls == ["<string>"] * 3, caught
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 

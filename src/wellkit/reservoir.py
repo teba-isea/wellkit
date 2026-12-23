@@ -271,7 +271,7 @@ def _warn_well(operation: str, well: object) -> None:
     if type(well) not in (VerticalRectangle, ConstantProductivity):
         scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
         _warn_experimental(f"{scope} is experimental and may change in any minor release.",
-                           once=scope)
+                           once=scope, stacklevel=4)
 
 
 def productivity(well: Well) -> Productivity:

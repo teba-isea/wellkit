@@ -4,23 +4,17 @@
 
 Advance of «Physical typecurve fitting with explicit parameters and geometry»:
 **two bounded positive parameters**, J and S, are fitted to rates of a homogeneous
-closed single-phase tank with vertical radial PSS productivity. Geometry is
-supplied as `VerticalPSS` from the [vertical contract](pvt-vertical-pss.md).
-Its dimensions, viscosity, skin and context remain fixed. No dimension is estimated
-nor is geometry selected from the signal.
+closed single-phase tank. The reference geometry is any tank closure behind the public well records (vertical disk or rectangle, the
+three horizontal models, the two fracture models, or a supplied constant J).
+Its dimensions, viscosity and skin remain fixed. No dimension is estimated nor is
+geometry selected from the signal. The worked example below uses `VerticalPSS`.
 
 The concrete capability of fitting two parameters and selecting history is
-covered for this subcase. The general item remains **partial**: it does not include
-fractured geometries, other vertical/horizontal branches, variable properties,
-inferred PVT, variable flowing pressure, period-volume or cumulative objectives,
+covered. The general item remains **partial**: it does not include variable
+properties, inferred PVT, variable flowing pressure, period-volume objectives,
 dates, offsets or conversion to surface volume. It also does not certify physical
 validity of field data, statistical uncertainty or global uniqueness.
-The previous horizontal scope remains partial. TODO is not modified.
-
-The [single-parameter API](pvt-physical-typecurve-fit.md), `fit_storage`, is kept.
-This separate API uses its public types `RateObservation` and
-`PhysicalFitError` and composes the public vertical and
-[material balance](pvt-pss-material-balance.md) APIs.
+TODO is not modified.
 
 ## Model, units and parameterization
 
@@ -36,7 +30,7 @@ This separate API uses its public types `RateObservation` and
 | J | `m3/(Pa*s)` | pseudo-steady productivity |
 | S | `m3/Pa` | constant linear effective storage |
 
-Geometry units are `m2`, `m`, `Pa*s`, validated by `VerticalPSS`.
+Geometry units are `m2`, `m`, `Pa*s`, validated by the geometry's own contract.
 There is no automatic conversion, physical scaling, time-origin fitting, PVT
 estimation or unit inference. Zero pressure differential is rejected: no rate of
 that model identifies J or S.
@@ -54,9 +48,12 @@ This allows an exact oracle. It does not demonstrate that a noisy, nearly flat
 signal or one measured after depletion identifies two parameters with useful
 precision.
 
-For fixed vertical geometry, J=2πkh/[μ(F+skin)], with finite F from the vertical
-contract. Therefore k_fitted=k_reference J_fitted/J_reference. Returned geometry
-is built with that permeability using the public constructor;
+J is proportional to permeability when the other inputs are fixed, so the fitted
+geometry scales it by J_fitted/J_reference (for the vertical disk,
+J=2πkh/[μ(F+skin)] and k_fitted=k_reference J_fitted/J_reference). Anisotropic
+wells scale kx and kz together, the finite-conductivity fracture scales
+permeability and fracture conductivity together, and a supplied constant J is
+replaced. The geometry is built with the public constructor;
 h, rw, re, μ and skin do not change. Both reference and fitted geometries are
 exposed. J and S are fitted independently: no relation between k and S is imposed
 without porosity/compressibility data. Balance conserves reservoir-conditions
