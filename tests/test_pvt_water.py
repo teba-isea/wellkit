@@ -25,7 +25,7 @@ class WaterTests(unittest.TestCase):
                                             rel_tol=data['relative_tolerance']))
 
     def test_blasingame_example_a10(self):
-        # Blasingame's Texas A&M PVT notes (1988), Example A-10, pp. A-58–A-59.
+        # Blasingame's Texas A&M PVT notes (1988), Example A-10, pp. A-60 and A-64.
         # At 200 °F the example is outside the public API's 100–167 °F window.
         value = _viscosity_mccain(200, 2000, 20)
         self.assertAlmostEqual(value, 0.5594, places=4)
