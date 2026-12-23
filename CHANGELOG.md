@@ -177,7 +177,11 @@
   uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia or 24 wt%.
 
 - Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
-- Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
+- **The experimental `production.forecast_monthly_with_fallback` now follows wells over 10,000 bbl/d.** `starting_rate_range` gains `"auto"`, and it is the default: it uses the `"lease_scaled"` range if any reported month through `as_of` averages more than 10,000 bbl/d across its calendar days, and `"fixed"` otherwise. The fixed range cannot start a curve above 10,000 bbl/d so its forecast of those wells could be far too low or too high.
+  - If you used this function from the development branch, the default forecast changes for wells over 10,000 bbl/d. All other wells keep the same forecast. The function is not in 0.6.0.
+  - A `volume_prediction_interval` calibration made with `"fixed"` forecasts no longer matches the default for those wells. Pass `starting_rate_range="fixed"` to keep the former forecasts, or rebuild the calibration.
+  - `"fixed"` and `"lease_scaled"` give the same numbers as before. The result names the range used, never `"auto"`.
+- Add a lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.
 - Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.

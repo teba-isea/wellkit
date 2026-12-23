@@ -303,7 +303,7 @@ SciPy are loaded on the first solve. See the [synthetic example](../../examples/
 
 ## Monthly forecast with fallback
 
-`forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="fixed") -> MonthlyFallbackForecast`
+`forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="auto") -> MonthlyFallbackForecast`
 uses Recipe P with the fixed settings from Wellkit Lab's Texas oil lease
 comparison. When Recipe P refuses a fit, the policy tries an assumed decline
 if at least three reported months through `as_of` have positive volumes.
@@ -318,21 +318,35 @@ when that method repeats the last rate. `fit_failure_code` and
 The `notice` identifies a fallback and states that added wells are outside
 the forecast scope.
 
-By default, this experimental API uses a single fit attempt and moves to the fallback
+This experimental API moves to the fallback
 on `missing_month`. The recipe in the next section instead attempts a
 second fit that skips gaps. [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
 
-For small oil leases, pass `starting_rate_range="lease_scaled"` to set the
-starting-rate bounds to 0.01 and 10 times the highest reported monthly
-calendar-day rate through `as_of`. The second fit omits Recipe P's small
-random perturbation. The default retains the fixed 10 to 10,000 bbl/d range.
+`starting_rate_range` sets the bounds of the fitted starting rate:
 
-The lease-scaled choice runs the fixed policy first. Every successful fixed fit
-triggers a second solve of up to 400 evaluations. If the second fit
+| Choice | Bounds |
+| --- | --- |
+| `"auto"` (default) | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
+| `"fixed"` | 10 to 10,000 bbl/d |
+| `"lease_scaled"` | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
+
+The fixed range cannot start a curve above 10,000 bbl/d, so its forecast
+of a larger well can be far too low or too high. `"auto"` changes only wells that have reported more than that. A
+well at exactly 10,000 bbl/d keeps the fixed range. Pass `"lease_scaled"` to try
+the scaled range on a small oil lease.
+
+The lease-scaled range always runs the fixed policy first, and a refused fixed fit
+goes to the fallback. A successful one triggers a second solve of up to 400
+evaluations, without Recipe P's small random perturbation. If the second fit
 fails, the fixed fit supplies the volumes. Read the result's
-`starting_rate_range` for the range actually used or `None` for a fallback.
+`starting_rate_range` for the range actually used, `"fixed"` or `"lease_scaled"`,
+or `None` for a fallback. It never says `"auto"`.
 `kept_fixed_fit_reason` explains why the fixed fit was kept after the second
-attempt. See the [six-month study results and limits](../production-methods.md#starting-rate-range-for-small-oil-leases).
+attempt.
+
+If you calibrated `volume_prediction_interval` with past forecasts made with
+`"fixed"`, those errors do not describe the default for wells over 10,000 bbl/d.
+Pass `"fixed"` or rebuild the calibration. See the [six-month study results and limits](../production-methods.md#starting-rate-range-for-small-oil-leases).
 
 ## Forecast after a recent jump when the fit is refused
 

@@ -1,7 +1,9 @@
 """Acceptance checks for the lease-scaled starting-rate range."""
 
+from calendar import monthrange
 from dataclasses import replace
 from datetime import date, timedelta
+from math import inf, nextafter
 from pathlib import Path
 from runpy import run_path
 
@@ -13,20 +15,113 @@ EVAL = run_path(
     str(Path(__file__).resolve().parents[1] / "evaluation/evaluate_monthly_starting_rate.py")
 )
 AS_OF = EVAL["AS_OF"]
+CASE = EVAL["CASE"]
 MONTHS = 6
 
 
 @pytest.mark.parametrize("group", ["small_bbl_day", "large_bbl_day"])
 def test_independent_exponential_volumes(group):
-    EVAL["check_decline"](EVAL["CASE"][group])
+    EVAL["check_decline"](CASE[group])
 
 
-def test_explicit_fixed_equals_the_default():
-    history, _ = EVAL["reference"](3)
-    default = production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS)
-    assert default == production.forecast_monthly_with_fallback(
-        history, as_of=AS_OF, months=MONTHS, starting_rate_range="fixed"
+def test_very_large_wells_are_followed_and_scale():
+    EVAL["check_very_large"]()
+
+
+def forecast(history, **options):
+    return production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS, **options)
+
+
+def recipe_p(history):
+    return production.forecast_monthly_modular(
+        history, production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6),
+        as_of=AS_OF, months=MONTHS, max_nfev=400,
     )
+
+
+def with_highest_rate(rate):
+    """A decline scaled so that its first month averages exactly this rate."""
+    history, _ = EVAL["reference"](3)
+    scale = rate * 31 / history[0].volume_bbl
+    return [replace(history[0], volume_bbl=rate * 31),
+            *(replace(row, volume_bbl=row.volume_bbl * scale) for row in history[1:])]
+
+
+@pytest.mark.parametrize("rate", [3, 1000, CASE["automatic_limit_bbl_day"]])
+def test_default_is_the_fixed_fit_up_to_the_limit(rate):
+    history = with_highest_rate(rate)
+    default = forecast(history)
+    assert default == forecast(history, starting_rate_range="auto")
+    assert default == forecast(history, starting_rate_range="fixed")
+    assert default.detail == recipe_p(history)
+    assert default.starting_rate_range == "fixed"
+    assert default.kept_fixed_fit_reason is None
+
+
+def test_default_is_the_lease_scaled_fit_just_over_the_limit():
+    history = with_highest_rate(nextafter(CASE["automatic_limit_bbl_day"], inf))
+    default = forecast(history)
+    assert default.starting_rate_range == "lease_scaled"
+    assert default == forecast(history, starting_rate_range="lease_scaled")
+
+
+@pytest.mark.parametrize("month", [date(2021, 2, 1), date(2021, 4, 1), date(2021, 5, 1), date(2024, 2, 1)])
+def test_limit_divides_by_the_days_of_each_month(month):
+    limit = CASE["automatic_limit_bbl_day"] * monthrange(month.year, month.month)[1]
+    for volume, expected in ((limit, "fixed"), (limit + 1, "lease_scaled")):
+        history = [replace(row, volume_bbl=volume) if row.month == month else row
+                   for row in with_highest_rate(5000)]
+        assert forecast(history).starting_rate_range == expected
+
+
+def test_explicit_fixed_keeps_recipe_p_for_a_very_large_well():
+    history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
+    result = forecast(history, starting_rate_range="fixed")
+    assert result.detail == recipe_p(history)
+    assert result.starting_rate_range == "fixed"
+    assert result.kept_fixed_fit_reason is None
+
+
+def test_months_after_the_cutoff_do_not_choose_the_range():
+    history = with_highest_rate(1000)
+    expected = forecast(history)
+    history.append(decline.MonthlyVolume(date(2025, 1, 1), 31 * 50_000))
+    assert forecast(history) == expected
+
+
+def test_reported_zeros_stay_in_a_very_large_well():
+    history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
+    history[12] = replace(history[12], volume_bbl=0)
+    result = forecast(history)
+    assert result.starting_rate_range == "lease_scaled"
+    assert result.detail.zero_months == (history[12].month,)
+
+
+def test_missing_month_in_a_very_large_well_uses_the_fallback():
+    history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
+    del history[12]
+    results = [forecast(history, starting_rate_range=choice) for choice in ("auto", "fixed", "lease_scaled")]
+    assert results[0] == results[1] == results[2]
+    assert results[0].source == "assumed_decline"
+    assert results[0].fit_failure_code == "missing_month"
+    assert results[0].starting_rate_range is None
+    assert results[0].kept_fixed_fit_reason is None
+
+
+def test_default_reports_a_refused_second_fit(monkeypatch):
+    history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
+    fixed = forecast(history, starting_rate_range="fixed")
+    modular = production.forecast_monthly_modular
+
+    def refuse_scaled(rows, model, **options):
+        if isinstance(model, production.THMRecipeP):
+            return modular(rows, model, **options)
+        raise WellkitError("synthetic candidate refusal", code="fit_failed")
+
+    monkeypatch.setattr(production, "forecast_monthly_modular", refuse_scaled)
+    kept = forecast(history)
+    assert kept == replace(fixed, kept_fixed_fit_reason="fit_failed")
+    assert kept.starting_rate_range == "fixed"
 
 
 def test_candidate_settings(monkeypatch):
@@ -70,7 +165,7 @@ def test_future_volume_does_not_affect_the_lease_scaled_fit():
     )
 
 
-@pytest.mark.parametrize("choice", ["auto", None, 10])
+@pytest.mark.parametrize("choice", ["automatic", "AUTO", None, 10])
 def test_invalid_starting_rate_choice(choice):
     with pytest.raises(WellkitError) as caught:
         production.forecast_monthly_with_fallback(
