@@ -601,7 +601,8 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
 
     The model keeps the pseudo-steady J at constant bottomhole pressure, where it
     declines faster than the true late decline: up to 22 % for ``VerticalDisk``
-    and ``FracturedSlabs``. Fitted values carry that bias.
+    and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle`` of aspect 4 with
+    the widest well accepted. Fitted values carry that bias.
     """
     _warn_well("fit", well)
     fitted = type(parameters)

@@ -53,7 +53,8 @@ F = (pbar-p_wall)/C
 
 Skin s is defined as the additional local jump `p_wall-pwf = C*s`, dimensionless.
 A negative skin is a supplied effective stimulation jump, without inferring its
-physical mechanism. F+s>0 is required. Resulting productivity is
+physical mechanism. A negative skin is bounded by the [skin limit](#skin-limit),
+which keeps F+s positive. Resulting productivity is
 
 `J = q/(pbar-pwf) = 2*pi*k*h / [mu*(F+s)]`.
 
@@ -113,9 +114,8 @@ assert abs(rows[-1].cumulative_m3 - 1e-5*(3e7-rows[-1].average_pressure_pa)) < 1
 
 `VerticalPSS(...)` is immutable and validates on construction. k in m2, h/rw/re in m,
 mu in Pa*s: all strictly positive finite Python int/float, without bool or
-subclasses, converted to float; re>rw. Skin is finite int/float with F+skin>0.
-Negative sign is allowed, no implicit physical maximum imposed. A nearly null total
-is sensitive to parameter error; the client must justify it.
+subclasses, converted to float; re>rw. Skin is finite int/float. A negative skin
+is allowed down to the [skin limit](#skin-limit).
 Numeric positivity does not certify physical plausibility or identification.
 
 Context must be exactly closed_disk_centered_single_phase_pss. Required labels:

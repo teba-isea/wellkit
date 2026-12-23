@@ -132,9 +132,8 @@ inherit a circular approximation. Context/labels must match the example exactly.
 
 Exact Python int/float parameters, without bool/subclasses, finite and converted
 to float. k/h/mu/rw/sides must be positive. Finite skin may be negative as a
-declared effective jump, but F+skin must be strictly positive/finite.
-There is no epsilon clipping a small total: such a case is sensitive to parameters
-and must be justified externally, without identification or plausibility claim.
+declared effective jump, down to the [skin limit](#skin-limit), which keeps F+skin
+positive. There is no clipping: a lower skin is rejected.
 
 Area and J are formed rationally from the floats to avoid intermediate products
 that overflow. Both must be finite positive values representable as float, without
