@@ -38,7 +38,8 @@ __all__ = [
     "VerticalDisk", "VerticalRectangle", "HorizontalIsotropic", "HorizontalAnisotropic",
     "HorizontalPartial", "FracturedSlabs", "FracturedRectangle", "ConstantProductivity", "Well",
     "Productivity", "PSSState", "Forecast", "productivity", "forecast",
-    "ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "forecast_tabulated",
+    "ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "TabulatedOptions",
+    "forecast_tabulated",
     "PressureInterval", "ScheduleUnits", "PressureState", "ScheduleEvaluation", "schedule",
     "RateObservation", "PressureObservation", "CumulativeObservation",
     "FitStorage", "FitProductivityAndStorage", "PhysicalFit", "fit",
@@ -47,8 +48,10 @@ __all__ = [
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
 ]
 
-for _record in (RadialScales, ScheduleUnits):
+for _record in (RadialScales, ScheduleUnits, ConstitutivePoint, VariablePSSState,
+                VariablePSSResult):
     _record.__module__ = __name__
+    _record.__stability__ = "experimental" if _record in (RadialScales, ScheduleUnits) else "stable"
 
 _SI = dict(permeability_unit="m2", length_unit="m", viscosity_unit="Pa*s")
 _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
@@ -241,20 +244,45 @@ def forecast(well: Well, times_s, *, initial_pressure_pa: float, bottomhole_pres
     return Forecast(productivity=j, states=states)
 
 
-def forecast_tabulated(times_s, *, table, initial_pressure_pa: float,
-                       bottomhole_pressure_pa: float, inventory_reference_pressure_pa: float,
-                       time_atol_s: float = 1e-10, time_rtol: float = 1e-11,
-                       pressure_atol_pa: float = 1e-8, pressure_rtol: float = 1e-11,
-                       max_evaluations: int = 30000, max_depth: int = 20,
-                       max_iter: int = 100) -> VariablePSSResult:
-    """Closed-tank PSS forecast with piecewise-linear S(p) and J(p) tables, constant pwf."""
+@dataclass(frozen=True, kw_only=True)
+class TabulatedOptions:
+    """Calculation settings of ``forecast_tabulated``.
+
+    A time converges when its error is at most ``time_atol_s + time_rtol * t`` and
+    the pressure bracket is at most ``pressure_atol_pa + pressure_rtol * p_initial``.
+    ``max_evaluations`` counts S/J evaluations over the whole call, ``max_depth``
+    (1 to 40) the quadrature subdivisions and ``max_iter`` the steps of each time.
+    """
+    __stability__ = "stable"
+
+    time_atol_s: float = 1e-10
+    time_rtol: float = 1e-11
+    pressure_atol_pa: float = 1e-8
+    pressure_rtol: float = 1e-11
+    max_evaluations: int = 30000
+    max_depth: int = 20
+    max_iter: int = 100
+
+
+def forecast_tabulated(times_s: tuple[float, ...], *, table: tuple[ConstitutivePoint, ...],
+                       initial_pressure_pa: float, bottomhole_pressure_pa: float,
+                       inventory_reference_pressure_pa: float,
+                       options: TabulatedOptions = TabulatedOptions()) -> VariablePSSResult:
+    """Closed tank with piecewise-linear S(p) and J(p) tables at constant pwf.
+
+    Returns one state per requested time, or raises ``WellkitError`` naming what to change.
+    """
+    if type(options) is not TabulatedOptions:
+        raise WellkitError(f"options must be a TabulatedOptions, got {type(options).__name__}",
+                           code="invalid_options", field="options")
     return variable_pss(
         times_s, table=table, initial_pressure_pa=initial_pressure_pa,
         bottomhole_pressure_pa=bottomhole_pressure_pa,
         inventory_reference_pressure_pa=inventory_reference_pressure_pa, volume_basis="reservoir",
-        time_atol_s=time_atol_s, time_rtol=time_rtol, pressure_atol_pa=pressure_atol_pa,
-        pressure_rtol=pressure_rtol, max_evaluations=max_evaluations, max_depth=max_depth,
-        max_iter=max_iter, **_UNITS)
+        **_UNITS, **{f.name: getattr(options, f.name) for f in fields(options)})
+
+
+forecast_tabulated.__stability__ = "stable"
 
 
 def schedule(queries, *, intervals, initial_pressure: float, storage: float,

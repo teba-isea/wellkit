@@ -11,16 +11,22 @@ from .pss_material_balance import pss_material_balance
 __all__ = ["ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "variable_pss"]
 
 
-def _number(value):
-    if type(value) not in (int, float):
-        raise WellkitError("invalid_number")
-    try:
-        value = float(value)
-    except OverflowError as exc:
-        raise WellkitError("invalid_number") from exc
-    if not isfinite(value):
-        raise WellkitError("invalid_number")
-    return value
+def _rejection(code, message, field, **context):
+    return WellkitError(f"{code}: {message}", code=code, field=field, context=context or None)
+
+
+def _number(value, field, unit):
+    if type(value) in (int, float):
+        try:
+            result = float(value)
+        except OverflowError:
+            pass
+        else:
+            if isfinite(result):
+                return result
+    shown = repr(value) if type(value) is not int else "an integer outside floating-point range"
+    raise _rejection("invalid_number", f"{field} must be a finite number in {unit}, got {shown}",
+                     field, unit=unit)
 
 
 def _d(value):
@@ -41,10 +47,15 @@ class ConstitutivePoint:
     productivity_m3_per_pa_s: float
 
     def __post_init__(self):
-        p, s, j = map(_number, (self.pressure_pa, self.storage_m3_per_pa,
-                                self.productivity_m3_per_pa_s))
-        if p < 0 or min(s, j) <= 0:
-            raise WellkitError("invalid_constitutive_point")
+        for name, unit, positive in (("pressure_pa", "Pa", False),
+                                     ("storage_m3_per_pa", "m3/Pa", True),
+                                     ("productivity_m3_per_pa_s", "m3/(Pa*s)", True)):
+            value = _number(getattr(self, name), name, unit)
+            if value < 0 or (positive and value == 0):
+                requirement = "> 0" if positive else ">= 0"
+                raise _rejection("invalid_constitutive_point",
+                                 f"{name} must be {requirement} {unit}, got {value}", name,
+                                 value=value, unit=unit, limit=0.0)
 
 
 @dataclass(frozen=True)
@@ -59,20 +70,40 @@ class VariablePSSState:
 
 @dataclass(frozen=True)
 class VariablePSSResult:
-    status: str
-    states: tuple[VariablePSSState, ...] | None
+    states: tuple[VariablePSSState, ...]
     method: str
     evaluations: int
     iterations: int
     inventory_reference_pressure_pa: float
 
-    @property
-    def converged(self):
-        return self.states is not None
-
 
 class _Stop(Exception):
     pass
+
+
+def _exhausted(code, t, solved, total, max_evaluations, max_depth, max_iter):
+    progress = f"at {t} s, after solving {solved} of {total} distinct times"
+    if code == "evaluation_limit":
+        return _rejection(code, f"used all {max_evaluations} evaluations {progress}; raise "
+                          "options.max_evaluations or request fewer times",
+                          "options.max_evaluations", time_s=t, limit=max_evaluations)
+    if code == "quadrature_limit":
+        return _rejection(code, f"quadrature reached depth {max_depth} {progress}; raise "
+                          "options.max_depth (at most 40) or loosen options.time_rtol",
+                          "options.max_depth", time_s=t, limit=max_depth)
+    if code == "root_limit":
+        return _rejection(code, f"the time inversion used {max_iter} iterations {progress}; raise "
+                          "options.max_iter or loosen the tolerances", "options.max_iter",
+                          time_s=t, limit=max_iter)
+    if code == "unattainable_tolerance":
+        return _rejection(code, f"the tolerances ask for more than 30 digits {progress}; loosen "
+                          "options.time_rtol or options.pressure_rtol", "options", time_s=t)
+    if code == "domain_boundary_ambiguous":
+        return _rejection(code, f"{t} s is within the quadrature error of the solver or table "
+                          "boundary; request an earlier time or tighten options.time_rtol",
+                          "times_s", time_s=t)
+    return _rejection(code, f"the state {progress} cannot be resolved in binary64; request an "
+                      "earlier time or loosen the tolerances", "times_s", time_s=t)
 
 
 def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
@@ -87,40 +118,81 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
     """
     if (pressure_unit, volume_unit, time_unit, volume_basis) != ("Pa", "m3", "s", "reservoir"):
         raise WellkitError("unsupported_units_or_basis")
-    p0, pwf, reference = map(_number, (initial_pressure_pa, bottomhole_pressure_pa,
-                                      inventory_reference_pressure_pa))
+    p0 = _number(initial_pressure_pa, "initial_pressure_pa", "Pa")
+    pwf = _number(bottomhole_pressure_pa, "bottomhole_pressure_pa", "Pa")
+    reference = _number(inventory_reference_pressure_pa, "inventory_reference_pressure_pa", "Pa")
     if not 0 <= pwf <= p0:
-        raise WellkitError("invalid_pressure_regime")
-    ta, tr, pa, pr = map(_number, (time_atol_s, time_rtol, pressure_atol_pa, pressure_rtol))
-    if min(ta, pa) <= 0 or min(tr, pr) < 0:
-        raise WellkitError("invalid_tolerance")
-    for value in (max_evaluations, max_depth, max_iter):
-        if type(value) is not int or value < 1:
-            raise WellkitError("invalid_budget")
-    if max_depth > 40:
-        raise WellkitError("invalid_budget")
+        raise _rejection("invalid_pressure_regime",
+                         f"bottomhole_pressure_pa must be from 0 to initial_pressure_pa = {p0} Pa, "
+                         f"got {pwf} Pa", "bottomhole_pressure_pa", value=pwf, unit="Pa", limit=p0)
+    ta = _number(time_atol_s, "options.time_atol_s", "s")
+    tr = _number(time_rtol, "options.time_rtol", "dimensionless units")
+    pa = _number(pressure_atol_pa, "options.pressure_atol_pa", "Pa")
+    pr = _number(pressure_rtol, "options.pressure_rtol", "dimensionless units")
+    for name, value, positive, unit in (("time_atol_s", ta, True, "s"),
+                                        ("time_rtol", tr, False, "1"),
+                                        ("pressure_atol_pa", pa, True, "Pa"),
+                                        ("pressure_rtol", pr, False, "1")):
+        if value < 0 or (positive and value == 0):
+            requirement = "> 0" if positive else ">= 0"
+            raise _rejection("invalid_tolerance",
+                             f"options.{name} must be {requirement} (unit {unit}), got {value}",
+                             f"options.{name}", value=value, unit=unit, limit=0.0)
+    for name, value, maximum in (("max_evaluations", max_evaluations, None),
+                                 ("max_depth", max_depth, 40), ("max_iter", max_iter, None)):
+        if type(value) is not int or value < 1 or (maximum and value > maximum):
+            bound = f"from 1 to {maximum}" if maximum else "at least 1"
+            raise _rejection("invalid_budget", f"options.{name} must be an integer {bound}, "
+                             f"got {value!r}", f"options.{name}", limit=maximum or 1)
     rows = []
-    for point in _iterable(table, "table"):
+    for index, point in enumerate(_iterable(table, "table", code="constitutive_point_required")):
         if type(point) is not ConstitutivePoint:
-            raise WellkitError("constitutive_point_required")
-        row = tuple(map(_number, (point.pressure_pa, point.storage_m3_per_pa,
-                                  point.productivity_m3_per_pa_s)))
+            raise _rejection("constitutive_point_required",
+                             f"table[{index}] must be a ConstitutivePoint, got {type(point).__name__}",
+                             f"table[{index}]")
+        row = (float(point.pressure_pa), float(point.storage_m3_per_pa),
+               float(point.productivity_m3_per_pa_s))
         if rows and row[0] <= rows[-1][0]:
-            raise WellkitError("unordered_or_duplicate_pressure")
+            raise _rejection("unordered_or_duplicate_pressure",
+                             f"table[{index}].pressure_pa must be above {rows[-1][0]} Pa, "
+                             f"got {row[0]} Pa", f"table[{index}].pressure_pa",
+                             value=row[0], unit="Pa", limit=rows[-1][0])
         rows.append(row)
     if len(rows) < 2:
-        raise WellkitError("insufficient_table")
-    if not rows[0][0] <= p0 <= rows[-1][0] or not rows[0][0] <= reference <= rows[-1][0]:
-        raise WellkitError("pressure_outside_table")
-    times = tuple(map(_number, _iterable(times_s, "times_s")))
-    if any(t < 0 for t in times):
-        raise WellkitError("invalid_time")
+        raise _rejection("insufficient_table", f"table needs at least 2 rows, got {len(rows)}",
+                         "table", value=len(rows), limit=2)
+    for field, value in (("initial_pressure_pa", p0), ("inventory_reference_pressure_pa", reference)):
+        if not rows[0][0] <= value <= rows[-1][0]:
+            raise _rejection("pressure_outside_table",
+                             f"{field} must be inside the table, {rows[0][0]} to {rows[-1][0]} Pa, "
+                             f"got {value} Pa; extend the table", field, value=value, unit="Pa",
+                             limit=[rows[0][0], rows[-1][0]])
+    times = []
+    for index, value in enumerate(_iterable(times_s, "times_s", code="invalid_time")):
+        value = _number(value, f"times_s[{index}]", "s")
+        if value < 0:
+            raise _rejection("invalid_time", f"times_s[{index}] must be >= 0 s, got {value} s",
+                             f"times_s[{index}]", value=value, unit="s", limit=0.0)
+        times.append(value)
+    times = tuple(times)
     evaluations = iterations = 0
     constant = all((s, j) == rows[0][1:] for _, s, j in rows)
     method = "constant_public_api" if constant else "log_head_quadrature"
 
-    def outcome(status, states=None):
-        return VariablePSSResult(status, states, method, evaluations, iterations, reference)
+    def result(states):
+        return VariablePSSResult(states, method, evaluations, iterations, reference)
+
+    def outside_table(t):
+        return _rejection(
+            "outside_table", f"at {t} s the pressure would be below the first table row, "
+            f"{rows[0][0]} Pa; extend the table to lower pressure or request earlier times",
+            "table", time_s=t, unit="Pa", limit=rows[0][0])
+
+    def beyond_domain(t):
+        return _rejection(
+            "time_domain_limit", f"at {t} s the pressure drawdown would be below exp(-60) of "
+            "its initial value, the solver limit; request earlier times", "times_s",
+            time_s=t, limit=60)
 
     with localcontext() as context:
         context.prec = 80
@@ -152,10 +224,10 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
 
         initial_inventory = inventory(pref, pi)
         if not times:
-            return outcome("converged", ())
+            return result(())
         if p0 == pwf:
             state_inventory = _out(initial_inventory)
-            return outcome("converged", tuple(VariablePSSState(t, p0, 0.0, 0.0,
+            return result(tuple(VariablePSSState(t, p0, 0.0, 0.0,
                                                                state_inventory, 0.0) for t in times))
         if constant:
             s, j = rows[0][1:]
@@ -163,19 +235,21 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
             for t in times:
                 exponent = _d(j)*_d(t)/_d(s)
                 if exponent > 60:
-                    return outcome("time_domain_limit")
+                    raise beyond_domain(t)
                 if pressures[0] > w and exponent > ((pi-w)/(pressures[0]-w)).ln():
-                    return outcome("outside_table")
+                    raise outside_table(t)
                 state, = pss_material_balance([t], initial_pressure_pa=p0,
                     bottomhole_pressure_pa=pwf, storage_m3_per_pa=s,
                     productivity_m3_per_pa_s=j, pressure_unit="Pa", volume_unit="m3", time_unit="s")
                 if not rows[0][0] <= state.average_pressure_pa <= rows[-1][0]:
-                    return outcome("outside_table")
+                    raise outside_table(t)
                 if state.rate_m3_per_s == 0:
-                    return outcome("precision_limit")
+                    raise _rejection("precision_limit",
+                                     f"the rate at {t} s underflows to zero; request earlier times",
+                                     "times_s", time_s=t)
                 states.append(VariablePSSState(t, state.average_pressure_pa, state.rate_m3_per_s,
                     state.cumulative_m3, _out(initial_inventory-_d(state.cumulative_m3)), 0.0))
-            return outcome("converged", tuple(states))
+            return result(tuple(states))
 
         head = pi-w
         ymax = Decimal(60)
@@ -222,77 +296,99 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
             rv, re = quad(middle, b, fm, fr, fb, right, tol/2, depth-1)
             return lv+rv, le+re
 
-        def elapsed(y, tol):
-            if y == 0:
-                return Decimal(0), Decimal(0)
-            cuts = [Decimal(0)]
-            for p in reversed(pressures):
-                if w < p < pi:
-                    knot = (head/(p-w)).ln()
-                    if 0 < knot < y:
-                        cuts.append(knot)
-            cuts.append(y)
-            value = error = Decimal(0)
+        # Accepted points (y, t(y), accumulated error estimate), sorted by y. Each
+        # new point integrates only the gap from the nearest point below it.
+        known_y = [Decimal(0)]
+        known = [(Decimal(0), Decimal(0))]
+        knots = []
+        for p in reversed(pressures):
+            if w < p < pi:
+                knots.append((head/(p-w)).ln())
+
+        def elapsed(y, density):
+            index = bisect_right(known_y, y)-1
+            base = known_y[index]
+            value, error = known[index]
+            if base == y:
+                return value, error
+            cuts = [base]+[k for k in knots if base < k < y]+[y]
             for a, b in zip(cuts, cuts[1:]):
                 fa, fm, fb = integrand(a), integrand((a+b)/2), integrand(b)
-                v, e = quad(a,b,fa,fm,fb,simpson(a,b,fa,fm,fb),tol*(b-a)/y,max_depth)
+                v, e = quad(a,b,fa,fm,fb,simpson(a,b,fa,fm,fb),density*(b-a),max_depth)
                 value += v
                 error += e
+            known_y.insert(index+1, y)
+            known.insert(index+1, (value, error))
             return value, error
 
-        states = []
+        def solve(t):
+            nonlocal iterations
+            target = _d(t)
+            time_tol = _d(ta)+_d(tr)*target
+            pressure_tol = _d(pa)+_d(pr)*abs(pi)
+            if time_tol < target*Decimal("1e-30") or pressure_tol < abs(pi)*Decimal("1e-30"):
+                raise _Stop("unattainable_tolerance")
+            top = min(ymax,target/rmin)
+            density = time_tol/8/top
+            low = known_y[0]
+            for y, (value, error) in zip(known_y, known):
+                if y <= top and value+error < target:
+                    low = y
+                else:
+                    break
+            high = top
+            trial = min(high, low+(target-known[known_y.index(low)][0])/integrand(low))
+            for _ in range(max_iter):
+                iterations += 1
+                value, error = elapsed(trial,density)
+                discrepancy = abs(value-target)+error
+                radius = discrepancy/rmin
+                new_low, new_high = max(low,trial-radius), min(high,trial+radius)
+                if value+error < target:
+                    new_low = max(new_low,trial)
+                    if trial == ymax:
+                        raise _Stop("outside_table" if table_edge else "time_domain_limit")
+                elif value-error > target:
+                    new_high = min(new_high,trial)
+                if new_low > new_high:
+                    raise _Stop("precision_limit")
+                p = pressure(trial)
+                if discrepancy <= time_tol and pressure(new_low)-pressure(new_high) <= pressure_tol:
+                    if trial == ymax and ymax < target/rmin and abs(value-target) <= error:
+                        raise _Stop("domain_boundary_ambiguous")
+                    if p == pi or p == w:
+                        raise _Stop("precision_limit")
+                    s, j = coefficients(p)
+                    return VariablePSSState(t,_out(p),_out(j*head*(-trial).exp()),
+                        _out(inventory(p,pi)),_out(inventory(pref,p)),float(discrepancy))
+                if error > time_tol/2 or (new_low,new_high) == (low,high) and abs(value-target) <= error:
+                    # The quadrature error hides the sign of the residual: tighten and restart.
+                    density /= 4
+                    del known_y[1:], known[1:]
+                low, high = new_low, new_high
+                # Newton step, dt/dy = S/J; bisect when it leaves the bracket.
+                step = trial+(target-value)/integrand(trial)
+                if not low < step < high:
+                    step = high if step >= high and high == ymax and trial != ymax else (low+high)/2
+                if step == trial:
+                    raise _Stop("precision_limit")
+                trial = step
+            raise _Stop("root_limit")
+
         solved = {}
-        try:
-            for t in times:
-                if t in solved:
-                    states.append(solved[t])
-                    continue
-                target = _d(t)
+        for t in sorted(set(times)):
+            try:
                 if t == 0:
                     _, j = coefficients(pi)
-                    state = VariablePSSState(t,p0,_out(j*head),0.0,_out(initial_inventory),0.0)
-                    solved[t] = state
-                    states.append(state)
-                    continue
-                time_tol = _d(ta)+_d(tr)*target
-                pressure_tol = _d(pa)+_d(pr)*abs(pi)
-                if time_tol < target*Decimal("1e-30") or pressure_tol < abs(pi)*Decimal("1e-30"):
-                    raise _Stop("unattainable_tolerance")
-                qt = time_tol/8
-                low, high = Decimal(0), min(ymax,target/rmin)
-                end_time, end_error = elapsed(high,qt)
-                if end_time+end_error < target:
-                    raise _Stop("outside_table" if table_edge and high == ymax else "time_domain_limit")
-                if high == ymax and abs(end_time-target) <= end_error:
-                    raise _Stop("domain_boundary_ambiguous")
-                for _ in range(max_iter):
-                    iterations += 1
-                    middle = (low+high)/2
-                    value, error = elapsed(middle,qt)
-                    discrepancy = abs(value-target)+error
-                    radius = discrepancy/rmin
-                    new_low, new_high = max(low,middle-radius), min(high,middle+radius)
-                    if value+error < target:
-                        new_low = max(new_low,middle)
-                    elif value-error > target:
-                        new_high = min(new_high,middle)
-                    if new_low > new_high:
-                        raise _Stop("precision_limit")
-                    p = pressure(middle)
-                    if discrepancy <= time_tol and pressure(new_low)-pressure(new_high) <= pressure_tol:
-                        if p == pi or p == w:
-                            raise _Stop("precision_limit")
-                        s, j = coefficients(p)
-                        state = VariablePSSState(t,_out(p),_out(j*head*(-middle).exp()),
-                            _out(inventory(p,pi)),_out(inventory(pref,p)),float(discrepancy))
-                        solved[t] = state
-                        states.append(state)
-                        break
-                    if (new_low,new_high) == (low,high):
-                        qt /= 4
-                    low, high = new_low, new_high
+                    solved[t] = VariablePSSState(t,p0,_out(j*head),0.0,_out(initial_inventory),0.0)
                 else:
-                    raise _Stop("root_limit")
-        except _Stop as exc:
-            return outcome(str(exc))
-        return outcome("converged",tuple(states))
+                    solved[t] = solve(t)
+            except _Stop as exc:
+                reason = str(exc)
+                if reason == "outside_table":
+                    raise outside_table(t) from None
+                if reason == "time_domain_limit":
+                    raise beyond_domain(t) from None
+                raise _exhausted(reason, t, len(solved), len(set(times)), max_evaluations,
+                                 max_depth, max_iter) from None
+        return result(tuple(solved[t] for t in times))
