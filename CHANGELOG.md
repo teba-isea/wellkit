@@ -54,8 +54,8 @@
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
 - Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
   on lowercase snake case, and report the rejected field, value, units and applicable
-  limits. All of these codes belong to experimental functions or to Kestin. This
-  change leaves the codes of already stable functions as they were. Update handlers
+  limits. All of these codes belonged in 0.6.0 to experimental functions or to
+  Kestin. This change leaves the codes of already stable functions as they were. Update handlers
   as follows:
   - Uppercase codes are now the same name in lowercase (`CRS_MISMATCH` is now
     `crs_mismatch`), except the ones below.
