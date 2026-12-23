@@ -367,8 +367,8 @@ Read `status` before the number.
 
 | `status` | Meaning |
 | --- | --- |
-| `"estimated"` | The data determine N with the drives you declared, and none of the other drives tried could lower it by more than a third |
-| `"conditional"` | There is a number, and it holds only if no drive is missing. The interval does not include that. With an aquifer left out, N can be far too high, and more so the larger the aquifer: about 50 % in one measured case. Check it against a volumetric estimate |
+| `"estimated"` | The data determine N: even with aquifers or a gas cap you did not declare, N is at most 1.25 times its lower limit. This needs accurate data and is rare |
+| `"conditional"` | There is a number, and it holds only if no drive is missing. With an aquifer left out it can be far too high, about 50 % in one measured case. Check it against a volumetric estimate |
 | `"not_determined"` | Every estimate is None. `reasons` says why |
 
 | Reason | What to do |
@@ -377,20 +377,22 @@ Read `status` before the number.
 | `inseparable_terms` | Give the gas cap ratio or the influx from another source |
 | `residual_trend` | Look for an aquifer, a gas cap or a wrong aquifer model |
 | `unphysical_estimate` | The declared drives do not fit the history. Check the units first |
-| `missing_drive_not_excluded` | The data could hide an aquifer or a gas cap. An undersaturated reservoir without a declared influx always gives this one |
+| `missing_drive_not_excluded` | The data could hide an aquifer or a gas cap, or more influx than you declared. Almost every history gives this one |
 | `scatter_above_errors` | The scatter is larger than the errors you declared, and the intervals are already widened |
+
+`oil_in_place_interval_m3` is `(lower, upper)`. The lower limit allows for aquifers and a gas cap you did not declare. It is None when the data set no lower limit, and then the oil could be much less than `oil_in_place_m3`. The upper limit takes your declared drives as right. If you know from other evidence that no drive is missing, the lower limit is `2 * oil_in_place_m3 - upper`.
 
 `rows` has F, the expansions of oil, gas cap, and rock and water, the influx, the residual and the share of each drive.
 
 **What the result does not say.**
 
-- Whether a drive is missing. It tries a few shapes of aquifer and a gas cap, not every one.
+- Whether a drive is missing. It says how low N could be if one is.
 - How errors in the fluid properties, in the compressibilities, in a given gas cap ratio or in the form of the influx change N. Repeat the call with other values to see it.
 - How much oil can be recovered, or what the reservoir will produce.
 - Anything about volatile oil, or about compartments at different pressures.
 
 Rejections:
-- A point with a wrong type, a number outside its domain, gas fields in some points only, or a cumulative that does not start at 0 (`invalid_observation`), or times that do not increase (`invalid_time`).
+- A point with a wrong type, a number outside its domain, gas fields in some points only, a cumulative that does not start at 0, or no oil production (`invalid_observation`), or times that do not increase (`invalid_time`).
 - Too few points for the unknowns (`insufficient_observations`), or over 1024 (`history_limit`).
 - A negative gas cap ratio, or a gas cap without gas properties (`invalid_gas_cap`).
 - Water or rock properties outside their domain (`invalid_rock_water`), an influx without one value per point or not starting at 0 (`invalid_influx`), or an error that is negative, or 0 for `pressure_error_pa` (`invalid_error`).

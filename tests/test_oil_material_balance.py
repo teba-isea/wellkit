@@ -73,8 +73,9 @@ def test_virginia_hills(zone):
     # The paper reads its slopes from drawn lines.
     assert isclose(million, zone["printed_million_stb"], rel_tol=0.02)
     low, high = result.oil_in_place_interval_m3
-    assert low < zone["printed_million_stb"] * MILLION < high
+    assert 2 * result.oil_in_place_m3 - high < zone["printed_million_stb"] * MILLION < high
     # An equilibrium aquifer would look the same in an undersaturated reservoir.
+    assert low is None
     assert result.status == "conditional"
     assert "missing_drive_not_excluded" in result.reasons
     for row, printed in zip(result.rows, zone["rows"], strict=True):
@@ -137,10 +138,13 @@ def test_guico_terms_and_answer():
                        + GUICO["gas_cap_ratio"] * row.gas_cap_expansion_m3_m3, printed[0],
                        abs_tol=6e-5)
         assert isclose(row.withdrawal_m3 / MILLION, printed[1], rel_tol=2e-4)
-    assert result.status == "estimated"
+    # The paper itself shows that N depends on the aquifer chosen.
+    assert result.status == "conditional"
+    assert result.reasons[0] == "missing_drive_not_excluded"
     assert isclose(result.oil_in_place_m3 / MILLION, GUICO["fitted_million_stb"], abs_tol=0.06)
     low, high = result.oil_in_place_interval_m3
-    assert low < GUICO["printed_million_stb"] * MILLION < high
+    assert low is None
+    assert 2 * result.oil_in_place_m3 - high < GUICO["printed_million_stb"] * MILLION < high
     # Uncorrected, the two rows miss the printed F, and the answer barely moves.
     raw = guico(corrected=False)
     missed = [index for index, (row, printed) in enumerate(zip(raw.rows, GUICO["table_2"]))
@@ -304,6 +308,29 @@ def test_a_hidden_aquifer_with_a_steady_decline_is_never_a_confident_answer():
         assert result.status != "estimated"
         if result.status == "conditional":
             assert result.oil_in_place_m3 > 1.3 * EVALUATION["OIL"]
+            low, _ = result.oil_in_place_interval_m3
+            assert low is None or low < EVALUATION["OIL"]
+
+
+@pytest.mark.parametrize("hidden", ["linear", "radial", "sealed", "radial and gas cap"])
+def test_the_lower_limit_allows_for_drives_left_out(hidden):
+    rng, answers = np.random.default_rng(31), 0
+    for _ in range(40):
+        points, _, *errors = EVALUATION["history"](rng, **EVALUATION["random_world"](rng, hidden))
+        result = EVALUATION["balance"](points, None, *errors)
+        assert result.status != "estimated"
+        if result.status == "conditional":
+            answers += 1
+            low, _ = result.oil_in_place_interval_m3
+            assert low is None or low < EVALUATION["OIL"]
+    assert answers
+
+
+def test_an_accurate_history_gives_a_lower_limit_and_an_estimate():
+    result = known(exact(0, 0))
+    low, high = result.oil_in_place_interval_m3
+    assert result.status == "estimated" and result.reasons == ()
+    assert N / 1.25 < low < N < high
 
 
 def test_synthetic_histories_with_errors():
@@ -340,6 +367,8 @@ def swap(index, **values):
     ([NO_GAS[0], *POINTS[1:]], {}, "invalid_observation", "points[1]"),
     (swap(0, cumulative_oil_m3=1), {}, "invalid_observation", "points[0].cumulative_oil_m3"),
     (swap(4, cumulative_oil_m3=1), {}, "invalid_observation", "points[4].cumulative_oil_m3"),
+    ([replace(point, cumulative_oil_m3=0) for point in POINTS], {}, "invalid_observation",
+     "points[8].cumulative_oil_m3"),
     (NO_GAS, dict(gas_cap_ratio=0.1), "invalid_gas_cap", "gas_cap_ratio"),
     (POINTS, dict(gas_cap_ratio=-0.1), "invalid_gas_cap", "gas_cap_ratio"),
     (POINTS, dict(connate_water_saturation=1), "invalid_rock_water", "connate_water_saturation"),

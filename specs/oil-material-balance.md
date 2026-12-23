@@ -70,6 +70,25 @@ known influx move all the points together. The covariance passes through the lea
 solution. When the generalized χ² per degree of freedom is above 1, it multiplies the
 covariance (Birge ratio). Limits use Student's t at 95 %.
 
+**Lower limit of N.** Any drive left out makes N too high, so the lower limit also allows for
+drives nobody declared. It is the smallest N for which the balance still fits with any
+non-negative mix of these added to the declared drives:
+
+- Aquifers that see the reservoir pressure. After a step of pressure, an aquifer gives
+  1 − exp(−t/τ) of its final influx. The values of τ are 0 (equilibrium), 17 from a
+  thousandth to ten times the length of the history, and infinity (steady flow). The step
+  response of any aquifer that obeys linear diffusion, whether linear, radial, infinite or
+  closed, is a non-negative mix of such terms, so the search does not depend on a list of shapes.
+- A gas cap, when the points have gas properties.
+
+A fit is accepted while its generalized χ² exceeds that of the best mix by at most t² times
+the scatter, or t² when the scatter is within the declared errors. The limit is also never
+above the ordinary one. When N could be as low as the oil produced, the lower limit is None.
+
+The upper limit and the limits of m and the multiplier take the declared drives as right.
+The upper limit is as far above N as the ordinary lower limit is below it, so 2N minus the
+upper limit is the lower limit for a reader who can exclude other drives.
+
 **Points.** The fit needs the initial point and three more points than unknowns after it.
 
 **No number** (`status` `"not_determined"`) when any of these holds:
@@ -77,7 +96,7 @@ covariance (Birge ratio). Limits use Student's t at 95 %.
 | Reason | Condition |
 | --- | --- |
 | `small_pressure_drop` | the largest Δp is below 5 times the combined error of two pressures |
-| `wide_interval` | the 95 % limits of N are more than half of N away |
+| `wide_interval` | the upper 95 % limit is over half of N above it |
 | `inseparable_terms` | the same, and N is correlated above 0.9 with m or the multiplier; or the columns are dependent |
 | `unphysical_estimate` | N is not above the oil produced, or m or the multiplier is negative |
 | `residual_trend` | an added term, expansion times Np, is significant at 1 %, or at 10 % when the scatter also exceeds the declared errors at 1 % |
@@ -88,13 +107,11 @@ The added term is the slope of the plot of F/E against Np that Campbell proposed
 
 | Reason | Condition |
 | --- | --- |
-| `missing_drive_not_excluded` | the fit is repeated with one more drive, and the lower 95 % limit of N falls by more than a third |
+| `missing_drive_not_excluded` | N is over 1.25 times its lower limit, or there is no lower limit |
 | `residual_trend` | the added term is significant at 10 % only |
 
-The drives tried are the Campbell term and, without a declared influx, three aquifers that
-see the reservoir pressure: in equilibrium (Δp), in steady flow (integral of Δp in time) and
-infinite linear (superposed square root of time). With `gas_cap_ratio=0`, a gas cap is
-tried too.
+The first rule is measured from the lower limit, not from N, because N is what a missing
+drive inflates.
 
 `scatter_above_errors` accompanies any status when χ² exceeds the declared errors at 1 %.
 The intervals are then already widened.
@@ -111,11 +128,11 @@ remains, and are None where F is not positive.
 
 ## Limits
 
-- **Undeclared drives.** In an undersaturated reservoir an equilibrium aquifer expands in
-  proportion to the oil. No balance can tell them apart, so without a declared influx the
-  status there is `"conditional"`.
-- **The form of the influx.** The intervals take the shape as right. In the Guico case two
-  aquifers other than the accepted one are refused by their trend, but a milder mismatch can pass.
+- **Undeclared drives.** Pressures and production can seldom exclude an aquifer, so almost
+  every answer is `"conditional"`. Its number can be far too high: see the cases below.
+- **The form of the influx.** N and its upper limit take the shape as right. The lower limit
+  allows for more influx than declared, not for less. In the Guico case two aquifers other
+  than the accepted one are refused by their trend, but a milder mismatch can pass as conditional.
 - **Properties.** Errors in Bo, Rs, Bg, cf, cw, Swi and a given m are not in the intervals.
   Above the bubble point N is inversely proportional to the total compressibility, so an
   error in cf passes almost whole to N.
@@ -134,13 +151,14 @@ range. Each names the `field`.
 
 [Published cases](cases/oil-material-balance.json), run by `tests/test_oil_material_balance.py`
 through the public API with pressure errors of 10 psi and a production error of 1 %.
-Values are in million STB.
+Values are in million STB. The limits are those with the declared drives taken as right. None of
+the three cases sets a lower limit once a missing drive is allowed.
 
-| Case | Paper | Wellkit | 95 % interval | Status |
+| Case | Paper | Wellkit | Limits, declared drives only | Status |
 | --- | --- | --- | --- | --- |
 | Virginia Hills, Main Zone (Table 3) | 270.6 | 269.9 | 249.8 to 290.0 | conditional |
 | Virginia Hills, Hope Creek (Table 4) | 72.6 | 71.3 | 67.0 to 75.6 | conditional |
-| Guico, D4 sand (Tables 1 and 2) | about 27 | 29.9 | 24.0 to 35.8 | estimated |
+| Guico, D4 sand (Tables 1 and 2) | about 27 | 29.9 | 24.0 to 35.8 | conditional |
 
 **Virginia Hills** is undersaturated, without influx. F agrees with the printed column, and
 so does the expansion within 0.2 % or one unit of its last figure, when Bo follows from
@@ -148,7 +166,9 @@ the printed oil compressibility. The paper drew its lines, and Wellkit fits them
 printed Bo has four decimals and grows less than that compressibility says: with it, N is
 282.7 and 72.1. One printed
 expansion, 37771 at 3470 psig, has a figure too many. With errors of 5 psi, Hope Creek is
-refused, because F/E climbs from 57 to 72 as it is produced.
+refused, because F/E climbs from 57 to 72 as it is produced. The rows of the paper before any
+drop are left out, and the volumes keep their origin. Counting the volumes from the last of
+those rows would lower Hope Creek by 1.4 %.
 
 **Guico** has a gas cap of m = 0.0731, water influx and water injection. The influx sums
 of Table 2 are supplied and their multiplier is fitted.
@@ -169,33 +189,40 @@ of Table 2 are supplied and their multiplier is fitted.
 
 **Synthetic histories with errors** come from `evaluation/evaluate_oil_material_balance.py`.
 Production follows the true pressures. The fit sees pressures with error, and properties at
-those pressures. Each row below has 1000 random histories of 6 to 20 points, declared as
-oil and dissolved gas only.
+those pressures. Each row has 1000 random histories of 6 to 20 points. They were run once, with
+a seed not used to choose the rules. "Declared" rows give an influx with a fitted multiplier, and
+the others declare oil and dissolved gas only.
 
-| Drive left out | Estimated | Conditional | No number | Estimated and over 25 % wrong |
+| True drives | Estimated | Conditional | No number | No lower limit |
 | --- | --- | --- | --- | --- |
-| None | 16.9 % | 83.0 % | 0.1 % | 0.0 % |
-| Aquifer in equilibrium | 0.0 % | 56.4 % | 43.6 % | 0.0 % |
-| Aquifer in steady flow | 0.0 % | 8.6 % | 91.4 % | 0.0 % |
-| Infinite linear aquifer | 0.3 % | 33.0 % | 66.7 % | 0.1 % |
-| Infinite radial aquifer | 0.7 % | 19.1 % | 80.2 % | 0.5 % |
-| Gas cap | 0.0 % | 38.4 % | 61.6 % | 0.0 % |
+| Oil and dissolved gas only | 0.9 % | 98.8 % | 0.3 % | 93.5 % |
+| Aquifer in equilibrium | 0.0 % | 57.1 % | 42.9 % | 57.1 % |
+| Aquifer in steady flow | 0.0 % | 8.2 % | 91.8 % | 8.0 % |
+| Infinite linear aquifer | 0.0 % | 33.3 % | 66.7 % | 33.3 % |
+| Infinite radial aquifer | 0.0 % | 18.9 % | 81.1 % | 18.0 % |
+| Closed linear aquifer | 0.0 % | 35.5 % | 64.5 % | 35.5 % |
+| Gas cap | 0.0 % | 40.3 % | 59.7 % | 40.3 % |
+| Radial aquifer and gas cap | 0.0 % | 34.2 % | 65.8 % | 34.2 % |
+| Radial, declared right | 0.0 % | 81.7 % | 18.3 % | 80.8 % |
+| Radial, declared with 10 times the permeability | 0.1 % | 78.1 % | 21.8 % | 77.0 % |
+| Radial, declared as steady flow | 0.0 % | 60.4 % | 39.6 % | 60.1 % |
 
-With the right drives declared, in 200 histories per case, the 95 % interval held the
-true N in 97 % to 100 % of the answers. The exception is a pressure drop of only 0.3 MPa:
-70 % of those histories get no number, and the interval held N in 92 % of the rest, all
-conditional.
+In these 11 000 histories no `"estimated"` answer was over 25 % wrong, and no lower limit was
+above the true N.
 
-A conditional number can be far off when a drive is missing, and its interval does not show
-it. In an undersaturated reservoir with an ignored equilibrium aquifer, every history got a
-conditional N about 50 % too high, and no interval held the true value. With errors three
-times larger, 23 % of the histories with an ignored aquifer did the same.
+With the right drives declared, in 200 histories per case, the limits held the true N in 98 % to
+100 % of the answers. The exception is a pressure drop of only 0.3 MPa: 70 % of those
+histories get no number, and the upper limit was below N in 8 % of the rest. Most of these
+answers have no lower limit, so this mainly tests the upper one.
 
-Fitting m alone gave a number in 31 % of the
-histories, always conditional, and fitting m with an influx multiplier gave none.
+A conditional number can be far too high when a drive is missing. In an undersaturated reservoir
+with an ignored equilibrium aquifer, every history got an N about 50 % too high, and the
+limits said so by having no lower one. Fitting m alone gave a number in 31 % of the histories,
+always conditional, and fitting m with an influx multiplier gave none.
 
-The cost is visible in the first row: most right answers come as conditional. The limits of
-a third and a half, and the levels of the tests, were set on other random histories.
+The cost is visible in the first row: almost every right answer comes as conditional. Trying one drive
+at a time instead of a mix left about 13 % as estimated in trial histories, but with an aquifer
+and a gas cap together its lower limit was above the true N in 27 % of the answers.
 
 ## Sources and decisions
 
@@ -211,4 +238,4 @@ a third and a half, and the levels of the tests, were set on other random histor
   Campbell; Dake; Craft and Hawkins. A lecture of Missouri S&T repeats the Virginia Hills
   data, so it is not another case.
 - Decisions of this project: least squares on F, the propagation of declared errors, the
-  reasons and their limits, and the drives tried in the search for a missing one.
+  reasons and their limits, and the search for the lower limit of N.

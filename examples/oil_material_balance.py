@@ -28,9 +28,18 @@ result = reservoir.oil_material_balance(
     water_compressibility_per_pa=3.6e-6 / PSI, rock_compressibility_per_pa=4.95e-6 / PSI,
     gas_cap_ratio=0, influx=None, pressure_error_pa=10 * PSI, initial_pressure_error_pa=10 * PSI,
     production_relative_error=0.01)
-million = [value / 1e6 / BARREL for value in (result.oil_in_place_m3,
-                                              *result.oil_in_place_interval_m3)]
-print("Virginia Hills: {:.1f} million STB ({:.1f} to {:.1f}), paper 270.6".format(*million))
+
+
+def limits(result, unit):
+    """The limits of N. There is no lower one when the data cannot exclude a missing drive."""
+    low, high = result.oil_in_place_interval_m3
+    start = "no lower limit" if low is None else f"{low / unit:.2f}"
+    return f"{start} to {high / unit:.2f}"
+
+
+million = 1e6 * BARREL
+print(f"Virginia Hills: {result.oil_in_place_m3 / million:.1f} million STB "
+      f"({limits(result, million)}), paper 270.6")
 print(f"  {result.status}: {', '.join(result.reasons)}")
 
 # Below the bubble point with an aquifer. Properties come from wellkit.fluids and the influx
@@ -72,8 +81,7 @@ for name, given in (("influx scaled", reservoir.ScaledInflux(cumulative_shape=in
     if result.oil_in_place_m3 is None:
         print(f"  {name}: {result.status} ({', '.join(result.reasons)})")
         continue
-    low, high = result.oil_in_place_interval_m3
     last = result.rows[-1]
-    print(f"  {name}: {result.oil_in_place_m3 / 1e6:.2f} ({low / 1e6:.2f} to {high / 1e6:.2f}), "
+    print(f"  {name}: {result.oil_in_place_m3 / 1e6:.2f} ({limits(result, 1e6)}), "
           f"{' '.join((result.status, *result.reasons))}")
     print(f"    last point: oil {last.oil_share:.0%}, water {last.influx_share:.0%}")

@@ -39,9 +39,14 @@ def influx_shape(aquifer, time, pressure, permeability):
         return drop
     if aquifer == "steady":
         return np.concatenate(([0], np.cumsum(np.diff(time) * (drop[1:] + drop[:-1]) / 2)))
+    since = np.maximum(time[:, None] - (time[1:] + time[:-1]) / 2, 0)
     if aquifer == "linear":
-        middle = (time[1:] + time[:-1]) / 2
-        return np.sqrt(np.maximum(time[:, None] - middle, 0)) @ np.diff(drop)
+        return np.sqrt(since) @ np.diff(drop)
+    if aquifer == "sealed":
+        # Linear aquifer closed at its far end. Its slowest relaxation goes with 1/permeability.
+        slowest = time[-1] * 10**-13.5 / permeability
+        return sum((1 - np.exp(-since * odd**2 / slowest)) @ np.diff(drop) / odd**2
+                   for odd in range(1, 60, 2))
     result = reservoir.aquifer_influx(
         time.tolist(), pressure.tolist(), initial_pressure_pa=float(pressure[0]),
         aquifer=reservoir.InfiniteRadialAquifer(
@@ -152,12 +157,29 @@ CASES = {
 }
 
 
-def random_world(rng, hidden):
-    """A history of random length, depth, shape and errors with one drive left out."""
-    saturated = hidden == "gas cap" or bool(rng.random() < 0.6)
-    amount = float(rng.uniform(0.15, 2))
-    drive = {} if hidden == "nothing" else (
-        dict(gas_cap=amount) if hidden == "gas cap" else dict(water=amount, aquifer=hidden))
+# name, aquifer, gas cap, form of the influx declared and its error in permeability
+HIDDEN = {
+    "nothing": (None, False, None, 1),
+    "equilibrium": ("equilibrium", False, None, 1),
+    "steady": ("steady", False, None, 1),
+    "linear": ("linear", False, None, 1),
+    "radial": ("radial", False, None, 1),
+    "sealed": ("sealed", False, None, 1),
+    "gas cap": (None, True, None, 1),
+    "radial and gas cap": ("radial", True, None, 1),
+    "declared radial": ("radial", False, "radial", 1),
+    "declared radial, k x10": ("radial", False, "radial", 10),
+    "declared steady, is radial": ("radial", False, "steady", 1),
+}
+
+
+def random_world(rng, name):
+    """A history of random length, depth, shape and errors with the drives of one name."""
+    aquifer, cap, _, _ = HIDDEN[name]
+    saturated = cap or bool(rng.random() < 0.6)
+    drive = dict(water=float(rng.uniform(0.15, 2)), aquifer=aquifer) if aquifer else {}
+    if cap:
+        drive["gas_cap"] = float(rng.uniform(0.15, 2))
     return dict(saturated=saturated, drop=float(rng.uniform(1.5e6, 10e6)),
                 count=int(rng.integers(6, 21)), noise=float(rng.choice([0.4, 1, 2])),
                 curve=float(rng.uniform(0.4, 1.6)), years=float(rng.uniform(3, 15)),
@@ -165,21 +187,32 @@ def random_world(rng, hidden):
                 extra_gas=float(rng.uniform(0, 1)), uneven=True, **drive)
 
 
-def measure_random(histories=500, seed=20261224):
-    """Share of random histories by status when no drive but the oil is declared."""
+def measure_random(histories=500, seed=20270115):
+    """Shares of random histories by status, with no drive or a wrong influx declared.
+
+    ``far`` is estimated and over 25 % wrong. ``above`` is a lower limit above the true N, and
+    ``open`` an answer with no lower limit.
+    """
     table = {}
-    for hidden in ("nothing", "equilibrium", "steady", "linear", "radial", "gas cap"):
+    for name, (_, _, declared, factor) in HIDDEN.items():
         rng = np.random.default_rng([seed, len(table)])
-        row = dict(estimated=0, conditional=0, not_determined=0, far=0, covered=0)
+        row = dict(estimated=0, conditional=0, not_determined=0, far=0, above=0, open=0)
         for _ in range(histories):
-            points, influx, *errors = history(rng, **random_world(rng, hidden))
-            result = balance(points, influx, *errors)
+            world = random_world(rng, name)
+            points, influx, *errors = history(rng, **world)
+            if declared:
+                influx = influx_shape(declared, np.array([point.time_s for point in points]),
+                                      np.array([point.pressure_pa for point in points]),
+                                      world["permeability"] * factor)
+            result = balance(points, influx, *errors, water="scaled" if declared else None)
             row[result.status] += 1
-            if result.status == "estimated":
-                low, high = result.oil_in_place_interval_m3
-                row["covered"] += low <= OIL <= high
-                row["far"] += abs(result.oil_in_place_m3 / OIL - 1) > 0.25
-        table[hidden] = {key: value / histories for key, value in row.items()}
+            if result.status != "not_determined":
+                low, _ = result.oil_in_place_interval_m3
+                row["open"] += low is None
+                row["above"] += low is not None and low > OIL
+                row["far"] += (result.status == "estimated"
+                               and abs(result.oil_in_place_m3 / OIL - 1) > 0.25)
+        table[name] = {key: value / histories for key, value in row.items()}
     return table
 
 
@@ -199,12 +232,12 @@ def measure(histories=200, seed=20261223):
                 if result.status != "not_determined":
                     conditional += result.status == "conditional"
                     low, high = result.oil_in_place_interval_m3
-                    inside = low <= OIL <= high
+                    inside = (low is None or low <= OIL) and OIL <= high
                     answered += 1
                     covered += inside
                     bias = result.oil_in_place_m3 / OIL - 1
                     wrong += result.status == "estimated" and not inside and abs(bias) > 0.1
-                    widths.append((high - low) / 2 / result.oil_in_place_m3)
+                    widths.append(high / result.oil_in_place_m3 - 1)
                     biases.append(bias)
             table[name] = dict(
                 group=group, answered=answered / histories, conditional=conditional / histories,
@@ -217,11 +250,13 @@ def measure(histories=200, seed=20261223):
 
 if __name__ == "__main__":
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-    print("random histories, declared as oil and dissolved gas only")
-    print("hidden drive  estimated conditional refused  estimated and over 25 % wrong")
+    print("random histories, with nothing declared unless the name says so")
+    print(f"{'true drives':28s}estimated conditional refused  estimated and over 25 % wrong  "
+          "lower limit: none, above the true N")
     for name, row in measure_random(5 * count).items():
-        print(f"{name:14s}{row['estimated']:8.3f}{row['conditional']:12.3f}"
-              f"{row['not_determined']:8.3f}{row['far']:12.4f}")
+        print(f"{name:28s}{row['estimated']:8.3f}{row['conditional']:12.3f}"
+              f"{row['not_determined']:8.3f}{row['far']:16.4f}{row['open']:27.3f}"
+              f"{row['above']:9.4f}")
     rows = measure(count)
     shown = ""
     for name, row in rows.items():

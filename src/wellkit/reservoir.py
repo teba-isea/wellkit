@@ -1079,12 +1079,16 @@ class MaterialBalanceRow:
 
 @dataclass(frozen=True, kw_only=True)
 class OilMaterialBalance:
-    """Oil in place with its 95 % interval, or the reasons why there is none.
+    """Oil in place with its 95 % limits, or the reasons why there is none.
 
     With ``status`` ``"not_determined"`` every estimate is None and ``reasons`` says why.
-    ``"conditional"`` means that N holds only if no drive is missing: these data could hide
-    one that lowers N by more than a third, or the residuals bend, but not clearly. The
-    interval does not include that. Check N against another source.
+    ``"conditional"`` means that N holds only if no drive is missing and the influx given has
+    the right form. Check it against another source.
+
+    The lower limit of ``oil_in_place_interval_m3`` allows for undeclared aquifers and a gas
+    cap. It is None when the data set no lower limit: the oil could be much less than
+    ``oil_in_place_m3``. The upper limit, and the other intervals, take the declared drives
+    as right.
     The reason ``scatter_above_errors`` can go with any status: the scatter is larger than
     the declared errors, and the intervals are widened to it.
     """
@@ -1092,7 +1096,7 @@ class OilMaterialBalance:
     status: Literal["estimated", "conditional", "not_determined"]
     reasons: tuple[str, ...]
     oil_in_place_m3: float | None
-    oil_in_place_interval_m3: tuple[float, float] | None
+    oil_in_place_interval_m3: tuple[float | None, float] | None
     gas_cap_ratio: float | None
     gas_cap_ratio_interval: tuple[float, float] | None
     influx_multiplier: float | None
@@ -1152,6 +1156,10 @@ def _balance_points(points, free: int) -> tuple[dict[str, list[float]], bool]:
                              f"below the {oil[-2]} m3 of the point before it, got {oil[-1]} m3",
                              f"{label}.cumulative_oil_m3", value=oil[-1], unit="m3",
                              limit=oil[-2])
+    if columns["cumulative_oil_m3"][-1] == 0:
+        raise _rejection("invalid_observation", "the points have no oil production, and the "
+                         "balance needs some", f"points[{len(rows) - 1}].cumulative_oil_m3",
+                         value=0.0, unit="m3", limit=0.0)
     return columns, bool(has_gas)
 
 
@@ -1182,15 +1190,15 @@ def oil_material_balance(points: tuple[MaterialBalancePoint, ...], *,
     The errors are standard deviations. ``pressure_error_pa`` is independent at each
     point after the first. ``initial_pressure_error_pa`` and
     ``production_relative_error`` move all the points together. The 95 % intervals
-    follow from them and from the scatter about the line.
+    follow from them and from the scatter about the line. The lower limit of N also allows
+    for drives you did not declare, and is None when the data set no lower limit.
 
-    No estimate is given when the interval of N is wider than half of N on either side,
+    No estimate is given when the upper limit of N is over half of N above it,
     the pressure fell less than five times its error, the residuals bend with
     production, or a fitted value is not physical.
 
-    The result holds only for the drives you declare. An aquifer that keeps up with the
-    pressure of an undersaturated reservoir acts as more oil and leaves no trend, so the
-    status there is ``"conditional"``.
+    A drive you did not declare makes N too high, and pressures and production can seldom
+    exclude one. The status is then ``"conditional"``.
     The intervals leave out errors in the fluid properties, in the compressibilities,
     in a given gas cap ratio and in the form of the influx. N is the oil in pressure
     communication with the wells, not the recoverable oil. Volatile oil is out of scope.
@@ -1300,7 +1308,9 @@ def _balance_estimates(fitted, gas_cap_ratio, scaled: bool) -> dict:
         half = reach * float(np.sqrt(variance))
         return float(value), (float(value) - half, float(value) + half)
 
-    estimates = {"oil_in_place": interval(values[0], covariance[0, 0]),
+    amount, (low, high) = interval(values[0], covariance[0, 0])
+    lowest = None if fitted.lowest_oil is None else min(low, fitted.lowest_oil)
+    estimates = {"oil_in_place": (amount, (lowest, high)),
                  "gas_cap_ratio": (gas_cap_ratio, None)}
     if gas_cap_ratio is None:
         ratio = values[1] / values[0]
@@ -1319,12 +1329,12 @@ def _balance_verdict(fitted, estimates, small_drop: bool, columns) -> tuple[str,
     if fitted is None:
         return "not_determined", (*refusals, "inseparable_terms")
     scatter = fitted.error_probability < 0.01
-    amount, (low, _) = estimates["oil_in_place"]
+    amount, (lowest, high) = estimates["oil_in_place"]
     others = [estimates[name][0] for name in ("gas_cap_ratio", "influx_multiplier")
               if name in estimates]
     if amount <= columns["cumulative_oil_m3"][-1] or min(others) < 0:
         refusals.append("unphysical_estimate")
-    if amount - low > 0.5 * abs(amount):
+    if high - amount > 0.5 * abs(amount):
         deviation = np.sqrt(np.diag(fitted.covariance))
         linked = np.abs(fitted.covariance[0, 1:]) / (deviation[0] * deviation[1:]) > 0.9
         refusals.append("inseparable_terms" if linked.any() else "wide_interval")
@@ -1333,7 +1343,7 @@ def _balance_verdict(fitted, estimates, small_drop: bool, columns) -> tuple[str,
         refusals.append("residual_trend")
     conditions = []
     if not refusals:
-        if not fitted.hidden_change <= 1 / 3:
+        if lowest is None or amount > 1.25 * lowest:
             conditions.append("missing_drive_not_excluded")
         if fitted.trend_probability < 0.1:
             conditions.append("residual_trend")

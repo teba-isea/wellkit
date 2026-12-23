@@ -6,9 +6,13 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.linalg import solve_triangular
+from scipy.optimize import nnls
 from scipy.stats import chi2, t as student
 
 __all__ = ["Fit", "Terms", "fit_terms"]
+
+# Times of response of the aquifers tried, over the length of the history: four per decade.
+RELAXATIONS = tuple(10 ** (power / 4) for power in range(-12, 5))
 
 
 @dataclass(frozen=True)
@@ -25,7 +29,8 @@ class Terms:
 class Fit:
     """Coefficients of the free columns, their covariance and the tests of the residuals.
 
-    ``hidden_change`` is how far one more drive could lower N, as a fraction of N.
+    ``lowest_oil`` is the 95 % lower limit of N when drives could be missing, or None when
+    the data set no limit above the oil produced.
     """
 
     coefficients: np.ndarray
@@ -33,7 +38,7 @@ class Fit:
     degrees_of_freedom: int
     error_probability: float
     trend_probability: float
-    hidden_change: float
+    lowest_oil: float | None
 
 
 def _expansion_terms(pressure, oil_factor, gas_ratio, gas_factor, *, oil, net_gas, net_water,
@@ -60,17 +65,42 @@ def _slopes(pressure, values):
 
 
 def _aquifer_shapes(time, pressure):
-    """Influx, up to a constant, of three aquifers that see the reservoir pressure.
+    """Influx, up to a constant, of aquifers that see the reservoir pressure.
 
-    One in equilibrium with the reservoir, one in steady flow (the time integral of the
-    drop) and one infinite and linear (square root of time, superposed). The pressure is
-    joined by straight lines.
+    A step of pressure gives 1 - exp(-t/tau) of the final influx. The times tau run from 0
+    (equilibrium) through a grid to infinity (steady flow). The answer of any aquifer that
+    obeys linear diffusion is a mix of these with no negative part. The pressure is joined
+    by straight lines.
     """
     drop = pressure[0] - pressure
-    steady = np.concatenate(([0.0], np.cumsum(np.diff(time) * (drop[1:] + drop[:-1]) / 2)))
-    since = np.maximum(time[:, None] - time, 0) ** 1.5
-    infinite = (since[:, :-1] - since[:, 1:]) @ (np.diff(drop) / np.diff(time))
-    return [drop[1:], steady[1:], infinite[1:]]
+    rates = np.diff(drop) / np.diff(time)
+    since = np.maximum(time[:, None] - time, 0) / time[-1]
+    ramps = [since, since**2, *(since + tau * np.expm1(-since / tau) for tau in RELAXATIONS)]
+    return [((ramp[:, :-1] - ramp[:, 1:]) @ rates)[1:] for ramp in ramps]
+
+
+def _lowest_oil(columns, drives, target, produced, reach):
+    """Smallest N, the first column, that fits with any drives of no negative size.
+
+    The fit may lose ``reach`` squared times the scatter, or the declared errors when those
+    are larger, against the best one. None when N could be as low as the oil produced.
+    """
+    others = np.column_stack([columns[:, 1:], *drives])
+    others = others / np.sqrt((others**2).sum(axis=0))
+    main = columns[:, 0]
+    size = np.sqrt(main @ main)
+    best, square = nnls(np.column_stack([main / size, others]), target)
+    limit = square**2 + reach**2 * max(1.0, square**2 / (len(target) - columns.shape[1]))
+    low, high = produced, best[0] / size
+    if low >= high or nnls(others, target - low * main)[1] ** 2 <= limit:
+        return None
+    for _ in range(40):
+        middle = (low + high) / 2
+        if nnls(others, target - middle * main)[1] ** 2 <= limit:
+            high = middle
+        else:
+            low = middle
+    return float(low)
 
 
 def _columns(terms, gas_cap_ratio, shape):
@@ -146,20 +176,23 @@ def fit_terms(time, pressure, properties, *, gas_cap_ratio, influx, shape, press
         return square, spread, free, solved[0][0]
 
     square, spread, free, _ = judged(columns)
-    drives = [columns @ coefficients * volumes["oil"][1:]]
-    if shape is None and not influx.any():
-        drives += _aquifer_shapes(time, pressure)
-    if gas_cap_ratio == 0 and terms.gas_cap.any():
-        drives.append(terms.gas_cap + terms.rock_water)
-    alternatives = [judged(np.column_stack([columns, drive])) for drive in drives]
+    bend = columns @ coefficients * volumes["oil"][1:]
     trend_probability = 1.0
-    if alternatives[0] is not None:
-        left, _, rest, _ = alternatives[0]
+    bent = judged(np.column_stack([columns, bend]))
+    if bent is not None:
+        left, _, rest, _ = bent
         gain = max(0.0, square - left) / max(1.0, left / rest)
         trend_probability = float(2 * student.sf(np.sqrt(gain), rest))
-    # A drive left out always adds to N, so only the lower side of each alternative counts.
-    lowest = min(-np.inf if found is None else found[3] - student.ppf(0.975, found[2])
-                 * np.sqrt(found[1][0, 0]) for found in alternatives)
-    hidden_change = float(1 - lowest / coefficients[0])
+    drives = _aquifer_shapes(time, pressure)
+    if terms.gas_cap.any():
+        drives.append(terms.gas_cap + terms.rock_water)
+    drives = [drive for drive in drives if drive.any()]
+    try:
+        lowest = _lowest_oil(solve_triangular(white, columns, lower=True),
+                             [solve_triangular(white, drive, lower=True) for drive in drives],
+                             solve_triangular(white, target, lower=True), volumes["oil"][-1],
+                             student.ppf(0.975, free))
+    except RuntimeError:    # nnls did not converge, so no limit is claimed
+        lowest = None
     return terms, Fit(coefficients, spread, free, float(chi2.sf(square, free)),
-                      trend_probability, hidden_change)
+                      trend_probability, lowest)
