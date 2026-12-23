@@ -308,11 +308,11 @@ class ArpsProfile:
         """Start days of the active segments, including elapsed day zero."""
         return tuple(branch.start for branch in self._branches)
 
-    def _checked_age(self, elapsed_days: float) -> float:
-        days = _age(elapsed_days)
+    def _checked_age(self, elapsed_days: float, name: str = "elapsed_days") -> float:
+        days = _age(elapsed_days, name)
         if self.end_days is not None and days > self.end_days:
-            raise WellkitError(f"elapsed_days must be at most end_days {self.end_days!r}, got {days!r}",
-                               code="outside_profile", field="elapsed_days")
+            raise WellkitError(f"{name} must be at most end_days {self.end_days!r}, got {days!r}",
+                               code="outside_profile", field=name)
         return days
 
     def _branch_at(self, days: float) -> _ArpsBranch:
@@ -327,7 +327,7 @@ class ArpsProfile:
 
     def volume_between_days(self, start: float, stop: float) -> float:
         """Integrate surface volume in bbl over [start, stop)."""
-        start, stop = self._checked_age(start), self._checked_age(stop)
+        start, stop = self._checked_age(start, "start"), self._checked_age(stop, "stop")
         if stop < start:
             raise WellkitError(f"stop must be at least start {start!r} days, got {stop!r}",
                                code="invalid_interval", field="stop")
@@ -406,7 +406,13 @@ class ArpsProfile:
             elapsed = branch.start + branch.age_at_rate(rate)
             if elapsed <= branch.start or not isfinite(elapsed):
                 raise WellkitError("inverse is unresolved on the elapsed-day clock", code="numeric_range")
-            matches.append(elapsed if stop is None else min(elapsed, stop))
+            if stop is not None and elapsed >= stop:
+                # Rounding past the edge is the edge itself only where the rate is continuous.
+                if following is not None and following.rate != limit:
+                    raise WellkitError("inverse is unresolved on the elapsed-day clock",
+                                       code="numeric_range")
+                elapsed = stop
+            matches.append(elapsed)
 
         if not matches:
             raise WellkitError(f"rate_bbl_day {rate!r} bbl/day is not reached by the profile",

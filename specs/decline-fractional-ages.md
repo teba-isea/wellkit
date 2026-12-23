@@ -99,14 +99,17 @@ are stable. Each only changes parameters; the record it returns is the stable
 curve, which serializes to JSON and reaches `wellkit.call` through
 `decline.forecast`.
 
-- PLE. Wang, Zuo and Tan, "Methods of Decline Curve Analysis for Shale Gas
+- PLE. Tan, Zuo and Wang, "Methods of Decline Curve Analysis for Shale Gas
   Reservoirs", Energies 11 (2018) 552, [open access](https://www.mdpi.com/1996-1073/11/3/552),
-  equations 7 to 9: `D = Dinf + D1 t^-(1-n)` integrates to
+  equations 7 to 9 (equation 7 prints b on the left; it is read here as the
+  decline -d ln q/dt, which is what integrates to equation 8):
+  `D = Dinf + D1 t^-(1-n)` integrates to
   `q = qi exp(-Dinf t - Di t^n)` with `Di = D1/n`. This is a review; Ilk et al.
   (SPE 116731) was not read for it. By hand: D1 = 0.2 and n = 0.5 give
   Di = 0.4; with q0 = 100 and Dinf = 0.001, at day 4 the exponent is
   -0.004 - 0.4*2 = -0.804, so q = 100 exp(-0.804) bbl/day.
-- SEPD. The same review prints Valkó's `q = qi exp(-(t/tau)^n)`; comparing it
+- SEPD. The same review, equation 12, prints Valkó's `q = qi exp(-(t/tau)^n)`;
+  comparing it
   with `q = q0 exp(-C t^n)` gives `tau = C^(-1/n)`. By hand: C = 0.2 and n = 0.5
   give tau = 1/0.2^2 = 25 days; at day 100, (100/25)^0.5 = 2, so q = q0 exp(-2).
 - Duong. [Duong (2011)](https://doi.org/10.2118/137748-PA), equation 5:

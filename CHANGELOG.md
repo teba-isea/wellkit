@@ -2,11 +2,8 @@
 
 ## Unreleased
 
-- Stabilize `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts them without a warning, also through `wellkit.call`, and the records can be stored as JSON.
-- `ArpsProfile` now covers `GeneralArpsProfile`, which is removed, as are `ArpsTransition`, `ArpsParameter` and `parameter_descriptors()`. Pass `segments=(ArpsSegment(at_days, b=b),)` where you passed `transitions=(ArpsTransition(at_days, b),)`, and replace `GeneralArpsProfile(` with `ArpsProfile(`. Values are unchanged.
-- A segment may now raise `b` or reset the decline, `b=0` allows exponential growth and a positive `b` is accepted on a flat segment. A last segment that grows needs `end_days`. `time_at_rate` answers whenever exactly one day has the rate, so `nonmonotone_rate` is gone; it raises `flat_rate` or `ambiguous_rate` otherwise, and a zero rate is now `unreachable_rate` or `flat_rate` instead of `invalid_rate`.
-- `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one` are stable. `from_day_one` names `q1_bbl_day` when it rejects the rate. The fractional-age methods stay experimental.
-- Rejections of these curves and constructors name the field, the value and the limit.
+- New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
+- New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
@@ -62,7 +59,7 @@
   divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
   pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
 
-- Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The fractional-age methods and alternate constructors on `PLE`, `SEPD` and `Duong` also warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
+- Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.
@@ -73,16 +70,13 @@
 
 - Add experimental history for declared reporting periods and midpoint Arps fitting with uniform or active-day weights.
 - Add experimental monthly history windows with separate training and validation releases, measured clock diagnostics, and bounded opt-in interpolation with provenance.
-- Add experimental general fractional Arps profiles with rate resets, shut-ins, parameter descriptors and inverse diagnostics for flats and multiple crossings.
 - Add optional initial exponents, annual secant constructors and terminal phases for segmented and smooth THM. Allow modular THM fits to skip missing months while retaining calendar midpoint distances.
 
-- Add experimental Arps profiles with fractional-day diagnostics and rate inversion, explicit decline transitions and bounded hyperbolic growth.
 - Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
 
-- Add experimental staged Arps production curves with an explicit ramp, plateau and nominal terminal switch, direct fractional-day integration and calendar forecasts.
 - Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
 - Add experimental windowed Arps rate-time fits with ordinary least squares, soft-L1 and seeded RANSAC, plus EUR sensitivity across explicit b scenarios and a common historical cutoff.
-- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
+- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong.
 - Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration. Add a log-time grid and Bourdet derivative for irregular samples.
 - Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
 - Add NumPy and SciPy as runtime dependencies for numerical fitting. Wellkit loads them on demand.

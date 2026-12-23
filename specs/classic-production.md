@@ -70,7 +70,8 @@ at 21.5 and 11.9 years of 365.25 days.
 The records serialize to JSON and `wellkit.call("decline.forecast", ...)`
 accepts the curve. Its rejections are `invalid_date`, `invalid_number`,
 `invalid_b`, `invalid_ramp`, `invalid_plateau`, `invalid_terminal_decline`,
-`before_anchor`, `invalid_interval` and `numeric_range`. Inputs are taken as
+`before_anchor` for an early date, `invalid_time` for a negative elapsed day,
+`invalid_interval` and `numeric_range`. Inputs are taken as
 exact, so there is no uncertainty estimate.
 
 ## Fit cumulative against elapsed time

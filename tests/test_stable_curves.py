@@ -11,7 +11,7 @@ Tolerances are half a unit of the last printed digit unless stated.
 import subprocess
 import sys
 from datetime import date
-from math import exp, log
+from math import exp, inf, log, nextafter
 
 import pytest
 
@@ -93,6 +93,20 @@ def test_hand_worked_flat_shut_in_and_restart():
     assert curve.cumulative_at_days(20) == 1000
     assert curve.cumulative_at_days(30) == pytest.approx(1000 + 400 / log(2))
     assert curve.time_at_rate(40) == pytest.approx(30)
+
+
+def test_inverse_never_returns_a_knot_where_the_rate_jumps():
+    curve = ArpsProfile(ORIGIN, 200, log(2), 0, segments=(
+        ArpsSegment(1, q0_bbl_day=5, decline_per_day=0.1),
+    ))
+    left_limit = ArpsProfile(ORIGIN, 200, log(2), 0).rate_at_days(1)
+    target = nextafter(left_limit, inf)
+    try:
+        day = curve.time_at_rate(target)
+    except WellkitError as error:
+        assert error.code == "numeric_range"
+    else:
+        assert day < 1
 
 
 def test_hand_worked_growth_then_exponential_decline():
@@ -226,8 +240,12 @@ def test_thm_curves_still_have_no_calendar_forecast():
     (lambda: ProductionCurve(ORIGIN, 1, 0.1, 1, plateau=3), "invalid_plateau", "plateau"),
     (lambda: ProductionCurve(ORIGIN, 1, 0.1, 0, terminal_decline_per_day=0.01),
      "invalid_terminal_decline", "terminal_decline_per_day"),
-    (lambda: ProductionCurve(ORIGIN, 1, 0.1, 1).rate_at_days(-1), "before_anchor",
+    (lambda: ProductionCurve(ORIGIN, 1, 0.1, 1).rate_at_days(-1), "invalid_time",
      "elapsed_days"),
+    (lambda: ProductionCurve(ORIGIN, 1, 0.1, 1).rate(date(2000, 1, 1)), "before_anchor", "at"),
+    (lambda: ArpsProfile(ORIGIN, 1, 0.1, 1).volume_between_days(-1, 5), "invalid_time", "start"),
+    (lambda: ArpsProfile(ORIGIN, 1, 0.1, 1, end_days=3).volume_between_days(0, 5),
+     "outside_profile", "stop"),
     (lambda: PLE.from_loss_ratio(anchor=ORIGIN, q0_bbl_day=1, d1_per_day_n=-1,
                                  d_infinity_per_day=0, n=0.5), "invalid_number", "d1_per_day_n"),
     (lambda: SEPD.from_power_coefficient(anchor=ORIGIN, q0_bbl_day=1, coefficient_per_day_n=1,

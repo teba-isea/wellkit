@@ -39,8 +39,8 @@ def _date(value, field=None):
 
 def _elapsed(value, field="elapsed_days"):
     if isinstance(value, (float, int)) and not isinstance(value, bool) and value < 0:
-        raise WellkitError(f"{field} must be at least 0 days after the anchor, got {_got(value)}",
-                           code="before_anchor", field=field)
+        raise WellkitError(f"{field} must be at least 0 days, got {_got(value)}",
+                           code="invalid_time", field=field)
     return _number(value, field)
 
 
@@ -226,12 +226,18 @@ class ProductionCurve:
 
     def rate(self, at: date) -> float:
         """Instantaneous rate in bbl/day at the start of a calendar date."""
-        return self.rate_at_days((_date(at, "at") - self.anchor).days)
+        return self.rate_at_days(self._days(at, "at"))
 
     def volume(self, start: date, stop: date) -> float:
         """Surface volume in bbl between the starts of two calendar dates."""
-        return self.volume_between_days((_date(start, "start") - self.anchor).days,
-                                        (_date(stop, "stop") - self.anchor).days)
+        return self.volume_between_days(self._days(start, "start"), self._days(stop, "stop"))
+
+    def _days(self, at, field):
+        days = (_date(at, field) - self.anchor).days
+        if days < 0:
+            raise WellkitError(f"{field} must be on or after anchor {self.anchor}, got {at}",
+                               code="before_anchor", field=field)
+        return days
 
 
 @dataclass(frozen=True)

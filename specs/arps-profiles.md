@@ -119,7 +119,7 @@ includes an explicit endpoint. It returns the only hit. A rate held over a flat
 segment raises `flat_rate`, several hits raise `ambiguous_rate` and none,
 including an asymptote or a rate skipped at a jump, raises `unreachable_rate`.
 Flat takes precedence. An answer that cannot be resolved on the elapsed-day
-clock raises `numeric_range`.
+clock, including one that rounds onto a jump in rate, raises `numeric_range`.
 
 ### Which curve
 
