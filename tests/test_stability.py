@@ -45,6 +45,18 @@ assert set(sys.argv[2:]).isdisjoint(sys.modules), sys.argv
     assert result.stderr == ""
 
 
+def test_original_root_module_attributes_resolve():
+    code = """
+import importlib
+import wellkit
+
+for name in ("decline", "production", "series", "serialize", "typewell"):
+    assert name in dir(wellkit)
+    assert getattr(wellkit, name) is importlib.import_module("wellkit." + name)
+"""
+    subprocess.run([sys.executable, "-I", "-W", "error", "-c", code], check=True)
+
+
 @pytest.mark.parametrize("name", EXPERIMENTAL)
 def test_experimental_export_warns_once_per_module(name):
     code = """

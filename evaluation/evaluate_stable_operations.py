@@ -5,11 +5,14 @@ import warnings
 from datetime import date
 from math import isclose
 
-from wellkit import ExperimentalWarning, call, dumps, from_dict, loads, to_dict
+from wellkit import ExperimentalWarning
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 
-from wellkit import decline, multiphase, production_clock, ratio_fit, reservoir, series
+from wellkit import (
+    call, decline, dumps, from_dict, loads, multiphase, production_clock, ratio_fit, reservoir,
+    series, to_dict,
+)
 
 
 def check_route(operation, result, request):
