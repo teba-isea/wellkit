@@ -135,6 +135,8 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | `wellkit.production.forecast_monthly_modular` | Entire export |
 | `wellkit.production.AssumedDeclineForecast` | Entire export |
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
+| `wellkit.production.forecast_monthly_with_fallback` | Entire export |
+| `wellkit.production.MonthlyFallbackForecast` | Entire export |
 
 ## Experimental modules
 

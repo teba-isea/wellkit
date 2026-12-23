@@ -1,0 +1,77 @@
+{
+  "oracle": "Fit volumes use the independent quadrature reference in evaluate_segmented_thm.py. For the assumed decline, the base is 15 bbl/d and the excess is 55 bbl/d. At the last report and forecast midpoints the ages from the peak are 61 and 91.5 days. With harmonic nominal decline 13/7 per 365.25 days, June volume is 30*(15+55*(1+(13/7)*61/365.25)/(1+(13/7)*91.5/365.25)). Persistence is 10 bbl/d times calendar days, or 20 bbl/d in the case with a reported zero and two positive months. The fit_failed case forces a numerical refusal at the SciPy boundary. Its January peak has no earlier base. Its April and May midpoints have ages 90.5 and 121 days, so May volume is 31*70*(1+(13/7)*90.5/365.25)/(1+(13/7)*121/365.25).",
+  "cases": [
+    {
+      "id": "fit",
+      "year": 2024,
+      "as_of_month": 12,
+      "rates": [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59],
+      "source": "fit",
+      "failure": null,
+      "detail": "ModularMonthlyForecast",
+      "forecast": [["2025-01-31", 1773.415158], ["2025-02-28", 1539.847433], ["2025-03-31", 1641.567266]],
+      "relative_tolerance": 0.0002
+    },
+    {
+      "id": "missing_month",
+      "year": 2024,
+      "as_of_month": 5,
+      "rates": [10, 20, 100, null, 70],
+      "source": "assumed_decline",
+      "failure": "missing_month",
+      "detail": "AssumedDeclineForecast",
+      "forecast": [["2024-06-30", "1923440/999"]]
+    },
+    {
+      "id": "under_three_positive_months",
+      "year": 2024,
+      "as_of_month": 2,
+      "rates": [20, 10, 100],
+      "source": "last_rate",
+      "failure": "insufficient_data",
+      "detail": "PersistenceForecast",
+      "forecast": [["2024-03-31", 310], ["2024-04-30", 300]]
+    },
+    {
+      "id": "zero_is_not_a_positive_month",
+      "year": 2024,
+      "as_of_month": 3,
+      "rates": [10, 0, 20],
+      "source": "last_rate",
+      "failure": "insufficient_data",
+      "detail": "PersistenceForecast",
+      "forecast": [["2024-04-30", 600]]
+    },
+    {
+      "id": "assumed_decline_repeats_last_rate",
+      "year": 2024,
+      "as_of_month": 3,
+      "rates": [20, 100, 10],
+      "source": "last_rate",
+      "failure": "insufficient_data",
+      "detail": "AssumedDeclineForecast",
+      "forecast": [["2024-04-30", 300]]
+    },
+    {
+      "id": "numeric_range",
+      "year": 2024,
+      "as_of_month": 3,
+      "rates": [10, 0, 10],
+      "override_volumes": {"2": 5e-324},
+      "source": "last_rate",
+      "failure": "numeric_range",
+      "detail": "PersistenceForecast",
+      "forecast": [["2024-04-30", 300]]
+    },
+    {
+      "id": "fit_failed",
+      "year": 2024,
+      "as_of_month": 4,
+      "rates": [100, 90, 80, 70],
+      "source": "assumed_decline",
+      "failure": "fit_failed",
+      "detail": "AssumedDeclineForecast",
+      "forecast": [["2024-05-31", "32404610/16519"]]
+    }
+  ]
+}

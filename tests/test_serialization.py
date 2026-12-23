@@ -152,6 +152,7 @@ PYTHON_ONLY_RECORDS = {
     "production.AssumedDeclineForecast",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
+    "production.MonthlyFallbackForecast",
     "production.MonthlyFitDiagnostics",
     "production.MonthlyObjective",
     "production.MonthlyTHM",

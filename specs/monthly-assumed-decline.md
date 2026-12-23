@@ -6,11 +6,10 @@
 first_year_loss=0.65, b=1.0, base_months=12)` is an experimental Python
 fallback for a well or lease whose rate jumped recently and left too few
 months to fit a curve. It assumes a decline and estimates no parameter from
-the history. No other Wellkit function calls it, and `wellkit.call` does not
-expose it.
+the history. [The monthly forecast with fallback](#monthly-forecast-with-fallback)
+can select this method. `wellkit.call` does not expose it.
 
-The function does not test whether a jump exists or why it happened. The
-caller decides when to use it.
+The function does not test whether a jump exists or why it happened.
 
 ## Inputs
 
@@ -121,3 +120,58 @@ and 0.461, which is 45 % and 44 % lower. The study did not test failures of
   60 % and 70 %.
 - The flat base, its median, the anchor at the last rate and the limit of three
   positive months are Wellkit decisions.
+
+## Monthly forecast with fallback
+
+### Status and inputs
+
+`production.forecast_monthly_with_fallback(history, *, as_of, months)` is an
+experimental Python API. It joins three existing methods under the policy
+used in Wellkit Lab's final comparison on Texas oil leases.
+
+Supply complete `decline.MonthlyVolume` records in surface bbl, dated on
+month starts. `as_of` is a month end and `months` is a nonnegative count of
+subsequent calendar months. Only production months up to the cutoff count.
+For a historical cutoff, supply the reports and revisions available then.
+The forecast represents continued production from the supplied history.
+Added wells are outside its scope.
+
+### Selection and equations
+
+1. Try [Recipe P](monthly-segmented-thm.md#recipe-p) with seed 20261220,
+   perturbation standard deviation 0.000001 and up to 400 solver evaluations.
+   The recipe rejects gaps in the fitted window.
+2. If the fit raises `insufficient_data`, `fit_failed`, `numeric_range`
+   or `missing_month`, count the positive months through `as_of`. With
+   at least three, try the [assumed decline](#rules)
+   with a 65 % first-year loss of the excess, harmonic exponent 1 and a
+   12-report base window.
+3. With fewer than three positive months, or if the assumed decline raises
+   `numeric_range`, use [persistence](monthly-forecast-methods.md). Each
+   forecast volume is the latest reported volume in bbl multiplied by the
+   ratio of forecast-month days to report-month days.
+
+Each method supplies its own volumes. The policy estimates no uncertainty
+intervals. The assumed decline uses a fixed loss and the last-rate fallback
+uses an unchanged average rate. Errors other than the specified refusals
+propagate. Persistence can itself raise, for example when no observation is
+available through the cutoff.
+
+### Output
+
+`MonthlyFallbackForecast` is a frozen record. `forecast` contains a
+`ScenarioVolume` per requested month with its month end and surface bbl.
+`source` is `fit`, `assumed_decline` or `last_rate`. `fitted` is true
+only for `fit`. If the assumed-decline function repeats the last rate,
+`source` is `last_rate` and `detail` retains the
+`AssumedDeclineForecast`. In every case `detail` is the original result
+of the method that supplied the volumes. `fit_failure_code` and
+`fit_failure_message` preserve the fit refusal and are `None` after
+a successful fit. `notice` states the scope and identifies a fallback
+as a forecast without a fitted curve.
+
+[Synthetic cases](cases/monthly-fallback-forecast.json) fix the expected
+calendar, volumes, source and refusal codes. The fit case uses a relative
+tolerance of 0.0002 across solver builds. The calendar and harmonic
+fallback cases use a relative tolerance of 2e-12. Each forecast must also
+equal the issuing method's forecast exactly.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.
 - Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.
 
