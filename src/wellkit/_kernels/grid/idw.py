@@ -92,7 +92,7 @@ def interpolate_idw(source: dict, destination: dict, *, exponent=2.0,
         raise GridError("invalid_options", "min_neighbors", min_neighbors, "an integer at least 1")
     if max_neighbors is not None and (type(max_neighbors) is not int or max_neighbors < min_neighbors):
         raise GridError("invalid_options", "max_neighbors", max_neighbors,
-                        f"None or an integer at least {min_neighbors}")
+                        f"an integer at least {min_neighbors}")
     for key in ("crs", "coordinate_unit", "value_unit"):
         if source[key] != result[key]:
             raise GridError(

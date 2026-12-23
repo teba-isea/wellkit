@@ -107,6 +107,7 @@ Then:
 covered_area = sum(a_i for cells where v_i is not None)
 integral     = sum(a_i*v_i for those same cells)
 has_coverage = covered_area_exact > 0
+uncovered_area = area(P) - covered_area_exact
 ```
 
 A cell with observed zero contributes its whole intersection to coverage and zero
@@ -116,7 +117,9 @@ area. Coverage is limited to the extent of supplied cells, not the complete
 polygon. Values are not extrapolated outside the grid.
 
 Without positive valid coverage, return `covered_area=0.0`, `integral=None`,
-`has_coverage=False`. With coverage, return `integral=0.0` when all values are zero
+`has_coverage=False`; `uncovered_area` is then the whole area of `P`. An
+`uncovered_area` beyond the binary64 range, as for a very large polygon over a small
+grid, is rejected with `numeric_range`. With coverage, return `integral=0.0` when all values are zero
 or the sum cancels exactly; `has_coverage=True`. Absence is not represented by an
 indistinguishable zero integral.
 

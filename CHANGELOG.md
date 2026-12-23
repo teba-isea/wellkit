@@ -5,7 +5,10 @@
 - Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
   - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
   - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.
-  - `ContourLine` is now a keyword-only record with `crs`, `coordinate_unit` and `value_unit`. `contours` requires those labels, rejects `NaN` (use `None`) and reports a wrong value count as `invalid_grid`, not `invalid_shape`.
+  - `ContourLine` is now a keyword-only record with `crs`, `coordinate_unit` and `value_unit`. `contours` requires those labels, rejects `NaN` (use `None`) and reports a wrong value count or a bad axis as `invalid_grid`, not `invalid_shape` or `invalid_axis`.
+  - `coverage_integral` now rejects with `numeric_range` a polygon whose uncovered area is beyond the float range, which 0.6.0 accepted.
+  - Omitting `max_neighbors` in a `wellkit.call` method is `invalid_options`.
+  - Kriging rejections name `correlation_range`, `min_neighbors` or `max_neighbors`, the field at fault.
   - Rejections of results or inputs that touch at a point say what to do, and several messages report the offending item instead of the whole input. Numeric results are unchanged.
 - Stabilize `VerticalDisk` and `FracturedSlabs` in `reservoir.productivity`, `forecast` and `fit`, also through `wellkit.call` and as JSON. Their J is unchanged. At constant bottomhole pressure the forecast declines faster than the true late decline: by up to 22% for the disk and for the slabs; the [disk](specs/pvt-vertical-pss.md#public-contract-verticaldisk) and [slab](specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts give the measured errors. `FracturedRectangle` and the horizontal wells still warn.
 - `VerticalDisk` and `VerticalRectangle` now reject a negative skin that widens the well (`well_radius_m * exp(-skin)`) past 0.1 of the drainage or equal-area radius, with code `skin_domain` and the lowest accepted skin. Such inputs were accepted before, with J far from that of a well that wide. `nonpositive_resistance` can no longer occur and is gone.

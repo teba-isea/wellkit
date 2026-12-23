@@ -193,7 +193,7 @@ Marching squares between adjacent centers. A cell with a missing corner produces
 
 `ContourLine` fields: `level`, `points` (tuple of `(x, y)` in coordinate units, with the first point repeated last when closed), `closed`, `crs`, `coordinate_unit`, `value_unit`. Lines come sorted by level, then by points.
 
-Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_axis`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
+Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
 
 ```python
 peak = spatial.Grid(x=(0.0, 1.0, 2.0), y=(0.0, 1.0, 2.0),

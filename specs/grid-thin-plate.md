@@ -117,7 +117,8 @@ coordinate unit.
 
 - `radius`: `None` for unlimited or finite number >= 0. The bound is **inclusive**,
   `distance <= radius`; zero admits only exact matches.
-- `max_neighbors`: strict integer between 3 and 12, default 12. It does not accept
+- `max_neighbors`: strict integer between 3 and 12, required by the public record
+  (kernel default 12). It does not accept
   booleans.
 - Compute all distances with `hypot(sample.x-x, sample.y-y)` for each center,
   before filtering or returning an exact sample. If a distance overflows, the whole

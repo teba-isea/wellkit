@@ -241,6 +241,14 @@ def _experimental_continuous_input(request):
     return None
 
 
+def _lacks_neighbor_count(method):
+    """Whether an interpolation method envelope omits ``max_neighbors`` entirely."""
+    if type(method) is not dict or method.get("type") not in ("spatial.IDW", "spatial.ThinPlate",
+                                                            "spatial.Kriging"):
+        return False
+    return type(method.get("data")) is dict and "max_neighbors" not in method["data"]
+
+
 def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
@@ -273,6 +281,11 @@ def call(operation_id: str, request: dict) -> dict:
             raise _experimental_option("prior", "Prior")
         if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
             raise _experimental_option(*refused)
+        # The codec would only say "unexpected fields"; name the missing one.
+        if name == "spatial.interpolate" and _lacks_neighbor_count(request_args.get("method")):
+            raise WellkitError("invalid_options: method.max_neighbors is missing. Expected the number "
+                               "of nearest samples to use, for example 8",
+                               code="invalid_options", field="max_neighbors")
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)

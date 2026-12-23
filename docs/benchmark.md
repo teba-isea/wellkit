@@ -119,13 +119,6 @@ implemented policies.
 
 - `specs/fetkovich-late-free-b.md`
 - `specs/fetkovich-radial.md`
-- `specs/grid-bilinear-resample.md`
-- `specs/grid-contours.md` (comparison documentation covers ambiguity and open contours, while the implemented contour policies lack a primary source)
-- `specs/grid-coverage-integral.md`
-- `specs/grid-idw.md`
-- `specs/grid-polygon-mask-area.md`
-- `specs/grid-subtract-aligned.md`
-- `specs/grid-thin-plate.md`
 - `specs/pattern-aggregation.md`
 - `specs/pattern-allocation.md`
 - `specs/pattern-anisotropic-fronts.md`

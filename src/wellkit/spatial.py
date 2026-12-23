@@ -341,8 +341,14 @@ def contours(grid: Grid, *, levels: tuple[float, ...],
     values = [None if value is None else _contour_number(value, "values", grid.value_unit)
               for value in values]
     rows = [values[j * len(x):(j + 1) * len(x)] for j in range(len(y))]
-    lines = _contours(rows, x=x, y=y, levels=_list(levels, "invalid_level", "levels"),
-                      saddle=saddle, coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
+    try:
+        lines = _contours(rows, x=x, y=y, levels=_list(levels, "invalid_level", "levels"),
+                          saddle=saddle, coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
+    except GridError as exc:
+        if exc.code != "invalid_axis":
+            raise
+        # One code for a bad grid, as in the other functions.
+        raise GridError("invalid_grid", exc.field, exc.value, exc.expected, unit=exc.unit) from None
     return tuple(ContourLine(level=line.level, points=line.points, closed=line.closed, crs=grid.crs,
                              coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
                  for line in lines)

@@ -62,17 +62,22 @@ def _model(model, coordinate_unit="", value_unit=""):
         raise GridError('invalid_model', "variogram.kind", kind, 'linear or spherical')
     if set(model) != {'kind', *fields}:
         raise GridError('invalid_model', "variogram", model, f'exactly kind and {fields!r}')
+    # Messages name the public record's fields.
+    public = {key: "correlation_range" if key == "range" else key for key in fields}
     result = {'kind': kind}
     for key in fields:
-        result[key] = _number(model[key], f"variogram.{key}", units[key])
-    if any(result[key] < 0 for key in fields):
-        raise GridError('invalid_model', "variogram", result, 'nonnegative parameters')
+        result[key] = _number(model[key], f"variogram.{public[key]}", units[key])
+    given = {public[key]: result[key] for key in fields}
+    for key in fields:
+        if result[key] < 0:
+            raise GridError('invalid_model', f"variogram.{public[key]}", result[key], 'at least 0',
+                            unit=units[key])
     contribution = result['slope'] if kind == 'linear' else result['partial_sill']
     if (result['nugget'] == contribution == 0
             or (kind == 'spherical' and result['range'] == 0)):
         raise GridError(
-            'invalid_model', "variogram", result,
-            'positive total sill or slope plus nugget, and a positive spherical range',
+            'invalid_model', "variogram", given,
+            'positive total sill or slope plus nugget, and a positive correlation_range',
         )
     if kind == 'spherical':
         _finite_result(result['nugget'] + result['partial_sill'])
@@ -182,9 +187,11 @@ def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=Non
     for name, count in (("min_neighbors", min_neighbors), ("max_neighbors", max_neighbors)):
         if type(count) not in (int, float) or (type(count) is float and not math.isfinite(count)):
             raise GridError('invalid_number', name, count, 'a finite real number')
-    if type(min_neighbors) is not int or type(max_neighbors) is not int or not 2 <= min_neighbors <= max_neighbors <= 12:
-        raise GridError("invalid_options", "min_neighbors/max_neighbors",
-                        (min_neighbors, max_neighbors), "integers with 2 <= min_neighbors <= max_neighbors <= 12")
+    if type(min_neighbors) is not int or not 2 <= min_neighbors <= 12:
+        raise GridError("invalid_options", "min_neighbors", min_neighbors, "an integer from 2 to 12")
+    if type(max_neighbors) is not int or not min_neighbors <= max_neighbors <= 12:
+        raise GridError("invalid_options", "max_neighbors", max_neighbors,
+                        f"an integer from {min_neighbors} to 12")
     for key in ('crs', 'coordinate_unit', 'value_unit'):
         if source[key] != result[key]:
             raise GridError(

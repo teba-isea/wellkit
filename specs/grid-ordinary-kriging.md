@@ -145,7 +145,8 @@ use longitude/latitude as metric distance. Radius uses the coordinate unit.
 
 - `radius=None`: no limit; otherwise finite number >=0, with **inclusive** bound.
 - `min_neighbors`, `max_neighbors`: strict integers with
-  `2 <= min_neighbors <= max_neighbors <= 12`.
+  `2 <= min_neighbors <= max_neighbors <= 12`. The public record requires
+  `max_neighbors`.
 - At each center, compute all source distances with `hypot(px-x,py-y)` before
   filters or exact sample; a non-finite distance rejects the whole operation.
 - Filter by `distance <= radius`, sort by increasing `(distance,x,y)` without

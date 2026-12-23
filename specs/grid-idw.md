@@ -68,7 +68,7 @@ with them.
 | `power` | Strictly positive finite number, required in `IDW`. The core receives it as `exponent`. |
 | `radius` | `None` (no limit) or finite number >= 0; **inclusive bound** `distance <= radius`. Zero admits only exact match. |
 | `min_neighbors` | Strict integer >= 1; default 1. |
-| `max_neighbors` | `None` (no limit) or strict integer >= `min_neighbors`. |
+| `max_neighbors` | Strict integer >= `min_neighbors`, required by the public record. The kernel also takes `None` (no limit). |
 
 Distances are Euclidean: `hypot(sample.x - x, sample.y - y)`, with finite
 binary64 differences and result. All distances for each center are computed before

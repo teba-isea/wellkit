@@ -37,7 +37,8 @@ assert lines[0].points == ((0.5, 1), (1, 0.5), (1.5, 1), (1, 1.5), (0.5, 1))
 - `values`: iterable of rows of length len(x), with exactly len(y) rows.
   `values[j][i]` corresponds to center (x[i],y[j]); j increases toward increasing y.
   Each value is finite int/float, None or Python float NaN. Negatives and zero are
-  valid values. None and NaN mean **absence**, not zero. Infinities, bool, strings
+  valid values. None and NaN mean **absence**, not zero (kernel contract: the public
+  function rejects NaN). Infinities, bool, strings
   and numbers outside float domain are rejected.
 - `levels`: finite iterable of finite int/float levels, without duplicates after
   float conversion. They are processed in ascending order, regardless of supplied
@@ -138,6 +139,9 @@ resolution is not certified.
 | duplicate_level | Repeated levels in float |
 | coordinate_resolution | Interior crossing collapses to center due to coordinate rounding |
 | topology_error | Traversal inconsistent with degree-at-most-two components |
+
+The table gives the kernel codes. The public function reports `invalid_axis` and
+`invalid_shape` as `invalid_grid`.
 
 Policy, x/y axes, rows with values, height, levels and duplicates are validated;
 then levels are traced ascending and cells by y/x. No partial results are returned.
