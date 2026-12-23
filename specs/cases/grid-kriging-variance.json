@@ -1,0 +1,21 @@
+{
+ "contract": "grid-ordinary-kriging/v1",
+ "oracle": "Closed forms: two samples, w1*a + w2*b + (a + b - G)/2; triangle, 1 - (sqrt(2) - 1)^2/(2*sqrt(2) - 1) in 50-digit decimal.",
+ "cases": [
+  {"id": "linear-two-samples", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0.75]}},
+  {"id": "linear-nugget-two-samples", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": 1, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [2.3333333333333335]}},
+  {"id": "spherical-two-samples", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "spherical", "nugget": 0, "partial_sill": 1, "correlation_range": 2}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0.6317138671875]}},
+  {"id": "triangle", "input": {"samples": [[-1, 0, 0], [1, 0, 0], [0, 1, 10]], "x": [0], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0.9061636786439456]}},
+  {"id": "beyond-the-range-exceeds-the-sill", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [40], "y": [0], "variogram": {"kind": "spherical", "nugget": 0, "partial_sill": 1, "correlation_range": 2}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [1.5]}},
+  {"id": "linear-grows-without-limit", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [2, 102], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0, 200]}},
+  {"id": "pure-nugget", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": 1, "slope": 0}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [1.5]}},
+  {"id": "zero-at-a-sample-with-nugget", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0, 2], "y": [0], "variogram": {"kind": "linear", "nugget": 1, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0, 0]}},
+  {"id": "zero-at-a-lone-sample", "input": {"samples": [[0, 0, 5]], "x": [0, 1], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [0, null]}},
+  {"id": "radius-leaves-a-missing-cell", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [1, 3], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": 1, "min_neighbors": 2}, "expected": {"values": [1, null]}},
+  {"id": "no-samples", "input": {"samples": [], "x": [0], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"values": [null]}},
+  {"id": "negative-nugget", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": -1, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"error": "invalid_model", "field": "variogram.nugget"}},
+  {"id": "duplicate-sample", "input": {"samples": [[0, 0, 1], [0, 0, 1]], "x": [1], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"error": "duplicate_sample", "field": "samples"}},
+  {"id": "too-many-neighbors", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1}, "max_neighbors": 13, "radius": null, "min_neighbors": 2}, "expected": {"error": "invalid_options", "field": "max_neighbors"}},
+  {"id": "semivariance-overflow", "input": {"samples": [[0, 0, 0], [2, 0, 10]], "x": [0.5], "y": [0], "variogram": {"kind": "linear", "nugget": 0, "slope": 1.7e+308}, "max_neighbors": 12, "radius": null, "min_neighbors": 2}, "expected": {"error": "numeric_range", "field": "result"}}
+ ]
+}

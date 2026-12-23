@@ -1,0 +1,16 @@
+{
+ "contract": "grid-convex-hull/v1",
+ "oracle": "Worked by hand.",
+ "cases": [
+  {"id": "square-with-interior-and-edge-samples", "samples": [[2, 2], [1, 1], [0, 0], [1, 0], [0, 2], [2, 0]], "expected": {"exterior": [[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]}},
+  {"id": "triangle", "samples": [[0, 3], [4, 0], [0, 0]], "expected": {"exterior": [[0, 0], [4, 0], [0, 3], [0, 0]]}},
+  {"id": "projected-coordinates", "samples": [[500000.5, 6000000.25], [500100.5, 6000000.25], [500000.5, 6000100.25], [500010.5, 6000010.25]], "expected": {"exterior": [[500000.5, 6000000.25], [500100.5, 6000000.25], [500000.5, 6000100.25], [500000.5, 6000000.25]]}},
+  {"id": "thin-but-wider-than-rounding", "samples": [[0, 0], [1, 1e-09], [2, 0]], "expected": {"exterior": [[0, 0], [2, 0], [1, 1e-09], [0, 0]]}},
+  {"id": "no-samples", "samples": [], "expected": {"error": "insufficient_points"}},
+  {"id": "two-samples", "samples": [[0, 0], [1, 1]], "expected": {"error": "insufficient_points"}},
+  {"id": "horizontal-line", "samples": [[0, 5], [1, 5], [2, 5]], "expected": {"error": "collinear_samples"}},
+  {"id": "vertical-line", "samples": [[0.1, 0], [0.1, 1], [0.1, 4]], "expected": {"error": "collinear_samples"}},
+  {"id": "decimal-line-off-by-binary-rounding", "samples": [[0.0, 0.0], [0.1, 0.3], [0.3, 0.9], [0.7, 2.1]], "expected": {"error": "collinear_samples"}},
+  {"id": "duplicate-sample", "samples": [[0, 0], [1, 0], [0, 0]], "expected": {"error": "duplicate_sample"}}
+ ]
+}
