@@ -19,7 +19,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Oil Rs and Bo above 175 °F, with your own co | [`oil_equilibrium`](#oil_equilibrium) | 100–325 °F, 130–7000 psia |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
-| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | M 16.6–22.31 g/mol |
+| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
 | Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | Unique gas root |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 300 mol/m³ |
