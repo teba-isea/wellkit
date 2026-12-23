@@ -4,8 +4,8 @@
 
 Contract `grid-ordinary-kriging/v1`: isotropic ordinary kriging local Cartesian
 core, with linear semivariogram without sill and spherical models. It returns
-only estimates at destination centers. It does not fit parameters, return kriging
-variance, resolve projections or offer anisotropy, drift, block kriging or
+estimates at destination centers and, as a separate operation, their
+[kriging variance](#kriging-variance). It does not fit parameters, resolve projections or offer anisotropy, drift, block kriging or
 measurement-error treatment. Up to 256 source samples and 2..12 neighbors per
 system (maximum order 13), without new dependencies.
 
@@ -265,6 +265,76 @@ The public record requires `max_neighbors`, from 2 to 12; there is no default.
 Measured with 60 samples on a 0 to 100 m square, a linear variogram without nugget and
 12 neighbors, largest error inside the samples: plane 0.10 m, bilinear 0.23 m, smooth
 0.13 m. Between 15 and 30 m outside the square: 4.3, 40.6 and 5.8 m. These are errors
-against known surfaces, not a kriging variance, which is not returned. Centers outside
-the samples' convex hull are extrapolated without a mark; limit them with `radius` or
-`mask_centers`.
+against known surfaces, not a [kriging variance](#kriging-variance). Centers outside
+the samples' convex hull are extrapolated without a mark; limit them with `radius`, or
+with `mask_centers` and the polygon of [`convex_hull`](grid-convex-hull.md).
+
+## Kriging variance
+
+`spatial.kriging_variance(samples, destination, method)` returns a `Grid` with the
+ordinary kriging variance at each center. It is stable and registered in `wellkit.call`.
+`spatial.interpolate` is unchanged and returns no variance.
+
+**Equation.** With the weights and the multiplier of the system above, the variance is
+`sum(w_i*g_i) + mu`. It is the minimum of `2*wᵀg-wᵀGamma*w` under the constraint, that is,
+the expected squared error of the estimate if the semivariogram is right. With two
+samples it reduces to `w1*a + w2*b + (a+b-G)/2`.
+
+**Unit.** `value_unit` squared. The label is `m²` for `m`. A label with any character
+other than letters goes in parentheses: `(m/day)²` for `m/day`.
+
+**Same support as the estimate.** Samples, model, neighbors, limits, numerical controls
+and rejections are those of `interpolate` with `Kriging`, and the same centers are
+`None`. The variance describes the estimate from those local neighbors. Another
+`method`, such as `IDW`, is rejected with `invalid_method`.
+
+**At a sample** the variance is 0, with or without a nugget, because the estimate there
+is the observed value. This contract treats the nugget as variation at short distance and
+not as measurement error. With a nugget the variance jumps beside the sample: it tends to
+at least the nugget, not to 0.
+
+**What it does not say:**
+
+- It does not measure a wrong semivariogram. Multiply the nugget and the slope or sill by
+  4 and the variance is 4 times larger, while the estimate does not change.
+- It does not use the sample values. A bad sample, a trend or a local change in
+  variability does not alter it.
+- It is not a confidence interval. An interval needs an assumption about the distribution
+  of the errors.
+- It is not limited by the sill. Beyond the range of a spherical model, with two
+  separated samples, it is 1.5 times the sill. With a linear model it grows with distance
+  without limit.
+
+**Rounding.** The matrix is symmetric, so a residual `r` of the solve changes the
+normalized variance by the product of `r` and the solution. Control 4 bounds `r`. A
+negative result inside the bound that follows is rounding of zero and is returned as 0.
+A more negative result is rejected with `unreliable_system` on `variance`. A variance
+outside the binary64 range is rejected with `numeric_range`.
+
+**Evidence.**
+
+- Equations: C. R. Bossong, M. R. Karlinger, B. M. Troutman and A. V. Vecchia, USGS
+  [Water-Resources Investigations Report 98-4145](https://pubs.usgs.gov/wri/1998/4145/report.pdf),
+  pp. 16-17, eqs. 3-35 and 3-36. The report was opened. It writes them with correlations
+  and a sill. Substituting `gamma = s*(1-rho)` gives the form above, with the multiplier
+  of opposite sign.
+- Published solution: Example 3.3.1.1 of the same report, eqs. 3-40 to 3-42, the variance
+  with two samples for any correlation. The report applies it to an exponential
+  semivariogram and prints no numbers. The test applies it to the spherical model.
+- Zero at a sample with a nugget: Example 3.3.1.2 of the same report.
+- Published number: Kitanidis, Example 3.2, as quoted in the PyKrige test suite cited
+  above: variance 0.4201, and 0 at a sample. The result is 0.420099. The book was not
+  opened, so the number rests on that quotation.
+- Independent solution: the [evaluation](../evaluation/evaluate_kriging_variance.py)
+  solves the system with 60-digit decimals, for 40 samples, 64 centers inside, outside
+  and beside a sample, 2, 5 and 12 neighbors, and both models with and without a nugget.
+  The largest difference is about 1.5e-14 of the largest semivariance in the system. The
+  published bound is 1e-12.
+- [Cases with closed forms](cases/grid-kriging-variance.json), relative tolerance 1e-12.
+
+No published number for more than two samples was found that this contract can reproduce.
+Two examples were opened and not used. The five-sample example in a
+[University of Texas handout](https://sites.utexas.edu/utarima/wp-content/uploads/sites/4959/2026/04/week15_kriging_handout.pdf)
+uses an exponential semivariogram, which this contract does not have. Its variance, 11.22,
+also leaves out the multiplier that eq. 3-36 includes. D. G. Rossiter's [worked example](https://css.cornell.edu/faculty/dgr2/_static/files/R_html/KrigingFromScratch.html)
+uses 155 samples in one system, above the limit of 12 neighbors.
