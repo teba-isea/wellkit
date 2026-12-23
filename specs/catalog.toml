@@ -8,6 +8,7 @@ schema = 1
 "decline.effective_to_nominal" = 1
 # Stable with options.method="ordinary"; soft_l1 and ransac stay experimental.
 "decline.eur_sensitivity" = 1
+# b=None stays experimental.
 "decline.fit_cumulative_time" = 1
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1

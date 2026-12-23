@@ -307,6 +307,11 @@ def call(operation_id: str, request: dict) -> dict:
                 raise _experimental_option("spec.method", method)
             if method == "soft_l1" and request_args.get("b_bounds") is not None:
                 raise _experimental_option("spec.method", "soft_l1 with b_bounds")
+        if (name == "decline.fit_cumulative_time" and "b" in request_args
+                and request_args["b"] is None):
+            raise WellkitError("experimental_operation: b = null (free b) has no stable call "
+                               "contract. Declare b, or fit rates with decline.fit_rate_time",
+                               code="experimental_operation", field="b")
         # The codec would only say "unexpected fields"; name the missing one.
         if name == "spatial.interpolate" and _lacks_neighbor_count(request_args.get("method")):
             raise WellkitError("invalid_options: method.max_neighbors is missing. Expected the number "

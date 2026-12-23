@@ -91,7 +91,8 @@ unweighted least squares in volume. For given D and b, let G be cumulative
 from zero with unit initial rate. The positive initial rate is profiled as
 `Q = sum(G_i * Y_i) / sum(G_i^2)`. Search D within caller-supplied finite
 bounds, including zero if allowed. Supply b in [0, 1] to hold it fixed, or
-explicitly supply None to search [0, 1]. A bounded deterministic search
+explicitly supply None to search [0, 1]. A declared b is stable; None is
+experimental ([stability](../docs/stability.md)). A bounded deterministic search
 examines minima sampled on each profile, refines their brackets with
 SciPy, and compares endpoints explicitly. Every refinement must succeed
 before the fit reports `converged`. The fit raises `fit_not_converged`
@@ -104,8 +105,11 @@ In both cases `model` is None; `free_b` holds the candidate and the interval:
 every b with SSE(b) <= SSE_min (1 + F(0.95; 1, n − p)/(n − p)), D and q0
 refitted, n the dates after origin and p = 3 (2 with equal decline bounds).
 Source and limits are in the [API reference](../docs/python-api/decline.md#free-b).
-Errors of cumulative volumes are correlated, so this interval is usually too
-narrow. The sensitivity diagnostic below does not decide the status.
+Each error of a cumulative volume carries into the next, so this interval is too
+narrow. For that reason a free b is experimental here: it warns, and
+`wellkit.call` rejects it. Declare b, or fit rates. A published interval for
+correlated errors, or field data, would promote it. The sensitivity diagnostic
+below does not decide the status.
 
 Published cases, with b fixed: NIST StRD
 [Misra1a](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat),

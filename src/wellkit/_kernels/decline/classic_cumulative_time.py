@@ -7,6 +7,7 @@ from math import expm1, fsum, hypot, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
+from ..._warnings import _warn_experimental
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from ._least_squares import dependencies
@@ -31,7 +32,7 @@ class CumulativeTimePoint:
 class CumulativeTimeFit:
     """Fitted Arps curve and diagnostics in observation order.
 
-    With free b, ``model`` is None unless ``status`` is ``"converged"``; ``free_b``
+    A free b (``b=None``) is experimental. With it, ``model`` is None unless ``status`` is ``"converged"``; ``free_b``
     holds the candidate parameters and the interval of b, and the fitted values,
     residuals and RMSE describe that candidate.
     """
@@ -108,14 +109,23 @@ def _identification(shape, exposure, b, free_b):
 def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, cumulative_origin_bbl: float,
                         basis: str, b: float | None, decline_bounds_per_day: tuple[float, float],
                         max_iterations: int = 128) -> CumulativeTimeFit:
-    """Fit Arps by bounded least squares on cumulative surface-volume increments."""
+    """Fit Arps by bounded least squares on cumulative surface-volume increments.
+
+    A declared ``b`` is stable. ``b=None``, which estimates it, is experimental.
+    """
     _date(origin)
     datum = _number(cumulative_origin_bbl, "cumulative_origin_bbl")
     if basis != "surface":
         raise WellkitError("basis must be 'surface'", code="invalid_basis", field="basis")
     dependencies("cumulative-time fitting")
     free_b = b is None
-    if not free_b:
+    if free_b:
+        _warn_experimental(
+            "decline.fit_cumulative_time with b=None is experimental and may change in any "
+            "minor release: its interval of b assumes independent errors, which cumulative "
+            "volumes do not have. Declare b, or fit rates with decline.fit_rate_time.",
+            once="decline.fit_cumulative_time free b")
+    else:
         b = _b(b)
     lower, upper = _decline_bounds(decline_bounds_per_day)
     if type(max_iterations) is not int or max_iterations < 1:

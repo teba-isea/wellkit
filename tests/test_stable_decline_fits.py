@@ -189,14 +189,16 @@ def cumulative(noise, days=(0, *DAYS)):
         for i, t in enumerate(days)]
 
 
+@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
 @pytest.mark.parametrize("noise, status", [(0.005, "converged"), (0.03, "b_unidentified")])
 def test_cumulative_free_b_carries_the_candidate_and_interval(noise, status):
     points = cumulative(noise)
-    fit = both_routes(decline.fit_cumulative_time, points=points, origin=ORIGIN,
+    fit = decline.fit_cumulative_time(points=points, origin=ORIGIN,
                       cumulative_origin_bbl=0, basis="surface", b=None,
                       decline_bounds_per_day=(0, 1))
     assert fit.status == status and (fit.model is None) == (status != "converged")
     assert fit.identification == ("identified" if status == "converged" else "weak")
+    assert loads(dumps(fit)) == fit
     free = fit.free_b
     q0, d, b = free.candidate_q0_bbl_day, free.candidate_decline_per_day, free.candidate_b
     residuals = [q0 / (d * (1 - b)) * (1 - (1 + b * d * age)**(-(1 - b) / b)) - p.cumulative_bbl
@@ -223,6 +225,7 @@ def test_bennett5_interval_matches_an_independent_profile():
     assert fit.free_b.degrees_of_freedom == 151
 
 
+@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
 def test_misra1b_rests_on_b_and_shows_the_interval():
     points = [decline.CumulativeTimePoint(day(round(10 * x)), y)
               for y, x in CASES["Misra1b"]["data"]]
@@ -240,6 +243,66 @@ def test_soft_l1_free_b_has_no_call_route():
     assert response["error"]["code"] == "experimental_operation"
     assert response["error"]["field"] == "spec.method"
     assert "soft_l1 with b_bounds" in response["error"]["message"]
+
+
+def test_cumulative_free_b_has_no_call_route():
+    response = wellkit.call("decline.fit_cumulative_time", {
+        "points": [to_dict(point) for point in cumulative(0)], "origin": ORIGIN.isoformat(),
+        "cumulative_origin_bbl": 0, "basis": "surface", "b": None,
+        "decline_bounds_per_day": [0, 1]})
+    assert (response["error"]["code"], response["error"]["field"]) == ("experimental_operation", "b")
+    assert "fit rates" in response["error"]["message"]
+    assert "Declare b" in response["error"]["message"]
+
+
+def test_a_direct_cumulative_free_b_call_warns_and_a_declared_b_does_not():
+    code = """
+import warnings
+from datetime import date, timedelta
+from wellkit import ExperimentalWarning, decline
+points = [decline.CumulativeTimePoint(date(2024, 1, 1) + timedelta(days=t),
+                                      4000 * (1 - 1 / (1 + 0.025 * t)))
+          for t in (0, 3, 7, 12, 20, 31, 45, 70)]
+options = dict(origin=date(2024, 1, 1), cumulative_origin_bbl=0, basis="surface",
+               decline_bounds_per_day=(0, 1))
+with warnings.catch_warnings():
+    warnings.simplefilter("error", ExperimentalWarning)
+    decline.fit_cumulative_time(points, b=0.5, **options)
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    fit = decline.fit_cumulative_time(points, b=None, **options)
+assert [item.category for item in caught] == [ExperimentalWarning], caught
+assert "fit rates" in str(caught[0].message) and caught[0].filename == "<string>", caught[0]
+assert fit.status == "converged"
+"""
+    subprocess.run([sys.executable, "-I", "-c", code], check=True)
+
+
+def test_converged_does_not_mean_precise():
+    # The example on the page of fit_rate_time.
+    points = [decline.RatePoint(day(t), 100 * (1 + 0.5 * 0.05 * t)**-2 * (1 + 0.03 * (-1)**i))
+              for i, t in enumerate((0, *DAYS))]
+    fit = decline.fit_rate_time(points, options(), origin=ORIGIN, b_bounds=(0, 1))
+    assert fit.status == "converged"
+    assert fit.model.b == pytest.approx(0.56, abs=0.005)
+    assert fit.free_b.b_interval == pytest.approx((0.23, 0.93), abs=0.005)
+
+
+@pytest.mark.parametrize("route", ("rate_time_free_b", "late_free_b"))
+def test_a_search_that_stops_short_is_caught_by_the_profile(route):
+    # A loss tolerance of 1 stops the search and the final descent at a grid point.
+    spec = dict(**RATE, b_bounds=(0, 1), controls=decline.RefinementControls(loss_atol=1.0))
+    if route == "rate_time_free_b":
+        fit = both_routes(decline.fit_rate_time, points=noisy(0.02),
+                          spec=decline.RateTimeFreeB(**spec), origin=ORIGIN)
+    else:
+        fit = both_routes(decline.fit_late, points=noisy(0.02), spec=decline.LateFreeB(**spec),
+                          origin=ORIGIN, bdf_since=ORIGIN, bdf_until=day(70),
+                          basis="empirical_arps_bdf")
+    assert fit.model is None and fit.status != "converged"
+    assert (fit.free_b.b_interval, fit.free_b.interval_problem) == (
+        None, "profile_found_lower_objective")
+    assert "profile_found_lower_objective" in fit.diagnostics
 
 
 def test_a_direct_soft_l1_free_b_call_warns_and_a_fixed_b_call_does_not():
@@ -286,9 +349,10 @@ def test_free_b_that_the_data_cannot_separate_returns_no_model():
     assert free.status in ("b_unidentified", "bound_limited") and free.model is None
 
 
+@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
 def test_cumulative_free_b_on_a_bound_returns_no_model():
     points = [decline.CumulativeTimePoint(day(t), 80 * t) for t in (0, 20, 45, 90, 150, 240)]
-    fit = both_routes(decline.fit_cumulative_time, points=points, origin=ORIGIN,
+    fit = decline.fit_cumulative_time(points=points, origin=ORIGIN,
                       cumulative_origin_bbl=0, basis="surface", b=None,
                       decline_bounds_per_day=(0, 0.05))
     assert (fit.status, fit.model) == ("bound_limited", None)

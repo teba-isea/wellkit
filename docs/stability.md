@@ -56,6 +56,8 @@ option marks describe compatibility in the stable modules.
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
+| `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
+| `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
 
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
 `Anisotropic` warns when first accessed and on its first call, and
@@ -73,6 +75,14 @@ Its `"soft_l1"` and `"ransac"` methods remain experimental.
 `wellkit.call` rejects each experimental method above with
 `experimental_operation`. Used directly from Python they emit no warning, except
 `soft_l1` with a free b.
+
+`wellkit.decline.fit_cumulative_time` is stable with a declared `b`. With `b=None`
+it is experimental: it emits `ExperimentalWarning` once and `wellkit.call` rejects
+it with `experimental_operation`. The fit itself is available from Python. In
+cumulative data each error carries into the next, so the interval of b that
+decides the status assumes independence that the data do not have, and comes out
+too narrow. Declare `b`, or fit rates with `fit_rate_time`. A published interval
+for correlated errors, or validation on field data, would promote it.
 
 ### Experimental decline and modular monthly fitting
 

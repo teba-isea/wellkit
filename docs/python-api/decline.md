@@ -507,10 +507,24 @@ where n counts the fitted observations (weight above 0; in the cumulative fit, t
 
 Read it with these limits:
 
-- It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Errors of cumulative volumes are correlated in time, so for `fit_cumulative_time` the interval is usually too narrow.
+- It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Each error of a cumulative volume carries into the next, so for `fit_cumulative_time` the interval is too narrow; a free b is experimental there.
 - It is cut at the declared b range. An end equal to a bound says that the bound is not excluded; it is not a confidence limit. The calibration is weaker when the estimate itself rests on a bound.
 - It runs from the lowest to the highest accepted b, even across a rejected gap.
-- `"converged"` says only that the data exclude both b bounds at this level. Judge the width of `b_interval` yourself.
+- `"converged"` says only that the data exclude both b bounds at this level. It does not mean that b is precise: judge the width of `b_interval` yourself.
+
+Converged, and imprecise. These eight rates follow b = 0.5 with 3 % alternating errors:
+
+```python
+origin = date(2024, 1, 1)
+points = [decline.RatePoint(origin + timedelta(days=t),
+                            100 * (1 + 0.5 * 0.05 * t) ** -2 * (1 + 0.03 * (-1) ** i))
+          for i, t in enumerate((0, 3, 7, 12, 20, 31, 45, 70))]
+options = decline.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 1))
+fit = decline.fit_rate_time(points, options, origin=origin, b_bounds=(0, 1))
+fit.status            # "converged"
+fit.model.b           # 0.56
+fit.free_b.b_interval  # (0.23, 0.93)
+```
 
 With `soft_l1` and free b, which is experimental, there is no interval: `b_interval` is None and the status rests on a screen of Wellkit's own at the two b bounds. A direct call emits `ExperimentalWarning` and `wellkit.call` rejects it with `experimental_operation`. An exponential or harmonic history fitted with `b_bounds=(0, 1)` ends on a bound: declare `b` instead.
 
@@ -754,7 +768,12 @@ and [runnable example](../../examples/classic_production.py).
 - `fit_cumulative_time(points, *, origin, cumulative_origin_bbl, basis, b,
   decline_bounds_per_day, max_iterations=128)` fits dated
   `CumulativeTimePoint(at, cumulative_bbl)` observations. Pass `basis="surface"`
-  and specify b or pass None to estimate it in [0, 1].
+  and specify b, which is stable. Passing `b=None` to estimate it in [0, 1] is
+  **experimental**: it emits `ExperimentalWarning` and `wellkit.call` rejects it
+  with `experimental_operation`. In cumulative data each error carries into the
+  next, so the interval of b that decides the status comes out too narrow.
+  Declare b, or fit rates with [`fit_rate_time`](#fit_rate_time). A published
+  interval for correlated errors, or field data, would promote it.
   `CumulativeTimeFit` returns an Arps model (None for a free b whose status is
   `"bound_limited"` or `"b_unidentified"`, as in [free b](#free-b)), the supplied
   datum and basis, fitted incremental bbl, residuals in bbl (observed minus model),
