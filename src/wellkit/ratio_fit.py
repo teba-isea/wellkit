@@ -379,7 +379,9 @@ def fit_monthly_ratio(
                            "set exclude_zero_ratios=True to omit zero ratios",
                            code="ratio_domain", field="method")
     if min(coordinates) == reference:
-        raise WellkitError("the coordinates cannot identify a slope", code="degenerate_fit")
+        raise WellkitError(f"the {len(coordinates)} fitted coordinates all equal {reference!r}; "
+                           "a slope needs at least 2 distinct values",
+                           code="degenerate_fit", field="domain")
 
     features = [_feature(x, reference, method) for x in coordinates]
     intercept, slope, rank, condition = _solve(features, ratios, method)
@@ -456,7 +458,8 @@ def _solve(features, ratios, method):
     except (ValueError, np.linalg.LinAlgError) as exc:
         raise WellkitError("least-squares solve failed", code="fit_failed") from exc
     if rank != 2:
-        raise WellkitError("the coordinates cannot identify a slope", code="degenerate_fit")
+        raise WellkitError(f"the {len(features)} fitted coordinates are too close to identify a slope "
+                           f"(rank {int(rank)}, needs 2)", code="degenerate_fit", field="domain")
     intercept, slope = (float(coefficient) * scale for coefficient in coefficients)
     if min(ratios) == max(ratios):
         intercept = log(ratios[0]) if method == "power" else ratios[0]
@@ -482,9 +485,11 @@ def _predict(coordinate, reference, intercept, slope, method):
         try:
             ratio = exp(value)
         except OverflowError as exc:
-            raise WellkitError("power ratio exceeds floating-point range", code="numeric_range") from exc
+            raise WellkitError(f"power ratio exp({value!r}) exceeds floating-point range",
+                               code="numeric_range", field="fit") from exc
         if ratio == 0:
-            raise WellkitError("power ratio is below floating-point range", code="numeric_range")
+            raise WellkitError(f"power ratio exp({value!r}) is below floating-point range",
+                               code="numeric_range", field="fit")
         return ratio
     # Apply the full affine expression before rounding an extreme prediction.
     anchor = Fraction(intercept)
@@ -494,7 +499,8 @@ def _predict(coordinate, reference, intercept, slope, method):
         return _rounded(value, "linear ratio")
     tolerance = Fraction(32 * float_info.epsilon) * max(abs(anchor), abs(term))
     if abs(value) > tolerance:
-        raise WellkitError("linear ratio is negative", code="ratio_domain")
+        raise WellkitError(f"linear ratio is negative: {float(max(value, -Fraction(float_info.max)))!r} "
+                           f"at coordinate {coordinate!r}, limit 0", code="ratio_domain", field="method")
     return 0.0
 
 
@@ -559,7 +565,12 @@ def project_monthly_ratios(
                 f"{month} is at {coordinate!r} {fit.coordinate_unit}, outside the fitted "
                 f"{fit.coordinate_min!r} to {fit.coordinate_max!r}; pass extrapolate=True to allow it",
                 code="extrapolation_required", field="extrapolate", context={"month": month})
-        ratio = _predict(coordinate, fit.reference, fit.intercept, fit.slope, fit.method)
+        try:
+            ratio = _predict(coordinate, fit.reference, fit.intercept, fit.slope, fit.method)
+        except WellkitError as exc:
+            raise WellkitError(f"{month}: {exc} (ratio in {fit.ratio_unit}, coordinate in "
+                               f"{fit.coordinate_unit})", code=exc.code, field="fit",
+                               context={"month": month}) from exc
         values.append(MonthlyRatio(month, ratio))
     values = tuple(values)
     required_basis = basis if fit.kind != "WOR" else None

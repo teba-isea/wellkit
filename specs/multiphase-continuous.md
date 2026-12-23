@@ -121,7 +121,9 @@ basis. It supplies no statistical interval, phase behavior or economics.
 ## Evidence
 
 Constant ratio: the volumes are $R\int q\,dt/S$, a product of a definition and
-the decline integral. Two printed cases check the integral and the limit
+the decline integral. Against the analytic Arps volume of each month (100 STB/day,
+0.01/day, b = 0, 0.5 and 1, ten years from 2024-02-01) the largest measured
+relative error is $6\times 10^{-15}$. Two printed cases check the integral and the limit
 through both forecasts, in
 [tests/test_phase_forecast_published.py](../tests/test_phase_forecast_published.py).
 
@@ -144,14 +146,15 @@ through both forecasts, in
   case (b = 0.00002) is not used here.
 
 `ArpsProfile`, `ProductionCurve` and the other curves are checked against their
-own published `volume` methods.
+own public `volume` methods.
 
 `PowerRatio` stays experimental. [API stability](../docs/stability.md) asks for
 a published solved case, and none was found for a ratio that grows with time.
 Its integral agrees with two analytic solutions (constant and exponential
 primary rate, relative error below $10^{-15}$) and, for a harmonic primary
 rate, with an independent quadrature to the same level. petbox-dca 2.3.1 is a
-second library, run rather than printed: for 1,000 bbl/d, 50 %/year, b = 1,
+second library; its numbers are program output from the evidence run of this
+change's plan, not a publication: for 1,000 bbl/d, 50 %/year, b = 1,
 GOR 1.2 to day 180 and then slope 0.6, it gives 301,709.964 scf for days 31 to
 365 and 973,145.109 scf for days 31 to 1,095, and Wellkit gives 301,709.982
 and 973,145.216, about $10^{-7}$ above. The quadrature agrees with Wellkit.

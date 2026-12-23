@@ -9,8 +9,8 @@ values, ages, exclusions and errors.
 
 ## Forecast
 
-The continuous oil and gas forecasts accept an optional
-`ForecastClock`. Omission preserves 5T. Select `calendar` or `productive`
+The continuous oil and gas forecasts accept an optional,
+experimental `ForecastClock`. Omission preserves 5T. Select `calendar` or `productive`
 for both the capacity curve and instantaneous ratios. Both use the same supplied
 capacity units and no fit weights. Time is measured in days. The forecast begins
 and ends at calendar month boundaries as in 5T. Use the existing scalar

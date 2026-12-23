@@ -24,8 +24,14 @@ PROMOTED_SOURCES = {
     "multiphase.py": {
         "water_cut", "forecast_oil", "forecast_gas", "_oil_months", "_reported_volumes",
         "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",
+        "PrimaryCurve", "ProjectedMonthlyRatios", "forecast_oil_continuous", "forecast_gas_continuous",
     },
-    "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
+    "_kernels/multiphase_continuous.py": None,
+    "ratio_fit.py": {
+        "derive_monthly_ratios", "_phase_volumes", "_intervals", "RatioFit", "fit_monthly_ratio",
+        "_choice", "_validate_history", "_solve", "_feature", "_predict", "_validate_projection_fit",
+        "project_monthly_ratios",
+    },
     "reservoir.py": {
         "productivity", "_productivity", "_warn_well", "_items", "_number",
         "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
@@ -73,11 +79,12 @@ FORWARDING = {
     "discount.py": {"_label": 1, "_number": 1},
     "log_time.py": {"_number": 1},
     "multiphase.py": {"_number": 2},
+    "multiphase_continuous.py": {"_number": 2},
     "numerics.py": {"_number": 1},
     "production_clock.py": {"_nonnegative": 2},
     "pss_variable.py": {"_rejection": 0, "_items": 1},
     "reservoir.py": {"_rejection": 0, "_number": 1, "_items": 1},
-    "ratio_fit.py": {"_number": 2},
+    "ratio_fit.py": {"_number": 2, "_choice": 3},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
     "fractured_linear_pss.py": {"_representable": 1},
 }
@@ -97,6 +104,9 @@ def _literals(node, formatted):
     if isinstance(node, ast.IfExp):
         return _literals(node.body, formatted) | _literals(node.orelse, formatted)
     if isinstance(node, ast.Name) and node.id == "code":
+        return set()
+    # A rejection rethrown with its argument or month added keeps the code it had.
+    if isinstance(node, ast.Attribute) and ast.unparse(node) == "exc.code":
         return set()
     if isinstance(node, ast.JoinedStr) and ast.unparse(node) in formatted:
         return formatted[ast.unparse(node)]
@@ -133,7 +143,7 @@ def _source_codes(path, symbols=None):
         elif name == "FitError" and path.name in ("arps_monthly.py", "arps_weighted.py"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
             codes.update(_literals(keyword, formatted))
-        elif name.endswith("Error") and name not in ("OverflowError",):
+        elif name.endswith("Error") and name not in ("OverflowError", "AssertionError"):
             codes.update(_literals(node.args[0], formatted))
         elif name in forwarding and len(node.args) > forwarding[name]:
             codes.update(_literals(node.args[forwarding[name]], formatted))
