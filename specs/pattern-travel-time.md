@@ -2,23 +2,18 @@
 
 ## Status and scope
 
-Autonomous model for a single injector with constant volumetric rate **at
-reservoir conditions**, in a homogeneous, isotropic and incompressible medium,
-with constant supplied thickness and porosity. Radial advective outward movement
-of a fluid particle in the connected pore space.
+Stable as `sweep.radial_travel_time`. A single injector with constant volumetric
+rate **at reservoir conditions**, in a homogeneous, isotropic and incompressible
+medium with constant supplied thickness and porosity. Radial advective outward
+movement of a fluid particle in the connected pore space.
 
 There is no multi-well integration, time superposition, arbitrary trajectories,
 anisotropy, pressure, variable mobility, compressibility, dispersion, gravity,
 multiphase flow or saturation fronts. Surface volume is not translated to
 reservoir conditions. The radial case has an analytic solution, so no numerical
-integrator is introduced and no field simulation is chosen.
+integrator is used.
 
-«Pattern streamlines of a producer–injector sweep», «Advancing sweep fronts at
-requested times» and «Producer–injector allocation factors from the sweep» remain
-**partial/open**. «Pattern geometry: contours, areas and distances» is not closed
-either (see [local WGS84 geometry](pattern-geodesic.md)).
-This physical case validates a radial subset and does not complete another item.
-Contract, fixture and tests are synthetic and require no external software or data.
+The fixture is synthetic.
 
 ## Derivation and dimensions
 
@@ -204,3 +199,16 @@ converted to seconds, 1e-15 for speed in m/s, 1e-10 for differential quotient an
 Distribution validation installs the wheel without dependencies in a new venv
 and runs copied suite/fixtures outside the checkout with Python `-I`.
 After installing the package, run `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.radial_travel_time` is stable. Evidence:
+[USGS Water-Resources Investigations Report 90-4102](https://pubs.usgs.gov/wri/1990/4102/report.pdf),
+page 15, the volumetric method. Its equation 7 is printed as
+`r = sqrt(Q/(pi*n*H))`, without the time of travel that the text lists and that
+the example uses. The example (equation 8, `r = sqrt(Qt/(pi*n*H))`) has Q = 1,990,675 ft3/yr, n = 0.2 and H = 15 ft, and prints
+460 ft after 1 year and 2,055 ft after 20 years. Wellkit's time to those radii
+matches within what rounding the radius to the foot allows. The page prints
+3.1459 for pi; the printed radii agree with the usual value. The report treats
+flow toward a pumping well, whose radial time equals that of an injector with the
+same rate.

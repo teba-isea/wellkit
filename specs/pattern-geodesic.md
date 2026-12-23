@@ -1,4 +1,4 @@
-# Local WGS84 geometry with explicit optional backend
+# Local WGS84 geometry with an optional backend
 
 ## Status and scope
 
@@ -18,9 +18,9 @@ Primary sources consulted:
   WGS84, Inverse and Polygon/AddPoint/Compute; parameters a=6378137 m and
   f=1/298.257223563; output distance in m and area in m².
 
-Karney algorithms are not reimplemented. The backend is injectable and explicit.
+Karney algorithms are not reimplemented. The backend is injectable; by default it is GeographicLib.
 The optional adapter uses GeographicLib pure Python, tested with version **2.1**;
-no dependency is added to pyproject nor library code copied. Its absence does not
+it is the `geodesy` extra, not a required dependency, and no library code is copied. Its absence does not
 prevent importing or using the base package.
 
 ## Local domain and antimeridian
@@ -53,7 +53,7 @@ from wellkit.patterns import (
     GeographicMember, GeographicLibBackend, geodesic_geometry,
 )
 
-backend = GeographicLibBackend()  # requires a separate GeographicLib installation
+backend = GeographicLibBackend()  # requires the optional "geodesy" extra
 members = [GeographicMember("I", "injector", 0, 179.5),
            GeographicMember("E", "producer", 0, -179.5),
            GeographicMember("N", "producer", 1, 179.5)]
@@ -70,7 +70,8 @@ or coordinates outside [-90,90]/[-180,180] are not accepted. They are converted
 to float. There is no x/y or conversion from meters, radians or a projection.
 Order of all public pairs, including vertices, is **(latitude,longitude)**.
 
-geodesic_geometry requires named backend, center_role, datum and angular_unit,
+geodesic_geometry requires named center_role, datum and angular_unit (backend is
+optional: None builds GeographicLibBackend),
 without defaults. datum must be WGS84 and angular_unit degree. It copies the
 member iterable, requires unique identities and exactly one member with the center
 role. Empty input or absent/multiple role fails. It does not infer center by
@@ -133,7 +134,7 @@ GeographicLibBackend imports geographiclib and geographiclib.geodesic only when
 constructed. It uses Geodesic.WGS84.Inverse and Polygon with AddPoint and
 Compute(reverse=False,sign=True). Version/name remain visible in backend_name.
 If not installed, it raises GeodesicError with optional_backend_missing and a clear
-instruction to install it separately or inject another backend. There is no
+instruction, `pip install "wellkit[geodesy]"`, or to pass another backend. There is no
 automatic installation, spherical fallback or package dependency change.
 A broken installation missing another module is not hidden as optional absence.
 
@@ -191,3 +192,13 @@ its suite and five optional integrations explicitly skipped; and the same wheel
 with GeographicLib 2.1 installed separately, also running those five tests.
 Suite/fixtures are copied outside the checkout and Python -I is used. CI,
 pyproject and the base environment are not modified to incorporate a dependency.
+
+## Stability and evidence
+
+`patterns.geodesic_geometry` is stable. Evidence:
+[GeographicLib Planimeter(1)](https://geographiclib.sourceforge.io/C++/doc/Planimeter.1.html),
+second example: the 100 km square at UTM 18N 500000 to 600000 m east and 4400000
+to 4500000 m north has an area of 10007388597.2 m2. The corners were converted to
+latitude and longitude with a separate Krueger-series inverse. The example comes
+from the same library that computes the area, so it proves Wellkit's ordering,
+closing and hull, not an independent geodesic. The perimeter is not returned.

@@ -2,23 +2,17 @@
 
 ## Status and scope
 
-An autonomous model of streamlines on a homogeneous plane, isotropic in affine
-coordinates, with constant physical anisotropy defined by a 2D symmetric positive
-definite (SPD) tensor is resolved. Signed net rates, coherent in one unit and at
-reservoir conditions. Single-phase incompressible flow; there is no field
-calibration, heterogeneity, geodesy or time dependence.
+Experimental through `sweep.trace` with `Anisotropic` permeability. A model of
+streamlines on a homogeneous plane with a constant symmetric positive definite
+(SPD) tensor, isotropic in affine coordinates. Signed net rates in one unit at
+reservoir conditions, single-phase incompressible flow, no field calibration,
+heterogeneity, geodesy or time dependence. The step and the capture disk are
+defined in the affine metric, not in the physical plane.
 
-The useful scope of «Streamlines of a producer–injector sweep» is implemented and
-checked **for this model and the step/capture contract in affine metric**. The
-general item remains partial: no parity with an external engine is attributed nor
-circular capture/constant step in the physical plane. TODO is not modified. No
-other item is closed. Anisotropic fronts, transit and allocation are outside this
-PR; no isotropic time model is used as if it described these anisotropic physical
-lines.
-
-trace_streamlines is reused through a reversible transformation of its inputs and
-outputs. There are no changes back to the core nor new dependencies.
+The tracer is the isotropic one applied to transformed inputs and outputs.
 Specification, fixture and tests are synthetic and use no external data.
+
+No equivalence with any external engine is claimed.
 
 ## Darcy derivation and conservation
 
@@ -77,13 +71,16 @@ turned into time or physical arc length.
 ## Inputs
 
 ```python
-from wellkit.sweep import Anisotropic, PermeabilityTensor, RadialWell, TraceControls, trace
+from wellkit.sweep import (
+    Anisotropic, PermeabilityTensor, RadialWell, TraceControls, WellField, trace,
+)
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
 result = trace(
-    [RadialWell("I", 0, 0, 100), RadialWell("P", 20, 0, -100)],
-    Anisotropic(tensor=tensor, origin=(0, 0)), coordinate_space="projected",
-    length_unit="m", rate_unit="m3/day", rate_basis="reservoir",
+    WellField(wells=[RadialWell("I", 0, 0, 100), RadialWell("P", 20, 0, -100)],
+              coordinate_space="projected", length_unit="m", rate_unit="m3/day",
+              rate_basis="reservoir"),
+    permeability=Anisotropic(tensor=tensor, origin=(0, 0)),
     controls=TraceControls(
         metric_bounds=(-5, -5, 25, 5), seed_count=1,
         metric_seed_radius=1, metric_step=2, metric_stop_radius=.5,
@@ -220,3 +217,11 @@ about real fields or vendor behavior.
 Distribution validation installs the wheel in a new venv and runs copied
 suite/fixtures outside the checkout with Python `-I`. After installing the package,
 use `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.Anisotropic` is experimental. The affine transform is derived above and
+checked against analytic fields, but no original source with a published solved
+case was found for anisotropic streamlines. It warns when first accessed and on
+its first call, and `wellkit.call` rejects it with `experimental_operation`.
+`PermeabilityTensor` is stable as part of the trace result.

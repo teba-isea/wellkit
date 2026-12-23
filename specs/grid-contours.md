@@ -37,7 +37,8 @@ assert lines[0].points == ((0.5, 1), (1, 0.5), (1.5, 1), (1, 1.5), (0.5, 1))
 - `values`: iterable of rows of length len(x), with exactly len(y) rows.
   `values[j][i]` corresponds to center (x[i],y[j]); j increases toward increasing y.
   Each value is finite int/float, None or Python float NaN. Negatives and zero are
-  valid values. None and NaN mean **absence**, not zero. Infinities, bool, strings
+  valid values. None and NaN mean **absence**, not zero (kernel contract: the public
+  function rejects NaN). Infinities, bool, strings
   and numbers outside float domain are rejected.
 - `levels`: finite iterable of finite int/float levels, without duplicates after
   float conversion. They are processed in ascending order, regardless of supplied
@@ -105,8 +106,9 @@ is applied and segments are not grouped by proximity. Traces of different edges
 may coincide geometrically in flat cases: no boolean union of those geometries is
 performed.
 
-Returns a tuple of immutable `ContourLine(level, points, closed)`: points is a
-tuple of (x,y) pairs. First ascending levels, then lexicographic order by point
+The kernel returns a tuple of immutable `ContourLine(level, points, closed)`: points
+is a tuple of (x,y) pairs. The public `ContourLine` also carries `crs`,
+`coordinate_unit` and `value_unit`. First ascending levels, then lexicographic order by point
 sequence and closed. The lexicographically smaller sequence is chosen between the
 two directions; for cycles it starts at the minimum coordinate and also compares
 tied rotations. It is a reproducible canonical order, **not** a guarantee of
@@ -138,6 +140,9 @@ resolution is not certified.
 | coordinate_resolution | Interior crossing collapses to center due to coordinate rounding |
 | topology_error | Traversal inconsistent with degree-at-most-two components |
 
+The table gives the kernel codes. The public function reports `invalid_axis` and
+`invalid_shape` as `invalid_grid`.
+
 Policy, x/y axes, rows with values, height, levels and duplicates are validated;
 then levels are traced ascending and cells by y/x. No partial results are returned.
 Non-iterable arguments or broken iterators keep Python errors.
@@ -165,3 +170,24 @@ That library is not imported, its code is not copied, and equality of contracts,
 orientation or degeneracies is not claimed. The preceding policies are our own.
 The PR records tested SHA, wheel and suite with Python -I installed outside the
 checkout. Other versions/platforms and external parity were not verified.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.contours`. Linear interpolation of the level crossing on a mesh edge, as in
+P. Bourke, [CONREC](https://paulbourke.net/papers/conrec/) (1987, web page). Bourke
+splits each rectangle into triangles about its center; Wellkit uses the cell itself
+(marching squares), and its `saddle` rule for the ambiguous cell is a method defined by
+Wellkit. Case worked by hand: v = x on two centers puts level 0.25 on x = 0.25.
+
+The public function needs non-empty `crs`, `coordinate_unit` and `value_unit` labels
+and returns them in each `ContourLine`. A missing value is `None`; `NaN` is rejected. A
+grid whose value count does not match its axes is rejected with `invalid_grid`.
+
+Measured on a 0 to 100 m square, largest difference between the surface and the level
+at the vertices and at segment midpoints: plane below 1e-9 m for both; bilinear
+vertices below 1e-9 m, midpoints 0.060 m (10 m spacing) and 0.023 m (5 m); smooth
+vertices 0.028 and 0.0070 m, midpoints 0.080 and 0.026 m. Lines stop at the outer
+centers and at missing cells: there is no extrapolation.

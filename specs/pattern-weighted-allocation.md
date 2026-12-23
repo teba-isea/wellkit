@@ -2,22 +2,18 @@
 
 ## Status and scope
 
-Autonomous core to allocate net rates through declared arrivals and flow weights
-supplied per seed or tube. It does not replace or modify the equal-weight API of
-sweep_allocation. It keeps its sign convention: non-negative injector,
-non-positive or unknown producer, in common units and basis.
+Stable as `sweep.allocate` with `ExplicitWeights` and as
+`sweep.isolated_radial_partition`. Net rates are allocated through declared
+arrivals and flow shares supplied per seed or tube. The sign convention is a
+non-negative injector and a non-positive or unknown producer, in common units and
+basis.
 
-«Producer–injector allocation factors from the sweep» advances to the verified
-weighted contract. Calculation with supplied weights is resolved; the item
-remains **partial** as to obtaining general physical weights from the sweep under
-interference. Measurements are not invented nor is uniform angular spacing
-interpreted as proof of uniform flow. The only analytic weight generator in this
-module is limited to an **isolated** isotropic radial source.
+Wellkit does not derive physical shares under interference, and uniform angular
+spacing is not proof of uniform flow. The only share generator is limited to an
+**isolated** isotropic radial source. Synthetic code and data only.
 
-The previously tested isotropic/SPD homogeneous lines scope is preserved; its
-implementation and status are not modified. No field models, multiphase flow,
-losses, per-tube flow anisotropy, geodesy, times or fronts are added. Synthetic
-code and data only, without new dependencies.
+It adds no field model, multiphase flow, losses, anisotropy, geodesy, times or
+fronts.
 
 ## Weight and conservation contract
 
@@ -70,7 +66,8 @@ result = allocate(
     [Injector("I", 100, 3)], [Producer("A", -50), Producer("B", -25)],
     [SeedTermination("I", 0, "arrived", "A"),
      SeedTermination("I", 1, "arrived", "B")],
-    ExplicitWeights(weights=(SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5))),
+    weighting=ExplicitWeights(
+        weights=(SeedWeight("I", 0, 2, 5), SeedWeight("I", 1, 1, 5), SeedWeight("I", 2, 1, 5))),
     rate_unit="m3/day", rate_basis="reservoir",
 )
 a, b = result.pairs
@@ -92,7 +89,7 @@ denominator>0. They reduce to canonical exact form; `.fraction` returns Fraction
 An index may represent a tube instead of a line, but must keep the link with its
 outcome and not duplicate the same physical flow under another identity.
 
-`allocate(injectors, producers, terminations, ExplicitWeights(weights=...), *, rate_unit, rate_basis)`
+`allocate(injectors, producers, outcomes, *, weighting=ExplicitWeights(weights=...), rate_unit, rate_basis)`
 copies iterables and validates all rows, even at zero rate. rate_unit admits
 m3/day or bbl/day; rate_basis requires reservoir. All rates must be in the same
 unit and reservoir conditions; PVT factors are not converted or inferred. Rates
@@ -113,7 +110,8 @@ records/tuples are immutable, ordered by identity:
   conversion. A zero-weight arrival counts once and assigns zero.
 - WeightedInjectorBalance(balance,weighted_seeds,unweighted_seeds,declared_fraction,
   assigned_fraction,terminated_fraction,incomplete_fraction,missing_outcome_fraction,
-  unrepresented_fraction): the six fractions are Fraction. balance is the public
+  unrepresented_fraction, exact): the six fractions are floats and `exact`
+  (ExactInjectorShares) holds them as "numerator/denominator" strings. balance is the public
   InjectorBalance record with counts, assigned rate and remainder. missing_seeds
   counts absent outcomes, whether their weights are known or not; unweighted_seeds
   counts indices without weight. They are distinct absences and are not summed as
@@ -201,7 +199,8 @@ WeightedAllocationError(ValueError) exposes `.code`: invalid_record, invalid_uni
 invalid_rate_basis, invalid_identity, invalid_seed_index, invalid_weight,
 duplicate_well, ambiguous_role, unknown_injector, duplicate_weight,
 overallocated_weights, duplicate_seed, missing_weight, unknown_producer,
-invalid_isolated_source, invalid_partition, nonfinite_result. Reused public
+invalid_isolated_source, invalid_partition, nonfinite_result,
+unrepresentable_result (an exact share too long to write). Reused public
 constructors keep SweepAllocationError and its codes. Omitted required arguments
 raise TypeError. There is no partial result on error.
 
@@ -215,3 +214,12 @@ validity of external weights or real fields is not tested.
 Distribution is validated by installing the wheel without dependencies in a new
 venv and running copied suite/fixtures outside the checkout with Python `-I`.
 After installing the package, use `python -m unittest discover -s tests`.
+
+## Stability and evidence
+
+`sweep.allocate` and `sweep.isolated_radial_partition` are stable. Both are
+methods defined by Wellkit. The angular share of an isolated radial source is
+derived from radial symmetry in the section above; no page stating it was found
+to cite. Hand case: arcs of 1/4, 1/2 and 1/4 turn of a 90 m3/day source carry
+22.5, 45 and 22.5 m3/day, which add to 90. An exact share too long for Python to
+write is rejected with `unrepresentable_result`.

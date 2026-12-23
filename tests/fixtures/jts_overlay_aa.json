@@ -1,0 +1,193 @@
+{
+ "source": "JTS Topology Suite test data, modules/tests/src/test/resources/testxml/general/TestOverlayAA.xml, https://github.com/locationtech/jts. 16 operations copied, rewritten from WKT to JSON. Software test data, not a published worked example.",
+ "license": [
+  "Eclipse Distribution License - v 1.0",
+  "",
+  "Copyright (c) 2007, Eclipse Foundation, Inc. and its licensors.",
+  "",
+  "All rights reserved.",
+  "",
+  "Redistribution and use in source and binary forms, with or without",
+  "modification, are permitted provided that the following conditions are met:",
+  "",
+  "  Redistributions of source code must retain the above copyright notice, this",
+  "  list of conditions and the following disclaimer.",
+  "",
+  "  Redistributions in binary form must reproduce the above copyright notice,",
+  "  this list of conditions and the following disclaimer in the documentation",
+  "  and/or other materials provided with the distribution.",
+  "",
+  "  Neither the name of the Eclipse Foundation, Inc. nor the names of its",
+  "  contributors may be used to endorse or promote products derived from this",
+  "  software without specific prior written permission.",
+  "",
+  "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND",
+  "ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED",
+  "WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE",
+  "DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR",
+  "ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES",
+  "(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;",
+  "LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON",
+  "ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT",
+  "(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS",
+  "SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+ ],
+ "cases": [
+  {
+   "desc": "AA - simple polygons",
+   "a": [
+    [[10, 10], [100, 10], [100, 100], [10, 100], [10, 10]]
+   ],
+   "b": [
+    [[50, 50], [200, 50], [200, 200], [50, 200], [50, 50]]
+   ],
+   "results": {
+    "intersection": [
+     [
+      [[50, 50], [50, 100], [100, 100], [100, 50], [50, 50]]
+     ]
+    ],
+    "union": [
+     [
+      [[10, 10], [10, 100], [50, 100], [50, 200], [200, 200], [200, 50], [100, 50], [100, 10], [10, 10]]
+     ]
+    ],
+    "difference": [
+     [
+      [[10, 10], [10, 100], [50, 100], [50, 50], [100, 50], [100, 10], [10, 10]]
+     ]
+    ],
+    "symmetric_difference": [
+     [
+      [[10, 10], [10, 100], [50, 100], [50, 50], [100, 50], [100, 10], [10, 10]]
+     ],
+     [
+      [[50, 100], [50, 200], [200, 200], [200, 50], [100, 50], [100, 100], [50, 100]]
+     ]
+    ]
+   }
+  },
+  {
+   "desc": "AA - A with hole intersecting B",
+   "a": [
+    [[20, 20], [20, 160], [160, 160], [160, 20], [20, 20]],
+    [[140, 140], [40, 140], [40, 40], [140, 40], [140, 140]]
+   ],
+   "b": [
+    [[80, 100], [220, 100], [220, 240], [80, 240], [80, 100]]
+   ],
+   "results": {
+    "intersection": [
+     [
+      [[80, 140], [80, 160], [160, 160], [160, 100], [140, 100], [140, 140], [80, 140]]
+     ]
+    ],
+    "union": [
+     [
+      [[20, 20], [20, 160], [80, 160], [80, 240], [220, 240], [220, 100], [160, 100], [160, 20], [20, 20]],
+      [[80, 100], [80, 140], [40, 140], [40, 40], [140, 40], [140, 100], [80, 100]]
+     ]
+    ],
+    "difference": [
+     [
+      [[20, 20], [20, 160], [80, 160], [80, 140], [40, 140], [40, 40], [140, 40], [140, 100], [160, 100], [160, 20], [20, 20]]
+     ]
+    ],
+    "symmetric_difference": [
+     [
+      [[20, 20], [20, 160], [80, 160], [80, 140], [40, 140], [40, 40], [140, 40], [140, 100], [160, 100], [160, 20], [20, 20]]
+     ],
+     [
+      [[80, 100], [80, 140], [140, 140], [140, 100], [80, 100]]
+     ],
+     [
+      [[80, 160], [80, 240], [220, 240], [220, 100], [160, 100], [160, 160], [80, 160]]
+     ]
+    ]
+   }
+  },
+  {
+   "desc": "AA - simple polygons #2",
+   "a": [
+    [[20, 340], [330, 380], [50, 40], [20, 340]]
+   ],
+   "b": [
+    [[210, 320], [140, 270], [0, 270], [140, 220], [210, 320]]
+   ],
+   "results": {
+    "intersection": [
+     [
+      [[27, 270], [140, 270], [210, 320], [140, 220], [28, 260], [27, 270]]
+     ]
+    ],
+    "union": [
+     [
+      [[20, 340], [330, 380], [50, 40], [28, 260], [0, 270], [27, 270], [20, 340]]
+     ]
+    ],
+    "difference": [
+     [
+      [[20, 340], [330, 380], [50, 40], [28, 260], [140, 220], [210, 320], [140, 270], [27, 270], [20, 340]]
+     ]
+    ],
+    "symmetric_difference": [
+     [
+      [[20, 340], [330, 380], [50, 40], [28, 260], [140, 220], [210, 320], [140, 270], [27, 270], [20, 340]]
+     ],
+     [
+      [[27, 270], [28, 260], [0, 270], [27, 270]]
+     ]
+    ]
+   }
+  },
+  {
+   "desc": "AA - simple polygons intersecting in P, L and A",
+   "a": [
+    [[0, 0], [110, 0], [110, 60], [40, 60], [180, 140], [40, 220], [110, 260], [0, 260], [0, 0]]
+   ],
+   "b": [
+    [[220, 0], [110, 0], [110, 60], [180, 60], [40, 140], [180, 220], [110, 260], [220, 260], [220, 0]]
+   ],
+   "results": {
+    "difference": [
+     [
+      [[110, 0], [0, 0], [0, 260], [110, 260], [40, 220], [110, 180], [40, 140], [110, 100], [40, 60], [110, 60], [110, 0]]
+     ]
+    ]
+   }
+  },
+  {
+   "desc": "AA - hole intersecting boundary to produce line",
+   "a": [
+    [[60, 160], [140, 160], [140, 60], [60, 60], [60, 160]]
+   ],
+   "b": [
+    [[160, 160], [100, 160], [100, 100], [160, 100], [160, 160]],
+    [[140, 140], [120, 140], [120, 120], [140, 120], [140, 140]]
+   ],
+   "results": {
+    "union": [
+     [
+      [[60, 160], [100, 160], [140, 160], [160, 160], [160, 100], [140, 100], [140, 60], [60, 60], [60, 160]]
+     ]
+    ],
+    "difference": [
+     [
+      [[60, 160], [100, 160], [100, 100], [140, 100], [140, 60], [60, 60], [60, 160]]
+     ],
+     [
+      [[140, 140], [140, 120], [120, 120], [120, 140], [140, 140]]
+     ]
+    ],
+    "symmetric_difference": [
+     [
+      [[60, 160], [100, 160], [100, 100], [140, 100], [140, 60], [60, 60], [60, 160]]
+     ],
+     [
+      [[140, 140], [140, 160], [160, 160], [160, 100], [140, 100], [140, 120], [120, 120], [120, 140], [140, 140]]
+     ]
+    ]
+   }
+  }
+ ]
+}

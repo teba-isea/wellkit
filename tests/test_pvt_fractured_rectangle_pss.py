@@ -91,7 +91,7 @@ class FracturedRectanglePSSTests(unittest.TestCase):
         ideal=FracturedLinearPSS(
             permeability_m2=g.permeability_m2,
             area_per_side_m2=2*g.half_length_m*g.thickness_m,
-            half_spacing_m=g.half_width_m, viscosity_pa_s=g.viscosity_pa_s,
+            half_width_m=g.half_width_m, viscosity_pa_s=g.viscosity_pa_s,
             context='closed_equal_slabs_infinite_conductivity_linear_pss',
             permeability_unit='m2',area_unit='m2',length_unit='m',viscosity_unit='Pa*s')
         last=float('inf')
@@ -171,11 +171,11 @@ class FracturedRectanglePSSTests(unittest.TestCase):
         for r in [math.nextafter(.25,0),math.nextafter(4,math.inf)]:
             with self.assertRaises(FracturedRectanglePSSError) as caught:
                 self.geometry(half_width_m=r,half_length_m=1,permeability_m2=1,fracture_conductivity_m3=1)
-            self.assertEqual(caught.exception.code,'aspect_window')
+            self.assertEqual(caught.exception.code,'aspect_domain')
         for c in [math.nextafter(.01,0),math.nextafter(1e6,math.inf)]:
             with self.assertRaises(FracturedRectanglePSSError) as caught:
                 self.geometry(half_width_m=1,half_length_m=1,permeability_m2=1,fracture_conductivity_m3=c)
-            self.assertEqual(caught.exception.code,'conductivity_window')
+            self.assertEqual(caught.exception.code,'conductivity_domain')
         g=self.geometry();self.assertEqual(g.length_unit,'m')
         with self.assertRaises(FrozenInstanceError):g.half_length_m=20
         with self.assertRaises(TypeError):self.geometry(skin=1)

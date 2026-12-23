@@ -123,6 +123,9 @@ evaluated only at Pb; its polynomial is **not extrapolated** to high pressure.
 High pressure is covered by Osif and by the Rsw contract that freezes content.
 Denominator H is positive in this domain; there is no internal pole.
 
+The public `fluids.WaterEquilibrium` names `formation_volume_factor_rb_stb`,
+`solution_gwr_scf_stb` and `formation_volume_factor_model`; the names here are
+those of the private kernel record.
 WaterEquilibrium is immutable. It returns Bw in RB/STB, liquid densities in
 lbm/ft³, Rsw in scf/STB, S converted to mg/L, regime and Bw provenance.
 Shared volumetric bases are 60°F/14.65 psia. `regime='gas_saturated'` for p<=Pb

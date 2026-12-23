@@ -6,6 +6,12 @@ from .polygon_mask import polygon_area
 from .subtract_aligned import GridError
 
 
+_REMEDY = (
+    "Wellkit refuses results that touch at a point; move the vertex or edge of one "
+    "input that meets the other there, so the boundaries overlap or stay apart"
+)
+
+
 def _cross(a, b):
     return a[0]*b[1] - a[1]*b[0]
 
@@ -94,7 +100,13 @@ def _canonical(ring):
         if len(keep) == len(ring):
             break
         ring = keep
-    if len(ring) < 3 or len(set(ring)) != len(ring) or _signed(ring) == 0:
+    seen = set()
+    for point in ring:
+        if point in seen:
+            raise GridError('unsupported_topology', "ring", point,
+                            'a result ring that does not pass twice through this point. ' + _REMEDY)
+        seen.add(point)
+    if len(ring) < 3 or _signed(ring) == 0:
         raise GridError(
             'unsupported_topology', "ring", ring,
             'at least 3 distinct vertices with nonzero area',
@@ -102,7 +114,8 @@ def _canonical(ring):
     for i, (a, b) in enumerate(_edges(ring)):
         for j, (c, d) in enumerate(_edges(ring)):
             if j > i+1 and not (i == 0 and j == len(ring)-1) and _meet(a, b, c, d):
-                raise GridError('unsupported_topology', "ring", (a,b,c,d), 'no crossing edges')
+                raise GridError('unsupported_topology', "ring", min(_meet(a, b, c, d)),
+                                'a result ring that does not touch itself at this point. ' + _REMEDY)
     start = min(range(len(ring)), key=ring.__getitem__)
     return ring[start:] + ring[:start]
 
@@ -239,10 +252,12 @@ def overlay_polygons(left, right, *, operation):
         # before rounding so unsupported topology is distinguished from precision loss.
         for i, ring in enumerate(part):
             for other in part[i+1:]:
-                if any(_meet(a, b, c, d) for a, b in _edges(ring) for c, d in _edges(other)):
+                contact = next((shared for a, b in _edges(ring) for c, d in _edges(other)
+                                if (shared := _meet(a, b, c, d))), None)
+                if contact:
                     raise GridError(
-                        'unsupported_topology', "rings", (ring, other),
-                        'disjoint ring boundaries',
+                        'unsupported_topology', "rings", min(contact),
+                        'result rings that do not touch each other at this point. ' + _REMEDY,
                     )
     rounded = _round([ring for part in parts for ring in part])
     result, cursor = [], 0

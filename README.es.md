@@ -48,11 +48,12 @@ La API experimental `decline.compare_monthly_rate_curves` compara curvas exponen
 
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
+| Experimental | `fluids`, `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
-[La viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)
-es estable en `fluids` y está disponible mediante `wellkit.call`.
+[El factor volumétrico del gas a partir de Z](docs/python-api/fluids.md#gas_volume_factor_from_z) y
+[la viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)
+son exportaciones estables de `fluids`, disponibles mediante `wellkit.call`.
 
 Una función puede pasar a estable junto con sus tipos de entrada y resultado
 dentro de un módulo experimental. La promoción exige que la API esté lista y
@@ -73,7 +74,7 @@ Las operaciones estables incluyen los pronósticos mensuales por fase, el
 corte de agua, el cálculo de relaciones mensuales, el historial mensual y por
 intervalos declarados, las mallas de tiempo logarítmicas, la comparación de
 una curva con datos y la productividad con propiedades constantes para pozos
-verticales centrados en rectángulos.
+verticales centrados en rectángulos y en discos, y fracturas de ancho completo entre dos bloques.
 Consulta la [referencia de Python](docs/python-api/README.md) y las
 [operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 

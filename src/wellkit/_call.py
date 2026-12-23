@@ -7,8 +7,8 @@ from inspect import signature
 from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
-from . import series, statistical_decline, typewell
+from . import __version__, decline, fluids, multiphase, patterns, production, production_clock, ratio_fit
+from . import reservoir, series, spatial, statistical_decline, sweep, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._kernels.pvt.water_state import water_viscosity_kestin
@@ -32,10 +32,19 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "fluids.gas_volume_factor_from_z": (fluids.gas_volume_factor_from_z, 1),
     "fluids.water_viscosity_kestin": (water_viscosity_kestin, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
+    "multiphase.forecast_gas_continuous": (multiphase.forecast_gas_continuous, 1),
+    "multiphase.forecast_oil_continuous": (multiphase.forecast_oil_continuous, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),
+    "patterns.aggregate_monthly": (patterns.aggregate_monthly, 1),
+    "patterns.allocate_monthly": (patterns.allocate_monthly, 1),
+    "patterns.assign_monthly": (patterns.assign_monthly, 1),
+    "patterns.geodesic_geometry": (patterns.geodesic_geometry, 1),
+    "patterns.planar_geometry": (patterns.planar_geometry, 1),
+    "patterns.reconcile_monthly": (patterns.reconcile_monthly, 1),
     "production.compare_monthly": (production.compare_monthly, 1),
     "production.compare_monthly_or_persistence": (production.compare_monthly_or_persistence, 1),
     "production.forecast_monthly": (production.forecast_monthly, 1),
@@ -46,6 +55,11 @@ _OPERATIONS = {
     "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
     "production_clock.prepare_monthly_history": (production_clock.prepare_monthly_history, 1),
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
+    "ratio_fit.fit_monthly_ratio": (ratio_fit.fit_monthly_ratio, 1),
+    "ratio_fit.project_monthly_ratios": (ratio_fit.project_monthly_ratios, 1),
+    "reservoir.fit": (reservoir.fit, 1),
+    "reservoir.forecast": (reservoir.forecast, 1),
+    "reservoir.forecast_tabulated": (reservoir.forecast_tabulated, 1),
     "reservoir.productivity": (reservoir.productivity, 1),
     "series.average_daily_rate": (series.average_daily_rate, 1),
     "series.bourdet_derivative": (series.bourdet_derivative, 1),
@@ -70,7 +84,20 @@ _OPERATIONS = {
     "series.select_dates": (series.select_dates, 1),
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
+    "spatial.contours": (spatial.contours, 1),
+    "spatial.coverage_integral": (spatial.coverage_integral, 1),
+    "spatial.interpolate": (spatial.interpolate, 1),
+    "spatial.mask_centers": (spatial.mask_centers, 1),
+    "spatial.overlay": (spatial.overlay, 1),
+    "spatial.polygon_area": (spatial.polygon_area, 1),
+    "spatial.resample_bilinear": (spatial.resample_bilinear, 1),
+    "spatial.subtract": (spatial.subtract, 1),
     "statistical_decline.objective": (statistical_decline.objective, 1),
+    "sweep.allocate": (sweep.allocate, 1),
+    "sweep.fronts": (sweep.fronts, 1),
+    "sweep.isolated_radial_partition": (sweep.isolated_radial_partition, 1),
+    "sweep.radial_travel_time": (sweep.radial_travel_time, 1),
+    "sweep.trace": (sweep.trace, 1),
     "typewell.align": (typewell.align, 1),
     "typewell.cohort_volumes": (typewell.cohort_volumes, 1),
     "typewell.empirical_cdf": (typewell.empirical_cdf, 1),
@@ -187,6 +214,41 @@ def _early_monthly_audit(request, error):
     return audit
 
 
+def _experimental_option(field, type_name):
+    return WellkitError(f"experimental_operation: {field} = {type_name}. "
+                        "Expected an option with a stable call contract",
+                        code="experimental_operation", field=field)
+
+
+def _experimental_continuous_input(request):
+    """Return (field, type) of an option the continuous forecasts accept only in Python.
+
+    The codec does not register these records, so they are refused before decoding.
+    """
+    def kind(value):
+        return value.get("type") if type(value) is dict else None
+
+    for key in ("gor", "wor", "cgr", "wgr"):
+        if kind(request.get(key)) == "multiphase.PowerRatio":
+            return key, "PowerRatio"
+    if request.get("clock") is not None:
+        return "clock", "ForecastClock"
+    primary = request.get("primary")
+    data = primary.get("data") if type(primary) is dict else None
+    curve = kind(data.get("curve")) if type(data) is dict else None
+    if curve in ("decline.SegmentedTHM", "decline.SmoothTHM"):
+        return "primary.curve", curve.removeprefix("decline.")
+    return None
+
+
+def _lacks_neighbor_count(method):
+    """Whether an interpolation method envelope omits ``max_neighbors`` entirely."""
+    if type(method) is not dict or method.get("type") not in ("spatial.IDW", "spatial.ThinPlate",
+                                                            "spatial.Kriging"):
+        return False
+    return type(method.get("data")) is dict and "max_neighbors" not in method["data"]
+
+
 def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
@@ -216,8 +278,14 @@ def call(operation_id: str, request: dict) -> dict:
         prior = request_args.get("prior")
         if (name == "statistical_decline.objective" and type(prior) is dict
                 and prior.get("type") == "statistical_decline.Prior"):
-            raise WellkitError("experimental options have no stable call contract",
-                               code="experimental_operation", field="prior")
+            raise _experimental_option("prior", "Prior")
+        if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
+            raise _experimental_option(*refused)
+        # The codec would only say "unexpected fields"; name the missing one.
+        if name == "spatial.interpolate" and _lacks_neighbor_count(request_args.get("method")):
+            raise WellkitError("invalid_options: method.max_neighbors is missing. Expected the number "
+                               "of nearest samples to use, for example 8",
+                               code="invalid_options", field="max_neighbors")
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
@@ -225,8 +293,7 @@ def call(operation_id: str, request: dict) -> dict:
         for key, parameter in parameters.parameters.items():
             value = arguments.get(key, parameter.default)
             if getattr(type(value), "__stability__", None) == "experimental":
-                raise WellkitError("experimental options have no stable call contract",
-                                   code="experimental_operation", field=key)
+                raise _experimental_option(key, type(value).__name__)
         if (name == "decline.eur_sensitivity"
                 and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):
             raise WellkitError("only method='ordinary' has a stable call contract",

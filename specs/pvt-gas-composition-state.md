@@ -56,18 +56,19 @@ names. Positive finite mass in g/mol and non-empty reference; there is no catalo
 or mass inferred from gravity. References are kept, without authenticating their
 physical validity. Changing mass modifies M and rho, not the EOS, Bg or Cg.
 
-`pressure_kpa`, `temperature_k`, `reference_pressure_kpa`,
-`reference_temperature_k` are required. The API applies the gas-phase hypothesis
+`pressure_kpa`, `temperature_k`, `standard_pressure_kpa`,
+`standard_temperature_k` are required. The API applies the gas-phase hypothesis
 at both states. Both pressures are **absolute** and temperatures are in K.
 There is no default standard state. The caller chooses and declares the state to
 use as standard or reference; the API solves another root there with the same
 composition and data.
 It does not assume reference Z equal to one, nor component or condensate loss.
 
-`CompositionGasState` is immutable and contains `reservoir` and `reference`
+`CompositionGasState` is immutable and contains `reservoir` and `standard`
 (`PRGasVolume` results with their inputs and roots), masses ordered by name,
-`molar_mass_g_mol`, `density_kg_m3`, `bg_m3_m3`, `dz_dp_per_kpa` and
-`cg_per_kpa`. Properties `z_factor` and `reference_z_factor` access each root.
+`molar_mass_g_mol`, `density_kg_m3`, `formation_volume_factor_m3_m3`,
+`dz_dp_per_kpa` and `compressibility_per_kpa`. Properties `z_factor` and
+`standard_z_factor` access each root.
 Bg expresses reservoir-state m³ per reference m³; Cg and dZ/dp are in kPa⁻¹.
 They are not automatically converted to psi, scf or bbl.
 
@@ -81,13 +82,13 @@ state = gas_from_composition(
     rows, interactions=[],
     molar_masses=[ComponentMolarMass("HC-A", 16.0, "Synthetic mass")],
     pressure_kpa=1000.0, temperature_k=400.0,
-    reference_pressure_kpa=100.0, reference_temperature_k=400.0,
+    standard_pressure_kpa=100.0, standard_temperature_k=400.0,
 )
 assert abs(state.z_factor - 0.9910885702814650) < 2e-13
-assert abs(state.reference_z_factor - 0.9990816953472512) < 2e-13
+assert abs(state.standard_z_factor - 0.9990816953472512) < 2e-13
 assert abs(state.density_kg_m3 - 4.854151632828101) < 2e-11
-assert abs(state.bg_m3_m3 - 0.09919995280636104) < 2e-13
-assert abs(state.cg_per_kpa - 0.0010086844820427683) < 2e-15
+assert abs(state.formation_volume_factor_m3_m3 - 0.09919995280636104) < 2e-13
+assert abs(state.compressibility_per_kpa - 0.0010086844820427683) < 2e-15
 ```
 
 ## Domain and rejections
@@ -111,7 +112,7 @@ representable finite positive M/rho/Bg are required. Success at every point of
 the envelope is not promised.
 
 `GasCompositionStateError(ValueError)` exposes `code` and `field`. Errors inherited
-from EOS keep their code with prefix `reservoir.` or `reference.` in the field.
+from EOS keep their code with prefix `reservoir.` or `standard.` in the field.
 Own codes: `invalid_collection`, `invalid_text`, `invalid_number`,
 `invalid_domain`, `invalid_molar_mass`, `duplicate_molar_mass`,
 `molar_mass_names_mismatch`, `ill_conditioned_root`, `numeric_range`,

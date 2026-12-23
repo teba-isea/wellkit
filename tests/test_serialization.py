@@ -2,6 +2,7 @@
 
 import inspect
 import json
+from dataclasses import fields, is_dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -9,12 +10,16 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import (
+from wellkit import (fluids, 
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
+from wellkit import patterns as pt, spatial as sp, sweep as sw
+from wellkit._call import _OPERATIONS
+
+from .test_call import REQUESTS
 
 START = date(2024, 1, 1)
 END = date(2024, 2, 1)
@@ -65,6 +70,16 @@ WOR = mp.MonthlyRatios("WOR", [MONTHLY_RATIO])
 PHASE_FORECAST = mp.forecast_oil([VOLUME], gor=GOR, wor=WOR, gas_basis=BASIS)
 RATIO_HISTORY = rf.derive_monthly_ratios("GOR", [VOLUME], [], gas_basis=BASIS,
                                          allow_missing_associated=True)
+PRIMARY_CURVE = mp.PrimaryCurve(d.Arps(START, 100, 0.01, 0), "STB/day")
+CONTINUOUS = mp.forecast_oil_continuous(PRIMARY_CURVE, start=START, horizon=date(2024, 3, 1),
+                                        gor=GOR, wor=mp.ConstantRatio("WOR", 1), gas_basis=BASIS)
+FIT_HISTORY = rf.derive_monthly_ratios(
+    "WOR", [d.MonthlyVolume(date(2023, m, 1), 300) for m in (10, 11, 12)],
+    [d.MonthlyVolume(date(2023, m, 1), m) for m in (10, 11, 12)], gas_basis=BASIS,
+)
+RATIO_FIT = rf.fit_monthly_ratio(FIT_HISTORY, domain="cumulative", method="linear")
+PROJECTED = rf.project_monthly_ratios(RATIO_FIT, [d.MonthlyVolume(date(2024, 1, 1), 300)],
+                                      gas_basis=BASIS, extrapolate=True)
 REPORT = clock.IntervalReport(START, END, END, 310, 10)
 INTERVAL, = clock.prepare_interval_history(
     [REPORT], periods=[s.Period(START, END)], start=START, cutoff=END,
@@ -72,11 +87,37 @@ INTERVAL, = clock.prepare_interval_history(
 RECTANGLE = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10,
                                          viscosity_pa_s=0.001, well_radius_m=0.1,
                                          side_x_m=1000, side_y_m=2000, skin=1)
+STEP = reservoir.PressureInterval(0, 10, 1e7, 1e7)
+TANK = reservoir.forecast(RECTANGLE, [1, 10], initial_pressure_pa=2e7,
+                          bottomhole_pressure_pa=[STEP], storage_m3_per_pa=1e-6)
+POINT = reservoir.ConstitutivePoint(5e6, 8e-4, 2e-9)
+TABULATED = reservoir.forecast_tabulated(
+    [10], table=[POINT, reservoir.ConstitutivePoint(3e7, 1e-3, 3e-9)], initial_pressure_pa=2e7,
+    bottomhole_pressure_pa=1e7, inventory_reference_pressure_pa=5e6)
+RATE_ROWS = [reservoir.RateObservation(100.0*i, 0.1/i) for i in range(1, 5)]
+STORAGE = reservoir.FitStorage(storage_bounds_m3_per_pa=(1e-7, 1e-4))
+FITTED = reservoir.fit(RATE_ROWS, well=RECTANGLE, parameters=STORAGE, initial_pressure_pa=2e7,
+                       bottomhole_pressure_pa=1e7, fit_start_s=0, fit_stop_s=1000)
+TANK_RECORDS = (
+    reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9), STEP, TANK, TANK.states[0],
+    POINT, reservoir.TabulatedOptions(), TABULATED, TABULATED.states[0], RATE_ROWS[0],
+    reservoir.PressureObservation(1, None), reservoir.CumulativeObservation(1, 2.0, False),
+    STORAGE, reservoir.FitProductivityAndStorage(productivity_bounds_m3_per_pa_s=(1e-10, 1e-8),
+                                                 storage_bounds_m3_per_pa=(1e-7, 1e-4)),
+    FITTED, FITTED.modeled_states[0],
+)
 
+DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
+                              well_radius_m=0.1, drainage_radius_m=500, skin=0)
+SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
+                                 half_width_m=200, viscosity_pa_s=0.001)
 SAMPLES = (
-    BASIS, GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
+    DISK, SLABS,
+    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED, BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
+                                          standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
+    *TANK_RECORDS,
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
@@ -146,7 +187,48 @@ SAMPLES = (
     sd.Observation(0, 10, 1), sd.Noise(.5, .2, 1.5), sd.PowerLoss(2, "log"), sd.Weights(None, 0),
     sd.objective((1, 1, 0), [sd.Observation(0, 10, 1)], loss=sd.PowerLoss(2, "log"),
                  weights=sd.Weights(None, 0)),
+    sp.Grid(x=(0, 1), y=(0,), values=(1, None), crs="L", coordinate_unit="m", value_unit="u"),
+    sp.GridGeometry(x=(0,), y=(0,), crs="L", coordinate_unit="m"),
+    sp.Sample(x=0, y=0, value=1),
+    sp.SampleSet(samples=(sp.Sample(x=0, y=0, value=1),), crs="L", coordinate_unit="m", value_unit="u"),
+    sp.Polygon(exterior=((0, 0), (4, 0), (0, 4), (0, 0)), holes=(((1, 1), (2, 1), (1, 2), (1, 1)),),
+               crs="L", coordinate_unit="m"),
+    sp.CoverageIntegral(covered_area=1., uncovered_area=0., integral=None, has_coverage=True,
+                        crs="L", coordinate_unit="m", value_unit="u"),
+    sp.ContourLine(level=1., points=((0., 0.), (1., 1.)), closed=False, crs="L",
+                   coordinate_unit="m", value_unit="u"),
+    sp.IDW(power=2, max_neighbors=3), sp.ThinPlate(max_neighbors=3),
+    sp.LinearVariogram(nugget=0, slope=1),
+    sp.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=2),
+    sp.Kriging(variogram=sp.LinearVariogram(nugget=0, slope=1), max_neighbors=3),
 )
+
+
+def _pattern_samples():
+    """One instance of each pattern and sweep record, taken from the JSON call requests."""
+    found = {}
+
+    def walk(value):
+        if is_dataclass(value):
+            if type(value).__module__.startswith(("wellkit.patterns", "wellkit.sweep",
+                                                  "wellkit._kernels.patterns")):
+                found.setdefault(type(value), value)
+            for field in fields(value):
+                walk(getattr(value, field.name))
+        elif type(value) is tuple:
+            for item in value:
+                walk(item)
+
+    walk((pt.Sum(), pt.InverseGeodesic(1., 90.), sw.ExplicitWeights(weights=(sw.SeedWeight("I", 0, 1, 2),)),
+          sw.Anisotropic(tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))))
+    for name, arguments in REQUESTS.items():
+        if name.startswith(("patterns.", "sweep.")):
+            walk(tuple(arguments.values()))
+            walk(_OPERATIONS[name][0](**arguments))
+    return tuple(found.values())
+
+
+SAMPLES += _pattern_samples()
 
 
 # These public experimental records belong to the Python API only.
@@ -188,7 +270,7 @@ def public_records():
         f"{module.__name__.removeprefix('wellkit.')}.{name}": record
         for module in _MODULES
         for name in module.__all__
-        if inspect.isclass(record := vars(module)[name])
+        if inspect.isclass(record := vars(module)[name]) and is_dataclass(record)
         and (module.__stability__ == "stable" or getattr(record, "__stability__", None) == "stable")
     }
 

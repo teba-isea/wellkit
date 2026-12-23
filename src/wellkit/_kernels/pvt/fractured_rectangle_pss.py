@@ -3,43 +3,28 @@
 SI, two faces and two equal wings, isotropic matrix, zero fracture storage.
 See specs/pvt-fractured-rectangle-pss.md for the boundary-value derivation.
 """
-from ..._errors import WellkitError
 from dataclasses import dataclass, field
 from fractions import Fraction
 from math import exp, expm1, fsum, isfinite, log, pi
 
 from .pss_material_balance import pss_material_balance
+from .well_rejection import WellRejection, finite, number, ratio
 
 __all__ = ['FracturedRectanglePSSError', 'FracturedRectanglePSS']
 
 
-class FracturedRectanglePSSError(WellkitError):
+class FracturedRectanglePSSError(WellRejection):
     """Rejected geometry, numerical window or representable range."""
 
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
 
-
-def _positive(value, code):
-    if type(value) not in (int, float):
-        raise FracturedRectanglePSSError(code)
-    try:
-        value = float(value)
-    except OverflowError as exc:
-        raise FracturedRectanglePSSError(code) from exc
-    if not isfinite(value) or value <= 0:
-        raise FracturedRectanglePSSError(code)
-    return value
-
-
-def _representable(exact, code):
+def _representable(exact, code, name, unit):
     try:
         value = float(exact)
-    except OverflowError as exc:
-        raise FracturedRectanglePSSError(code) from exc
+    except OverflowError:
+        value = 0.0
     if not isfinite(value) or value <= 0:
-        raise FracturedRectanglePSSError(code)
+        raise FracturedRectanglePSSError(code, f'{name} must round to a positive finite float',
+                                         field=name, unit=unit)
     return value
 
 
@@ -108,9 +93,11 @@ class FracturedRectanglePSS:
         if (self.permeability_unit, self.fracture_conductivity_unit,
                 self.length_unit, self.viscosity_unit) != ('m2', 'm3', 'm', 'Pa*s'):
             raise FracturedRectanglePSSError('unsupported_units')
-        for name in ('permeability_m2', 'fracture_conductivity_m3', 'half_width_m',
-                     'half_length_m', 'thickness_m', 'viscosity_pa_s'):
-            object.__setattr__(self, name, _positive(getattr(self, name), 'invalid_'+name))
+        for name, unit in (('permeability_m2', 'm2'), ('fracture_conductivity_m3', 'm3'),
+                           ('half_width_m', 'm'), ('half_length_m', 'm'), ('thickness_m', 'm'),
+                           ('viscosity_pa_s', 'Pa*s')):
+            object.__setattr__(self, name, number(getattr(self, name), FracturedRectanglePSSError,
+                                                  name, unit))
         k = Fraction(self.permeability_m2)
         h = Fraction(self.thickness_m)
         H = Fraction(self.half_length_m)
@@ -118,19 +105,25 @@ class FracturedRectanglePSS:
         conductivity = Fraction(self.fracture_conductivity_m3)/(k*H)
         # Compare exact ratios of supplied floats before conversion; do not clip.
         if not Fraction(1, 4) <= aspect <= 4:
-            raise FracturedRectanglePSSError('aspect_window')
+            raise FracturedRectanglePSSError('aspect_domain',
+                f'half_width_m / half_length_m must be from 0.25 to 4, got {ratio(aspect)}',
+                field='half_width_m', value=finite(ratio(aspect)), unit='dimensionless',
+                limit=[0.25, 4])
         if not Fraction(1, 100) <= conductivity <= 10**6:
-            raise FracturedRectanglePSSError('conductivity_window')
+            raise FracturedRectanglePSSError('conductivity_domain',
+                'fracture_conductivity_m3 / (permeability_m2 * half_length_m) must be from 0.01 '
+                f'to 1e+06, got {ratio(conductivity)}', field='fracture_conductivity_m3',
+                value=finite(ratio(conductivity)), unit='dimensionless', limit=[0.01, 10**6])
         r, c = float(aspect), float(conductivity)
         b = _dimensionless_resistance(r, c)
         resistance = Fraction(self.viscosity_pa_s)*Fraction(b)/(k*h)
         object.__setattr__(self, 'aspect_ratio', r)
         object.__setattr__(self, 'dimensionless_conductivity', c)
         object.__setattr__(self, 'dimensionless_resistance', b)
-        object.__setattr__(self, 'resistance_pa_s_per_m3',
-                           _representable(resistance, 'resistance_range'))
-        object.__setattr__(self, 'productivity_m3_per_pa_s',
-                           _representable(1/resistance, 'productivity_range'))
+        for name, exact, code, unit in (
+                ('resistance_pa_s_per_m3', resistance, 'resistance_range', 'Pa*s/m3'),
+                ('productivity_m3_per_pa_s', 1/resistance, 'productivity_range', 'm3/(Pa*s)')):
+            object.__setattr__(self, name, _representable(exact, code, name, unit))
 
     def forecast(self, times_s, *, initial_pressure_pa, bottomhole_pressure_pa,
                  storage_m3_per_pa, pressure_unit, volume_unit, time_unit):

@@ -170,7 +170,7 @@ class PressureScheduleTests(unittest.TestCase):
         for values in ((0,0,1,1),(1,0,1,1),(0,1,-1,1)):
             with self.assertRaises(ValueError):
                 PressureInterval(*values)
-        for changes in (dict(storage=0),dict(productivity=0),dict(productivity=-1),dict(initial_pressure=-1),
+        for changes in (dict(storage=0),dict(productivity=-1),dict(initial_pressure=-1),
                         dict(kind="spline"),dict(flow_mode="clip"),dict(units=None)):
             with self.assertRaises(ValueError):
                 evaluate(intervals,[],**changes)
@@ -179,6 +179,9 @@ class PressureScheduleTests(unittest.TestCase):
                 evaluate(intervals,[],storage=bad)
             with self.assertRaises(ValueError):
                 PressureInterval(0,1,bad,100)
+        # A zero J leaves the tank pressure unchanged and produces nothing.
+        still=evaluate(intervals,[(1,"left")],productivity=0).states[0]
+        self.assertEqual((still.rate,still.cumulative),(0,0))
         for values in (("","s","Pa"),("m3","day","Pa"),("m3","s","psi")):
             with self.assertRaises(ValueError):
                 ScheduleUnits(*values)

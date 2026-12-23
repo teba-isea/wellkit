@@ -98,7 +98,7 @@ off-axis permeabilities. Scaled-length evaluation keeps the computed float h',
 without snapping inputs to the boundary.
 
 Derived properties: `anisotropy_ratio`, `scaled_aspect`,
-`effective_permeability_m2`, `log_shape_factor`, `resistance` and
+`effective_permeability_m2`, `log_shape_factor`, `total_resistance` and
 `productivity_m3_per_pa_s`. They are not input parameters. sqrt(kx) times sqrt(kz)
 is computed to avoid intermediate kx*kz product; J uses Fraction of the floats
 (including math 2*pi) before final rounding. Non-representable finite positive J is
@@ -117,8 +117,8 @@ computed.
 `AnisotropicHorizontalPSSError(ValueError)` exposes `.code`: context, units,
 numbers in order kx/kz/mu/a/b/h/L/rw, penetration, R, u, length, radius and J range.
 Codes `unsupported_context`, `unsupported_units`, `invalid_<field_name>`,
-`unsupported_penetration`, `anisotropy_domain`, `scaled_aspect_domain`,
-`scaled_length_domain`, `scaled_radius_domain`, `productivity_range`. Forecast
+`unsupported_penetration`, `anisotropy_domain`, `aspect_domain`,
+`length_domain`, `radius_domain`, `productivity_range`. Forecast
 errors propagate as `MaterialBalanceError` of the public balance API. Units,
 radii, skin or storage are not changed to rescue a rejected call.
 
@@ -149,3 +149,9 @@ pressure, Brigham equivalent radius, damage/stimulation, open boundaries, initia
 transient phase, variable PVT, multiphase and field applications. sR is not
 implemented from a shared name nor is #69 modified. The broad horizontal-geometry
 item is not closed.
+
+## Public status: experimental
+
+`reservoir.HorizontalAnisotropic` stays experimental, for the same reason as the
+[isotropic well](pvt-horizontal-pss.md#public-status-experimental): no citable
+published case has been checked.

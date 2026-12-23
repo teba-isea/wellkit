@@ -1,5 +1,7 @@
 # Coverage contract: horizontal PSS forecast in three domains
 
+In the public `reservoir` module, the three horizontal wells are experimental.
+
 ## Status and scope
 
 The verified capability consists of obtaining geometric resistance, productivity

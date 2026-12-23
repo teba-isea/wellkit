@@ -182,7 +182,7 @@ FracturedRectanglePSSError(ValueError) exposes `code`:
 | unsupported_context | assumptions other than declared rectangle |
 | unsupported_units | labels other than m2/m3/m/Pa*s |
 | invalid_<numeric field> | invalid type, finiteness or positivity |
-| aspect_window / conductivity_window | exact ratio outside window |
+| aspect_domain / conductivity_domain | exact ratio outside window |
 | resistance_range / productivity_range | R/J infinite or rounded to zero |
 
 There are no ignored skin parameters: unknown arguments give TypeError.

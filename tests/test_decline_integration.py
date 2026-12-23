@@ -40,8 +40,8 @@ def test_robust_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
     profile = decline.ArpsProfile(arps.anchor, arps.q0_bbl_day, arps.decline_per_day, arps.b)
     phases = multiphase.forecast_oil_continuous(
         multiphase.PrimaryCurve(arps, "STB/day"), start=FEBRUARY, horizon=MARCH,
-        gas_basis=GAS_BASIS, gor=multiphase.InstantaneousConstant("GOR", 450),
-        wor=multiphase.InstantaneousConstant("WOR", .25),
+        gas_basis=GAS_BASIS, gor=multiphase.ConstantRatio("GOR", 450),
+        wor=multiphase.ConstantRatio("WOR", .25),
     )
     row, = phases.rows
     # Integral of q0 / (1 + nominal * t) over the 29 days of February 2024.
@@ -62,8 +62,8 @@ def test_robust_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
 def test_fractional_age_constructors_feed_continuous_phase_forecast(model):
     result = multiphase.forecast_oil_continuous(
         multiphase.PrimaryCurve(model, "STB/day"), start=FEBRUARY, horizon=MARCH,
-        gas_basis=GAS_BASIS, gor=multiphase.InstantaneousConstant("GOR", 2),
-        wor=multiphase.InstantaneousConstant("WOR", .5),
+        gas_basis=GAS_BASIS, gor=multiphase.ConstantRatio("GOR", 2),
+        wor=multiphase.ConstantRatio("WOR", .5),
     )
     row, = result.rows
     if isinstance(model, decline.Duong):

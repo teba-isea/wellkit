@@ -24,8 +24,8 @@ def main():
                   ForecastClock("productive", interruptions=outages, primary_active_days=0)):
         forecast = mp.forecast_oil_continuous(
             primary, start=february, horizon=march, clock=clock,
-            gor=mp.InstantaneousConstant("GOR", 600),
-            wor=mp.InstantaneousConstant("WOR", 0.2),
+            gor=mp.ConstantRatio("GOR", 600),
+            wor=mp.ConstantRatio("WOR", 0.2),
             gas_basis=mp.GasStandard(14.7, 60),
         )
         row = forecast.rows[0]

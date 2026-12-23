@@ -1,13 +1,16 @@
 # `wellkit.sweep`
 
-Streamlines, pore travel times, particle fronts and injector-producer allocation in a planar field of radial wells. The field is a superposition of signed point sources in a homogeneous layer: positive rate injects, negative produces, zero is inactive. Rates are net volume rates at reservoir conditions (`rate_basis="reservoir"`). Every rejection raises `wellkit.WellkitError` with a stable `error.code`.
+Streamlines, pore travel times, particle fronts and injector-producer allocation in a planar field of radial wells. The field is a superposition of signed point sources in a homogeneous layer: positive rate injects, negative produces, zero is inactive. Rates are net volume rates at reservoir conditions (`rate_basis="reservoir"`). Every rejection raises `wellkit.WellkitError` with a stable `error.code`, `error.field` and a message that names the value and its limit.
+
+The module is stable, with `wellkit.call` operations `sweep.trace`, `sweep.fronts`, `sweep.radial_travel_time`, `sweep.allocate` and `sweep.isolated_radial_partition`. `Anisotropic` permeability is experimental.
 
 ## Shared records
 
 - `RadialWell(well_id, x, y, rate)`: projected coordinates and signed rate.
-- Field spec, one of:
+- `WellField(wells, coordinate_space, length_unit, rate_unit, rate_basis)`, keyword-only: what `trace` and `fronts` share. `coordinate_space="projected"`, `length_unit` in `m`, `km`, `ft`, `rate_unit` in `m3/day`, `bbl/day`. `trace` and `fronts` check the wells and units: an item of `wells` that is not a `RadialWell` is rejected there with `invalid_well`, not when the record is built.
+- `permeability`, required, one of:
   - `Isotropic()`: uniform permeability.
-  - `Anisotropic(tensor, origin)`: `tensor` is `PermeabilityTensor(xx, xy, yy, tensor_unit="relative")`, symmetric positive definite; `origin` is the (x, y) origin of the affine metric frame. Tracing runs in the metric frame and maps back to physical x/y; metric circles become physical ellipses.
+  - `Anisotropic(tensor, origin)` (experimental): `tensor` is `PermeabilityTensor(xx, xy, yy, tensor_unit="relative")`, symmetric positive definite; `origin` is the (x, y) origin of the affine metric frame. Tracing runs in the metric frame and maps back to physical x/y; metric circles become physical ellipses.
 - `TraceControls(metric_bounds, seed_count, metric_seed_radius, metric_step, metric_stop_radius, max_steps, cancellation_tolerance)`: fixed-step Euler controls, all required. Lengths are metric-frame lengths; for `Isotropic` they are physical lengths. `seed_count` is 1 to 1024, `max_steps` 1 to 100000, seeds times steps at most 1000000, `metric_seed_radius > metric_stop_radius > 0`, `0 <= cancellation_tolerance < 1`.
 - `TimingControls(max_panel_length, max_panels, exclusion_radius, minimum_speed, stagnation_tolerance, minimum_forward_cosine)`: Simpson-panel transit controls, all required, metric-frame lengths.
 
@@ -15,11 +18,11 @@ The specs set no verified default for any control, so none has one. The spec cas
 
 ## Streamlines
 
-`trace(wells, field, *, coordinate_space, length_unit, rate_unit, rate_basis, controls, cancel=None) -> StreamlineTrace`
+`trace(well_field, *, permeability, controls, cancel=None) -> StreamlineTrace`
 
 Seeds `seed_count` points uniformly on a circle around every positive-rate well, starting on +x, and follows the normalized field direction. Lines carry geometry only, not time.
 
-- `coordinate_space="projected"`, `length_unit` in `m`, `km`, `ft`, `rate_unit` in `m3/day`, `bbl/day`.
+- Accuracy: fixed-step Euler. See the [measured error](../../specs/pattern-streamlines.md#stability-and-evidence).
 - `cancel`: optional callable returning `bool`, polled every step. A `True` stops tracing and sets `metric_result.cancelled`.
 - `StreamlineTrace(metric_result, physical_lines, tensor, origin)`. `physical_lines` are `Streamline(source_id, seed_index, points, termination, target_id, steps)`. `termination` is one of `producer_reached`, `source_encounter`, `boundary`, `outside_bounds`, `max_steps`, `stagnation`, `no_progress`, `cancelled`.
 - Rejections: `invalid_field`, `invalid_controls`, `invalid_rate_basis`, `invalid_unit`, `invalid_bounds`, `invalid_limit`, `invalid_setting`, `duplicate_well`, `not_spd`.
@@ -28,15 +31,15 @@ Seeds `seed_count` points uniformly on a circle around every positive-rate well,
 from wellkit import sweep
 
 wells = [sweep.RadialWell("I", 0, 0, 31.41592653589793), sweep.RadialWell("P", 10, 0, -31.41592653589793)]
+well_field = sweep.WellField(wells=wells, coordinate_space="projected", length_unit="m",
+                             rate_unit="m3/day", rate_basis="reservoir")
 controls = sweep.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=4, metric_seed_radius=1,
                                metric_step=0.5, metric_stop_radius=0.5, max_steps=200,
                                cancellation_tolerance=1e-12)
-traced = sweep.trace(wells, sweep.Isotropic(), coordinate_space="projected", length_unit="m",
-                     rate_unit="m3/day", rate_basis="reservoir", controls=controls)
+traced = sweep.trace(well_field, permeability=sweep.Isotropic(), controls=controls)
 # seed 0 -> producer_reached "P"; seeds 1, 2, 3 -> boundary
 aniso = sweep.Anisotropic(tensor=sweep.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))
-spd = sweep.trace(wells, aniso, coordinate_space="projected", length_unit="m",
-                  rate_unit="m3/day", rate_basis="reservoir", controls=controls)
+spd = sweep.trace(well_field, permeability=aniso, controls=controls)
 # spd.physical_lines[0].points[0] == (1.414213562373095, 0.0)
 ```
 
@@ -44,7 +47,7 @@ Specs: [pattern-streamlines.md](../../specs/pattern-streamlines.md), [pattern-an
 
 ## Travel times and fronts
 
-`fronts(wells, times, field, *, thickness, porosity, coordinate_space, length_unit, time_unit, rate_unit, rate_basis, trace_controls, timing_controls, cancel=None) -> SweepFronts`
+`fronts(well_field, times, *, permeability, thickness, porosity, time_unit, controls, timing_controls, cancel=None) -> SweepFronts`
 
 Traces the field, times every line by pore transit `dt = ds / |v|` with `v = sum q_i (p - p_i) / (2 pi h phi |p - p_i|^2)`, and samples each line at the requested elapsed times. All seeds start at time zero. Fronts are particle positions, not saturation contours.
 
@@ -58,10 +61,8 @@ Traces the field, times every line by pore transit `dt = ds / |v|` with `v = sum
 ```python
 timing = sweep.TimingControls(max_panel_length=0.1, max_panels=100000, exclusion_radius=0.25,
                               minimum_speed=0, stagnation_tolerance=1e-12, minimum_forward_cosine=0.9)
-result = sweep.fronts(wells, [0, 4, 8], sweep.Isotropic(), thickness=10, porosity=0.25,
-                      coordinate_space="projected", length_unit="m", time_unit="day",
-                      rate_unit="m3/day", rate_basis="reservoir",
-                      trace_controls=controls, timing_controls=timing)
+result = sweep.fronts(well_field, [0, 4, 8], permeability=sweep.Isotropic(), thickness=10,
+                      porosity=0.25, time_unit="day", controls=controls, timing_controls=timing)
 # seed 0 arrives at P after 8.0396 day; at t=4 its position is (5.053, 0.0)
 ```
 
@@ -88,11 +89,9 @@ Spec: [pattern-travel-time.md](../../specs/pattern-travel-time.md).
 
 ## Allocation
 
-`seed_outcomes(lines) -> tuple[SeedTermination, ...]`
+`allocate(injectors, producers, outcomes, *, weighting, rate_unit, rate_basis) -> WeightedAllocation`
 
-Maps traced lines to outcomes: `producer_reached` becomes `arrived`; `cancelled`, `max_steps`, `stagnation` and `no_progress` become `incomplete`; `boundary`, `outside_bounds` and `source_encounter` become `terminated`. Rejects unknown terminations with `invalid_line`.
-
-`allocate(injectors, producers, terminations, weighting, *, rate_unit, rate_basis) -> WeightedAllocation`
+`outcomes` holds traced lines (`trace(...).physical_lines`), `SeedTermination` rows, or both. A line that reached a producer counts as `arrived`; `cancelled`, `max_steps`, `stagnation` and `no_progress` count as `incomplete`; `boundary`, `outside_bounds` and `source_encounter` as `terminated`. Unknown terminations raise `invalid_line`.
 
 Assigns `q_i * (sum of shares of seeds that arrived at producer j)` to each pair. Missing, incomplete and terminated seeds stay unassigned; nothing is renormalized.
 
@@ -107,15 +106,15 @@ Equal seed shares are a convention. Under interference, seed counts are not phys
 - `rate_unit` in `m3/day`, `bbl/day`; `rate_basis="reservoir"`.
 - `WeightedAllocation(pairs, injectors, producers, rate_unit, rate_basis)`:
   - `WeightedPair(injector_id, producer_id, arrivals, flow_fraction, assigned_rate, producer_factor, exact_fraction)` for every injector and producer pair. `flow_fraction` is a float and `exact_fraction` is a `"numerator/denominator"` string.
-  - `WeightedInjectorBalance(balance, weighted_seeds, unweighted_seeds, declared_fraction, assigned_fraction, terminated_fraction, incomplete_fraction, missing_outcome_fraction, unrepresented_fraction, exact)`. The six fraction fields are floats. `exact` has the same fraction fields as `"numerator/denominator"` strings. `balance` is an `InjectorBalance` with seed counts per status and assigned and unassigned rates.
+  - `WeightedInjectorBalance(balance, weighted_seeds, unweighted_seeds, declared_fraction, assigned_fraction, terminated_fraction, incomplete_fraction, missing_outcome_fraction, unrepresented_fraction, exact)`. The six fraction fields are floats. `exact` (`ExactInjectorShares`) has the same fraction fields as `"numerator/denominator"` strings. `balance` is an `InjectorBalance` with seed counts per status and assigned and unassigned rates.
   - `ProducerBalance(producer_id, net_rate, assigned_rate, producer_factor)`. `producer_factor` is assigned rate over produced rate, `None` for zero or unknown production, and is not clamped at 1.
 - Rejections: `invalid_weighting`, `missing_weight`, `overallocated_weights`, `duplicate_seed`, `unknown_injector`, `unknown_producer`, `ambiguous_role`, `invalid_limit`, `invalid_rate_basis`.
 
 ```python
-outcomes = sweep.seed_outcomes(traced.physical_lines)
 allocation = sweep.allocate([sweep.Injector("I", 31.41592653589793, 4)],
                             [sweep.Producer("P", -31.41592653589793)],
-                            outcomes, sweep.EqualSeeds(), rate_unit="m3/day", rate_basis="reservoir")
+                            traced.physical_lines, weighting=sweep.EqualSeeds(),
+                            rate_unit="m3/day", rate_basis="reservoir")
 # pair: arrivals 1, flow_fraction 0.25, assigned_rate 7.854; unassigned_rate 23.562
 ```
 

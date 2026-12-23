@@ -20,11 +20,11 @@ No correlation, fit, dependency, field data or vendor code is added.
 from wellkit.fluids import FreeGasVolumeFactor, water
 
 bg = FreeGasVolumeFactor(
-    bg_rb_scf=0.0012, temperature_f=220, pressure_psia=2000,
+    formation_volume_factor_rb_scf=0.0012, temperature_f=220, pressure_psia=2000,
     standard_temperature_f=60, standard_pressure_psia=14.65,
 )
 state = water(
-    temperature_f=220, pressure_psia=2000, bubble_point_psia=3000,
+    temperature_f=220, pressure_psia=2000, bubblepoint_pressure_psia=3000,
     salinity_weight_percent=10, gas_volume_factor=bg,
 )
 ```
@@ -32,6 +32,10 @@ state = water(
 `water` arguments are keyword-only. `gas_volume_factor` defaults to `None`. The
 salinity basis is `wt_percent_mccain_stock_density` and the viscosity basis is
 `methane_free_nacl_surrogate`.
+`gas_volume_factor` also takes the result of `gas_from_gravity` or
+`gas_volume_factor_from_z`; the same checks apply. The public `WaterState` names
+`bubblepoint_pressure_psia`, and its `equilibrium` names
+`formation_volume_factor_rb_stb` and `solution_gwr_scf_stb`.
 `FreeGasVolumeFactor` is an immutable record validated on entering that function:
 
 - Positive finite value, unit exactly `RB/scf`: barrels of **gas** at row p/T per

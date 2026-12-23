@@ -1,11 +1,49 @@
 # PSS physical fit by mean pressure or cumulative
 
+## Public contract: `reservoir.fit`
+
+Stable since the release after 0.6.0, in Python and `wellkit.call`, with a
+`VerticalRectangle` or `ConstantProductivity` well. It is a numerical method:
+unweighted least squares of the closed-tank model at constant pressures, in Pa, s,
+reservoir m³ and m³/s. Public combinations:
+
+| Observations | S, with J from the well | J and S |
+| --- | --- | --- |
+| rate | at least 3 rows | at least 4 rows |
+| average reservoir pressure | at least 3 rows | rejected: pressure depends only on J/S |
+| cumulative volume from t = 0 | at least 3 rows | at least 4 rows |
+
+Every well model can be used. For J and S, the fitted J is returned in the well by
+scaling its permeability (both kx and kz; permeability and fracture conductivity
+together for `FracturedRectangle`, so anisotropy and dimensionless conductivity
+stay as supplied), or by replacing the constant J. Except in the rate S-only fit,
+the highest J times the last fitted time over the lowest storage bound must be at
+most 1e6.
+
+`informative`, and the `weak_identification` status, come from fixed sensitivity
+thresholds. **The thresholds only label the result.** They do not change the
+search, the fitted values or the bounds, and they are not a statistical test or
+uncertainty interval. No parameter uncertainty is estimated.
+
+### Published case and measured error
+
+NIST Statistical Reference Datasets,
+[Misra1a](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Misra1a.dat),
+y = b₁(1 − e^(−b₂x)), 14 points. **These are dental adsorption data, not data from
+a well.** With x read as seconds and y as cumulative m³, the model is this tank at
+constant pwf: b₁ = S(pᵢ − pwf) and b₂ = J/S. With pᵢ − pwf = 1e7 Pa, Wellkit gives
+b₁ and b₂ within 4.2e-9 relative of the certified 238.94212918 and
+5.5015643181e-4, and a residual sum of squares within 4e-11 relative of the
+certified 0.12455138894.
+
 ## Status and scope
 
 This contract completes selection of **observable objectives** of the physical fit
 in an explicit useful domain: homogeneous closed linear single-phase tank, constant
-bottomhole pressure, validated centered vertical geometry and SI units.
-J comes from radial PSS productivity, with constant effective storage S.
+bottomhole pressure and SI units.
+J comes from any tank closure behind the public well records (vertical disk or rectangle, the
+three horizontal models, the two fracture models, or a supplied constant J),
+with constant effective storage S.
 Historical selection and bounds are required. Geometry, PVT properties or time
 origin are not estimated.
 
@@ -15,25 +53,23 @@ origin are not estimated.
 | Rate | J and S | [fit_productivity_storage](pvt-physical-typecurve-joint-fit.md), unchanged |
 | Mean absolute pressure | S with fixed J | `fit_pressure_storage` |
 | Cumulative volume from t=0 | J and S | `fit_cumulative_productivity_storage` |
+| Cumulative volume from t=0 | S with fixed J | `fit_cumulative_storage` |
 
-The last two entries are imported from
-`wellkit._kernels.pvt.physical_typecurve_observables`. The exclusion of cumulative
-objective in previous specs is overcome **for this new vertical API**;
-their implementations' physics and API are not widened. `PhysicalFitError`,
-[vertical geometry](pvt-vertical-pss.md) and
+The last three entries are imported from
+`wellkit._kernels.pvt.physical_typecurve_observables`. `PhysicalFitError`, the
+[well closures](pvt-vertical-pss.md) and the
 [public balance](pvt-pss-material-balance.md) are reused.
 
 The capability «Physical typecurve fitting with explicit parameters and geometry»
 is **closable within this bounded domain**: verifiable fitting of one or two
 parameters identifiable by the signal, rate/pressure/cumulative objectives,
 explicit selection, forecast of all three observables and diagnostics.
-This does not close equivalence with all geometries or physical formulations.
+This does not close equivalence with all physical formulations.
 Interval-volume objectives, mixed signals, dates/offsets, flowing-pressure
-schedules, variable PVT, unknown initial pressure, surface volume, inferred
-geometry, fractures, other vertical branches and horizontal expansions remain
-excluded. Previous horizontal scope remains partial.
-TODO is not changed. There is no global minimum, uniqueness, statistical confidence
-certificate nor field-data applicability guarantee.
+schedules, variable PVT, unknown initial pressure, surface volume and inferred
+geometry remain excluded. TODO is not changed. There is no global minimum,
+uniqueness, statistical confidence certificate nor field-data applicability
+guarantee.
 
 ## Model and identification
 
@@ -45,7 +81,7 @@ For H=pi−pwf>0, q=J(p−pwf) and S dp/dt=−q produce, with λ=J/S:
 - N(t)=S[pi−p(t)], with N(0)=0.
 
 Pressure alone observes **λ**: changing J→cJ and S→cS leaves p(t) identical.
-Therefore `fit_pressure_storage` fixes J through supplied `VerticalPSS` and fits
+Therefore `fit_pressure_storage` fixes J through the supplied geometry and fits
 only S. The API admits no J bounds nor two parameters. Its rate and volume forecast
 depends on that external J; it is not presented as inferred from pressure.
 
@@ -56,10 +92,11 @@ but early cumulative N≈JHt barely observes S; late N≈SH barely observes J.
 A very short time window may also be ill-conditioned.
 A good SSE is not turned into an identification guarantee.
 
-Geometry has exact type `VerticalPSS`, already validated dimensions/viscosity/skin/
-context. For cumulative, k_fitted=k_reference J/J_reference, since
-J=2πkh/[μ(F+skin)] with fixed geometry. A new geometry is built through the public
-constructor and the original kept. For pressure the same geometry is returned,
+Geometry is an exact instance of one of the closures above, already validated.
+When J and S are fitted, J is proportional to the scaled inputs (permeability; kx
+and kz together; permeability and fracture conductivity together; or the supplied
+constant), so a new geometry is built through the public constructor and the
+original kept. When only S is fitted the same geometry is returned,
 without changing k. Final states and forecast always come from public geometry
 and balance, without duplicating implementation.
 
@@ -159,7 +196,7 @@ logarithmic distance<=1e-8 (only S in pressure). `status` prioritizes
 active.
 
 Conservative numeric domain: extreme λ positive finite representable and distinct;
-λ_max tmax<=100 and λ_min tmin positive representable. All corner models, SH and
+λ_max tmax<=1e6 and λ_min tmin positive representable. All corner models, SH and
 k transformation must be representable in public APIs.
 Amplitude/C>=1e-50 required, for cumulative SL/SU>=1e-50, and for pressure
 H/pi>=1e-12 to resolve the differential. A conditioned denominator that underflows

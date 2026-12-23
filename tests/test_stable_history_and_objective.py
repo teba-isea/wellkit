@@ -241,6 +241,8 @@ def test_prior_is_experimental_in_the_signature_and_refused_by_call():
         "loss": to_dict(PowerLoss(2, "log")), "weights": to_dict(EQUAL),
         "prior": {"wellkit": "0.6.0", "type": "statistical_decline.Prior", "data": {}}})
     assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", "prior")
+    assert reply["error"]["message"] == (
+        "experimental_operation: prior = Prior. Expected an option with a stable call contract")
 
 
 def test_stable_path_is_silent_and_experimental_neighbours_warn():

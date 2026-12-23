@@ -2,18 +2,17 @@
 
 ## Status and scope
 
-Exact item «Advancing sweep fronts at requested times»: **partial**.
-This autonomous core interpolates positions on trajectories with supplied times;
-it does not compute travel times. It assumes neither a field model nor a
-relation between rate and velocity. Thickness, porosity and physical flow are
-outside. It includes no allocation, anisotropy, polygon fronts, joining points
-into a contour, geodesy or proximity arrival inference. It completes no other
-item. WGS84 geometry and the physical sweep parts remain pending.
+The interpolation step of the stable `sweep.fronts`. It interpolates positions on
+trajectories with supplied times and does not compute travel times. It assumes no
+field model or relation between rate and velocity, and does not join points into
+a contour or infer arrival from proximity.
 
-Output is a set of positions per time, identified by trajectory.
-Sorting by identity only makes output deterministic; it is **not** a spatial order
-for connecting points into a front. Contract, fixture and results are synthetic;
-no external engine code, data or behavior is required.
+Output is a set of positions per time, identified by trajectory. Sorting by
+identity only makes output deterministic; it is **not** a spatial order for
+connecting points into a front.
+
+Thickness, porosity, physical flow, allocation, anisotropy and geodesy are
+outside this step. Its fixture is synthetic and needs no external code or data.
 
 ## Inputs
 

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+- Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
+  - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.
+  - `ContourLine` is now a keyword-only record with `crs`, `coordinate_unit` and `value_unit`. `contours` requires those labels, rejects `NaN` (use `None`) and reports a wrong value count or a bad axis as `invalid_grid`, not `invalid_shape` or `invalid_axis`.
+  - `coverage_integral` now rejects with `numeric_range` a polygon whose uncovered area is beyond the float range, which 0.6.0 accepted.
+  - Omitting `max_neighbors` in a `wellkit.call` method is `invalid_options`.
+  - Kriging rejections name `correlation_range`, `min_neighbors` or `max_neighbors`, the field at fault.
+  - Rejections of results or inputs that touch at a point say what to do, and several messages report the offending item instead of the whole input. Numeric results are unchanged.
+- Stabilize `VerticalDisk` and `FracturedSlabs` in `reservoir.productivity`, `forecast` and `fit`, also through `wellkit.call` and as JSON. Their J is unchanged. At constant bottomhole pressure the forecast declines faster than the true late decline: by up to 22% for the disk and for the slabs; the [disk](specs/pvt-vertical-pss.md#public-contract-verticaldisk) and [slab](specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts give the measured errors. `FracturedRectangle` and the horizontal wells still warn.
+- `VerticalDisk` and `VerticalRectangle` now reject a negative skin that widens the well (`well_radius_m * exp(-skin)`) past 0.1 of the drainage or equal-area radius, with code `skin_domain` and the lowest accepted skin. Such inputs were accepted before, with J far from that of a well that wide. `nonpositive_resistance` can no longer occur and is gone.
+- **Renamed:** `FracturedSlabs(half_spacing_m=...)` is now `half_width_m`, and its code `invalid_half_spacing_m` is `invalid_half_width_m`, as in `FracturedRectangle`.
+- On the experimental wells, `Productivity.terms["resistance"]` is now `terms["total_resistance"]` for the three horizontal wells. The codes `aspect_window` and `conductivity_window` are now `aspect_domain` and `conductivity_domain`, and `scaled_aspect_domain`, `scaled_length_domain` and `scaled_radius_domain` drop `scaled_`.
+- Every well geometry rejection now has a message and `field`, with value, unit and limit in `context` where there is one. Apart from the skin limit above, `VerticalRectangle` codes are unchanged.
+- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` now defaults to 1.0, the usual convention and not a measured value. The result repeats it.
+- `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results report °F. The one exception is `pseudocritical_temperature_r`, in °R: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
+- Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
+- `gas_from_gravity` now defaults to 14.65 psia, 60 °F, `standard_z_factor=1.0` and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
+- Renamed `fluids` arguments and result fields. The old names still work for this version and emit a `DeprecationWarning`:
+
+  | 0.6.0 | Now |
+  | --- | --- |
+  | `temperature_rankine`, `standard_temperature_rankine` (°R) | `temperature_f`, `standard_temperature_f` (°F) |
+  | `pseudocritical_temperature_rankine` | `pseudocritical_temperature_r` (still °R) |
+  | `PseudocriticalProperties.pressure_psia`, `.temperature_rankine` | `pseudocritical_pressure_psia`, `pseudocritical_temperature_r` (still °R) |
+  | `gas_specific_gravity_air` | `gas_specific_gravity` |
+  | `bubble_point_psia` | `bubblepoint_pressure_psia` |
+  | `bg_rb_scf`, `bg_rcf_scf`, `bg_m3_m3` | `formation_volume_factor_rb_scf`, `_rcf_scf`, `_m3_m3` |
+  | `bw_rb_stb`, `bw_model` | `formation_volume_factor_rb_stb`, `formation_volume_factor_model` |
+  | `rsw_scf_stb` | `solution_gwr_scf_stb` |
+  | `cg_per_psi`, `cg_per_kpa` | `compressibility_per_psi`, `compressibility_per_kpa` |
+  | `above_pb_compressibility_per_psi` | `above_bubblepoint_compressibility_per_psi` |
+  | `negative_log_bo_derivative_per_psi` | `negative_log_formation_volume_factor_derivative_per_psi` |
+  | `reference_pressure_kpa`, `reference_temperature_k` | `standard_pressure_kpa`, `standard_temperature_k` |
+  | `state.reference`, `state.reference_z_factor` | `state.standard`, `state.standard_z_factor` |
+  | `density_g_cm3` | `density_lbm_ft3` (field units) |
+
+  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Result records are built by the library: they are keyword-only and have no defaults, so `WaterVolumetrics`, `WaterEquilibrium` and `WaterState` no longer fill in standard conditions or `viscosity_basis`. Rejections name the new field and, for temperatures, give the value and limit in °F.
+- Stabilize `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` with `ConstantRatio`, `PrimaryCurve` and `ContinuousForecast`, also through `wellkit.call` and as JSON. They now accept `ArpsProfile`, `ProductionCurve` and, experimentally, THM curves (`PrimaryCurve(curve, unit, anchor=date)`). Since 0.6.0: `InstantaneousConstant(kind, value)` is removed, use `ConstantRatio(kind, value)`; `minimum_primary_rate` is now `minimum_rate_bbl_day` for oil and `minimum_rate_scf_day` for gas; `PrimaryCurve` rejects a bad curve or unit when created; `PowerRatio`, `clock` and THM curves stay experimental and warn.
+- Stabilize `ratio_fit.fit_monthly_ratio` and `project_monthly_ratios`, also through `wellkit.call` and as JSON. `RatioFit` renames its private `_closing_balance` to the public `closing_primary_volume`, also as a constructor argument, and adds `coordinate_unit` and `ratio_unit`. `fit_monthly_ratio` now refuses, with `invalid_history` or `invalid_gas_basis`, a hand-built history that `derive_monthly_ratios` could not return, such as one with skipped months or no gas basis. Projection returns the exported `ProjectedMonthlyRatios` for every kind, with `gas_basis`, `primary_volumes` and `primary_volume_unit`. Numbers are unchanged.
 - New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
 - New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
 - If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:
@@ -10,11 +49,23 @@
   - `transitions=` is now `segments=`.
   - `ArpsParameter` and `parameter_descriptors()` were removed with no replacement. Names, units and limits are in the [Arps profile reference](docs/python-api/decline.md#arps-profiles-with-segments).
   - On `ProductionCurve`, a negative elapsed day is now `invalid_time` instead of `before_anchor`, which now only means a date before `anchor`.
+- `wellkit.patterns` and `wellkit.sweep` are stable, with `wellkit.call` operations and JSON records for `patterns.aggregate_monthly`, `allocate_monthly`, `assign_monthly`, `reconcile_monthly`, `planar_geometry`, `geodesic_geometry` and `sweep.trace`, `fronts`, `radial_travel_time`, `allocate`, `isolated_radial_partition`. Only `sweep.Anisotropic` stays experimental. Numbers are unchanged; code written for 0.6.0 needs the changes below.
+- `sweep.trace` and `sweep.fronts` take the new `sweep.WellField(wells=, coordinate_space=, length_unit=, rate_unit=, rate_basis=)` and a required `permeability=`: `trace(well_field, permeability=..., controls=...)` and `fronts(well_field, times, permeability=..., thickness=, porosity=, time_unit=, controls=..., timing_controls=...)`. `trace_controls` is now `controls`.
+- `sweep.allocate` accepts traced lines directly and takes `weighting=` by keyword. `sweep.seed_outcomes` is removed: pass `trace(...).physical_lines` to `allocate`.
+- `patterns.select_pattern`, `union`, `intersect` and `filter_completions` are now `Selection.of_pattern`, `selection.union`, `selection.intersect` and `selection.restrict`.
+- The first argument of `patterns.allocate_monthly` is now `volumes`.
+- `patterns.geodesic_geometry` no longer needs `backend=`; it uses GeographicLib from the `geodesy` extra and says how to install it when missing.
+- Errors from both modules name the field, the value and the limit, with units where they apply. Existing codes keep their meaning. New: `invalid_well_field` for a field that is not a `WellField`, `unrepresentable_result` for an exact share too long to write, and codes such as `invalid_record` or `invalid_selection` where a non-iterable argument had none.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
 - Stabilize `production_clock.prepare_interval_history` and `series.log_time_grid`, with versioned JSON operations for both.
-- Stabilize `reservoir.productivity` and its JSON contract for a centered `VerticalRectangle` with constant properties. Other well models still warn.
+- Stabilize `reservoir.productivity` and its JSON contract for a centered `VerticalRectangle` with constant properties.
+- Stabilize `reservoir.forecast`, `reservoir.forecast_tabulated` and `reservoir.fit`, with JSON operations and records. `forecast` and `fit` are stable with a `VerticalRectangle` or `ConstantProductivity` well, and `ConstantProductivity` is now stable in `productivity` too.
+- `reservoir.forecast` states are now `ForecastState` records, which add `bottomhole_pressure_pa`, so `dataclasses.asdict` and `repr` show one more field.
+- **Removed: `reservoir.schedule`**, `ScheduleUnits`, `PressureState` and `ScheduleEvaluation`. Call `reservoir.forecast(reservoir.ConstantProductivity(productivity_m3_per_pa_s=J), times_s, initial_pressure_pa=..., storage_m3_per_pa=S, bottomhole_pressure_pa=[reservoir.PressureInterval(start_s, stop_s, pressure_start_pa, pressure_stop_pa), ...])`. It is SI only: convert psia and other volume or time units first. `flow_mode="signed"` is `allow_injection=True`; a query side `"left"` is `at_steps="before"`. `PressureInterval` fields are renamed with units, the schedule starts at 0 s, and `reservoir_pressure`, `rate`, `cumulative` and `flowing_pressure` are `average_pressure_pa`, `rate_m3_per_s`, `cumulative_m3` and `bottomhole_pressure_pa`.
+- `reservoir.forecast_tabulated`: the seven numerical settings move to `options=TabulatedOptions(...)`. A failure raises `WellkitError` naming what to change instead of returning `states=None`; `status` and `converged` are gone. State `pressure_pa` is renamed `average_pressure_pa`, and the code `invalid_pressure_regime` is now `invalid_pressure`, both as in `forecast`. The solver now integrates once, so long or multi-time requests that ended in `evaluation_limit` with the default settings now succeed, with results within 4e-10 relative of the previous ones.
+- `reservoir.fit` now accepts every well model, cumulative data with S alone, and bounds with J·t/S up to 1e6 instead of 100. Its sensitivity threshold only labels the result, so a weakly identified rate fit of S can return a slightly different S. Rejections carry field, value, unit and limit, and some codes are more specific.
 - Add offending values and bounds to domain errors on the promoted operations, with lowercase error codes.
 - New since 0.6.0 and stable, with `wellkit.call` operations: `decline.convert_decline` (every convention, unit and `b` is a required argument), `decline.solve_target_eur`, `decline.eur_sensitivity` with `method="ordinary"` and `series.bourdet_derivative`.
 - Stabilize `production_clock.prepare_monthly_history` with `MonthlyReport` and `MonthlyHistoryRow` (formerly `HistoryRow`), also through `wellkit.call` and as JSON. Rows now carry `restart`, `calendar_age_days`, `productive_age_days` and `exclusion`, and the new `as_of` argument reads later releases. Numbers are unchanged.
@@ -25,8 +76,8 @@
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
 - Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
   on lowercase snake case, and report the rejected field, value, units and applicable
-  limits. All of these codes belong to experimental functions or to Kestin. This
-  change leaves the codes of already stable functions as they were. Update handlers
+  limits. All of these codes belonged in 0.6.0 to experimental functions or to
+  Kestin. This change leaves the codes of already stable functions as they were. Update handlers
   as follows:
   - Uppercase codes are now the same name in lowercase (`CRS_MISMATCH` is now
     `crs_mismatch`), except the ones below.

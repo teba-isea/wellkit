@@ -5,6 +5,7 @@ from math import exp, expm1, fsum, isfinite, log, sqrt
 
 from .physical_typecurve_fit import PhysicalFitError
 from .pss_material_balance import PSSState
+from .tank_wells import TANK_WELLS, with_productivity
 from .vertical_pss import VerticalPSS
 
 
@@ -102,6 +103,20 @@ def fit_cumulative_productivity_storage(observations, *, geometry, initial_press
                 storage_unit=storage_unit, cumulative=True)
 
 
+def fit_cumulative_storage(observations, *, geometry, initial_pressure_pa,
+                           bottomhole_pressure_pa, storage_bounds, fit_start_s, fit_stop_s,
+                           pressure_unit, volume_unit, time_unit, storage_unit,
+                           volume_basis, cumulative_origin) -> ObservableFit:
+    """Fit S only from cumulative reservoir volume, with J fixed by the well."""
+    if (volume_basis, cumulative_origin) != ('reservoir_reference', 'model_time_zero'):
+        raise PhysicalFitError('unsupported_basis')
+    return _fit(observations, geometry=geometry, initial_pressure_pa=initial_pressure_pa,
+                bottomhole_pressure_pa=bottomhole_pressure_pa, storage_bounds=storage_bounds,
+                productivity_bounds=None, fit_start_s=fit_start_s, fit_stop_s=fit_stop_s,
+                pressure_unit=pressure_unit, volume_unit=volume_unit, time_unit=time_unit,
+                storage_unit=storage_unit, cumulative=True)
+
+
 def _number(value, code):
     if type(value) not in (int, float):
         raise PhysicalFitError(code)
@@ -185,13 +200,14 @@ def _storage_shape(x):
 def _fit(rows, *, geometry, initial_pressure_pa, bottomhole_pressure_pa,
          storage_bounds, productivity_bounds, fit_start_s, fit_stop_s,
          pressure_unit, volume_unit, time_unit, storage_unit, cumulative):
-    if type(geometry) is not VerticalPSS:
+    if type(geometry) not in TANK_WELLS:
         raise PhysicalFitError('unsupported_geometry')
     if (pressure_unit, volume_unit, time_unit, storage_unit) != ('Pa','m3','s','m3/Pa'):
         raise PhysicalFitError('unsupported_units')
     sl, su = _bounds(storage_bounds)
     fixed_j = geometry.productivity_m3_per_pa_s
-    jl, ju = _bounds(productivity_bounds) if cumulative else (fixed_j, fixed_j)
+    fit_j = productivity_bounds is not None
+    jl, ju = _bounds(productivity_bounds) if fit_j else (fixed_j, fixed_j)
     initial = _number(initial_pressure_pa,'invalid_pressure')
     bottom = _number(bottomhole_pressure_pa,'invalid_pressure')
     if not 0 <= bottom < initial:
@@ -223,19 +239,18 @@ def _fit(rows, *, geometry, initial_pressure_pa, bottomhole_pressure_pa,
         if row.selected and value is not None and start <= time < stop:
             selected.append(row_type(time,value))
     selected = tuple(sorted(selected,key=lambda r:r.time_s))
-    if len(selected) < (4 if cumulative else 3):
+    if len(selected) < (4 if fit_j and cumulative else 3):
         raise PhysicalFitError('insufficient_observations')
     if len(selected) > 1024:
         raise PhysicalFitError('history_limit')
     times = tuple(row.time_s for row in selected)
     lower = _positive(Fraction(jl)/Fraction(su))
     upper = _positive(Fraction(ju)/Fraction(sl))
-    if not lower < upper or Fraction(ju)*Fraction(times[-1])/Fraction(sl) > 100:
+    if not lower < upper or Fraction(ju)*Fraction(times[-1])/Fraction(sl) > 10**6:
         raise PhysicalFitError('numerical_domain')
     _positive(Fraction(jl)*Fraction(times[0])/Fraction(su))
     for j in set((jl,ju)):
-        k = _positive(Fraction(geometry.permeability_m2)*Fraction(j)/Fraction(fixed_j))
-        model = replace(geometry,permeability_m2=k) if cumulative else geometry
+        model = with_productivity(geometry,j) if fit_j else geometry
         for s in (sl,su):
             model.forecast([0],initial_pressure_pa=initial,bottomhole_pressure_pa=bottom,
                            storage_m3_per_pa=s,pressure_unit='Pa',volume_unit='m3',time_unit='s')
@@ -275,8 +290,7 @@ def _fit(rows, *, geometry, initial_pressure_pa, bottomhole_pressure_pa,
     corners = [min(upper,max(lower,v)) for v in corners]
     best = _search(lower,upper,corners,evaluate)
     _,j,storage = evaluate(best)
-    k = _positive(Fraction(geometry.permeability_m2)*Fraction(j)/Fraction(fixed_j))
-    fitted = replace(geometry,permeability_m2=k) if cumulative else geometry
+    fitted = with_productivity(geometry,j) if fit_j else geometry
     j = fitted.productivity_m3_per_pa_s
     if not jl*(1-1e-14) <= j <= ju*(1+1e-14):
         raise PhysicalFitError('numerical_domain')
@@ -306,20 +320,22 @@ def _fit(rows, *, geometry, initial_pressure_pa, bottomhole_pressure_pa,
             determinant = 0.0
         smallest = min(largest,determinant/largest) if largest else 0.0
         sigma_min,sigma_max = sqrt(smallest/len(times)),sqrt(largest/len(times))
+        if not fit_j:
+            sigma_min = sigma_max = sqrt(bb/len(times))
     else:
         derivatives = tuple(head/scale*((j/storage)*t)*exp(-(j/storage)*t) for t in times)
         sigma_min = sigma_max = sqrt(fsum(v*v for v in derivatives)/len(times))
     ratio = sigma_min/sigma_max if sigma_max else 0.0
     span = (j/storage)*(times[-1]-times[0])
-    informative = sigma_min >= 1e-6 and (not cumulative or (ratio >= 1e-4 and span >= 1e-3))
+    informative = sigma_min >= 1e-6 and (not (cumulative and fit_j) or (ratio >= 1e-4 and span >= 1e-3))
     bounds_to_check = [('S_lower',storage,sl),('S_upper',storage,su)]
-    if cumulative:
+    if fit_j:
         bounds_to_check = [('J_lower',j,jl),('J_upper',j,ju)]+bounds_to_check
     active = tuple(name for name,value,bound in bounds_to_check if abs(log(value)-log(bound)) <= 1e-8)
     status = 'weak_identification' if not informative else 'active_bounds' if active else 'interior'
     return ObservableFit('cumulative_m3' if cumulative else 'average_pressure_pa',
-                         ('J','S') if cumulative else ('S',),geometry,fitted,initial,bottom,j,storage,j/storage,
-                         (jl,ju) if cumulative else None,(sl,su),selected,len(seen)-len(selected),states,
+                         ('J','S') if fit_j else ('S',),geometry,fitted,initial,bottom,j,storage,j/storage,
+                         (jl,ju) if fit_j else None,(sl,su),selected,len(seen)-len(selected),states,
                          residuals,'m3' if cumulative else 'Pa',sse,'m6' if cumulative else 'Pa2',
                          sqrt(sse)/sqrt(len(times)),active,sigma_min,sigma_max,ratio,scale,span,
                          informative,status,len(cache))

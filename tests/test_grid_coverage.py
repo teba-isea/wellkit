@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 from wellkit._kernels.grid.coverage import GridError, coverage_integral
+from wellkit._kernels.grid.polygon_mask import polygon_area
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/grid-coverage-integral.json'
 
@@ -38,7 +39,11 @@ class CoverageIntegralTests(unittest.TestCase):
                 if 'error' in case['expected']:
                     self.assert_code(case['expected']['error'],data['grid'],data['polygon'],x_edges=data['x_edges'],y_edges=data['y_edges'])
                 else:
-                    self.assertEqual(coverage_integral(**data),case['expected']['result'])
+                    result=coverage_integral(**data)
+                    # Added after the fixtures: the rest of the polygon area.
+                    whole=polygon_area(data['polygon'])
+                    self.assertAlmostEqual(result.pop('uncovered_area')+result['covered_area'],whole,places=12)
+                    self.assertEqual(result,case['expected']['result'])
                 self.assertEqual(data,before)
 
     def test_orientation_start_holes_and_partition_additivity(self):

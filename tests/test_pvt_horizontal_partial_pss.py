@@ -88,7 +88,7 @@ class PartialHorizontalTests(unittest.TestCase):
             context='babu_odeh_1989_centered_isotropic_full_penetration_pss',
             permeability_unit='m2',length_unit='m',viscosity_unit='Pa*s')
         self.assertEqual(full.restricted_entry_skin,0)
-        self.assertEqual(full.resistance,old.resistance)
+        self.assertEqual(full.total_resistance,old.total_resistance)
         self.assertEqual(full.productivity_m3_per_pa_s,old.productivity_m3_per_pa_s)
         self.assertEqual(forecast(full,[0,1000,2000]),forecast(old,[0,1000,2000]))
         partial=model(); times=[2000,0,1000,1000]
@@ -105,7 +105,7 @@ class PartialHorizontalTests(unittest.TestCase):
         self.assertTrue(all(a.productivity_m3_per_pa_s<b.productivity_m3_per_pa_s for a,b in zip(models,models[1:])))
         m=models[0]
         # Numerator is full box width b, not perforated length L.
-        expected=2*math.pi*m.permeability_m2*m.box_y_m/(m.viscosity_pa_s*m.resistance)
+        expected=2*math.pi*m.permeability_m2*m.box_y_m/(m.viscosity_pa_s*m.total_resistance)
         self.assertAlmostEqual(m.productivity_m3_per_pa_s/expected,1,delta=2e-15)
         doubled=model(permeability_m2=2e-13)
         self.assertEqual(m.restricted_entry_skin,doubled.restricted_entry_skin)

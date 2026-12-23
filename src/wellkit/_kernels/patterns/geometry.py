@@ -3,6 +3,8 @@
 Public contract and analytic examples: specs/pattern-geometry.md.
 """
 from ..._errors import WellkitError
+from ..._validation import shown
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import fsum, hypot, isfinite
 
@@ -10,18 +12,17 @@ from math import fsum, hypot, isfinite
 class GeometryError(WellkitError):
     """Invalid input or unrepresentable result, with a stable code."""
 
-    def __init__(self, code, message):
-        self.code = code
-        super().__init__(f"{code}: {message}")
+    def __init__(self, code, message, field=None):
+        super().__init__(f"{code}: {message}", code=code, field=field)
 
 
-def _fail(code, message):
-    raise GeometryError(code, message)
+def _fail(code, message, field=None):
+    raise GeometryError(code, message, field)
 
 
-def _label(value):
+def _label(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", "identity and role must be nonblank strings")
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 @dataclass(frozen=True)
@@ -32,15 +33,15 @@ class ProjectedMember:
     y: float
 
     def __post_init__(self):
-        _label(self.member_id)
-        _label(self.role)
-        for value in (self.x, self.y):
+        _label(self.member_id, "member_id")
+        _label(self.role, "role")
+        for name, value in (("x", self.x), ("y", self.y)):
             try:
                 valid = type(value) in (int, float) and isfinite(value)
             except OverflowError:
                 valid = False
             if not valid:
-                _fail("invalid_coordinate", "x and y must be finite Python numbers, excluding bool")
+                _fail("invalid_coordinate", f"{name} = {shown(value)}. Expected a finite int or float", name)
         object.__setattr__(self, "x", float(self.x))
         object.__setattr__(self, "y", float(self.y))
 
@@ -63,7 +64,7 @@ class PlanarGeometry:
 
 def _finite(value):
     if not isfinite(value):
-        _fail("nonfinite_result", "geometry exceeds floating point range")
+        _fail("nonfinite_result", "geometry of these members exceeds floating point range", "members")
     return value
 
 
@@ -86,7 +87,8 @@ def _hull(points):
     return hull + hull[:1] if len(hull) >= 3 else hull
 
 
-def planar_geometry(members, *, coordinate_space, length_unit, center_role) -> PlanarGeometry:
+def planar_geometry(members: Iterable[ProjectedMember], *, coordinate_space: str, length_unit: str,
+                    center_role: str) -> PlanarGeometry:
     """Convex contour, area and distances from the unique explicit center role.
 
     ``coordinate_space='projected'`` asserts caller-supplied planar coordinates
@@ -95,21 +97,25 @@ def planar_geometry(members, *, coordinate_space, length_unit, center_role) -> P
     One point or a collinear segment has an unclosed contour and zero area.
     """
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", "supply already projected coordinates")
+        _fail("invalid_coordinate_space",
+              f"coordinate_space = {shown(coordinate_space)}. Expected 'projected'", "coordinate_space")
     if length_unit not in ("m", "km", "ft"):
-        _fail("invalid_unit", "choose m, km or ft for every input coordinate")
-    _label(center_role)
+        _fail("invalid_unit", f"length_unit = {shown(length_unit)}. Expected m, km or ft", "length_unit")
+    _label(center_role, "center_role")
     try:
         rows = tuple(members)
     except TypeError:
-        _fail("invalid_member", "expected iterable of ProjectedMember")
+        _fail("invalid_member", f"members = {shown(members)}. Expected an iterable", "members")
     if any(type(row) is not ProjectedMember for row in rows):
-        _fail("invalid_member", "expected ProjectedMember")
+        _fail("invalid_member",
+              "members holds another kind of item. Expected ProjectedMember records", "members")
     if len({row.member_id for row in rows}) != len(rows):
-        _fail("duplicate_member", "member identities must be unique")
+        _fail("duplicate_member", "member_id repeats in members. Expected unique values", "members")
     centers = [row for row in rows if row.role == center_role]
     if len(centers) != 1:
-        _fail("ambiguous_center", "center_role must match exactly one member")
+        _fail("ambiguous_center",
+              f"center_role = {shown(center_role)} matches {len(centers)} members. Expected "
+              f"exactly 1", "center_role")
     center = centers[0]
     contour = _hull((row.x, row.y) for row in rows)
     area = 0.0
@@ -120,7 +126,7 @@ def planar_geometry(members, *, coordinate_space, length_unit, center_role) -> P
             area = _finite(fsum(_cross(origin, a, b) / 2
                                 for a, b in zip(contour[1:-2], contour[2:-1])))
         except OverflowError:
-            _fail("nonfinite_result", "area exceeds floating point range")
+            _fail("nonfinite_result", f"area in {length_unit}2 exceeds floating point range", "members")
     distances = tuple(MemberDistance(row.member_id,
                                     _finite(hypot(row.x - center.x, row.y - center.y)))
                       for row in sorted(rows, key=lambda row: row.member_id))

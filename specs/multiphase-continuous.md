@@ -1,6 +1,9 @@
 # Surface forecast with instantaneous production ratios
 
-Status: experimental Python API in `wellkit.multiphase`.
+Status: `forecast_oil_continuous` and `forecast_gas_continuous` in
+`wellkit.multiphase` are stable in Python and `wellkit.call`, with
+`ConstantRatio` ratios. `PowerRatio`, `ForecastClock` and THM primary curves
+are experimental.
 
 ## Model and sources
 
@@ -29,43 +32,55 @@ to use the supplied ratio and the realized primary volume for that month.
 
 ## Inputs
 
-- `PrimaryCurve(curve, rate_unit)` accepts Wellkit Arps, Schedule, SEPD, PLE,
-  Duong, and LateBDF curves. It uses each curve's mathematical shape and
-  calendar anchor at fractional elapsed days. The caller declares the units of
-  the numerical rate scale even when a curve's original API uses oil field
-  names. Use `STB/day` for oil and `scf/day` for gas. The wrapper performs
-  no conversion. Source calendar and regime coverage must include the
-  requested window.
+- `PrimaryCurve(curve, rate_unit, *, anchor=None)` accepts Arps, Schedule,
+  SEPD, PLE, Duong, LateBDF, `ArpsProfile`, `ProductionCurve`, `SegmentedTHM`
+  and `SmoothTHM` curves from `wellkit.decline`, and refuses anything else when
+  it is created. It evaluates each curve at fractional elapsed days. The curve
+  field names say `bbl_day` because the curves were written for oil.
+  `rate_unit` states what the numbers are: `STB/day` for oil, `scf/day` for
+  gas. No conversion is performed. This wrapper is why the curves are not
+  passed directly: no curve type says that its rate is gas.
+- THM curves count elapsed days and carry no date. For them only, `anchor` is
+  the date of elapsed day 0.
 - `forecast_oil_continuous(primary, *, start, horizon, gor, wor, gas_basis,
-  availability=1, minimum_primary_rate=None)` accepts independent GOR in
-  scf/STB and WOR in bbl/STB. `forecast_gas_continuous` takes `cgr` and
-  `wgr` instead, both in bbl/MMscf.
+  availability=1, minimum_rate_bbl_day=None, clock=None)` accepts GOR in
+  scf/STB and WOR in bbl/bbl. Its limit is in STB/day; `bbl_day` in the name
+  is the field convention of the library. `forecast_gas_continuous` takes `cgr` and `wgr`,
+  both in bbl/MMscf, and `minimum_rate_scf_day`.
 - `gas_basis` is the shared `GasStandard(pressure_psia, temperature_f)` for
   the primary gas curve and associated volumes or ratios that involve gas.
   Inputs must already use those conditions. One MMscf is exactly $10^6$ scf.
   [EIA natural gas reporting basis](https://www.eia.gov/dnav/ng/TblDefs/NG_DataSources.html)
-- `InstantaneousConstant(kind, value)` accepts a finite nonnegative ratio.
-  `PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope,
-  minimum=0, maximum=None)` defines
+- `ConstantRatio(kind, value)`, the record of the monthly forecasts, is a
+  finite nonnegative ratio that holds at every instant.
+- `PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope,
+  minimum=0, maximum=None)` is experimental. It defines
   $R(t)=\operatorname{clip}(C(t/t_a)^m,R_{\min},R_{\max})$.
-  Here $t$ is elapsed calendar days since the date `origin`, $t_a>0$ is the anchor age, and $C>0$ is its
-  value within the bounds. The early slope applies before the anchor and the
-  late slope after it. Both slopes are finite and dimensionless. The minimum
-  is nonnegative, and `None` is an unbounded maximum. Forecast start must
-  have strictly positive age on both power-law axes. Use
-  `InstantaneousConstant` to declare a zero phase.
+  Here $t$ is elapsed calendar days since the date `origin`, $t_a>0$ is the
+  anchor age, and $C>0$ is its value within the bounds. The early slope applies
+  before the anchor and the late slope after it. Both slopes are finite and
+  dimensionless. The minimum is nonnegative, and `None` is an unbounded
+  maximum. The forecast start must have strictly positive age on both axes.
 - `start` and exclusive `horizon` are first-of-month dates, with
-  `start < horizon`. Availability is a real number in [0, 1]. It scales all
+  `start < horizon`. `availability` is a real number in [0, 1]. It scales all
   phase volumes once at each instant and leaves the calendar clock unchanged.
-  A zero fraction produces zero volumes in retained rows. The optional
-  inclusive threshold has the primary rate unit. Production ends at the first
-  capacity rate at or below it, irrespective of availability. This follows the
-  continuous first-hit rule in the [existing Arps limit contract](forecast-limits.md).
-  A threshold of zero cannot stop a positive source curve in finite time.
+  A zero fraction produces zero volumes in retained rows.
+- The optional inclusive limit has the primary rate unit. Production ends at
+  the first capacity rate at or below it, irrespective of availability, and
+  does not resume if the curve later rises. This follows the continuous
+  first-hit rule in the [Arps limit contract](forecast-limits.md). So a limit
+  above the opening rate of a ramp, a growing Duong curve or a shut-in ends
+  production there. A limit of zero is never reached by a positive curve.
+- A curve must cover the window. A date before the curve starts, past the end
+  of a Schedule, past `end_days` of an ArpsProfile or before `bdf_since` of a
+  LateBDF is rejected.
 
 ## Results and numerical domain
 
-`ContinuousForecast(gas_basis, rows, elapsed_days, causes)` gives the
+Both forecasts return `ContinuousForecast(gas_basis, rows, elapsed_days, causes)`.
+`gas_basis` and `rows` are those of the monthly `PhaseForecast`, so code that
+reads monthly forecasts reads these rows. `elapsed_days` and `causes` follow
+the Arps limit contract. `elapsed_days` is the
 stop offset in days from `start` and causes `("rate",)`, `("horizon",)`,
 or `("rate", "horizon")`. Both sides of a schedule reset are tested. A later
 reset cannot resume production after a hit. A hit at start yields empty rows.
@@ -89,19 +104,61 @@ volumes or rates outside representable range and unresolved integration fail
 with typed errors. The evaluator tolerances verify synthetic balances and
 do not bound the error of every input. This deterministic scenario inherits
 uncertainty from the primary curve, ratios, availability, cutoff, and gas
-basis. It supplies no statistical interval, phase behavior, economics, or
-production-time clock. The stable JSON registry is outside this Python API.
+basis. It supplies no statistical interval, phase behavior or economics.
 
 | Error code | Condition |
 | --- | --- |
-| `invalid_primary` | Unsupported curve or missing wrapper |
+| `invalid_primary` | Unsupported curve, missing wrapper, or a wrong `anchor` |
 | `invalid_rate_unit` | Rate unit differs from the selected primary phase |
 | `invalid_month`, `invalid_interval` | Invalid month label or empty/reversed window |
-| `before_anchor`, `outside_schedule`, `outside_declared_bdf` | Window outside source coverage |
+| `before_anchor`, `outside_schedule`, `outside_profile`, `outside_declared_bdf` | Window outside curve coverage |
 | `invalid_gas_basis` | Missing or invalid gas reporting conditions |
-| `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid law, incorrect kind, or nonpositive start age |
-| `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity threshold |
+| `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid ratio, incorrect kind, or nonpositive start age |
+| `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity limit |
+| `invalid_clock`, `invalid_clock_age` | Invalid experimental clock |
+| `experimental_operation` | `wellkit.call` with `PowerRatio`, a clock or a THM curve |
 | `numeric_range`, `integration_limit` | Range or resolution failure |
+
+## Evidence
+
+Constant ratio: the volumes are $R\int q\,dt/S$, a product of a definition and
+the decline integral. Against the analytic Arps volume of each month (100 STB/day,
+0.01/day, b = 0, 0.5 and 1, ten years from 2024-02-01) the largest measured
+relative error is $6\times 10^{-15}$. Two printed cases check the integral and the limit
+through both forecasts, in
+[tests/test_phase_forecast_published.py](../tests/test_phase_forecast_published.py).
+
+- Rfour Energy, [Arps decline: a practical guide](https://rfourenergy.com/blog/arps-dca-practical-guide),
+  worked example 3, Table 5. This is a company's web page, not a reviewed
+  article. From 1,000 bbl/d at 0.20 per year to 50 bbl/d it prints 1.735,
+  2.836 and 5.47 million bbl for b = 0, 0.5 and 1, and 34.7 and 95 years. The
+  page states that its rates can be read as Mscf/d, which gives the gas case.
+- M. S. Rahaman, A. Sakib, A. Samad and M. A. Islam,
+  [Predicting gas well performance with decline curve analysis: Semutang well 5](https://arxiv.org/abs/2505.12333),
+  a conference paper on arXiv. It checks gas only. The paper's rate is
+  2.6755 MMscf/d, its limit 0.03 MMscf/d, and the forecast here starts on
+  2017-08-01 instead of the paper's 6 August, because the start must be a month
+  start. It prints 197.4 MMscf and 335.13 days (D = 0.0134/day, b = 0) and
+  3080 MMscf and 22,611 days (Di = 0.0039/day, b = 1). Wellkit gives 197.425,
+  335.126, 3080.73 and 22,611.1. The paper truncates 3080.73. Its displayed
+  time equation ends in "=2611 days", which contradicts its own formula,
+  $(q_i/D_i)(1/q_{ab}-1/q_i)=22{,}611$; its abstract, text and table print
+  22,611. The text also gives the rate as 2.7655 once, and its hyperbolic
+  case (b = 0.00002) is not used here.
+
+`ArpsProfile`, `ProductionCurve` and the other curves are checked against their
+own public `volume` methods.
+
+`PowerRatio` stays experimental. [API stability](../docs/stability.md) asks for
+a published solved case, and none was found for a ratio that grows with time.
+Its integral agrees with two analytic solutions (constant and exponential
+primary rate, relative error below $10^{-15}$) and, for a harmonic primary
+rate, with an independent quadrature to the same level. petbox-dca 2.3.1 is a
+second library; its numbers are program output from the evidence run of this
+change's plan, not a publication: for 1,000 bbl/d, 50 %/year, b = 1,
+GOR 1.2 to day 180 and then slope 0.6, it gives 301,709.964 scf for days 31 to
+365 and 973,145.109 scf for days 31 to 1,095, and Wellkit gives 301,709.982
+and 973,145.216, about $10^{-7}$ above. The quadrature agrees with Wellkit.
 
 ## Independent expectations
 
@@ -109,4 +166,4 @@ Run [the evaluator](../evaluation/evaluate_multiphase_continuous.py) through
 an installed wheel. Its regular volumes use closed-form integrals with
 relative tolerance $3\times 10^{-10}$ and exact expected zeros. Synthetic
 cases check leap February, bounds, slopes, availability, continuous cutoffs,
-extreme scales, both primary phases, and stable JSON.
+extreme scales, both primary phases, and JSON.

@@ -30,7 +30,7 @@ Import from `wellkit._kernels.patterns.allocation`:
   monthly volumes. A month without observation is not invented.
 - `assign_monthly(months, memberships)` receives iterables of unique months and
   `Membership`. It returns all memberships valid in those months.
-- `allocate_monthly(observations, memberships, *, volume_unit)` receives iterables
+- `allocate_monthly(volumes, memberships, *, volume_unit)` receives iterables
   of `CompletionVolume` and `Membership`; `volume_unit` is an explicit non-empty,
   non-whitespace-only string common to both columns and all observations.
   The unit is kept without conversion or interpretation. The caller guarantees
@@ -144,3 +144,12 @@ To test an installed wheel, install it in a new venv, copy `tests` and
 Evidence of this delivery is recorded in the PR. Acceptance is limited to these
 synthetic cases on Linux; Windows, macOS, real data and parity with external
 products were not verified.
+
+## Stability and evidence
+
+`patterns.assign_monthly` and `patterns.allocate_monthly` are stable methods
+defined by Wellkit. Hand case: 100 m3 of production and 200 m3 of injection
+shared 0.6 and 0.4 without losses give 60 and 120, and 40 and 80. When the
+factors of a completion sum to one, the allocated volumes add back to the source.
+A volume without an active membership is rejected with `missing_membership`; it
+is never dropped.

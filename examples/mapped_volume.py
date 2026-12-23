@@ -23,6 +23,6 @@ print(
     "Requested, covered and missing m²:",
     area,
     result.covered_area,
-    area - result.covered_area,
+    result.uncovered_area,
 )
 print("Rock volume over known cells:", result.integral, "m³")

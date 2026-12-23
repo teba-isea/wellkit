@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import unittest
+import warnings
 
 from wellkit import WellkitError, fluids
 
@@ -15,6 +16,31 @@ def load(name):
     return json.loads((CASES / f"{name}.json").read_text())
 
 
+RENAMED = {"gas_specific_gravity_air": "gas_specific_gravity", "bg_rb_scf": "formation_volume_factor_rb_scf",
+           "bg_rcf_scf": "formation_volume_factor_rcf_scf", "bw_rb_stb": "formation_volume_factor_rb_stb",
+           "rsw_scf_stb": "solution_gwr_scf_stb", "cg_per_psi": "compressibility_per_psi",
+           "cg_per_kpa": "compressibility_per_kpa", "bg_m3_m3": "formation_volume_factor_m3_m3",
+           "bw_model": "formation_volume_factor_model", "bubble_point_psia": "bubblepoint_pressure_psia",
+           "reference_pressure_kpa": "standard_pressure_kpa",
+           "reference_temperature_k": "standard_temperature_k",
+           "reference_z_factor": "standard_z_factor",
+           "pseudocritical_temperature_rankine": "pseudocritical_temperature_r",
+           "negative_log_bo_derivative_per_psi": "negative_log_formation_volume_factor_derivative_per_psi"}
+RANKINE = {"temperature_rankine": "temperature_f",
+           "standard_temperature_rankine": "standard_temperature_f"}
+
+
+def public(mapping):
+    """Spell a kernel fixture with the public names; degR fixtures become degF."""
+    result = {}
+    for key, value in mapping.items():
+        if key in RANKINE:
+            result[RANKINE[key]] = float(Fraction(str(value)) - Fraction("459.67"))
+        else:
+            result[RENAMED.get(key, key)] = value
+    return result
+
+
 def black_oil(fluid):
     return fluids.BlackOil(**{key: fluid[key] for key in (
         "temperature_f", "stock_tank_api", "gas_specific_gravity",
@@ -23,7 +49,7 @@ def black_oil(fluid):
 
 def free_gas(bg_rb_scf, pressure_psia, temperature_f):
     return fluids.FreeGasVolumeFactor(
-        bg_rb_scf=bg_rb_scf, pressure_psia=pressure_psia, temperature_f=temperature_f,
+        formation_volume_factor_rb_scf=bg_rb_scf, pressure_psia=pressure_psia, temperature_f=temperature_f,
         standard_pressure_psia=14.65, standard_temperature_f=60.0)
 
 
@@ -51,8 +77,8 @@ class FluidsApiTest(unittest.TestCase):
             (fluids.binary_gas_viscosity, (), dict(interaction_viscosity_pa_s=1e-5,
                 cross_section_ratio=1, temperature_k=300, model=fluids.DiluteLimit())),
             (fluids.gas_from_composition, (), dict(interactions=(), molar_masses=(),
-                pressure_kpa=100, temperature_k=300, reference_pressure_kpa=100,
-                reference_temperature_k=300)),
+                pressure_kpa=100, temperature_k=300, standard_pressure_kpa=100,
+                standard_temperature_k=300)),
         )
         for operation, args, kwargs in calls:
             for value in (None, wrong_record, 17, [None], [wrong_record]):
@@ -74,7 +100,7 @@ class FluidsApiTest(unittest.TestCase):
                                    gas_volume_factor=bg)
                 self.assertEqual(state.phase, case["phase"])
                 self.assertEqual(state.gas_volume_factor, bg)
-                for field, expected in case["expected"].items():
+                for field, expected in public(case["expected"]).items():
                     self.close(getattr(state, field), expected, 3e-12)
         state = fluids.oil(OIL, pressure_psia=4000)
         self.assertEqual(state.contract, "pvt-oil-checked-state/v1")
@@ -107,7 +133,7 @@ class FluidsApiTest(unittest.TestCase):
                 else:
                     actual = asdict(fluids.oil_equilibrium(
                         oil, pressure_psia=args["pressure_psia"],
-                        above_pb_compressibility_per_psi=args["above_pb_compressibility_per_psi"]))
+                        above_bubblepoint_compressibility_per_psi=args["above_pb_compressibility_per_psi"]))
                     self.assertEqual(actual["phase"], args["phase"])
                 for field, expected in case["expected"]["values"].items():
                     self.close(actual[field], expected, 2e-12)
@@ -117,7 +143,7 @@ class FluidsApiTest(unittest.TestCase):
                               solution_gor_at_bubblepoint_scf_stb=600)
         self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=6000), "missing_compressibility")
         self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=1000,
-                                                    above_pb_compressibility_per_psi=1e-5),
+                                                    above_bubblepoint_compressibility_per_psi=1e-5),
                      "unused_compressibility")
         self.rejects(lambda: fluids.oil(hot, pressure_psia=6000), "invalid_domain")
         self.rejects(lambda: fluids.oil_bubblepoint(fluids.BlackOil(
@@ -130,15 +156,15 @@ class FluidsApiTest(unittest.TestCase):
             with self.subTest(args=args):
                 bg = None if case["bg_rb_scf"] is None else free_gas(
                     case["bg_rb_scf"], args["pressure_psia"], args["temperature_f"])
-                state = fluids.water(**args, gas_volume_factor=bg)
-                for field, expected in case["expected"].items():
+                state = fluids.water(**public(args), gas_volume_factor=bg)
+                for field, expected in public(case["expected"]).items():
                     holder = state if hasattr(state, field) else state.equilibrium
                     self.close(getattr(holder, field), expected, 2e-12)
                 self.assertEqual(state.viscosity_basis, "methane_free_nacl_surrogate")
 
     def test_water_rejections(self):
         args = dict(temperature_f=220, pressure_psia=2000, salinity_weight_percent=10,
-                    bubble_point_psia=3000)
+                    bubblepoint_pressure_psia=3000)
         self.rejects(lambda: fluids.water(**args), "missing_gas_volume_factor")
         self.rejects(lambda: fluids.water(**args, gas_volume_factor=free_gas(.0012, 2000, 221)),
                      "gas_state_mismatch")
@@ -152,11 +178,11 @@ class FluidsApiTest(unittest.TestCase):
             with self.subTest(case=case["id"]):
                 inputs = {k: v for k, v in case["inputs"].items() if k != "gas_saturated"}
                 result = fluids.water_saturated_volumetrics_mccain(**inputs)
-                for field in ("bw_rb_stb", "density_lbm_ft3", "stock_tank_density_lbm_ft3"):
-                    self.close(getattr(result, field), case[field], 1e-12)
+                for field in ("formation_volume_factor_rb_stb", "density_lbm_ft3", "stock_tank_density_lbm_ft3"):
+                    self.close(getattr(result, field), public(case)[field], 1e-12)
         for case in data["solution_gas"]["cases"]:
             with self.subTest(case=case["id"]):
-                self.close(fluids.water_solution_gas_mccain(**case["inputs"]),
+                self.close(fluids.water_solution_gas_mccain(**public(case["inputs"])),
                            case["expected_scf_stb"], 1e-12)
         for case in load("pvt-water-state")["cases"]:
             inputs = {k: case[k] for k in ("temperature_c", "pressure_mpa", "nacl_molality")}
@@ -167,7 +193,7 @@ class FluidsApiTest(unittest.TestCase):
             temperature_f=270, pressure_psia=2000, salinity_weight_percent=5), "invalid_domain")
         self.rejects(lambda: fluids.water_solution_gas_mccain(
             temperature_f=150, pressure_psia=2000, salinity_weight_percent=31,
-            bubble_point_psia=2000), "invalid_domain")
+            bubblepoint_pressure_psia=2000), "invalid_domain")
         self.rejects(lambda: fluids.water_viscosity_kestin(
             temperature_c=100, pressure_mpa=.5, nacl_molality=1), "invalid_domain")
 
@@ -176,9 +202,12 @@ class FluidsApiTest(unittest.TestCase):
         for case in data["cases"]:
             with self.subTest(case=case["id"]):
                 inputs = {k: v for k, v in case["inputs"].items() if k != "dry_sweet_hydrocarbon_gas"}
-                state = fluids.gas_from_gravity(**inputs)
-                for field, expected in case["expected"].items():
-                    if field == "dz_dp_per_psi":
+                state = fluids.gas_from_gravity(**public(inputs))
+                for field, expected in public(case["expected"]).items():
+                    if field == "density_g_cm3":  # the public state reports field units only
+                        self.close(state.density_lbm_ft3 * .45359237 / .3048 ** 3 / 1000, expected,
+                                   data["relative_tolerance"])
+                    elif field == "dz_dp_per_psi":
                         self.assertLessEqual(abs(state.dz_dp_per_psi - float(expected)),
                                              data["derivative_absolute_tolerance_per_psi"])
                     else:
@@ -187,7 +216,7 @@ class FluidsApiTest(unittest.TestCase):
     def test_gas_from_gravity_rejects_molar_mass_outside_lee_window(self):
         inputs = {k: v for k, v in load("pvt-gas-state")["cases"][0]["inputs"].items()
                   if k != "dry_sweet_hydrocarbon_gas"}
-        self.rejects(lambda: fluids.gas_from_gravity(**dict(inputs, gas_specific_gravity_air=.65)),
+        self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.65)),
                      "invalid_domain")
 
     def test_gas_correlations_match_fixture(self):
@@ -195,15 +224,15 @@ class FluidsApiTest(unittest.TestCase):
         for case in gravity["cases"]:
             with self.subTest(case=case["id"]):
                 result = fluids.gas_pseudocritical_mccain(
-                    gas_specific_gravity_air=case["inputs"]["gas_specific_gravity_air"])
-                self.close(result.pressure_psia, case["expected"]["pressure_psia"], 1e-12)
-                self.close(result.temperature_rankine, case["expected"]["temperature_rankine"], 1e-12)
+                    gas_specific_gravity=case["inputs"]["gas_specific_gravity_air"])
+                self.close(result.pseudocritical_pressure_psia, case["expected"]["pressure_psia"], 1e-12)
+                self.close(result.pseudocritical_temperature_r, case["expected"]["temperature_rankine"], 1e-12)
         for case in gravity["bg_from_z"]["cases"]:
             with self.subTest(case=case["id"]):
                 inputs = {k: v for k, v in case["inputs"].items() if k != "dry_hydrocarbon_gas"}
-                result = fluids.gas_volume_factor_from_z(**inputs)
-                self.close(result.bg_rcf_scf, case["expected_bg_rcf_scf"], 1e-12)
-                self.close(result.bg_rb_scf, case["expected_bg_rb_scf"], 1e-12)
+                result = fluids.gas_volume_factor_from_z(**public(inputs))
+                self.close(result.formation_volume_factor_rcf_scf, case["expected_bg_rcf_scf"], 1e-12)
+                self.close(result.formation_volume_factor_rb_scf, case["expected_bg_rb_scf"], 1e-12)
         explicit = load("pvt-gas-explicit-z")
         for case in explicit["cases"]:
             with self.subTest(case=case["id"]):
@@ -212,13 +241,167 @@ class FluidsApiTest(unittest.TestCase):
                            explicit["relative_tolerance"])
 
     def test_gas_correlation_rejections(self):
-        self.rejects(lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity_air=1.7),
+        self.rejects(lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity=1.7),
                      "invalid_domain")
         self.rejects(lambda: fluids.gas_z_kareem(pressure_reduced=16, temperature_reduced=1.5),
                      "invalid_domain")
         self.rejects(lambda: fluids.gas_volume_factor_from_z(
-            pressure_psia=2400, temperature_rankine=600, z_factor=0, standard_pressure_psia=14.65,
-            standard_temperature_rankine=519.67, standard_z_factor=1), "invalid_domain")
+            pressure_psia=2400, temperature_f=140, z_factor=0, standard_z_factor=1), "invalid_domain")
+
+    def test_published_gas_volume_factor(self):
+        # McCain (1991), SPE 18571, p. 268, eq. 32: at 14.65 psia and 60 degF,
+        # Bg = 0.0282 z T/p rcf/scf = 0.00502 z T/p RB/scf (T in degR).
+        state = fluids.gas_volume_factor_from_z(
+            pressure_psia=2000, temperature_f=200, z_factor=.9, standard_z_factor=1)
+        self.assertEqual((state.standard_pressure_psia, state.standard_temperature_f), (14.65, 60.0))
+        coefficient = 2000 / (.9 * (200 + 459.67))
+        self.assertAlmostEqual(state.formation_volume_factor_rcf_scf * coefficient, .0282, delta=5e-5)
+        self.assertAlmostEqual(state.formation_volume_factor_rb_scf * coefficient, .00502, delta=5e-6)
+        # Blasingame (1988) notes, p. A-63: z = 0.9038, 2000 psia, 660 degR (200.33 degF)
+        # give 8.435e-3 rcf/scf with the printed constant 0.02828. The page states no
+        # base; 14.696 psia and 60 degF is the one assumed here to match that constant.
+        # Tolerance: half a digit of the result plus half a digit of the constant.
+        state = fluids.gas_volume_factor_from_z(
+            pressure_psia=2000, temperature_f=200.33, z_factor=.9038,
+            standard_pressure_psia=14.696, standard_z_factor=1)
+        self.assertAlmostEqual(state.formation_volume_factor_rcf_scf, 8.435e-3, delta=2e-6)
+
+    def test_hand_worked_gas_volume_factor_and_free_gas_path(self):
+        # T = 140 + 459.67 = 599.67 degR, Tsc = 60 + 459.67 = 519.67 degR.
+        # Bg = .8 * 599.67 * 14.65 / (1 * 519.67 * 2000) = 7028.1324 / 1039340 rcf/scf;
+        # one barrel is 539/96 ft3.
+        state = fluids.gas_volume_factor_from_z(
+            pressure_psia=2000, temperature_f=140, z_factor=.8, standard_z_factor=1)
+        self.close(state.formation_volume_factor_rcf_scf, 7028.1324 / 1039340)
+        self.close(state.formation_volume_factor_rb_scf, 7028.1324 / 1039340 * 96 / 539)
+        oil = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=fluids.gas_volume_factor_from_z(
+            pressure_psia=1000, temperature_f=150, z_factor=.87, standard_z_factor=1))
+        self.assertEqual(oil.gas_volume_factor.pressure_psia, 1000.0)
+        gas = fluids.gas_from_gravity(gas_specific_gravity=.75, pressure_psia=1000,
+                                      temperature_f=150, standard_z_factor=1)
+        oil = fluids.oil(OIL, pressure_psia=1000, gas_volume_factor=gas)
+        self.assertEqual(oil.gas_volume_factor.formation_volume_factor_rb_scf,
+                         gas.formation_volume_factor_rb_scf)
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia=900, gas_volume_factor=gas),
+                     "gas_state_mismatch")
+
+    def test_gas_temperature_limits_and_errors_are_in_degf(self):
+        args = dict(gas_specific_gravity=.75, pressure_psia=2000, standard_z_factor=1)
+        for edge in (100, 340):
+            self.assertEqual(fluids.gas_from_gravity(**args, temperature_f=edge).temperature_f, edge)
+        for outside in (99.9999, 340.0001, -459.67, -500):
+            with self.subTest(temperature_f=outside), self.assertRaises(WellkitError) as caught:
+                fluids.gas_from_gravity(**args, temperature_f=outside)
+            self.assertEqual(caught.exception.field, "temperature_f")
+            self.assertNotIn("°R", str(caught.exception))
+        good = dict(pressure_psia=2000, temperature_f=140, z_factor=.8, standard_z_factor=1)
+        for field, value in (("temperature_f", None), ("temperature_f", True), ("temperature_f", 10**400),
+                             ("standard_temperature_f", -460), ("temperature_f", float("nan"))):
+            with self.subTest(field=field, value=type(value)), self.assertRaises(WellkitError) as caught:
+                fluids.gas_volume_factor_from_z(**dict(good, **{field: value}))
+            self.assertEqual(caught.exception.field, field)
+
+    def test_unrepresentable_gas_volume_factor_names_the_result(self):
+        for z, pressure in ((1e300, 1e-300), (1e-300, 1e300)):
+            with self.subTest(z=z), self.assertRaises(WellkitError) as caught:
+                fluids.gas_volume_factor_from_z(
+                    pressure_psia=pressure, temperature_f=140, z_factor=z, standard_z_factor=1)
+            self.assertEqual(caught.exception.code, "numeric_range")
+            self.assertTrue(caught.exception.field.startswith("formation_volume_factor_"))
+            self.assertNotIn("((", str(caught.exception))
+            self.assertNotIn("599.67", str(caught.exception))
+
+    def test_standard_z_factor_defaults_to_one_and_is_echoed(self):
+        for function, arguments in (
+                (fluids.gas_volume_factor_from_z,
+                 dict(pressure_psia=2000, temperature_f=140, z_factor=.8)),
+                (fluids.gas_from_gravity,
+                 dict(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=140))):
+            with self.subTest(function=function.__name__):
+                state = function(**arguments)
+                self.assertEqual(state.standard_z_factor, 1.0)
+                self.assertEqual(state, function(**arguments, standard_z_factor=1.0))
+
+    def test_names_from_0_6_0_warn_and_agree(self):
+        new = fluids.gas_volume_factor_from_z(
+            pressure_psia=2000, temperature_f=140, z_factor=.8, standard_z_factor=1)
+        with self.assertWarnsRegex(DeprecationWarning,
+                                   r"use temperature_f \(degF = degR - 459.67\)"):
+            old = fluids.gas_volume_factor_from_z(
+                pressure_psia=2000, temperature_rankine=599.67, z_factor=.8,
+                standard_pressure_psia=14.65, standard_temperature_rankine=519.67,
+                standard_z_factor=1)
+        self.assertEqual(old, new)
+        with self.assertWarnsRegex(DeprecationWarning, "use formation_volume_factor_rb_scf"):
+            self.assertEqual(old.bg_rb_scf, new.formation_volume_factor_rb_scf)
+        with self.assertWarnsRegex(DeprecationWarning, "use temperature_f"):
+            self.assertEqual(fluids.gas_from_gravity(
+                gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150,
+                standard_z_factor=1).temperature_rankine, 609.67)
+        critical = fluids.gas_pseudocritical_mccain(gas_specific_gravity=.65)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self.assertEqual(critical.temperature_rankine, critical.pseudocritical_temperature_r)
+        self.assertTrue(str(caught[0].message).endswith("use pseudocritical_temperature_r"))
+        with self.assertWarnsRegex(DeprecationWarning, "use density_lbm_ft3 .lbm/ft3 = 62.42796"):
+            fluids.gas_from_gravity(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150,
+                                    standard_z_factor=1).density_g_cm3
+        with self.assertWarnsRegex(DeprecationWarning, "use formation_volume_factor_rb_scf"):
+            bg = fluids.FreeGasVolumeFactor(bg_rb_scf=.001, pressure_psia=2000, temperature_f=140)
+        self.assertEqual(bg.formation_volume_factor_rb_scf, .001)
+        with self.assertRaises(TypeError), warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140,
+                                            temperature_rankine=599.67, z_factor=.8,
+                                            standard_z_factor=1)
+
+    def test_old_rankine_names_convert_every_accepted_number_type(self):
+        class Float(float):
+            def __repr__(self):  # as numpy.float64 does
+                return f"Float({float(self)})"
+
+        class Int(int):
+            pass
+
+        def outcome(call, **arguments):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                try:
+                    return call(**arguments)
+                except WellkitError as error:
+                    return error.code, error.field
+
+        cases = (
+            (fluids.gas_volume_factor_from_z, "temperature",
+             dict(pressure_psia=2000, z_factor=.8, standard_z_factor=1), 140),
+            (fluids.gas_volume_factor_from_z, "standard_temperature",
+             dict(pressure_psia=2000, temperature_f=140, z_factor=.8), 60),
+            (fluids.gas_from_gravity, "temperature",
+             dict(gas_specific_gravity=.75, pressure_psia=2000), 150),
+            (fluids.gas_from_gravity, "standard_temperature",
+             dict(gas_specific_gravity=.75, pressure_psia=2000, temperature_f=150), 60),
+        )
+        for function, stem, base, degf in cases:
+            rankine = float(Fraction(degf) + Fraction("459.67"))
+            expected = function(**base, **{f"{stem}_f": degf})
+            for value in (rankine, Float(rankine)):
+                with self.subTest(function=function.__name__, stem=stem, value=value):
+                    self.assertEqual(outcome(function, **base, **{f"{stem}_rankine": value}), expected)
+            self.assertEqual(outcome(function, **base, **{f"{stem}_rankine": Int(600)}),
+                             outcome(function, **base, **{f"{stem}_rankine": 600}))
+            for value in (True, None, "600", math.nan, math.inf, 10**400, -5, Float(-5), 0):
+                with self.subTest(function=function.__name__, stem=stem, refused=type(value)):
+                    old = outcome(function, **base, **{f"{stem}_rankine": value})
+                    self.assertEqual(old[1], f"{stem}_f")
+                    self.assertEqual(old[0], "invalid_domain" if type(value) in (int, Float)
+                                     and value <= 0 else "invalid_number")
+
+    def test_unrepresentable_gas_state_volume_factor_has_no_kernel_terms(self):
+        with self.assertRaises(WellkitError) as caught:
+            fluids.gas_from_gravity(gas_specific_gravity=.75, pressure_psia=1000, temperature_f=150,
+                                    standard_pressure_psia=1e308, standard_z_factor=1e-10)
+        self.assertEqual(caught.exception.code, "numeric_range")
+        self.assertNotIn("((", str(caught.exception))
 
     def composition(self, case):
         return dict(components=[fluids.PRComponent(**row) for row in case["components"]],
@@ -231,9 +414,9 @@ class FluidsApiTest(unittest.TestCase):
                 data = self.composition(case)
                 state = fluids.gas_from_composition(
                     data.pop("components"), **data,
-                    **{k: case[k] for k in ("pressure_kpa", "temperature_k",
-                                            "reference_pressure_kpa", "reference_temperature_k")})
-                for field, expected in case["expected"].items():
+                    **public({k: case[k] for k in ("pressure_kpa", "temperature_k",
+                                                   "reference_pressure_kpa", "reference_temperature_k")}))
+                for field, expected in public(case["expected"]).items():
                     value = (state.reservoir.molar_volume_m3_mol if field == "molar_volume_m3_mol"
                              else getattr(state, field))
                     self.close(value, expected, 1e-10)
@@ -246,7 +429,8 @@ class FluidsApiTest(unittest.TestCase):
                                       "reference_pressure_kpa", "reference_temperature_k")}
         components = self.composition(case)
         self.rejects(lambda: fluids.gas_from_composition(
-            components.pop("components"), **components, **dict(state, **rejection["overrides"])),
+            components.pop("components"), **components,
+            **public(dict(state, **rejection["overrides"]))),
             rejection["expected_code"])
 
     def test_binary_gas_viscosity_models_match_fixtures(self):

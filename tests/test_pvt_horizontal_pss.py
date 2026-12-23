@@ -26,12 +26,12 @@ class HorizontalTests(unittest.TestCase):
             denominator=math.log(math.sqrt(model.box_x_m*model.thickness_m)/model.well_radius_m)+row['exact_log_shape']-.75
             reference=2*math.pi*model.permeability_m2*model.box_y_m/(model.viscosity_pa_s*denominator)
             self.assertAlmostEqual(model.productivity_m3_per_pa_s/reference,1,delta=5e-4)
-            self.assertGreater(model.resistance,0)
+            self.assertGreater(model.total_resistance,0)
 
     def test_decimal_formula_and_forecast_entry_point(self):
         model=self.make()
         self.assertAlmostEqual(model.log_shape_factor,self.data['expected_log_shape'],delta=1e-14)
-        self.assertAlmostEqual(model.resistance,self.data['expected_resistance'],delta=1e-14)
+        self.assertAlmostEqual(model.total_resistance,self.data['expected_resistance'],delta=1e-14)
         self.assertAlmostEqual(model.productivity_m3_per_pa_s/self.data['expected_productivity'],1,delta=1e-14)
         times=self.data['times_s'][:]
         rows=model.forecast(iter(times),**self.data['forecast'])
@@ -57,15 +57,15 @@ class HorizontalTests(unittest.TestCase):
             a,h,rw=map(Decimal,('100','10','.01'))
             shape=Decimal('6.28')*(a/h)*(Decimal(1)/3-Decimal(1)/2+Decimal(1)/4)-(a/h).ln()/2-Decimal('1.088')
             denominator=(a*h).sqrt().__truediv__(rw).ln()+shape-Decimal('.75')
-            self.assertAlmostEqual(model.resistance,float(denominator),delta=1e-14)
+            self.assertAlmostEqual(model.total_resistance,float(denominator),delta=1e-14)
         self.assertEqual(2*model.productivity_m3_per_pa_s,replace(model,permeability_m2=2e-13).productivity_m3_per_pa_s)
         self.assertEqual(model.productivity_m3_per_pa_s/2,replace(model,viscosity_pa_s=.002).productivity_m3_per_pa_s)
         longer=replace(model,well_length_m=2000,box_y_m=2000)
-        self.assertEqual(longer.resistance,model.resistance)
+        self.assertEqual(longer.total_resistance,model.total_resistance)
         self.assertEqual(longer.productivity_m3_per_pa_s,2*model.productivity_m3_per_pa_s)
         # Uniform spatial dilation preserves the dimensionless geometry; J grows with length b.
         enlarged=replace(model,box_x_m=200,box_y_m=2000,thickness_m=20,well_length_m=2000,well_radius_m=.02)
-        self.assertEqual(enlarged.resistance,model.resistance)
+        self.assertEqual(enlarged.total_resistance,model.total_resistance)
         self.assertEqual(enlarged.productivity_m3_per_pa_s,2*model.productivity_m3_per_pa_s)
         self.assertLess(replace(model,box_x_m=200).productivity_m3_per_pa_s,model.productivity_m3_per_pa_s)
 

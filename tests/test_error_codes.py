@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "wellkit"
 CATALOG = ROOT / "docs" / "python-api" / "error-codes.md"
 SOURCES = [
-    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "serialize", "_call")),
-    *(path for name in ("decline", "typewell", "series")
+    *(PACKAGE / f"{name}.py" for name in ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "serialize",
+                                                "_call")),
+    *(path for name in ("decline", "typewell", "series", "patterns", "grid")
       for path in (PACKAGE / "_kernels" / name).glob("*.py")),
     *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
 ]
@@ -23,31 +24,63 @@ PROMOTED_SOURCES = {
     "multiphase.py": {
         "water_cut", "forecast_oil", "forecast_gas", "_oil_months", "_reported_volumes",
         "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",
+        "PrimaryCurve", "ProjectedMonthlyRatios", "_checked", "forecast_oil_continuous", "forecast_gas_continuous",
     },
-    "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
-    "reservoir.py": {"productivity"},
+    "_kernels/multiphase_continuous.py": None,
+    "ratio_fit.py": {
+        "derive_monthly_ratios", "_phase_volumes", "_intervals", "RatioFit", "fit_monthly_ratio",
+        "_choice", "_validate_history", "_solve", "_feature", "_predict", "_validate_projection_fit",
+        "project_monthly_ratios",
+    },
+    "reservoir.py": {
+        "productivity", "_productivity", "_warn_well", "_items", "_number",
+        "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
+        "_observed", "_bounds", "fit",
+    },
+    "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_items", "_number", "_exhausted", "_out"},
     "_kernels/production_clock.py": {
         "prepare_interval_history", "prepare_monthly_history", "_reports_at_release",
         "_monthly_through", "_covered_report_data", "_nonnegative", "_divide",
     },
-    "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_number", "_positive_result"},
+    "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_positive_result"},
+    "_kernels/pvt/vertical_pss.py": {"VerticalPSS"},
+    "_kernels/pvt/fractured_linear_pss.py": {"FracturedLinearPSS", "_representable"},
+    "_kernels/pvt/well_rejection.py": {"check_skin", "number"},
     "_kernels/statistical_loss.py": None,
     "_kernels/statistical_curve.py": {"number", "vector", "finite", "_exponential"},
 }
 
 FORMATTED_CODES = {
     "multiphase.py": {"f'invalid_{phase}'": {"invalid_primary", "invalid_associated"}},
-    "vertical_rectangle_pss.py": {
+    "well_rejection.py": {
         "f'invalid_{name}'": {
+            "invalid_drainage_radius_m", "invalid_area_per_side_m2", "invalid_half_width_m",
             "invalid_permeability_m2", "invalid_thickness_m", "invalid_viscosity_pa_s",
             "invalid_well_radius_m", "invalid_side_x_m", "invalid_side_y_m", "invalid_skin",
         },
     },
 }
-RECTANGLE_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
+# Grid kernels name a label mismatch after the label that differs.
+_LABELS = {"crs", "coordinate_unit", "value_unit"}
+_PLANE = {"crs", "coordinate_unit"}
+for _name, _variable, _keys in (
+        ("subtract_aligned.py", "key", _LABELS | {"shape", "x", "y"}),
+        ("resample.py", "key", _LABELS), ("idw.py", "key", _LABELS),
+        ("kriging.py", "key", _LABELS), ("thin_plate.py", "key", _LABELS),
+        ("coverage.py", "key", _PLANE), ("polygon_mask.py", "key", _PLANE),
+        ("overlay.py", "label", _PLANE)):
+    FORMATTED_CODES[_name] = {f"{_variable} + '_mismatch'": {f"{key}_mismatch" for key in _keys}}
+WELL_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
+TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
 
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
+    **{f"{name}.py": {"_fail": 0} for name in (
+        "aggregation", "allocation", "anisotropic_fronts", "anisotropy", "fronts", "geodesic",
+        "geometry", "multiwell_time", "streamlines", "sweep_allocation", "travel_time",
+        "weighted_allocation")},
+    "sweep.py": {"_reject": 0},
+    "patterns.py": {"_reject": 0},
     "alignment.py": {"_fail": 0},
     "events.py": {"_fail": 0},
     "forecast.py": {"_fail": 0},
@@ -55,11 +88,15 @@ FORWARDING = {
     "classic_rate_time.py": {"_float": 1},
     "discount.py": {"_label": 1, "_number": 1},
     "log_time.py": {"_number": 1},
-    "multiphase.py": {"_number": 2},
+    "multiphase.py": {"_number": 2, "_checked": 2},
+    "multiphase_continuous.py": {"_checked": 2},
     "numerics.py": {"_number": 1},
     "production_clock.py": {"_nonnegative": 2},
-    "ratio_fit.py": {"_number": 2},
+    "pss_variable.py": {"_rejection": 0, "_items": 1},
+    "reservoir.py": {"_rejection": 0, "_number": 1, "_items": 1},
+    "ratio_fit.py": {"_number": 2, "_checked": 2, "_choice": 3},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
+    "fractured_linear_pss.py": {"_representable": 1},
 }
 
 
@@ -78,7 +115,10 @@ def _literals(node, formatted):
         return _literals(node.body, formatted) | _literals(node.orelse, formatted)
     if isinstance(node, ast.Name) and node.id == "code":
         return set()
-    if isinstance(node, ast.JoinedStr) and ast.unparse(node) in formatted:
+    # A rejection rethrown with its argument or month added keeps the code it had.
+    if isinstance(node, ast.Attribute) and ast.unparse(node) == "exc.code":
+        return set()
+    if isinstance(node, (ast.JoinedStr, ast.BinOp)) and ast.unparse(node) in formatted:
         return formatted[ast.unparse(node)]
     raise AssertionError(f"expected a literal code or forwarded code, got {ast.dump(node)}")
 
@@ -113,7 +153,13 @@ def _source_codes(path, symbols=None):
         elif name == "FitError" and path.name in ("arps_monthly.py", "arps_weighted.py"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
             codes.update(_literals(keyword, formatted))
-        elif name.endswith("Error") and name not in ("OverflowError",):
+        elif name == "_ValueRejection":
+            codes.update(_literals(node.args[0], formatted))
+        elif name == "AssertionError":
+            # One unreachable invariant; any other bare assertion is still a failure.
+            assert [ast.literal_eval(arg) for arg in node.args] == ["capacity stop outside exposure"]
+            assert path.name == "multiphase_continuous.py"
+        elif name.endswith("Error") and name != "OverflowError":
             codes.update(_literals(node.args[0], formatted))
         elif name in forwarding and len(node.args) > forwarding[name]:
             codes.update(_literals(node.args[forwarding[name]], formatted))
@@ -124,9 +170,11 @@ def test_stable_error_codes_match_documentation():
     actual = set().union(*(_source_codes(path) for path in SOURCES))
     for path, symbols in PROMOTED_SOURCES.items():
         codes = _source_codes(PACKAGE / path, symbols)
-        if path.endswith("vertical_rectangle_pss.py"):
+        if path.endswith(("vertical_rectangle_pss.py", "vertical_pss.py", "fractured_linear_pss.py")):
             # The public adapter supplies fixed units and context to the kernel.
-            codes -= RECTANGLE_KERNEL_SETUP
+            codes -= WELL_KERNEL_SETUP
+        if path.endswith("pss_variable.py"):
+            codes -= TABULATED_KERNEL_SETUP
         actual.update(codes)
     text = CATALOG.read_text(encoding="utf-8")
     documented = re.findall(r"^\| `([a-z][a-z0-9_]*)` \|", text, re.MULTILINE)

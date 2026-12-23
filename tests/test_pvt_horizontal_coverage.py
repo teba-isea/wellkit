@@ -47,7 +47,7 @@ def independent_state(api, inputs, closure, time):
         j=2*pi*(kx*kz).sqrt()*b/(mu*resistance)
         p0,pw,storage=(dec(closure[n]) for n in ('initial_pressure_pa','bottomhole_pressure_pa','storage_m3_per_pa'))
         remaining=(p0-pw)*(-j*dec(time)/storage).exp()
-        return dict(resistance=resistance,productivity_m3_per_pa_s=j,
+        return dict(total_resistance=resistance,productivity_m3_per_pa_s=j,
                     restricted_entry_skin=skin,average_pressure_pa=pw+remaining,
                     rate_m3_per_s=j*remaining,cumulative_m3=storage*((p0-pw)-remaining))
 
@@ -67,7 +67,7 @@ class HorizontalCoverageTests(unittest.TestCase):
                                   pressure_unit='Pa',volume_unit='m3',time_unit='s')
                 for t,s,expected in zip(self.fixture['times_s'],states,case['expected']):
                     oracle=independent_state(case['api'],case['inputs'],closure,t)
-                    for field in ('resistance','productivity_m3_per_pa_s'):
+                    for field in ('total_resistance','productivity_m3_per_pa_s'):
                         self.assertAlmostEqual(getattr(m,field)/float(oracle[field]),1,delta=4e-14)
                         self.assertAlmostEqual(getattr(m,field)/float(expected[field]),1,delta=4e-14)
                     if case['api']=='isotropic_partial_case1':
@@ -85,7 +85,7 @@ class HorizontalCoverageTests(unittest.TestCase):
         m=self.models()
         full=m['isotropic-full']
         for name in ('anisotropic-identity','partial-identity'):
-            self.assertEqual(full.resistance,m[name].resistance)
+            self.assertEqual(full.total_resistance,m[name].total_resistance)
             self.assertEqual(full.productivity_m3_per_pa_s,m[name].productivity_m3_per_pa_s)
             for t in self.fixture['times_s']:
                 args=dict(**self.fixture['closure'],pressure_unit='Pa',volume_unit='m3',time_unit='s')
@@ -97,10 +97,10 @@ class HorizontalCoverageTests(unittest.TestCase):
         shape=m['anisotropic-shape']
         full=m['isotropic-full']
         self.assertAlmostEqual(shape.effective_permeability_m2/full.permeability_m2,1,delta=1e-15)
-        self.assertLess(shape.resistance,full.resistance)
+        self.assertLess(shape.total_resistance,full.total_resistance)
         self.assertGreater(shape.productivity_m3_per_pa_s,full.productivity_m3_per_pa_s)
         scaled=m['anisotropic-scale']
-        self.assertEqual(shape.resistance,scaled.resistance)
+        self.assertEqual(shape.total_resistance,scaled.total_resistance)
         self.assertEqual(scaled.productivity_m3_per_pa_s,2*shape.productivity_m3_per_pa_s)
         self.assertGreater(m['partial-half'].restricted_entry_skin,m['partial-three-quarters'].restricted_entry_skin)
         self.assertLess(m['partial-half'].productivity_m3_per_pa_s,m['partial-three-quarters'].productivity_m3_per_pa_s)

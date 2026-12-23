@@ -3,7 +3,7 @@
   "geometry": {
     "permeability_m2": 1e-13,
     "area_per_side_m2": 1000.0,
-    "half_spacing_m": 100.0,
+    "half_width_m": 100.0,
     "viscosity_pa_s": 0.001,
     "context": "closed_equal_slabs_infinite_conductivity_linear_pss",
     "permeability_unit": "m2",

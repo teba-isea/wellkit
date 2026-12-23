@@ -1,6 +1,7 @@
 from dataclasses import asdict
 import json
 import math
+import pickle
 from pathlib import Path
 import unittest
 
@@ -57,7 +58,7 @@ class WellTests(unittest.TestCase):
                 result = reservoir.forecast(well, data["times_s"], **data["closure"])
                 first = case["expected"][0]
                 self.assertAlmostEqual(result.productivity.productivity_m3_per_pa_s/float(first["productivity_m3_per_pa_s"]), 1, delta=4e-14)
-                self.assertAlmostEqual(result.productivity.terms["resistance"]/float(first["resistance"]), 1, delta=4e-14)
+                self.assertAlmostEqual(result.productivity.terms["total_resistance"]/float(first["total_resistance"]), 1, delta=4e-14)
                 for state, expected in zip(result.states, case["expected"]):
                     self.assertAlmostEqual(state.rate_m3_per_s, float(expected["rate_m3_per_s"]), delta=1e-13)
                 serializable(result)
@@ -118,9 +119,8 @@ class TabulatedAndScheduleTests(unittest.TestCase):
             initial_pressure_pa=data["initial_pressure_pa"],
             bottomhole_pressure_pa=data["bottomhole_pressure_pa"],
             inventory_reference_pressure_pa=data["inventory_reference_pressure_pa"])
-        self.assertEqual(result.status, "converged")
         for state, expected in zip(result.states, data["expected"]):
-            self.assertAlmostEqual(state.pressure_pa, expected["pressure_pa"], delta=5e-8)
+            self.assertAlmostEqual(state.average_pressure_pa, expected["pressure_pa"], delta=5e-8)
             self.assertAlmostEqual(state.cumulative_m3, expected["cumulative_m3"], delta=5e-9)
         serializable(result)
 
@@ -130,27 +130,37 @@ class TabulatedAndScheduleTests(unittest.TestCase):
                 [1], table=[reservoir.ConstitutivePoint(100, .02, .001), reservoir.ConstitutivePoint(200, .03, .002)],
                 initial_pressure_pa=350, bottomhole_pressure_pa=50, inventory_reference_pressure_pa=100)
 
-    def test_step_and_ramp_schedules_match_fixture(self):
-        units = reservoir.ScheduleUnits(volume="m3", time="s", pressure="Pa")
+    def test_step_and_ramp_intervals_match_fixture(self):
         for case in load("pvt-pressure-schedules.json")["cases"]:
-            with self.subTest(case=case["id"]):
-                result = reservoir.schedule(
-                    [tuple(q) for q in case["queries"]],
-                    intervals=[reservoir.PressureInterval(*row) for row in case["intervals"]],
-                    initial_pressure=case["initial_pressure"], storage=case["storage"],
-                    productivity=case["productivity"], flow_mode=case["flow_mode"], units=units)
-                for state, expected in zip(result.states, case["expected"]):
-                    self.assertEqual((state.time, state.side), (expected["time"], expected["side"]))
-                    for name in ("flowing_pressure", "reservoir_pressure", "rate", "cumulative"):
-                        self.assertAlmostEqual(getattr(state, name), expected[name], delta=1e-9)
-                serializable(result)
+            intervals = [reservoir.PressureInterval(*row) for row in case["intervals"]]
+            for expected in case["expected"]:
+                with self.subTest(case=case["id"], time=expected["time"], side=expected["side"]):
+                    result = reservoir.forecast(
+                        reservoir.ConstantProductivity(productivity_m3_per_pa_s=case["productivity"]),
+                        [expected["time"]], initial_pressure_pa=case["initial_pressure"],
+                        bottomhole_pressure_pa=intervals, storage_m3_per_pa=case["storage"],
+                        allow_injection=case["flow_mode"] == "signed",
+                        at_steps="before" if expected["side"] == "left" else "after")
+                    state = result.states[0]
+                    for name, key in (("bottomhole_pressure_pa", "flowing_pressure"),
+                                      ("average_pressure_pa", "reservoir_pressure"),
+                                      ("rate_m3_per_s", "rate"), ("cumulative_m3", "cumulative")):
+                        self.assertAlmostEqual(getattr(state, name), expected[key], delta=1e-9)
+                    serializable(result)
 
-    def test_schedule_rejects_reverse_flow_in_production_only(self):
-        with self.assertRaises(WellkitError):
-            reservoir.schedule([(1, "left")], intervals=[reservoir.PressureInterval(0, 1, 100, 300)],
-                               initial_pressure=200, storage=1, productivity=1,
-                               flow_mode="production_only",
-                               units=reservoir.ScheduleUnits(volume="m3", time="s", pressure="Pa"))
+    def test_intervals_reject_reverse_flow_unless_injection_is_allowed(self):
+        well = reservoir.ConstantProductivity(productivity_m3_per_pa_s=1)
+        options = dict(initial_pressure_pa=200, storage_m3_per_pa=1,
+                       bottomhole_pressure_pa=[reservoir.PressureInterval(0, 1, 100, 300)])
+        with self.assertRaises(WellkitError) as caught:
+            reservoir.forecast(well, [1], **options)
+        self.assertEqual(caught.exception.code, "negative_differential")
+        self.assertEqual(caught.exception.field, "bottomhole_pressure_pa[0]")
+        self.assertEqual((caught.exception.context["value"], caught.exception.context["limit"]),
+                         (300.0, caught.exception.context["limit"]))
+        self.assertIn("300.0 Pa", str(caught.exception))
+        self.assertLess(reservoir.forecast(well, [1], allow_injection=True,
+                                           **options).states[0].rate_m3_per_s, 0)
 
 
 class FitTests(unittest.TestCase):
@@ -209,17 +219,72 @@ class FitTests(unittest.TestCase):
 
     def test_unsupported_combinations(self):
         pressure = [reservoir.PressureObservation(*row) for row in self.data["pressure_observations"]]
-        cumulative = [reservoir.CumulativeObservation(*row) for row in self.data["cumulative_observations"]]
-        storage = reservoir.FitStorage(storage_bounds_m3_per_pa=tuple(self.data["storage_bounds"]))
-        horizontal = reservoir.HorizontalIsotropic(**physical(load("pvt-horizontal-coverage.json")["cases"][0]["inputs"]))
-        rates = [reservoir.RateObservation(t, 1.0) for t in (1, 2, 3, 4)]
-        for observations, well, parameters in (
-            (pressure, self.disk, self.both), (cumulative, self.disk, storage), ([], self.disk, storage),
-            (rates, horizontal, self.both),
-            (rates, reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9), storage),
-        ):
-            with self.assertRaises(WellkitError):
-                reservoir.fit(observations, well=well, parameters=parameters, **self.pressures, **self.window)
+        for observations, code in ((pressure, "unsupported_fit"), ([], "insufficient_observations")):
+            with self.assertRaises(WellkitError) as caught:
+                reservoir.fit(observations, well=self.disk, parameters=self.both,
+                              **self.pressures, **self.window)
+            self.assertEqual(caught.exception.code, code)
+
+    def test_every_well_fits_every_observable_it_can_identify(self):
+        common = dict(viscosity_pa_s=1e-3)
+        box = dict(box_x_m=200, box_y_m=200, thickness_m=20, well_radius_m=.01, **common)
+        wells = (
+            reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9),
+            self.disk,
+            reservoir.VerticalRectangle(permeability_m2=1e-13, thickness_m=20, well_radius_m=.1,
+                                        side_x_m=400, side_y_m=300, skin=.5, **common),
+            reservoir.HorizontalIsotropic(permeability_m2=1e-13, well_length_m=200, **box),
+            reservoir.HorizontalAnisotropic(permeability_x_m2=1.2e-13, permeability_z_m2=1e-13,
+                                            well_length_m=300, **(box | dict(box_y_m=300))),
+            reservoir.HorizontalPartial(permeability_m2=1e-13, well_length_m=120, **box),
+            reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=2000,
+                                     half_width_m=50, **common),
+            reservoir.FracturedRectangle(permeability_m2=1e-14, fracture_conductivity_m3=1e-12,
+                                         half_width_m=100, half_length_m=80, thickness_m=20,
+                                         **common),
+        )
+        head, tau = 1e7, 700.0
+        times = [150.0*i for i in range(1, 9)]
+        for well in wells:
+            j = reservoir.productivity(well).productivity_m3_per_pa_s
+            s = j*tau
+            storage = reservoir.FitStorage(storage_bounds_m3_per_pa=(s/30, s*30))
+            both = reservoir.FitProductivityAndStorage(
+                productivity_bounds_m3_per_pa_s=(j/30, j*30), storage_bounds_m3_per_pa=(s/30, s*30))
+            rate = [reservoir.RateObservation(t, j*head*math.exp(-t/tau)) for t in times]
+            pressure = [reservoir.PressureObservation(t, 1e7+head*math.exp(-t/tau)) for t in times]
+            volume = [reservoir.CumulativeObservation(t, -s*head*math.expm1(-t/tau))
+                      for t in times]
+            for observations, parameters in ((rate, storage), (rate, both), (pressure, storage),
+                                             (volume, storage), (volume, both)):
+                with self.subTest(well=type(well).__name__, observed=type(observations[0]).__name__,
+                                  parameters=type(parameters).__name__):
+                    fit = reservoir.fit(observations, well=well, parameters=parameters,
+                                        initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
+                                        fit_start_s=0, fit_stop_s=1e6)
+                    self.assertAlmostEqual(fit.storage_m3_per_pa/s, 1, delta=1e-6)
+                    self.assertAlmostEqual(fit.productivity_m3_per_pa_s/j, 1, delta=1e-6)
+                    self.assertEqual(fit.status, "interior")
+                    if parameters is storage:
+                        self.assertIs(fit.well, well)
+                    refit = reservoir.productivity(fit.well).productivity_m3_per_pa_s
+                    self.assertAlmostEqual(refit/fit.productivity_m3_per_pa_s, 1, delta=1e-12)
+
+    def test_wide_bounds_are_accepted_and_the_limit_is_explained(self):
+        well = reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9)
+        times = [700.0*i for i in range(1, 6)]
+        volume = [reservoir.CumulativeObservation(t, -7e-7*1e7*math.expm1(-t/700)) for t in times]
+        options = dict(well=well, initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
+                       fit_start_s=0, fit_stop_s=1e6)
+        fit = reservoir.fit(volume, parameters=reservoir.FitProductivityAndStorage(
+            productivity_bounds_m3_per_pa_s=(1e-11, 1e-7),
+            storage_bounds_m3_per_pa=(7e-9, 7e-5)), **options)
+        self.assertAlmostEqual(fit.storage_m3_per_pa/7e-7, 1, delta=1e-6)
+        with self.assertRaises(WellkitError) as caught:
+            reservoir.fit(volume, parameters=reservoir.FitStorage(
+                storage_bounds_m3_per_pa=(1e-30, 1e-6)), **options)
+        self.assertEqual((caught.exception.code, caught.exception.context["limit"]),
+                         ("numerical_domain", 10**6))
 
 
 class RadialTests(unittest.TestCase):
@@ -263,9 +328,7 @@ class AquiferTests(unittest.TestCase):
             (reservoir.forecast_tabulated, (), dict(inventory_reference_pressure_pa=50,
                 table=(reservoir.ConstitutivePoint(50, 10, 2), reservoir.ConstitutivePoint(200, 10, 2)),
                 **pressures)),
-            (reservoir.schedule, (), dict(intervals=(reservoir.PressureInterval(0, 5, 100, 100),),
-                initial_pressure=200, storage=10, productivity=2, flow_mode="production_only",
-                units=reservoir.ScheduleUnits("m3", "s", "Pa"))),
+            (reservoir.forecast, (), dict(times_s=[1], storage_m3_per_pa=10, **pressures)),
             (reservoir.fit, (), dict(well=reservoir.ConstantProductivity(productivity_m3_per_pa_s=1),
                 parameters=reservoir.FitStorage(storage_bounds_m3_per_pa=(1, 10)),
                 fit_start_s=0, fit_stop_s=10, **pressures)),
@@ -321,6 +384,57 @@ class AquiferTests(unittest.TestCase):
         ):
             with self.assertRaises(WellkitError):
                 reservoir.aquifer_response(times, inner_boundary=boundary, exterior=exterior)
+
+
+
+
+class TankRejectionMessageTests(unittest.TestCase):
+    """Every tank rejection names its code, shows what it got and survives pickle."""
+
+    def test_messages_and_pickle(self):
+        well = reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9)
+        table = (reservoir.ConstitutivePoint(5e6, 8e-4, 2e-9),
+                 reservoir.ConstitutivePoint(3e7, 1.2e-3, 4e-9))
+
+        def forecast(times_s=(1.0,), **changes):
+            request = dict(initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, storage_m3_per_pa=1e-6)
+            return reservoir.forecast(well, times_s, **{**request, **changes})
+
+        def tabulated(times_s=(1.0,), *, rows=table, **options):
+            return reservoir.forecast_tabulated(
+                times_s, table=rows, initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
+                inventory_reference_pressure_pa=5e6, options=reservoir.TabulatedOptions(**options))
+
+        def fit(observations):
+            return reservoir.fit(
+                observations, well=well, parameters=reservoir.FitStorage(storage_bounds_m3_per_pa=(1e-7, 1e-5)),
+                initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, fit_start_s=0, fit_stop_s=10)
+
+        cases = [
+            (lambda: forecast(5), "invalid_time", "got 5", {"unit": "s"}),
+            (lambda: forecast(allow_injection=1), "invalid_option", "got 1", {"limit": [True, False]}),
+            (lambda: forecast(at_steps="left"), "invalid_option", "got 'left'",
+             {"limit": ["after", "before"]}),
+            (lambda: forecast(storage_m3_per_pa=0), "invalid_storage", "got 0.0", None),
+            (lambda: forecast(bottomhole_pressure_pa=(reservoir.PressureInterval(0, 1, 1e7, 1e7),),
+                              times_s=(2.0,)), "outside_schedule", "got 2.0 s", None),
+            (lambda: tabulated(5), "invalid_time", "got 5", {"unit": "s"}),
+            (lambda: tabulated(rows=5), "constitutive_point_required", "got 5", None),
+            (lambda: tabulated(max_depth=10**5000), "invalid_budget", "too large to display", {"limit": 40}),
+            (lambda: tabulated(max_iter=1), "root_limit", "used 1 iteration at", None),
+            (lambda: fit(5), "invalid_observation", "got 5", None),
+        ]
+        for operation, code, text, context in cases:
+            with self.subTest(code=code, text=text):
+                with self.assertRaises(WellkitError) as caught:
+                    operation()
+                error = caught.exception
+                self.assertEqual(error.code, code)
+                self.assertTrue(str(error).startswith(f"{code}: "), str(error))
+                self.assertIn(text, str(error))
+                if context:
+                    self.assertEqual(error.context, context)
+                self.assertEqual(pickle.loads(pickle.dumps(error)).to_dict(), error.to_dict())
 
 
 if __name__ == "__main__":

@@ -48,11 +48,12 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `fluids`, `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
-[Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) is a stable
-export of `fluids` and is available through `wellkit.call`.
+[Gas volume factor from Z](docs/python-api/fluids.md#gas_volume_factor_from_z) and
+[Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) are stable
+exports of `fluids`, available through `wellkit.call`.
 
 Functions can become stable with their input and result types inside an
 experimental module. Promotion requires both a ready API and evidence suited
@@ -70,7 +71,7 @@ See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/do
 Stable operations include monthly phase forecasts and water cut, monthly
 ratio derivation, declared interval and monthly history, geometric time grids,
 the statistical curve objective, and constant-property productivity for
-centered vertical wells in rectangles.
+centered vertical wells in rectangles and disks, and full-width fractures between two slabs.
 See the [Python module references](docs/python-api/README.md) and
 [JSON operations](docs/python-api/serialization.md#call-with-json-values).
 
