@@ -88,7 +88,8 @@ def check_projection():
         close(curve.volume(ORIGIN, ORIGIN + timedelta(days=57)), expected, rel=2e-11)
     constant = decline.ProductionCurve(ORIGIN, 12, 0, .7, plateau=decline.Plateau(3))
     close(constant.cumulative_at_days(60), 720)
-    reject("before_anchor", constant.rate_at_days, -1)
+    reject("invalid_time", constant.rate_at_days, -1)
+    reject("before_anchor", constant.rate, date(ORIGIN.year - 1, 1, 1))
     reject("invalid_interval", constant.volume_between_days, 5, 4)
     reject("invalid_number", decline.Ramp, False, 1)
     reject("invalid_terminal_decline", decline.ProductionCurve, ORIGIN, 12, .02, 0,

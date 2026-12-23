@@ -8,9 +8,10 @@ from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
-from . import series, typewell
+from . import series, statistical_decline, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
+from ._kernels.pvt.water_state import water_viscosity_kestin
 from .serialize import _decode, to_dict
 
 # The wheel contains only the library. Tests compare these entries with
@@ -31,6 +32,7 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "fluids.water_viscosity_kestin": (water_viscosity_kestin, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),
@@ -42,6 +44,7 @@ _OPERATIONS = {
     "production.project_monthly_from_recent_rates": (production.project_monthly_from_recent_rates, 1),
     "production.volume_prediction_interval": (production.volume_prediction_interval, 1),
     "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
+    "production_clock.prepare_monthly_history": (production_clock.prepare_monthly_history, 1),
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
     "reservoir.productivity": (reservoir.productivity, 1),
     "series.average_daily_rate": (series.average_daily_rate, 1),
@@ -67,6 +70,7 @@ _OPERATIONS = {
     "series.select_dates": (series.select_dates, 1),
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
+    "statistical_decline.objective": (statistical_decline.objective, 1),
     "typewell.align": (typewell.align, 1),
     "typewell.cohort_volumes": (typewell.cohort_volumes, 1),
     "typewell.empirical_cdf": (typewell.empirical_cdf, 1),
@@ -208,6 +212,12 @@ def call(operation_id: str, request: dict) -> dict:
             if type(request_args.pop("diagnostics")) is not bool:
                 raise WellkitError("diagnostics must be a boolean", code="invalid_request",
                                    field="diagnostics")
+        # The codec does not register Prior, so name the refusal before decoding rejects it.
+        prior = request_args.get("prior")
+        if (name == "statistical_decline.objective" and type(prior) is dict
+                and prior.get("type") == "statistical_decline.Prior"):
+            raise WellkitError("experimental options have no stable call contract",
+                               code="experimental_operation", field="prior")
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)

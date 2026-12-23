@@ -213,7 +213,7 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         age_window_days=None, last_n=None, start_rule=None, weights=None, half_life_months=None,
         base_weight="uniform", primary=FitStart(), alternatives=()) -> DuongRateFit:
     """Fit anchored Duong rates to a release-isolated monthly window."""
-    from ..monthly_history import prepare_monthly_windows
+    from ..production_clock import prepare_monthly_history
 
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
@@ -226,9 +226,9 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         half_life_months = _number(half_life_months, "half_life_months", "invalid_weights")
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
-    history = prepare_monthly_windows(reports, start=history_start, cutoff=cutoff).training
+    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
     rows, factors, start, stop, proposed, exclusions = _select(
-        history.rows, left=left, right=right, age_window=age_window, cutoff=cutoff,
+        history, left=left, right=right, age_window=age_window, cutoff=cutoff,
         weights=weights, last_n=last_n, rule=start_rule)
     required = max(4, last_n or 0)
     context = {
@@ -248,7 +248,7 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
     if len(rows) < required:
         raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
                            code="insufficient_data", context=context)
-    rates = tuple(row.observed.active_rate for row in rows)
+    rates = tuple(row.active_rate for row in rows)
     if not all(map(isfinite, rates)):
         raise WellkitError("retained rate exceeds numerical range", code="numeric_range")
     if min(rates) <= 0:
@@ -257,12 +257,12 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
     attempts, model = _optimize(ages, rates, effective, options, bounds, starts)
     if model is None:
         context["attempts"] = [asdict(attempt) for attempt in attempts]
-        context["effective_weights"] = [[row.observed.month.isoformat(), weight]
+        context["effective_weights"] = [[row.month.isoformat(), weight]
                                         for row, weight in zip(rows, effective, strict=True)]
         raise WellkitError("no Duong rate attempt passed convergence and feasible reference checks",
                            code="fit_failed", context=context)
     observations = tuple(
-        HistoricalRateObservation(row.observed.month, row.observed.available_on, row.calendar_age_days,
+        HistoricalRateObservation(row.month, row.available_on, row.calendar_age_days,
                                   rate, model._rate_at_age(age), weight)
         for row, age, rate, weight in zip(rows, ages, rates, effective, strict=True)
     )

@@ -256,7 +256,7 @@
         "gas_fvf_unit": null
       },
       "expected": {
-        "error": "MISSING_GAS_FVF"
+        "error": "missing_gas_fvf"
       }
     },
     {
@@ -286,7 +286,7 @@
         "gas_fvf_unit": "ft3/scf"
       },
       "expected": {
-        "error": "UNIT_MISMATCH"
+        "error": "unit_mismatch"
       }
     },
     {
@@ -316,7 +316,7 @@
         "gas_fvf_unit": "RB/scf"
       },
       "expected": {
-        "error": "UNUSED_GAS_FVF"
+        "error": "unused_gas_fvf"
       }
     },
     {
@@ -346,7 +346,7 @@
         "gas_fvf_unit": "RB/scf"
       },
       "expected": {
-        "error": "NON_POSITIVE_COMPRESSIBILITY"
+        "error": "nonpositive_compressibility"
       }
     },
     {
@@ -376,7 +376,7 @@
         "gas_fvf_unit": null
       },
       "expected": {
-        "error": "OUTSIDE_DOMAIN"
+        "error": "invalid_domain"
       }
     },
     {
@@ -406,7 +406,7 @@
         "gas_fvf_unit": null
       },
       "expected": {
-        "error": "NON_POSITIVE_COMPRESSIBILITY"
+        "error": "nonpositive_compressibility"
       }
     }
   ]

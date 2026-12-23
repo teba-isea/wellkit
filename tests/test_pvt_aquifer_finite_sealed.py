@@ -139,28 +139,31 @@ class SealedAnnulusTests(unittest.TestCase):
         for bad in [True,None,'2',float('nan'),float('inf'),10**400]:
             with self.subTest(radius=bad),self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],**dict(base,radius_ratio=bad))
-            self.assertEqual(caught.exception.code,'invalid_radius_ratio')
+            self.assertEqual(caught.exception.code,'invalid_number')
         for bad in [1,math.nextafter(1.5,0),math.nextafter(3,4),1e300]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],**dict(base,radius_ratio=bad))
-            self.assertEqual(caught.exception.code,'radius_window')
+            self.assertEqual(caught.exception.code,'invalid_domain')
         for bad in [-1,math.nextafter(.001,0),math.nextafter(100,101),1e300]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([bad],**base)
-            self.assertEqual(caught.exception.code,'time_window')
+            self.assertEqual(caught.exception.code,'invalid_domain')
         for bad in [True,None,'1',float('nan'),float('inf'),10**400]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([bad],**base)
-            self.assertEqual(caught.exception.code,'invalid_time')
+            self.assertEqual(caught.exception.code,'invalid_number')
         for mode in ['fixed_outer_pressure','infinite','rate','',None]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],radius_ratio=2,mode=mode)
             self.assertEqual(caught.exception.code,'unsupported_mode')
-        for kwargs in [dict(atol=0),dict(atol=1e-20),dict(atol=float('inf')),
-                       dict(rtol=-1),dict(rtol=.01),dict(rtol=True)]:
+        for kwargs in [dict(atol=0),dict(atol=1e-20),dict(rtol=-1),dict(rtol=.01)]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],**base,**kwargs)
             self.assertEqual(caught.exception.code,'invalid_tolerance')
+        for kwargs in [dict(atol=float('inf')),dict(rtol=True)]:
+            with self.assertRaises(SealedAnnulusError) as caught:
+                sealed_annulus_response([1],**base,**kwargs)
+            self.assertEqual(caught.exception.code,'invalid_number')
         for kwargs in [dict(max_cells=True),dict(max_cells=127),dict(max_cells=2048),
                        dict(max_modes=0),dict(max_modes=129),dict(max_modes=True)]:
             with self.assertRaises(SealedAnnulusError) as caught:

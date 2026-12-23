@@ -27,7 +27,7 @@ def rejects(code, call, *args):
 
 def arps(source=None):
     seg = decline.ArpsSegment
-    curve = decline.GeneralArpsProfile(
+    curve = decline.ArpsProfile(
         date(2024, 1, 1), 100, -0.02, -0.5, end_days=70,
         segments=(seg(12.5, decline_per_day=0.013, b=0.7),
                   seg(31.25, q0_bbl_day=40, decline_per_day=0, b=0),
@@ -65,9 +65,6 @@ def arps(source=None):
     near(diag.decline_per_day, d)
     near(diag.beta, 14 * d)
     assert diag.b == .7 and curve.diagnostics_at_days(40.5).b is None
-    fields = decline.GeneralArpsProfile.parameter_descriptors()
-    assert any(f.name == "decline_per_day" and f.unit == "1/day" and f.domain for f in fields)
-
 
     if source:
         def annual(d, b):

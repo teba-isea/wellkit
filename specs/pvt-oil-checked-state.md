@@ -84,8 +84,8 @@ promised.
 ## Rejections
 
 `OilEquilibriumError` with `code`/`field` from #68/#73 is kept. New codes:
-`MISSING_GAS_VOLUME_FACTOR`, `INVALID_GAS_VOLUME_FACTOR`,
-`UNUSED_GAS_VOLUME_FACTOR`, `GAS_STATE_MISMATCH`. Units/standard/numbers/domain
+`missing_gas_volume_factor`, `invalid_gas_volume_factor`,
+`unused_gas_volume_factor`, `gas_state_mismatch`. Units/standard/numbers/domain
 reuse their existing codes, with field `gas_volume_factor.<name>` where applicable.
 Order: fluid and Pb, pressure/intersection, phase, Bg metadata, transport and
 derivatives. There are no partial results, sign repairs or filled missing data.

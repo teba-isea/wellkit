@@ -90,10 +90,10 @@ dimensionless. Fields are `float` without added rounding; there is no global sta
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | gamma outside interval or non-positive absolute state |
-| `UNSUPPORTED_GAS` | Gas statement other than boolean True |
-| `UNREPRESENTABLE_RESULT` | A reduced coordinate cannot be represented as finite positive float |
+| `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `invalid_domain` | gamma outside interval or non-positive absolute state |
+| `unsupported_gas` | Gas statement other than boolean True |
+| `numeric_range` | A reduced coordinate cannot be represented as finite positive float |
 
 A missing or unknown argument raises `TypeError`. In the pseudocritical API,
 numeric gamma is validated first, then domain and gas statement.
@@ -170,9 +170,9 @@ water Cw. To supply `bg_rb_scf` to another contract, the caller must check
 references match and pass the field explicitly; there is no automatic adapter.
 
 The six types/finiteness are validated first in signature order; then their
-positivities, in the same order; finally the gas statement. `INVALID_NUMBER`,
-`OUTSIDE_DOMAIN`, `UNSUPPORTED_GAS`, and `TypeError` for missing/unknown
-arguments are kept. `UNREPRESENTABLE_RESULT` identifies `bg_rcf_scf` or `bg_rb_scf`
+positivities, in the same order; finally the gas statement. `invalid_number`,
+`invalid_domain`, `unsupported_gas`, and `TypeError` for missing/unknown
+arguments are kept. `numeric_range` identifies `bg_rcf_scf` or `bg_rb_scf`
 if an output overflows or rounds to zero. Failure is total. Evaluation separates
 binary mantissas and exponents to avoid overflowed intermediate products
 destroying a representable final ratio; both units are verified separately.

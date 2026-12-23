@@ -107,13 +107,16 @@ class ContourTests(unittest.TestCase):
     def test_rejections(self):
         self.assertRaisesRegex(ValueError, 'invalid_saddle', self.call, saddle='center')
         self.assertRaisesRegex(ValueError, 'duplicate_level', self.call, levels=[1,1.0])
-        for axis in ([], [0], [0,0], [1,0], [0,True], [0,math.inf], [0,math.nan], [0,10**1000]):
+        for axis in ([], [0], [0,0], [1,0]):
             self.assertRaisesRegex(ValueError, 'invalid_axis', self.call, x=axis)
             self.assertRaisesRegex(ValueError, 'invalid_axis', self.call, y=axis)
+        for invalid in (True, math.inf, math.nan, 10**1000):
+            self.assertRaisesRegex(ValueError, 'invalid_number', self.call, x=[0,invalid])
+            self.assertRaisesRegex(ValueError, 'invalid_number', self.call, y=[0,invalid])
         for invalid in (True, '1', math.inf, -math.inf, 10**1000):
-            self.assertRaisesRegex(ValueError, 'invalid_value', self.call, values=[[0,1],[invalid,1]])
+            self.assertRaisesRegex(ValueError, 'invalid_number', self.call, values=[[0,1],[invalid,1]])
         for invalid in (None, True, '1', math.nan, math.inf, 10**1000):
-            self.assertRaisesRegex(ValueError, 'invalid_level', self.call, levels=[invalid])
+            self.assertRaisesRegex(ValueError, 'invalid_number', self.call, levels=[invalid])
         for shape in ([], [[0,1]], [[0],[1]], [[0,1,2],[0,1,2]]):
             self.assertRaisesRegex(ValueError, 'invalid_shape', self.call, values=shape)
 

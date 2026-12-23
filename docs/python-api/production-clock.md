@@ -1,51 +1,55 @@
 # Production clocks
 
-`wellkit.production_clock` offers stable declared interval history and experimental
-monthly history and forecast clocks. See the [contract](../../specs/production-clock.md)
-and [runnable example](../../examples/production_clock.py).
+`wellkit.production_clock` offers stable monthly and declared interval history,
+with `prepare_monthly_history`, `MonthlyReport` and `MonthlyHistoryRow` in
+Python and through [`wellkit.call`](serialization.md#call-with-json-values).
+Gap filling and forecast clocks are experimental. See the
+[history contract](../../specs/monthly-history-preparation.md), the
+[clock contract](../../specs/production-clock.md) and the
+[runnable example](../../examples/production_clock.py).
+
+## Monthly history
 
 Pass a series of `MonthlyReport(month, through, available_on, volume, active_days)`
 versions to `prepare_monthly_history(reports, start=..., cutoff=...)`. Use dates
 without times, exclusive coverage ends and one consistent volume unit. Use
 `None` for unreported volume or active days. A release on the cutoff date is
-available. A missing report or an uncovered tail stays unknown. Each row shows
-the calendar window, the selected report support, both daily rates and the
-observed availability. The active-day rate is undefined at zero exposure.
-A measured zero volume and an observed closure are separate flags.
-`cumulative_active_days` is available while exposure is known continuously
-from `start`.
+available. There is one `MonthlyHistoryRow` for each month of the window. A
+missing report or an uncovered tail stays unknown, and nothing is filled in.
+Rates are in your volume unit per day. A measured zero volume and an observed
+closure are separate flags. Use `calendar_age_days`, `productive_age_days`,
+`exclusion` and `restart` for positive-rate analysis.
 
-## Prepare training and validation windows
+```python
+from datetime import date
 
-Use `prepare_monthly_windows(reports, start=..., cutoff=...)` to inspect
-midpoint ages in calendar days and measured active days. Each row's
-`observed` field contains the 5U observations. Use `exclusion` to inspect
-eligibility for positive-rate analysis and `restart` to identify a break
-after an exclusion.
+from wellkit.production_clock import MonthlyReport, prepare_monthly_history
 
-For a chronological holdout, supply `validation_end` and `validation_as_of`.
-Use first-of-month dates for the training cutoff and validation end, and
-choose a validation release date on or after the validation end. Training
-uses only releases available at cutoff. Validation uses only its own months
-and releases. Read target totals from `validation.rows` and keep measured
-zero volumes when comparing forecasts. The two windows report ages from their
-respective starts.
+january = MonthlyReport(date(2024, 1, 1), date(2024, 2, 1), date(2024, 2, 1), 620, 20)
+rows = prepare_monthly_history([january], start=date(2024, 1, 1), cutoff=date(2024, 3, 1))
+assert rows[0].active_rate == 31 and rows[1].exclusion == "missing_report"
+```
 
-For a training scenario, pass `interpolation=HistoryInterpolation(max_gap_months=1)`.
-For each eligible interior gap, the two adjacent measured positive rates
-determine an estimate on the calendar midpoint axis. Missing volume requires
-measured positive active days. Set `estimate_exposure=True` to estimate
-missing active days when positive volume is measured. Read the inferred
-quantity and the two anchor months from `estimate`. Read an unsuccessful
-attempt's reason from `interpolation_exclusion`. Validation keeps its
-measurements. Estimates stay outside measured totals and productive ages.
+For a chronological holdout, call it again with `start=cutoff`, the end of the
+later months as `cutoff` and their release date as `as_of`.
+
+Rejections raise `invalid_history`, `conflicting_history`, `numeric_range` or
+`calendar_domain`.
+
+## Fill short gaps (experimental)
+
+`interpolate_monthly_history(rows, interpolation=HistoryInterpolation(max_gap_months=1))`
+estimates interior gaps between two measured positive months. Missing volume
+requires measured positive active days. Set `estimate_exposure=True` to
+estimate missing active days when positive volume is measured. Each
+`InterpolatedHistoryRow` keeps the measured row in `observed` and adds either
+`estimate` or, for a failed attempt, `interpolation_exclusion`. Estimates stay
+outside measured totals and productive ages.
 
 To fit 5V at issue, pass the original reports and training dates to
 `statistical_decline.fit_monthly`. The [monthly history example](../../examples/monthly_history.py)
 fits measured history, forecasts under availability chosen at issue, and
 compares the forecast with a later measured closure.
-See the [preparation contract](../../specs/monthly-history-preparation.md) for
-the interpolation equations, eligibility and Equinor differences.
 
 ## Set the forecast clock
 

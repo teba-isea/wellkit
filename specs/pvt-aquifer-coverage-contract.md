@@ -78,7 +78,7 @@ R=5 was investigated without changing the code tree: temporary in-memory copy of
 #110 with only R and time guards widened for the experiment.
 Algorithm, normalization, atol=3e-5, rtol=1e-5, max_cells=1024 and max_modes=128
 were kept. Results in this section **are not API-admitted responses**: the package
-continues rejecting R=5 with `radius_window` and R<=3,t_D=300 with `time_window`.
+continues rejecting R=5 with `invalid_domain` and R<=3,t_D=300 with `invalid_domain`.
 
 Independent synthetic oracle: PDE transforms with sealed exterior, using Bessel
 I/K and z=sqrt(s):

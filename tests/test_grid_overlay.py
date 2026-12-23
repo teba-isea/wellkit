@@ -168,7 +168,7 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(overlay_polygons(a,box(1,0,2,1),operation='union'), (box(0,0,2,1),))
         with self.assertRaises(GridError) as caught:
             overlay_polygons(box(0,0,4,4),polygon([[[0,2],[1,1],[1,3],[0,2]]]),operation='difference')
-        self.assertEqual(caught.exception.code,'UNSUPPORTED_TOPOLOGY')
+        self.assertEqual(caught.exception.code,'unsupported_topology')
 
     def test_ring_order_orientation_no_mutation_and_result_ownership(self):
         a,b = box(0,0,2,2),box(1,1,3,3)
@@ -195,7 +195,7 @@ class OverlayTests(unittest.TestCase):
         thin = polygon([[[base-4,-1],[base+4,1],[base+4,1+1e-12],[base-4,-1]]])
         with self.assertRaises(GridError) as caught:
             overlay_polygons(box(base,0,base+4,1),thin,operation='intersection')
-        self.assertEqual(caught.exception.code,'TOPOLOGY_ROUNDING')
+        self.assertEqual(caught.exception.code,'topology_rounding')
         # Distinct adjacent-float rectangles remain distinct; no epsilon snapping.
         left = box(0,0,1,1)
         right = box(math.nextafter(1,math.inf),0,2,1)
@@ -217,13 +217,13 @@ class OverlayTests(unittest.TestCase):
         for op in ('xor',None,1,[]):
             with self.assertRaises(GridError) as caught:
                 overlay_polygons(a,a,operation=op)
-            self.assertEqual(caught.exception.code,'INVALID_OPERATION')
+            self.assertEqual(caught.exception.code,'invalid_operation')
         for label in ('crs','coordinate_unit'):
             b=copy.deepcopy(a)
             b[label]='different'
             with self.assertRaises(GridError) as caught:
                 overlay_polygons(a,b,operation='intersection')
-            self.assertEqual(caught.exception.code,label.upper()+'_MISMATCH')
+            self.assertEqual(caught.exception.code,label+'_mismatch')
         bad = polygon([[[0,0],[1,1],[0,1],[1,0],[0,0]]])
         with self.assertRaises(ValueError):
             overlay_polygons(a,bad,operation='union')
@@ -245,10 +245,10 @@ class OverlayTests(unittest.TestCase):
             return polygon([points+points[:1]])
         with self.assertRaises(GridError) as caught:
             overlay_polygons(regular(0),regular(.5),operation='union')
-        self.assertEqual(caught.exception.code,'OUTPUT_LIMIT')
+        self.assertEqual(caught.exception.code,'output_limit')
         with self.assertRaises(GridError) as caught:
             overlay_polygons(box(-1e308,0,0,1),box(0,0,1e308,1),operation='union')
-        self.assertEqual(caught.exception.code,'OUTPUT_AREA_RANGE')
+        self.assertEqual(caught.exception.code,'numeric_range')
 
 
 if __name__ == '__main__':

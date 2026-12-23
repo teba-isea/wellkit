@@ -75,7 +75,7 @@
         "pressure_psia": 2500.0,
         "temperature_rankine": 640.0
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "gas_specific_gravity_air"
     },
     {
@@ -86,7 +86,7 @@
         "pressure_psia": 2500.0,
         "temperature_rankine": 640.0
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "gas_specific_gravity_air"
     },
     {
@@ -97,7 +97,7 @@
         "pressure_psia": 2500.0,
         "temperature_rankine": 640.0
       },
-      "expected_error": "UNSUPPORTED_GAS",
+      "expected_error": "unsupported_gas",
       "expected_field": "dry_hydrocarbon_gas"
     },
     {
@@ -108,7 +108,7 @@
         "pressure_psia": 0,
         "temperature_rankine": 640.0
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "pressure_psia"
     },
     {
@@ -119,7 +119,7 @@
         "pressure_psia": 2500.0,
         "temperature_rankine": 0
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "temperature_rankine"
     }
   ],
@@ -224,7 +224,7 @@
           "standard_z_factor": 1.0,
           "dry_hydrocarbon_gas": true
         },
-        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_error": "invalid_domain",
         "expected_field": "pressure_psia"
       },
       {
@@ -238,7 +238,7 @@
           "standard_z_factor": 1.0,
           "dry_hydrocarbon_gas": true
         },
-        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_error": "invalid_domain",
         "expected_field": "temperature_rankine"
       },
       {
@@ -252,7 +252,7 @@
           "standard_z_factor": 0,
           "dry_hydrocarbon_gas": true
         },
-        "expected_error": "OUTSIDE_DOMAIN",
+        "expected_error": "invalid_domain",
         "expected_field": "standard_z_factor"
       },
       {
@@ -266,7 +266,7 @@
           "standard_z_factor": 1.0,
           "dry_hydrocarbon_gas": false
         },
-        "expected_error": "UNSUPPORTED_GAS",
+        "expected_error": "unsupported_gas",
         "expected_field": "dry_hydrocarbon_gas"
       }
     ]

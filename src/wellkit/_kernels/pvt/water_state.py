@@ -1,28 +1,30 @@
 """NaCl liquid viscosity and explicitly approximate undersaturated water state."""
+from ..._errors import _number_text
 from dataclasses import dataclass
 from math import isfinite
 
 from .water import WaterInputError, compressibility_above_bubble_point_osif
 from .water_equilibrium import WaterEquilibrium, equilibrium_mccain_osif
 
-__all__ = ['viscosity_kestin', 'WaterLiquidState', 'liquid_state']
+__all__ = ['water_viscosity_kestin', 'WaterLiquidState', 'liquid_state']
 
 
 def _number(value, field, lower, upper):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WaterInputError('INVALID_NUMBER', field)
+        raise WaterInputError('invalid_number', field, value, 'a finite real number')
     try:
         value = float(value)
     except (OverflowError, ValueError):
-        raise WaterInputError('INVALID_NUMBER', field) from None
+        raise WaterInputError('invalid_number', field, value, 'a finite real number') from None
     if not isfinite(value):
-        raise WaterInputError('INVALID_NUMBER', field)
+        raise WaterInputError('invalid_number', field, value, 'a finite real number')
     if not lower <= value <= upper:
-        raise WaterInputError('OUTSIDE_DOMAIN', field)
+        raise WaterInputError('invalid_domain', field, value, f'from {_number_text(lower)} to {_number_text(upper)}, inclusive')
     return value
 
 
-def viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality) -> float:
+def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,
+                           nacl_molality: float) -> float:
     """Methane-free NaCl dynamic viscosity, cP; Kestin et al. 1981 Eqs1–10.
 
     Deliberately bounded to 20–150 C, 1–30 MPa absolute, 0–5.4 mol NaCl/kg
@@ -46,8 +48,12 @@ def viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality) -> float:
     # beta is GPa^-1, whereas pressure input is MPa.
     result = mu_zero_cp*(1+beta*p/1000)
     if not isfinite(result) or result <= 0:
-        raise WaterInputError('NONFINITE_RESULT', 'viscosity_cp')
+        raise WaterInputError('numeric_range', 'viscosity_cp', result, 'finite and greater than 0')
     return result
+
+
+water_viscosity_kestin.__module__ = "wellkit.fluids"
+water_viscosity_kestin.__stability__ = "stable"
 
 
 @dataclass(frozen=True)
@@ -71,20 +77,26 @@ def liquid_state(*, temperature_f, pressure_psia, salinity_weight_percent,
     derivative of McCain's Eq49 approached from below.
     """
     if viscosity_basis != 'methane_free_nacl_surrogate':
-        raise WaterInputError('UNSUPPORTED_VISCOSITY_BASIS', 'viscosity_basis')
+        raise WaterInputError(
+            'unsupported_viscosity_basis', 'viscosity_basis', viscosity_basis,
+            'methane_free_nacl_surrogate',
+        )
     # Exact psi definition in Pa (lb force uses standard gravity).
     psi_to_mpa = 0.45359237*9.80665/0.0254**2/1e6
     p = _number(pressure_psia, 'pressure_psia', 1000, 30/psi_to_mpa)
     pb = _number(bubble_point_psia, 'bubble_point_psia', 1000, 30/psi_to_mpa)
     if p < pb:
-        raise WaterInputError('UNSUPPORTED_REGIME', 'pressure_psia')
+        raise WaterInputError(
+            'unsupported_regime', 'pressure_psia', p,
+            f'at least the bubble point, {_number_text(pb)} psia',
+        )
     eq = equilibrium_mccain_osif(temperature_f=temperature_f, pressure_psia=p,
         salinity_weight_percent=salinity_weight_percent, bubble_point_psia=pb,
         salinity_basis=salinity_basis)
     # Adopt M(NaCl)=58.44277 g/mol; mass fraction -> mol/kg pure H2O.
     w = float(salinity_weight_percent)/100
     m = 1000*w/(58.44277*(1-w))
-    mu = viscosity_kestin(temperature_c=(float(temperature_f)-32)*5/9,
+    mu = water_viscosity_kestin(temperature_c=(float(temperature_f)-32)*5/9,
                          pressure_mpa=p*psi_to_mpa, nacl_molality=m)
     cw = compressibility_above_bubble_point_osif(temperature_f=temperature_f,
         pressure_psia=p, salinity_mg_l=eq.salinity_mg_l, bubble_point_psia=pb)

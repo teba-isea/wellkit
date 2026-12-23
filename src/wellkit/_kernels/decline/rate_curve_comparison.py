@@ -184,15 +184,14 @@ def _run_fit(candidate, common, cutoff, weights):
 
 
 def _evaluation_month(row, offset):
-    observed = row.observed
-    rate = observed.active_rate
+    rate = row.active_rate
     exclusion = row.exclusion
-    if exclusion == "measured_zero" and observed.incomplete_coverage:
+    if exclusion == "measured_zero" and row.incomplete_coverage:
         exclusion = "incomplete_coverage"
-    exposed_zero = (exclusion == "measured_zero" and observed.active_days is not None
-                    and observed.active_days > 0)
+    exposed_zero = (exclusion == "measured_zero" and row.active_days is not None
+                    and row.active_days > 0)
     scored = (rate is not None and isfinite(rate) and (exclusion is None or exposed_zero))
-    return RateEvaluationMonth(observed.month, observed.available_on, row.calendar_age_days + offset,
+    return RateEvaluationMonth(row.month, row.available_on, row.calendar_age_days + offset,
                                rate, exclusion, scored)
 
 
@@ -306,7 +305,7 @@ def compare(reports, *, history_start, holdout_start, cutoff, candidates, includ
             window_start=None, last_n=None, start_rule=None, weights=None, refit_weights=None,
             half_life_months=None, base_weight="uniform") -> RateCurveComparison:
     """Fit declared candidates before the holdout and compare common later months."""
-    from ..monthly_history import prepare_monthly_windows
+    from ..production_clock import prepare_monthly_history
 
     _window_request(history_start, holdout_start, window_start, None, None, last_n, start_rule)
     if not _month_boundary(cutoff) or cutoff <= holdout_start:
@@ -329,12 +328,11 @@ def compare(reports, *, history_start, holdout_start, cutoff, candidates, includ
         for c in candidates
     )
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
-    reserved = prepare_monthly_windows(
-        reports, start=history_start, cutoff=holdout_start,
-        validation_end=cutoff, validation_as_of=cutoff,
-    ).validation
+    # The training months are checked here even though only the reserved ones are scored.
+    prepare_monthly_history(reports, start=history_start, cutoff=holdout_start)
+    reserved = prepare_monthly_history(reports, start=holdout_start, cutoff=cutoff)
     offset = (holdout_start - history_start).days
-    months = tuple(_evaluation_month(row, offset) for row in reserved.rows)
+    months = tuple(_evaluation_month(row, offset) for row in reserved)
     scored = tuple(row for row in months if row.scored)
     common = dict(reports=reports, history_start=history_start, window_start=window_start,
                   last_n=last_n, start_rule=start_rule, half_life_months=half_life_months,

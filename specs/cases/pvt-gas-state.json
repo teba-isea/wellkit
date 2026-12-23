@@ -271,7 +271,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "air_molar_mass_g_mol"
     },
     {
@@ -286,7 +286,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "molar_mass_g_mol"
     },
     {
@@ -301,7 +301,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "density_g_cm3"
     },
     {
@@ -316,7 +316,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "temperature_rankine"
     },
     {
@@ -331,7 +331,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "pressure_psia"
     },
     {
@@ -346,7 +346,7 @@
         "standard_z_factor": 0,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "standard_z_factor"
     },
     {
@@ -361,7 +361,7 @@
         "standard_z_factor": 0.99,
         "dry_sweet_hydrocarbon_gas": false
       },
-      "expected_error": "UNSUPPORTED_GAS",
+      "expected_error": "unsupported_gas",
       "expected_field": "dry_sweet_hydrocarbon_gas"
     }
   ]

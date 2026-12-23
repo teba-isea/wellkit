@@ -115,16 +115,16 @@ class GridBilinearResampleTests(unittest.TestCase):
 
     def test_validation_order_and_no_partial_output(self):
         a = grid([0],[0],[float('inf')]); b = None
-        self.assert_code('NON_FINITE_INPUT', a,b)
+        self.assert_code('invalid_number', a,b)
         a = grid([0],[0],[None]); b = grid([100],[100],[float('inf')])
         b['crs'] = 'OTHER'
-        self.assert_code('NON_FINITE_INPUT', a,b)
+        self.assert_code('invalid_number', a,b)
         b['values'] = [None]; b['coordinate_unit'] = 'ft'; b['value_unit'] = 'ft'
-        self.assert_code('CRS_MISMATCH', a,b)
+        self.assert_code('crs_mismatch', a,b)
         b['crs'] = a['crs']
-        self.assert_code('COORDINATE_UNIT_MISMATCH', a,b)
+        self.assert_code('coordinate_unit_mismatch', a,b)
         b['coordinate_unit'] = a['coordinate_unit']
-        self.assert_code('VALUE_UNIT_MISMATCH', a,b)
+        self.assert_code('value_unit_mismatch', a,b)
 
 
 if __name__ == '__main__':

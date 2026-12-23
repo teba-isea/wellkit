@@ -51,6 +51,9 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 | Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
 | Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
+[Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) is a stable
+export of `fluids` and is available through `wellkit.call`.
+
 Functions can become stable with their input and result types inside an
 experimental module. Promotion requires both a ready API and evidence suited
 to the method. Use the original source, unit review, limit cases and a published
@@ -65,8 +68,9 @@ data. Mark project-defined options and defaults separately.
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
 Stable operations include monthly phase forecasts and water cut, monthly
-ratio derivation, declared interval history, geometric time grids, and
-constant-property productivity for centered vertical wells in rectangles.
+ratio derivation, declared interval and monthly history, geometric time grids,
+the statistical curve objective, and constant-property productivity for
+centered vertical wells in rectangles.
 See the [Python module references](docs/python-api/README.md) and
 [JSON operations](docs/python-api/serialization.md#call-with-json-values).
 

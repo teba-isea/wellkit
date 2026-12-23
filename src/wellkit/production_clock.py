@@ -1,20 +1,18 @@
-"""Declared interval history, monthly history and continuous-forecast clock controls."""
+"""Monthly and declared-interval history, gap interpolation and continuous-forecast clocks."""
 
 from ._kernels.monthly_history import (
     HistoryEstimate,
     HistoryInterpolation,
-    HistoryWindow,
-    PreparedHistory,
-    PreparedHistoryRow,
-    prepare_monthly_windows,
+    InterpolatedHistoryRow,
+    interpolate_monthly_history,
 )
 from ._kernels.production_clock import (
     ForecastClock,
-    HistoryRow,
     Interruption,
     IntervalHistoryRow,
     IntervalReport,
     MonthlyAvailability,
+    MonthlyHistoryRow,
     MonthlyReport,
     prepare_interval_history,
     prepare_monthly_history,
@@ -27,23 +25,22 @@ __all__ = [
     "ForecastClock",
     "HistoryEstimate",
     "HistoryInterpolation",
-    "HistoryRow",
-    "HistoryWindow",
+    "InterpolatedHistoryRow",
     "Interruption",
     "IntervalHistoryRow",
     "IntervalReport",
     "MonthlyAvailability",
+    "MonthlyHistoryRow",
     "MonthlyReport",
-    "PreparedHistory",
-    "PreparedHistoryRow",
+    "interpolate_monthly_history",
     "prepare_interval_history",
     "prepare_monthly_history",
-    "prepare_monthly_windows",
 ]
 
-for _record in (IntervalReport, IntervalHistoryRow):
+for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistoryRow):
     _record.__module__ = __name__
     _record.__stability__ = "stable"
 prepare_interval_history.__stability__ = "stable"
+prepare_monthly_history.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)

@@ -100,7 +100,7 @@ class InfiniteExteriorCrosscheckTests(unittest.TestCase):
             self.assertLessEqual(response.relative_mesh_change,1e-4)
         for t in (1e-5,math.nextafter(1e3,math.inf)):
             self.assertGreater(wd_infinite_pressure(t).wd,0)
-            with self.assertRaisesRegex(AquiferRatePressureError,'OUTSIDE_DOMAIN'):
+            with self.assertRaisesRegex(AquiferRatePressureError,'invalid_domain'):
                 pressure(t)
         for t in (-1,1e-9):
             with self.assertRaises(WdError): wd_infinite_pressure(t)

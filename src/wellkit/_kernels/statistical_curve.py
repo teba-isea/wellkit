@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import exp, expm1, isfinite, log, log1p
 
 from .._errors import WellkitError
-from .._validation import _iterable
+from .._validation import _iterable, shown
 from .decline.arps_general import _log_ratio
 from .decline.arps_monthly import _finite_number
 
@@ -12,14 +12,18 @@ from .decline.arps_monthly import _finite_number
 def number(value, field, *, low=None, high=None, code="invalid_statistical_input"):
     if (not _finite_number(value) or (low is not None and value < low)
             or (high is not None and value > high)):
-        raise WellkitError(f"invalid {field}", code=code, field=field)
+        limits = "".join((f" >= {low}" if low is not None else "",
+                          f" <= {high}" if high is not None else ""))
+        raise WellkitError(f"{field} must be a finite number{limits}, got {shown(value)}",
+                           code=code, field=field)
     return float(value)
 
 
 def vector(values, length, field):
     values = tuple(_iterable(values, field, code="invalid_statistical_input"))
     if len(values) != length:
-        raise WellkitError(f"{field} requires {length} entries", code="invalid_statistical_input")
+        raise WellkitError(f"{field} requires {length} entries, got {len(values)}",
+                           code="invalid_statistical_input", field=field)
     return tuple(number(value, field) for value in values)
 
 

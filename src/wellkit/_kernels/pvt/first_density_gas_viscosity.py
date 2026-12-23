@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from fractions import Fraction as F
 from math import isfinite, pi
 
-from .dilute_gas_mixture_viscosity import binary_dilute_viscosity, DiluteViscosityError
+from .dilute_gas_mixture_viscosity import binary_dilute_viscosity, DiluteViscosityError, _number
 
 
 @dataclass(frozen=True)
@@ -22,34 +22,19 @@ class FirstDensityViscosity:
     regime: str = 'first_density_expansion'
 
 
-def _number(value, code):
-    if type(value) not in (int,float):
-        raise DiluteViscosityError(code)
-    try:
-        value = float(value)
-    except OverflowError as exc:
-        raise DiluteViscosityError(code) from exc
-    if not isfinite(value):
-        raise DiluteViscosityError(code)
-    return value
-
-
-def _positive_tuple(values, size, code):
+def _positive_tuple(values, size, field):
     if type(values) not in (list,tuple) or len(values) != size:
-        raise DiluteViscosityError(code)
-    result = tuple(_number(v,code) for v in values)
-    if any(v <= 0 for v in result):
-        raise DiluteViscosityError(code)
-    return result
+        raise DiluteViscosityError("invalid_shape", field, values, f"exactly {size} positive numbers")
+    return tuple(_number(v, field) for v in values)
 
 
-def _output(value):
+def _output(value, field):
     try:
         result = float(value)
     except OverflowError as exc:
-        raise DiluteViscosityError('viscosity_range') from exc
+        raise DiluteViscosityError("numeric_range", field, value, "a representable result") from exc
     if not isfinite(result) or (value and result == 0):
-        raise DiluteViscosityError('viscosity_range')
+        raise DiluteViscosityError("numeric_range", field, value, "a representable result")
     return result
 
 
@@ -66,14 +51,18 @@ def binary_first_density_viscosity(components, *, interaction_viscosity_pa_s,
     numerical bound is not empirical validation of arbitrary species/inputs.
     """
     if (density_unit,diameter_unit,co_volume_unit) != ('mol/m3','m','m3/mol'):
-        raise DiluteViscosityError('unsupported_units')
+        raise DiluteViscosityError("unsupported_units", "units",
+                                   (density_unit, diameter_unit, co_volume_unit), "mol/m³, m and m³/mol")
     if regime != 'first_density_expansion':
-        raise DiluteViscosityError('unsupported_basis')
-    rho = _number(molar_density_mol_m3,'invalid_molar_density')
+        raise DiluteViscosityError("unsupported_basis", "regime", regime, "first_density_expansion")
+    rho = _number(molar_density_mol_m3, 'molar_density_mol_m3', positive=False)
     if not 0 <= rho <= 300:
-        raise DiluteViscosityError('density_outside_domain')
-    sigmas = _positive_tuple(contact_diameters_m,2,'invalid_contact_diameters')
-    volumes = _positive_tuple(co_volumes_m3_per_mol,3,'invalid_co_volumes')
+        raise DiluteViscosityError(
+            "invalid_domain", "molar_density_mol_m3", rho,
+            "from 0 to 300, inclusive",
+        )
+    sigmas = _positive_tuple(contact_diameters_m,2,'contact_diameters_m')
+    volumes = _positive_tuple(co_volumes_m3_per_mol,3,'co_volumes_m3_per_mol')
     dilute = binary_dilute_viscosity(components,
         interaction_viscosity_pa_s=interaction_viscosity_pa_s,
         cross_section_ratio=cross_section_ratio,temperature_k=temperature_k,
@@ -108,7 +97,7 @@ def binary_first_density_viscosity(components, *, interaction_viscosity_pa_s,
     else:
         determinant = h11*h22-h12*h12
         if determinant <= 0:
-            raise DiluteViscosityError('nonpositive_matrix')
+            raise DiluteViscosityError("nonpositive_matrix", "determinant", determinant, "greater than 0")
         z0 = (h22*xs[0]-h12*xs[1])/determinant
         z1 = (h11*xs[1]-h12*xs[0])/determinant
         # Derivative of y.T H^-1 y at zero density: no finite differences.
@@ -116,7 +105,8 @@ def binary_first_density_viscosity(components, *, interaction_viscosity_pa_s,
     correction = coefficient*F(rho)
     total = F(dilute.viscosity_pa_s)+correction
     if total <= 0:
-        raise DiluteViscosityError('nonpositive_viscosity')
-    return FirstDensityViscosity(_output(total),dilute.viscosity_pa_s,
-        _output(coefficient),_output(correction),rho,dilute.temperature_k,rows,
+        raise DiluteViscosityError("nonpositive_viscosity", "viscosity_pa_s", total, "greater than 0")
+    return FirstDensityViscosity(_output(total, "viscosity_pa_s"),dilute.viscosity_pa_s,
+        _output(coefficient, "first_density_coefficient_pa_s_m3_per_mol"),
+        _output(correction, "density_correction_pa_s"),rho,dilute.temperature_k,rows,
         dilute.interaction_viscosity_pa_s,dilute.cross_section_ratio,sigmas,volumes)

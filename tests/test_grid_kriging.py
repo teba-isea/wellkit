@@ -133,7 +133,7 @@ class OrdinaryKrigingTests(unittest.TestCase):
         self.assertEqual((a,b,LINEAR),before)
         for key in ('crs','coordinate_unit','value_unit'):
             bad=copy.deepcopy(b); bad[key]='OTHER'
-            self.assert_code(key.upper()+'_MISMATCH',a,bad)
+            self.assert_code(key+'_mismatch',a,bad)
         a=source([(500000,6000000,-99999)])
         self.assertEqual(ordinary_kriging(a,grid([500000],[6000000]),LINEAR,radius=0)['values'],[-99999])
         self.assertEqual(ordinary_kriging(source([(0,0,0)]),grid([5e-324]),LINEAR,radius=0)['values'],[None])
@@ -149,32 +149,34 @@ class OrdinaryKrigingTests(unittest.TestCase):
         self.assertGreater(value,10)  # Valid negative weights are not clipped.
         self.assertAlmostEqual(value,wanted,places=12)
         a=source([(0,0,-1.7e308),(1,0,1.7e308),(0,1,1.7e308)])
-        self.assert_code('NON_FINITE_RESULT',a,grid([2],[2]))
+        self.assert_code('numeric_range',a,grid([2],[2]))
 
     def test_invalid_models_inputs_and_precedence(self):
         a=source([(0,0,1)]); b=grid()
         for model in (None,{},dict(LINEAR,extra=1),dict(LINEAR,slope=-1),dict(LINEAR,nugget=-1),
-                      dict(LINEAR,slope=True),dict(LINEAR,slope=0),dict(SPHERICAL,range=0),
+                      dict(LINEAR,slope=0),dict(SPHERICAL,range=0),
                       dict(SPHERICAL,partial_sill=-1),dict(SPHERICAL,kind='unknown')):
-            self.assert_code('INVALID_MODEL',a,b,model)
-        for model in (dict(LINEAR,slope=float('inf')),dict(SPHERICAL,range=10**400)):
-            self.assert_code('NON_FINITE_INPUT',a,b,model)
-        self.assert_code('NON_FINITE_RESULT',a,b,dict(SPHERICAL,nugget=1e308,partial_sill=1e308))
+            self.assert_code('invalid_model',a,b,model)
+        for model in (dict(LINEAR,slope=True),dict(LINEAR,slope=float('inf')),dict(SPHERICAL,range=10**400)):
+            self.assert_code('invalid_number',a,b,model)
+        self.assert_code('numeric_range',a,b,dict(SPHERICAL,nugget=1e308,partial_sill=1e308))
         for bad in (None,{},dict(a,samples=()),dict(a,crs=' '),dict(a,extra=1),dict(a,samples=[None]),
                     source([(i,0,1) for i in range(257)])):
-            self.assert_code('INVALID_SAMPLES',bad,b)
+            self.assert_code('invalid_samples',bad,b)
         for key in ('x','y','value'):
             for value in (None,True,'1'):
                 bad=copy.deepcopy(a); bad['samples'][0][key]=value
-                self.assert_code('INVALID_SAMPLES',bad,b)
+                self.assert_code('invalid_number',bad,b)
             for value in (float('nan'),float('inf'),10**400):
                 bad=copy.deepcopy(a); bad['samples'][0][key]=value
-                self.assert_code('NON_FINITE_INPUT',bad,b)
-        self.assert_code('DUPLICATE_SAMPLE',source([(0,0,1),(-0.0,0,2)]),None)
-        self.assert_code('NON_FINITE_INPUT',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
-        self.assert_code('INVALID_GRID',a,dict(b,extra=1),None)
-        for options in (dict(radius=-1),dict(radius=True),dict(min_neighbors=1),dict(min_neighbors=True),
+                self.assert_code('invalid_number',bad,b)
+        self.assert_code('duplicate_sample',source([(0,0,1),(-0.0,0,2)]),None)
+        self.assert_code('invalid_number',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
+        self.assert_code('invalid_grid',a,dict(b,extra=1),None)
+        for options in (dict(radius=-1),dict(min_neighbors=1),
                         dict(max_neighbors=13),dict(max_neighbors=2.0),dict(min_neighbors=3,max_neighbors=2)):
-            self.assert_code('INVALID_OPTIONS',a,b,**options)
-        self.assert_code('NON_FINITE_INPUT',a,b,radius=float('inf'))
-        self.assert_code('NON_FINITE_RESULT',source([(-1e308,0,0),(1e308,0,1)]),grid([-1e308]),radius=0)
+            self.assert_code('invalid_options',a,b,**options)
+        self.assert_code('invalid_number',a,b,radius=True)
+        self.assert_code('invalid_number',a,b,min_neighbors=True)
+        self.assert_code('invalid_number',a,b,radius=float('inf'))
+        self.assert_code('numeric_range',source([(-1e308,0,0),(1e308,0,1)]),grid([-1e308]),radius=0)

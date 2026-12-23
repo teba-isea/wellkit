@@ -1,40 +1,36 @@
 """Independent implementation of the grid-subtract-aligned/v1 contract."""
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 import math
 
 _FIELDS = {"shape", "x", "y", "crs", "coordinate_unit", "value_unit", "values"}
 
 
-class GridError(WellkitError):
-    """A rejected operation; ``code`` is the stable contract error code."""
-
-    def __init__(self, code: str):
-        self.code = code
-        super().__init__(code)
+class GridError(_ValueRejection):
+    """A rejected grid operation."""
 
 
-def _number(value):
+def _number(value, field, unit=""):
     if type(value) not in (int, float):
-        raise GridError("INVALID_GRID")
+        raise GridError('invalid_number', field, value, 'a finite real number', unit=unit)
     try:
         result = float(value)
     except OverflowError:
-        raise GridError("NON_FINITE_INPUT") from None
+        raise GridError('invalid_number', field, value, 'a finite real number', unit=unit) from None
     if not math.isfinite(result):
-        raise GridError("NON_FINITE_INPUT")
+        raise GridError('invalid_number', field, value, 'a finite real number', unit=unit)
     return result
 
 
-def _finite_result(value):
+def _finite_result(value, field="result", unit=""):
     if not math.isfinite(value):
-        raise GridError("NON_FINITE_RESULT")
+        raise GridError('numeric_range', field, value, 'a finite result', unit=unit)
     return value
 
 
-def _axis(axis):
+def _axis(axis, field, unit):
     if any(right <= left for left, right in zip(axis, axis[1:])):
-        raise GridError("INVALID_GRID")
+        raise GridError('invalid_grid', field, axis, 'strictly increasing centers', unit=unit)
     if len(axis) < 2:
         return
     _finite_result(axis[1] - axis[0])
@@ -47,33 +43,37 @@ def _axis(axis):
         rounding = 2 * max(math.ulp(axis[0]), math.ulp(axis[-1]), math.ulp(expected))
         tolerance = min(step / 4, max(1e-12 * step, rounding))
         if abs(actual - expected) > tolerance:
-            raise GridError("INVALID_GRID")
+            raise GridError(
+                'invalid_grid', field, actual,
+                f'within {tolerance!r} of center {expected!r}',
+                unit=unit,
+            )
 
 
 def _grid(grid):
     if not isinstance(grid, dict) or set(grid) != _FIELDS:
-        raise GridError("INVALID_GRID")
+        raise GridError('invalid_grid', "grid", grid, 'a grid with all required fields')
     shape = grid["shape"]
     if (type(shape) is not list or len(shape) != 2
             or any(type(n) is not int or n <= 0 for n in shape)):
-        raise GridError("INVALID_GRID")
+        raise GridError('invalid_grid', "shape", shape, 'two positive integer sizes')
     ny, nx = shape
     for key, size in (("x", nx), ("y", ny), ("values", nx * ny)):
         if type(grid[key]) is not list or len(grid[key]) != size:
-            raise GridError("INVALID_GRID")
+            raise GridError('invalid_grid', key, grid[key], f'exactly {size} entries')
     for key in ("crs", "coordinate_unit", "value_unit"):
         value = grid[key]
         if not isinstance(value, str) or not value or value.strip() != value:
-            raise GridError("INVALID_GRID")
+            raise GridError('invalid_grid', key, value, 'nonempty text without surrounding whitespace')
     result = {"shape": shape.copy()}
     for key in ("crs", "coordinate_unit", "value_unit"):
         result[key] = grid[key]
     # Validate every number before geometric arithmetic or null propagation.
     for key in ("x", "y", "values"):
-        result[key] = [None if key == "values" and n is None else _number(n)
+        result[key] = [None if key == "values" and n is None else _number(n, key, grid["value_unit" if key == "values" else "coordinate_unit"])
                        for n in grid[key]]
-    _axis(result["x"])
-    _axis(result["y"])
+    _axis(result["x"], "x", grid["coordinate_unit"])
+    _axis(result["y"], "y", grid["coordinate_unit"])
     return result
 
 
@@ -88,7 +88,10 @@ def subtract_aligned(a: dict, b: dict) -> dict:
     left, right = _grid(a), _grid(b)
     for key in ("shape", "crs", "coordinate_unit", "value_unit", "x", "y"):
         if left[key] != right[key]:
-            raise GridError(key.upper() + "_MISMATCH")
+            raise GridError(
+                key + "_mismatch", key, right[key],
+                f'the same value as the left grid ({left[key]!r})',
+            )
     left["values"] = [None if x is None or y is None else _finite_result(x - y)
                       for x, y in zip(left["values"], right["values"])]
     return left

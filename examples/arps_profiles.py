@@ -2,9 +2,7 @@
 
 from datetime import date
 
-from wellkit.decline import (
-    ArpsProfile, ArpsSegment, ArpsTransition, GeneralArpsProfile, convert_decline, forecast,
-)
+from wellkit.decline import ArpsProfile, ArpsSegment, convert_decline, forecast
 
 
 def main():
@@ -22,9 +20,9 @@ def main():
 
     model = ArpsProfile(
         date(2024, 2, 1), 65, -0.045, -0.7,
-        transitions=(
-            ArpsTransition(14.5, 2, decline_per_day=daily_decline),
-            ArpsTransition(100, 0.65),
+        segments=(
+            ArpsSegment(14.5, b=2, decline_per_day=daily_decline),
+            ArpsSegment(100, b=0.65),
         ),
         terminal_decline_per_day=0.002,
     )
@@ -38,12 +36,12 @@ def main():
         print(f"{row.month_end}: {row.volume_bbl:,.2f} bbl, "
               f"{row.rate_bbl_day:,.2f} bbl/day at close")
 
-    general = GeneralArpsProfile(
+    restarted = ArpsProfile(
         date(2024, 1, 1), 90, .012, .7,
         segments=(ArpsSegment(15.5, q0_bbl_day=0),
                   ArpsSegment(45.25, q0_bbl_day=150, decline_per_day=.02, b=.6)),
     )
-    age = general.time_at_rate(120)
+    age = restarted.time_at_rate(120)
     print(f"Post-restart 120 bbl/day at elapsed day {age:.2f}")
 
 

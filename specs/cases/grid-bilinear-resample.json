@@ -909,7 +909,7 @@
         }
       },
       "expected": {
-        "error": "NON_FINITE_RESULT"
+        "error": "numeric_range"
       }
     },
     {
@@ -965,7 +965,7 @@
         }
       },
       "expected": {
-        "error": "CRS_MISMATCH"
+        "error": "crs_mismatch"
       }
     },
     {
@@ -1021,7 +1021,7 @@
         }
       },
       "expected": {
-        "error": "COORDINATE_UNIT_MISMATCH"
+        "error": "coordinate_unit_mismatch"
       }
     },
     {
@@ -1077,7 +1077,7 @@
         }
       },
       "expected": {
-        "error": "VALUE_UNIT_MISMATCH"
+        "error": "value_unit_mismatch"
       }
     },
     {
@@ -1133,7 +1133,7 @@
         }
       },
       "expected": {
-        "error": "NON_FINITE_INPUT"
+        "error": "invalid_number"
       }
     }
   ]

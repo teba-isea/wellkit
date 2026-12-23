@@ -3,7 +3,8 @@
 ## Public contract
 
 The existing immutable `wellkit.decline.PLE`, `SEPD` and `Duong` records add three
-experimental Python methods. Each accepts finite real scalars representable in
+experimental Python methods. Their parameter constructors are stable (see
+[Parameter constructors](#parameter-constructors)). Each accepts finite real scalars representable in
 binary64, excluding booleans. Ages are in calendar days, including fractions.
 
 | Method | Result |
@@ -90,6 +91,43 @@ intervals and bounded quadrature for the nonlinear power-exponential family.
 Synthetic checks establish numerical agreement for sampled cases. Parameter
 uncertainty, reservoir regime changes and extrapolation error are outside
 these calculations.
+
+## Parameter constructors
+
+`PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`
+are stable. Each only changes parameters; the record it returns is the stable
+curve, which serializes to JSON and reaches `wellkit.call` through
+`decline.forecast`.
+
+- PLE. Tan, Zuo and Wang, "Methods of Decline Curve Analysis for Shale Gas
+  Reservoirs", Energies 11 (2018) 552, [open access](https://www.mdpi.com/1996-1073/11/3/552),
+  equations 7 to 9 (equation 7 prints b on the left; it is read here as the
+  decline -d ln q/dt, which is what integrates to equation 8):
+  `D = Dinf + D1 t^-(1-n)` integrates to
+  `q = qi exp(-Dinf t - Di t^n)` with `Di = D1/n`. This is a review; Ilk et al.
+  (SPE 116731) was not read for it. By hand: D1 = 0.2 and n = 0.5 give
+  Di = 0.4; with q0 = 100 and Dinf = 0.001, at day 4 the exponent is
+  -0.004 - 0.4*2 = -0.804, so q = 100 exp(-0.804) bbl/day.
+- SEPD. The same review, equation 12, prints Valkó's `q = qi exp(-(t/tau)^n)`;
+  comparing it
+  with `q = q0 exp(-C t^n)` gives `tau = C^(-1/n)`. By hand: C = 0.2 and n = 0.5
+  give tau = 1/0.2^2 = 25 days; at day 100, (100/25)^0.5 = 2, so q = q0 exp(-2).
+- Duong. [Duong (2011)](https://doi.org/10.2118/137748-PA), equation 5:
+  `q/q1 = t^-m exp(a/(1-m) (t^(1-m) - 1))`, with q1 the rate at day one. By
+  hand: q1 = 500, a = 1, m = 1.5 at day 4: 4^-1.5 = 1/8 and the exponent is
+  -2*(1/2 - 1) = 1, so q = 62.5 e bbl/day.
+
+The inputs are taken as exact and the results carry no uncertainty estimate.
+Rejections are `invalid_number`, `invalid_model`, `invalid_date`,
+`calendar_domain` and `numeric_range`, with `field` naming the argument.
+
+## Why the age methods stay experimental
+
+No published solved value was found for the PLE, SEPD or Duong rate or
+cumulative at an age: the sources print equations and parameters next to plots.
+Duong's printed 30-year volume does not follow from his printed parameters. The
+stable daily forecasts of the three curves rest on the same equations and on
+independent synthetic expectations.
 
 ## Pinned inventory comparison
 

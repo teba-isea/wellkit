@@ -1,5 +1,5 @@
 """Explicit-composition PR gas state; see specs/pvt-gas-composition-state.md."""
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
 import math
@@ -9,12 +9,9 @@ from .gas_composition_eos import (
 )
 
 
-class GasCompositionStateError(WellkitError):
+class GasCompositionStateError(_ValueRejection):
     """Invalid state or data, with stable code and field diagnostics."""
 
-    def __init__(self, code, field):
-        self.code, self.field = code, field
-        super().__init__(f"{code}: {field}")
 
 
 @dataclass(frozen=True)
@@ -46,20 +43,23 @@ class CompositionGasState:
 
 def _text(value, field):
     if not isinstance(value, str) or not value.strip() or value.strip() != value:
-        raise GasCompositionStateError("INVALID_TEXT", field)
+        raise GasCompositionStateError(
+            "invalid_text", field, value,
+            'nonempty text without surrounding whitespace',
+        )
 
 
-def _positive(value, field):
+def _positive(value, field, *, unit=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise GasCompositionStateError("INVALID_NUMBER", field)
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit)
     try:
         value = float(value)
     except (ValueError, OverflowError):
-        raise GasCompositionStateError("INVALID_NUMBER", field) from None
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit) from None
     if not math.isfinite(value):
-        raise GasCompositionStateError("INVALID_NUMBER", field)
+        raise GasCompositionStateError("invalid_number", field, value, 'a finite real number', unit=unit)
     if value <= 0.0:
-        raise GasCompositionStateError("OUTSIDE_DOMAIN", field)
+        raise GasCompositionStateError("invalid_domain", field, value, 'greater than 0.0', unit=unit)
     return value
 
 
@@ -70,7 +70,11 @@ def _volume(components, interactions, pressure, temperature, assumed, prefix):
             temperature_k=temperature, gas_phase_assumed=assumed,
         )
     except GasCompositionEOSError as exc:
-        raise GasCompositionStateError(exc.code, prefix+"."+exc.field) from exc
+        raise GasCompositionStateError(
+            exc.code, f"{prefix}.{exc.field}", exc.value,
+            exc.expected,
+            unit=exc.unit,
+        ) from exc
 
 
 def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
@@ -89,22 +93,34 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
     try:
         rows, pairs, masses = tuple(components), tuple(interactions), tuple(molar_masses)
     except TypeError:
-        raise GasCompositionStateError("INVALID_COLLECTION", "inputs") from None
+        raise GasCompositionStateError(
+            "invalid_collection", "inputs", (components, interactions, molar_masses),
+            'iterable collections',
+        ) from None
     state = _volume(rows, pairs, pressure_kpa, temperature_k, gas_phase_assumed, "reservoir")
     reference = _volume(rows, pairs, reference_pressure_kpa, reference_temperature_k,
                         reference_gas_phase_assumed, "reference")
     by_name = {}
     for row in masses:
         if not isinstance(row, ComponentMolarMass):
-            raise GasCompositionStateError("INVALID_MOLAR_MASS", "molar_masses")
+            raise GasCompositionStateError(
+                "invalid_molar_mass", "molar_masses", row,
+                'a ComponentMolarMass',
+            )
         _text(row.name, "molar_masses.name")
         _text(row.source, "molar_masses.source")
         if row.name in by_name:
-            raise GasCompositionStateError("DUPLICATE_MOLAR_MASS", row.name)
-        mass = _positive(row.molar_mass_g_mol, "molar_masses."+row.name)
+            raise GasCompositionStateError(
+                "duplicate_molar_mass", row.name, row.name,
+                'a unique component name',
+            )
+        mass = _positive(row.molar_mass_g_mol, "molar_masses."+row.name, unit="g/mol")
         by_name[row.name] = ComponentMolarMass(row.name, mass, row.source)
     if set(by_name) != {r.name for r in state.components}:
-        raise GasCompositionStateError("MOLAR_MASS_NAMES_MISMATCH", "molar_masses")
+        raise GasCompositionStateError(
+            "molar_mass_names_mismatch", "molar_masses", tuple(by_name),
+            'one molar mass for each component in the gas state',
+        )
 
     # Both roots need a conditioning margin; the reference affects Bg even
     # though its derivative is not returned.
@@ -114,7 +130,10 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
         slope = math.fsum((3.0*zz*zz, 2.0*(bz-1.0)*zz, c1z))
         scale = math.fsum((3.0*zz*zz, abs(2.0*(bz-1.0)*zz), abs(c1z)))
         if slope <= 1e-3*max(1.0, scale):
-            raise GasCompositionStateError("ILL_CONDITIONED_ROOT", label+".root")
+            raise GasCompositionStateError(
+                "ill_conditioned_root", label+".root", slope,
+                f'greater than {_number_text(0.001 * max(1.0, scale))}',
+            )
     a, b, z, p = state.a_reduced, state.b_reduced, state.z_factor, state.pressure_kpa
     # F(Z,A,B)=0, A and B proportional to p at fixed T, y and kij.
     c1 = a-3.0*b*b-2.0*b
@@ -126,17 +145,23 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
     dz_dp = p_dz_dp/p
     cg = (1.0-p_dz_dp/z)/p
     if not math.isfinite(dz_dp) or (p_dz_dp != 0.0 and dz_dp == 0.0):
-        raise GasCompositionStateError("UNREPRESENTABLE_RESULT", "dz_dp_per_kpa")
+        raise GasCompositionStateError("numeric_range", "dz_dp_per_kpa", dz_dp, 'finite and representable')
     if not math.isfinite(cg) or cg <= 0.0:
-        raise GasCompositionStateError("NONPOSITIVE_COMPRESSIBILITY", "cg_per_kpa")
+        raise GasCompositionStateError(
+            "nonpositive_compressibility", "cg_per_kpa", cg,
+            'finite and greater than 0',
+        )
     try:
         mass = math.fsum(r.mole_fraction*by_name[r.name].molar_mass_g_mol for r in state.components)
         density = mass/state.molar_volume_m3_mol/1000.0
         bg = state.molar_volume_m3_mol/reference.molar_volume_m3_mol
     except (OverflowError, ZeroDivisionError):
-        raise GasCompositionStateError("UNREPRESENTABLE_RESULT", "mass/density/bg") from None
+        raise GasCompositionStateError(
+            "numeric_range", "mass/density/bg", (state, reference),
+            'representable mass, density and Bg',
+        ) from None
     for field, value in (("molar_mass_g_mol", mass), ("density_kg_m3", density), ("bg_m3_m3", bg)):
         if not math.isfinite(value) or value <= 0.0:
-            raise GasCompositionStateError("UNREPRESENTABLE_RESULT", field)
+            raise GasCompositionStateError("numeric_range", field, value, 'finite and representable')
     return CompositionGasState(state, reference, tuple(by_name[n] for n in sorted(by_name)),
                       mass, density, bg, dz_dp, cg)

@@ -166,8 +166,8 @@ SealedAnnulusError(ValueError) exposes code:
 
 | code | condition |
 | --- | --- |
-| invalid_radius_ratio / invalid_time | Invalid type or finiteness |
-| radius_window / time_window | Outside declared window |
+| invalid_number / invalid_number | Invalid type or finiteness |
+| invalid_domain / invalid_domain | Outside declared window |
 | unsupported_mode | Inner condition other than the two admitted ones |
 | invalid_tolerance / invalid_budget | Inadmissible tolerance or budget |
 | eigensystem_not_converged | Unreliable numeric root or vector |

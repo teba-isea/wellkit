@@ -176,11 +176,13 @@ def test_neighbours_of_promoted_operations_warn():
 from dataclasses import fields
 import warnings
 from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir
+from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
     multiphase: ("forecast_oil_continuous", "forecast_gas_continuous"),
-    production_clock: ("prepare_monthly_history", "prepare_monthly_windows"),
+    production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
+    statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
     reservoir: ("forecast", "forecast_tabulated"),
 }
@@ -226,7 +228,6 @@ with warnings.catch_warnings(record=True) as caught:
     assert model.rate_at_age(1) == 10
     assert model.rate_at_age(1) == 10
 assert [str(item.message).split(" is experimental")[0] for item in caught] == [
-    "wellkit.decline.Duong.from_day_one",
     "wellkit.decline.Duong.rate_at_age",
 ], caught
 """
@@ -372,3 +373,30 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
         "members": members,
         "options": options,
     }
+
+
+def test_kestin_is_stable_and_experimental_neighbours_still_warn(tmp_path):
+    code = """
+import json
+import warnings
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+
+warnings.simplefilter("error", ExperimentalWarning)
+request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}
+viscosity = fluids.water_viscosity_kestin(**request)
+assert loads(dumps(viscosity)) == viscosity
+response = json.loads(json.dumps(call("fluids.water_viscosity_kestin", request)))
+assert response["ok"], response
+assert from_dict(response["result"]) == viscosity
+for name in ("water", "gas_from_gravity", "water_saturated_volumetrics_mccain"):
+    try:
+        getattr(fluids, name)
+    except ExperimentalWarning as error:
+        assert f"wellkit.fluids.{name}" in str(error)
+    else:
+        raise AssertionError(f"{name} did not warn")
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr

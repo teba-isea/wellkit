@@ -45,19 +45,19 @@ class GasStateTests(unittest.TestCase):
                 with self.subTest(field=field,value=repr(value)):
                     with self.assertRaises(GasStateInputError) as error:
                         gas_state_from_gravity(**dict(self.inputs,**{field:value}))
-                    self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                    self.assertEqual(error.exception.code,'invalid_number')
                     self.assertEqual(error.exception.field,field)
             for value in (0,-1):
                 with self.assertRaises(GasStateInputError) as error:
                     gas_state_from_gravity(**dict(self.inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code,'invalid_domain')
             omitted=dict(self.inputs);del omitted[field]
             with self.assertRaises(TypeError):
                 gas_state_from_gravity(**omitted)
         for value in (False,1,None,'sweet'):
             with self.assertRaises(GasStateInputError) as error:
                 gas_state_from_gravity(**dict(self.inputs,dry_sweet_hydrocarbon_gas=value))
-            self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+            self.assertEqual(error.exception.code,'unsupported_gas')
 
     def test_shared_boundaries_and_adjacent_floats(self):
         for field,lo,hi in (('air_molar_mass_g_mol',28.964,29.),
@@ -113,7 +113,7 @@ class GasStateTests(unittest.TestCase):
         with patch('wellkit._kernels.pvt.gas_state.z_kareem',return_value=state.z_factor*1.001):
             with self.assertRaises(GasStateInputError) as error:
                 gas_state_from_gravity(**self.inputs)
-        self.assertEqual(error.exception.code,'DERIVATIVE_MODEL_MISMATCH')
+        self.assertEqual(error.exception.code,'derivative_model_mismatch')
 
     def test_representative_shared_domain_and_explicit_density_rejections(self):
         accepted=0;rejected=0
@@ -124,7 +124,7 @@ class GasStateTests(unittest.TestCase):
                         state=gas_state_from_gravity(**dict(self.inputs,gas_specific_gravity_air=g,
                                                            temperature_rankine=t,pressure_psia=p))
                     except GasStateInputError as error:
-                        self.assertEqual(error.code,'OUTSIDE_DOMAIN')
+                        self.assertEqual(error.code,'invalid_domain')
                         self.assertEqual(error.field,'density_g_cm3')
                         rejected+=1
                     else:

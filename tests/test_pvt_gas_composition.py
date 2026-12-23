@@ -63,7 +63,7 @@ class GasCompositionTests(unittest.TestCase):
         for policy in ('automatic','Strict',True,None):
             with self.assertRaises(GasCompositionInputError) as error:
                 mix_kay(self.rows,fraction_policy=policy)
-            self.assertEqual(error.exception.code,'INVALID_POLICY')
+            self.assertEqual(error.exception.code,'invalid_policy')
 
     def test_impurity_identity_zero_and_limits_do_not_apply_correction(self):
         zero=self.data['cases'][2]
@@ -81,7 +81,7 @@ class GasCompositionTests(unittest.TestCase):
             self.assertEqual(fractions[('CO2','H2S','N2').index(kind)],1)
         with self.assertRaises(GasCompositionInputError) as error:
             mix_kay([GasComponent('CO2','N2',1,40,1000,600)],fraction_policy='strict')
-        self.assertEqual(error.exception.code,'SPECIES_CLASS_MISMATCH')
+        self.assertEqual(error.exception.code,'species_class_mismatch')
 
     def test_deterministic_order_and_immutable_trace(self):
         result=mix_kay(self.rows,fraction_policy='strict')
@@ -101,7 +101,7 @@ class GasCompositionTests(unittest.TestCase):
                 with self.subTest(field=field,value=repr(value)):
                     with self.assertRaises(GasCompositionInputError) as error:
                         mix_kay([replace(row,**{field:value})],fraction_policy='strict')
-                    self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                    self.assertEqual(error.exception.code,'invalid_number')
                     self.assertEqual(error.exception.field,'components[0].'+field)
         for field in ('molar_mass_g_mol','critical_pressure_psia','critical_temperature_rankine'):
             with self.assertRaises(GasCompositionInputError):
@@ -109,21 +109,21 @@ class GasCompositionTests(unittest.TestCase):
         for value in (math.nextafter(0,-math.inf),math.nextafter(1,math.inf)):
             with self.assertRaises(GasCompositionInputError) as error:
                 mix_kay([replace(row,mole_fraction=value)],fraction_policy='normalize')
-            self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+            self.assertEqual(error.exception.code,'invalid_domain')
 
     def test_structure_names_and_explicit_characterization(self):
-        for rows,code in (([],'EMPTY_COMPOSITION'),(None,'INVALID_COMPONENTS'),([{}],'INVALID_COMPONENT'),
-                          ([self.rows[0],self.rows[0]],'DUPLICATE_COMPONENT')):
+        for rows,code in (([],'empty_composition'),(None,'invalid_components'),([{}],'invalid_component'),
+                          ([self.rows[0],self.rows[0]],'duplicate_component')):
             with self.assertRaises(GasCompositionInputError) as error:
                 mix_kay(rows,fraction_policy='strict')
             self.assertEqual(error.exception.code,code)
         for name in ('',' HC-A','HC-A ',None):
             with self.assertRaises(GasCompositionInputError) as error:
                 mix_kay([replace(self.rows[0],name=name)],fraction_policy='strict')
-            self.assertEqual(error.exception.code,'INVALID_NAME')
+            self.assertEqual(error.exception.code,'invalid_name')
         with self.assertRaises(GasCompositionInputError) as error:
             mix_kay([replace(self.rows[0],species_class='unknown')],fraction_policy='strict')
-        self.assertEqual(error.exception.code,'UNSUPPORTED_SPECIES_CLASS')
+        self.assertEqual(error.exception.code,'unsupported_species_class')
         with self.assertRaises(TypeError):
             GasComponent(name='C7+',species_class='hydrocarbon',mole_fraction=.1)
 
@@ -136,13 +136,13 @@ class GasCompositionTests(unittest.TestCase):
         two=replace(row,name='two',mole_fraction=1)
         with self.assertRaises(GasCompositionInputError) as error:
             mix_kay([tiny,one,two],fraction_policy='normalize')
-        self.assertEqual(error.exception.code,'UNREPRESENTABLE_FRACTION')
+        self.assertEqual(error.exception.code,'unrepresentable_fraction')
         huge=float.fromhex('0x1.fffffffffffffp+1023')
         rows=[replace(row,name='one',mole_fraction=.5,molar_mass_g_mol=huge),
               replace(row,name='two',mole_fraction=.5+5e-13,molar_mass_g_mol=huge)]
         with self.assertRaises(GasCompositionInputError) as error:
             mix_kay(rows,fraction_policy='strict')
-        self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+        self.assertEqual(error.exception.code,'numeric_range')
 
 
 if __name__=='__main__':

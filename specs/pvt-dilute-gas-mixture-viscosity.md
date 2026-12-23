@@ -123,29 +123,10 @@ dependencies or infrastructure.
 
 ## Rejections
 
-`DiluteViscosityError(ValueError)` exposes stable `.code`:
-`unsupported_units`, `unsupported_basis`, `binary_required`, `invalid_component`,
-`invalid_name`, `duplicate_name`, `invalid_fraction`, `fraction_sum`,
-`invalid_molar_mass`, `invalid_viscosity`, `invalid_temperature`,
-`invalid_interaction_viscosity`, `invalid_cross_section_ratio`,
-`nonpositive_matrix` (defensive guard) and `viscosity_range`.
-
-The last rejects infinite, non-positive or zero-underflowed output; it does not
-substitute artificial limits. Tested finite extremes are algebraic stress, not
-physical ranges. An invalid iterable may raise standard `TypeError`.
-There are no dependencies or network access in API or tests.
-
-## Synthetic cases and acceptance
-
-```python
-from wellkit._kernels.pvt.dilute_gas_mixture_viscosity import (
-    DiluteComponent, binary_dilute_viscosity)
-
-result = binary_dilute_viscosity(
-    [DiluteComponent('A', .25, .02, 1e-5),
-     DiluteComponent('B', .75, .04, 2e-5)],
-    interaction_viscosity_pa_s=1.5e-5, cross_section_ratio=1,
-    temperature_k=350, temperature_unit='K', molar_mass_unit='kg/mol',
-    viscosity_unit='Pa*s', composition_basis='mole_fraction', regime='zero_density_limit')
-assert abs(result.viscosity_pa_s / (2609/1459*1e-5) - 1) < 2e-15
-```
+`DiluteViscosityError(ValueError)` reports the rejected field and its value.
+Codes include `unsupported_units`, `unsupported_basis`, `invalid_iterable`,
+`binary_required`, `invalid_component`, `invalid_name`, `duplicate_name`,
+`invalid_number`, `invalid_domain`, `sum_not_one`, `nonpositive_matrix`
+and `numeric_range`. Numeric input errors include the physical units and
+applicable limits. `numeric_range` covers overflow and underflow of the result.
+The finite extremes in tests stress the arithmetic.

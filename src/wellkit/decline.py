@@ -29,7 +29,7 @@ from ._kernels.decline.arps_general import Arps
 from ._kernels.decline.arps_general_fit import MonthlyFit, from_exponential
 from ._kernels.decline.arps_monthly import ForecastRow, MonthlyVolume
 from ._kernels.decline.arps_profiles import (
-    ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition, GeneralArpsProfile,
+    ArpsDiagnostics, ArpsProfile, ArpsSegment,
 )
 from ._kernels.decline.arps_schedule import Schedule, Segment
 from ._kernels.decline.arps_weighted import WeightedMonthlyFit
@@ -100,8 +100,7 @@ __all__ = [
     "fit_interval_rate",
     "fit_monthly_rate_duong",
     "fit_monthly_rate_transformed",
-    "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsParameter", "ArpsProfile",
-    "ArpsSegment", "ArpsTransition", "GeneralArpsProfile",
+    "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsProfile", "ArpsSegment",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
     "EURScenario", "EURSensitivity", "Exponential", "FitStart", "ForecastRow", "FreeB",
     "FreeBMonthlyFit", "HistoricalRateAttempt", "HistoricalRateFit", "HistoricalRateObservation",
@@ -120,8 +119,7 @@ __all__ = [
 
 
 # The kernels share these classes with the public API. Stored specs use public names.
-for _record in (Arps, ArpsDiagnostics, ArpsParameter, ArpsProfile, ArpsSegment, ArpsTransition,
-                GeneralArpsProfile, CumulativeTimeFit,
+for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeFit,
                 CumulativeTimePoint, Duong, EURScenario, EURSensitivity, FitStart,
                 HistoricalRateAttempt, HistoricalRateFit, HistoricalRateObservation,
                 IntervalRateFit, IntervalRateObservation, LateBDF, PLE, Plateau,
@@ -255,7 +253,16 @@ compare_monthly_rate_curves.__stability__ = "experimental"
 def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,
              *, as_of: date, months: int) -> tuple[ForecastRow, ...]:
     """Project a decline curve onto calendar months after as_of."""
-    return _exponential.forecast(curve, as_of=as_of, months=months)
+    try:
+        return _exponential.forecast(curve, as_of=as_of, months=months)
+    except WellkitError as error:
+        if error.code != "outside_profile":
+            raise
+        # The curve names its own elapsed days; report the forecast argument instead.
+        first_day_past = (as_of - curve.anchor).days + 1 > curve.end_days
+        name, value = ("as_of", as_of) if first_day_past else ("months", months)
+        raise WellkitError(f"{name}={value} reaches past end_days {curve.end_days!r} of the curve",
+                           code="outside_profile", field=name) from error
 
 
 def forecast_to_limits(curve: Arps | Schedule, *, start: date, horizon: date,

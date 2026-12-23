@@ -44,11 +44,11 @@ class GasGravityTests(unittest.TestCase):
                 with self.subTest(field=field,value=repr(value)):
                     with self.assertRaises(GasGravityInputError) as error:
                         pseudoreduced_mccain(**dict(self.inputs,**{field:value}))
-                    self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                    self.assertEqual(error.exception.code,'invalid_number')
                     self.assertEqual(error.exception.field,field)
         with self.assertRaises(GasGravityInputError) as error:
             pseudocritical_mccain(gas_specific_gravity_air=math.nan,dry_hydrocarbon_gas=True)
-        self.assertEqual(error.exception.code,'INVALID_NUMBER')
+        self.assertEqual(error.exception.code,'invalid_number')
 
     def test_gravity_boundaries_and_adjacent_floats(self):
         for value in (.6,1.6):
@@ -57,13 +57,13 @@ class GasGravityTests(unittest.TestCase):
         for value in (math.nextafter(.6,-math.inf),math.nextafter(1.6,math.inf)):
             with self.assertRaises(GasGravityInputError) as error:
                 pseudocritical_mccain(gas_specific_gravity_air=value,dry_hydrocarbon_gas=True)
-            self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+            self.assertEqual(error.exception.code,'invalid_domain')
 
     def test_composition_assertion_is_explicit_and_strict(self):
         for value in (False,1,'dry',None):
             with self.assertRaises(GasGravityInputError) as error:
                 pseudocritical_mccain(gas_specific_gravity_air=.75,dry_hydrocarbon_gas=value)
-            self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+            self.assertEqual(error.exception.code,'unsupported_gas')
         with self.assertRaises(TypeError):
             pseudocritical_mccain(gas_specific_gravity_air=.75)
         with self.assertRaises(TypeError):
@@ -75,10 +75,10 @@ class GasGravityTests(unittest.TestCase):
             for value in (0,-1):
                 with self.assertRaises(GasGravityInputError) as error:
                     pseudoreduced_mccain(**dict(self.inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code,'invalid_domain')
             with self.assertRaises(GasGravityInputError) as error:
                 pseudoreduced_mccain(**dict(self.inputs,**{field:5e-324}))
-            self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+            self.assertEqual(error.exception.code,'numeric_range')
 
     def test_ratios_scale_and_reconstruct_absolute_state(self):
         critical = pseudocritical_mccain(gas_specific_gravity_air=.75,dry_hydrocarbon_gas=True)
@@ -132,12 +132,12 @@ class GasBgFromZTests(unittest.TestCase):
                 with self.subTest(field=field,value=repr(value)):
                     with self.assertRaises(GasGravityInputError) as error:
                         bg_from_z(**dict(self.inputs,**{field:value}))
-                    self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                    self.assertEqual(error.exception.code,'invalid_number')
                     self.assertEqual(error.exception.field,field)
             for value in (0,-1):
                 with self.assertRaises(GasGravityInputError) as error:
                     bg_from_z(**dict(self.inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code,'invalid_domain')
             omitted = dict(self.inputs)
             del omitted[field]
             with self.assertRaises(TypeError):
@@ -147,7 +147,7 @@ class GasBgFromZTests(unittest.TestCase):
         for value in (False,1,None,'dry'):
             with self.assertRaises(GasGravityInputError) as error:
                 bg_from_z(**dict(self.inputs,dry_hydrocarbon_gas=value))
-            self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+            self.assertEqual(error.exception.code,'unsupported_gas')
         with self.assertRaises(TypeError):
             bg_from_z(**dict(self.inputs,pressure_psig=2400))
 
@@ -184,7 +184,7 @@ class GasBgFromZTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 with self.assertRaises(GasGravityInputError) as error:
                     bg_from_z(**dict(self.inputs,**changes))
-                self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+                self.assertEqual(error.exception.code,'numeric_range')
                 self.assertEqual(error.exception.field,field)
 
 

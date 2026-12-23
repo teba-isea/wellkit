@@ -262,7 +262,7 @@
         "above_pb_compressibility_per_psi": null
       },
       "expected": {
-        "error": "MISSING_COMPRESSIBILITY"
+        "error": "missing_compressibility"
       }
     },
     {
@@ -292,7 +292,7 @@
         "above_pb_compressibility_per_psi": null
       },
       "expected": {
-        "error": "PHASE_MISMATCH"
+        "error": "phase_mismatch"
       }
     },
     {
@@ -322,7 +322,7 @@
         "above_pb_compressibility_per_psi": 1e-05
       },
       "expected": {
-        "error": "UNUSED_COMPRESSIBILITY"
+        "error": "unused_compressibility"
       }
     },
     {
@@ -349,7 +349,7 @@
         }
       },
       "expected": {
-        "error": "STANDARD_CONDITION_MISMATCH"
+        "error": "standard_condition_mismatch"
       }
     },
     {
@@ -376,7 +376,7 @@
         }
       },
       "expected": {
-        "error": "OUTSIDE_DOMAIN"
+        "error": "invalid_domain"
       }
     }
   ]

@@ -48,7 +48,7 @@ def explicit_weights():
 def legacy_snapshot():
     """Print full records for exact same-interpreter comparison across wheels."""
     source = reports()
-    print(clock.prepare_monthly_windows(source, start=START, cutoff=CUTOFF))
+    print(clock.prepare_monthly_history(source, start=START, cutoff=CUTOFF))
     complete = tuple(row for row in source if row.volume and row.active_days)
     observations = tuple(decline.MonthlyVolume(row.month, row.volume) for row in complete)
     for model in (decline.Exponential(), decline.WeightedExponential(half_life_months=3)):

@@ -1,4 +1,5 @@
 """Documented oil correlations with caller-declared external gas-volume basis."""
+from ..._errors import _number_text
 import math
 
 from .gas_gravity import FreeGasVolumeFactor
@@ -10,30 +11,42 @@ __all__ = ['checked_oil_state']
 
 def _number(value, field):
     if type(value) not in (int, float):
-        raise OilEquilibriumError('INVALID_NUMBER', field)
+        raise OilEquilibriumError('invalid_number', field, value, 'a finite real number')
     try:
         result = float(value)
     except OverflowError:
-        raise OilEquilibriumError('NON_FINITE_INPUT', field) from None
+        raise OilEquilibriumError('invalid_number', field, value, 'a finite real number') from None
     if not math.isfinite(result):
-        raise OilEquilibriumError('NON_FINITE_INPUT', field)
+        raise OilEquilibriumError('invalid_number', field, value, 'a finite real number')
     return result
 
 
 def _gas_record(bg, fluid, p):
     if not isinstance(bg, FreeGasVolumeFactor):
-        raise OilEquilibriumError('INVALID_GAS_VOLUME_FACTOR', 'gas_volume_factor')
+        raise OilEquilibriumError(
+            'invalid_gas_volume_factor', 'gas_volume_factor', bg,
+            'a FreeGasVolumeFactor',
+        )
     record = {key: _number(getattr(bg, key), 'gas_volume_factor.' + key)
               for key in ('bg_rb_scf', 'pressure_psia', 'temperature_f',
                           'standard_pressure_psia', 'standard_temperature_f')}
     if not 0 < record['bg_rb_scf'] <= 1:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'gas_volume_factor.bg_rb_scf')
+        raise OilEquilibriumError(
+            'invalid_domain', 'gas_volume_factor.bg_rb_scf', record['bg_rb_scf'],
+            'greater than 0 and at most 1',
+        )
     for key in ('standard_pressure_psia', 'standard_temperature_f'):
         if record[key] != fluid[key]:
-            raise OilEquilibriumError('STANDARD_CONDITION_MISMATCH', 'gas_volume_factor.' + key)
+            raise OilEquilibriumError(
+                'standard_condition_mismatch', 'gas_volume_factor.' + key, record[key],
+                f"{_number_text(fluid[key])} {'psia' if key.endswith('_psia') else '°F'}",
+            )
     for key, expected in (('pressure_psia', p), ('temperature_f', fluid['temperature_f'])):
         if record[key] != expected:
-            raise OilEquilibriumError('GAS_STATE_MISMATCH', 'gas_volume_factor.' + key)
+            raise OilEquilibriumError(
+                'gas_state_mismatch', 'gas_volume_factor.' + key, record[key],
+                f"{_number_text(expected)} {'psia' if key.endswith('_psia') else '°F'}",
+            )
     return FreeGasVolumeFactor(**record)
 
 
@@ -49,24 +62,33 @@ def checked_oil_state(fluid: dict, *, pressure_psia, phase: str,
     pb = bubblepoint_pressure(fluid)  # Also validates the complete fluid.
     p = _number(pressure_psia, 'pressure_psia')
     if not 130 <= p <= 5000:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'pressure_psia')
+        raise OilEquilibriumError('invalid_domain', 'pressure_psia', p, 'from 130 to 5000, inclusive')
     if not 100 <= fluid['temperature_f'] <= 175:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'temperature_f')
+        raise OilEquilibriumError(
+            'invalid_domain', 'temperature_f', fluid['temperature_f'],
+            'from 100 to 175, inclusive',
+        )
     if pb > 5000:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN', 'bubblepoint_pressure_psia')
+        raise OilEquilibriumError('invalid_domain', 'bubblepoint_pressure_psia', pb, 'at most 5000')
     expected = ('saturated_oil_with_free_gas' if p < pb else
                 'bubblepoint' if p == pb else 'undersaturated_oil')
     if phase != expected:
-        raise OilEquilibriumError('PHASE_MISMATCH', 'phase')
+        raise OilEquilibriumError('phase_mismatch', 'phase', phase, f'{expected}')
     record = None
     kwargs = {}
     if p < pb:
         if gas_volume_factor is None:
-            raise OilEquilibriumError('MISSING_GAS_VOLUME_FACTOR', 'gas_volume_factor')
+            raise OilEquilibriumError(
+                'missing_gas_volume_factor', 'gas_volume_factor', gas_volume_factor,
+                'a FreeGasVolumeFactor below the bubble point and None otherwise',
+            )
         record = _gas_record(gas_volume_factor, fluid, p)
         kwargs = dict(gas_formation_volume_factor_rb_scf=record.bg_rb_scf, gas_fvf_unit='RB/scf')
     elif gas_volume_factor is not None:
-        raise OilEquilibriumError('UNUSED_GAS_VOLUME_FACTOR', 'gas_volume_factor')
+        raise OilEquilibriumError(
+            'unused_gas_volume_factor', 'gas_volume_factor', gas_volume_factor,
+            'a FreeGasVolumeFactor below the bubble point and None otherwise',
+        )
     result = oil_transport(fluid, pressure_psia=p, phase=phase, **kwargs)
     bo, rs, co = (result[key] for key in ('formation_volume_factor_rb_stb', 'solution_gor_scf_stb', 'compressibility_per_psi'))
     if p < pb:

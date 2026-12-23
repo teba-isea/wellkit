@@ -944,7 +944,7 @@
         "options": {}
       },
       "expected": {
-        "error": "DUPLICATE_SAMPLE"
+        "error": "duplicate_sample"
       }
     },
     {
@@ -988,7 +988,7 @@
         "options": {}
       },
       "expected": {
-        "error": "DUPLICATE_SAMPLE"
+        "error": "duplicate_sample"
       }
     },
     {
@@ -1027,7 +1027,7 @@
         "options": {}
       },
       "expected": {
-        "error": "NON_FINITE_INPUT"
+        "error": "invalid_number"
       }
     },
     {
@@ -1066,7 +1066,7 @@
         "options": {}
       },
       "expected": {
-        "error": "NON_FINITE_RESULT"
+        "error": "numeric_range"
       }
     },
     {

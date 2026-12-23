@@ -1,7 +1,7 @@
 """As-of production reports and calendar segments of constant availability."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 from itertools import pairwise
@@ -9,9 +9,9 @@ from math import isfinite
 from typing import Literal, TypedDict
 
 from .._errors import WellkitError
-from .._validation import _iterable
+from .._validation import _iterable, shown
 from ..production import _availability_fraction
-from .decline.arps_monthly import _first, _next
+from .decline.arps_monthly import _next
 from .series.calendar import Period
 
 
@@ -27,8 +27,8 @@ class MonthlyReport:
 
 
 @dataclass(frozen=True)
-class HistoryRow:
-    """Observed normalization and elapsed time in the selected issue window."""
+class MonthlyHistoryRow:
+    """Observed volume in the supplied unit, rates in that unit per day, and ages in days."""
 
     month: date
     calendar_days: int
@@ -46,6 +46,19 @@ class HistoryRow:
     missing_volume: bool
     missing_exposure: bool
     incomplete_coverage: bool
+    restart: bool
+
+    @property
+    def calendar_age_days(self) -> float:
+        return _calendar_midpoint(self)
+
+    @property
+    def productive_age_days(self) -> float | None:
+        return _productive_midpoint(self)
+
+    @property
+    def exclusion(self) -> str | None:
+        return _exclusion(self)
 
 
 @dataclass(frozen=True)
@@ -148,7 +161,9 @@ def _months(start, stop):
 
 def _monthly_through(report, following):
     if type(report.through) is not date or not report.month < report.through <= following:
-        raise WellkitError("report must cover a positive prefix of its month", code="invalid_history")
+        raise WellkitError(f"report for month {report.month} needs a through date after it and no later "
+                           f"than {following}, got {shown(report.through)}",
+                           code="invalid_history", field="through")
     return report.through
 
 
@@ -182,39 +197,55 @@ def _divide(value, days):
     return result
 
 
-def prepare_monthly_history(
-    reports: Iterable[MonthlyReport], *, start: date, cutoff: date,
-) -> tuple[HistoryRow, ...]:
-    """Select reports as of cutoff and normalize over their observed support."""
-    _first(start)
-    if type(cutoff) is not date or cutoff <= start:
-        raise WellkitError("cutoff must be a date after start", code="invalid_history")
-    return _history_at_release(reports, start, cutoff, cutoff)
-
-
 def _reports_at_release(reports, start, stop, as_of):
     latest = {}
     releases = set()
     for report in _iterable(reports, "reports", code="invalid_history"):
         if not isinstance(report, MonthlyReport) or type(report.available_on) is not date:
-            raise WellkitError("expected MonthlyReport with a release date", code="invalid_history")
+            raise WellkitError("expected MonthlyReport with a release date", code="invalid_history",
+                               field="reports")
         if report.available_on > as_of:
             continue
-        _first(report.month)
-        if not start <= report.month < stop:
+        month = report.month
+        if type(month) is not date or month.day != 1:
+            raise WellkitError(f"report month must be the first day of a month, got {shown(month)}",
+                               code="invalid_history", field="month")
+        if not start <= month < stop:
             continue
-        key = report.month, report.available_on
+        key = month, report.available_on
         if key in releases:
-            raise WellkitError("duplicate release for the same month", code="conflicting_history")
+            raise WellkitError(
+                f"duplicate release on {report.available_on} for month {month}. "
+                "At most one release per date is allowed for a month",
+                code="conflicting_history", field="available_on",
+            )
         releases.add(key)
-        previous = latest.get(report.month)
+        previous = latest.get(month)
         if previous is None or report.available_on > previous.available_on:
-            latest[report.month] = report
+            latest[month] = report
     return latest
 
 
-def _history_at_release(reports, start, stop, as_of):
-    latest = _reports_at_release(reports, start, stop, as_of)
+def prepare_monthly_history(
+    reports: Iterable[MonthlyReport], *, start: date, cutoff: date, as_of: date | None = None,
+) -> tuple[MonthlyHistoryRow, ...]:
+    """Normalize the months of [start, cutoff) using releases through as_of (default cutoff)."""
+    if type(start) is not date or type(cutoff) is not date or cutoff <= start:
+        raise WellkitError(f"history needs dates with start < cutoff, got {shown(start)} and {shown(cutoff)}",
+                           code="invalid_history")
+    if start.day != 1:
+        raise WellkitError(f"start must be the first day of a month, got {start}",
+                           code="invalid_history", field="start")
+    if as_of is None:
+        as_of = cutoff
+    elif type(as_of) is not date or as_of < cutoff:
+        raise WellkitError(f"as_of must be a date on or after cutoff {cutoff}, got {shown(as_of)}",
+                           code="invalid_history", field="as_of")
+    elif as_of > cutoff and cutoff.day != 1:
+        raise WellkitError(f"cutoff must be the first day of a month when as_of is later, got {cutoff}",
+                           code="invalid_history", field="cutoff")
+
+    latest = _reports_at_release(reports, start, cutoff, as_of)
 
     def selected_month(month):
         report = latest.get(month)
@@ -222,8 +253,17 @@ def _history_at_release(reports, start, stop, as_of):
             return None
         return report, _monthly_through(report, _next(month))
 
-    return tuple(HistoryRow(month=left, calendar_days=(right - left).days, **values)
-                 for left, right, values in _history_rows(_months(start, stop), start, selected_month))
+    rows = []
+    seen_eligible = gap = False
+    for left, right, values in _history_rows(_months(start, cutoff), start, selected_month):
+        row = MonthlyHistoryRow(month=left, calendar_days=(right - left).days, restart=False, **values)
+        eligible = row.exclusion is None
+        if eligible and gap and seen_eligible:
+            row = replace(row, restart=True)
+        gap = not eligible
+        seen_eligible |= eligible
+        rows.append(row)
+    return tuple(rows)
 
 
 def prepare_interval_history(

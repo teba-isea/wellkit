@@ -122,7 +122,7 @@ for co. An independent empirical co correlation below Pb is not mixed with
 derivatives of another model nor is it claimed all satisfy the balance together.
 Equations 12–13 of the article are not implemented in this coupled state.
 
-If supplied Bg produces co<=0, `NON_POSITIVE_COMPRESSIBILITY` is rejected; no
+If supplied Bg produces co<=0, `nonpositive_compressibility` is rejected; no
 absolute value is taken nor Bg adjusted. A local property below Pb is returned,
 without integrating that co as if dissolved gas content were constant.
 
@@ -172,7 +172,7 @@ above = oil_transport(fluid, pressure_psia=4000, phase="undersaturated_oil")
 ```
 
 Below Pb: Bg and unit required. At/above Pb: both must be omitted; an unused datum
-produces `UNUSED_GAS_FVF`. Phase is declared relative to correlated Pb, with exact
+produces `unused_gas_fvf`. Phase is declared relative to correlated Pb, with exact
 binary64 comparisons and no tolerance. Physical phases of a real sample are not
 inferred.
 
@@ -194,8 +194,8 @@ the branch would not use it. No partial output.
 
 `OilEquilibriumError(ValueError)` with `code` and `field` is reused. Previous codes
 for structure, fluid, units, numbers, standard, domain, phase and non-finite output.
-New: `MISSING_GAS_FVF`, `UNUSED_GAS_FVF`, `NON_POSITIVE_COMPRESSIBILITY`.
-Incompatible Bg units use `UNIT_MISMATCH`. There is no extrapolation, null values
+New: `missing_gas_fvf`, `unused_gas_fvf`, `nonpositive_compressibility`.
+Incompatible Bg units use `unit_mismatch`. There is no extrapolation, null values
 hiding an error or sign repair.
 
 ## Synthetic cases and acceptance

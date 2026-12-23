@@ -229,7 +229,7 @@
   "rejections": [
     {
       "id": "reference-multiroot",
-      "expected_code": "NON_UNIQUE_ROOT",
+      "expected_code": "non_unique_root",
       "field_prefix": "reference.",
       "overrides": {
         "reference_temperature_k": 150,
@@ -238,7 +238,7 @@
     },
     {
       "id": "reservoir-multiroot",
-      "expected_code": "NON_UNIQUE_ROOT",
+      "expected_code": "non_unique_root",
       "field_prefix": "reservoir.",
       "overrides": {
         "temperature_k": 150,
@@ -247,7 +247,7 @@
     },
     {
       "id": "reference-outside-envelope",
-      "expected_code": "OUTSIDE_DOMAIN",
+      "expected_code": "invalid_domain",
       "field_prefix": "reference.",
       "overrides": {
         "reference_pressure_kpa": 1e-30
@@ -255,7 +255,7 @@
     },
     {
       "id": "reference-near-critical-root",
-      "expected_code": "ILL_CONDITIONED_ROOT",
+      "expected_code": "ill_conditioned_root",
       "field_prefix": "reference.",
       "overrides": {
         "reference_pressure_kpa": 4499.641203962429,

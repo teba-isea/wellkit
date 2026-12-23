@@ -17,3 +17,12 @@ def _pairs(values, name, *, code: str | None = None):
         except (TypeError, ValueError) as exc:
             raise WellkitError(f"{name} must contain pairs", code=code) from exc
         yield left, right
+
+
+def shown(value):
+    """Describe a rejected value without letting an absurd one raise."""
+    try:
+        text = repr(value)
+    except ValueError:
+        return "an integer too large to display"
+    return text if len(text) <= 60 else f"{text[:57]}..."
