@@ -4,7 +4,7 @@ import importlib
 import inspect
 import json
 import tomllib
-from dataclasses import is_dataclass
+from dataclasses import is_dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -179,6 +179,25 @@ def test_json_call_matches_python_and_carries_contract(name):
     assert reply["wellkit"] == __version__
     assert from_dict(reply["result"]) == expected
     assert json.dumps(reply, allow_nan=False) == json.dumps(call(name, request), allow_nan=False)
+
+
+@pytest.mark.parametrize(("name", "request_changes", "code", "field", "details"), [
+    ("reservoir.productivity", {"well": replace(WELL, side_x_m=1e200, side_y_m=1e200)},
+     "area_range", "area_m2", ("through", "e+400")),
+    ("reservoir.productivity", {"well": replace(WELL, permeability_m2=1e-308, thickness_m=1e-308)},
+     "productivity_range", "productivity_m3_per_pa_s", ("through", "e-614")),
+    ("production_clock.prepare_interval_history",
+     {"reports": REQUESTS["production_clock.prepare_interval_history"]["reports"] * 2},
+     "conflicting_history", "available_on", ("2024-03-01", "At most one")),
+    ("ratio_fit.derive_monthly_ratios", {"allow_missing_associated": 1},
+     "invalid_exclusion", "allow_missing_associated", ("True or False", "got 1")),
+])
+def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code, field, details):
+    reply = call(name, _wire(REQUESTS[name] | request_changes))
+    assert not reply["ok"], reply
+    error = reply["error"]
+    assert (error["code"], error["field"]) == (code, field)
+    assert all(detail in error["message"] for detail in details), error
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
