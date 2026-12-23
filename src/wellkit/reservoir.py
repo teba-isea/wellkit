@@ -1,5 +1,6 @@
 """Closed-tank reservoir physics: well productivity, forecasts, schedules, fits, radial and aquifer responses."""
 from dataclasses import dataclass, fields, replace
+from fractions import Fraction
 from math import isfinite
 from typing import Union
 
@@ -20,12 +21,13 @@ from ._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
 from ._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
 from ._kernels.pvt.physical_typecurve_observables import (
     CumulativeObservation, PressureObservation, fit_cumulative_productivity_storage,
-    fit_pressure_storage)
-from ._kernels.pvt.pressure_schedule import (PressureInterval, PressureState, ScheduleEvaluation,
-                                             ScheduleUnits, evaluate_pressure_schedule)
+    fit_cumulative_storage, fit_pressure_storage)
+from ._kernels.pvt.pressure_schedule import PressureInterval as _Interval
+from ._kernels.pvt.pressure_schedule import ScheduleUnits, evaluate_pressure_schedule
 from ._kernels.pvt.pss_material_balance import PSSState, pss_material_balance
 from ._kernels.pvt.pss_variable import (ConstitutivePoint, VariablePSSResult, VariablePSSState,
                                         variable_pss)
+from ._kernels.pvt.tank_wells import ConstantPSS, scaled_inputs
 from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
@@ -37,10 +39,10 @@ __stability__ = "experimental"
 __all__ = [
     "VerticalDisk", "VerticalRectangle", "HorizontalIsotropic", "HorizontalAnisotropic",
     "HorizontalPartial", "FracturedSlabs", "FracturedRectangle", "ConstantProductivity", "Well",
-    "Productivity", "PSSState", "Forecast", "productivity", "forecast",
+    "Productivity", "PSSState", "ForecastState", "Forecast", "productivity",
+    "PressureInterval", "forecast",
     "ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "TabulatedOptions",
     "forecast_tabulated",
-    "PressureInterval", "ScheduleUnits", "PressureState", "ScheduleEvaluation", "schedule",
     "RateObservation", "PressureObservation", "CumulativeObservation",
     "FitStorage", "FitProductivityAndStorage", "PhysicalFit", "fit",
     "RadialScales", "RadialRate", "PhysicalRate", "IntervalMean",
@@ -48,10 +50,10 @@ __all__ = [
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
 ]
 
-for _record in (RadialScales, ScheduleUnits, ConstitutivePoint, VariablePSSState,
-                VariablePSSResult):
+for _record in (RadialScales, ConstitutivePoint, VariablePSSState, VariablePSSResult, PSSState,
+                RateObservation, PressureObservation, CumulativeObservation):
     _record.__module__ = __name__
-    _record.__stability__ = "experimental" if _record in (RadialScales, ScheduleUnits) else "stable"
+    _record.__stability__ = "experimental" if _record is RadialScales else "stable"
 
 _SI = dict(permeability_unit="m2", length_unit="m", viscosity_unit="Pa*s")
 _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
@@ -154,7 +156,7 @@ class FracturedRectangle:
 @dataclass(frozen=True, kw_only=True)
 class ConstantProductivity:
     """A productivity index the caller already knows, in reservoir m3/(Pa*s)."""
-    __stability__ = "experimental"
+    __stability__ = "stable"
 
     productivity_m3_per_pa_s: float
 
@@ -199,22 +201,83 @@ class Productivity:
     terms: dict[str, float]
 
 
+@dataclass(frozen=True)
+class ForecastState(PSSState):
+    """Tank state at one time, with the bottomhole pressure that applies there."""
+    __stability__ = "stable"
+
+    bottomhole_pressure_pa: float
+
+
 @dataclass(frozen=True, kw_only=True)
 class Forecast:
+    __stability__ = "stable"
+
     productivity: Productivity
-    states: tuple[PSSState, ...]
+    states: tuple[ForecastState, ...]
+
+
+def _rejection(code: str, message: str, field: str, **context) -> WellkitError:
+    return WellkitError(f"{code}: {message}", code=code, field=field, context=context or None)
+
+
+def _number(value, code: str, field: str, unit: str, *, positive: bool = False,
+            minimum: float | None = None) -> float:
+    requirement = "> 0" if positive else ">= 0" if minimum == 0 else "of any sign"
+    if type(value) in (int, float):
+        try:
+            result = float(value)
+        except OverflowError:
+            shown = "an integer outside floating-point range"
+        else:
+            if (isfinite(result) and not (positive and result <= 0)
+                    and not (minimum is not None and result < minimum)):
+                return result
+            shown = repr(result)
+    else:
+        shown = f"a {type(value).__name__}"
+    context = dict(value=value if type(value) is float and isfinite(value) else None, unit=unit)
+    if positive or minimum is not None:
+        context["limit"] = 0.0
+    raise _rejection(code, f"{field} must be a finite number {requirement} in {unit}, got {shown}",
+                     field, **context)
+
+
+@dataclass(frozen=True)
+class PressureInterval:
+    """Bottomhole pressure from ``start_s`` to ``stop_s``: a step, or a linear ramp."""
+    __stability__ = "stable"
+
+    start_s: float
+    stop_s: float
+    pressure_start_pa: float
+    pressure_stop_pa: float
+
+    def __post_init__(self):
+        for name, unit in (("start_s", "s"), ("stop_s", "s"), ("pressure_start_pa", "Pa"),
+                           ("pressure_stop_pa", "Pa")):
+            _number(getattr(self, name), "invalid_interval", name, unit, minimum=0)
+        if not self.start_s < self.stop_s:
+            raise _rejection("invalid_interval",
+                             f"stop_s must be above start_s = {self.start_s} s, got {self.stop_s} s",
+                             "stop_s", value=self.stop_s, unit="s", limit=self.start_s)
+
+
+def _warn_well(operation: str, well: object) -> None:
+    """Warn for the well models that are not stable yet; reject unknown records."""
+    if type(well) not in _KERNELS and type(well) is not ConstantProductivity:
+        raise WellkitError(f"expected a supported well record, got {type(well).__name__}",
+                           code="unsupported_well", field="well")
+    if type(well) not in (VerticalRectangle, ConstantProductivity):
+        scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
+        _warn_experimental(f"{scope} is experimental and may change in any minor release.",
+                           once=scope)
 
 
 def productivity(well: Well) -> Productivity:
     """Return J in reservoir m³/(Pa·s), with resistance terms for geometry inputs."""
-    if type(well) in _KERNELS or type(well) is ConstantProductivity:
-        if type(well) is not VerticalRectangle:
-            scope = f"wellkit.reservoir.productivity with {type(well).__name__}"
-            _warn_experimental(f"{scope} is experimental and may change in any minor release.",
-                               once=scope)
-        return _productivity(well)
-    raise WellkitError(f"expected a supported well record, got {type(well).__name__}",
-                       code="unsupported_well", field="well")
+    _warn_well("productivity", well)
+    return _productivity(well)
 
 
 productivity.__stability__ = "stable"
@@ -222,10 +285,9 @@ productivity.__stability__ = "stable"
 
 def _productivity(well: Well) -> Productivity:
     if type(well) is ConstantProductivity:
-        j = well.productivity_m3_per_pa_s
-        if type(j) not in (int, float) or not isfinite(j) or j < 0:
-            raise WellkitError("invalid_productivity")
-        return Productivity(well=well, productivity_m3_per_pa_s=float(j), terms={})
+        j = _number(well.productivity_m3_per_pa_s, "invalid_productivity",
+                    "well.productivity_m3_per_pa_s", "m3/(Pa*s)", minimum=0)
+        return Productivity(well=well, productivity_m3_per_pa_s=j, terms={})
     kernel = _kernel_well(well)
     terms = {f.name: getattr(kernel, f.name) for f in fields(kernel)
              if not f.init and f.name != "productivity_m3_per_pa_s"}
@@ -233,15 +295,120 @@ def _productivity(well: Well) -> Productivity:
                         terms=terms)
 
 
-def forecast(well: Well, times_s, *, initial_pressure_pa: float, bottomhole_pressure_pa: float,
-             storage_m3_per_pa: float) -> Forecast:
-    """Closed-tank PSS forecast at constant bottomhole pressure with the well's constant J."""
+def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: float,
+             bottomhole_pressure_pa: float | tuple[PressureInterval, ...],
+             storage_m3_per_pa: float, allow_injection: bool = False,
+             at_steps: str = "after") -> Forecast:
+    """Closed-tank PSS forecast with the well's constant J and a constant storage S.
+
+    ``bottomhole_pressure_pa`` is one constant pressure, or contiguous
+    ``PressureInterval`` steps and ramps that start at 0 s and cover every time.
+    A bottomhole pressure above the tank pressure is rejected unless
+    ``allow_injection`` is true. At a time where the pressure steps, ``at_steps``
+    picks the rate just ``"after"`` or just ``"before"`` it.
+    """
+    _warn_well("forecast", well)
     j = _productivity(well)
-    states = pss_material_balance(
-        times_s, initial_pressure_pa=initial_pressure_pa,
-        bottomhole_pressure_pa=bottomhole_pressure_pa, storage_m3_per_pa=storage_m3_per_pa,
-        productivity_m3_per_pa_s=j.productivity_m3_per_pa_s, **_UNITS)
-    return Forecast(productivity=j, states=states)
+    initial = _number(initial_pressure_pa, "invalid_pressure", "initial_pressure_pa", "Pa",
+                      minimum=0)
+    storage = _number(storage_m3_per_pa, "invalid_storage", "storage_m3_per_pa", "m3/Pa",
+                      positive=True)
+    if type(allow_injection) is not bool:
+        raise _rejection("invalid_option", "allow_injection must be true or false",
+                         "allow_injection")
+    if at_steps not in ("after", "before"):
+        raise _rejection("invalid_option", 'at_steps must be "after" or "before"', "at_steps")
+    times = tuple(_number(value, "invalid_time", f"times_s[{index}]", "s", minimum=0)
+                  for index, value in enumerate(
+        _iterable(times_s, "times_s", code="invalid_time", field="times_s")))
+    if type(bottomhole_pressure_pa) in (int, float):
+        flowing = _number(bottomhole_pressure_pa, "invalid_pressure", "bottomhole_pressure_pa",
+                          "Pa", minimum=0)
+        if flowing <= initial:
+            try:
+                states = pss_material_balance(
+                    times, initial_pressure_pa=initial, bottomhole_pressure_pa=flowing,
+                    storage_m3_per_pa=storage, productivity_m3_per_pa_s=j.productivity_m3_per_pa_s,
+                    **_UNITS)
+            except WellkitError as exc:
+                if exc.code != "model_range":
+                    raise
+                raise _rejection("model_range", "J or S times the pressure drawdown is outside "
+                                 "floating-point range; rescale the inputs",
+                                 "storage_m3_per_pa") from None
+            return Forecast(productivity=j, states=tuple(
+                ForecastState(state.time_s, state.average_pressure_pa, state.rate_m3_per_s,
+                              state.cumulative_m3, flowing) for state in states))
+        if not allow_injection:
+            raise _rejection(
+                "invalid_pressure", f"bottomhole_pressure_pa must be at most initial_pressure_pa "
+                f"= {initial} Pa, got {flowing} Pa; set allow_injection=true to inject",
+                "bottomhole_pressure_pa", value=flowing, unit="Pa", limit=initial)
+        intervals = (PressureInterval(0.0, max(times, default=0.0) or 1.0, flowing, flowing),)
+    else:
+        intervals = _intervals(bottomhole_pressure_pa)
+    return Forecast(productivity=j, states=_scheduled(
+        times, intervals, initial, storage, j.productivity_m3_per_pa_s, allow_injection, at_steps))
+
+
+forecast.__stability__ = "stable"
+
+
+def _intervals(value) -> tuple[PressureInterval, ...]:
+    field = "bottomhole_pressure_pa"
+    if isinstance(value, (str, bytes)) or not hasattr(value, "__iter__"):
+        raise _rejection("invalid_pressure", f"{field} must be a number in Pa or a sequence of "
+                         f"PressureInterval, got a {type(value).__name__}", field, unit="Pa")
+    intervals = tuple(value)
+    if not intervals:
+        raise _rejection("invalid_schedule", f"{field} needs at least one PressureInterval", field)
+    end = 0.0
+    for index, interval in enumerate(intervals):
+        if type(interval) is not PressureInterval:
+            raise _rejection("invalid_schedule", f"{field}[{index}] must be a PressureInterval, "
+                             f"got a {type(interval).__name__}", f"{field}[{index}]")
+        if interval.start_s != end:
+            raise _rejection("invalid_schedule", f"{field}[{index}].start_s must be {end} s, the "
+                             "end of the previous interval (0 s for the first), got "
+                             f"{interval.start_s} s", f"{field}[{index}].start_s",
+                             value=interval.start_s, unit="s", limit=end)
+        end = float(interval.stop_s)
+    return intervals
+
+
+def _scheduled(times, intervals, initial, storage, productivity, allow_injection, at_steps):
+    end = float(intervals[-1].stop_s)
+    queries = []
+    for index, time in enumerate(times):
+        if time > end:
+            raise _rejection("outside_schedule", f"times_s[{index}] must be at most {end} s, the "
+                             f"end of the last interval, got {time} s; extend the schedule",
+                             f"times_s[{index}]", value=time, unit="s", limit=end)
+        after = time == 0 or (at_steps == "after" and time != end)
+        queries.append((time, "right" if after else "left"))
+    try:
+        result = evaluate_pressure_schedule(
+            initial_pressure=initial, storage=storage, productivity=productivity,
+            intervals=[_Interval(i.start_s, i.stop_s, i.pressure_start_pa, i.pressure_stop_pa)
+                       for i in intervals],
+            kind="linear", queries=queries, units=ScheduleUnits("m3", "s", "Pa"),
+            flow_mode="signed" if allow_injection else "production_only")
+    except WellkitError as exc:
+        messages = {
+            "negative_differential": (
+                "the bottomhole pressure rises above the tank pressure; lower it or set "
+                "allow_injection=true", "bottomhole_pressure_pa"),
+            "scaled_duration_out_of_range": (
+                "an interval is longer than 10000 S/J; shorten or split it",
+                "bottomhole_pressure_pa"),
+            "result_out_of_range": ("a result is outside floating-point range; rescale the inputs",
+                                    "bottomhole_pressure_pa"),
+        }
+        message, field = messages[str(exc)]
+        raise _rejection(str(exc), message, field) from None
+    return tuple(ForecastState(state.time, state.reservoir_pressure, state.rate,
+                               state.cumulative, state.flowing_pressure)
+                 for state in result.states)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -285,29 +452,27 @@ def forecast_tabulated(times_s: tuple[float, ...], *, table: tuple[ConstitutiveP
 forecast_tabulated.__stability__ = "stable"
 
 
-def schedule(queries, *, intervals, initial_pressure: float, storage: float,
-             productivity: float, flow_mode: str, units: ScheduleUnits) -> ScheduleEvaluation:
-    """Closed tank under contiguous step or linear-ramp bottomhole-pressure intervals."""
-    return evaluate_pressure_schedule(
-        initial_pressure=initial_pressure, storage=storage, productivity=productivity,
-        intervals=intervals, kind="linear", queries=queries, flow_mode=flow_mode, units=units)
-
-
 @dataclass(frozen=True, kw_only=True)
 class FitStorage:
-    """Fit storage S only; J stays fixed by the well geometry."""
+    """Fit storage S only; J stays fixed by the well."""
+    __stability__ = "stable"
+
     storage_bounds_m3_per_pa: tuple[float, float]
 
 
 @dataclass(frozen=True, kw_only=True)
 class FitProductivityAndStorage:
     """Fit J and S together; J moves through the well's permeability."""
+    __stability__ = "stable"
+
     productivity_bounds_m3_per_pa_s: tuple[float, float]
     storage_bounds_m3_per_pa: tuple[float, float]
 
 
 @dataclass(frozen=True, kw_only=True)
 class PhysicalFit:
+    __stability__ = "stable"
+
     observable: str
     fitted_parameters: tuple[str, ...]
     well: Well
@@ -329,60 +494,178 @@ class PhysicalFit:
     evaluations: int
 
 
-def fit(observations, *, well: Well, parameters: FitStorage | FitProductivityAndStorage,
+_OBSERVATIONS = {
+    RateObservation: ("rate_m3_per_s", "m3/s"),
+    PressureObservation: ("average_pressure_pa", "Pa"),
+    CumulativeObservation: ("cumulative_m3", "m3"),
+}
+
+
+def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int) -> tuple:
+    rows = tuple(_iterable(observations, "observations", code="invalid_observation",
+                           field="observations"))
+    if not rows:
+        raise _rejection("insufficient_observations",
+                         f"observations needs at least {minimum} selected rows, got 0",
+                         "observations", value=0, limit=minimum)
+    kind = type(rows[0])
+    if kind not in _OBSERVATIONS:
+        raise _rejection("invalid_observation", "observations[0] must be a RateObservation, "
+                         "PressureObservation or CumulativeObservation, got a "
+                         f"{kind.__name__}", "observations[0]")
+    name, unit = _OBSERVATIONS[kind]
+    seen, selected = set(), 0
+    for index, row in enumerate(rows):
+        label = f"observations[{index}]"
+        if type(row) is not kind:
+            raise _rejection("invalid_observation", f"{label} must be a {kind.__name__} like the "
+                             f"first row, got a {type(row).__name__}", label)
+        time = _number(row.time_s, "invalid_time", f"{label}.time_s", "s", positive=True)
+        if time in seen:
+            raise _rejection("duplicate_time", f"{label}.time_s repeats {time} s; keep one row "
+                             "per time", f"{label}.time_s", value=time, unit="s")
+        seen.add(time)
+        if type(row.selected) is not bool:
+            raise _rejection("invalid_selection", f"{label}.selected must be true or false",
+                             f"{label}.selected")
+        value = getattr(row, name)
+        if value is not None:
+            _number(value, "invalid_rate" if kind is RateObservation else "invalid_value",
+                    f"{label}.{name}", unit, minimum=0)
+            selected += row.selected and fit_start_s <= time < fit_stop_s
+    if not minimum <= selected <= 1024:
+        code = "history_limit" if selected > 1024 else "insufficient_observations"
+        limit = 1024 if selected > 1024 else minimum
+        raise _rejection(code, f"the fit needs {minimum} to 1024 selected rows with a value and "
+                         f"fit_start_s <= time_s < fit_stop_s, got {selected}", "observations",
+                         value=selected, limit=limit)
+    return rows
+
+
+def _bounds(values, field: str, unit: str) -> tuple[float, float]:
+    if type(values) not in (tuple, list) or len(values) != 2:
+        raise _rejection("invalid_bounds", f"{field} must be a (low, high) pair in {unit}", field,
+                         unit=unit)
+    low, high = (_number(value, "invalid_bounds", f"{field}[{index}]", unit, positive=True)
+                 for index, value in enumerate(values))
+    if not low < high:
+        raise _rejection("invalid_bounds", f"{field} must have low < high, got {low} and {high} "
+                         f"{unit}", field, value=high, unit=unit, limit=low)
+    return low, high
+
+
+def fit(observations: tuple[RateObservation | PressureObservation | CumulativeObservation, ...], *,
+        well: Well, parameters: FitStorage | FitProductivityAndStorage,
         initial_pressure_pa: float, bottomhole_pressure_pa: float,
         fit_start_s: float, fit_stop_s: float) -> PhysicalFit:
-    """Bounded physical type-curve fit; the observation type picks rate, pressure or cumulative."""
-    rows = tuple(_iterable(observations, "observations"))
-    if not rows:
-        raise WellkitError("insufficient_observations")
-    observed, fitted = type(rows[0]), type(parameters)
-    if observed not in (RateObservation, PressureObservation, CumulativeObservation) or \
-            fitted not in (FitStorage, FitProductivityAndStorage):
-        raise WellkitError("unsupported_fit")
-    if (observed, fitted) in ((PressureObservation, FitProductivityAndStorage),
-                              (CumulativeObservation, FitStorage)):
-        raise WellkitError("unsupported_fit")
-    kernel = _kernel_well(well)
-    common = dict(geometry=kernel, initial_pressure_pa=initial_pressure_pa,
-                  bottomhole_pressure_pa=bottomhole_pressure_pa, fit_start_s=fit_start_s,
-                  fit_stop_s=fit_stop_s, storage_unit="m3/Pa", **_UNITS)
-    if observed is RateObservation and fitted is FitStorage:
-        r = fit_storage(rows, bounds_m3_per_pa=parameters.storage_bounds_m3_per_pa,
-                        rate_unit="m3/s", **common)
-        active = (("S_lower",) if r.at_lower_bound else ()) + (("S_upper",) if r.at_upper_bound else ())
-        j = kernel.productivity_m3_per_pa_s
-        return PhysicalFit(
-            observable="rate_m3_per_s", fitted_parameters=("S",), well=well,
-            productivity_m3_per_pa_s=j, storage_m3_per_pa=r.storage_m3_per_pa,
-            decay_per_s=j/r.storage_m3_per_pa, observations=r.observations,
-            excluded_count=r.excluded_count, modeled_states=r.modeled_states,
-            residuals=r.residuals_m3_per_s, residual_unit="m3/s", sse=r.sse_m6_per_s2,
-            rmse=r.rmse_m3_per_s, active_bounds=active,
-            relative_sensitivity_min=r.rms_log_storage_sensitivity,
-            relative_sensitivity_max=r.rms_log_storage_sensitivity, informative=r.informative,
-            status="active_bounds" if r.status in ("lower_bound", "upper_bound") else r.status,
-            evaluations=r.evaluations)
-    if observed is RateObservation:
-        r = fit_productivity_storage(
-            rows, productivity_bounds=parameters.productivity_bounds_m3_per_pa_s,
-            storage_bounds=parameters.storage_bounds_m3_per_pa, rate_unit="m3/s",
-            productivity_unit="m3/(Pa*s)", **common)
-        residuals, unit, sse, rmse = r.residuals_m3_per_s, "m3/s", r.sse_m6_per_s2, r.rmse_m3_per_s
-        observable = "rate_m3_per_s"
-    elif observed is PressureObservation:
-        r = fit_pressure_storage(rows, storage_bounds=parameters.storage_bounds_m3_per_pa,
-                                 pressure_basis="absolute_reservoir_average", **common)
-        residuals, unit, sse, rmse, observable = r.residuals, r.residual_unit, r.sse, r.rmse, r.observable
+    """Bounded least-squares fit of the closed tank at constant bottomhole pressure.
+
+    The observation type picks rate, average reservoir pressure or cumulative
+    volume. ``parameters`` picks S alone, with J from the well, or J and S.
+    """
+    _warn_well("fit", well)
+    fitted = type(parameters)
+    if fitted not in (FitStorage, FitProductivityAndStorage):
+        raise _rejection("unsupported_fit", "parameters must be FitStorage or "
+                         f"FitProductivityAndStorage, got a {fitted.__name__}", "parameters")
+    start = _number(fit_start_s, "invalid_window", "fit_start_s", "s", minimum=0)
+    stop = _number(fit_stop_s, "invalid_window", "fit_stop_s", "s", positive=True)
+    if not start < stop:
+        raise _rejection("invalid_window", f"fit_stop_s must be above fit_start_s = {start} s, "
+                         f"got {stop} s", "fit_stop_s", value=stop, unit="s", limit=start)
+    joint = fitted is FitProductivityAndStorage
+    rows = _observed(observations, start, stop, 4 if joint else 3)
+    observed = type(rows[0])
+    if observed is PressureObservation and joint:
+        raise _rejection("unsupported_fit", "average pressure depends only on J/S, so it cannot "
+                         "give J and S; use FitStorage, or rate or cumulative observations",
+                         "parameters")
+    initial = _number(initial_pressure_pa, "invalid_pressure", "initial_pressure_pa", "Pa",
+                      minimum=0)
+    bottom = _number(bottomhole_pressure_pa, "invalid_pressure", "bottomhole_pressure_pa", "Pa",
+                     minimum=0)
+    equal_allowed = observed is RateObservation and not joint
+    if not (bottom < initial or equal_allowed and bottom == initial):
+        relation = "at most" if equal_allowed else "below"
+        raise _rejection("invalid_pressure", f"bottomhole_pressure_pa must be {relation} "
+                         f"initial_pressure_pa = {initial} Pa, got {bottom} Pa",
+                         "bottomhole_pressure_pa", value=bottom, unit="Pa", limit=initial)
+    storage = _bounds(parameters.storage_bounds_m3_per_pa,
+                      "parameters.storage_bounds_m3_per_pa", "m3/Pa")
+    if joint:
+        productivity_bounds = _bounds(parameters.productivity_bounds_m3_per_pa_s,
+                                      "parameters.productivity_bounds_m3_per_pa_s", "m3/(Pa*s)")
+    if joint or observed is not RateObservation:
+        highest = productivity_bounds[1] if joint else None
+        if highest is None:
+            highest = _productivity(well).productivity_m3_per_pa_s
+        last = max((float(row.time_s) for row in rows if start <= row.time_s < stop), default=0.0)
+        decayed = Fraction(highest)*Fraction(last)/Fraction(storage[0])
+        if decayed > 10**6:
+            raise _rejection("numerical_domain", "the highest J times the last fitted time over the "
+                             "lowest storage bound must be at most 1e6; raise the lower storage "
+                             "bound, lower the productivity bound or shorten the window",
+                             "parameters", limit=10**6)
+    if type(well) is ConstantProductivity:
+        given = _productivity(well).productivity_m3_per_pa_s
+        if given == 0 and not joint:
+            raise _rejection("invalid_productivity", "well.productivity_m3_per_pa_s must be > 0 "
+                             "to fit S", "well.productivity_m3_per_pa_s", value=0.0,
+                             unit="m3/(Pa*s)", limit=0.0)
+        kernel = ConstantPSS(given)
     else:
-        r = fit_cumulative_productivity_storage(
-            rows, productivity_bounds=parameters.productivity_bounds_m3_per_pa_s,
-            storage_bounds=parameters.storage_bounds_m3_per_pa, productivity_unit="m3/(Pa*s)",
-            volume_basis="reservoir_reference", cumulative_origin="model_time_zero", **common)
-        residuals, unit, sse, rmse, observable = r.residuals, r.residual_unit, r.sse, r.rmse, r.observable
+        kernel = _kernel_well(well)
+    common = dict(geometry=kernel, initial_pressure_pa=initial, bottomhole_pressure_pa=bottom,
+                  fit_start_s=start, fit_stop_s=stop, storage_unit="m3/Pa", **_UNITS)
+    try:
+        if observed is RateObservation and not joint:
+            r = fit_storage(rows, bounds_m3_per_pa=storage, rate_unit="m3/s", **common)
+            active = (("S_lower",) if r.at_lower_bound else ()) + (
+                ("S_upper",) if r.at_upper_bound else ())
+            j = kernel.productivity_m3_per_pa_s
+            return PhysicalFit(
+                observable="rate_m3_per_s", fitted_parameters=("S",), well=well,
+                productivity_m3_per_pa_s=j, storage_m3_per_pa=r.storage_m3_per_pa,
+                decay_per_s=j/r.storage_m3_per_pa, observations=r.observations,
+                excluded_count=r.excluded_count, modeled_states=r.modeled_states,
+                residuals=r.residuals_m3_per_s, residual_unit="m3/s", sse=r.sse_m6_per_s2,
+                rmse=r.rmse_m3_per_s, active_bounds=active,
+                relative_sensitivity_min=r.rms_log_storage_sensitivity,
+                relative_sensitivity_max=r.rms_log_storage_sensitivity, informative=r.informative,
+                status="active_bounds" if r.status in ("lower_bound", "upper_bound") else r.status,
+                evaluations=r.evaluations)
+        if observed is RateObservation:
+            r = fit_productivity_storage(
+                rows, productivity_bounds=productivity_bounds, storage_bounds=storage,
+                rate_unit="m3/s", productivity_unit="m3/(Pa*s)", **common)
+            residuals, unit, sse, rmse = (r.residuals_m3_per_s, "m3/s", r.sse_m6_per_s2,
+                                          r.rmse_m3_per_s)
+            observable = "rate_m3_per_s"
+        else:
+            if observed is PressureObservation:
+                r = fit_pressure_storage(rows, storage_bounds=storage,
+                                         pressure_basis="absolute_reservoir_average", **common)
+            elif joint:
+                r = fit_cumulative_productivity_storage(
+                    rows, productivity_bounds=productivity_bounds, storage_bounds=storage,
+                    productivity_unit="m3/(Pa*s)", volume_basis="reservoir_reference",
+                    cumulative_origin="model_time_zero", **common)
+            else:
+                r = fit_cumulative_storage(
+                    rows, storage_bounds=storage, volume_basis="reservoir_reference",
+                    cumulative_origin="model_time_zero", **common)
+            residuals, unit, sse, rmse, observable = (r.residuals, r.residual_unit, r.sse,
+                                                      r.rmse, r.observable)
+    except WellkitError as exc:
+        if exc.code not in ("numerical_domain", "metric_range", "model_range"):
+            raise
+        raise _rejection(exc.code, "the observations, pressures and bounds give numbers outside "
+                         "floating-point range; narrow the storage and productivity bounds or "
+                         "rescale the data", "parameters") from None
+    fitted_well = replace(well, **scaled_inputs(kernel, r.productivity_m3_per_pa_s)) if joint else well
     return PhysicalFit(
-        observable=observable, fitted_parameters=("S",) if fitted is FitStorage else ("J", "S"),
-        well=replace(well, permeability_m2=r.geometry.permeability_m2),
+        observable=observable, fitted_parameters=("J", "S") if joint else ("S",),
+        well=fitted_well,
         productivity_m3_per_pa_s=r.productivity_m3_per_pa_s, storage_m3_per_pa=r.storage_m3_per_pa,
         decay_per_s=r.decay_per_s, observations=r.observations, excluded_count=r.excluded_count,
         modeled_states=r.modeled_states, residuals=residuals, residual_unit=unit, sse=sse,
@@ -390,6 +673,9 @@ def fit(observations, *, well: Well, parameters: FitStorage | FitProductivityAnd
         relative_sensitivity_min=r.relative_sensitivity_min,
         relative_sensitivity_max=r.relative_sensitivity_max, informative=r.informative,
         status=r.status, evaluations=r.evaluations)
+
+
+fit.__stability__ = "stable"
 
 
 def radial_rate(t_d: float, *, relative_tolerance: float = 1e-8,

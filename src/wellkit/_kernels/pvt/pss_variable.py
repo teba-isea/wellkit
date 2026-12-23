@@ -145,7 +145,8 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
             raise _rejection("invalid_budget", f"options.{name} must be an integer {bound}, "
                              f"got {value!r}", f"options.{name}", limit=maximum or 1)
     rows = []
-    for index, point in enumerate(_iterable(table, "table", code="constitutive_point_required")):
+    for index, point in enumerate(_iterable(table, "table", code="constitutive_point_required",
+                                            field="table")):
         if type(point) is not ConstitutivePoint:
             raise _rejection("constitutive_point_required",
                              f"table[{index}] must be a ConstitutivePoint, got {type(point).__name__}",
@@ -168,7 +169,7 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
                              f"got {value} Pa; extend the table", field, value=value, unit="Pa",
                              limit=[rows[0][0], rows[-1][0]])
     times = []
-    for index, value in enumerate(_iterable(times_s, "times_s", code="invalid_time")):
+    for index, value in enumerate(_iterable(times_s, "times_s", code="invalid_time", field="times_s")):
         value = _number(value, f"times_s[{index}]", "s")
         if value < 0:
             raise _rejection("invalid_time", f"times_s[{index}] must be >= 0 s, got {value} s",

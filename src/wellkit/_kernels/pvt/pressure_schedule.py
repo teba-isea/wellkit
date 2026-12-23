@@ -110,7 +110,7 @@ def _advance(pressure, differential, interval, elapsed, k):
     change = _decimal((p1-p0)*fraction)
     z = k*_decimal(elapsed)
     if z == 0:
-        return pressure, differential, Decimal(0), flowing
+        return pressure, differential-change, Decimal(0), flowing
     decay, phi1, phi2, removed = _coefficients(z)
     final_delta = differential*decay-change*phi1
     drop = differential*removed-change*phi2
@@ -136,7 +136,7 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
     initial, s, j = map(_number, (initial_pressure, storage, productivity))
     if initial < 0:
         raise WellkitError("negative_absolute_pressure")
-    if min(s, j) <= 0:
+    if s <= 0 or j < 0:
         raise WellkitError("positive_storage_productivity_required")
     segments = []
     for interval in _iterable(intervals, "intervals"):
