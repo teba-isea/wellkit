@@ -8,7 +8,8 @@ from .gas_gravity import (GasGravityInputError, pseudocritical_mccain,
                           pseudoreduced_mccain, bg_from_z)
 from .gas_z import GasZInputError, z_kareem
 from .gas_transport import (GasTransportInputError, density_from_z,
-                            viscosity_lee1966, cg_from_z_derivative)
+                            viscosity_lee1966, cg_from_z_derivative,
+                            LOWEST_MOLAR_MASS, HIGHEST_MOLAR_MASS)
 
 
 class GasStateInputError(_ValueRejection):
@@ -100,9 +101,9 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
     """Compose McCain pseudocriticals, Kareem Z, explicit-reference Bg and transport.
 
     All inputs are explicit. The state must satisfy every component's domain:
-    gamma=0.6–1.6; Mair=28.964–29; M=gamma*Mair=20–24 g/mol;
-    p=100–8000 psia; T=559.67–799.67 °R; Ppr=0.2–15; Tpr=1.15–3;
-    computed density=0.01–0.30 g/cm³. Standard Z is always supplied, not inferred.
+    gamma=0.57–1.68; Mair=28.964–29; M=gamma*Mair=16.6–22.31 g/mol;
+    p=100–8000 psia; T=559.67–799.67 °R; Ppr=0.2–15; Tpr=1.15–3.
+    Standard Z is always supplied, not inferred.
     """
     fields=("gas_specific_gravity_air","air_molar_mass_g_mol","pressure_psia",
             "temperature_rankine","standard_pressure_psia",
@@ -121,8 +122,10 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         if not lo<=value<=hi:
             raise GasStateInputError("invalid_domain",field, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
     mass=gamma*air
-    if not 20.<=mass<=24.:
-        raise GasStateInputError("invalid_domain","molar_mass_g_mol", mass, 'from 20.0 to 24.0, inclusive')
+    if not LOWEST_MOLAR_MASS<=mass<=HIGHEST_MOLAR_MASS:
+        raise GasStateInputError("invalid_domain","molar_mass_g_mol", mass,
+            f'from {_number_text(LOWEST_MOLAR_MASS)} to {_number_text(HIGHEST_MOLAR_MASS)}, inclusive; '
+            f'it is gas_specific_gravity {_number_text(gamma)} times air_molar_mass_g_mol {_number_text(air)}')
     try:
         critical=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
         reduced=pseudoreduced_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True,

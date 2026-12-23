@@ -78,24 +78,32 @@ def density_from_z(*, pressure_psia: float, temperature_rankine: float,
     return _finite_positive(rho, "density_lbm_ft3")
 
 
+# Lightest and heaviest of the eight natural gases behind the fit (16.60 and
+# 22.31 g/mol from their compositions), to one decimal and not inside them.
+LOWEST_MOLAR_MASS, HIGHEST_MOLAR_MASS = 16.6, 22.31
+
+
 def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
                       molar_mass_g_mol: float, density_g_cm3: float,
                       dry_sweet_hydrocarbon_gas: bool) -> float:
     """Return viscosity [cP] from Lee/Gonzalez/Eakin 1966 eqs. 6–9.
 
-    Restricted contract: p=100–8000 psia, T=559.67–799.67 °R (100–340 °F),
-    M=20–24 g/mol and imposed density=0.01–0.30 g/cm³. No density prediction.
+    Restricted contract: p=100–8000 psia, T=559.67–799.67 °R (100–340 °F) and
+    M=16.6–22.31 g/mol, the eight gases of Lee, Gonzalez and Eakin (1970),
+    Table III-1. The imposed density need only be positive. No density prediction.
     """
     fields = ("pressure_psia", "temperature_rankine", "molar_mass_g_mol", "density_g_cm3")
     p, t, mass, rho = _numbers(fields, (pressure_psia, temperature_rankine,
                                        molar_mass_g_mol, density_g_cm3))
-    for field, value, lo, hi in zip(fields, (p, t, mass, rho),
-                                   (100., 559.67, 20., .01), (8000., 799.67, 24., .30)):
+    for field, value, lo, hi in zip(fields, (p, t, mass),
+                                   (100., 559.67, LOWEST_MOLAR_MASS),
+                                   (8000., 799.67, HIGHEST_MOLAR_MASS)):
         if not lo <= value <= hi:
             raise GasTransportInputError(
                 "invalid_domain", field, value,
                 f'from {_number_text(lo)} to {_number_text(hi)}, inclusive',
             )
+    _positive(fields[3:], (rho,))
     _gas(dry_sweet_hydrocarbon_gas)
     k = (9.4 + 0.02*mass)*t**1.5 / (209.0 + 19.0*mass + t)
     x = 3.5 + 986.0/t + 0.01*mass

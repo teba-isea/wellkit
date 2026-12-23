@@ -16,10 +16,8 @@ W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE
 [DOI](https://doi.org/10.2118/18571-PA). The original page was inspected, not only OCR.
 The article attributes the relations to R.P. Sutton, *Compressibility Factors for
 High-Molecular-Weight Reservoir Gases*, SPE 14265 (1985), equations 14–15.
-Sutton's original could be read in a [public textual reproduction](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS)
-for context and gravity range of its samples (0.571–1.679). The OnePetro PDF was
-not accessible; coefficients were not taken from truncated formulas in that
-transcription.
+Sutton's original was not read. Its data range, gravity 0.57 to 1.68 from 264 samples, is
+taken from the reprint in T. A. Blasingame, Texas A&M PVT notes (1988), p. A-6.
 
 The implemented formula is exactly the one printed in McCain:
 
@@ -33,10 +31,9 @@ Tpr = T [°R] / Tpc [°R]
 It is named `mccain`, because the printed coefficient is 131.0; it is not replaced
 by 131.07 from other reproductions of Sutton. Neither version is mixed.
 Pseudocriticals are correlation parameters, not a physical critical point of the
-gas. The upper gravity scope 1.6 appears in McCain's evaluation; this contract
-adopts 0.6–1.6 inclusive as a conservative subset of documented gravities,
-not as a new physical limit. The article's Z precision figures are not attributed
-to this API, which does not compute Z.
+gas. The accepted gravity is 0.57–1.68 inclusive, Sutton's data range as reprinted
+by Blasingame. McCain evaluates the chain up to 1.6. The article's Z precision
+figures are not attributed to this API, which does not compute Z.
 
 ## Inputs
 
@@ -54,7 +51,7 @@ reduced = pseudoreduced_mccain(
 All arguments are required and keyword-only. Numbers accept finite `int` or `float`,
 except booleans. Units are not inferred.
 
-`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.6–1.6 inclusive is required. Gravity
+`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.57–1.68 inclusive is required. Gravity
 is an input, without computing mixture composition or molar mass. If obtained
 from densities, they must correspond to the same reference state appropriate for
 the gas gravity definition, not different conditions or a two-phase mixture.
@@ -255,3 +252,27 @@ delivery without the requested comparison with original pages.
 Computing Z, defining and validating its physical root in a bounded domain and
 checking independent results remains pending. Bg from imposed Z is implemented;
 the broad specific-gravity gas-property item remains partial.
+
+## Stable pseudocritical function
+
+`wellkit.fluids.gas_pseudocritical_mccain(gas_specific_gravity=...)`, also
+`wellkit.call` operation contract 1, is stable. It returns
+`PseudocriticalProperties` with `pseudocritical_pressure_psia` and
+`pseudocritical_temperature_r` (°R).
+
+Domain: dimensionless gravity relative to air from 0.57 to 1.68 inclusive, a dry
+hydrocarbon gas. Outside it the code is `invalid_domain`. No published accuracy of
+the two polynomials alone was read; McCain (p. 267) reports that equations 21–25
+together give Z within 2 % up to 360 °F, 12 500 psia and gravity 1.6.
+
+Evidence. Sutton's original was not read.
+
+- Published worked example: T. A. Blasingame, Texas A&M PVT notes (1988), p. A-6, example A-3: gravity 0.605 gives
+  676.23 psia and 353.56 °R. Read in the TAMU scan.
+- Reprints that agree on every coefficient: McCain (1991), p. 267, equations 24–25,
+  and El-Banbi, Alzahabi and El-Maraghi, *PVT Property Correlations* (2018), table of
+  pseudocritical correlations, row "Sutton (1985)".
+- Difference: Kareem et al. (2016), p. 490, print 131.07 instead of 131.0 and get
+  663.29 psia at gravity 0.7; this function gives 663.336 psia, 0.007 % higher.
+
+Tests: [test_stable_water_gas.py](../tests/test_stable_water_gas.py).

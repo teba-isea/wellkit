@@ -62,6 +62,8 @@ HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10.,
 HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
     "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
 )
+WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
+                     bubblepoint_pressure_psia=2500)
 BASIS = mp.GasStandard(14.73, 60)
 GAS = mp.GasMonthlyVolume(START, 31_000_000)
 GOR = mp.ConstantRatio("GOR", 1000)
@@ -113,7 +115,15 @@ SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
                                  half_width_m=200, viscosity_pa_s=0.001)
 SAMPLES = (
     DISK, SLABS,
-    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED, BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
+    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED,
+    fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012, pressure_psia=2000,
+                               temperature_f=220),
+    fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65),
+    fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=180),
+    fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
+                                              salinity_weight_percent=5),
+    WATER, WATER.equilibrium,
+    BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
                                           standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),

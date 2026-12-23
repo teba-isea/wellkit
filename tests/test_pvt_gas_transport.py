@@ -56,7 +56,7 @@ class GasTransportTests(unittest.TestCase):
     def test_viscosity_bounds_and_adjacent_float_rejections(self):
         inputs=self.data['viscosity'][2]['inputs']
         for field,low,high in (('pressure_psia',100.,8000.),('temperature_rankine',559.67,799.67),
-                               ('molar_mass_g_mol',20.,24.),('density_g_cm3',.01,.3)):
+                               ('molar_mass_g_mol',16.6,22.31)):
             for value in (low,high):
                 self.assertGreater(viscosity_lee1966(**dict(inputs,**{field:value})),0)
             for value in (math.nextafter(low,-math.inf),math.nextafter(high,math.inf)):
@@ -64,6 +64,10 @@ class GasTransportTests(unittest.TestCase):
                     viscosity_lee1966(**dict(inputs,**{field:value}))
                 self.assertEqual(error.exception.code,'invalid_domain')
                 self.assertEqual(error.exception.field,field)
+        for density in (.001,.366):
+            self.assertGreater(viscosity_lee1966(**dict(inputs,density_g_cm3=density)),0)
+        with self.assertRaises(GasTransportInputError):
+            viscosity_lee1966(**dict(inputs,density_g_cm3=0.))
 
     def test_density_gas_law_and_no_gravity_substitution(self):
         inputs=self.data['density'][0]['inputs']

@@ -153,8 +153,20 @@ deprecation policy as any other stable API.
 
 | Export | Scope |
 | --- | --- |
+| `wellkit.fluids.FreeGasVolumeFactor` | Stable export |
 | `wellkit.fluids.GasFormationVolumeFactor` | Stable export |
+| `wellkit.fluids.GravityGasState` | Stable export |
+| `wellkit.fluids.PseudocriticalProperties` | Stable export |
+| `wellkit.fluids.WaterEquilibrium` | Stable export |
+| `wellkit.fluids.WaterState` | Stable export |
+| `wellkit.fluids.WaterVolumetrics` | Stable export |
+| `wellkit.fluids.gas_from_gravity` | Stable export |
+| `wellkit.fluids.gas_pseudocritical_mccain` | Stable export |
 | `wellkit.fluids.gas_volume_factor_from_z` | Stable export |
+| `wellkit.fluids.gas_z_kareem` | Stable export |
+| `wellkit.fluids.water` | Stable export |
+| `wellkit.fluids.water_saturated_volumetrics_mccain` | Stable export |
+| `wellkit.fluids.water_solution_gas_mccain` | Stable export |
 | `wellkit.fluids.water_viscosity_kestin` | Stable export |
 | `wellkit.multiphase.ConstantRatio` | Stable export |
 | `wellkit.multiphase.ContinuousForecast` | Stable export |

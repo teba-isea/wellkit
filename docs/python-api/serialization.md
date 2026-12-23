@@ -137,6 +137,11 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
 | `fluids.gas_volume_factor_from_z` | `GasFormationVolumeFactor` and plain values |
+| `fluids.gas_from_gravity` | `GravityGasState` and plain values |
+| `fluids.gas_pseudocritical_mccain` | `PseudocriticalProperties` and plain values |
+| `fluids.gas_z_kareem`, `fluids.water_solution_gas_mccain` | plain values |
+| `fluids.water_saturated_volumetrics_mccain` | `WaterVolumetrics` and plain values |
+| `fluids.water` | `WaterState`, `WaterEquilibrium`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
 | `fluids.water_viscosity_kestin` | plain values |
 
 For Kestin, pass `temperature_c` in °C, `pressure_mpa` in absolute MPa and

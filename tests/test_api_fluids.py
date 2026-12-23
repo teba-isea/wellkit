@@ -216,7 +216,7 @@ class FluidsApiTest(unittest.TestCase):
     def test_gas_from_gravity_rejects_molar_mass_outside_lee_window(self):
         inputs = {k: v for k, v in load("pvt-gas-state")["cases"][0]["inputs"].items()
                   if k != "dry_sweet_hydrocarbon_gas"}
-        self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.65)),
+        self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.55)),
                      "invalid_domain")
 
     def test_gas_correlations_match_fixture(self):

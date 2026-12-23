@@ -3,7 +3,7 @@
 ## Status and scope
 
 `wellkit.fluids.water_viscosity_kestin` is stable. This contract also describes
-the liquid composition used by the experimental `wellkit.fluids.water`.
+the liquid composition used by the stable `wellkit.fluids.water`.
 
 Primary viscosity source: J. Kestin, H.E. Khalifa, R.J. Correia (1981),
 [Tables of the Dynamic and Kinematic Viscosity of Aqueous NaCl Solutions](https://doi.org/10.1063/1.555641),

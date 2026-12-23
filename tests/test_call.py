@@ -198,6 +198,22 @@ REQUESTS = {
     "decline.reanchor": {"curve": CURVE, "at": FEB},
     "decline.scale_to_monthly_volume": {"curve": CURVE, "observation": d.MonthlyVolume(FEB, 580)},
     "decline.scale_to_rate": {"curve": CURVE, "at": FEB, "rate_bbl_day": 20},
+    "fluids.gas_from_gravity": {
+        "gas_specific_gravity": .75, "pressure_psia": 2000, "temperature_f": 180,
+    },
+    "fluids.gas_pseudocritical_mccain": {"gas_specific_gravity": .65},
+    "fluids.gas_z_kareem": {"pressure_reduced": 3, "temperature_reduced": 1.6},
+    "fluids.water": {
+        "temperature_f": 220, "pressure_psia": 3500, "salinity_weight_percent": 10,
+        "bubblepoint_pressure_psia": 2500,
+    },
+    "fluids.water_saturated_volumetrics_mccain": {
+        "temperature_f": 150, "pressure_psia": 2000, "salinity_weight_percent": 5,
+    },
+    "fluids.water_solution_gas_mccain": {
+        "temperature_f": 150, "pressure_psia": 2000, "salinity_weight_percent": 5,
+        "bubblepoint_pressure_psia": 2500,
+    },
     "fluids.gas_volume_factor_from_z": {
         "pressure_psia": 2000, "temperature_f": 140, "z_factor": .8, "standard_z_factor": 1,
     },

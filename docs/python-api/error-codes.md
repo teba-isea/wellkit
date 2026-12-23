@@ -42,6 +42,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `constitutive_point_required` | [closed tank](reservoir.md#rejections) |
 | `coordinate_resolution` | [spatial](spatial.md) |
 | `coordinate_unit_mismatch` | [spatial](spatial.md) |
+| `correlation_undefined` | [fluids](fluids.md) |
 | `crs_mismatch` | [spatial](spatial.md) |
 | `date_absent` | [series](series.md) |
 | `date_out_of_range` | [series](series.md) |
@@ -49,6 +50,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `day_unavailable` | [series](series.md) |
 | `degenerate_fit` | [decline](decline.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `degenerate_segment` | [sweep](sweep.md) |
+| `derivative_model_mismatch` | [fluids](fluids.md) |
 | `dispersion_convention_required` | [series](series.md) |
 | `domain_boundary_ambiguous` | [closed tank](reservoir.md#rejections) |
 | `duplicate_completion` | [typewell](typewell.md) |
@@ -88,6 +90,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `function_evaluation_failed` | [series](series.md) |
 | `function_required` | [series](series.md) |
 | `gas_basis_mismatch` | [Ratio delivery checks](ratio-fit.md#delivery-checks) |
+| `gas_state_mismatch` | [fluids](fluids.md) |
 | `grid_budget_exceeded` | [decline](decline.md) |
 | `history_limit` | [closed tank](reservoir.md#rejections) |
 | `incompatible_pipeline_units` | [sweep](sweep.md) |
@@ -286,6 +289,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `misaligned_path` | [sweep](sweep.md) |
 | `missing_column` | [series](series.md) |
 | `missing_dependency` | [EUR sensitivity](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `missing_gas_volume_factor` | [fluids](fluids.md) |
 | `missing_membership` | [patterns](patterns.md) |
 | `missing_month` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `missing_support` | [series](series.md) |
@@ -304,6 +308,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `nonfinite_result` | [patterns](patterns.md), [sweep](sweep.md) |
 | `nonincreasing_time` | [sweep](sweep.md) |
 | `nonlocal_pattern` | [patterns](patterns.md) |
+| `nonpositive_compressibility` | [fluids](fluids.md) |
 | `nonpositive_rate` | [decline](decline.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
@@ -351,6 +356,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `skin_domain` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#skin-limit), [disk well](../../specs/pvt-vertical-pss.md#skin-limit) |
 | `source_unit_mismatch` | [series](series.md) |
 | `stagnation` | [sweep](sweep.md) |
+| `standard_condition_mismatch` | [fluids](fluids.md) |
 | `time_before_anchor` | [decline](decline.md) |
 | `time_domain_limit` | [closed tank](reservoir.md#rejections) |
 | `topology_error` | [spatial](spatial.md) |
@@ -391,6 +397,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `unsupported_topology` | [spatial](spatial.md) |
 | `unsupported_unit` | [typewell](typewell.md) |
 | `unsupported_well` | [Reservoir productivity](reservoir.md#productivity) |
+| `unused_gas_volume_factor` | [fluids](fluids.md) |
 | `upper_boundary` | [decline](decline.md) |
 | `value_unit_mismatch` | [spatial](spatial.md) |
 | `volume_unit_required` | [series](series.md) |

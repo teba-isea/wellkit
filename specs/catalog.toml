@@ -19,7 +19,13 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"fluids.gas_from_gravity" = 1
+"fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
+"fluids.gas_z_kareem" = 1
+"fluids.water" = 1
+"fluids.water_saturated_volumetrics_mccain" = 1
+"fluids.water_solution_gas_mccain" = 1
 "fluids.water_viscosity_kestin" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
@@ -151,8 +157,20 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
+"fluids.FreeGasVolumeFactor" = "stable"
 "fluids.GasFormationVolumeFactor" = "stable"
+"fluids.GravityGasState" = "stable"
+"fluids.PseudocriticalProperties" = "stable"
+"fluids.WaterEquilibrium" = "stable"
+"fluids.WaterState" = "stable"
+"fluids.WaterVolumetrics" = "stable"
+"fluids.gas_from_gravity" = "stable"
+"fluids.gas_pseudocritical_mccain" = "stable"
 "fluids.gas_volume_factor_from_z" = "stable"
+"fluids.gas_z_kareem" = "stable"
+"fluids.water" = "stable"
+"fluids.water_saturated_volumetrics_mccain" = "stable"
+"fluids.water_solution_gas_mccain" = "stable"
 "fluids.water_viscosity_kestin" = "stable"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
@@ -521,6 +539,28 @@ purpose = "Gas volume factor from a supplied Z"
 example = "examples/gas_volume_factor.py"
 routes = ["fluids.gas_volume_factor_from_z"]
 contracts = ["pvt-gas-gravity"]
+
+[workflows.water_and_gas]
+purpose = "Brine and dry sweet gas properties from correlations"
+example = "examples/water_and_gas.py"
+routes = [
+    "fluids.water",
+    "fluids.water_saturated_volumetrics_mccain",
+    "fluids.water_solution_gas_mccain",
+    "fluids.gas_from_gravity",
+    "fluids.gas_pseudocritical_mccain",
+    "fluids.gas_z_kareem",
+]
+contracts = [
+    "pvt-water",
+    "pvt-water-equilibrium",
+    "pvt-water-effective-state",
+    "pvt-water-state",
+    "pvt-gas-state",
+    "pvt-gas-gravity",
+    "pvt-gas-explicit-z",
+    "pvt-gas-transport",
+]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"

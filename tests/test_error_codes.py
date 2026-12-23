@@ -46,6 +46,19 @@ PROMOTED_SOURCES = {
     "_kernels/pvt/vertical_pss.py": {"VerticalPSS"},
     "_kernels/pvt/fractured_linear_pss.py": {"FracturedLinearPSS", "_representable"},
     "_kernels/pvt/well_rejection.py": {"check_skin", "number"},
+    "fluids.py": {
+        "water", "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
+        "gas_from_gravity", "gas_pseudocritical_mccain", "gas_z_kareem",
+        "gas_volume_factor_from_z", "_temperature", "_finite_ratio", "_public_names",
+    },
+    "_kernels/pvt/water.py": None,
+    "_kernels/pvt/water_equilibrium.py": None,
+    "_kernels/pvt/water_state.py": None,
+    "_kernels/pvt/water_effective_state.py": None,
+    "_kernels/pvt/gas_gravity.py": None,
+    "_kernels/pvt/gas_state.py": None,
+    "_kernels/pvt/gas_z.py": None,
+    "_kernels/pvt/gas_transport.py": None,
     "_kernels/statistical_loss.py": None,
     "_kernels/statistical_curve.py": {"number", "vector", "finite", "_exponential"},
 }
@@ -72,6 +85,12 @@ for _name, _variable, _keys in (
     FORMATTED_CODES[_name] = {f"{_variable} + '_mismatch'": {f"{key}_mismatch" for key in _keys}}
 WELL_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
 TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
+# The public water and gas functions fix these arguments or choose the branch.
+WATER_GAS_KERNEL_SETUP = {
+    "unsupported_gas", "unsupported_phase", "unsupported_salinity_basis",
+    "unsupported_viscosity_basis", "unsupported_regime", "below_bubble_point",
+    "not_below_bubble_point",
+}
 
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
@@ -116,7 +135,7 @@ def _literals(node, formatted):
     if isinstance(node, ast.Name) and node.id == "code":
         return set()
     # A rejection rethrown with its argument or month added keeps the code it had.
-    if isinstance(node, ast.Attribute) and ast.unparse(node) == "exc.code":
+    if isinstance(node, ast.Attribute) and ast.unparse(node) in ("exc.code", "error.code"):
         return set()
     if isinstance(node, (ast.JoinedStr, ast.BinOp)) and ast.unparse(node) in formatted:
         return formatted[ast.unparse(node)]
@@ -175,6 +194,8 @@ def test_stable_error_codes_match_documentation():
             codes -= WELL_KERNEL_SETUP
         if path.endswith("pss_variable.py"):
             codes -= TABULATED_KERNEL_SETUP
+        if path.startswith(("_kernels/pvt/water", "_kernels/pvt/gas_")):
+            codes -= WATER_GAS_KERNEL_SETUP
         actual.update(codes)
     text = CATALOG.read_text(encoding="utf-8")
     documented = re.findall(r"^\| `([a-z][a-z0-9_]*)` \|", text, re.MULTILINE)

@@ -2,13 +2,13 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-`gas_volume_factor_from_z` and its `GasFormationVolumeFactor` result are [stable](#gas_volume_factor_from_z), as is `water_viscosity_kestin`. The rest of the module is experimental.
+The water and gas-from-gravity correlations are stable, with their records and `wellkit.call` operations: `water`, `water_viscosity_kestin`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain`, `gas_z_kareem`, `gas_volume_factor_from_z` and the input record `FreeGasVolumeFactor`. The oil and composition functions are experimental.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
 Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation extrapolates, switches correlation or fills a missing input. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
 
-The Spanish specifications in [`specs/`](../../specs/index.md) hold the sources, derivations and validation cases.
+The specifications in [`specs/`](../../specs/index.md) hold the sources, derivations and validation cases.
 
 ## Choosing an operation
 
@@ -19,8 +19,8 @@ The Spanish specifications in [`specs/`](../../specs/index.md) hold the sources,
 | Oil Rs and Bo above 175 °F, with your own co | [`oil_equilibrium`](#oil_equilibrium) | 100–325 °F, 130–7000 psia |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
-| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | M 20–24 g/mol |
-| Z or Bg for any dry gas gravity 0.6–1.6 | [Gas correlations](#gas-correlations) | Per correlation |
+| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | M 16.6–22.31 g/mol |
+| Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | Unique gas root |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 300 mol/m³ |
 
@@ -175,7 +175,7 @@ Window: 200–250 °F, pressure from 1000 psia to 30 MPa absolute (4351 psia), P
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `viscosity_basis` | | `methane_free_nacl_surrogate` |
 
-Main rejections: `missing_gas_volume_factor` below Pb, `unused_gas_volume_factor` at or above Pb, `gas_state_mismatch`, `standard_condition_mismatch` and `invalid_domain`.
+Main rejections: `missing_gas_volume_factor` below Pb, `unused_gas_volume_factor` at or above Pb, `gas_state_mismatch`, `standard_condition_mismatch` and `invalid_domain`. `error.field` names what is out. A salinity above Osif's 200 000 mg/L (about 17.7 wt%) is rejected on `converted_salinity_mg_l`, and the message repeats the `salinity_weight_percent` sent.
 
 ```python
 bg = fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012,
@@ -187,7 +187,12 @@ w.equilibrium.solution_gwr_scf_stb            # 7.59558
 w.compressibility_per_psi    # 6.187e-06
 w.compressibility_kind       # 'effective_below_pb'
 w.viscosity_cp               # 0.342963
+w.viscosity_model            # 'kestin_khalifa_correia_1981'
 ```
+
+`water` chooses the viscosity correlation itself: `water_viscosity_kestin`. The result names it in `viscosity_model` and gives its range in `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and `viscosity_molality_range_mol_kg` (0–5.4). The range of `water` is narrower than these.
+
+No published worked example covers the whole state. Each part has its own case, listed in the specification. Pure-water density differs from NIST by −0.67 % to +0.01 % over 200–250 °F and 1000–4351 psia.
 
 Spec: [effective water state](../../specs/pvt-water-effective-state.md), [liquid state](../../specs/pvt-water-state.md), [equilibrium](../../specs/pvt-water-equilibrium.md).
 
@@ -198,10 +203,12 @@ Each of these correlations covers a window that `water` rejects. They share no s
 | Operation | Returns | Window |
 | --- | --- | --- |
 | `water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality)` (stable) | cP | 20–150 °C, 1–30 MPa absolute, 0–5.4 mol/kg. Methane-free NaCl brine |
-| `water_saturated_volumetrics_mccain(*, temperature_f, pressure_psia, salinity_weight_percent)` | `WaterVolumetrics` | 100–260 °F, 1000–5000 psia, 0–26 wt%. Gas-saturated brine only, so p ≤ Pb |
-| `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubblepoint_pressure_psia)` | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
+| `water_saturated_volumetrics_mccain(*, temperature_f, pressure_psia, salinity_weight_percent)` (stable) | `WaterVolumetrics` | 100–260 °F, 1000–5000 psia, 0–26 wt%. Gas-saturated brine only, so p ≤ Pb |
+| `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubblepoint_pressure_psia)` (stable) | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
 
 `WaterVolumetrics` has `formation_volume_factor_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `standard_temperature_f` (60) and `standard_pressure_psia` (14.65). Rejections use `invalid_domain`, `invalid_number`. `water_saturated_volumetrics_mccain` cannot detect an undersaturated state, so you must establish saturation yourself.
+
+Known differences of its density: against NIST pure water, −0.86 % to +0.09 % over 100–260 °F and 1000–5000 psia; against the gas-free brine of USGS Bulletin 1421-C (1–9 wt%, 50–125 °C, 100 and 200 bar), 0.5–1.2 % lower. There is no published worked example of brine density.
 
 ```python
 fluids.water_viscosity_kestin(temperature_c=60, pressure_mpa=20, nacl_molality=1.0)  # 0.525668
@@ -237,7 +244,9 @@ fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, s
 
 This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. The standard-state Z defaults to 1.0. That is the usual convention, not a measured value. The result repeats the one used.
 
-Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 100–340 °F, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.624–18.73 lbm/ft³ (0.01–0.30 g/cm³ in the Lee correlation, which rejections name).
+Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 16.6–22.31 g/mol (γ ≈ 0.573–0.770), 100–8000 psia, 100–340 °F, Ppr 0.2–15 and Tpr 1.15–3. Ppr ≥ 0.2 puts the lowest accepted pressure between about 131 and 136 psia, depending on gravity. There is no density limit. M spans the eight gases behind the Lee (1966) viscosity fit, so a heavier gas is rejected on `molar_mass_g_mol`, with the gravity and air molar mass in the message.
+
+The Lee fit states 2.69 % standard deviation and 8.99 % maximum on its own gases. A textbook example with Standing pseudocriticals and a chart Z gives 0.0173 cP at gravity 0.72, 2000 psia and 140 °F; this function gives 0.01702 cP, −1.6 %.
 
 `GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
 
@@ -251,6 +260,8 @@ gas.formation_volume_factor_rb_scf   # 0.00267592
 gas.viscosity_cp                     # 0.0136603
 gas.compressibility_per_psi          # 0.00113858
 ```
+
+Use `wellkit.call("fluids.gas_from_gravity", request)` for the versioned JSON operation. See the [runnable example](../../examples/water_and_gas.py).
 
 Spec: [gas state](../../specs/pvt-gas-state.md).
 
@@ -281,11 +292,11 @@ Spec: [gravity and Bg](../../specs/pvt-gas-gravity.md#stable-public-function).
 
 ### Gas correlations
 
-These correlations reach gases that `gas_from_gravity` rejects for Lee's molar-mass window.
+Both are stable. They reach gases that `gas_from_gravity` rejects for Lee's molar-mass window.
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_r)` | γ 0.6–1.6, dry hydrocarbon gas |
+| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_r)` | γ 0.57–1.68, dry hydrocarbon gas |
 | `gas_z_kareem(*, pressure_reduced, temperature_reduced)` | Z | Ppr 0.2–15, Tpr 1.15–3 |
 
 Form Ppr and Tpr from absolute values. The pseudocritical temperature is already in °R, so add 459.67 only to your temperature: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.

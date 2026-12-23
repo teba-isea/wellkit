@@ -63,6 +63,14 @@ __all__ = [
 
 BlackOil.__module__ = __name__
 
+# The correlation water() uses for viscosity, and the range of its public function.
+_KESTIN = dict(
+    viscosity_model="kestin_khalifa_correia_1981",
+    viscosity_temperature_range_c=(20.0, 150.0),
+    viscosity_pressure_range_mpa=(1.0, 30.0),
+    viscosity_molality_range_mol_kg=(0.0, 5.4),
+)
+
 # Exact offset between degF and degR. A temperature is converted as the decimal
 # number that was written (its shortest repr) and rounded once, so 150.1 degF
 # gives the same float as 609.77 degR.
@@ -186,6 +194,7 @@ class FreeGasVolumeFactor:
     standard_pressure_psia: float = 14.65
     standard_temperature_f: float = 60.0
 
+    __stability__ = "stable"
     bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
 
 
@@ -218,6 +227,8 @@ class GasFormationVolumeFactor:
 class PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature of a dry hydrocarbon gas."""
 
+    __stability__ = "stable"
+
     pseudocritical_pressure_psia: float
     pseudocritical_temperature_r: float
 
@@ -228,6 +239,8 @@ class PseudocriticalProperties:
 @dataclass(frozen=True, kw_only=True)
 class GravityGasState:
     """Dry sweet gas state from specific gravity (specs/pvt-gas-state.md)."""
+
+    __stability__ = "stable"
 
     pressure_psia: float
     temperature_f: float
@@ -317,6 +330,8 @@ class OilEquilibrium:
 class WaterVolumetrics:
     """McCain gas-saturated brine volume factor and densities."""
 
+    __stability__ = "stable"
+
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
     stock_tank_density_lbm_ft3: float
@@ -329,6 +344,8 @@ class WaterVolumetrics:
 @dataclass(frozen=True, kw_only=True)
 class WaterEquilibrium:
     """Brine volume factor, densities and solution gas at one state."""
+
+    __stability__ = "stable"
 
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
@@ -358,6 +375,12 @@ class WaterState:
     bubblepoint_pressure_psia: float
     gas_volume_factor: FreeGasVolumeFactor | None
     viscosity_basis: str
+    viscosity_model: str
+    viscosity_temperature_range_c: tuple[float, float]
+    viscosity_pressure_range_mpa: tuple[float, float]
+    viscosity_molality_range_mol_kg: tuple[float, float]
+
+    __stability__ = "stable"
 
     bubble_point_psia = _renamed_attribute("bubble_point_psia", "bubblepoint_pressure_psia")
 
@@ -485,7 +508,12 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
           bubblepoint_pressure_psia: float,
           gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
           | GravityGasState | None = None) -> WaterState:
-    """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only."""
+    """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only.
+
+    200-250 degF; pressure and Pb from 1000 psia to 30 MPa; 0-26 wt% NaCl with
+    at most 200000 mg/L after conversion. ``viscosity_model`` and the
+    ``viscosity_*_range_*`` fields name the viscosity correlation and its range.
+    """
     with _public_names():
         result = effective_state(
             temperature_f=temperature_f, pressure_psia=pressure_psia,
@@ -495,10 +523,13 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
             viscosity_basis="methane_free_nacl_surrogate",
             gas_volume_factor=_free_gas(gas_volume_factor))
     state = result.equilibrium
-    return _record(WaterState, result, gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
+    return _record(WaterState, result, **_KESTIN, gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
                    equilibrium=_record(
                        WaterEquilibrium, state, solution_gwr_scf_stb=state.rsw_scf_stb,
                        formation_volume_factor_model=state.bw_model))
+
+
+water.__stability__ = "stable"
 
 
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
@@ -511,6 +542,9 @@ def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: f
     return _record(WaterVolumetrics, result)
 
 
+water_saturated_volumetrics_mccain.__stability__ = "stable"
+
+
 @_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
 def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
                               salinity_weight_percent: float,
@@ -520,6 +554,9 @@ def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
         return solution_gas_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
                                    salinity_weight_percent=salinity_weight_percent,
                                    bubble_point_psia=bubblepoint_pressure_psia)
+
+
+water_solution_gas_mccain.__stability__ = "stable"
 
 
 @_renamed_arguments(
@@ -548,6 +585,9 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
         pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
 
 
+gas_from_gravity.__stability__ = "stable"
+
+
 @_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))
 def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature as printed by McCain (eqs. 24-25)."""
@@ -559,10 +599,16 @@ def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalP
         pseudocritical_temperature_r=result.temperature_rankine)
 
 
+gas_pseudocritical_mccain.__stability__ = "stable"
+
+
 def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> float:
     """Kareem, Iwalewa and Al-Marhoun (2016) explicit Z for a dry hydrocarbon gas."""
     return z_kareem(pressure_reduced=pressure_reduced, temperature_reduced=temperature_reduced,
                     dry_hydrocarbon_gas=True)
+
+
+gas_z_kareem.__stability__ = "stable"
 
 
 @_renamed_arguments(

@@ -68,7 +68,7 @@ class GasStateTests(unittest.TestCase):
                 with self.assertRaises(GasStateInputError) as error:
                     gas_state_from_gravity(**dict(self.inputs,**{field:value}))
                 self.assertEqual(error.exception.field,field)
-        for value in (math.nextafter(20/29,-math.inf),math.nextafter(24/29,math.inf)):
+        for value in (16.59/29,22.32/29):
             with self.assertRaises(GasStateInputError) as error:
                 gas_state_from_gravity(**dict(self.inputs,gas_specific_gravity_air=value))
             self.assertEqual(error.exception.field,'molar_mass_g_mol')
@@ -115,24 +115,19 @@ class GasStateTests(unittest.TestCase):
                 gas_state_from_gravity(**self.inputs)
         self.assertEqual(error.exception.code,'derivative_model_mismatch')
 
-    def test_representative_shared_domain_and_explicit_density_rejections(self):
-        accepted=0;rejected=0
-        for g in (.7,.75,.8):
+    def test_representative_shared_domain_has_no_density_window(self):
+        densities=[]
+        for g in (.6,.7,.769):
             for t in (559.67,650,799.67):
                 for p in (200,400,2000,5000,8000):
-                    try:
-                        state=gas_state_from_gravity(**dict(self.inputs,gas_specific_gravity_air=g,
-                                                           temperature_rankine=t,pressure_psia=p))
-                    except GasStateInputError as error:
-                        self.assertEqual(error.code,'invalid_domain')
-                        self.assertEqual(error.field,'density_g_cm3')
-                        rejected+=1
-                    else:
-                        for field in ('z_factor','density_lbm_ft3','viscosity_cp','bg_rb_scf','cg_per_psi'):
-                            self.assertTrue(math.isfinite(getattr(state,field)) and getattr(state,field)>0)
-                        accepted+=1
-        self.assertGreater(accepted,30)
-        self.assertGreater(rejected,0)
+                    state=gas_state_from_gravity(**dict(self.inputs,gas_specific_gravity_air=g,
+                                                       temperature_rankine=t,pressure_psia=p))
+                    for field in ('z_factor','density_lbm_ft3','viscosity_cp','bg_rb_scf','cg_per_psi'):
+                        self.assertTrue(math.isfinite(getattr(state,field)) and getattr(state,field)>0)
+                    densities.append(state.density_g_cm3)
+        # Outside the former 0.01-0.30 g/cm3 window on both sides.
+        self.assertLess(min(densities),.01)
+        self.assertGreater(max(densities),.3)
 
 
 if __name__=='__main__':

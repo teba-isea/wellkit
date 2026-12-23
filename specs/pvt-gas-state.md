@@ -31,7 +31,7 @@ Existing APIs are composed without changing their formulas or units:
   Cg=1/p-(dZ/dp)/Z. Primary references and conversions are in that spec.
 
 Mair is explicitly supplied and bounded by contract to [28.964,29.0] g/mol,
-between the air convention of table 1 in [Sutton (1985)](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS) and the rounding 29 used
+between 28.964, a usual value for dry air, and the rounding 29 used
 in McCain's equation 26. It is a choice of admitted numerical conventions,
 not an air composition calculation. The public function defaults to 28.9647 g/mol,
 dry air, and reports the value used; the private kernel has no default.
@@ -57,14 +57,13 @@ the calculation.
 
 | Field or condition | Domain/unit |
 |---|---|
-| `gas_specific_gravity` | gamma relative to air=1, with McCain domain [0.6,1.6] |
+| `gas_specific_gravity` | gamma relative to air=1, with Sutton domain [0.57,1.68] |
 | `air_molar_mass_g_mol` | [28.964,29.0] g/mol |
-| M=gamma*Mair | [20,24] g/mol, required for Lee |
+| M=gamma*Mair | [16.6,22.31] g/mol, the gases of the Lee data |
 | `pressure_psia` | [100,8000] psia absolute |
 | `temperature_f` | [100,340] °F, or [559.67,799.67] °R |
 | Ppr=p/Ppc | [0.2,15] dimensionless |
 | Tpr=T/Tpc | [1.15,3] dimensionless |
-| computed rho | [0.01,0.30] g/cm³, required for Lee |
 | `standard_pressure_psia` | Finite positive, absolute in psia |
 | `standard_temperature_f` | Finite, above -459.67 °F |
 | `standard_z_factor` | Finite positive, dimensionless; 1.0 unless given |
@@ -72,13 +71,21 @@ the calculation.
 
 All intervals are inclusive. The domain is the intersection of conditions, not
 the whole p,T,gamma rectangle. In particular, M limits gamma to
-[20/Mair,24/Mair], and a pressure accepted by Z may give density too low for Lee:
-in that case the whole state is rejected. Viscosity is not clipped or omitted to
-return a partial state.
+[16.6/Mair,22.31/Mair], about 0.573 to 0.770 with the default Mair, and Ppr ≥ 0.2
+puts the lowest accepted pressure between about 131 and 136 psia, depending on gravity, rather than
+100 psia.
 
-Lee's M/rho envelope is the conservative restriction of the accepted transport
-contract, not a published global empirical domain. Standard conditions may lie
-outside Kareem's domain: Z is not evaluated there nor is Zsc=1 assumed.
+| Limit | Origin |
+|---|---|
+| pressure and temperature | Lee et al. data range, [transport](pvt-gas-transport.md) |
+| M | the eight gases of the Lee data, computed from their compositions |
+| gravity | Sutton's data range, [gravity](pvt-gas-gravity.md) |
+| Ppr, Tpr | the range of Kareem et al., [Z](pvt-gas-explicit-z.md) |
+| Mair | Wellkit's choice between two published air conventions |
+
+There is no density limit: density follows from p, T, M and Z, and the Lee data span
+it. Viscosity is not clipped or omitted to return a partial state. Standard conditions
+may lie outside Kareem's domain: Z is not evaluated there nor is Zsc=1 assumed.
 Exactly the declared Zsc is used, and the reference is kept in output.
 
 By choosing `gas_from_gravity`, the caller declares dry sweet hydrocarbon natural
@@ -158,7 +165,7 @@ automatic phase estimation or dependency on a legacy format.
 ## Synthetic cases and acceptance
 
 [Portable synthetic fixture](cases/pvt-gas-state.json) contains seven complete
-states and seven rejections. It compares all computed physical fields with a
+states and six rejections. It compares all computed physical fields with a
 90-digit Decimal oracle, which evaluates scalar models through distinct algebraic
 forms and obtains the derivative by five-point finite differences. It does not
 reuse the production analytic derivative.
@@ -177,7 +184,7 @@ Tests invoke the installed public API: complete cases, limit temperatures and
 masses, maximum pressure, immediately exterior floats, units and Zsc, type/
 finiteness failures, protection against model change, numerical difference of Z
 and volume at fixed T and a representative grid of domain intersection.
-Points without admissible density are explicitly rejected. Wheel in clean venv,
+Wheel in clean venv,
 Python -I from outside checkout, import path, full suite, public example and
 git diff --check are required.
 
@@ -185,3 +192,36 @@ The result completes this single contract for the specific-gravity capability.
 It does not include the composition/impurities item, other alternative
 correlations, regimes outside the common domain or validation of the physical
 state of a real gas.
+
+## Stable public function
+
+`wellkit.fluids.gas_from_gravity`, also `wellkit.call` operation contract 1, is
+stable, with its result `GravityGasState`.
+
+Assumptions: a dry, sweet hydrocarbon gas of constant composition in one gas phase.
+Uncertainty: the Lee fit states 2.69 % standard deviation and 8.99 % maximum for its
+own gases with their densities; Sutton and Kareem Z enter before it. The Lee original
+and Sutton's original were not read.
+
+Evidence:
+
+- Published worked example: T. A. Blasingame, Texas A&M PVT notes (1988), pp. A-27 and A-28, example A-7, sweet gas:
+  gravity 0.605, M 17.5323, 200 °F, 2000 psia give, with Sutton pseudocriticals,
+  Z 0.9117, 0.08703 g/cm³ and 0.01653 cP. Their Z comes from another method, so Z and
+  density are held to 0.5 % and viscosity to 0.2 %. The same page's 0.08743 g/cm³ and
+  0.01654 cP are reproduced from its own Z = 0.9076 by the density and viscosity
+  equations within 0.03 % for density and 0.07 % for viscosity; the cause of the viscosity
+  residual was not found, and input rounding does not explain it.
+- Reprints of the Lee equations that agree: the 1970 monograph, p. 17, and Ahmed and
+  McKinney, *Advanced Reservoir Engineering* (2005), chapter 1, example 1.4.
+- Measured viscosities of the monograph's samples 1 (M 16.60) and 8 (M 22.31),
+  pp. 19–20 and 61–62, are within the 8.99 % maximum: from −7.0 % to +1.5 % at the
+  points tested.
+- Known difference: example 1.4 above (gravity 0.72, 2000 psia, 140 °F) prints
+  0.0173 cP with Standing pseudocriticals and a chart Z of 0.78. This function gives
+  0.01702 cP, −1.6 %.
+- Sour gas is outside the contract. The sour variant of example A-7 is not reproduced.
+- Definitions: Bg, density and Cg agree with the gas law written out and with numerical
+  derivatives of Bg and of the public Kareem Z.
+
+Tests: [test_stable_water_gas.py](../tests/test_stable_water_gas.py).

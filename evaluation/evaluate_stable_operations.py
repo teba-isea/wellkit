@@ -77,6 +77,50 @@ def check_continuous_and_fit():
         "gas_basis": to_dict(basis), "extrapolate": True})
 
 
+def check_water_and_gas():
+    # Printed values: Blasingame, Texas A&M PVT notes (1988), examples A-3 and A-10.
+    request = {"gas_specific_gravity": 0.605}
+    critical = fluids.gas_pseudocritical_mccain(**request)
+    assert abs(critical.pseudocritical_pressure_psia - 676.23) < 0.005
+    assert abs(critical.pseudocritical_temperature_r - 353.56) < 0.005
+    check_route("fluids.gas_pseudocritical_mccain", critical, request)
+
+    request = {"temperature_f": 200, "pressure_psia": 2000, "salinity_weight_percent": 20}
+    volume = fluids.water_saturated_volumetrics_mccain(**request)
+    assert abs(volume.formation_volume_factor_rb_stb - 1.0361) < 5e-5
+    check_route("fluids.water_saturated_volumetrics_mccain", volume, request)
+    request["bubblepoint_pressure_psia"] = 2620
+    ratio = fluids.water_solution_gas_mccain(**request)
+    assert abs(ratio - 4.754) < 5e-4
+    check_route("fluids.water_solution_gas_mccain", ratio, request)
+
+    # Kareem et al. (2016), Fig. 10 reading.
+    request = {"pressure_reduced": 3.0153, "temperature_reduced": 1.6155}
+    z = fluids.gas_z_kareem(**request)
+    assert isclose(z, 0.83, rel_tol=0.01)
+    check_route("fluids.gas_z_kareem", z, request)
+
+    # Gas law and real-gas density written out: T = 180 + 459.67 = 639.67 degR.
+    request = {"gas_specific_gravity": 0.75, "pressure_psia": 2000, "temperature_f": 180}
+    gas = fluids.gas_from_gravity(**request)
+    bg = gas.z_factor * 639.67 * 14.65 / (519.67 * 2000)
+    assert isclose(gas.formation_volume_factor_rcf_scf, bg, rel_tol=1e-13)
+    density = 2000 * 0.75 * 28.9647 / (gas.z_factor * 10.732 * 639.67)
+    assert isclose(gas.density_lbm_ft3, density, rel_tol=1e-13)
+    check_route("fluids.gas_from_gravity", gas, request)
+
+    # Fresh water at Pb: McCain (1991) eq. 52 gives 62.368 lbm/ft3 at standard conditions,
+    # and eq. 59 (Osif) gives liquid compressibility with S = 0.
+    request = {"temperature_f": 220, "pressure_psia": 3000, "salinity_weight_percent": 0,
+               "bubblepoint_pressure_psia": 3000}
+    water = fluids.water(**request)
+    bw = water.equilibrium.formation_volume_factor_rb_stb
+    assert isclose(water.equilibrium.density_lbm_ft3, 62.368 / bw, rel_tol=1e-13)
+    assert isclose(water.compressibility_per_psi,
+                   1 / (7.033 * 3000 - 537 * 220 + 403300), rel_tol=1e-13)
+    check_route("fluids.water", water, request)
+
+
 def check_phases():
     month = date(2024, 2, 1)
     basis = multiphase.GasStandard(14.73, 60)
@@ -401,6 +445,7 @@ def check_spatial():
 if __name__ == "__main__":
     check_spatial()
     check_gas_volume_factor()
+    check_water_and_gas()
     check_phases()
     check_continuous_and_fit()
     check_times()

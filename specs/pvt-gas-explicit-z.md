@@ -146,3 +146,17 @@ non-finite values, explicit composition with units and imposed Zsc, and a
 representative grid of 2850 positive finite states. Wheel installation in a clean
 venv outside the checkout, Python -I, import path check and full suite are
 required. Modules and fixtures accepted in #25/#32 are not altered.
+
+## Stable public function
+
+`wellkit.fluids.gas_z_kareem(pressure_reduced=..., temperature_reduced=...)`, also
+`wellkit.call` operation contract 1, is stable and returns Z as a float. Both
+inputs are dimensionless. Ppr 0.2–15 and Tpr 1.15–3 are the article's own range;
+outside it the code is `invalid_domain`.
+
+Original source: the article above, read. Published solved case: its example on
+pp. 490–491, gravity 0.7, Ppr 3.0153 and Tpr 1.6155, with the Fig. 10 reading
+Z = 0.83, held to 1 %. This function gives 0.8255. The printed 0.8242 is wrong by the
+article's own tables, as shown above, and is not used.
+
+Tests: [test_stable_water_gas.py](../tests/test_stable_water_gas.py).
