@@ -19,6 +19,7 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"fluids.gas_volume_factor_from_z" = 1
 "fluids.water_viscosity_kestin" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
@@ -127,6 +128,8 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
+"fluids.GasFormationVolumeFactor" = "stable"
+"fluids.gas_volume_factor_from_z" = "stable"
 "fluids.water_viscosity_kestin" = "stable"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -468,6 +471,12 @@ purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
 example = "examples/brine_viscosity.py"
 routes = ["fluids.water_viscosity_kestin"]
 contracts = ["pvt-water-state"]
+
+[workflows.gas_volume_factor]
+purpose = "Gas volume factor from a supplied Z"
+example = "examples/gas_volume_factor.py"
+routes = ["fluids.gas_volume_factor_from_z"]
+contracts = ["pvt-gas-gravity"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"

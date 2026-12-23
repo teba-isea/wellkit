@@ -10,7 +10,7 @@ from math import isfinite
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
+from . import __version__, decline, fluids, multiphase, production, production_clock, ratio_fit, reservoir
 from . import series, statistical_decline, typewell
 from ._errors import WellkitError
 from ._fractions import _fraction_text
@@ -20,7 +20,7 @@ from ._warnings import _export_stability
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
 _MODULES = (production, decline, typewell, series, multiphase, production_clock, ratio_fit, reservoir,
-            statistical_decline)
+            statistical_decline, fluids)
 
 
 def _module_records(module):

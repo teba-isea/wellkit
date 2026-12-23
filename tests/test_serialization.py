@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import (
+from wellkit import (fluids, 
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, to_dict, typewell as t,
@@ -93,7 +93,8 @@ TANK_RECORDS = (
 )
 
 SAMPLES = (
-    BASIS, GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
+    BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
+                                          standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
     *TANK_RECORDS,

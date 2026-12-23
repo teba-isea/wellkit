@@ -111,6 +111,9 @@ REQUESTS = {
     "decline.reanchor": {"curve": CURVE, "at": FEB},
     "decline.scale_to_monthly_volume": {"curve": CURVE, "observation": d.MonthlyVolume(FEB, 580)},
     "decline.scale_to_rate": {"curve": CURVE, "at": FEB, "rate_bbl_day": 20},
+    "fluids.gas_volume_factor_from_z": {
+        "pressure_psia": 2000, "temperature_f": 140, "z_factor": .8, "standard_z_factor": 1,
+    },
     "fluids.water_viscosity_kestin": {
         "temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5,
     },

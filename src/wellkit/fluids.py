@@ -1,6 +1,17 @@
-"""Oil, water and gas properties from correlations or composition."""
-from dataclasses import dataclass, fields
+"""Oil, water and gas properties from correlations or composition.
 
+Field units (degF, psia, RB/scf, cP) name every parameter and result, except
+Kestin viscosity and the composition functions, which keep their own units and
+name them too. Standard conditions of field-unit gas functions default to
+14.65 psia and 60 degF.
+"""
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, fields
+from fractions import Fraction
+from math import isfinite
+
+from ._errors import _ValueRejection
 from ._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent, DiluteViscosity, DiluteViscosityError, binary_dilute_viscosity,
 )
@@ -9,25 +20,23 @@ from ._kernels.pvt.first_density_gas_viscosity import (
 )
 from ._kernels.pvt.gas_composition_eos import PRComponent, PRGasVolume, PRInteraction
 from ._kernels.pvt.gas_composition_state import (
-    ComponentMolarMass, CompositionGasState, gas_state_peng_robinson1976,
+    ComponentMolarMass, gas_state_peng_robinson1976,
 )
 from ._kernels.pvt.gas_gravity import (
-    FreeGasVolumeFactor, GasFormationVolumeFactor, PseudocriticalProperties,
-    bg_from_z, pseudocritical_mccain,
+    FreeGasVolumeFactor as _FreeGasVolumeFactor, GasGravityInputError, bg_from_z,
+    pseudocritical_mccain,
 )
-from ._kernels.pvt.gas_state import GravityGasState, gas_state_from_gravity
+from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
 from ._kernels.pvt.oil_checked_state import checked_oil_state
 from ._kernels.pvt.oil_equilibrium import (
     BlackOil, black_oil_fluid, bubblepoint_pressure, oil_equilibrium as _oil_equilibrium, oil_phase,
 )
-from ._kernels.pvt.water import (
-    WaterVolumetrics, solution_gas_mccain, volumetrics_mccain,
-)
-from ._kernels.pvt.water_effective_state import WaterState, effective_state
-from ._kernels.pvt.water_equilibrium import WaterEquilibrium
+from ._kernels.pvt.water import solution_gas_mccain, volumetrics_mccain
+from ._kernels.pvt.water_effective_state import effective_state
 from ._kernels.pvt.water_state import water_viscosity_kestin
 
+from ._renamed import _renamed_arguments, _renamed_attribute
 from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "experimental"
@@ -48,6 +57,189 @@ __all__ = [
 
 BlackOil.__module__ = __name__
 
+# Exact offset between degF and degR. A temperature is converted as the decimal
+# number that was written (its shortest repr) and rounded once, so 150.1 degF
+# gives the same float as 609.77 degR.
+_RANKINE_OFFSET = Fraction(45967, 100)
+
+
+def _exact(value: float) -> Fraction:
+    return Fraction(repr(float(value)))
+
+
+def _to_rankine(value: float) -> float:
+    return float(_exact(value) + _RANKINE_OFFSET)
+
+
+def _to_fahrenheit(value: float) -> float:
+    return float(_exact(value) - _RANKINE_OFFSET)
+
+
+class _FromRankine(float):
+    """A degF value that keeps the degR number passed under its old name."""
+
+    rankine: float
+
+
+def _from_rankine(value):
+    if type(value) not in (int, float):
+        return value
+    try:
+        rankine = float(value)
+    except OverflowError:
+        return value
+    if not isfinite(rankine) or rankine <= 0:
+        return rankine - 459.67
+    result = _FromRankine(_to_fahrenheit(rankine))
+    result.rankine = rankine
+    return result
+
+
+def _temperature(value, field, error: type[_ValueRejection]) -> tuple[float, float]:
+    """Return a temperature as (degF, degR)."""
+    if type(value) is _FromRankine:
+        return float(value), value.rankine
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise error("invalid_number", field, value, "a finite real number")
+    try:
+        fahrenheit = float(value)
+    except OverflowError:
+        raise error("invalid_number", field, value, "a finite real number") from None
+    if not isfinite(fahrenheit):
+        raise error("invalid_number", field, value, "a finite real number")
+    if _exact(fahrenheit) <= -_RANKINE_OFFSET:
+        raise error("invalid_domain", field, fahrenheit, "greater than -459.67")
+    return fahrenheit, _to_rankine(fahrenheit)
+
+
+# Kernel field names that differ from the public ones.
+_FIELD_NAMES = {
+    "gas_specific_gravity_air": "gas_specific_gravity",
+    "bg_rb_scf": "formation_volume_factor_rb_scf",
+    "bg_rcf_scf": "formation_volume_factor_rcf_scf",
+    "bg_m3_m3": "formation_volume_factor_m3_m3",
+    "bw_rb_stb": "formation_volume_factor_rb_stb",
+    "cg_per_psi": "compressibility_per_psi",
+    "cg_per_kpa": "compressibility_per_kpa",
+    "bubble_point_psia": "bubblepoint_pressure_psia",
+    "above_pb_compressibility_per_psi": "above_bubblepoint_compressibility_per_psi",
+    "gas_volume_factor.bg_rb_scf": "gas_volume_factor.formation_volume_factor_rb_scf",
+}
+
+
+@contextmanager
+def _public_names(**rankine: tuple[float, str]) -> Iterator[None]:
+    """Report kernel rejections with public names, and temperatures in degF.
+
+    ``temperature_rankine=(degF, limits)`` replaces that kernel field.
+    """
+    try:
+        yield
+    except _ValueRejection as error:
+        field, value, expected, unit = error.field, error.value, error.expected, error.unit
+        if field in rankine:
+            field = field.replace("_rankine", "_f")
+            value, expected = rankine[error.field]
+            unit = None
+        elif field.startswith("reference."):
+            field = "standard." + field.removeprefix("reference.")
+        else:
+            field = _FIELD_NAMES.get(field, field)
+        if field == error.field:
+            raise
+        raise type(error)(error.code, field, value, expected, unit=unit) from None
+
+
+@dataclass(frozen=True, kw_only=True)
+class FreeGasVolumeFactor:
+    """External dry-gas Bg at a liquid row's pressure and temperature.
+
+    Reservoir bbl of the dry gas at (pressure_psia, temperature_f) per scf of the
+    same gas at the standard state. Oil and water states check the row and standard.
+    """
+
+    formation_volume_factor_rb_scf: float
+    pressure_psia: float
+    temperature_f: float
+    standard_pressure_psia: float = 14.65
+    standard_temperature_f: float = 60.0
+
+    bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
+
+
+FreeGasVolumeFactor.__init__ = _renamed_arguments(  # type: ignore[method-assign]
+    bg_rb_scf=("formation_volume_factor_rb_scf", None))(FreeGasVolumeFactor.__init__)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GasFormationVolumeFactor:
+    """Gas-law Bg with the state, the Z values and the standard conditions used."""
+
+    __stability__ = "stable"
+
+    pressure_psia: float
+    temperature_f: float
+    z_factor: float
+    standard_pressure_psia: float
+    standard_temperature_f: float
+    standard_z_factor: float
+    formation_volume_factor_rcf_scf: float
+    formation_volume_factor_rb_scf: float
+
+    bg_rcf_scf = _renamed_attribute("bg_rcf_scf", "formation_volume_factor_rcf_scf")
+    bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
+    standard_temperature_rankine = _renamed_attribute(
+        "standard_temperature_rankine", "standard_temperature_f", _to_rankine)
+
+
+@dataclass(frozen=True, kw_only=True)
+class PseudocriticalProperties:
+    """Sutton pseudocritical pressure and temperature of a dry hydrocarbon gas."""
+
+    pseudocritical_pressure_psia: float
+    pseudocritical_temperature_f: float
+
+    pressure_psia = _renamed_attribute("pressure_psia", "pseudocritical_pressure_psia")
+    temperature_rankine = _renamed_attribute(
+        "temperature_rankine", "pseudocritical_temperature_f", _to_rankine)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GravityGasState:
+    """Dry sweet gas state from specific gravity (specs/pvt-gas-state.md)."""
+
+    pressure_psia: float
+    temperature_f: float
+    gas_specific_gravity: float
+    air_molar_mass_g_mol: float
+    molar_mass_g_mol: float
+    pseudocritical_pressure_psia: float
+    pseudocritical_temperature_f: float
+    pressure_reduced: float
+    temperature_reduced: float
+    z_factor: float
+    dz_dp_per_psi: float
+    formation_volume_factor_rcf_scf: float
+    formation_volume_factor_rb_scf: float
+    density_lbm_ft3: float
+    viscosity_cp: float
+    compressibility_per_psi: float
+    standard_pressure_psia: float
+    standard_temperature_f: float
+    standard_z_factor: float
+
+    temperature_rankine = _renamed_attribute("temperature_rankine", "temperature_f", _to_rankine)
+    gas_specific_gravity_air = _renamed_attribute("gas_specific_gravity_air", "gas_specific_gravity")
+    pseudocritical_temperature_rankine = _renamed_attribute(
+        "pseudocritical_temperature_rankine", "pseudocritical_temperature_f", _to_rankine)
+    bg_rcf_scf = _renamed_attribute("bg_rcf_scf", "formation_volume_factor_rcf_scf")
+    bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
+    density_g_cm3 = _renamed_attribute(
+        "density_g_cm3", "density_lbm_ft3", lambda rho: rho * .45359237 / (.3048 ** 3) / 1000)
+    cg_per_psi = _renamed_attribute("cg_per_psi", "compressibility_per_psi")
+    standard_temperature_rankine = _renamed_attribute(
+        "standard_temperature_rankine", "standard_temperature_f", _to_rankine)
+
 
 @dataclass(frozen=True, kw_only=True)
 class OilState:
@@ -65,7 +257,7 @@ class OilState:
     live_oil_viscosity_cp: float
     solution_gor_derivative_scf_stb_per_psi: float
     formation_volume_factor_derivative_rb_stb_per_psi: float
-    negative_log_bo_derivative_per_psi: float
+    negative_log_formation_volume_factor_derivative_per_psi: float
     compressibility_definition: str
     compressibility_branch: str
     derivative_side: str
@@ -75,6 +267,10 @@ class OilState:
     standard_pressure_psia: float
     standard_temperature_f: float
     contract: str
+
+    negative_log_bo_derivative_per_psi = _renamed_attribute(
+        "negative_log_bo_derivative_per_psi",
+        "negative_log_formation_volume_factor_derivative_per_psi")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -87,10 +283,89 @@ class OilEquilibrium:
     bubblepoint_pressure_psia: float
     solution_gor_scf_stb: float
     formation_volume_factor_rb_stb: float
-    above_pb_compressibility_per_psi: float | None
+    above_bubblepoint_compressibility_per_psi: float | None
     correlation: str
     standard_pressure_psia: float
     standard_temperature_f: float
+
+    above_pb_compressibility_per_psi = _renamed_attribute(
+        "above_pb_compressibility_per_psi", "above_bubblepoint_compressibility_per_psi")
+
+
+@dataclass(frozen=True, kw_only=True)
+class WaterVolumetrics:
+    """McCain gas-saturated brine volume factor and densities."""
+
+    formation_volume_factor_rb_stb: float
+    density_lbm_ft3: float
+    stock_tank_density_lbm_ft3: float
+    standard_temperature_f: float
+    standard_pressure_psia: float
+
+    bw_rb_stb = _renamed_attribute("bw_rb_stb", "formation_volume_factor_rb_stb")
+
+
+@dataclass(frozen=True, kw_only=True)
+class WaterEquilibrium:
+    """Brine volume factor, densities and solution gas at one state."""
+
+    formation_volume_factor_rb_stb: float
+    density_lbm_ft3: float
+    stock_tank_density_lbm_ft3: float
+    solution_gwr_scf_stb: float
+    salinity_mg_l: float
+    regime: str
+    formation_volume_factor_model: str
+    standard_temperature_f: float
+    standard_pressure_psia: float
+
+    bw_rb_stb = _renamed_attribute("bw_rb_stb", "formation_volume_factor_rb_stb")
+    rsw_scf_stb = _renamed_attribute("rsw_scf_stb", "solution_gwr_scf_stb")
+    bw_model = _renamed_attribute("bw_model", "formation_volume_factor_model")
+
+
+@dataclass(frozen=True, kw_only=True)
+class WaterState:
+    """Checked brine state at one pressure (specs/pvt-water-effective-state.md)."""
+
+    equilibrium: WaterEquilibrium
+    liquid_compressibility_per_psi: float
+    compressibility_per_psi: float
+    compressibility_kind: str
+    viscosity_cp: float
+    nacl_molality: float
+    bubblepoint_pressure_psia: float
+    gas_volume_factor: FreeGasVolumeFactor | None
+    viscosity_basis: str
+
+    bubble_point_psia = _renamed_attribute("bubble_point_psia", "bubblepoint_pressure_psia")
+
+
+@dataclass(frozen=True, kw_only=True)
+class CompositionGasState:
+    """Peng-Robinson state at reservoir and standard conditions."""
+
+    reservoir: PRGasVolume
+    standard: PRGasVolume
+    molar_masses: tuple[ComponentMolarMass, ...]
+    molar_mass_g_mol: float
+    density_kg_m3: float
+    formation_volume_factor_m3_m3: float
+    dz_dp_per_kpa: float
+    compressibility_per_kpa: float
+
+    @property
+    def z_factor(self):
+        return self.reservoir.z_factor
+
+    @property
+    def standard_z_factor(self):
+        return self.standard.z_factor
+
+    reference = _renamed_attribute("reference", "standard")
+    reference_z_factor = _renamed_attribute("reference_z_factor", "standard_z_factor")
+    bg_m3_m3 = _renamed_attribute("bg_m3_m3", "formation_volume_factor_m3_m3")
+    cg_per_kpa = _renamed_attribute("cg_per_kpa", "compressibility_per_kpa")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -107,8 +382,17 @@ class FirstDensity:
     molar_density_mol_m3: float
 
 
-def _record(cls, values):
-    return cls(**{field.name: values[field.name] for field in fields(cls)})
+def _record(cls, source, **values):
+    """Build a public record from a kernel mapping or record, by public field name."""
+    old = {new: name for name, new in _FIELD_NAMES.items()}
+    for field in fields(cls):
+        if field.name not in values:
+            name = field.name
+            if isinstance(source, dict):
+                values[name] = source[name] if name in source else source[old[name]]
+            else:
+                values[name] = getattr(source, name if hasattr(source, name) else old[name])
+    return cls(**values)
 
 
 def _standard(result):
@@ -117,77 +401,138 @@ def _standard(result):
                 standard_temperature_f=conditions["temperature_f"])
 
 
+def _free_gas(value):
+    """Read the Bg of any public gas record as the kernel row record."""
+    if isinstance(value, (FreeGasVolumeFactor, GasFormationVolumeFactor, GravityGasState)):
+        return _FreeGasVolumeFactor(
+            bg_rb_scf=value.formation_volume_factor_rb_scf,
+            pressure_psia=value.pressure_psia, temperature_f=value.temperature_f,
+            standard_pressure_psia=value.standard_pressure_psia,
+            standard_temperature_f=value.standard_temperature_f)
+    return value
+
+
+def _public_free_gas(record):
+    return None if record is None else _record(FreeGasVolumeFactor, record)
+
+
 def oil_bubblepoint(fluid: BlackOil) -> float:
     """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3)."""
     return bubblepoint_pressure(black_oil_fluid(fluid))
 
 
 def oil(fluid: BlackOil, *, pressure_psia: float,
-        gas_volume_factor: FreeGasVolumeFactor | None = None) -> OilState:
-    """Checked black-oil Rs, Bo, co and viscosities; Bg is required below Pb only."""
+        gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
+        | GravityGasState | None = None) -> OilState:
+    """Checked black-oil Rs, Bo, co and viscosities; Bg is required below Pb only.
+
+    ``gas_volume_factor`` takes the result of ``gas_from_gravity`` or
+    ``gas_volume_factor_from_z`` at the same pressure and temperature, or a
+    ``FreeGasVolumeFactor`` with a Bg from elsewhere.
+    """
     data = black_oil_fluid(fluid)
-    result = checked_oil_state(data, pressure_psia=pressure_psia,
-                               phase=oil_phase(data, pressure_psia),
-                               gas_volume_factor=gas_volume_factor)
-    return _record(OilState, _standard(result))
+    with _public_names():
+        result = checked_oil_state(data, pressure_psia=pressure_psia,
+                                   phase=oil_phase(data, pressure_psia),
+                                   gas_volume_factor=_free_gas(gas_volume_factor))
+    return _record(OilState, _standard(result),
+                   gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
+                   negative_log_formation_volume_factor_derivative_per_psi=result[
+                       "negative_log_bo_derivative_per_psi"])
 
 
+@_renamed_arguments(
+    above_pb_compressibility_per_psi=("above_bubblepoint_compressibility_per_psi", None))
 def oil_equilibrium(fluid: BlackOil, *, pressure_psia: float,
-                    above_pb_compressibility_per_psi: float | None = None) -> OilEquilibrium:
+                    above_bubblepoint_compressibility_per_psi: float | None = None,
+                    ) -> OilEquilibrium:
     """Standing Rs and Bo over 100-325 degF; co is required above Pb only."""
     data = black_oil_fluid(fluid)
-    result = _oil_equilibrium(data, pressure_psia=pressure_psia,
-                              phase=oil_phase(data, pressure_psia),
-                              above_pb_compressibility_per_psi=above_pb_compressibility_per_psi)
-    return _record(OilEquilibrium, dict(
-        _standard(result), above_pb_compressibility_per_psi=(
-            None if result["compressibility_source"] is None else float(above_pb_compressibility_per_psi))))
+    co = above_bubblepoint_compressibility_per_psi
+    with _public_names():
+        result = _oil_equilibrium(data, pressure_psia=pressure_psia,
+                                  phase=oil_phase(data, pressure_psia),
+                                  above_pb_compressibility_per_psi=co)
+    return _record(OilEquilibrium, _standard(result), above_bubblepoint_compressibility_per_psi=(
+        None if result["compressibility_source"] is None else float(co)))
 
 
+@_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
 def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent: float,
-          bubble_point_psia: float,
-          gas_volume_factor: FreeGasVolumeFactor | None = None) -> WaterState:
+          bubblepoint_pressure_psia: float,
+          gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
+          | GravityGasState | None = None) -> WaterState:
     """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only."""
-    return effective_state(
-        temperature_f=temperature_f, pressure_psia=pressure_psia,
-        salinity_weight_percent=salinity_weight_percent, bubble_point_psia=bubble_point_psia,
-        salinity_basis="wt_percent_mccain_stock_density",
-        viscosity_basis="methane_free_nacl_surrogate", gas_volume_factor=gas_volume_factor)
+    with _public_names():
+        result = effective_state(
+            temperature_f=temperature_f, pressure_psia=pressure_psia,
+            salinity_weight_percent=salinity_weight_percent,
+            bubble_point_psia=bubblepoint_pressure_psia,
+            salinity_basis="wt_percent_mccain_stock_density",
+            viscosity_basis="methane_free_nacl_surrogate",
+            gas_volume_factor=_free_gas(gas_volume_factor))
+    state = result.equilibrium
+    return _record(WaterState, result, gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
+                   equilibrium=_record(
+                       WaterEquilibrium, state, solution_gwr_scf_stb=state.rsw_scf_stb,
+                       formation_volume_factor_model=state.bw_model))
 
 
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
                                        salinity_weight_percent: float) -> WaterVolumetrics:
     """McCain Bw and density of gas-saturated brine (eqs. 49-52)."""
-    return volumetrics_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
-                              salinity_weight_percent=salinity_weight_percent,
-                              gas_saturated=True)
+    with _public_names():
+        result = volumetrics_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
+                                    salinity_weight_percent=salinity_weight_percent,
+                                    gas_saturated=True)
+    return _record(WaterVolumetrics, result)
 
 
+@_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
 def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
-                              salinity_weight_percent: float, bubble_point_psia: float) -> float:
+                              salinity_weight_percent: float,
+                              bubblepoint_pressure_psia: float) -> float:
     """McCain solution gas-water ratio Rsw in scf/STB (eqs. 53-57)."""
-    return solution_gas_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
-                               salinity_weight_percent=salinity_weight_percent,
-                               bubble_point_psia=bubble_point_psia)
+    with _public_names():
+        return solution_gas_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
+                                   salinity_weight_percent=salinity_weight_percent,
+                                   bubble_point_psia=bubblepoint_pressure_psia)
 
 
-def gas_from_gravity(*, gas_specific_gravity_air: float, air_molar_mass_g_mol: float,
-                     pressure_psia: float, temperature_rankine: float,
-                     standard_pressure_psia: float, standard_temperature_rankine: float,
-                     standard_z_factor: float) -> GravityGasState:
+@_renamed_arguments(
+    gas_specific_gravity_air=("gas_specific_gravity", None),
+    temperature_rankine=("temperature_f", _from_rankine),
+    standard_temperature_rankine=("standard_temperature_f", _from_rankine))
+def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
+                     temperature_f: float, standard_z_factor: float,
+                     air_molar_mass_g_mol: float = 28.9647,
+                     standard_pressure_psia: float = 14.65,
+                     standard_temperature_f: float = 60.0) -> GravityGasState:
     """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity."""
-    return gas_state_from_gravity(
-        gas_specific_gravity_air=gas_specific_gravity_air,
-        air_molar_mass_g_mol=air_molar_mass_g_mol, pressure_psia=pressure_psia,
-        temperature_rankine=temperature_rankine, standard_pressure_psia=standard_pressure_psia,
-        standard_temperature_rankine=standard_temperature_rankine,
-        standard_z_factor=standard_z_factor, dry_sweet_hydrocarbon_gas=True)
+    temperature, rankine = _temperature(temperature_f, "temperature_f", GasStateInputError)
+    standard, standard_rankine = _temperature(
+        standard_temperature_f, "standard_temperature_f", GasStateInputError)
+    with _public_names(temperature_rankine=(temperature, "from 100 to 340, inclusive")):
+        result = gas_state_from_gravity(
+            gas_specific_gravity_air=gas_specific_gravity,
+            air_molar_mass_g_mol=air_molar_mass_g_mol, pressure_psia=pressure_psia,
+            temperature_rankine=rankine, standard_pressure_psia=standard_pressure_psia,
+            standard_temperature_rankine=standard_rankine,
+            standard_z_factor=standard_z_factor, dry_sweet_hydrocarbon_gas=True)
+    return _record(
+        GravityGasState, result, temperature_f=temperature, standard_temperature_f=standard,
+        pseudocritical_temperature_f=_to_fahrenheit(result.pseudocritical_temperature_rankine))
 
 
-def gas_pseudocritical_mccain(*, gas_specific_gravity_air: float) -> PseudocriticalProperties:
+@_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))
+def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature as printed by McCain (eqs. 24-25)."""
-    return pseudocritical_mccain(gas_specific_gravity_air=gas_specific_gravity_air,
-                                 dry_hydrocarbon_gas=True)
+    with _public_names():
+        result = pseudocritical_mccain(gas_specific_gravity_air=gas_specific_gravity,
+                                       dry_hydrocarbon_gas=True)
+    return PseudocriticalProperties(
+        pseudocritical_pressure_psia=result.pressure_psia,
+        pseudocritical_temperature_f=_to_fahrenheit(result.temperature_rankine))
 
 
 def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> float:
@@ -196,27 +541,54 @@ def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> floa
                     dry_hydrocarbon_gas=True)
 
 
-def gas_volume_factor_from_z(*, pressure_psia: float, temperature_rankine: float,
-                             z_factor: float, standard_pressure_psia: float,
-                             standard_temperature_rankine: float,
-                             standard_z_factor: float) -> GasFormationVolumeFactor:
-    """Gas-law Bg from supplied Z at the state and at the standard state."""
-    return bg_from_z(pressure_psia=pressure_psia, temperature_rankine=temperature_rankine,
-                     z_factor=z_factor, standard_pressure_psia=standard_pressure_psia,
-                     standard_temperature_rankine=standard_temperature_rankine,
-                     standard_z_factor=standard_z_factor, dry_hydrocarbon_gas=True)
+@_renamed_arguments(
+    temperature_rankine=("temperature_f", _from_rankine),
+    standard_temperature_rankine=("standard_temperature_f", _from_rankine))
+def gas_volume_factor_from_z(*, pressure_psia: float, temperature_f: float,
+                             z_factor: float, standard_z_factor: float,
+                             standard_pressure_psia: float = 14.65,
+                             standard_temperature_f: float = 60.0) -> GasFormationVolumeFactor:
+    """Gas-law Bg of a dry hydrocarbon gas from Z at the state and at standard conditions.
+
+    Bg = z T Psc / (zsc Tsc p), with absolute pressures and T = degF + 459.67.
+    Standard conditions are 14.65 psia and 60 degF unless given. Both Z values
+    are yours; neither is computed or assumed.
+    """
+    temperature, rankine = _temperature(temperature_f, "temperature_f", GasGravityInputError)
+    standard, standard_rankine = _temperature(
+        standard_temperature_f, "standard_temperature_f", GasGravityInputError)
+    with _public_names():
+        result = bg_from_z(pressure_psia=pressure_psia, temperature_rankine=rankine,
+                           z_factor=z_factor, standard_pressure_psia=standard_pressure_psia,
+                           standard_temperature_rankine=standard_rankine,
+                           standard_z_factor=standard_z_factor, dry_hydrocarbon_gas=True)
+    return GasFormationVolumeFactor(
+        pressure_psia=float(pressure_psia), temperature_f=temperature, z_factor=float(z_factor),
+        standard_pressure_psia=result.standard_pressure_psia, standard_temperature_f=standard,
+        standard_z_factor=result.standard_z_factor,
+        formation_volume_factor_rcf_scf=result.bg_rcf_scf,
+        formation_volume_factor_rb_scf=result.bg_rb_scf)
 
 
+gas_volume_factor_from_z.__stability__ = "stable"
+
+
+@_renamed_arguments(
+    reference_pressure_kpa=("standard_pressure_kpa", None),
+    reference_temperature_k=("standard_temperature_k", None))
 def gas_from_composition(components, *, interactions, molar_masses, pressure_kpa: float,
-                         temperature_k: float, reference_pressure_kpa: float,
-                         reference_temperature_k: float) -> CompositionGasState:
+                         temperature_k: float, standard_pressure_kpa: float,
+                         standard_temperature_k: float) -> CompositionGasState:
     """Peng-Robinson (1976) Z, density, Bg and Cg for a homogeneous gas of known composition."""
-    return gas_state_peng_robinson1976(
-        components, interactions=interactions, molar_masses=molar_masses,
-        pressure_kpa=pressure_kpa, temperature_k=temperature_k,
-        reference_pressure_kpa=reference_pressure_kpa,
-        reference_temperature_k=reference_temperature_k,
-        gas_phase_assumed=True, reference_gas_phase_assumed=True)
+    with _public_names():
+        result = gas_state_peng_robinson1976(
+            components, interactions=interactions, molar_masses=molar_masses,
+            pressure_kpa=pressure_kpa, temperature_k=temperature_k,
+            reference_pressure_kpa=standard_pressure_kpa,
+            reference_temperature_k=standard_temperature_k,
+            gas_phase_assumed=True, reference_gas_phase_assumed=True)
+    return _record(CompositionGasState, result, standard=result.reference,
+                   compressibility_per_kpa=result.cg_per_kpa)
 
 
 def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,

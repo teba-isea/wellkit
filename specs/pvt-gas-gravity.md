@@ -123,6 +123,9 @@ consulted nor incorporated.
 
 ## Bg from imposed Z: independent contract
 
+This section specifies the private kernel `bg_from_z`, with its names and °R. The
+public names, units and defaults are in [Stable public function](#stable-public-function).
+
 The real gas equation `pV=ZnRT` was read in McCain, p. 267, equation 20. For the
 same number of moles of the same composition in two gaseous states:
 
@@ -163,11 +166,10 @@ represented. This identity has no empirical correlation T,p domain: its
 computational domain is finite positive numbers whose two output ratios are
 representable. That does not certify physical validity for arbitrary Z or state.
 
-Immutable dataclass `GasFormationVolumeFactor` returns `bg_rcf_scf` (reservoir
+The kernel record returns `bg_rcf_scf` (reservoir
 ft³/scf), `bg_rb_scf` (reservoir bbl/scf), `standard_pressure_psia`,
-`standard_temperature_rankine` and `standard_z_factor`. It is not connected to
-water Cw. To supply `bg_rb_scf` to another contract, the caller must check
-references match and pass the field explicitly; there is no automatic adapter.
+`standard_temperature_rankine` and `standard_z_factor`. The kernel does not
+connect it to water Cw.
 
 The six types/finiteness are validated first in signature order; then their
 positivities, in the same order; finally the gas statement. `invalid_number`,
@@ -185,6 +187,53 @@ volumes independently and divides, with exact unit conversion; relative toleranc
 identical states, cancellation of extreme products, units, missing fields,
 non-finite values, booleans and non-representable results are tested. No supplied
 Z is experimentally verified nor field suitability promised.
+
+## Stable public function
+
+`wellkit.fluids.gas_volume_factor_from_z`, also `wellkit.call` operation
+contract 1, is stable. It returns `GasFormationVolumeFactor`.
+
+```text
+Bg [ft3/scf] = z T Psc / (zsc Tsc p)        T = degF + 459.67
+Bg [RB/scf]  = Bg [ft3/scf] * 96/539
+```
+
+| Argument | Unit | Default |
+| --- | --- | --- |
+| `pressure_psia` | psia, absolute | required |
+| `temperature_f` | degF | required |
+| `z_factor` | dimensionless | required |
+| `standard_z_factor` | dimensionless | required |
+| `standard_pressure_psia` | psia, absolute | 14.65 |
+| `standard_temperature_f` | degF | 60 |
+
+The result repeats all six values and gives `formation_volume_factor_rcf_scf`
+and `formation_volume_factor_rb_scf`. A temperature is converted as the decimal
+number written plus 459.67 and rounded once.
+
+Assumptions: the same moles of a dry hydrocarbon gas of fixed composition, in a
+single gas phase at both states. Domain: finite positive pressures and Z values,
+temperatures above -459.67 degF, and representable results; outside it the codes
+are `invalid_number`, `invalid_domain` and `numeric_range`. Uncertainty: the
+identity is exact, so the error of Bg is that of the supplied Z values and base.
+Gas gravity is not an input and no correlation is applied.
+
+Evidence:
+
+- Original source: McCain (1991), p. 267, equation 20 (`pV=znRT`), and p. 268,
+  equations 31-32, which define Bg and print `0.0282 zT/p` ft3/scf and
+  `0.00502 zT/p` RB/scf at 14.65 psia and 60 degF. Read in the TAMU scan.
+- Published solved case: T. A. Blasingame, Texas A&M PVT notes (1988), p. A-63:
+  z=0.9038, 660 degR, 2000 psia give 8.435e-3 rcf/scf with the constant 0.02828.
+  Read in the TAMU scan. The page states no standard conditions. The test passes
+  14.696 psia and 60 degF, the base we infer from the constant, and the page's
+  660 degR as 200.33 degF. It does not check the 14.65 psia default, which rests
+  on McCain's equation 32.
+- Hand-worked case: 2000 psia, 140 degF, z=0.8, zsc=1:
+  `0.8*599.67*14.65/(519.67*2000) = 7028.1324/1039340 = 0.00676211` rcf/scf,
+  and times 96/539, 0.00120438 RB/scf.
+- Limit cases: identical states give Bg=1; non-positive and non-representable
+  inputs are rejected.
 
 ## Source status for computing Z
 

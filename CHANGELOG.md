@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` is still required.
+- `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results and `PseudocriticalProperties` report °F. Add 459.67 before you divide by a pseudocritical temperature. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
+- Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
+- `gas_from_gravity` now defaults to 14.65 psia, 60 °F and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
+- Renamed `fluids` arguments and result fields. The old names still work for this version and emit a `DeprecationWarning`:
+
+  | 0.6.0 | Now |
+  | --- | --- |
+  | `temperature_rankine`, `standard_temperature_rankine` (°R) | `temperature_f`, `standard_temperature_f` (°F) |
+  | `pseudocritical_temperature_rankine` (°R) | `pseudocritical_temperature_f` (°F) |
+  | `PseudocriticalProperties.pressure_psia`, `.temperature_rankine` (°R) | `pseudocritical_pressure_psia`, `pseudocritical_temperature_f` (°F) |
+  | `gas_specific_gravity_air` | `gas_specific_gravity` |
+  | `bubble_point_psia` | `bubblepoint_pressure_psia` |
+  | `bg_rb_scf`, `bg_rcf_scf`, `bg_m3_m3` | `formation_volume_factor_rb_scf`, `_rcf_scf`, `_m3_m3` |
+  | `bw_rb_stb`, `bw_model` | `formation_volume_factor_rb_stb`, `formation_volume_factor_model` |
+  | `rsw_scf_stb` | `solution_gwr_scf_stb` |
+  | `cg_per_psi`, `cg_per_kpa` | `compressibility_per_psi`, `compressibility_per_kpa` |
+  | `above_pb_compressibility_per_psi` | `above_bubblepoint_compressibility_per_psi` |
+  | `negative_log_bo_derivative_per_psi` | `negative_log_formation_volume_factor_derivative_per_psi` |
+  | `reference_pressure_kpa`, `reference_temperature_k` | `standard_pressure_kpa`, `standard_temperature_k` |
+  | `state.reference`, `state.reference_z_factor` | `state.standard`, `state.standard_z_factor` |
+  | `density_g_cm3` | `density_lbm_ft3` (field units) |
+
+  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Rejections name the new field and, for temperatures, give the value and limit in °F.
 - New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
 - New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
 - If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:

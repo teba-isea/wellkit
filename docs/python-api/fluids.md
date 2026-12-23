@@ -1,6 +1,10 @@
 # fluids
 
-`wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Each operation keeps the unit system of its source. Oil, water and gravity gas use field units (psia, °F or °R, bbl, scf). Gas by composition uses SI (kPa, K, m³).
+`wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names.
+
+`gas_volume_factor_from_z` and its `GasFormationVolumeFactor` result are [stable](#gas_volume_factor_from_z), as is `water_viscosity_kestin`. The rest of the module is experimental.
+
+Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
 Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation extrapolates, switches correlation or fills a missing input. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
 
@@ -24,19 +28,19 @@ The Spanish specifications in [`specs/`](../../specs/index.md) hold the sources,
 
 ## Free gas below the bubblepoint
 
-Below Pb, the oil and water compressibilities include the gas that leaves solution. They need the volume factor of that free gas at the same row. Pass it as a `FreeGasVolumeFactor`.
+Below Pb, the oil and water compressibilities include the gas that leaves solution. They need the volume factor of that free gas at the same pressure and temperature. Pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` as `gas_volume_factor`. For a Bg from a laboratory report or another source, pass a `FreeGasVolumeFactor`.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
 class FreeGasVolumeFactor:
-    bg_rb_scf: float               # reservoir bbl of dry gas per scf
-    pressure_psia: float           # must equal the row pressure
-    temperature_f: float           # must equal the row temperature
-    standard_pressure_psia: float  # must be 14.65
-    standard_temperature_f: float  # must be 60
+    formation_volume_factor_rb_scf: float   # reservoir bbl of dry gas per scf
+    pressure_psia: float                    # must equal the row pressure
+    temperature_f: float                    # must equal the row temperature
+    standard_pressure_psia: float = 14.65   # must be 14.65
+    standard_temperature_f: float = 60.0    # must be 60
 ```
 
-The value can come from `gas_from_gravity`, `gas_volume_factor_from_z` or a laboratory report. The library checks only the row and standard state. It does not check where the value came from. At or above Pb, pass `None`. A Bg there is rejected with `unused_gas_volume_factor`.
+Every record must be at 14.65 psia and 60 °F. The library checks only the row and standard state, not where the value came from. At or above Pb, pass `None`. A Bg there is rejected with `unused_gas_volume_factor`. Results report the Bg used as a `FreeGasVolumeFactor`.
 
 ## Oil
 
@@ -74,7 +78,7 @@ Window: 100–175 °F, 130–5000 psia, and Pb ≤ 5000 psia.
 | `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `live_oil_viscosity_cp` | cP | Viscosities |
 | `solution_gor_derivative_scf_stb_per_psi` | scf/STB/psi | dRs/dp on `derivative_side` |
 | `formation_volume_factor_derivative_rb_stb_per_psi` | RB/STB/psi | dBo/dp |
-| `negative_log_bo_derivative_per_psi` | 1/psi | −dln Bo/dp. Below Pb it is negative and differs from co |
+| `negative_log_formation_volume_factor_derivative_per_psi` | 1/psi | −dln Bo/dp. Below Pb it is negative and differs from co |
 | `compressibility_definition`, `compressibility_branch`, `derivative_side`, `formation_volume_factor_model`, `viscosity_model` | | Labels for the branch used |
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `standard_pressure_psia`, `standard_temperature_f` | psia, °F | 14.65 and 60 |
@@ -94,12 +98,9 @@ above.formation_volume_factor_rb_stb           # 1.28835
 above.compressibility_per_psi                  # 9.258e-06
 above.live_oil_viscosity_cp                    # 0.79718
 
-gas = fluids.gas_from_gravity(gas_specific_gravity_air=0.75, air_molar_mass_g_mol=28.9647,
-    pressure_psia=1000, temperature_rankine=609.67, standard_pressure_psia=14.65,
-    standard_temperature_rankine=519.67, standard_z_factor=1.0)
-bg = fluids.FreeGasVolumeFactor(bg_rb_scf=gas.bg_rb_scf, pressure_psia=1000, temperature_f=150,
-    standard_pressure_psia=14.65, standard_temperature_f=60)
-below = fluids.oil(oil, pressure_psia=1000, gas_volume_factor=bg)
+gas = fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=1000,
+                              temperature_f=150, standard_z_factor=1.0)
+below = fluids.oil(oil, pressure_psia=1000, gas_volume_factor=gas)
 below.solution_gor_scf_stb                     # 222.421
 below.compressibility_per_psi                  # 5.138e-04
 
@@ -124,19 +125,19 @@ Spec: [oil equilibrium](../../specs/pvt-oil-equilibrium.md).
 ### oil_equilibrium
 
 ```python
-fluids.oil_equilibrium(fluid, *, pressure_psia, above_pb_compressibility_per_psi=None) -> OilEquilibrium
+fluids.oil_equilibrium(fluid, *, pressure_psia, above_bubblepoint_compressibility_per_psi=None) -> OilEquilibrium
 ```
 
 This gives Standing Pb, Rs and Bo over the wider window of 100–325 °F and 130–7000 psia. It computes no viscosity and does not correlate co. Above Pb, Bo = Bob·exp(−co·(p − Pb)) with your constant co of 0–0.001 1/psi. At or below Pb, co must be `None`.
 
-`OilEquilibrium` fields are `phase`, `pressure_psia`, `temperature_f`, `bubblepoint_pressure_psia`, `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `above_pb_compressibility_per_psi` (the co used, or `None`), `correlation`, `standard_pressure_psia` and `standard_temperature_f`.
+`OilEquilibrium` fields are `phase`, `pressure_psia`, `temperature_f`, `bubblepoint_pressure_psia`, `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `above_bubblepoint_compressibility_per_psi` (the co used, or `None`), `correlation`, `standard_pressure_psia` and `standard_temperature_f`.
 
 Main rejections: `missing_compressibility` above Pb, `unused_compressibility` at or below Pb, and `invalid_domain`.
 
 ```python
 hot = fluids.BlackOil(temperature_f=250, stock_tank_api=35, gas_specific_gravity=0.75,
                       solution_gor_at_bubblepoint_scf_stb=600)
-eq = fluids.oil_equilibrium(hot, pressure_psia=5000, above_pb_compressibility_per_psi=1.2e-5)
+eq = fluids.oil_equilibrium(hot, pressure_psia=5000, above_bubblepoint_compressibility_per_psi=1.2e-5)
 eq.bubblepoint_pressure_psia     # 2856.136
 eq.formation_volume_factor_rb_stb  # 1.34840
 ```
@@ -148,8 +149,8 @@ Spec: [oil equilibrium](../../specs/pvt-oil-equilibrium.md).
 ### water
 
 ```python
-fluids.water(*, temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia,
-             gas_volume_factor=None) -> WaterState
+fluids.water(*, temperature_f, pressure_psia, salinity_weight_percent,
+             bubblepoint_pressure_psia, gas_volume_factor=None) -> WaterState
 ```
 
 This is the checked brine state. It uses McCain saturated Bw and Rsw, Osif liquid compressibility integrated above Pb, and McCain's effective Cw below Pb. You supply Pb. The operation does not predict it. Salinity is NaCl weight percent. It is converted to mg/L with McCain's stock-tank brine density for Osif, and to molality for viscosity. Viscosity is Kestin's methane-free NaCl brine, a stated surrogate that ignores dissolved gas. The result labels it in `viscosity_basis`.
@@ -160,29 +161,29 @@ Window: 200–250 °F, pressure from 1000 psia to 30 MPa absolute (4351 psia), P
 
 | Field | Unit | Meaning |
 | --- | --- | --- |
-| `equilibrium.bw_rb_stb` | RB/STB | Bw |
+| `equilibrium.formation_volume_factor_rb_stb` | RB/STB | Bw |
 | `equilibrium.density_lbm_ft3`, `equilibrium.stock_tank_density_lbm_ft3` | lbm/ft³ | Densities |
-| `equilibrium.rsw_scf_stb` | scf/STB | Rsw, held at Rsw(Pb) above Pb |
+| `equilibrium.solution_gwr_scf_stb` | scf/STB | Rsw, held at Rsw(Pb) above Pb |
 | `equilibrium.salinity_mg_l` | mg/L | Converted salinity |
-| `equilibrium.regime`, `equilibrium.bw_model` | | `gas_saturated` or `undersaturated`, and the Bw source |
+| `equilibrium.regime`, `equilibrium.formation_volume_factor_model` | | `gas_saturated` or `undersaturated`, and the Bw source |
 | `liquid_compressibility_per_psi` | 1/psi | Osif liquid Cw |
 | `compressibility_per_psi` | 1/psi | Cw: effective below Pb, liquid at and above |
 | `compressibility_kind` | | `effective_below_pb`, `liquid_right_at_pb` or `liquid_above_pb` |
 | `viscosity_cp` | cP | Kestin viscosity |
 | `nacl_molality` | mol/kg | Molality used for viscosity |
-| `bubble_point_psia` | psia | Supplied Pb |
+| `bubblepoint_pressure_psia` | psia | Supplied Pb |
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `viscosity_basis` | | `methane_free_nacl_surrogate` |
 
 Main rejections: `missing_gas_volume_factor` below Pb, `unused_gas_volume_factor` at or above Pb, `gas_state_mismatch`, `standard_condition_mismatch` and `invalid_domain`.
 
 ```python
-bg = fluids.FreeGasVolumeFactor(bg_rb_scf=0.0012, pressure_psia=2000, temperature_f=220,
-    standard_pressure_psia=14.65, standard_temperature_f=60)
+bg = fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012,
+                                pressure_psia=2000, temperature_f=220)
 w = fluids.water(temperature_f=220, pressure_psia=2000, salinity_weight_percent=10,
-                 bubble_point_psia=3000, gas_volume_factor=bg)
-w.equilibrium.bw_rb_stb      # 1.043245
-w.equilibrium.rsw_scf_stb    # 7.59558
+                 bubblepoint_pressure_psia=3000, gas_volume_factor=bg)
+w.equilibrium.formation_volume_factor_rb_stb  # 1.043245
+w.equilibrium.solution_gwr_scf_stb            # 7.59558
 w.compressibility_per_psi    # 6.187e-06
 w.compressibility_kind       # 'effective_below_pb'
 w.viscosity_cp               # 0.342963
@@ -198,16 +199,16 @@ Each of these correlations covers a window that `water` rejects. They share no s
 | --- | --- | --- |
 | `water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality)` (stable) | cP | 20–150 °C, 1–30 MPa absolute, 0–5.4 mol/kg. Methane-free NaCl brine |
 | `water_saturated_volumetrics_mccain(*, temperature_f, pressure_psia, salinity_weight_percent)` | `WaterVolumetrics` | 100–260 °F, 1000–5000 psia, 0–26 wt%. Gas-saturated brine only, so p ≤ Pb |
-| `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia)` | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
+| `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubblepoint_pressure_psia)` | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
 
-`WaterVolumetrics` has `bw_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `standard_temperature_f` (60) and `standard_pressure_psia` (14.65). Rejections use `invalid_domain`, `invalid_number`. `water_saturated_volumetrics_mccain` cannot detect an undersaturated state, so you must establish saturation yourself.
+`WaterVolumetrics` has `formation_volume_factor_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `standard_temperature_f` (60) and `standard_pressure_psia` (14.65). Rejections use `invalid_domain`, `invalid_number`. `water_saturated_volumetrics_mccain` cannot detect an undersaturated state, so you must establish saturation yourself.
 
 ```python
 fluids.water_viscosity_kestin(temperature_c=60, pressure_mpa=20, nacl_molality=1.0)  # 0.525668
 fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
-                                          salinity_weight_percent=5).bw_rb_stb     # 1.020037
+                                          salinity_weight_percent=5).formation_volume_factor_rb_stb  # 1.020037
 fluids.water_solution_gas_mccain(temperature_f=150, pressure_psia=2000,
-                                 salinity_weight_percent=5, bubble_point_psia=2500)  # 9.04507
+                                 salinity_weight_percent=5, bubblepoint_pressure_psia=2500)  # 9.04507
 ```
 
 Use `wellkit.call("fluids.water_viscosity_kestin", request)` for the versioned
@@ -229,51 +230,73 @@ Spec: [McCain water](../../specs/pvt-water.md), [Kestin](../../specs/pvt-water-s
 ### gas_from_gravity
 
 ```python
-fluids.gas_from_gravity(*, gas_specific_gravity_air, air_molar_mass_g_mol, pressure_psia,
-                        temperature_rankine, standard_pressure_psia,
-                        standard_temperature_rankine, standard_z_factor) -> GravityGasState
+fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, standard_z_factor,
+                        air_molar_mass_g_mol=28.9647, standard_pressure_psia=14.65,
+                        standard_temperature_f=60.0) -> GravityGasState
 ```
 
-This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. You supply the air molar mass and the standard-state Z. Neither is inferred.
+This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. You supply the standard-state Z. It is not inferred.
 
-Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 559.67–799.67 °R, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.01–0.30 g/cm³.
+Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 20–24 g/mol (γ ≈ 0.69–0.83), 100–8000 psia, 100–340 °F, Ppr 0.2–15, Tpr 1.15–3, and computed density 0.01–0.30 g/cm³.
 
-`GravityGasState` fields: `pressure_psia`, `temperature_rankine`, `gas_specific_gravity_air`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_rankine`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`, `density_lbm_ft3`, `density_g_cm3`, `viscosity_cp`, `cg_per_psi`, `standard_pressure_psia`, `standard_temperature_rankine` and `standard_z_factor`.
+`GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_f`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
 
 Main rejection: `invalid_domain`, with `error.field` naming the first violated input or derived quantity.
 
 ```python
-gas = fluids.gas_from_gravity(gas_specific_gravity_air=0.75, air_molar_mass_g_mol=28.9647,
-    pressure_psia=1000, temperature_rankine=609.67, standard_pressure_psia=14.65,
-    standard_temperature_rankine=519.67, standard_z_factor=1.0)
-gas.z_factor        # 0.874151
-gas.bg_rb_scf       # 0.00267592
-gas.viscosity_cp    # 0.0136603
-gas.cg_per_psi      # 0.00113858
+gas = fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=1000,
+                              temperature_f=150, standard_z_factor=1.0)
+gas.z_factor                         # 0.874151
+gas.formation_volume_factor_rb_scf   # 0.00267592
+gas.viscosity_cp                     # 0.0136603
+gas.compressibility_per_psi          # 0.00113858
 ```
 
 Spec: [gas state](../../specs/pvt-gas-state.md).
 
+### gas_volume_factor_from_z
+
+Stable. It is the gas law between the state and standard conditions, for a Z you measured, charted or computed.
+
+```python
+fluids.gas_volume_factor_from_z(*, pressure_psia, temperature_f, z_factor, standard_z_factor,
+                                standard_pressure_psia=14.65,
+                                standard_temperature_f=60.0) -> GasFormationVolumeFactor
+```
+
+Bg = z·T·Psc / (zsc·Tsc·p) in rcf/scf, with T = °F + 459.67. One barrel is 539/96 ft³. Pressures are absolute. It assumes the same dry hydrocarbon gas in one gas phase at both states. The identity is exact, so the error of Bg is that of your Z values and base. Pressures and Z values must be positive and temperatures above −459.67 °F.
+
+`GasFormationVolumeFactor` repeats the six inputs and adds `formation_volume_factor_rcf_scf` and `formation_volume_factor_rb_scf`.
+
+```python
+gas = fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=0.8,
+                                      standard_z_factor=1.0)
+gas.formation_volume_factor_rcf_scf  # 0.00676211
+gas.formation_volume_factor_rb_scf   # 0.00120438
+```
+
+Use `wellkit.call("fluids.gas_volume_factor_from_z", request)` for the versioned JSON operation. See the [runnable example](../../examples/gas_volume_factor.py).
+
+Spec: [gravity and Bg](../../specs/pvt-gas-gravity.md#stable-public-function).
+
 ### Gas correlations
 
-These correlations reach gases that `gas_from_gravity` rejects for Lee's molar-mass window. They also accept a Z you measured.
+These correlations reach gases that `gas_from_gravity` rejects for Lee's molar-mass window.
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `gas_pseudocritical_mccain(*, gas_specific_gravity_air)` | `PseudocriticalProperties(pressure_psia, temperature_rankine)` | γ 0.6–1.6, dry hydrocarbon gas |
+| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_f)` | γ 0.6–1.6, dry hydrocarbon gas |
 | `gas_z_kareem(*, pressure_reduced, temperature_reduced)` | Z | Ppr 0.2–15, Tpr 1.15–3 |
-| `gas_volume_factor_from_z(*, pressure_psia, temperature_rankine, z_factor, standard_pressure_psia, standard_temperature_rankine, standard_z_factor)` | `GasFormationVolumeFactor(bg_rcf_scf, bg_rb_scf, standard_pressure_psia, standard_temperature_rankine, standard_z_factor)` | All inputs positive |
 
-Form Ppr and Tpr from absolute pressure and temperature. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.
+Form Ppr and Tpr from absolute values. For temperature, add 459.67 to both °F values before you divide. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.
 
 ```python
-pc = fluids.gas_pseudocritical_mccain(gas_specific_gravity_air=0.65)
-# PseudocriticalProperties(pressure_psia=670.129, temperature_rankine=365.11)
-z = fluids.gas_z_kareem(pressure_reduced=2000 / pc.pressure_psia,
-                        temperature_reduced=640 / pc.temperature_rankine)   # 0.876462
-bg = fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_rankine=640, z_factor=z,
-    standard_pressure_psia=14.65, standard_temperature_rankine=519.67, standard_z_factor=1.0)
-bg.bg_rb_scf        # 0.00140824
+pc = fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65)
+# PseudocriticalProperties(pseudocritical_pressure_psia=670.129, pseudocritical_temperature_f=-94.56)
+z = fluids.gas_z_kareem(pressure_reduced=2000 / pc.pseudocritical_pressure_psia,
+                        temperature_reduced=(180.33 + 459.67) / (pc.pseudocritical_temperature_f + 459.67))  # 0.876462
+fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=180.33, z_factor=z,
+                                standard_z_factor=1.0).formation_volume_factor_rb_scf  # 0.00140824
 ```
 
 Spec: [gravity](../../specs/pvt-gas-gravity.md), [Kareem Z](../../specs/pvt-gas-explicit-z.md).
@@ -284,11 +307,11 @@ Spec: [gravity](../../specs/pvt-gas-gravity.md), [Kareem Z](../../specs/pvt-gas-
 
 ```python
 fluids.gas_from_composition(components, *, interactions, molar_masses, pressure_kpa,
-                            temperature_k, reference_pressure_kpa,
-                            reference_temperature_k) -> CompositionGasState
+                            temperature_k, standard_pressure_kpa,
+                            standard_temperature_k) -> CompositionGasState
 ```
 
-This solves the original Peng–Robinson (1976) EOS at the state and at a reference state for a homogeneous gas whose composition you supply. It returns Z, density, Bg and Cg at fixed temperature and composition. CO₂, H₂S and N₂ enter as ordinary components with their own constants. There is no empirical sour-gas correction. The operation does no flash and no stability test. It assumes a single gas phase at both states and rejects any state whose cubic has more than one real root.
+This solves the original Peng–Robinson (1976) EOS at the state and at standard conditions for a homogeneous gas whose composition you supply. It returns Z, density, Bg and Cg at fixed temperature and composition. CO₂, H₂S and N₂ enter as ordinary components with their own constants. There is no empirical sour-gas correction. The operation does no flash and no stability test. It assumes a single gas phase at both states and rejects any state whose cubic has more than one real root.
 
 Inputs:
 
@@ -298,9 +321,9 @@ Inputs:
 
 Window: component reduced temperature 0.2–5, mixture A 1e-5–5, B 1e-5–0.5, and a unique, well-conditioned real root at both states.
 
-`CompositionGasState` fields: `reservoir` and `reference` (each a `PRGasVolume` with `z_factor`, `molar_volume_m3_mol`, `a_reduced`, `b_reduced` and the sorted inputs), `molar_masses`, `molar_mass_g_mol`, `density_kg_m3`, `bg_m3_m3`, `dz_dp_per_kpa` and `cg_per_kpa`. The properties `z_factor` and `reference_z_factor` read the two roots.
+`CompositionGasState` fields: `reservoir` and `standard` (each a `PRGasVolume` with `z_factor`, `molar_volume_m3_mol`, `a_reduced`, `b_reduced` and the sorted inputs), `molar_masses`, `molar_mass_g_mol`, `density_kg_m3`, `formation_volume_factor_m3_m3`, `dz_dp_per_kpa` and `compressibility_per_kpa`. The properties `z_factor` and `standard_z_factor` read the two roots.
 
-Main rejections: `sum_not_one`, `missing_pair`, `molar_mass_names_mismatch`, `non_unique_root`, `ambiguous_root`, `ill_conditioned_root` and `invalid_domain`. `error.field` starts with `reservoir.` or `reference.` when one state fails.
+Main rejections: `sum_not_one`, `missing_pair`, `molar_mass_names_mismatch`, `non_unique_root`, `ambiguous_root`, `ill_conditioned_root` and `invalid_domain`. `error.field` starts with `reservoir.` or `standard.` when one state fails.
 
 ```python
 components = [
@@ -315,12 +338,12 @@ pairs = [fluids.PRInteraction(component_1="C1", component_2="CO2", kij=0.1, sour
 masses = [fluids.ComponentMolarMass(name="C1", molar_mass_g_mol=16.043, source="example"),
           fluids.ComponentMolarMass(name="CO2", molar_mass_g_mol=44.010, source="example")]
 state = fluids.gas_from_composition(components, interactions=pairs, molar_masses=masses,
-    pressure_kpa=10000, temperature_k=350, reference_pressure_kpa=101.325,
-    reference_temperature_k=288.15)
+    pressure_kpa=10000, temperature_k=350, standard_pressure_kpa=101.325,
+    standard_temperature_k=288.15)
 state.z_factor        # 0.899655
 state.density_kg_m3   # 71.9607
-state.bg_m3_m3        # 0.0111027
-state.cg_per_kpa      # 1.0643e-04
+state.formation_volume_factor_m3_m3  # 0.0111027
+state.compressibility_per_kpa        # 1.0643e-04
 ```
 
 The component constants above are illustrative. Use your own sourced data.

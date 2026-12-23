@@ -10,7 +10,7 @@ from wellkit import ExperimentalWarning
 warnings.filterwarnings("error", category=ExperimentalWarning)
 
 from wellkit import (
-    call, decline, dumps, from_dict, loads, multiphase, production_clock, ratio_fit, reservoir,
+    call, decline, dumps, fluids, from_dict, loads, multiphase, production_clock, ratio_fit, reservoir,
     series, to_dict,
 )
 
@@ -20,6 +20,18 @@ def check_route(operation, result, request):
     assert reply["ok"], reply
     assert reply["operation"] == {"id": operation, "contract": 1}
     assert from_dict(reply["result"]) == loads(dumps(result)) == result
+
+
+def check_gas_volume_factor():
+    # Hand work: T = 140 + 459.67 = 599.67 degR and Tsc = 519.67 degR, so
+    # Bg = 0.8*599.67*14.65/(519.67*2000) = 7028.1324/1039340 rcf/scf.
+    # One barrel is 42*231/1728 = 539/96 ft3.
+    request = {"pressure_psia": 2000, "temperature_f": 140, "z_factor": 0.8, "standard_z_factor": 1}
+    state = fluids.gas_volume_factor_from_z(**request)
+    assert isclose(state.formation_volume_factor_rcf_scf, 7028.1324 / 1039340, rel_tol=1e-14)
+    assert isclose(state.formation_volume_factor_rb_scf, 7028.1324 / 1039340 * 96 / 539,
+                   rel_tol=1e-14)
+    check_route("fluids.gas_volume_factor_from_z", state, request)
 
 
 def check_phases():
@@ -202,6 +214,7 @@ def check_fit():
 
 
 if __name__ == "__main__":
+    check_gas_volume_factor()
     check_phases()
     check_times()
     check_rectangle()

@@ -19,7 +19,7 @@ fluid = BlackOil(
 )
 # Synthetic value declared by the caller.
 bg = FreeGasVolumeFactor(
-    bg_rb_scf=.003, pressure_psia=1000, temperature_f=150,
+    formation_volume_factor_rb_scf=.003, pressure_psia=1000, temperature_f=150,
     standard_pressure_psia=14.65, standard_temperature_f=60,
 )
 below = oil(fluid, pressure_psia=1000, gas_volume_factor=bg)
@@ -28,8 +28,11 @@ above = oil(fluid, pressure_psia=4000)
 ```
 
 `BlackOil` declares T, API, gas gravity and Rsb. The API fixes the standard basis
-at 14.65 psia and 60 °F. Query pressure is absolute in psia. Bg must be a frozen
-`FreeGasVolumeFactor` with all fields explicit. `bg_rb_scf` is in RB/scf. Absolute
+at 14.65 psia and 60 °F. Query pressure is absolute in psia. Bg is a frozen
+`FreeGasVolumeFactor`, or the result of `gas_from_gravity` or
+`gas_volume_factor_from_z`. `formation_volume_factor_rb_scf` is in RB/scf. The
+standard conditions of `FreeGasVolumeFactor` default to 14.65 psia and 60 °F.
+The public result names `negative_log_formation_volume_factor_derivative_per_psi`. Absolute
 pressures and temperatures in the record are expressed in psia and °F. Numerator:
 barrels of dry gas at state; denominator: cubic feet of the same dry gas at the
 standard reference. Wet gas, oil volume, STB/scf or mixing ft³/scf with RB/scf

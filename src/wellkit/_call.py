@@ -7,7 +7,7 @@ from inspect import signature
 from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
+from . import __version__, decline, fluids, multiphase, production, production_clock, ratio_fit, reservoir
 from . import series, statistical_decline, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
@@ -32,6 +32,7 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "fluids.gas_volume_factor_from_z": (fluids.gas_volume_factor_from_z, 1),
     "fluids.water_viscosity_kestin": (water_viscosity_kestin, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),

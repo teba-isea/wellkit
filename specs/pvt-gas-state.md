@@ -33,7 +33,8 @@ Existing APIs are composed without changing their formulas or units:
 Mair is explicitly supplied and bounded by contract to [28.964,29.0] g/mol,
 between the air convention of table 1 in [Sutton (1985)](https://www.scribd.com/document/314947720/Sutton-Z-Factor-Paper-SPE-14265-MS) and the rounding 29 used
 in McCain's equation 26. It is a choice of admitted numerical conventions,
-not an air composition calculation. There is no default air molar mass.
+not an air composition calculation. The public function defaults to 28.9647 g/mol,
+dry air, and reports the value used; the private kernel has no default.
 The caller must use a relative gravity coherent with their supplied Mair.
 
 ## Inputs
@@ -41,29 +42,30 @@ The caller must use a relative gravity coherent with their supplied Mair.
 ```python
 from wellkit.fluids import gas_from_gravity
 state = gas_from_gravity(
-    gas_specific_gravity_air=0.75, air_molar_mass_g_mol=29,
-    pressure_psia=2500, temperature_rankine=640,
-    standard_pressure_psia=14.65, standard_temperature_rankine=519.67,
-    standard_z_factor=0.99,
+    gas_specific_gravity=0.75, air_molar_mass_g_mol=29,
+    pressure_psia=2500, temperature_f=180.33, standard_z_factor=0.99,
 )
 ```
 
-All arguments are required and keyword-only. The seven numbers must be finite
-`int`/`float`, not booleans, strictly positive. Units are not inferred nor are
-gauge pressures or relative temperatures converted.
+All arguments are keyword-only. `standard_pressure_psia` defaults to 14.65,
+`standard_temperature_f` to 60 and `air_molar_mass_g_mol` to 28.9647; the others
+are required. Numbers must be finite `int`/`float`, not booleans. The public
+function takes °F and adds 459.67 to the decimal number written; gauge pressures
+are not converted. The table gives the public names; the °R limits are those of
+the calculation.
 
 | Field or condition | Domain/unit |
 |---|---|
-| `gas_specific_gravity_air` | gamma relative to air=1, with McCain domain [0.6,1.6] |
+| `gas_specific_gravity` | gamma relative to air=1, with McCain domain [0.6,1.6] |
 | `air_molar_mass_g_mol` | [28.964,29.0] g/mol |
 | M=gamma*Mair | [20,24] g/mol, required for Lee |
 | `pressure_psia` | [100,8000] psia absolute |
-| `temperature_rankine` | [559.67,799.67] °R absolute |
+| `temperature_f` | [100,340] °F, or [559.67,799.67] °R |
 | Ppr=p/Ppc | [0.2,15] dimensionless |
 | Tpr=T/Tpc | [1.15,3] dimensionless |
 | computed rho | [0.01,0.30] g/cm³, required for Lee |
 | `standard_pressure_psia` | Finite positive, absolute in psia |
-| `standard_temperature_rankine` | Finite positive, absolute in °R |
+| `standard_temperature_f` | Finite, above -459.67 °F |
 | `standard_z_factor` | Finite positive, dimensionless, imposed |
 | Cg and other positive properties | Finite and representable |
 
@@ -127,9 +129,10 @@ another default model.
 
 ## Outputs
 
-Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°R,
-Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`, `bg_rcf_scf`, `bg_rb_scf`,
-`density_lbm_ft3`, `density_g_cm3`, `viscosity_cp`, `cg_per_psi`, and the three
+Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°F,
+Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`,
+`formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`,
+`density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, and the three
 standard reference parameters. Those suffixes fix units unambiguously;
 outputs are `float` without added rounding.
 

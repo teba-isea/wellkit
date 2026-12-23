@@ -40,7 +40,7 @@ def _check_bg(bg, t, p):
     if not isinstance(bg, FreeGasVolumeFactor):
         raise WaterInputError(
             'missing_gas_volume_factor', 'gas_volume_factor', bg,
-            'a FreeGasVolumeFactor below the bubble point',
+            'a gas volume factor record below the bubble point',
         )
     values = {}
     for field in ('bg_rb_scf', 'temperature_f', 'pressure_psia',
