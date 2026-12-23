@@ -5,7 +5,7 @@ from math import isfinite
 from typing import Union
 
 from ._errors import WellkitError, _ValueRejection
-from ._validation import _iterable
+from ._validation import _iterable, shown as _shown
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
 from ._kernels.pvt.fetkovich_radial import physical_rate as _physical_rate
@@ -23,7 +23,8 @@ from ._kernels.pvt.physical_typecurve_observables import (
     CumulativeObservation, PressureObservation, fit_cumulative_productivity_storage,
     fit_cumulative_storage, fit_pressure_storage)
 from ._kernels.pvt.pressure_schedule import PressureInterval as _Interval
-from ._kernels.pvt.pressure_schedule import ScheduleUnits, evaluate_pressure_schedule
+from ._kernels.pvt.pressure_schedule import (ScheduleUnits as _ScheduleUnits,
+                                          evaluate_pressure_schedule as _evaluate_pressure_schedule)
 from ._kernels.pvt.pss_material_balance import PSSState, pss_material_balance
 from ._kernels.pvt.pss_variable import (ConstitutivePoint, VariablePSSResult, VariablePSSState,
                                         variable_pss)
@@ -221,6 +222,14 @@ def _rejection(code: str, message: str, field: str, **context) -> WellkitError:
     return WellkitError(f"{code}: {message}", code=code, field=field, context=context or None)
 
 
+def _items(value, code: str, field: str, expected: str, **context):
+    try:
+        return iter(value)
+    except TypeError:
+        raise _rejection(code, f"{field} must be {expected}, got {_shown(value)}", field,
+                         **context) from None
+
+
 def _number(value, code: str, field: str, unit: str, *, positive: bool = False,
             minimum: float | None = None) -> float:
     requirement = "> 0" if positive else ">= 0" if minimum == 0 else "of any sign"
@@ -266,8 +275,8 @@ class PressureInterval:
 def _warn_well(operation: str, well: object) -> None:
     """Warn for the well models that are not stable yet; reject unknown records."""
     if type(well) not in _KERNELS and type(well) is not ConstantProductivity:
-        raise WellkitError(f"expected a supported well record, got {type(well).__name__}",
-                           code="unsupported_well", field="well")
+        raise _rejection("unsupported_well", "well must be a supported well record, got "
+                         f"{type(well).__name__}", "well")
     if type(well) not in (VerticalRectangle, ConstantProductivity):
         scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
         _warn_experimental(f"{scope} is experimental and may change in any minor release.",
@@ -314,13 +323,14 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
     storage = _number(storage_m3_per_pa, "invalid_storage", "storage_m3_per_pa", "m3/Pa",
                       positive=True)
     if type(allow_injection) is not bool:
-        raise _rejection("invalid_option", "allow_injection must be true or false",
-                         "allow_injection")
+        raise _rejection("invalid_option", "allow_injection must be true or false, got "
+                         f"{_shown(allow_injection)}", "allow_injection", limit=[True, False])
     if at_steps not in ("after", "before"):
-        raise _rejection("invalid_option", 'at_steps must be "after" or "before"', "at_steps")
+        raise _rejection("invalid_option", 'at_steps must be "after" or "before", got '
+                         f"{_shown(at_steps)}", "at_steps", limit=["after", "before"])
     times = tuple(_number(value, "invalid_time", f"times_s[{index}]", "s", minimum=0)
                   for index, value in enumerate(
-        _iterable(times_s, "times_s", code="invalid_time", field="times_s")))
+        _items(times_s, "invalid_time", "times_s", "a sequence of times in s", unit="s")))
     if type(bottomhole_pressure_pa) in (int, float):
         flowing = _number(bottomhole_pressure_pa, "invalid_pressure", "bottomhole_pressure_pa",
                           "Pa", minimum=0)
@@ -387,11 +397,11 @@ def _scheduled(times, intervals, initial, storage, productivity, allow_injection
         after = time == 0 or (at_steps == "after" and time != end)
         queries.append((time, "right" if after else "left"))
     try:
-        result = evaluate_pressure_schedule(
+        result = _evaluate_pressure_schedule(
             initial_pressure=initial, storage=storage, productivity=productivity,
             intervals=[_Interval(i.start_s, i.stop_s, i.pressure_start_pa, i.pressure_stop_pa)
                        for i in intervals],
-            kind="linear", queries=queries, units=ScheduleUnits("m3", "s", "Pa"),
+            kind="linear", queries=queries, units=_ScheduleUnits("m3", "s", "Pa"),
             flow_mode="signed" if allow_injection else "production_only")
     except WellkitError as exc:
         reason, field = str(exc), "bottomhole_pressure_pa"
@@ -444,8 +454,8 @@ def forecast_tabulated(times_s: tuple[float, ...], *, table: tuple[ConstitutiveP
     Returns one state per requested time, or raises ``WellkitError`` naming what to change.
     """
     if type(options) is not TabulatedOptions:
-        raise WellkitError(f"options must be a TabulatedOptions, got {type(options).__name__}",
-                           code="invalid_options", field="options")
+        raise _rejection("invalid_options", "options must be a TabulatedOptions, got "
+                         f"{type(options).__name__}", "options")
     return variable_pss(
         times_s, table=table, initial_pressure_pa=initial_pressure_pa,
         bottomhole_pressure_pa=bottomhole_pressure_pa,
@@ -506,8 +516,8 @@ _OBSERVATIONS = {
 
 
 def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int) -> tuple:
-    rows = tuple(_iterable(observations, "observations", code="invalid_observation",
-                           field="observations"))
+    rows = tuple(_items(observations, "invalid_observation", "observations",
+                        "a sequence of observations"))
     if not rows:
         raise _rejection("insufficient_observations",
                          f"observations needs at least {minimum} selected rows, got 0",
@@ -530,8 +540,9 @@ def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int)
                              "per time", f"{label}.time_s", value=time, unit="s")
         seen.add(time)
         if type(row.selected) is not bool:
-            raise _rejection("invalid_selection", f"{label}.selected must be true or false",
-                             f"{label}.selected")
+            raise _rejection("invalid_selection", f"{label}.selected must be true or false, "
+                             f"got {_shown(row.selected)}", f"{label}.selected",
+                             limit=[True, False])
         value = getattr(row, name)
         if value is not None:
             _number(value, "invalid_rate" if kind is RateObservation else "invalid_value",

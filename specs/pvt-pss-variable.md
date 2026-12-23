@@ -30,9 +30,11 @@ increasing order. The integral accepted so far is kept, so each new point only
 integrates the gap from the nearest point below it, and each time is found with a
 Newton step (dt/dy is S/J) kept inside the bracket. Before this, every bisection
 step integrated again from zero: the case above needed 30,909 evaluations at
-t = 33, over the default 30,000, and now needs 861; 200 daily times on a
-three-row field table needed 3.6 million and now need 2,977. Results differ from
-the earlier solver by less than 4e-10 relative in those comparisons.
+t = 33, over the default 30,000, and now needs 861; 200 daily times on the
+three-row table of the
+[`forecast_tabulated` example](../docs/python-api/reservoir.md#forecast_tabulated)
+needed 3.6 million and now need 2,977. Results differ from the earlier solver by
+less than 4e-10 relative in those comparisons.
 
 ## Status and scope
 

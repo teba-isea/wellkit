@@ -1,5 +1,5 @@
 """Bounded single-phase conservation with explicit linear S(p)/J(p) tables."""
-from ..._validation import _iterable
+from ..._validation import shown
 from ..._errors import WellkitError
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -13,6 +13,14 @@ __all__ = ["ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "variab
 
 def _rejection(code, message, field, **context):
     return WellkitError(f"{code}: {message}", code=code, field=field, context=context or None)
+
+
+def _items(value, code, field, expected, **context):
+    try:
+        return iter(value)
+    except TypeError:
+        raise _rejection(code, f"{field} must be {expected}, got {shown(value)}", field,
+                         **context) from None
 
 
 def _number(value, field, unit):
@@ -84,8 +92,12 @@ class _Stop(Exception):
 
 def _exhausted(code, t, solved, total, max_evaluations, max_depth, max_iter):
     progress = f"at {t} s, after solving {solved} of {total} distinct times"
+
+    def counted(number, noun):
+        return f"{number} {noun}{'' if number == 1 else 's'}"
+
     if code == "evaluation_limit":
-        return _rejection("evaluation_limit", f"used all {max_evaluations} evaluations {progress}; raise "
+        return _rejection("evaluation_limit", f"used all {counted(max_evaluations, 'evaluation')} {progress}; raise "
                           "options.max_evaluations or request fewer times",
                           "options.max_evaluations", time_s=t, limit=max_evaluations)
     if code == "quadrature_limit":
@@ -93,7 +105,7 @@ def _exhausted(code, t, solved, total, max_evaluations, max_depth, max_iter):
                           "options.max_depth (at most 40) or loosen options.time_rtol",
                           "options.max_depth", time_s=t, limit=max_depth)
     if code == "root_limit":
-        return _rejection("root_limit", f"the time inversion used {max_iter} iterations {progress}; raise "
+        return _rejection("root_limit", f"the time inversion used {counted(max_iter, 'iteration')} {progress}; raise "
                           "options.max_iter or loosen the tolerances", "options.max_iter",
                           time_s=t, limit=max_iter)
     if code == "unattainable_tolerance":
@@ -145,10 +157,10 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
         if type(value) is not int or value < 1 or (maximum and value > maximum):
             bound = f"from 1 to {maximum}" if maximum else "at least 1"
             raise _rejection("invalid_budget", f"options.{name} must be an integer {bound}, "
-                             f"got {value!r}", f"options.{name}", limit=maximum or 1)
+                             f"got {shown(value)}", f"options.{name}", limit=maximum or 1)
     rows = []
-    for index, point in enumerate(_iterable(table, "table", code="constitutive_point_required",
-                                            field="table")):
+    for index, point in enumerate(_items(table, "constitutive_point_required", "table",
+                                         "a sequence of ConstitutivePoint")):
         if type(point) is not ConstitutivePoint:
             raise _rejection("constitutive_point_required",
                              f"table[{index}] must be a ConstitutivePoint, got {type(point).__name__}",
@@ -171,7 +183,8 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
                              f"got {value} Pa; extend the table", field, value=value, unit="Pa",
                              limit=[rows[0][0], rows[-1][0]])
     times = []
-    for index, value in enumerate(_iterable(times_s, "times_s", code="invalid_time", field="times_s")):
+    for index, value in enumerate(_items(times_s, "invalid_time", "times_s",
+                                         "a sequence of times in s", unit="s")):
         value = _number(value, f"times_s[{index}]", "s")
         if value < 0:
             raise _rejection("invalid_time", f"times_s[{index}] must be >= 0 s, got {value} s",

@@ -26,11 +26,11 @@ PROMOTED_SOURCES = {
     },
     "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
     "reservoir.py": {
-        "productivity", "_productivity", "_warn_well", "_number",
+        "productivity", "_productivity", "_warn_well", "_items", "_number",
         "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
         "_observed", "_bounds", "fit",
     },
-    "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_number", "_exhausted", "_out"},
+    "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_items", "_number", "_exhausted", "_out"},
     "_kernels/production_clock.py": {
         "prepare_interval_history", "prepare_monthly_history", "_reports_at_release",
         "_monthly_through", "_covered_report_data", "_nonnegative", "_divide",
@@ -64,8 +64,8 @@ FORWARDING = {
     "multiphase.py": {"_number": 2},
     "numerics.py": {"_number": 1},
     "production_clock.py": {"_nonnegative": 2},
-    "pss_variable.py": {"_rejection": 0},
-    "reservoir.py": {"_rejection": 0, "_number": 1},
+    "pss_variable.py": {"_rejection": 0, "_items": 1},
+    "reservoir.py": {"_rejection": 0, "_number": 1, "_items": 1},
     "ratio_fit.py": {"_number": 2},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
 }

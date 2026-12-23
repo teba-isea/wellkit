@@ -1,6 +1,7 @@
 from dataclasses import asdict
 import json
 import math
+import pickle
 from pathlib import Path
 import unittest
 
@@ -383,6 +384,57 @@ class AquiferTests(unittest.TestCase):
         ):
             with self.assertRaises(WellkitError):
                 reservoir.aquifer_response(times, inner_boundary=boundary, exterior=exterior)
+
+
+
+
+class TankRejectionMessageTests(unittest.TestCase):
+    """Every tank rejection names its code, shows what it got and survives pickle."""
+
+    def test_messages_and_pickle(self):
+        well = reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9)
+        table = (reservoir.ConstitutivePoint(5e6, 8e-4, 2e-9),
+                 reservoir.ConstitutivePoint(3e7, 1.2e-3, 4e-9))
+
+        def forecast(times_s=(1.0,), **changes):
+            request = dict(initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, storage_m3_per_pa=1e-6)
+            return reservoir.forecast(well, times_s, **{**request, **changes})
+
+        def tabulated(times_s=(1.0,), *, rows=table, **options):
+            return reservoir.forecast_tabulated(
+                times_s, table=rows, initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
+                inventory_reference_pressure_pa=5e6, options=reservoir.TabulatedOptions(**options))
+
+        def fit(observations):
+            return reservoir.fit(
+                observations, well=well, parameters=reservoir.FitStorage(storage_bounds_m3_per_pa=(1e-7, 1e-5)),
+                initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, fit_start_s=0, fit_stop_s=10)
+
+        cases = [
+            (lambda: forecast(5), "invalid_time", "got 5", {"unit": "s"}),
+            (lambda: forecast(allow_injection=1), "invalid_option", "got 1", {"limit": [True, False]}),
+            (lambda: forecast(at_steps="left"), "invalid_option", "got 'left'",
+             {"limit": ["after", "before"]}),
+            (lambda: forecast(storage_m3_per_pa=0), "invalid_storage", "got 0.0", None),
+            (lambda: forecast(bottomhole_pressure_pa=(reservoir.PressureInterval(0, 1, 1e7, 1e7),),
+                              times_s=(2.0,)), "outside_schedule", "got 2.0 s", None),
+            (lambda: tabulated(5), "invalid_time", "got 5", {"unit": "s"}),
+            (lambda: tabulated(rows=5), "constitutive_point_required", "got 5", None),
+            (lambda: tabulated(max_depth=10**5000), "invalid_budget", "too large to display", {"limit": 40}),
+            (lambda: tabulated(max_iter=1), "root_limit", "used 1 iteration at", None),
+            (lambda: fit(5), "invalid_observation", "got 5", None),
+        ]
+        for operation, code, text, context in cases:
+            with self.subTest(code=code, text=text):
+                with self.assertRaises(WellkitError) as caught:
+                    operation()
+                error = caught.exception
+                self.assertEqual(error.code, code)
+                self.assertTrue(str(error).startswith(f"{code}: "), str(error))
+                self.assertIn(text, str(error))
+                if context:
+                    self.assertEqual(error.context, context)
+                self.assertEqual(pickle.loads(pickle.dumps(error)).to_dict(), error.to_dict())
 
 
 if __name__ == "__main__":
