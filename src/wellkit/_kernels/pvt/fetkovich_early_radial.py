@@ -6,7 +6,8 @@ regime selection. See specs/fetkovich-early-radial.md for numerical limits.
 from decimal import Context, Decimal, localcontext
 from math import atan, exp, fsum, isfinite, log, pi
 
-from .fetkovich_transient import TransientError, RadialRate
+from .fetkovich_transient import (TransientError, RadialRate, _controls, _number,
+                                 _unconverged)
 
 __all__ = ['early_radial_rate']
 
@@ -14,18 +15,6 @@ _PI = Decimal('3.141592653589793238462643383279502884197169399375105820974944592
 _GAMMA = Decimal('0.5772156649015328606065120900824024310421593359399235988057672348848677')
 _LOW = -24.
 _TAIL = 2/pi*atan(pi/(2*(24+log(2)-float(_GAMMA))))
-
-
-def _number(value):
-    if type(value) not in (int, float):
-        raise TransientError('invalid_number')
-    try:
-        out = float(value)
-    except OverflowError:
-        raise TransientError('invalid_number') from None
-    if not isfinite(out):
-        raise TransientError('invalid_number')
-    return out
 
 
 def _bessel_pair(u):
@@ -44,7 +33,8 @@ def _bessel_pair(u):
             if abs(term)*(1+harmonic) < Decimal('1e-65') and k > 40:
                 break
         else:
-            raise TransientError('bessel_not_converged')
+            raise TransientError('bessel_not_converged', 'u', u, 'a converged Bessel series',
+                                 unit='dimensionless')
         y = 2/_PI*((x/2).ln()+_GAMMA)*j+2/_PI*hsum
         return float(j), float(y)
 
@@ -55,25 +45,23 @@ def early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000):
     Simpson error estimate covers quadrature only, not a total certified bound.
     Zero and times below the verified positive threshold are rejected.
     """
-    t = _number(t_d)
+    t = _number(t_d, 'time_d')
     if not .01 <= t <= 1:
-        raise TransientError('outside_time_domain')
-    tol = _number(relative_tolerance)
-    if not 1e-10 <= tol <= 1e-4:
-        raise TransientError('invalid_tolerance')
-    if type(max_evaluations) is not int or not 64 <= max_evaluations <= 100000:
-        raise TransientError('invalid_budget')
+        raise TransientError('invalid_domain', 'time_d', t, 'from 0.01 to 1, inclusive',
+                             unit='dimensionless')
+    tol = _controls(relative_tolerance, max_evaluations)
     cache = {}
 
     def f(v):
         if v not in cache:
             if len(cache) >= max_evaluations:
-                raise TransientError('quadrature_not_converged')
+                raise _unconverged(max_evaluations)
             u = exp(v)
             j, y = _bessel_pair(u)
             value = exp(-t*u*u)/(j*j+y*y)
             if not isfinite(value) or value < 0:
-                raise TransientError('numeric_range')
+                raise TransientError('numeric_range', 'integrand', value,
+                                     'a finite nonnegative value', unit='')
             cache[v] = value
         return cache[v]
 
@@ -94,12 +82,13 @@ def early_radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000):
                 values.append(left+right+difference/15)
                 errors.append(abs(difference)/15)
             elif depth >= 24:
-                raise TransientError('quadrature_not_converged')
+                raise _unconverged(max_evaluations)
             else:
                 stack.append((m,b,fm,fr,fb,right,target/2,depth+1))
                 stack.append((a,m,fa,fl,fm,left,target/2,depth+1))
     factor = 4/pi**2
     value = _TAIL+factor*fsum(values)
     if not isfinite(value) or value <= 0:
-        raise TransientError('numeric_range')
+        raise TransientError('numeric_range', 'rate_d', value,
+                             'a positive result within floating-point range', unit='')
     return RadialRate(t, value, factor*fsum(errors), len(cache))

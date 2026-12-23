@@ -214,20 +214,20 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
         )
     if mode not in ('pressure_step', 'constant_rate'):
         raise SealedAnnulusError(
-            "unsupported_mode", 'inner_boundary', mode,
+            "unsupported_inner_boundary", 'inner_boundary', mode,
             'pressure_step or constant_rate',
         )
-    atol = _number(atol, "atol")
-    rtol = _number(rtol, "rtol")
+    atol = _number(atol, "absolute_tolerance")
+    rtol = _number(rtol, "relative_tolerance")
     if not 1e-10 <= atol <= 1e-3:
         raise SealedAnnulusError(
-            "invalid_tolerance", 'atol', atol,
+            "invalid_tolerance", 'absolute_tolerance', atol,
             'from 1e-10 to 1e-3, inclusive',
             unit='dimensionless',
         )
     if not 0 <= rtol <= 1e-3:
         raise SealedAnnulusError(
-            "invalid_tolerance", "rtol", rtol,
+            "invalid_tolerance", "relative_tolerance", rtol,
             "from 0 to 1e-3, inclusive",
             unit="dimensionless",
         )
@@ -288,5 +288,6 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
             break
     raise SealedAnnulusError(
         "mesh_not_converged", 'max_cells', max_cells,
-        f'enough cells to meet atol={_number_text(atol)} and rtol={_number_text(rtol)}',
+        f'enough cells to meet absolute_tolerance={_number_text(atol)} and '
+        f'relative_tolerance={_number_text(rtol)}',
     )

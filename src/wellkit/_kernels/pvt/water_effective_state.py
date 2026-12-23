@@ -17,7 +17,7 @@ class WaterState:
     liquid_compressibility_per_psi: float
     compressibility_per_psi: float
     compressibility_kind: str
-    viscosity_cp: float
+    viscosity_cp: float | None
     nacl_molality: float
     bubble_point_psia: float
     gas_volume_factor: FreeGasVolumeFactor | None
@@ -71,7 +71,8 @@ def effective_state(*, temperature_f, pressure_psia, salinity_weight_percent,
                     gas_volume_factor) -> WaterState:
     """Compose bounded water properties with explicit Bg only for p<Pb.
 
-    T=200–250 F, p/Pb=1000 psia–30 MPa absolute; #79 stock-salinity bounds.
+    T=200–250 F, Pb=1000–5000 psia, p=1000–10000 psia; #79 stock-salinity
+    bounds. viscosity_cp is None above Kestin's 30 MPa.
     Below Pb returns Eq60 effective Cw, not derivative of Eq49 saturated Bw.
     On/above Pb requires gas_volume_factor=None and returns #84 liquid Cw.
     Viscosity always requires explicit methane-free NaCl surrogate acceptance.
@@ -79,11 +80,9 @@ def effective_state(*, temperature_f, pressure_psia, salinity_weight_percent,
     t = _finite(temperature_f, 'temperature_f')
     p = _finite(pressure_psia, 'pressure_psia')
     pb = _finite(bubble_point_psia, 'bubble_point_psia')
-    psi_to_mpa = .45359237*9.80665/.0254**2/1e6
-    if not 1000 <= pb <= 30/psi_to_mpa:
+    if not 1000 <= pb <= 5000:
         raise WaterInputError(
-            'invalid_domain', 'bubble_point_psia', pb,
-            f'from 1000 to {_number_text(30/psi_to_mpa)}, inclusive',
+            'invalid_domain', 'bubble_point_psia', pb, 'from 1000 to 5000, inclusive',
         )
     # For p<Pb, #84 evaluated at its liquid reference Pb_ref=p provides Eq59
     # liquid component at p, Eq49 volumes at p and gas-free viscosity. This is

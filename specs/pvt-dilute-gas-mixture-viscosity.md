@@ -103,7 +103,9 @@ would not suffice.
 ## Status and scope
 
 **Algebraic binary zero-density evaluation with explicit external pair transport**
-is implemented and checked. It is not a viscosity prediction from composition and
+is implemented and checked, and is public as the stable
+`wellkit.fluids.binary_gas_viscosity` with `DiluteLimit()`. CO2/N2 measurements are
+compared in the [first-density specification](pvt-first-density-gas-viscosity.md). It is not a viscosity prediction from composition and
 thermodynamic state alone. η12 is not invented by averaging η1/η2 nor is A* fixed
 to a default constant.
 

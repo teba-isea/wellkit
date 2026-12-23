@@ -19,6 +19,8 @@ PUBLIC = (
 
 # Kernel functions no public module calls, with the reason they remain.
 INTERNAL = {
+    "wellkit._kernels.pvt.oil_transport.oil_transport":
+        "Contract pvt-oil-transport, kept as the second route that checks the public oil state.",
     "wellkit._kernels.series.numerics.bisect_root":
         "Generic callback root finder used internally by numerical methods.",
     "wellkit._kernels.pvt.gas_composition.mix_kay":

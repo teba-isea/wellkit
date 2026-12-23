@@ -63,7 +63,8 @@ def equilibrium_mccain_osif(*, temperature_f, pressure_psia, salinity_weight_per
     if not isfinite(mg_l) or mg_l > 200000:
         raise WaterInputError(
             'invalid_domain', 'converted_salinity_mg_l', mg_l,
-            'finite and at most 200000',
+            f"at most 200000, where Osif's data end; salinity_weight_percent {_number_text(s)} "
+            'converts with the stock-tank brine density (McCain 1991, table 1 and eq. 52)',
         )
     if p <= pb:
         bw, density = saturated.bw_rb_stb, saturated.density_lbm_ft3

@@ -66,11 +66,11 @@
       "inputs": {
         "pressure_psia": 8000.0,
         "temperature_rankine": 799.67,
-        "molar_mass_g_mol": 24.0,
+        "molar_mass_g_mol": 22.31,
         "density_g_cm3": 0.3,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_cp": "0.038113499419783745969390395716286195388681721399442021000517357780164153714446043"
+      "expected_cp": "0.0385705984643637659939173319271435116129235783663505257679179716032467768611738404866093711"
     },
     {
       "id": "interior",
@@ -161,7 +161,7 @@
         "pressure_psia": 100.0,
         "temperature_rankine": 559.67,
         "molar_mass_g_mol": 20.0,
-        "density_g_cm3": 0.31,
+        "density_g_cm3": 0.0,
         "dry_sweet_hydrocarbon_gas": true
       },
       "expected_error": "invalid_domain",

@@ -113,12 +113,12 @@ def test_radial_surface_rate_scales_inversely_with_formation_volume_factor():
         total_compressibility_per_pa=1e-9,
         well_radius_m=0.1,
         initial_pressure_pa=2e7,
-        flowing_pressure_pa=1e7,
-        formation_volume_factor=1.2,
+        bottomhole_pressure_pa=1e7,
+        formation_volume_factor_m3_m3=1.2,
     )
     surface = reservoir.radial_surface_rate(3600, scales=scales)
     unity = reservoir.radial_surface_rate(
-        3600, scales=replace(scales, formation_volume_factor=1)
+        3600, scales=replace(scales, formation_volume_factor_m3_m3=1)
     )
     assert surface.surface_rate_m3_s * 1.2 == pytest.approx(
         unity.surface_rate_m3_s, rel=1e-12

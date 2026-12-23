@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from fractions import Fraction as F
 from math import isfinite, pi
 
-from .dilute_gas_mixture_viscosity import binary_dilute_viscosity, DiluteViscosityError, _number
+from .dilute_gas_mixture_viscosity import (
+    DiluteComponent, DiluteViscosityError, _number, binary_dilute_viscosity,
+)
 
 
 @dataclass(frozen=True)
@@ -14,12 +16,16 @@ class FirstDensityViscosity:
     density_correction_pa_s: float
     molar_density_mol_m3: float
     temperature_k: float
-    components: tuple
+    components: tuple[DiluteComponent, DiluteComponent]
     interaction_viscosity_pa_s: float
     cross_section_ratio: float
     contact_diameters_m: tuple[float, float]
     co_volumes_m3_per_mol: tuple[float, float, float]
     regime: str = 'first_density_expansion'
+
+
+# Just above the densest low-pressure measurement checked, 660.5 (see the specification).
+_MAX_MOLAR_DENSITY = 670
 
 
 def _positive_tuple(values, size, field):
@@ -47,8 +53,8 @@ def binary_first_density_viscosity(components, *, interaction_viscosity_pa_s,
 
     Contact diameters (sigma_chi1,sigma_chi2) and thermal co-volumes
     (b11,b22,b12) are external positive data at the same declared temperature.
-    Units: m, m3/mol and mol/m3. Accepted density is 0..300 mol/m3. This
-    numerical bound is not empirical validation of arbitrary species/inputs.
+    Units: m, m3/mol and mol/m3. Accepted density is 0..670 mol/m3, the
+    range checked for CO2/N2; it validates no other species or inputs.
     """
     if (density_unit,diameter_unit,co_volume_unit) != ('mol/m3','m','m3/mol'):
         raise DiluteViscosityError("unsupported_units", "units",
@@ -56,10 +62,10 @@ def binary_first_density_viscosity(components, *, interaction_viscosity_pa_s,
     if regime != 'first_density_expansion':
         raise DiluteViscosityError("unsupported_basis", "regime", regime, "first_density_expansion")
     rho = _number(molar_density_mol_m3, 'molar_density_mol_m3', positive=False)
-    if not 0 <= rho <= 300:
+    if not 0 <= rho <= _MAX_MOLAR_DENSITY:
         raise DiluteViscosityError(
             "invalid_domain", "molar_density_mol_m3", rho,
-            "from 0 to 300, inclusive",
+            f"from 0 to {_MAX_MOLAR_DENSITY}, inclusive",
         )
     sigmas = _positive_tuple(contact_diameters_m,2,'contact_diameters_m')
     volumes = _positive_tuple(co_volumes_m3_per_mol,3,'co_volumes_m3_per_mol')

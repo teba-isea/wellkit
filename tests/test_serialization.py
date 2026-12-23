@@ -62,6 +62,10 @@ HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10.,
 HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
     "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
 )
+WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
+                     bubblepoint_pressure_psia=2500)
+BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
+                            solution_gor_at_bubblepoint_scf_stb=600)
 BASIS = mp.GasStandard(14.73, 60)
 GAS = mp.GasMonthlyVolume(START, 31_000_000)
 GOR = mp.ConstantRatio("GOR", 1000)
@@ -107,17 +111,39 @@ TANK_RECORDS = (
     FITTED, FITTED.modeled_states[0],
 )
 
+SCALES = reservoir.RadialScales(
+    permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, porosity=0.2,
+    total_compressibility_per_pa=1e-9, well_radius_m=0.1, initial_pressure_pa=2e7,
+    bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
+SEALED = reservoir.aquifer_response([0.1, 1], inner_boundary="constant_rate",
+                                    exterior=reservoir.SealedAquifer(radius_ratio=2))
+RADIAL_RECORDS = (
+    SCALES, reservoir.radial_rate(2), reservoir.radial_surface_rate(3600, scales=SCALES),
+    reservoir.radial_mean_rate(1, 20), SEALED, SEALED.exterior, SEALED.samples[0],
+    reservoir.InfiniteAquifer(),
+)
+
 DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
                               well_radius_m=0.1, drainage_radius_m=500, skin=0)
 SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
                                  half_width_m=200, viscosity_pa_s=0.001)
 SAMPLES = (
     DISK, SLABS,
-    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED, BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
+    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED,
+    fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012, pressure_psia=2000,
+                               temperature_f=220),
+    fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65),
+    fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=180),
+    fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
+                                              salinity_weight_percent=5),
+    WATER, WATER.equilibrium,
+    BLACK_OIL, fluids.oil(BLACK_OIL, pressure_psia=1000),
+    BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
                                           standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
     *TANK_RECORDS,
+    *RADIAL_RECORDS,
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
@@ -229,6 +255,35 @@ def _pattern_samples():
 
 
 SAMPLES += _pattern_samples()
+
+
+_PR_INPUTS = dict(
+    components=(
+        fluids.PRComponent("C1", "hydrocarbon", 0.9, 190.56, 4599.0, 0.011, "synthetic"),
+        fluids.PRComponent("CO2", "CO2", 0.1, 304.13, 7377.0, 0.224, "synthetic"),
+    ),
+    interactions=(fluids.PRInteraction("C1", "CO2", 0.1, "synthetic"),),
+    molar_masses=(fluids.ComponentMolarMass("C1", 16.043, "synthetic"),
+                  fluids.ComponentMolarMass("CO2", 44.01, "synthetic")),
+)
+_PR_STATE = fluids.gas_from_composition(
+    **_PR_INPUTS, pressure_kpa=10000, temperature_k=350,
+    standard_pressure_kpa=101.325, standard_temperature_k=288.15)
+_BINARY = (fluids.DiluteComponent("A", 0.25, 0.02, 1e-5),
+           fluids.DiluteComponent("B", 0.75, 0.04, 2e-5))
+_BINARY_MODELS = (
+    fluids.DiluteLimit(),
+    fluids.FirstDensity(
+        contact_diameters_m=(2e-10, 3e-10), pure_co_volumes_m3_per_mol=(4e-5, 6e-5),
+        cross_co_volume_m3_per_mol=5e-5, molar_density_mol_m3=100.0),
+)
+SAMPLES += (
+    *(records[0] for records in _PR_INPUTS.values()), _PR_STATE, _PR_STATE.standard,
+    _BINARY[0], *_BINARY_MODELS,
+    *(fluids.binary_gas_viscosity(_BINARY, interaction_viscosity_pa_s=1.5e-5,
+                                  cross_section_ratio=1.0, temperature_k=350, model=model)
+      for model in _BINARY_MODELS),
+)
 
 
 # These public experimental records belong to the Python API only.

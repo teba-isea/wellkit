@@ -254,7 +254,7 @@
         "temperature_k": 150,
         "pressure_kpa": 1000
       },
-      "expected_code": "non_unique_root"
+      "expected_code": "gas_root_not_stable"
     },
     {
       "id": "spinodal",

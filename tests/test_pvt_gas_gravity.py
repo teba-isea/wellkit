@@ -51,10 +51,10 @@ class GasGravityTests(unittest.TestCase):
         self.assertEqual(error.exception.code,'invalid_number')
 
     def test_gravity_boundaries_and_adjacent_floats(self):
-        for value in (.6,1.6):
+        for value in (.57,1.68):
             self.assertGreater(pseudocritical_mccain(gas_specific_gravity_air=value,
                                                    dry_hydrocarbon_gas=True).pressure_psia,0)
-        for value in (math.nextafter(.6,-math.inf),math.nextafter(1.6,math.inf)):
+        for value in (math.nextafter(.57,-math.inf),math.nextafter(1.68,math.inf)):
             with self.assertRaises(GasGravityInputError) as error:
                 pseudocritical_mccain(gas_specific_gravity_air=value,dry_hydrocarbon_gas=True)
             self.assertEqual(error.exception.code,'invalid_domain')

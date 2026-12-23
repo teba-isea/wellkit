@@ -146,7 +146,7 @@ print(volume_m3)
   `relative_mesh_change`, cells, actual steps performed and numerical radius.
   It does not return pressure P(t), initial rate or inferred physical parameters.
 
-`WdError(ValueError).code`: `invalid_number`, `invalid_domain`,
+The rejection is a `wellkit.WellkitError`; its `code` is one of `invalid_number`, `invalid_domain`,
 `invalid_tolerance`, `invalid_budget`, `numerical_failure`,
 `mesh_not_converged`. Invalid controls also fail when querying t=0.
 There is no persistent state, required files or partial results.

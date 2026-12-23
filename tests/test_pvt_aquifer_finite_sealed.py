@@ -155,7 +155,7 @@ class SealedAnnulusTests(unittest.TestCase):
         for mode in ['fixed_outer_pressure','infinite','rate','',None]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],radius_ratio=2,mode=mode)
-            self.assertEqual(caught.exception.code,'unsupported_mode')
+            self.assertEqual(caught.exception.code,'unsupported_inner_boundary')
         for kwargs in [dict(atol=0),dict(atol=1e-20),dict(rtol=-1),dict(rtol=.01)]:
             with self.assertRaises(SealedAnnulusError) as caught:
                 sealed_annulus_response([1],**base,**kwargs)

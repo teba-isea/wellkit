@@ -16,6 +16,18 @@ def _live_viscosity(dead,rs):
     return _positive(a*dead**b,'live_oil_viscosity_cp')
 
 
+def _vazquez_beggs_k(values):
+    """K of co = K/p, McCain (1991) equation 11."""
+    return (-1433+5*values['solution_gor_at_bubblepoint_scf_stb']+17.2*values['temperature_f']
+            -1180*values['gas_specific_gravity']+12.61*values['stock_tank_api'])/1e5
+
+
+def _undersaturated_viscosity(at_bubblepoint,pb,p):
+    """McCain (1991) equations 18-19."""
+    exponent = 2.6*p**1.187*math.exp(-11.513-8.98e-5*p)
+    return at_bubblepoint*math.exp(exponent*math.log1p((p-pb)/pb))
+
+
 def oil_transport(fluid: dict, *, pressure_psia, phase: str,
                   gas_formation_volume_factor_rb_scf=None, gas_fvf_unit=None) -> dict:
     """Return a conditional coherent oil state, co and dead/live viscosity.
@@ -78,7 +90,7 @@ def oil_transport(fluid: dict, *, pressure_psia, phase: str,
         bo_model = 'standing_eq4_5'
         viscosity_model = 'ng_egbogah_dead_beggs_robinson_live_eq14_17'
     else:
-        k = (-1433+5*rsb+17.2*t-1180*g+12.61*api)/1e5
+        k = _vazquez_beggs_k(values)
         if not math.isfinite(k) or k <= 0:
             raise OilEquilibriumError(
                 'nonpositive_compressibility', 'vazquez_beggs_K', k,
@@ -88,8 +100,7 @@ def oil_transport(fluid: dict, *, pressure_psia, phase: str,
         log_ratio = math.log1p((p-pb)/pb)
         bo = at_pb['formation_volume_factor_rb_stb']*math.exp(-k*log_ratio)
         rs = rsb
-        exponent = 2.6*p**1.187*math.exp(-11.513-8.98e-5*p)
-        viscosity = bubble_viscosity*math.exp(exponent*log_ratio)
+        viscosity = _undersaturated_viscosity(bubble_viscosity,pb,p)
         co_branch = 'vazquez_beggs_right_limit_eq11' if p == pb else 'vazquez_beggs_local_eq11'
         bo_model = 'integrated_vazquez_beggs_K_over_p'
         viscosity_model = 'ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19'

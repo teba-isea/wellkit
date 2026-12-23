@@ -70,7 +70,7 @@
     {
       "id": "low-gravity",
       "inputs": {
-        "gas_specific_gravity_air": 0.59,
+        "gas_specific_gravity_air": 0.56,
         "dry_hydrocarbon_gas": true,
         "pressure_psia": 2500.0,
         "temperature_rankine": 640.0
@@ -81,7 +81,7 @@
     {
       "id": "high-gravity",
       "inputs": {
-        "gas_specific_gravity_air": 1.61,
+        "gas_specific_gravity_air": 1.69,
         "dry_hydrocarbon_gas": true,
         "pressure_psia": 2500.0,
         "temperature_rankine": 640.0

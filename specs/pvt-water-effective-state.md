@@ -56,9 +56,11 @@ count as recovery of a missing gas correlation.
 
 ## Joint domain and regimes
 
-T=200–250 F; p and Pb=1000 psia up to 30 MPa absolute (~4351.13 psia), inclusive.
+T=200–250 F; p=1000–10000 psia and Pb=1000–5000 psia absolute, inclusive.
+Viscosity is returned only up to 30 MPa (~4351.13 psia); above it `viscosity_cp`
+is None and `viscosity_unavailable_reason` says why.
 The restrictions of #79/#84 are inherited: 0–26 wt% **NaCl** and stock conversion
-<=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O for Kestin.
+<=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O, where Kestin's measurements end.
 Percentage is not ppm or mg/L; stock conversion uses the density of #79.
 
 A narrower non-empty joint rectangle is **200–250 F, p/Pb between 1000–4000 psia,
@@ -138,3 +140,55 @@ solutions of other salts or CO2/H2S, vapor/precipitation, trapped gas or kinetic
 energy, multiphase balance, extrapolation and ranges outside the contract.
 Cl below Pb is the published approximation, not a derivative adjusted to match
 Eq. 49; the effective assembly keeps its published uncertainty.
+
+## Stable public function
+
+`wellkit.fluids.water`, also `wellkit.call` operation contract 1, is stable, with
+`WaterState`, `WaterEquilibrium` and the input record `FreeGasVolumeFactor`.
+
+The viscosity correlation is chosen inside: it is
+`water_viscosity_kestin`, for methane-free NaCl brine. The result names it in
+`viscosity_model` (`kestin_khalifa_correia_1981`) and gives the range in which `water` applies it in
+`viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and
+`viscosity_molality_range_mol_kg` (0–5.4).
+
+| Limit | Origin |
+|---|---|
+| 200 °F | lower end of Osif's data |
+| 250 °F | upper end of McCain's salinity factor for Rsw |
+| 1000 psia | lower end of Osif's and McCain's data |
+| 30 MPa | upper end of `water_viscosity_kestin`; limits only the viscosity |
+| 10000 psia | upper end of McCain's Rsw |
+| Pb 5000 psia | upper end of McCain's Bw |
+| 200 000 mg/L | upper end of Osif's data, after the conversion with the stock-tank brine density; about 17.7 wt% |
+| 26 wt% | Wellkit's choice; the Osif limit binds first |
+
+Outside a limit the code is `invalid_domain` and the message names the field and the
+limit. The salinity rejection also gives the `salinity_weight_percent` sent.
+
+Evidence. Osif's original was not read.
+
+- No published worked example of the whole state lies inside its range. Each part has
+  its own case: Bw and Rsw in [McCain water](pvt-water.md), viscosity in
+  [Kestin](pvt-water-state.md), liquid and effective compressibility below.
+- Published worked example of Osif and of equations 60–61: T. A. Blasingame, Texas A&M PVT notes (1988), pp. A-60 to A-63,
+  example A-10, 200 °F and 2000 psia: 2.391e-6 and, below Pb = 2620 psia with
+  Bg 8.435e-3 rcf/scf, 4.996e-6 psi⁻¹. The page prints T=220 in the Osif line; the
+  numbers correspond to 200 °F. It takes 20 wt% as 200 000 mg/L. `water` converts it
+  to 229 960 mg/L and refuses it, so these two numbers are tested on the private
+  functions.
+- Reprints of the Osif equation that agree: McCain (1991), p. 270, equation 59; the
+  Blasingame notes, p. A-57; and PetroWiki,
+  [Produced water compressibility](https://web.archive.org/web/2023/https://petrowiki.spe.org/Produced_water_compressibility),
+  which cites Osif (1988) and prints 7.033, 541.5 (salinity in g/L), −537 and 403300,
+  fitted for 1000–20 000 psia, 0–200 g/L NaCl and 200–270 °F.
+- Pure-water density against the NIST Chemistry WebBook, 200–250 °F every 10 °F at
+  1000, 2000, 3000, 4000 and 4351 psia, with Pb = p and Pb = 1000 psia:
+  −0.67 % to +0.01 %; and at 5000–10000 psia every 1000 psia, with Pb = 1000, 3000 and
+  (at 5000) 5000 psia: −0.66 % to +0.03 %.
+- Definitions: density is stock-tank density over Bw; liquid Cw agrees with the Osif
+  equation written out and with −dln Bw/dp by numerical derivative; Cw below Pb agrees
+  with Cl + (Bg/Bw) dRsw/dp where the derivative is taken numerically from the public
+  Rsw function.
+
+Tests: [test_stable_water_gas.py](../tests/test_stable_water_gas.py).

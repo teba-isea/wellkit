@@ -133,8 +133,12 @@ network in tests nor modify dependencies or APIs.
 ## Aggregate results and meaning
 
 In the evaluation of these eight points, all passed the contract's numerical
-checks, including both roots and the conditioning margin. The density deviation
-interval was **−6.31604 % to +4.26772 %**. In **7 of 8** points the absolute
+checks, including both roots and the conditioning margin. All eight had one real
+root, so the gas-root rule does not change them. The rows span 293.19–313.17 K
+and 3002.0–8009.69 kPa, mole fraction of the second component 0.10–0.90. The
+density deviation interval was **−6.31604 % to +4.26772 %** (mean absolute
+3.09 %; by system: N2 +2.21 to +2.44 %, CO2 +1.61 to +4.27 %, H2S −6.32 to
++2.92 %). In **7 of 8** points the absolute
 discrepancy exceeded recorded U. Agreement within experimental uncertainty or a
 validated physical range is not claimed. Parameter and composition uncertainties
 were not propagated; comparison with U is also not a statistical validation test.

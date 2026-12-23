@@ -132,11 +132,10 @@ wheel digest and results in the PR. Internal function `convolution_review` retur
 intervals, residual, endpoint uncertainty and grid diagnostic to record evidence
 without new data files. It needs no SciPy, mpmath or table fixture.
 
-No new Table I comparison is made. Selectors and aggregate discrepancies of the
-fixed-pressure mode remain in its [spec](wd-infinite-pressure.md); the cause of its
-discrepancies still has not been established and that comparison is not gold.
-The [pD spec](pvt-aquifer-rate-pressure.md) keeps its synthetic oracle.
-This review does not resolve those discrepancies through a forced identity.
+This cross-check makes no Table I comparison of its own. The row-by-row comparison
+of both routes with Table I is in the
+[coverage contract](pvt-aquifer-coverage-contract.md#published-evidence).
+
 No changes to cores, TODO, index, dependencies, previous data or the sealed finite
 problem. It does not accredit general histories, field, multiphase or the other
 Pressure/Rate cases.

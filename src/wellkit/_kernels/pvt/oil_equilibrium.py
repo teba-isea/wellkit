@@ -102,14 +102,6 @@ def black_oil_fluid(oil: BlackOil) -> dict:
                 standard_pressure_psia=14.65, standard_temperature_f=60.0, units=_UNITS.copy())
 
 
-def oil_phase(fluid: dict, pressure_psia) -> str:
-    """Return the phase label of pressure_psia relative to the correlated Pb."""
-    p = _number(pressure_psia, 'pressure_psia')
-    pb = _pb(_fluid(fluid))
-    return ('saturated_oil_with_free_gas' if p < pb else
-            'bubblepoint' if p == pb else 'undersaturated_oil')
-
-
 def bubblepoint_pressure(fluid: dict) -> float:
     """Standing Pb in psia as printed in McCain (1991) equations 2–3.
 
