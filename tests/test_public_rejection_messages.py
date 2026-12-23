@@ -110,8 +110,8 @@ def test_public_rejection_reports_value_units_and_limit(operation, field, detail
 
 @pytest.mark.parametrize(("field", "value", "unit", "limit"), [
     ("temperature_c", 19, "°C", "20 to 150"),
-    ("pressure_mpa", 31, "MPa", "1 to 30"),
-    ("nacl_molality", 6, "mol/kg", "0 to 5.4"),
+    ("pressure_mpa", 36, "MPa", "to 35"),
+    ("nacl_molality", 7, "mol/kg", "0 to 6"),
 ])
 def test_kestin_python_and_json_report_same_rejection(field, value, unit, limit):
     request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}

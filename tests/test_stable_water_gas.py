@@ -318,12 +318,15 @@ def test_water_states_its_viscosity_correlation_and_range():
     assert state.viscosity_cp == fluids.water_viscosity_kestin(
         temperature_c=(220 - 32) * 5 / 9, pressure_mpa=3500 * 0.006894757293168361,
         nacl_molality=state.nacl_molality)
-    # The reported ranges are the ones the public correlation enforces.
+    # The reported ranges are those in which water() applies the correlation. The
+    # public one takes them, and needs its keyword above the pressure and molality.
     inside = dict(temperature_c=60.0, pressure_mpa=10.0, nacl_molality=1.0)
     for name, (low, high) in zip(inside, ranges):
-        for edge, outside in ((low, nextafter(low, -1e3)), (high, nextafter(high, 1e3))):
+        for edge in (low, high):
             fluids.water_viscosity_kestin(**dict(inside, **{name: edge}))
-            rejected(fluids.water_viscosity_kestin, name, **dict(inside, **{name: outside}))
+        above = dict(inside, **{name: nextafter(high, 1e3)})
+        code = "invalid_domain" if name == "temperature_c" else "extrapolation_required"
+        rejected(fluids.water_viscosity_kestin, name, code, **above)
 
 
 def test_water_definitions_above_the_bubblepoint():

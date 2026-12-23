@@ -195,7 +195,7 @@ class FluidsApiTest(unittest.TestCase):
             temperature_f=150, pressure_psia=2000, salinity_weight_percent=31,
             bubblepoint_pressure_psia=2000), "invalid_domain")
         self.rejects(lambda: fluids.water_viscosity_kestin(
-            temperature_c=100, pressure_mpa=.5, nacl_molality=1), "invalid_domain")
+            temperature_c=100, pressure_mpa=.05, nacl_molality=1), "invalid_domain")
 
     def test_gas_from_gravity_matches_fixture(self):
         data = load("pvt-gas-state")

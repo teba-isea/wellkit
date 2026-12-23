@@ -79,7 +79,7 @@ class WaterStateTests(unittest.TestCase):
             for p in [1,30]:
                 for m in [0,5.4]: self.assertGreater(water_viscosity_kestin(temperature_c=t,pressure_mpa=p,nacl_molality=m),0)
         defaults=dict(temperature_c=100,pressure_mpa=20,nacl_molality=1)
-        for key,values in [('temperature_c',[19.99,150.01]),('pressure_mpa',[.999,30.001]),('nacl_molality',[-.001,5.401])]:
+        for key,values in [('temperature_c',[19.99,150.01]),('pressure_mpa',[.0999,30.001]),('nacl_molality',[-.001,5.401])]:
             for value in values+[True,None,'1',float('nan'),float('inf'),10**1000]:
                 with self.subTest(key=key,value=str(value)[:30]):
                     with self.assertRaises(WaterInputError): water_viscosity_kestin(**dict(defaults,**{key:value}))
