@@ -19,7 +19,6 @@ from ._kernels.pvt.fractured_rectangle_pss import FracturedRectanglePSS
 from ._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
 from ._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
 from ._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
-from ._kernels.pvt.oil_material_balance import fit_terms
 from ._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
 from ._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
 from ._kernels.pvt.physical_typecurve_observables import (
@@ -1241,6 +1240,8 @@ def oil_material_balance(points: tuple[MaterialBalancePoint, ...], *,
 
 def _balance(columns, gas_cap_ratio, known, shape, settings) -> OilMaterialBalance:
     import numpy as np
+
+    from ._kernels.pvt.oil_material_balance import fit_terms
 
     column = {name: np.array(values) for name, values in columns.items()}
     pressure = column["pressure_pa"]
