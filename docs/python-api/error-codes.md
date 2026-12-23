@@ -22,7 +22,6 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 
 | Code | Module or codec |
 | --- | --- |
-| `ambiguous` | [decline](decline.md) |
 | `ambiguous_center` | [patterns](patterns.md) |
 | `ambiguous_rate` | [Arps profiles](decline.md#arps-profiles-with-segments) |
 | `ambiguous_role` | [sweep](sweep.md) |

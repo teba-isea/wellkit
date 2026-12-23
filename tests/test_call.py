@@ -406,8 +406,8 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
     ("series.shift_date", {"at": JAN.isoformat(), "months": 0.5, "month_end": "clip"},
      "integer_offset_required", 1),
     ("series.observation_change", {"base": float("nan"), "current": 0}, "non_finite_value", 1),
-    ("decline.fit_monthly", {"history": _wire(VOLUMES), "spec": to_dict(
-        d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)))}, "experimental_operation", 1),
+    ("decline.fit_monthly", {"history": _wire(VOLUMES), "diagnostics": True, "spec": to_dict(
+        d.FreeB(b_bounds=(0.1, 0.9), decline_bounds_per_day=(0, 1)))}, "invalid_request", 1),
     ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
                      "permeability": to_dict(sw.Anisotropic(
                          tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),

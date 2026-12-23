@@ -154,7 +154,6 @@ def test_recency_fit_still_uses_a_month_when_its_observed_multiplier_underflows(
     ("missing_spec", "invalid_request"),
     ("bad_date", "invalid_envelope"),
     ("reversed_window", "invalid_window"),
-    ("unsupported_spec", "experimental_operation"),
     ("nonfinite", "non_finite_value"),
 ])
 def test_early_errors_return_strict_json_and_preserve_submitted_rows(failure, code):
@@ -166,8 +165,6 @@ def test_early_errors_return_strict_json_and_preserve_submitted_rows(failure, co
         history[1]["data"]["month"] = "2024-02-30"
     elif failure == "reversed_window":
         request["stop"] = "2023-12-01"
-    elif failure == "unsupported_spec":
-        request["spec"] = to_dict(decline.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)))
     else:
         history[1]["data"]["volume_bbl"] = float("inf")
     audit = rejected_audit(request, code)
@@ -182,6 +179,14 @@ def test_early_errors_return_strict_json_and_preserve_submitted_rows(failure, co
     assert [row["original_observation"] for row in audit["rows"]] == expected
     if failure == "bad_date":
         assert audit["rows"][1]["month"] == "2024-02-30"
+
+
+def test_free_b_refuses_the_audit_and_says_so():
+    request = request_for([observation(1, 310)])
+    request["spec"] = to_dict(decline.FreeB(b_bounds=(0.1, 0.9), decline_bounds_per_day=(0, 1)))
+    reply = call(OPERATION, dict(request, diagnostics=True))
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("invalid_request", "diagnostics")
+    assert reply["error"]["context"]["monthly_audit"]["stage"] == "before_monthly_decisions"
 
 
 def test_diagnostics_is_a_boolean_only_on_the_monthly_json_call():

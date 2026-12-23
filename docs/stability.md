@@ -47,12 +47,6 @@ option marks describe compatibility in the stable modules.
 
 | Export | Experimental scope |
 | --- | --- |
-| `wellkit.decline.FreeB` | Entire export |
-| `wellkit.decline.FreeBMonthlyFit` | Entire export |
-| `wellkit.decline.fit_monthly` | With `FreeB` |
-| `wellkit.production.forecast_monthly` | With `FreeB` |
-| `wellkit.production.compare_monthly` | With `FreeB` |
-| `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |

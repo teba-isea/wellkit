@@ -329,6 +329,9 @@ def call(operation_id: str, request: dict) -> dict:
                 and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):
             raise WellkitError("only method='ordinary' has a stable call contract",
                                code="experimental_operation", field="options.method")
+        if diagnostics and type(arguments.get("spec")) is decline.FreeB:
+            raise WellkitError("diagnostics is not available with decline.FreeB",
+                               code="invalid_request", field="diagnostics")
         if diagnostics:
             window = {key: arguments.get(key) for key in ("history", "start", "stop")}
 

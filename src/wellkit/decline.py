@@ -375,7 +375,7 @@ class Hyperbolic:
 
 @dataclass(frozen=True, kw_only=True)
 class FreeB:
-    __stability__ = "experimental"
+    """Fit b between ``b_bounds``, inside 0 < b < 1, with D inside ``decline_bounds_per_day``."""
 
     b_bounds: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]

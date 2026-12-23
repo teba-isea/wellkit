@@ -21,7 +21,7 @@ without observations.
 
 [Exponential](arps-monthly.md),
 [WeightedExponential](monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia),
-[Hyperbolic](arps-general-fit.md) or [experimental FreeB](arps-free-b.md) is
+[Hyperbolic](arps-general-fit.md) or [FreeB](arps-free-b.md) is
 specified. The least-squares fit on volumes is performed once.
 The last month used M is the latest date within the window, even when the
 history includes measurements after the cutoff. The user must check which data

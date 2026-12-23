@@ -134,8 +134,6 @@ schema = 1
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
 "decline.FitStart" = "experimental"
-"decline.FreeB" = "experimental"
-"decline.FreeBMonthlyFit" = "experimental"
 "decline.HistoricalRateAttempt" = "experimental"
 "decline.HistoricalRateFit" = "experimental"
 "decline.HistoricalRateObservation" = "experimental"
@@ -257,12 +255,8 @@ schema = 1
 "decline.SEPD.volume_between_ages" = "experimental"
 
 [stability.options]
-"decline.fit_monthly" = ["FreeB"]
 "multiphase.forecast_gas_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
 "multiphase.forecast_oil_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
-"production.compare_monthly" = ["FreeB"]
-"production.compare_monthly_or_persistence" = ["FreeB"]
-"production.forecast_monthly" = ["FreeB"]
 "reservoir.fit" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "reservoir.forecast" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "reservoir.productivity" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]

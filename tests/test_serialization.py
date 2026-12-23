@@ -42,7 +42,8 @@ P50 = t.forecast_p50(
 PERIOD = s.Period(START, END)
 FLOW = s.DiscountedFlow(0, 2, 2)
 WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
-FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0,
+                         d.FreeBEvidence(10, 0.01, 0.5, (0.25, 0.75), 0.95, 2))
 RAMP = d.Ramp(0, 2.5)
 PLATEAU = d.Plateau(4)
 STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,

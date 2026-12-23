@@ -2,10 +2,12 @@
 
 ## Status and scope
 
-The public entry point is `wellkit.decline.fit_monthly` with `FreeB`. It fits
+Stable. The public entry point is `wellkit.decline.fit_monthly` with `FreeB`,
+also accepted by `production.forecast_monthly`, `compare_monthly` and
+`compare_monthly_or_persistence`. It fits
 three parameters from integrated monthly volumes, without choosing a family.
 It reuses `arps_general.Arps.volume` and returns that same Arps for `forecast`.
-Standard library only. This change completes «Hyperbolic Arps.» within the
+The interval of b uses SciPy's F quantile. This change completes «Hyperbolic Arps.» within the
 monthly scope defined together with #14 and #20: projection and q0/D/b fitting
 with an explicit domain and rejection of unresolved cases. It does not complete
 classic rate–time or rate–cumulative fitting, economic cutoffs or other items.
@@ -30,7 +32,7 @@ history = [
     MonthlyVolume(date(2025, 9, 1), 94.72443449734643),
 ]
 result = fit_monthly(history, FreeB(b_bounds=(0.05, 0.95), decline_bounds_per_day=(0, 0.1)))
-print(result.model, result.sse_bbl2, result.quality, result.profile_interval_b)
+print(result.model, result.sse_bbl2, result.free_b.b_interval)
 print(forecast(result.model, as_of=date(2025, 9, 30), months=1)[-1])
 ```
 
@@ -44,7 +46,7 @@ rejected. The caller must decide the domain; it is not silently widened.
 explicit anchor or first selected month, chronological order and preservation of
 calendar gaps. Each volume in bbl corresponds to the complete calendar month,
 with date values without time. The fit revalidates even a manual Prepared, and
-requires five distinct positive months. Measured zeros are preserved during
+requires four distinct positive months. Measured zeros are preserved during
 preparation but rejected when fitting. Duplicates, negatives, non-finite values,
 partial months and Prepared without valid order are errors. Sorting must happen in
 prepare; reversing inputs to prepare produces the same result. This fit's window
@@ -58,12 +60,10 @@ cumulative, then complete-month integrals with bbl/bbl/d and close of the last
 day understood as the start of the next. No historical volume is included.
 
 Immutable FreeBMonthlyFit declares model, SSE bbl², both domains, number of months,
-volume scale, normalized SSE, competitive b interval, SSE increase defining that
-interval, `quality` and `context`. The accepted quality is
-`resolved_interior_profile`: resolution according to the following criterion,
-without claiming physical identification, global uniqueness or goodness of fit.
-Normalized SSE and context allow reviewing a noisy result; there is no automatic
-acceptance of physical adequacy merely because an interior minimum exists.
+volume scale, normalized SSE and `free_b`, the same
+[FreeBEvidence](decline-rate-time-refinement.md) record as the rate-time fits:
+candidate q0, D and b, the interval of b, its level and degrees of freedom.
+A returned fit makes no claim of physical adequacy or global uniqueness.
 
 ## Objective function, scaling and minimizer
 
@@ -83,7 +83,7 @@ The general module's integral uses log1p/expm1 locally; it does not subtract
 nearly equal cumulatives. Y is scaled by `s=max(Y)` and each vector A by `max(A)`.
 Normalized SSE E is minimized; the output is restored to bbl² by multiplying by s².
 Normalized energy is `U=sum((Y_i/s)²)`. Scaling changes neither the minimizer nor
-the quality criterion. No vendor library or external optimizer is used.
+the acceptance rule. No external optimizer is used.
 
 For each b, q0 is profiled analytically and D is minimized on the requested closed
 interval. The D grid joins 64 uniform intervals in D, 64 in `log(1+D*T)` where T
@@ -98,63 +98,57 @@ global minimum. The tests compare the objective on independent sampling of the
 domain edges/interior, and the noisy minimum with a Decimal oracle that uses
 another minimizer. The limits are not universal reservoir constraints.
 
-## Resolution criterion, boundaries and ambiguity
+## Acceptance, interval and rejection
 
-Any best b at distance <=1e-6 of its domain width from an endpoint, or best D at
-distance <=1e-8 of its width, is rejected. A sampled b profile with variation
-<=1e-12 U is rejected as flat. A parameter is not called identified just because
-the search happened to terminate.
-
-With n months and normalized E_min, a competitive band is defined:
+The rule is the one of the free-b rate-time fits. With n months, p = 3 and
+normalized minimum E_min, the 95 % profile interval of b keeps every b whose
+profile satisfies
 
 ```
-delta = max(1e-12 U, 4 E_min/(n-3))
-P(b) <= E_min + delta
+P(b) <= E_min + max(1e-12 U, E_min F(0.95; 1, n-p) / (n-p))
 ```
 
-The first term is a numerical resolution floor; the second uses the residual
-scale with n-3 degrees of freedom and a conservative factor 4. It is a
-sensitivity/noise heuristic, **not a confidence interval**, nor does it assume
-that real noise is independent or homoscedastic. No probabilistic uncertainty
-is obtained.
+This is the F test for one parameter in A. Ruckstuhl, *Introduction to
+Nonlinear Regression* (ZHAW, 2010), section 4.d. It assumes independent errors
+of equal variance on monthly volumes, which real production may not satisfy, and
+it is approximate for a nonlinear model. The interval spans the outermost
+accepted b on 32 subintervals, the best b and 30 bisections at each end, even
+across a rejected gap. An end equal to a bound means the bound is accepted.
 
-It is rejected if a D endpoint is competitive while holding b at the best value,
-or if there are competitive D minima separated by more than 1/64 of the D width.
-Competitive b minima separated by more than 1/32 of the b width are rejected.
-A competitive b endpoint indicates lack of information; other separated minima
-indicate ambiguity. In addition, the band is evaluated on the b grid plus the
-candidates: several disconnected components are rejected. Its two outer
-crossings are refined with 35 bisections. The band is required not to reach b
-limits and to span at most half of the requested domain. Only then is the model
-returned.
+A fit is returned only when all of the following hold:
 
-Failing cases: D=0, decline so small/window so short that it does not inform
-curvature, nearly flat profiles, noise that makes a wide domain competitive, a
-best solution on a boundary, or separated competitive minima. The result does
-not ensure that no other minima exist between nodes, nor does it detect every
-local ill-conditioning or parameter dependence. On rejection, review the data,
-widen the informative window or use fixed b explicitly with the API of #20;
-never turn rejection automatically into selection of another family.
+- the sampled b profile varies by more than 1e-12 U;
+- b is farther than 1e-6 of its domain width from both bounds;
+- D is farther than 1e-8 of its domain width from both bounds;
+- no profile value falls below E_min by more than
+  max(1e-12 U, 1e-6 E_min);
+- the interval reaches neither bound of b.
+
+Otherwise no model is returned and `FitError` is raised. Its context holds the
+candidate q0, D and b, the normalized SSE, both domains and, unless the b
+profile is flat, `b_interval`, `level`, `degrees_of_freedom` and
+`interval_problem`. The monthly fit reports a refusal as an error, unlike
+`fit_rate_time`, which returns a result with `model` None, so that every
+`FreeBMonthlyFit` keeps a usable `model`.
 
 `FitError` inherits from `WellkitError`. It exposes `code` and `context` with
 candidate b and D, normalized SSE and domains when available.
 
 | code | Reason |
 | --- | --- |
-| insufficient_data | Fewer than five positive months |
+| insufficient_data | Fewer than four positive months |
 | measured_zero | Measured zero in Prepared |
-| boundary | Best b or D at/as close to a boundary as the preceding tolerances |
-| weak_curvature | Flat profile, competitive boundary or overly wide band |
-| ambiguous | Separated competitive minima or disconnected competitive regions |
-| numeric_range | Objective, grid, q0, SSE or delta not representable |
+| boundary | Best b or D at a bound within the tolerances above |
+| weak_curvature | Flat b profile, or the interval of b reaches a bound or was not computed |
+| fit_failed | The profile found a lower objective than the fit |
+| numeric_range | Objective, grid, q0 or SSE not representable |
 
 Preparation uses the [common monthly codes](arps-monthly.md#códigos-de-rechazo).
 Invalid limits produce `invalid_model` and months without a representable
 exclusive end produce `calendar_domain`. In binary64, remote anchors, underflow
 and extreme parameters may lose precision or cause rejection. Covering every
 finite float is not promised. No successful model is returned together with a
-rejection. The interface remains marked experimental so as not to promise a
-universal quality policy.
+rejection.
 
 ## Sources and decisions
 
@@ -165,8 +159,16 @@ The rate–time equation is accessible in H. Dou et al. (2009), *Analysis and
 Comparison of Decline Models*, [DOI 10.2118/106440-PA](https://doi.org/10.2118/106440-PA),
 [public text deposited by the author](https://www.researchgate.net/publication/250089911_Analysis_and_Comparison_of_Decline_Models_A_Field_Case_Study_for_the_Intercampo_Oil_Field_Venezuela),
 equations 1/6. No reading of the complete 1945 Arps text is claimed, nor are data
-from the article used. The q0 profile, search and resolution criterion are those
-described here, not a statistical criterion attributed to those sources.
+from the article used. The q0 profile and search are those described here.
+
+### Evidence and its limit
+
+No published free-b fit of calendar-month volumes was found. The evidence is
+of two kinds. The least-squares free-b Arps fit and its F interval are checked
+on NIST StRD Bennett5 through `fit_rate_time` and `fit_interval_rate`
+([interval fits](interval-rate-fit.md)). The monthly-volume objective adds only
+the analytic integral above, checked against 70-digit antiderivatives, exact
+recovery and an independent Newton optimum.
 
 `cases/arps-free-b.json` is portable. Two independent triplets: (128, 0,015,
 0,42) and (82, 0,007, 0,72), anchor 2024-02-01, observations February/April/May/
