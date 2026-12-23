@@ -4,6 +4,8 @@ import math
 
 from .subtract_aligned import GridError, _finite_result, _grid
 
+_RESIDUAL = 1e-12  # accepted solve residual, relative to the system
+
 
 def _number(value, field, unit=""):
     if type(value) not in (int, float):
@@ -135,7 +137,7 @@ def _solve(matrix, rhs):
                                 for j in range(n)) for i in range(n))
     residual = max(abs(_sum(a*b for a,b in zip(row, solution)) - value)
                    for row, value in zip(matrix, rhs))
-    bound = 1e-12 * (norm * max(map(abs, solution)) + max(map(abs, rhs)))
+    bound = _RESIDUAL * (norm * max(map(abs, solution)) + max(map(abs, rhs)))
     if inverse_residual > 1e-9 or residual > bound:
         raise GridError(
             'unreliable_system', "residual", (inverse_residual,residual),
@@ -144,7 +146,8 @@ def _solve(matrix, rhs):
     return solution
 
 
-def _estimate(neighbors, model, unit):
+def _local_system(neighbors, model, unit):
+    """Solve one normalized system: weights, multiplier, right-hand side, scale and residual bound."""
     n = len(neighbors)
     gamma = [[_gamma(_finite_result(math.hypot(px-qx, py-qy)), model)
               for _, qx, qy, _ in neighbors] for _, px, py, _ in neighbors]
@@ -154,28 +157,39 @@ def _estimate(neighbors, model, unit):
         raise GridError('singular_system', "semivariance", scale, 'greater than 0', unit=unit)
     matrix = [[v/scale for v in row] + [1.0] for row in gamma]
     matrix.append([1.0]*n + [0.0])
-    solution = _solve(matrix, [v/scale for v in rhs] + [1.0])
+    rhs = [v/scale for v in rhs]
+    solution = _solve(matrix, rhs + [1.0])
     weights = solution[:-1]
     if abs(_sum(weights) - 1.0) > 1e-12 or _sum(abs(w) for w in weights) > 1e6:
         raise GridError(
             'unreliable_system', "weights", weights,
             'sum within 1e-12 of 1 and absolute sum at most 1e6',
         )
+    residual = _RESIDUAL * (_norm(matrix) * max(map(abs, solution)) + 1.0)
+    return weights, solution[-1], rhs, scale, residual
+
+
+def _estimate(neighbors, model, unit):
+    weights = _local_system(neighbors, model, unit)[0]
     value_scale = max(abs(point[3]) for point in neighbors) or 1.0
     value = _sum(w * (point[3]/value_scale) for w, point in zip(weights, neighbors))
     return _finite_result(value * value_scale)
 
 
-def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=None,
-                     min_neighbors=2, max_neighbors=12) -> dict:
-    """Estimate values at grid centers in a shared projected Cartesian frame.
+def _variance(neighbors, model, unit):
+    weights, multiplier, rhs, scale, residual = _local_system(neighbors, model, unit)
+    variance = _sum([*(w * g for w, g in zip(weights, rhs)), multiplier])
+    # The matrix is symmetric, so an accepted residual r changes the variance by
+    # solution . r. A negative value inside that bound is rounding of zero.
+    bound = residual * (_sum(map(abs, weights)) + abs(multiplier))
+    if variance < -bound:
+        raise GridError('unreliable_system', "variance", variance * scale,
+                        f'at least {-bound * scale!r}', unit=unit)
+    return _finite_result(max(variance, 0.0) * scale, "variance", unit)
 
-    At most 256 samples, 2..12 neighbors; radius inclusive, ties (distance,x,y).
-    Duplicates are rejected. Exact samples preserve observed values including
-    nugget. Insufficient neighbors yields None; numerical failures raise
-    GridError. Returns estimates only, without uncertainty or model fitting.
-    See specs/grid-ordinary-kriging.md for equations and numerical limits.
-    """
+
+def _krige(source, destination, model, radius, min_neighbors, max_neighbors, *, local, at_sample):
+    """Validate, choose the neighbors of each center and apply ``local`` to them."""
     points = _samples(source)
     result = _grid(destination)
     model = _model(model, source["coordinate_unit"], source["value_unit"])
@@ -205,9 +219,41 @@ def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=Non
                          for px, py, value in points]
             neighbors = sorted(p for p in neighbors if radius is None or p[0] <= radius)
             if neighbors and neighbors[0][0] == 0:
-                values.append(neighbors[0][3])
+                values.append(at_sample(neighbors[0][3]))
                 continue
             neighbors = neighbors[:max_neighbors]
-            values.append(None if len(neighbors) < min_neighbors else _estimate(neighbors, model, f"{source['value_unit']}²"))
+            values.append(None if len(neighbors) < min_neighbors else local(neighbors, model, f"{source['value_unit']}²"))
     result['values'] = values
+    return result
+
+
+def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=None,
+                     min_neighbors=2, max_neighbors=12) -> dict:
+    """Estimate values at grid centers in a shared projected Cartesian frame.
+
+    At most 256 samples, 2..12 neighbors; radius inclusive, ties (distance,x,y).
+    Duplicates are rejected. Exact samples preserve observed values including
+    nugget. Insufficient neighbors yields None; numerical failures raise
+    GridError. Returns estimates only; ordinary_kriging_variance gives their variance.
+    See specs/grid-ordinary-kriging.md for equations and numerical limits.
+    """
+    return _krige(source, destination, model, radius, min_neighbors, max_neighbors,
+                  local=_estimate, at_sample=lambda value: value)
+
+
+def _squared_unit(unit: str) -> str:
+    """Label of a squared unit: ``m²`` for ``m``, ``(m/day)²`` for a compound label."""
+    return f"{unit}²" if unit.isalpha() else f"({unit})²"
+
+
+def ordinary_kriging_variance(source: dict, destination: dict, model: dict, *, radius=None,
+                              min_neighbors=2, max_neighbors=12) -> dict:
+    """Ordinary kriging variance at grid centers, in the squared value unit.
+
+    Same samples, neighbors, limits and missing cells as ordinary_kriging.
+    Zero at a sample. See specs/grid-ordinary-kriging.md.
+    """
+    result = _krige(source, destination, model, radius, min_neighbors, max_neighbors,
+                    local=_variance, at_sample=lambda value: 0.0)
+    result["value_unit"] = _squared_unit(result["value_unit"])
     return result

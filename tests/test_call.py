@@ -75,6 +75,9 @@ REQUESTS = {
     "spatial.resample_bilinear": {"source": GRID, "destination": CENTERS},
     "spatial.interpolate": {"samples": SCATTER, "destination": CENTERS, "method": spatial.Kriging(
         variogram=spatial.LinearVariogram(nugget=0.0, slope=1.0), max_neighbors=3)},
+    "spatial.kriging_variance": {"samples": SCATTER, "destination": CENTERS, "method": spatial.Kriging(
+        variogram=spatial.LinearVariogram(nugget=0.0, slope=1.0), max_neighbors=3)},
+    "spatial.convex_hull": {"samples": SCATTER},
     "spatial.mask_centers": {"grid": GRID, "polygon": _square(0.0, 1.0)},
     "spatial.polygon_area": {"polygon": _square(0.0, 1.0)},
     "spatial.coverage_integral": {"grid": GRID, "polygon": _square(-1.0, 1.0),

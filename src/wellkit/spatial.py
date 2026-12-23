@@ -11,8 +11,9 @@ from typing import Literal
 from ._kernels.grid.contours import _number as _contour_number
 from ._kernels.grid.contours import contours as _contours
 from ._kernels.grid.coverage import coverage_integral as _coverage_integral
+from ._kernels.grid.convex_hull import convex_hull as _convex_hull
 from ._kernels.grid.idw import interpolate_idw
-from ._kernels.grid.kriging import ordinary_kriging
+from ._kernels.grid.kriging import ordinary_kriging, ordinary_kriging_variance
 from ._kernels.grid.overlay import overlay_polygons
 from ._kernels.grid.polygon_mask import mask_polygon
 from ._kernels.grid.polygon_mask import polygon_area as _polygon_area
@@ -36,8 +37,10 @@ __all__ = [
     "SphericalVariogram",
     "ThinPlate",
     "contours",
+    "convex_hull",
     "coverage_integral",
     "interpolate",
+    "kriging_variance",
     "mask_centers",
     "overlay",
     "polygon_area",
@@ -239,6 +242,23 @@ def _polygon_out(polygon):
                    coordinate_unit=polygon["coordinate_unit"])
 
 
+def _variogram_in(variogram):
+    if isinstance(variogram, LinearVariogram):
+        return {"kind": "linear", "nugget": variogram.nugget, "slope": variogram.slope}
+    if isinstance(variogram, SphericalVariogram):
+        return {"kind": "spherical", "nugget": variogram.nugget,
+                "partial_sill": variogram.partial_sill, "range": variogram.correlation_range}
+    raise GridError("invalid_model", "variogram", variogram,
+                    "a LinearVariogram or SphericalVariogram")
+
+
+def _require_neighbor_count(method):
+    if method.max_neighbors is None:
+        raise GridError("invalid_options", "max_neighbors", None,
+                        "the number of nearest samples to use, set on the method, "
+                        "for example max_neighbors=8")
+
+
 def subtract(left: Grid, right: Grid) -> Grid:
     """Return ``left - right`` cell by cell on identical geometry and labels; missing propagates."""
     return _grid_out(subtract_aligned(_grid_in(left), _grid_in(right)))
@@ -255,15 +275,13 @@ def interpolate(samples: SampleSet, destination: GridGeometry,
     """Estimate values at destination centers from scattered samples with ``method``.
 
     A center outside the samples' convex hull that has enough neighbors within
-    ``radius`` is extrapolated and is not marked; use ``radius`` or
-    ``mask_centers`` to limit it.
+    ``radius`` is extrapolated and is not marked; use ``radius``, or
+    ``mask_centers`` with ``convex_hull``, to limit it.
     """
     source = _samples_in(samples)
     target = _geometry_in(destination, samples.value_unit)
-    if isinstance(method, (IDW, ThinPlate, Kriging)) and method.max_neighbors is None:
-        raise GridError("invalid_options", "max_neighbors", None,
-                        "the number of nearest samples to use, set on the method, "
-                        "for example max_neighbors=8")
+    if isinstance(method, (IDW, ThinPlate, Kriging)):
+        _require_neighbor_count(method)
     if isinstance(method, IDW):
         result = interpolate_idw(source, target, exponent=method.power, radius=method.radius,
                                  min_neighbors=method.min_neighbors,
@@ -272,24 +290,47 @@ def interpolate(samples: SampleSet, destination: GridGeometry,
         result = interpolate_thin_plate(source, target, radius=method.radius,
                                         max_neighbors=method.max_neighbors)
     elif isinstance(method, Kriging):
-        variogram = method.variogram
-        if isinstance(variogram, LinearVariogram):
-            model = {"kind": "linear", "nugget": variogram.nugget, "slope": variogram.slope}
-        elif isinstance(variogram, SphericalVariogram):
-            model = {"kind": "spherical", "nugget": variogram.nugget,
-                     "partial_sill": variogram.partial_sill,
-                     "range": variogram.correlation_range}
-        else:
-            raise GridError(
-                "invalid_model", "variogram", variogram,
-                "a LinearVariogram or SphericalVariogram",
-            )
-        result = ordinary_kriging(source, target, model, radius=method.radius,
-                                  min_neighbors=method.min_neighbors,
+        result = ordinary_kriging(source, target, _variogram_in(method.variogram),
+                                  radius=method.radius, min_neighbors=method.min_neighbors,
                                   max_neighbors=method.max_neighbors)
     else:
         raise GridError("invalid_method", "method", method, "an IDW, ThinPlate or Kriging method")
     return _grid_out(result)
+
+
+def kriging_variance(samples: SampleSet, destination: GridGeometry, method: Kriging) -> Grid:
+    """Return the ordinary kriging variance at each center, in squared ``value_unit``.
+
+    It is the expected squared error of ``interpolate`` with the same arguments
+    if the variogram is right. It depends on the variogram and on where the
+    neighbors are, never on their values, so it does not reveal a wrong
+    variogram, a trend or a bad sample. Its square root is a standard error, not
+    a confidence interval.
+
+    It is zero at a sample, also with a nugget, because ``interpolate`` returns
+    the observed value there. ``None`` cells are those of ``interpolate``.
+    """
+    source = _samples_in(samples)
+    target = _geometry_in(destination, samples.value_unit)
+    if not isinstance(method, Kriging):
+        raise GridError("invalid_method", "method", method, "a Kriging method")
+    _require_neighbor_count(method)
+    return _grid_out(ordinary_kriging_variance(
+        source, target, _variogram_in(method.variogram), radius=method.radius,
+        min_neighbors=method.min_neighbors, max_neighbors=method.max_neighbors))
+
+
+def convex_hull(samples: SampleSet) -> Polygon:
+    """Return the smallest convex polygon that contains every sample location.
+
+    Pass it to ``mask_centers`` to drop the cells outside, which are
+    extrapolated. A cell inside can still be far from every sample or badly
+    estimated: the hull says nothing about the quality of a value.
+
+    Needs three samples that are not in a line, and at most 64 hull vertices,
+    the limit of a ``Polygon`` ring.
+    """
+    return _polygon_out(_convex_hull(_samples_in(samples)))
 
 
 def mask_centers(grid: Grid, polygon: Polygon) -> Grid:

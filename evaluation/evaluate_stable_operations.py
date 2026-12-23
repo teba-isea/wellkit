@@ -452,6 +452,14 @@ def check_spatial():
     estimate = check("interpolate", samples=samples, destination=centers,
                      method=spatial.ThinPlate(max_neighbors=3))
     assert isclose(estimate.values[0], 0.25, rel_tol=1e-12)
+    # Two samples 1 m apart at their midpoint: weights 1/2, variance 1/2 + 1/2 - 1/2.
+    pair = spatial.SampleSet(samples=samples.samples[:2], value_unit="m", **frame)
+    variance = check("kriging_variance", samples=pair,
+                     destination=spatial.GridGeometry(x=(0.5,), y=(0.0,), **frame),
+                     method=spatial.Kriging(variogram=spatial.LinearVariogram(nugget=0.0, slope=1.0),
+                                            max_neighbors=2))
+    assert variance.values == (0.5,) and variance.value_unit == "m²"
+    assert check("convex_hull", samples=samples).exterior == ((0, 0), (1, 0), (0, 1), (0, 0))
     assert check("mask_centers", grid=grid, polygon=square(0.5, 2.0)).values == (None, None, None, 1)
     assert check("polygon_area", polygon=square(0.0, 2.0)) == 4
     # Cells of 1 m2: values 1 and 1 lie in x = 0.5 to 1.5, over a polygon of 4 m2.

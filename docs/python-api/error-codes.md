@@ -40,6 +40,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `budget_exceeded` | [sweep](sweep.md) |
 | `calendar_domain` | [decline](decline.md), [typewell](typewell.md), [monthly history](production-clock.md) |
 | `collapsed_rate_bounds` | [decline](decline.md) |
+| `collinear_samples` | [spatial](spatial.md) |
 | `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history) |
 | `constitutive_point_required` | [closed tank](reservoir.md#rejections) |
 | `controls_not_used` | [aquifer response](reservoir.md#aquifer_response) |
@@ -114,7 +115,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `insufficient_data` | [decline](decline.md), [production](production.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `insufficient_history` | [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `insufficient_observations` | [closed tank](reservoir.md#rejections) |
-| `insufficient_points` | [decline](decline.md), [series](series.md) |
+| `insufficient_points` | [decline](decline.md), [series](series.md), [spatial](spatial.md) |
 | `insufficient_table` | [closed tank](reservoir.md#rejections) |
 | `integer_offset_required` | [series](series.md) |
 | `integration_failed` | [smooth THM](decline.md#smooth-transient-hyperbolic-decline) |

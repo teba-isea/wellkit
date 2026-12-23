@@ -105,8 +105,10 @@ _OPERATIONS = {
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
     "spatial.contours": (spatial.contours, 1),
+    "spatial.convex_hull": (spatial.convex_hull, 1),
     "spatial.coverage_integral": (spatial.coverage_integral, 1),
     "spatial.interpolate": (spatial.interpolate, 1),
+    "spatial.kriging_variance": (spatial.kriging_variance, 1),
     "spatial.mask_centers": (spatial.mask_centers, 1),
     "spatial.overlay": (spatial.overlay, 1),
     "spatial.polygon_area": (spatial.polygon_area, 1),
@@ -379,7 +381,8 @@ def call(operation_id: str, request: dict) -> dict:
                                "contract. Declare b, or fit rates with decline.fit_rate_time",
                                code="experimental_operation", field="b")
         # The codec would only say "unexpected fields"; name the missing one.
-        if name == "spatial.interpolate" and _lacks_neighbor_count(request_args.get("method")):
+        if (name in ("spatial.interpolate", "spatial.kriging_variance")
+                and _lacks_neighbor_count(request_args.get("method"))):
             raise WellkitError("invalid_options: method.max_neighbors is missing. Expected the number "
                                "of nearest samples to use, for example 8",
                                code="invalid_options", field="max_neighbors")
