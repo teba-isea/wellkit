@@ -45,6 +45,18 @@ assert set(sys.argv[2:]).isdisjoint(sys.modules), sys.argv
     assert result.stderr == ""
 
 
+def test_original_root_module_attributes_resolve():
+    code = """
+import importlib
+import wellkit
+
+for name in ("decline", "production", "series", "serialize", "typewell"):
+    assert name in dir(wellkit)
+    assert getattr(wellkit, name) is importlib.import_module("wellkit." + name)
+"""
+    subprocess.run([sys.executable, "-I", "-W", "error", "-c", code], check=True)
+
+
 @pytest.mark.parametrize("name", EXPERIMENTAL)
 def test_experimental_export_warns_once_per_module(name):
     code = """
@@ -60,9 +72,10 @@ with warnings.catch_warnings(record=True) as caught:
     if name in ("wellkit.statistical_decline", "wellkit.statistical_batch"):
         assert {"numpy", "scipy"}.isdisjoint(sys.modules)
 
-    first, *rest = module.__all__
+    first = next(export for export in module.__all__
+                 if getattr(vars(module)[export], "__stability__", module.__stability__) == "experimental")
     getattr(module, first)
-    for export in rest:
+    for export in module.__all__:
         getattr(module, export)
     assert importlib.import_module(name) is module
     getattr(importlib.reload(module), first)
@@ -152,6 +165,48 @@ assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
 assert "mixed_fixture.neighbour" in str(caught[0].message), caught
 """
     subprocess.run([sys.executable, "-I", "-c", code, str(tmp_path)], check=True)
+
+
+def test_promoted_operations_match_hand_worked_cases():
+    subprocess.run([sys.executable, "-I", str(ROOT / "evaluation/evaluate_stable_operations.py")], check=True)
+
+
+def test_neighbours_of_promoted_operations_warn():
+    code = """
+from dataclasses import fields
+import warnings
+from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir, series
+
+warnings.filterwarnings("error", category=ExperimentalWarning)
+exports = {
+    multiphase: ("forecast_oil_continuous", "forecast_gas_continuous"),
+    production_clock: ("prepare_monthly_history", "prepare_monthly_windows"),
+    ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
+    reservoir: ("forecast", "forecast_tabulated"),
+    series: ("bourdet_derivative",),
+}
+for module, names in exports.items():
+    for name in names:
+        try:
+            getattr(module, name)
+        except ExperimentalWarning as exc:
+            assert name in str(exc)
+        else:
+            raise AssertionError(name)
+
+for name in ("VerticalDisk", "HorizontalIsotropic", "HorizontalAnisotropic", "HorizontalPartial",
+             "FracturedSlabs", "FracturedRectangle", "ConstantProductivity"):
+    # Exercise dispatch with a previously obtained input, independently of export access.
+    record = vars(reservoir)[name]
+    well = record(**{field.name: 1 for field in fields(record)})
+    try:
+        reservoir.productivity(well)
+    except ExperimentalWarning as exc:
+        assert name in str(exc)
+    else:
+        raise AssertionError(name)
+"""
+    subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
 def test_fractional_decline_members_warn_on_call():

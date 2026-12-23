@@ -4,7 +4,7 @@ Single-phase closed-tank physics. A well spec gives a pseudo-steady-state (PSS) 
 
 Tank forecasts, schedules and fits use reservoir volumes. The radial transient route `radial_surface_rate` reports surface m³/s using the supplied formation volume factor B. Keep that basis with every stored rate. Choose the geometry and fluid inputs explicitly. Rejections raise `wellkit.WellkitError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
 
-| Operation | Computes | Spec (Spanish) |
+| Operation | Computes | Specification |
 | --- | --- | --- |
 | [`productivity`](#productivity) | J and geometry terms of a well spec | [vertical](../../specs/pvt-vertical-coverage.md), [horizontal](../../specs/pvt-horizontal-coverage-contract.md), [fractured](../../specs/pvt-fracture-coverage-contract.md) |
 | [`forecast`](#forecast) | Closed tank at constant pwf with constant J and S | [pvt-pss-material-balance](../../specs/pvt-pss-material-balance.md) |
@@ -40,6 +40,23 @@ productivity(well: Well) -> Productivity
 ```
 
 Returns `Productivity(well, productivity_m3_per_pa_s, terms)`. `terms` maps the geometry quantities behind J to their values, for example `total_resistance` and `dietz_shape_factor` for `VerticalRectangle`, `restricted_entry_skin` for `HorizontalPartial`, or `resistance_pa_s_per_m3` for the fractured specs. `terms` is empty for `ConstantProductivity`.
+
+The constant-property `VerticalRectangle` mode is stable in Python and JSON.
+It gives J in reservoir m³/(Pa·s). Its input and result records can be serialized
+with the [envelope API](serialization.md). Other well modes warn when called.
+See the [rectangle contract](../../specs/pvt-vertical-rectangle.md) and
+[installed API example](../../examples/vertical_rectangle_productivity.py).
+
+For `VerticalRectangle`, `Productivity.terms` contains these entries.
+
+| Key | Unit | Meaning |
+| --- | --- | --- |
+| `area_m2` | m² | Product of the drainage rectangle sides |
+| `aspect_ratio` | Dimensionless | Longer side divided by shorter side |
+| `equal_area_radius_m` | m | Radius of a circle with the same drainage area |
+| `dietz_shape_factor` | Dimensionless | Centered rectangular drainage shape factor |
+| `geometric_resistance` | Dimensionless | PSS flow resistance from the geometry |
+| `total_resistance` | Dimensionless | Geometric resistance plus skin |
 
 Main rejections: a domain bound above is violated (`aspect_domain`, `unsupported_aspect_ratio`, `penetration_domain`, `conductivity_window`, and similar), a nonpositive total resistance, or J that cannot be represented. An unknown spec type raises `unsupported_well`.
 

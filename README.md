@@ -64,6 +64,12 @@ data. Mark project-defined options and defaults separately.
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
+Stable operations include monthly phase forecasts and water cut, monthly
+ratio derivation, declared interval history, geometric time grids, and
+constant-property productivity for centered vertical wells in rectangles.
+See the [Python module references](docs/python-api/README.md) and
+[JSON operations](docs/python-api/serialization.md#call-with-json-values).
+
 Use the [serialization API](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/serialization.md) to store and restore stable inputs and results as strict JSON.
 
 ## Where to go next

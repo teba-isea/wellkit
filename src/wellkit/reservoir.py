@@ -30,7 +30,7 @@ from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
-from ._warnings import _warn_on_experimental_exports
+from ._warnings import _warn_experimental, _warn_on_experimental_exports
 
 __stability__ = "experimental"
 
@@ -57,6 +57,8 @@ _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
 @dataclass(frozen=True, kw_only=True)
 class VerticalDisk:
     """Vertical well at the center of a sealed disk, finite well radius."""
+    __stability__ = "experimental"
+
     permeability_m2: float
     thickness_m: float
     viscosity_pa_s: float
@@ -68,6 +70,8 @@ class VerticalDisk:
 @dataclass(frozen=True, kw_only=True)
 class VerticalRectangle:
     """Small-radius vertical well at the center of a sealed rectangle, aspect 1 to 4."""
+    __stability__ = "stable"
+
     permeability_m2: float
     thickness_m: float
     viscosity_pa_s: float
@@ -80,6 +84,8 @@ class VerticalRectangle:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalIsotropic:
     """Babu-Odeh centered horizontal well, full penetration, isotropic box."""
+    __stability__ = "experimental"
+
     permeability_m2: float
     viscosity_pa_s: float
     box_x_m: float
@@ -92,6 +98,8 @@ class HorizontalIsotropic:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalAnisotropic:
     """Babu-Odeh centered horizontal well, full penetration, diagonal kx/kz anisotropy."""
+    __stability__ = "experimental"
+
     permeability_x_m2: float
     permeability_z_m2: float
     viscosity_pa_s: float
@@ -105,6 +113,8 @@ class HorizontalAnisotropic:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalPartial:
     """Babu-Odeh Case 1 centered isotropic horizontal well, 0.5 <= L/b <= 1."""
+    __stability__ = "experimental"
+
     permeability_m2: float
     viscosity_pa_s: float
     box_x_m: float
@@ -117,6 +127,8 @@ class HorizontalPartial:
 @dataclass(frozen=True, kw_only=True)
 class FracturedSlabs:
     """Infinite-conductivity fracture between two equal closed linear slabs."""
+    __stability__ = "experimental"
+
     permeability_m2: float
     area_per_side_m2: float
     half_spacing_m: float
@@ -126,6 +138,8 @@ class FracturedSlabs:
 @dataclass(frozen=True, kw_only=True)
 class FracturedRectangle:
     """Finite-conductivity full-span fracture in a closed rectangle."""
+    __stability__ = "experimental"
+
     permeability_m2: float
     fracture_conductivity_m3: float
     half_width_m: float
@@ -137,6 +151,8 @@ class FracturedRectangle:
 @dataclass(frozen=True, kw_only=True)
 class ConstantProductivity:
     """A productivity index the caller already knows, in reservoir m3/(Pa*s)."""
+    __stability__ = "experimental"
+
     productivity_m3_per_pa_s: float
 
 
@@ -173,6 +189,8 @@ def _kernel_well(well):
 @dataclass(frozen=True, kw_only=True)
 class Productivity:
     """Pseudo-steady-state productivity of one well spec, with the geometry terms behind it."""
+    __stability__ = "stable"
+
     well: Well
     productivity_m3_per_pa_s: float
     terms: dict[str, float]
@@ -185,7 +203,21 @@ class Forecast:
 
 
 def productivity(well: Well) -> Productivity:
-    """Productivity J of a well spec; geometry specs report their resistance terms."""
+    """Return J in reservoir m³/(Pa·s), with resistance terms for geometry inputs."""
+    if type(well) in _KERNELS or type(well) is ConstantProductivity:
+        if type(well) is not VerticalRectangle:
+            scope = f"wellkit.reservoir.productivity with {type(well).__name__}"
+            _warn_experimental(f"{scope} is experimental and may change in any minor release.",
+                               once=scope)
+        return _productivity(well)
+    raise WellkitError(f"expected a supported well record, got {type(well).__name__}",
+                       code="unsupported_well", field="well")
+
+
+productivity.__stability__ = "stable"
+
+
+def _productivity(well: Well) -> Productivity:
     if type(well) is ConstantProductivity:
         j = well.productivity_m3_per_pa_s
         if type(j) not in (int, float) or not isfinite(j) or j < 0:
@@ -201,7 +233,7 @@ def productivity(well: Well) -> Productivity:
 def forecast(well: Well, times_s, *, initial_pressure_pa: float, bottomhole_pressure_pa: float,
              storage_m3_per_pa: float) -> Forecast:
     """Closed-tank PSS forecast at constant bottomhole pressure with the well's constant J."""
-    j = productivity(well)
+    j = _productivity(well)
     states = pss_material_balance(
         times_s, initial_pressure_pa=initial_pressure_pa,
         bottomhole_pressure_pa=bottomhole_pressure_pa, storage_m3_per_pa=storage_m3_per_pa,

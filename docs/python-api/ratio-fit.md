@@ -7,7 +7,11 @@ Use `wellkit.ratio_fit` to fit one effective ratio from paired, full calendar-mo
 3. Call `project_monthly_ratios(fit, primary_forecast, gas_basis=..., extrapolate=True)` to explicitly permit evaluation beyond the fit window. The first forecast month must follow the last month in the supplied history. Projection uses the calendar origin and cumulative balance of that full history. Projection validates the selected method and axis, fit dates, coefficients, reference, coordinate bounds and closing balance.
 4. Pass the returned `MonthlyRatios` directly to `multiphase.forecast_oil` or `multiphase.forecast_gas`. The other ratio argument may take an independent fitted schedule or a `ConstantRatio`.
 
-Each coordinate locates an effective interval observation at its calendar or primary-volume midpoint. The fitted ratio applies to the entire month. Linear projections that become negative raise a typed error. Results describe deterministic scenarios conditional on the historical window, selected equations and primary forecast. The API is experimental and the records are outside the stable JSON registry.
+Each coordinate locates an effective interval observation at its calendar or primary-volume midpoint. The fitted ratio applies to the entire month. Linear projections that become negative raise a typed error. Results describe deterministic scenarios conditional on the historical window, selected equations and primary forecast.
+
+`derive_monthly_ratios` and its history records have a stable [JSON contract](serialization.md#call-with-json-values). `history.closing_primary_volume` is a `Fraction` to preserve the exact balance across JSON round trips. Use `float(history.closing_primary_volume)` to round it to a float in STB for oil or scf for gas.
+
+Fitting, comparison and projection remain experimental Python operations. The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
 
 ## Delivery checks
 

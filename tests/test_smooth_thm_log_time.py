@@ -16,6 +16,16 @@ def test_smooth_model_is_python_only():
     assert error.value.code == "unsupported_serialization"
 
 
+@pytest.mark.parametrize(("count", "code"), [
+    pytest.param(-(10**5000), "invalid_count", id="huge-negative"),
+    pytest.param(10**5000, "numeric_range", id="huge-positive"),
+])
+def test_log_time_grid_reports_unrepresentable_counts(count, code):
+    with pytest.raises(WellkitError, match="count must be from 2 through") as error:
+        series.log_time_grid(1, 2, count=count)
+    assert error.value.code == code and error.value.field == "count"
+
+
 def test_unrepresentable_smooth_interval_raises_typed_error():
     curve = decline.SmoothTHM(q0_bbl_day=float_info.max, decline_per_day=0.001,
                               final_b=1, telf_days=10)

@@ -19,6 +19,30 @@ SOURCES = [
     *(PACKAGE / "_kernels" / "pvt").glob("fetkovich_late*.py"),
 ]
 
+PROMOTED_SOURCES = {
+    "multiphase.py": {
+        "water_cut", "forecast_oil", "forecast_gas", "_oil_months", "_reported_volumes",
+        "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",
+    },
+    "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
+    "reservoir.py": {"productivity"},
+    "_kernels/production_clock.py": {
+        "prepare_interval_history", "_covered_report_data", "_nonnegative", "_divide",
+    },
+    "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_number", "_positive_result"},
+}
+
+FORMATTED_CODES = {
+    "multiphase.py": {"f'invalid_{phase}'": {"invalid_primary", "invalid_associated"}},
+    "vertical_rectangle_pss.py": {
+        "f'invalid_{name}'": {
+            "invalid_permeability_m2", "invalid_thickness_m", "invalid_viscosity_pa_s",
+            "invalid_well_radius_m", "invalid_side_x_m", "invalid_side_y_m", "invalid_skin",
+        },
+    },
+}
+RECTANGLE_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
+
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
     "alignment.py": {"_fail": 0},
@@ -28,7 +52,11 @@ FORWARDING = {
     "classic_rate_time.py": {"_float": 1},
     "discount.py": {"_label": 1, "_number": 1},
     "log_time.py": {"_number": 1},
+    "multiphase.py": {"_number": 2},
     "numerics.py": {"_number": 1},
+    "production_clock.py": {"_nonnegative": 2},
+    "ratio_fit.py": {"_number": 2},
+    "vertical_rectangle_pss.py": {"_positive_result": 1},
 }
 
 
@@ -40,28 +68,35 @@ def _symbol(node):
     return ""
 
 
-def _literals(node):
+def _literals(node, formatted):
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return {node.value}
     if isinstance(node, ast.IfExp):
-        return _literals(node.body) | _literals(node.orelse)
+        return _literals(node.body, formatted) | _literals(node.orelse, formatted)
     if isinstance(node, ast.Name) and node.id == "code":
         return set()
+    if isinstance(node, ast.JoinedStr) and ast.unparse(node) in formatted:
+        return formatted[ast.unparse(node)]
     raise AssertionError(f"expected a literal code or forwarded code, got {ast.dump(node)}")
 
 
-def _source_codes(path):
+def _source_codes(path, symbols=None):
     forwarding = FORWARDING.get(path.name, {})
+    formatted = FORMATTED_CODES.get(path.name, {})
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    roots = [tree]
+    if symbols is not None:
+        roots = [node for node in tree.body if getattr(node, "name", None) in symbols]
+        assert {node.name for node in roots} == symbols, path
     codes = set()
-    for node in ast.walk(tree):
+    for node in (node for root in roots for node in ast.walk(root)):
         if isinstance(node, ast.Assign) and any(_symbol(target) == "code" for target in node.targets):
-            codes.update(_literals(node.value))
+            codes.update(_literals(node.value, formatted))
         if isinstance(node, ast.FunctionDef) and node.name in forwarding:
             names = [arg.arg for arg in node.args.args]
             for name, default in zip(reversed(names), reversed(node.args.defaults)):
                 if name == "code":
-                    codes.update(_literals(default))
+                    codes.update(_literals(default, formatted))
         if not isinstance(node, ast.Call):
             continue
         name = _symbol(node.func)
@@ -71,19 +106,25 @@ def _source_codes(path):
             assert path.name == "serialize.py"
         elif name in ("WellkitError", "_iterable", "_pairs"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
-            codes.update(_literals(keyword))
+            codes.update(_literals(keyword, formatted))
         elif name == "FitError" and path.name in ("arps_monthly.py", "arps_weighted.py"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
-            codes.update(_literals(keyword))
+            codes.update(_literals(keyword, formatted))
         elif name.endswith("Error") and name not in ("OverflowError",):
-            codes.update(_literals(node.args[0]))
+            codes.update(_literals(node.args[0], formatted))
         elif name in forwarding and len(node.args) > forwarding[name]:
-            codes.update(_literals(node.args[forwarding[name]]))
+            codes.update(_literals(node.args[forwarding[name]], formatted))
     return codes
 
 
 def test_stable_error_codes_match_documentation():
     actual = set().union(*(_source_codes(path) for path in SOURCES))
+    for path, symbols in PROMOTED_SOURCES.items():
+        codes = _source_codes(PACKAGE / path, symbols)
+        if path.endswith("vertical_rectangle_pss.py"):
+            # The public adapter supplies fixed units and context to the kernel.
+            codes -= RECTANGLE_KERNEL_SETUP
+        actual.update(codes)
     text = CATALOG.read_text(encoding="utf-8")
     documented = re.findall(r"^\| `([a-z][a-z0-9_]*)` \|", text, re.MULTILINE)
     assert len(documented) == len(set(documented))

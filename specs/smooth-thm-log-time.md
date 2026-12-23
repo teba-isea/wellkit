@@ -60,6 +60,9 @@ When float resolution cannot represent strictly increasing points,
 raise `numeric_range`. Invalid bounds and count use `invalid_time`
 and `invalid_count`. The [pinned Petbox grid][petbox-grid] uses a base-10
 NumPy grid with defaults. Here the domain and count are explicit.
+The grid definition is stable in Python and JSON. It is deterministic with
+binary64 rounding of intermediate points. Its unit is chosen by the caller
+and used consistently at both endpoints. The Bourdet derivative is experimental.
 
 `series.bourdet_derivative(times, values, *, smoothing_decades)` returns
 a tuple of derivatives at the supplied sample times. Inputs are paired,
@@ -94,10 +97,10 @@ Shape and value errors use `invalid_samples`, time errors use
 `invalid_time`, invalid windows use `invalid_smoothing`, and
 unrepresentable derivatives use `numeric_range`.
 
-The diagnostics are experimental Python functions. Their float tuples
-can be serialized by Wellkit's JSON value API. The smooth curve, like
-the segmented curve, is a Python-only model. Existing JSON operations
-retain their contracts.
+The stable log-time grid also has a named JSON operation. The experimental
+Bourdet derivative runs through Python and its float tuple can be serialized
+by Wellkit's JSON value API. The smooth curve, like the segmented curve, is
+a Python-only model.
 
 ## Acceptance
 

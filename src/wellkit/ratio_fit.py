@@ -62,6 +62,8 @@ _Forecast = Iterable[decline.MonthlyVolume] | Iterable[GasMonthlyVolume] | (
 class RatioObservation:
     """Effective ratio and the two coordinates of its historical interval."""
 
+    __stability__ = "stable"
+
     month: date
     time_days: float
     cumulative_primary: float
@@ -72,6 +74,8 @@ class RatioObservation:
 class RatioExclusion:
     """One month and the reason its ratio was excluded."""
 
+    __stability__ = "stable"
+
     month: date
     reason: Literal["missing_associated", "zero_primary", "no_production",
                     "outside_window", "zero_ratio"]
@@ -81,11 +85,13 @@ class RatioExclusion:
 class RatioHistory:
     """Derived observations on one reporting basis, in chronological order."""
 
+    __stability__ = "stable"
+
     kind: _RatioKind
     gas_basis: GasStandard
     prior_primary_volume: float
     observations: tuple[RatioObservation, ...]
-    _closing_balance: Fraction = field(repr=False)
+    closing_primary_volume: Fraction
     exclusions: tuple[RatioExclusion, ...] = field(default=(), repr=False)
 
 
@@ -220,9 +226,18 @@ def derive_monthly_ratios(
 ) -> RatioHistory:
     """Divide paired, realized monthly volumes in their declared surface units."""
     if kind not in ("GOR", "WOR", "CGR", "WGR"):
-        raise WellkitError("kind must be GOR, WOR, CGR or WGR", code="invalid_kind")
-    if type(allow_missing_associated) is not bool or type(allow_zero_primary) is not bool:
-        raise WellkitError("exclusion options must be booleans", code="invalid_exclusion")
+        raise WellkitError(f"kind must be GOR, WOR, CGR or WGR, got {kind!r}",
+                           code="invalid_kind", field="kind")
+    for field_name, option in (("allow_missing_associated", allow_missing_associated),
+                               ("allow_zero_primary", allow_zero_primary)):
+        if type(option) is bool:
+            continue
+        if type(option) is int and option.bit_length() > 128:
+            label = f"an integer with {option.bit_length()} bits"
+        else:
+            label = repr(option)
+        raise WellkitError(f"{field_name} must be True or False, got {label}",
+                           code="invalid_exclusion", field=field_name)
     basis = _gas_standard(gas_basis)
     prior = _number(prior_primary_volume, "prior_primary_volume", "invalid_primary")
     is_gas = kind in ("CGR", "WGR")
@@ -234,7 +249,10 @@ def derive_monthly_ratios(
     if associated_months - primary_months or (
         not allow_missing_associated and primary_months != associated_months
     ):
-        raise WellkitError("associated and primary months must match", code="ratio_coverage")
+        missing = sorted(primary_months - associated_months)
+        extra = sorted(associated_months - primary_months)
+        raise WellkitError(f"associated and primary months must match, missing {missing}, extra {extra}",
+                           code="ratio_coverage")
 
     balance = Fraction(prior)
     origin = next(iter(primary_volumes))
@@ -253,10 +271,13 @@ def derive_monthly_ratios(
         elif allow_zero_primary:
             exclusions.append(RatioExclusion(month, "zero_primary"))
         else:
-            raise WellkitError("positive associated volume with zero primary volume",
+            raise WellkitError(f"associated volume {secondary} must be zero when primary volume is zero",
                                code="zero_primary", context={"month": month})
         observations.append(RatioObservation(month, days, cumulative, value))
     return RatioHistory(kind, basis, prior, tuple(observations), balance, tuple(exclusions))
+
+
+derive_monthly_ratios.__stability__ = "stable"
 
 
 def _phase_volumes(records, is_gas, *, phase, allow_gaps=False):
@@ -344,7 +365,7 @@ def fit_monthly_ratio(
         skipped_months=tuple(exclusion.month for exclusion in exclusions),
         coordinate_min=min(coordinates), coordinate_max=reference, rank=rank,
         condition_number=condition, residuals=residuals, rmse=rmse,
-        _closing_balance=history._closing_balance,
+        _closing_balance=history.closing_primary_volume,
         exclusions=tuple(exclusions),
     )
 

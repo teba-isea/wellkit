@@ -1,6 +1,7 @@
 # Production clocks
 
-`wellkit.production_clock` is experimental. See the [contract](../../specs/production-clock.md)
+`wellkit.production_clock` offers stable declared interval history and experimental
+monthly history and forecast clocks. See the [contract](../../specs/production-clock.md)
 and [runnable example](../../examples/production_clock.py).
 
 Pass a series of `MonthlyReport(month, through, available_on, volume, active_days)`
@@ -71,6 +72,9 @@ cumulative volumes.
 
 ## Declared interval history
 
+`prepare_interval_history` and the interval records are stable in Python and
+through [`wellkit.call`](serialization.md#call-with-json-values).
+
 `prepare_interval_history(reports, *, periods, start, cutoff)` takes
 ordered `series.Period` values covering every day from `start` through
 `cutoff` exclusive. Use `IntervalReport(start, stop, available_on, volume,
@@ -79,4 +83,7 @@ inclusive for releases. Keep a period in the grid when its report is missing.
 
 Each `IntervalHistoryRow` gives the original period, selected release,
 observed values, normalized rates, midpoint ages in days and any exclusion.
+Rates use the supplied volume unit per day. Invalid periods or report data
+raise `invalid_history`, conflicting exposures or duplicate release dates
+raise `conflicting_history`, and unrepresentable values raise `numeric_range`.
 See the [interval history contract](../../specs/interval-history.md).

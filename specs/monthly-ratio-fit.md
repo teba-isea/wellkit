@@ -1,6 +1,7 @@
 # Monthly effective production ratio fits
 
-Status: experimental Python API.
+Monthly ratio derivation is stable in Python and JSON. Fitting and projection
+are experimental Python operations.
 
 ## Sources and scope
 
@@ -12,6 +13,11 @@ The read-only 5K inventory identifies a ratio fit in pyResToolbox and phase yiel
 The implementation uses the published equations and Wellkit's own calendar, unit and fitting conventions. Runtime dependencies are NumPy and SciPy.
 
 ## Derive
+
+Wellkit defines the pairing, midpoint coordinates and reporting conventions
+for these effective ratios. The result inherits measurement uncertainty from
+both volumes and the shared gas basis. Ratios are particularly sensitive to
+small positive primary volumes. The method supplies no uncertainty interval.
 
 `wellkit.ratio_fit.derive_monthly_ratios(kind, primary, associated, *, gas_basis, prior_primary_volume=0, allow_missing_associated=False, allow_zero_primary=False)` returns an immutable `RatioHistory` for one ratio. Use the same gas reporting conditions across all inputs and later delivery. `GasStandard` declares a single shared basis, as in [5N](multiphase-monthly.md). Gas volumes are always scf; no pressure or temperature conversion is performed. Oil and associated liquid inputs use complete `decline.MonthlyVolume`. Gas uses `multiphase.GasMonthlyVolume`. The records identify month and volume while the ratio kind declares the associated phase.
 
@@ -30,6 +36,13 @@ cumulative_primary_m = prior_primary_volume + sum(V_j for j < m) + V_m / 2
 ```
 
 The cumulative origin is the caller's opening balance in primary volume units, default zero. Half the interval volume locates the effective observation in primary-volume space and assumes no intra-month production profile. Calendar time still advances during shut-ins. A 0/0 month is retained with `value=None` and excluded from fitting. Positive associated volume at zero primary volume raises an error by default. Set `allow_zero_primary=True` to retain the interval with `value=None`. An absent associated report also gives `value=None`. The full primary history still determines the time origin and cumulative coordinates. `history.exclusions` contains one immutable `RatioExclusion(month, reason)` for each undefined observation, in calendar order. Reasons are `missing_associated` for absent reports, `no_production` for paired zeros, and `zero_primary` for a positive associated volume at zero primary. A zero numerator with positive primary volume produces an exact zero ratio. Supply realized volumes with any availability already applied.
+
+`closing_primary_volume` adds the opening balance and every primary interval
+volume in STB for oil or scf for gas. It is a `Fraction` to preserve the exact
+balance of the supplied values across JSON round trips. Use
+`float(history.closing_primary_volume)` for a rounded floating-point value.
+The `outside_window` and `zero_ratio` exclusion reasons belong to the
+experimental fit.
 
 ## Fit
 

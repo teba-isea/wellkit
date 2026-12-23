@@ -16,6 +16,9 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"multiphase.forecast_gas" = 1
+"multiphase.forecast_oil" = 1
+"multiphase.water_cut" = 1
 "production.compare_monthly" = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
@@ -23,6 +26,9 @@ schema = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
+"production_clock.prepare_interval_history" = 1
+"ratio_fit.derive_monthly_ratios" = 1
+"reservoir.productivity" = 1
 "series.average_daily_rate" = 1
 "series.combine_columns" = 1
 "series.convert_series" = 1
@@ -34,6 +40,7 @@ schema = 1
 "series.group_observations" = 1
 "series.integrate" = 1
 "series.interpolate" = 1
+"series.log_time_grid" = 1
 "series.moving_reduce" = 1
 "series.observation_change" = 1
 "series.pearson" = 1
@@ -126,6 +133,17 @@ schema = 1
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
 "decline.solve_target_eur" = "experimental"
+"multiphase.ConstantRatio" = "stable"
+"multiphase.GasMonthlyVolume" = "stable"
+"multiphase.GasStandard" = "stable"
+"multiphase.MonthlyRatio" = "stable"
+"multiphase.MonthlyRatios" = "stable"
+"multiphase.PhaseForecast" = "stable"
+"multiphase.PhaseForecastRow" = "stable"
+"multiphase.PhaseVolume" = "stable"
+"multiphase.forecast_gas" = "stable"
+"multiphase.forecast_oil" = "stable"
+"multiphase.water_cut" = "stable"
 "production.AssumedDeclineForecast" = "experimental"
 "production.ModularMonthlyForecast" = "experimental"
 "production.MonthlyExponential" = "experimental"
@@ -138,8 +156,17 @@ schema = 1
 "production.forecast_monthly_assumed_decline" = "experimental"
 "production.forecast_monthly_modular" = "experimental"
 "production.forecast_monthly_with_fallback" = "experimental"
+"production_clock.IntervalHistoryRow" = "stable"
+"production_clock.IntervalReport" = "stable"
+"production_clock.prepare_interval_history" = "stable"
+"ratio_fit.RatioExclusion" = "stable"
+"ratio_fit.RatioHistory" = "stable"
+"ratio_fit.RatioObservation" = "stable"
+"ratio_fit.derive_monthly_ratios" = "stable"
+"reservoir.Productivity" = "stable"
+"reservoir.VerticalRectangle" = "stable"
+"reservoir.productivity" = "stable"
 "series.bourdet_derivative" = "experimental"
-"series.log_time_grid" = "experimental"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
@@ -163,6 +190,7 @@ schema = 1
 "production.compare_monthly" = ["FreeB"]
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
+"reservoir.productivity" = ["ConstantProductivity","FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
 
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
@@ -348,6 +376,12 @@ contracts = [
     "typewell-events",
     "typewell-forecast",
 ]
+
+[workflows.vertical_rectangle_productivity]
+purpose = "Calculate constant-property productivity of a centered vertical well in a sealed rectangle"
+example = "examples/vertical_rectangle_productivity.py"
+routes = ["reservoir.productivity", "reservoir.VerticalRectangle"]
+contracts = ["pvt-vertical-rectangle"]
 
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"

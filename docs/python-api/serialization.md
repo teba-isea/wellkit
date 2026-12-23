@@ -1,8 +1,7 @@
 # Serialization for public records
 
 Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
-records from `production`, `decline`, `typewell` and `series`. Functions
-in those modules continue to accept Python values and return their documented
+records from stable operations. Those functions continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
 The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-modular-monthly-fitting-and-log-time-diagnostics)
@@ -112,9 +111,17 @@ An opt-in addition that leaves existing requests and their responses unchanged
 keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
 
-The JSON boundary covers `production`, `decline`, `typewell` and `series`
-in their stable modes. See [API stability](../stability.md) for the
-experimental free-b modes available through the Python API.
+The JSON boundary also covers these stable operations in experimental modules.
+
+| Operation | Registered inputs and results |
+| --- | --- |
+| `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
+| `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
+| `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
+| `reservoir.productivity` | `VerticalRectangle`, `Productivity` for a constant-property rectangle |
+
+See [API stability](../stability.md) for the experimental modes available
+through the Python API.
 
 The experimental `ArpsProfile`, `ArpsTransition` and `ArpsDiagnostics`
 records are Python-only. Use the Python API for these records and

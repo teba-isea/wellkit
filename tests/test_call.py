@@ -4,7 +4,7 @@ import importlib
 import inspect
 import json
 import tomllib
-from dataclasses import is_dataclass
+from dataclasses import is_dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -12,7 +12,8 @@ import pytest
 
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
-    series as s, to_dict, typewell as t,
+    multiphase as mp, production_clock as clock, reservoir, series as s, to_dict,
+    typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -35,8 +36,30 @@ OBS = ((JAN, 1), (FEB, 3))
 PERIOD = s.Period(JAN, MAR)
 NULL_POLICY = {"min_points": 1, "null_policy": "omit"}
 METHOD = {"missing": "raise"}
+BASIS = mp.GasStandard(14.73, 60)
+WELL = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,
+                                   well_radius_m=0.1, side_x_m=1000, side_y_m=1000, skin=1)
 
 REQUESTS = {
+    "multiphase.forecast_gas": {
+        "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
+        "cgr": mp.ConstantRatio("CGR", 4), "wgr": mp.ConstantRatio("WGR", 1), "gas_basis": BASIS,
+    },
+    "multiphase.forecast_oil": {
+        "primary": VOLUMES, "gor": mp.ConstantRatio("GOR", 10), "gas_basis": BASIS,
+        "wor": mp.MonthlyRatios("WOR", [mp.MonthlyRatio(volume.month, 0.5) for volume in VOLUMES]),
+    },
+    "multiphase.water_cut": {"oil_bbl": 3, "water_bbl": 1},
+    "production_clock.prepare_interval_history": {
+        "reports": (clock.IntervalReport(JAN, MAR, MAR, 600, 30),),
+        "periods": (PERIOD,), "start": JAN, "cutoff": MAR,
+    },
+    "ratio_fit.derive_monthly_ratios": {
+        "kind": "WGR", "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
+        "associated": (d.MonthlyVolume(FEB, 29),), "gas_basis": BASIS,
+    },
+    "reservoir.productivity": {"well": WELL},
+    "series.log_time_grid": {"start": 1, "stop": 16, "count": 3},
     "decline.effective_to_nominal": {"effective": 0.2, **FRACTION},
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
                          "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
@@ -156,6 +179,25 @@ def test_json_call_matches_python_and_carries_contract(name):
     assert reply["wellkit"] == __version__
     assert from_dict(reply["result"]) == expected
     assert json.dumps(reply, allow_nan=False) == json.dumps(call(name, request), allow_nan=False)
+
+
+@pytest.mark.parametrize(("name", "request_changes", "code", "field", "details"), [
+    ("reservoir.productivity", {"well": replace(WELL, side_x_m=1e200, side_y_m=1e200)},
+     "area_range", "area_m2", ("through", "e+400")),
+    ("reservoir.productivity", {"well": replace(WELL, permeability_m2=1e-308, thickness_m=1e-308)},
+     "productivity_range", "productivity_m3_per_pa_s", ("through", "e-614")),
+    ("production_clock.prepare_interval_history",
+     {"reports": REQUESTS["production_clock.prepare_interval_history"]["reports"] * 2},
+     "conflicting_history", "available_on", ("2024-03-01", "At most one")),
+    ("ratio_fit.derive_monthly_ratios", {"allow_missing_associated": 1},
+     "invalid_exclusion", "allow_missing_associated", ("True or False", "got 1")),
+])
+def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code, field, details):
+    reply = call(name, _wire(REQUESTS[name] | request_changes))
+    assert not reply["ok"], reply
+    error = reply["error"]
+    assert (error["code"], error["field"]) == (code, field)
+    assert all(detail in error["message"] for detail in details), error
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
