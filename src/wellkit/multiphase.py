@@ -10,7 +10,7 @@ from math import isfinite
 from typing import Literal
 
 from . import decline, production
-from ._errors import WellkitError
+from ._errors import WellkitError, _ValueRejection
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
 from ._warnings import _warn_experimental, _warn_on_experimental_exports
@@ -38,6 +38,20 @@ __all__ = [
 
 _RatioKind = Literal["GOR", "WOR", "CGR", "WGR"]
 _SCF_PER_MMSCF = 1_000_000
+
+
+def _given(value):
+    """A rejected scalar as it is; anything larger by its type name."""
+    scalar = type(value) in (bool, int, float, str, date, Fraction, type(None))
+    return value if scalar else type(value).__name__
+
+
+def _checked(value, field, code, expected, *, unit="", **limits):
+    """_number with the shared rejection message."""
+    try:
+        return _number(value, field, code, **limits)
+    except WellkitError as exc:
+        raise _ValueRejection(exc.code, field, _given(value), expected, unit=unit) from None
 
 
 @dataclass(frozen=True)
@@ -107,9 +121,7 @@ class ProjectedMonthlyRatios(MonthlyRatios):
 
     def __post_init__(self):
         if type(self.kind) is not str or self.kind not in ("GOR", "WOR", "CGR", "WGR"):
-            got = repr(self.kind) if type(self.kind) is str else type(self.kind).__name__
-            raise WellkitError(f"kind must be GOR, WOR, CGR or WGR, got {got}",
-                               code="invalid_kind", field="kind")
+            raise _ValueRejection("invalid_kind", "kind", _given(self.kind), "GOR, WOR, CGR or WGR", unit="")
         object.__setattr__(self, "primary_volume_unit",
                            "scf" if self.kind in ("CGR", "WGR") else "STB")
         if self.gas_basis is not None:
@@ -119,11 +131,12 @@ class ProjectedMonthlyRatios(MonthlyRatios):
         pairs = []
         for pair in _iterable(self.primary_volumes, "primary_volumes", code="invalid_primary"):
             if type(pair) not in (tuple, list) or len(pair) != 2:
-                raise WellkitError("primary_volumes must hold (month, volume) pairs",
-                                   code="invalid_primary", field="primary_volumes")
+                raise _ValueRejection("invalid_primary", "primary_volumes", _given(pair), "(month, volume) pairs",
+                                      unit="")
             pairs.append((_monthly_label(pair[0]),
-                          _number(pair[1], f"primary_volumes in {self.primary_volume_unit}",
-                                  "invalid_primary")))
+                          _checked(pair[1], "primary_volumes", "invalid_primary",
+                                   f"a finite volume of 0 or more in {self.primary_volume_unit}",
+                                   unit=self.primary_volume_unit)))
         object.__setattr__(self, "primary_volumes", tuple(pairs))
 
 
@@ -228,22 +241,20 @@ class PrimaryCurve:
 
     def __post_init__(self):
         if not isinstance(self.curve, _PrimaryShape):
-            raise WellkitError(
-                "curve must be an Arps, Schedule, SEPD, PLE, Duong, LateBDF, ArpsProfile, "
-                f"ProductionCurve, SegmentedTHM or SmoothTHM, got {type(self.curve).__name__}",
-                code="invalid_primary", field="curve")
+            raise _ValueRejection(
+                "invalid_primary", "curve", type(self.curve).__name__,
+                "an Arps, Schedule, SEPD, PLE, Duong, LateBDF, ArpsProfile, ProductionCurve, "
+                "SegmentedTHM or SmoothTHM curve", unit="")
         if type(self.rate_unit) is not str or self.rate_unit not in ("STB/day", "scf/day"):
-            got = repr(self.rate_unit) if type(self.rate_unit) is str else type(self.rate_unit).__name__
-            raise WellkitError(f"rate_unit must be 'STB/day' or 'scf/day', got {got}",
-                               code="invalid_rate_unit", field="rate_unit")
+            raise _ValueRejection("invalid_rate_unit", "rate_unit", _given(self.rate_unit),
+                                  "'STB/day' or 'scf/day'", unit="")
         if isinstance(self.curve, _THM):
             if type(self.anchor) is not date:
-                raise WellkitError("anchor must be the datetime.date of elapsed day 0 of a THM curve, "
-                                   f"got {type(self.anchor).__name__}",
-                                   code="invalid_primary", field="anchor")
+                raise _ValueRejection("invalid_primary", "anchor", _given(self.anchor),
+                                      "the datetime.date of elapsed day 0 of the THM curve", unit="")
         elif self.anchor is not None:
-            raise WellkitError(f"anchor is only for THM curves; {type(self.curve).__name__} "
-                               "carries its own dates", code="invalid_primary", field="anchor")
+            raise _ValueRejection("invalid_primary", "anchor", _given(self.anchor),
+                                  f"None, because {type(self.curve).__name__} carries its own dates", unit="")
 
 
 @dataclass(frozen=True)
@@ -280,7 +291,10 @@ def forecast_oil_continuous(
     gas_basis: GasStandard, availability: float = 1, minimum_rate_bbl_day: float | None = None,
     clock: _ForecastClock | None = None,
 ) -> ContinuousForecast:
-    """Integrate stock-tank oil with GOR in scf/STB and WOR in bbl/bbl."""
+    """Integrate stock-tank oil with GOR in scf/STB and WOR in bbl/bbl.
+
+    minimum_rate_bbl_day is in STB/day; bbl_day is the library's field convention.
+    """
     from ._kernels.multiphase_continuous import forecast
 
     _warn_experimental_inputs(primary, (gor, wor), clock)

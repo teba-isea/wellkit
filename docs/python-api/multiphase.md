@@ -96,7 +96,7 @@ optional `minimum` and `maximum`, varies with age since `origin`. The
 experimental THM curves need `PrimaryCurve(..., anchor=date)`. Both warn.
 
 Set `availability` to scale delivered volumes once. Set
-`minimum_rate_bbl_day` (oil) or `minimum_rate_scf_day` (gas) to end production
+`minimum_rate_bbl_day` (oil, in STB/day) or `minimum_rate_scf_day` (gas) to end production
 on the first capacity rate at or below the limit. `elapsed_days` locates the stop from forecast start and
 `causes` gives the reason. A mid-month stop keeps the delivered volumes
 through the cutoff and divides those volumes by the full month's day count

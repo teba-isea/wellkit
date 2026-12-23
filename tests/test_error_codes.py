@@ -24,7 +24,7 @@ PROMOTED_SOURCES = {
     "multiphase.py": {
         "water_cut", "forecast_oil", "forecast_gas", "_oil_months", "_reported_volumes",
         "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",
-        "PrimaryCurve", "ProjectedMonthlyRatios", "forecast_oil_continuous", "forecast_gas_continuous",
+        "PrimaryCurve", "ProjectedMonthlyRatios", "_checked", "forecast_oil_continuous", "forecast_gas_continuous",
     },
     "_kernels/multiphase_continuous.py": None,
     "ratio_fit.py": {
@@ -78,13 +78,13 @@ FORWARDING = {
     "classic_rate_time.py": {"_float": 1},
     "discount.py": {"_label": 1, "_number": 1},
     "log_time.py": {"_number": 1},
-    "multiphase.py": {"_number": 2},
-    "multiphase_continuous.py": {"_number": 2},
+    "multiphase.py": {"_number": 2, "_checked": 2},
+    "multiphase_continuous.py": {"_checked": 2},
     "numerics.py": {"_number": 1},
     "production_clock.py": {"_nonnegative": 2},
     "pss_variable.py": {"_rejection": 0, "_items": 1},
     "reservoir.py": {"_rejection": 0, "_number": 1, "_items": 1},
-    "ratio_fit.py": {"_number": 2, "_choice": 3},
+    "ratio_fit.py": {"_number": 2, "_checked": 2, "_choice": 3},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
     "fractured_linear_pss.py": {"_representable": 1},
 }
@@ -143,7 +143,13 @@ def _source_codes(path, symbols=None):
         elif name == "FitError" and path.name in ("arps_monthly.py", "arps_weighted.py"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
             codes.update(_literals(keyword, formatted))
-        elif name.endswith("Error") and name not in ("OverflowError", "AssertionError"):
+        elif name == "_ValueRejection":
+            codes.update(_literals(node.args[0], formatted))
+        elif name == "AssertionError":
+            # One unreachable invariant; any other bare assertion is still a failure.
+            assert [ast.literal_eval(arg) for arg in node.args] == ["capacity stop outside exposure"]
+            assert path.name == "multiphase_continuous.py"
+        elif name.endswith("Error") and name != "OverflowError":
             codes.update(_literals(node.args[0], formatted))
         elif name in forwarding and len(node.args) > forwarding[name]:
             codes.update(_literals(node.args[forwarding[name]], formatted))

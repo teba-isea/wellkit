@@ -44,7 +44,8 @@ to use the supplied ratio and the realized primary volume for that month.
   the date of elapsed day 0.
 - `forecast_oil_continuous(primary, *, start, horizon, gor, wor, gas_basis,
   availability=1, minimum_rate_bbl_day=None, clock=None)` accepts GOR in
-  scf/STB and WOR in bbl/bbl. `forecast_gas_continuous` takes `cgr` and `wgr`,
+  scf/STB and WOR in bbl/bbl. Its limit is in STB/day; `bbl_day` in the name
+  is the field convention of the library. `forecast_gas_continuous` takes `cgr` and `wgr`,
   both in bbl/MMscf, and `minimum_rate_scf_day`.
 - `gas_basis` is the shared `GasStandard(pressure_psia, temperature_f)` for
   the primary gas curve and associated volumes or ratios that involve gas.

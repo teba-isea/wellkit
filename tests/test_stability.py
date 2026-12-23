@@ -370,6 +370,8 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
             return getattr(referenced(node.value, namespace), node.attr, None)
         return None
 
+    from wellkit.multiphase import _PrimaryCurve as PrimaryCurve
+
     for name, function in functions.items():
         hints = get_type_hints(function)
         accepted = set()
@@ -378,6 +380,9 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
             if parameter.default is inspect.Parameter.empty:
                 assert not requires_experimental(annotation), (name, parameter.name, annotation)
             accepted.update(mentioned(annotation))
+            # A record argument can carry an experimental input, as PrimaryCurve does a curve.
+            if annotation is PrimaryCurve:
+                accepted.update(mentioned(get_type_hints(annotation)["curve"]))
         assert not mentioned(hints.get("return")), (name, hints.get("return"))
         # Older entry points express the accepted types through dispatch.
         for node in ast.walk(ast.parse(inspect.getsource(function))):

@@ -208,8 +208,8 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.forecast` | Stable export |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | With `ForecastClock` or `PowerRatio` |
-| `wellkit.multiphase.forecast_oil_continuous` | With `ForecastClock` or `PowerRatio` |
+| `wellkit.multiphase.forecast_gas_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.forecast_oil_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
 | `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.forecast` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.productivity` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
