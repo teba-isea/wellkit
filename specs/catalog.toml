@@ -19,8 +19,18 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"fluids.gas_from_gravity" = 1
+"fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
+"fluids.gas_z_kareem" = 1
+"fluids.oil" = 1
+"fluids.oil_bubblepoint" = 1
+"fluids.water" = 1
+"fluids.water_saturated_volumetrics_mccain" = 1
+"fluids.water_solution_gas_mccain" = 1
 "fluids.water_viscosity_kestin" = 1
+"fluids.gas_from_composition" = 1
+"fluids.binary_gas_viscosity" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
 "multiphase.forecast_gas_continuous" = 1
@@ -45,10 +55,14 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = 1
 "ratio_fit.fit_monthly_ratio" = 1
 "ratio_fit.project_monthly_ratios" = 1
+"reservoir.aquifer_response" = 1
 "reservoir.fit" = 1
 "reservoir.forecast" = 1
 "reservoir.forecast_tabulated" = 1
 "reservoir.productivity" = 1
+"reservoir.radial_mean_rate" = 1
+"reservoir.radial_rate" = 1
+"reservoir.radial_surface_rate" = 1
 "series.average_daily_rate" = 1
 "series.bourdet_derivative" = 1
 "series.combine_columns" = 1
@@ -100,7 +114,7 @@ schema = 1
 "decline" = "stable"
 "typewell" = "stable"
 "series" = "stable"
-"fluids" = "experimental"
+"fluids" = "stable"
 "reservoir" = "experimental"
 "spatial" = "stable"
 "sweep" = "stable"
@@ -151,9 +165,6 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
-"fluids.GasFormationVolumeFactor" = "stable"
-"fluids.gas_volume_factor_from_z" = "stable"
-"fluids.water_viscosity_kestin" = "stable"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -195,6 +206,8 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = "stable"
 "ratio_fit.fit_monthly_ratio" = "stable"
 "ratio_fit.project_monthly_ratios" = "stable"
+"reservoir.AquiferResponse" = "stable"
+"reservoir.AquiferSample" = "stable"
 "reservoir.ConstantProductivity" = "stable"
 "reservoir.ConstitutivePoint" = "stable"
 "reservoir.CumulativeObservation" = "stable"
@@ -203,21 +216,31 @@ schema = 1
 "reservoir.Forecast" = "stable"
 "reservoir.ForecastState" = "stable"
 "reservoir.FracturedSlabs" = "stable"
+"reservoir.InfiniteAquifer" = "stable"
 "reservoir.PSSState" = "stable"
 "reservoir.PhysicalFit" = "stable"
 "reservoir.PressureInterval" = "stable"
 "reservoir.PressureObservation" = "stable"
 "reservoir.Productivity" = "stable"
+"reservoir.RadialMeanRate" = "stable"
+"reservoir.RadialRate" = "stable"
+"reservoir.RadialScales" = "stable"
+"reservoir.RadialSurfaceRate" = "stable"
 "reservoir.RateObservation" = "stable"
+"reservoir.SealedAquifer" = "stable"
 "reservoir.TabulatedOptions" = "stable"
 "reservoir.VariablePSSResult" = "stable"
 "reservoir.VariablePSSState" = "stable"
 "reservoir.VerticalDisk" = "stable"
 "reservoir.VerticalRectangle" = "stable"
+"reservoir.aquifer_response" = "stable"
 "reservoir.fit" = "stable"
 "reservoir.forecast" = "stable"
 "reservoir.forecast_tabulated" = "stable"
 "reservoir.productivity" = "stable"
+"reservoir.radial_mean_rate" = "stable"
+"reservoir.radial_rate" = "stable"
+"reservoir.radial_surface_rate" = "stable"
 "statistical_decline.Loss" = "stable"
 "statistical_decline.Noise" = "stable"
 "statistical_decline.Observation" = "stable"
@@ -476,10 +499,6 @@ routes = [
     "decline.fit_late",
     "decline.late_from_match",
     "decline.LateBDF",
-    "reservoir.radial_rate",
-    "reservoir.radial_surface_rate",
-    "reservoir.radial_mean_rate",
-    "reservoir.aquifer_response",
 ]
 contracts = [
     "pvt-vertical-pss",
@@ -500,6 +519,21 @@ contracts = [
     "pvt-physical-typecurve-observables",
     "fetkovich-late",
     "fetkovich-late-free-b",
+]
+
+[workflows.radial_and_aquifer]
+purpose = "Rate of a well at constant bottomhole pressure in transient flow, and dimensionless aquifer response"
+example = "examples/radial_aquifer.py"
+routes = [
+    "reservoir.radial_surface_rate",
+    "reservoir.radial_rate",
+    "reservoir.radial_mean_rate",
+    "reservoir.RadialScales",
+    "reservoir.aquifer_response",
+    "reservoir.InfiniteAquifer",
+    "reservoir.SealedAquifer",
+]
+contracts = [
     "fetkovich-transient",
     "fetkovich-radial",
     "fetkovich-early-radial",
@@ -522,13 +556,61 @@ example = "examples/gas_volume_factor.py"
 routes = ["fluids.gas_volume_factor_from_z"]
 contracts = ["pvt-gas-gravity"]
 
+[workflows.water_and_gas]
+purpose = "Brine and dry sweet gas properties from correlations"
+example = "examples/water_and_gas.py"
+routes = [
+    "fluids.water",
+    "fluids.water_saturated_volumetrics_mccain",
+    "fluids.water_solution_gas_mccain",
+    "fluids.gas_from_gravity",
+    "fluids.gas_pseudocritical_mccain",
+    "fluids.gas_z_kareem",
+]
+contracts = [
+    "pvt-water",
+    "pvt-water-equilibrium",
+    "pvt-water-effective-state",
+    "pvt-water-state",
+    "pvt-gas-state",
+    "pvt-gas-gravity",
+    "pvt-gas-explicit-z",
+    "pvt-gas-transport",
+]
+
+[workflows.composition_gas]
+purpose = "Gas Z, density, Bg and Cg from a known composition"
+example = "examples/composition_gas.py"
+routes = ["fluids.gas_from_composition"]
+contracts = [
+    "pvt-gas-composition-eos",
+    "pvt-gas-composition-state",
+    "pvt-gas-composition-evidence",
+]
+
+[workflows.binary_viscosity]
+purpose = "Binary gas viscosity from supplied transport data"
+example = "examples/binary_gas_viscosity.py"
+routes = ["fluids.binary_gas_viscosity"]
+contracts = ["pvt-dilute-gas-mixture-viscosity", "pvt-first-density-gas-viscosity"]
+
+[workflows.black_oil]
+purpose = "Black-oil Pb, Rs, Bo, compressibility and viscosity from correlations"
+example = "examples/black_oil.py"
+routes = ["fluids.oil", "fluids.oil_bubblepoint"]
+contracts = [
+    "pvt-oil-checked-state",
+    "pvt-oil-equilibrium",
+    "pvt-oil-transport",
+    "pvt-oil-reference-checks",
+]
+
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"
 example = "examples/gas_state.py"
 routes = [
     "fluids.oil",
     "fluids.oil_bubblepoint",
-    "fluids.oil_equilibrium",
     "fluids.water",
     "fluids.water_viscosity_kestin",
     "fluids.water_saturated_volumetrics_mccain",

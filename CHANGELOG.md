@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- All of `wellkit.fluids` is now stable: using it no longer emits an `ExperimentalWarning`.
+- `fluids.binary_gas_viscosity` is now stable, with `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity` and `FirstDensityViscosity`, also through `wellkit.call` and as JSON. It takes the data of any pair; only CO2/N2 was checked. Changes from 0.6.0:
+  - **`FirstDensity` takes `pure_co_volumes_m3_per_mol=(b11, b22)` and `cross_co_volume_m3_per_mol=b12`** instead of `co_volumes_m3_per_mol=(b11, b22, b12)`, whose order was easy to mistake.
+  - The density limit is 670 mol/m3 instead of 300.
+- `fluids.gas_from_composition` is now stable, with `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `PRGasVolume` and `CompositionGasState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **A cubic with three real roots is no longer refused outright.** The gas root is used when it has a lower Gibbs energy than the liquid-like root of the same composition, and `root_policy` says so. This is not a flash. Otherwise the code is `gas_root_not_stable`, which replaces `non_unique_root`.
+  - **If only the standard conditions lack a gas root**, the reservoir state is returned: `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` are `None` and `standard_unavailable_reason` says why. 0.6.0 raised.
+  - The density differs from 8 measured methane binaries by −6.3 % to +4.3 % (kij = 0). Read this before trusting it.
+  - `missing_pair` names the pairs without a `kij`. Rejected component values name the component and field, for example `reservoir.CH4.critical_temperature_k`, instead of the component name alone; a non-positive pressure or temperature names `pressure_kpa` or `temperature_k` instead of `state`.
+- `fluids.oil` and `oil_bubblepoint` are now stable, with `BlackOil` and `OilState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **`oil_equilibrium` is now part of `oil`**, which takes its `above_bubblepoint_compressibility_per_psi`. The old name works for this version, emits a `DeprecationWarning` and returns an `OilState`; `OilEquilibrium` is gone.
+  - `oil` accepts 100–325 °F and 130–7000 psia instead of 100–175 °F and 130–5000 psia.
+  - **`oil_bubblepoint` now refuses a temperature above 258 °F**, the end of Standing's data, with `invalid_domain` on `temperature_f`; 0.6.0 returned a number up to 325 °F. Above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
+  - **`live_oil_viscosity_cp` is now `viscosity_cp`** (the old name still reads it, with a `DeprecationWarning`).
+  - **Viscosities can be `None`**, with `viscosity_unavailable_reason`, outside the data of their correlation. New cases that 0.6.0 computed: Rs under 20 scf/STB, and above Pb a viscosity over 148 cP or a pressure under 140.65 psia.
+  - Below Pb, `gas_volume_factor` is now optional: without it, or where it gives no positive compressibility, `compressibility_per_psi` is `None` with a reason. `oil` no longer raises `missing_gas_volume_factor`.
+  - `OilState` adds `outside_data_reasons` (for example above Standing's 258 °F), `data_ranges` and the two reason fields; its `contract` is `pvt-oil-checked-state/v2`. Values that 0.6.0 returned are unchanged.
+- Stabilize `reservoir.radial_surface_rate`, `radial_rate`, `radial_mean_rate` and `aquifer_response` with `RadialScales`, `RadialRate`, `RadialSurfaceRate`, `RadialMeanRate`, `InfiniteAquifer`, `SealedAquifer`, `AquiferSample` and `AquiferResponse`, also through `wellkit.call` and as JSON. Numbers are unchanged. Changes from 0.6.0:
+  - **Renamed:** `radial_rate(t_d)` is now `radial_rate(time_d)`, and `radial_mean_rate(start_t_d, stop_t_d)` is now `(start_time_d, stop_time_d)`. Result fields `t_d`, `q_d`, `start_t_d`, `stop_t_d` and `mean_q_d` are now `time_d`, `rate_d`, `start_time_d`, `stop_time_d` and `mean_rate_d`. `PhysicalRate` is now `RadialSurfaceRate` and `IntervalMean` is now `RadialMeanRate`.
+  - **Renamed:** `RadialScales(flowing_pressure_pa=..., formation_volume_factor=...)` is now `bottomhole_pressure_pa` and `formation_volume_factor_m3_m3`; `SealedAquifer(atol=..., rtol=...)` is now `absolute_tolerance` and `relative_tolerance`.
+  - Radial rejections now name the field, value, unit and limit. `outside_time_domain`, `positive_required`, `invalid_porosity`, `positive_drawdown_required` and `outside_linearized_drawdown` are now `invalid_domain`. A time outside the range of `radial_surface_rate` names `elapsed_s` and gives the limits in seconds.
 - Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
   - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
   - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.
@@ -15,6 +36,11 @@
 - **Renamed:** `FracturedSlabs(half_spacing_m=...)` is now `half_width_m`, and its code `invalid_half_spacing_m` is `invalid_half_width_m`, as in `FracturedRectangle`.
 - On the experimental wells, `Productivity.terms["resistance"]` is now `terms["total_resistance"]` for the three horizontal wells. The codes `aspect_window` and `conductivity_window` are now `aspect_domain` and `conductivity_domain`, and `scaled_aspect_domain`, `scaled_length_domain` and `scaled_radius_domain` drop `scaled_`.
 - Every well geometry rejection now has a message and `field`, with value, unit and limit in `context` where there is one. Apart from the skin limit above, `VerticalRectangle` codes are unchanged.
+- `fluids.water`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain` and `gas_z_kareem` are now stable, with `WaterState`, `WaterEquilibrium`, `WaterVolumetrics`, `GravityGasState`, `PseudocriticalProperties` and `FreeGasVolumeFactor`, also through `wellkit.call` and as JSON.
+- `WaterState` also names the viscosity correlation and its range: `viscosity_model` and the three `viscosity_*_range_*` fields.
+- `gas_from_gravity` computes Z, volume factor, density and compressibility over Sutton's gravity range and Kareem's reduced pressure and temperature. It no longer limits pressure, temperature, molar mass (20–24 g/mol) or density (0.01–0.30 g/cm³) for them. Outside the Lee viscosity data (molar mass 16.6–22.31 g/mol, 100–340 °F, 100–8000 psia) **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why. `GravityGasState` also names the viscosity model and its ranges. **Gas with M from 22.31 to 24 g/mol, which had a viscosity before, now has none.**
+- `water` now accepts pressure up to 10,000 psia and bubblepoint up to 5,000 psia, instead of 30 MPa (about 4351 psia) for both. Above 30 MPa, the end of the Kestin viscosity data, **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why.
+- `gas_pseudocritical_mccain` accepts gas gravity 0.57–1.68, Sutton's data range, instead of 0.6–1.6.
 - `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` now defaults to 1.0, the usual convention and not a measured value. The result repeats it.
 - `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results report °F. The one exception is `pseudocritical_temperature_r`, in °R: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
 - Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
@@ -38,7 +64,7 @@
   | `state.reference`, `state.reference_z_factor` | `state.standard`, `state.standard_z_factor` |
   | `density_g_cm3` | `density_lbm_ft3` (field units) |
 
-  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Result records are built by the library: they are keyword-only and have no defaults, so `WaterVolumetrics`, `WaterEquilibrium` and `WaterState` no longer fill in standard conditions or `viscosity_basis`. Rejections name the new field and, for temperatures, give the value and limit in °F.
+  Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Result records are built by the library and are keyword-only. They have no defaults, except the standard pressure and temperature of `FreeGasVolumeFactor`, so `WaterVolumetrics`, `WaterEquilibrium` and `WaterState` no longer fill in standard conditions or `viscosity_basis`. Rejections name the new field and, for temperatures, give the value and limit in °F.
 - Stabilize `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` with `ConstantRatio`, `PrimaryCurve` and `ContinuousForecast`, also through `wellkit.call` and as JSON. They now accept `ArpsProfile`, `ProductionCurve` and, experimentally, THM curves (`PrimaryCurve(curve, unit, anchor=date)`). Since 0.6.0: `InstantaneousConstant(kind, value)` is removed, use `ConstantRatio(kind, value)`; `minimum_primary_rate` is now `minimum_rate_bbl_day` for oil and `minimum_rate_scf_day` for gas; `PrimaryCurve` rejects a bad curve or unit when created; `PowerRatio`, `clock` and THM curves stay experimental and warn.
 - Stabilize `ratio_fit.fit_monthly_ratio` and `project_monthly_ratios`, also through `wellkit.call` and as JSON. `RatioFit` renames its private `_closing_balance` to the public `closing_primary_volume`, also as a constructor argument, and adds `coordinate_unit` and `ratio_unit`. `fit_monthly_ratio` now refuses, with `invalid_history` or `invalid_gas_basis`, a hand-built history that `derive_monthly_ratios` could not return, such as one with skipped months or no gas basis. Projection returns the exported `ProjectedMonthlyRatios` for every kind, with `gas_basis`, `primary_volumes` and `primary_volume_unit`. Numbers are unchanged.
 - New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
@@ -107,6 +133,13 @@
 - `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
   Its results match 0.6.0. It is new in `wellkit.call`, which 0.6.0 did not offer
   for this function.
+- `water_viscosity_kestin` now covers the whole range of its authors' tables. It
+  accepts pressures from 0.1 MPa, or the vapour pressure of the solution if higher,
+  instead of 1 MPa. With the new keyword `extrapolate_beyond_measurements=True` it
+  reaches 35 MPa and 6 mol/kg; the measurements end at 30 MPa and 5.4 mol/kg, and
+  the authors give no separate uncertainty beyond them. Without the keyword, 30–35 MPa
+  and 5.4–6 mol/kg are now refused with `extrapolation_required` instead of
+  `invalid_domain`. Inputs that 0.6.0 accepted give the same results.
 
 - The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
   pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
@@ -114,7 +147,8 @@
   `pressure_mpa = pressure_psia * 0.006894757293168` and
   `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
   divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
-  pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
+  pressures below about 14.5 psia or above 5076 psia and salinity above about 26 wt%
+  uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia or 24 wt%.
 
 - Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.

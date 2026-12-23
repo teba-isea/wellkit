@@ -27,7 +27,7 @@ SPANISH_WORDS = set(
     "le ya días día infinito entonces donde todo todos".split()
 )
 # Exact names, units, and notation that also contain a Spanish function word.
-LANGUAGE_ALLOWLIST = re.compile(r"\b(?:de Hoog|de Ghetto|De Ghetto)\b|\bsin(?=\s*[(\/])")
+LANGUAGE_ALLOWLIST = re.compile(r"\b(?:de Hoog|de Ghetto|De Ghetto|El-Banbi|El-Maraghi)\b|\bsin(?=\s*[(\/])")
 TOKEN_ALLOWLIST = {"TODO", "SI", "SU", "si_units_required"}
 
 LATEX_RE = re.compile(r"\$\$?[^$\n]+\$\$?")

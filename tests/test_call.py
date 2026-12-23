@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from wellkit import (
-    WellkitError, __version__, call, decline as d, from_dict, production as p,
+    WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
@@ -62,6 +62,9 @@ SCATTER = spatial.SampleSet(samples=tuple(spatial.Sample(x=x, y=y, value=v) for 
 def _square(low, high):
     return spatial.Polygon(exterior=((low, low), (high, low), (high, high), (low, high), (low, low)),
                            crs="LOCAL", coordinate_unit="m")
+
+BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
+                            solution_gor_at_bubblepoint_scf_stb=600)
 
 
 REQUESTS = {
@@ -179,6 +182,15 @@ REQUESTS = {
         "options": reservoir.TabulatedOptions(max_evaluations=5000),
     },
     "reservoir.productivity": {"well": WELL},
+    "reservoir.aquifer_response": {
+        "times_d": (0.0, 0.1, 1.0), "inner_boundary": "pressure_step",
+        "exterior": reservoir.SealedAquifer(radius_ratio=2)},
+    "reservoir.radial_rate": {"time_d": 0.5},
+    "reservoir.radial_mean_rate": {"start_time_d": 1.0, "stop_time_d": 20.0},
+    "reservoir.radial_surface_rate": {"elapsed_s": 3600.0, "scales": reservoir.RadialScales(
+        permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, porosity=0.2,
+        total_compressibility_per_pa=1e-9, well_radius_m=0.1, initial_pressure_pa=2e7,
+        bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)},
     "series.log_time_grid": {"start": 1, "stop": 16, "count": 3},
     "decline.effective_to_nominal": {"effective": 0.2, **FRACTION},
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
@@ -198,11 +210,41 @@ REQUESTS = {
     "decline.reanchor": {"curve": CURVE, "at": FEB},
     "decline.scale_to_monthly_volume": {"curve": CURVE, "observation": d.MonthlyVolume(FEB, 580)},
     "decline.scale_to_rate": {"curve": CURVE, "at": FEB, "rate_bbl_day": 20},
+    "fluids.gas_from_gravity": {
+        "gas_specific_gravity": .75, "pressure_psia": 2000, "temperature_f": 180,
+    },
+    "fluids.gas_pseudocritical_mccain": {"gas_specific_gravity": .65},
+    "fluids.gas_z_kareem": {"pressure_reduced": 3, "temperature_reduced": 1.6},
+    "fluids.oil": {"fluid": BLACK_OIL, "pressure_psia": 4000},
+    "fluids.oil_bubblepoint": {"fluid": BLACK_OIL},
+    "fluids.water": {
+        "temperature_f": 220, "pressure_psia": 3500, "salinity_weight_percent": 10,
+        "bubblepoint_pressure_psia": 2500,
+    },
+    "fluids.water_saturated_volumetrics_mccain": {
+        "temperature_f": 150, "pressure_psia": 2000, "salinity_weight_percent": 5,
+    },
+    "fluids.water_solution_gas_mccain": {
+        "temperature_f": 150, "pressure_psia": 2000, "salinity_weight_percent": 5,
+        "bubblepoint_pressure_psia": 2500,
+    },
     "fluids.gas_volume_factor_from_z": {
         "pressure_psia": 2000, "temperature_f": 140, "z_factor": .8, "standard_z_factor": 1,
     },
     "fluids.water_viscosity_kestin": {
         "temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5,
+    },
+    "fluids.binary_gas_viscosity": {
+        "components": (fluids.DiluteComponent("A", 0.25, 0.02, 1e-5),
+                       fluids.DiluteComponent("B", 0.75, 0.04, 2e-5)),
+        "interaction_viscosity_pa_s": 1.5e-5, "cross_section_ratio": 1.0, "temperature_k": 350,
+        "model": fluids.DiluteLimit(),
+    },
+    "fluids.gas_from_composition": {
+        "components": (fluids.PRComponent("C1", "hydrocarbon", 1.0, 190.564, 4599.2, 0.01142, "s"),),
+        "interactions": (), "molar_masses": (fluids.ComponentMolarMass("C1", 16.0428, "s"),),
+        "pressure_kpa": 5000, "temperature_k": 320, "standard_pressure_kpa": 101.325,
+        "standard_temperature_k": 288.15,
     },
     "production.compare_monthly": MONTHLY,
     "production.compare_monthly_or_persistence": MONTHLY,
@@ -329,6 +371,14 @@ def test_json_call_matches_python_and_carries_contract(name):
     ("production_clock.prepare_interval_history",
      {"reports": REQUESTS["production_clock.prepare_interval_history"]["reports"] * 2},
      "conflicting_history", "available_on", ("2024-03-01", "At most one")),
+    ("reservoir.radial_rate", {"time_d": 0.001},
+     "invalid_domain", "time_d", ("0.001 dimensionless", "0.01 to 1e6")),
+    ("reservoir.radial_surface_rate", {"elapsed_s": 1e-5},
+     "invalid_domain", "elapsed_s", ("1e-05 s", "t_D from 0.01")),
+    ("reservoir.radial_mean_rate", {"start_time_d": 0.5},
+     "invalid_domain", "start_time_d", ("0.5", "1 to 1e6")),
+    ("reservoir.aquifer_response", {"times_d": [200]},
+     "invalid_domain", "times_d", ("200", "0.001 to 100")),
     ("ratio_fit.derive_monthly_ratios", {"allow_missing_associated": 1},
      "invalid_exclusion", "allow_missing_associated", ("True or False", "got 1")),
 ])
@@ -341,7 +391,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
-    ("fluids.oil", {}, "unknown_operation", None),
+    ("statistical_decline.fit_monthly", {}, "unknown_operation", None),
     (["series.shift_date"], {}, "unknown_operation", None),
     ("series.shift_date", [], "invalid_request", 1),
     ("series.shift_date", {"at": JAN}, "invalid_request", 1),

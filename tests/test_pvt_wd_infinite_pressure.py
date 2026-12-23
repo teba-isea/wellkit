@@ -52,7 +52,7 @@ class WdInfinitePressureTests(unittest.TestCase):
             with self.subTest(start=start,stop=stop):
                 q1=wd_infinite_pressure(start,relative_tolerance=2e-5)
                 q2=wd_infinite_pressure(stop,relative_tolerance=2e-5)
-                expected=interval_mean(start,stop).mean_q_d*(stop-start)
+                expected=interval_mean(start,stop).mean_rate_d*(stop-start)
                 self.assertAlmostEqual((q2.wd-q1.wd)/expected,1,delta=1e-4)
                 # No arbitrary factor two or multiplication by pressure response.
                 self.assertGreater(abs((q2.wd-q1.wd)/(2*expected)-1),.49)

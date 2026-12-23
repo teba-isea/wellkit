@@ -64,7 +64,7 @@ class FirstDensityTests(unittest.TestCase):
   self.assertAlmostEqual((b.viscosity_pa_s-a.viscosity_pa_s)/(b.molar_density_mol_m3-a.molar_density_mol_m3)/a.first_density_coefficient_pa_s_m3_per_mol,1,delta=1e-12)
 
  def test_errors_units_bounds_and_representability(self):
-  for rho in (-1,300.0001,True,math.nan,math.inf,'1'):
+  for rho in (-1,670.0001,True,math.nan,math.inf,'1'):
    with self.assertRaises(DiluteViscosityError):self.call(rho)
   for field,values in [('contact_diameters_m',[None,[],[1],[0,1],[True,1],[1,math.inf]]),('co_volumes_m3_per_mol',[None,[],[1,1],[0,1,1],[-1,1,1],[1,1,'1']])]:
    for value in values:

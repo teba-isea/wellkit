@@ -134,13 +134,26 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
 | `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
+| `reservoir.radial_surface_rate` | `RadialScales`, `RadialSurfaceRate`, `RadialRate` |
+| `reservoir.radial_rate`, `reservoir.radial_mean_rate` | `RadialRate`, `RadialMeanRate` |
+| `reservoir.aquifer_response` | `InfiniteAquifer`, `SealedAquifer`, `AquiferResponse`, `AquiferSample` |
 | `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
+| `fluids.oil` | `BlackOil`, `OilState`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
+| `fluids.oil_bubblepoint` | `BlackOil` and plain values |
 | `fluids.gas_volume_factor_from_z` | `GasFormationVolumeFactor` and plain values |
+| `fluids.gas_from_gravity` | `GravityGasState` and plain values |
+| `fluids.gas_pseudocritical_mccain` | `PseudocriticalProperties` and plain values |
+| `fluids.gas_z_kareem`, `fluids.water_solution_gas_mccain` | plain values |
+| `fluids.water_saturated_volumetrics_mccain` | `WaterVolumetrics` and plain values |
+| `fluids.water` | `WaterState`, `WaterEquilibrium`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
 | `fluids.water_viscosity_kestin` | plain values |
+| `fluids.binary_gas_viscosity` | `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity`, `FirstDensityViscosity` |
+| `fluids.gas_from_composition` | `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `CompositionGasState`, `PRGasVolume` |
 
 For Kestin, pass `temperature_c` in °C, `pressure_mpa` in absolute MPa and
-`nacl_molality` in mol/kg as JSON numbers. The result envelope has
+`nacl_molality` in mol/kg as JSON numbers. `extrapolate_beyond_measurements` is an
+optional JSON boolean, `false` by default. The result envelope has
 `"type": "float"` and its `data` is the viscosity in cP. For the input
 ranges, see [Water correlations](fluids.md#water-correlations).
 

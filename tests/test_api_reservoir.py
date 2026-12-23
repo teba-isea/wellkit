@@ -291,25 +291,25 @@ class RadialTests(unittest.TestCase):
     scales = reservoir.RadialScales(
         permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=.001, porosity=.2,
         total_compressibility_per_pa=1e-9, well_radius_m=.1, initial_pressure_pa=2e7,
-        flowing_pressure_pa=1e7, formation_volume_factor=1.2)
+        bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
 
     def test_rate_covers_early_and_late_fixtures(self):
         early = load("fetkovich-early-radial.json")["cases"][0]
         late = load("fetkovich-transient.json")["rates"][1]
         for t_d, q_d in ((early["t_d"], float(early["q_d"])), (late["t_d"], late["q_d"])):
-            self.assertTrue(math.isclose(reservoir.radial_rate(t_d).q_d, q_d, rel_tol=1e-8))
+            self.assertTrue(math.isclose(reservoir.radial_rate(t_d).rate_d, q_d, rel_tol=1e-8))
         serializable(reservoir.radial_rate(.5))
 
     def test_surface_rate_scales_dimensionless_rate(self):
         result = reservoir.radial_surface_rate(.25*self.scales.time_scale_s, scales=self.scales)
-        expected = reservoir.radial_rate(result.radial.t_d).q_d*2*math.pi*1e-13*10*1e7/(.001*1.2)
+        expected = reservoir.radial_rate(result.radial.time_d).rate_d*2*math.pi*1e-13*10*1e7/(.001*1.2)
         self.assertTrue(math.isclose(result.surface_rate_m3_s, expected, rel_tol=1e-14))
         serializable(result)
 
     def test_mean_rate_matches_fixture(self):
         row = load("fetkovich-transient.json")["means"][0]
         result = reservoir.radial_mean_rate(row["start_t_d"], row["stop_t_d"])
-        self.assertTrue(math.isclose(result.mean_q_d, row["mean_q_d"], rel_tol=1e-8))
+        self.assertTrue(math.isclose(result.mean_rate_d, row["mean_q_d"], rel_tol=1e-8))
 
     def test_rejections(self):
         for call in (lambda: reservoir.radial_rate(.001), lambda: reservoir.radial_mean_rate(.5, 2),

@@ -18,8 +18,8 @@ from wellkit._warnings import _export_stability
 from wellkit.serialize import _RECORDS
 
 
-STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial")
-EXPERIMENTAL = ("fluids", "reservoir", "multiphase", "ratio_fit",
+STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids")
+EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
                 "production_clock", "statistical_decline", "statistical_batch")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
@@ -184,7 +184,7 @@ exports = {
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     ratio_fit: ("compare_monthly_ratio_fits", "RatioComparison"),
-    reservoir: ("radial_rate", "aquifer_response"),
+    reservoir: ("FracturedRectangle", "HorizontalPartial"),
 }
 for module, names in exports.items():
     for name in names:
@@ -420,7 +420,7 @@ def test_kestin_is_stable_and_experimental_neighbours_still_warn(tmp_path):
     code = """
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids, reservoir
 
 warnings.simplefilter("error", ExperimentalWarning)
 request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}
@@ -429,11 +429,11 @@ assert loads(dumps(viscosity)) == viscosity
 response = json.loads(json.dumps(call("fluids.water_viscosity_kestin", request)))
 assert response["ok"], response
 assert from_dict(response["result"]) == viscosity
-for name in ("water", "gas_from_gravity", "water_saturated_volumetrics_mccain"):
+for name in ("FracturedRectangle", "HorizontalPartial"):
     try:
-        getattr(fluids, name)
+        getattr(reservoir, name)
     except ExperimentalWarning as error:
-        assert f"wellkit.fluids.{name}" in str(error)
+        assert f"wellkit.reservoir.{name}" in str(error)
     else:
         raise AssertionError(f"{name} did not warn")
 """

@@ -32,8 +32,10 @@ Two public `DiluteComponent`s from the
 required, plus:
 
 - `contact_diameters_m=(sigma_chi_1,sigma_chi_2)`, effective contact diameters;
-- `co_volumes_m3_per_mol=(b11,b22,b12)`, external **thermal** co-volumes;
-- `molar_density_mol_m3`, between 0 and 300 mol/m3 inclusive;
+- `co_volumes_m3_per_mol=(b11,b22,b12)`, external **thermal** co-volumes. The
+  public `FirstDensity` takes them as `pure_co_volumes_m3_per_mol=(b11,b22)` and
+  `cross_co_volume_m3_per_mol=b12`, so the order cannot be mistaken;
+- `molar_density_mol_m3`, between 0 and 670 mol/m3 inclusive;
 - common temperature and exact labels K, kg/mol, Pa*s, `mole_fraction`,
   `density_unit='mol/m3'`, `diameter_unit='m'`, `co_volume_unit='m3/mol'`,
   `regime='first_density_expansion'`.
@@ -64,10 +66,46 @@ This avoids intermediate overflow/cancellation, without making physical data or 
 exact. Non-representable final values are rejected, including a non-zero μ1 or
 correction that underflows. At ρm=0 the correction is exactly zero.
 
-The 300 mol/m3 limit is conservative for this profile; it does not certify any
-mixture satisfying that number. There is no nonlinear correction, automatic phase,
-dense acid gas, CH4/H2S transport or extension of gas contracts by name.
-No existing API is modified.
+The 670 mol/m3 limit is just above the densest low-pressure measurement checked
+below (660.5 mol/m3); it does not certify any mixture satisfying that number.
+There is no nonlinear correction, automatic phase, dense acid gas, CH4/H2S
+transport or extension of gas contracts by name.
+
+## Measurements checked, CO2/N2
+
+The public `wellkit.fluids.binary_gas_viscosity` is stable for any pair of
+transport data; **only CO2/N2 was checked**. Source: K. Humberg, *Viscosity
+measurements of gas mixtures*, doctoral thesis, Ruhr-Universität Bochum, 2020,
+[DOI](https://doi.org/10.13154/294-7710). Inputs from that thesis: η0 and η12 by
+Chapman–Enskog with the σ polynomials a(i,k) and L12 of Table 6.2, contact
+diameters b(i,k) of the same table, co-volumes by equation 6.19 with Table 6.1,
+crossed co-volume and diameter as arithmetic means, A*12 = 1.1. Table 6.2 prints
+nitrogen's a(1,1) as -7.83691e-6 nm/K. With it nitrogen's zero-density viscosity
+is more than half below the thesis's own values; -7.83691e-4 matches them. The
+correction is our inference, not a published erratum.
+
+| Measurements (xN2 about 0.25, 0.50 and 0.75) | Points | Deviation % |
+| --- | --- | --- |
+| Table D.22, zero-density fits, 253–473 K | 11 | largest 0.095 |
+| Table D.20, low-pressure viscometer, up to 670 mol/m3, 0.1–2.0 MPa | 156 | -0.30 to +0.19 |
+| Table D.21, viscometer-densimeter, up to 670 mol/m3 | 56 | -0.18 to +0.43 |
+
+Deviation is 100·(model/measured − 1). Densities are the equation-of-state
+values the tables print. 154 of the 156 and all 56 points lie within their
+expanded uncertainty (k=2). The thesis table holds one more point below the
+density limit, just above the pressure range of its row; the row leaves it out. Without the density term the largest error of those
+low-pressure points is 1.6 %. The linear term was also run on the denser
+densimeter points outside the accepted range: −0.45 to +0.50 % at 800–1100
+mol/m3, −1.9 to +0.4 % at 1100–2000 and −8 % at the densest, which is why the
+limit is not raised to the whole campaign.
+
+This is not an independent validation: a(i,k) and L12 were fitted to the
+zero-density values and b(i,k) to viscosities of the pure gases and of the
+equimolar mixtures of the same campaign, so only the 0.25 and 0.75 mixtures at
+density are predictions. The thesis's model keeps the whole Enskog determinant
+ratio; this contract keeps its linear term. The tests reproduce the 11
+zero-density values and seven of the low-pressure points (419–615 mol/m3)
+through the public function.
 
 ## State chain at finite pressure
 

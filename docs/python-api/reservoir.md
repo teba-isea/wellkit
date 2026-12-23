@@ -19,7 +19,8 @@ Units are SI (Pa, m3, s, m2, Pa*s).
 `VerticalDisk`, `FracturedSlabs` or `ConstantProductivity` well. `FracturedRectangle`
 and the three horizontal wells warn on their first call: no published case inside
 their accepted range has been checked.
-`forecast_tabulated` is stable. See [API stability](../stability.md).
+`forecast_tabulated`, the three radial transient functions and `aquifer_response`
+are stable. See [API stability](../stability.md).
 
 ## Well specs
 
@@ -206,35 +207,48 @@ The [published case](../../specs/pvt-physical-typecurve-observables.md#published
 
 ## Radial transient
 
+A well at constant bottomhole pressure in an infinite homogeneous reservoir,
+finite radius, no skin or storage (the Fetkovich transient stem). Three functions
+of one solution, each for its own question:
+
 ```python
-radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000) -> RadialRate
-radial_surface_rate(elapsed_s, *, scales, relative_tolerance=1e-8, max_evaluations=20000) -> PhysicalRate
-radial_mean_rate(start_t_d, stop_t_d, *, relative_tolerance=1e-8, max_evaluations=20000) -> IntervalMean
+radial_surface_rate(elapsed_s, *, scales, relative_tolerance=1e-8, max_evaluations=20000) -> RadialSurfaceRate
+radial_rate(time_d, *, relative_tolerance=1e-8, max_evaluations=20000) -> RadialRate
+radial_mean_rate(start_time_d, stop_time_d, *, relative_tolerance=1e-8, max_evaluations=20000) -> RadialMeanRate
 ```
 
-This is the instantaneous dimensionless rate q_D of a finite-radius well at constant pwf in an infinite homogeneous reservoir. It is the Fetkovich transient stem. `radial_rate` accepts 0.01 ≤ t_D ≤ 1e6. Below t_D = 1 it uses a high-precision early-time evaluator of the same solution. `RadialRate` has `t_d`, `q_d`, `quadrature_error_estimate` (quadrature only) and `evaluations`.
+Start with `radial_surface_rate`: SI inputs, surface m³/s out, and the
+dimensionless values in `radial`. It accepts t_D = `elapsed_s / time_scale_s` from
+0.01 to 1e6. `radial_rate` gives q_D for a type curve, in the same range.
+`radial_mean_rate` starts later than `radial_rate`: it needs dimensionless time 1
+or more, while `radial_rate` starts at 0.01.
+It gives the mean q_D over an interval with both ends in [1, 1e6];
+times `surface_rate_scale_m3_s` and the duration in seconds it is the surface
+volume.
 
-`RadialScales` is keyword-only, with these fields:
+`RadialScales` is keyword-only:
 - `permeability_m2`, `thickness_m`, `viscosity_pa_s`
 - `porosity` (≤ 1), `total_compressibility_per_pa`
 - `well_radius_m`
-- `initial_pressure_pa` > `flowing_pressure_pa`
-- `formation_volume_factor`
+- `initial_pressure_pa` > `bottomhole_pressure_pa`
+- `formation_volume_factor_m3_m3`
 
-It requires c_t·Δp ≤ 0.1. Its properties are `time_scale_s` = φμc_t·rw²/k and `surface_rate_scale_m3_s` = 2πkhΔp/(μB). `radial_surface_rate` returns `PhysicalRate(elapsed_s, radial, surface_rate_m3_s)`. It is the only route here that returns a surface rate.
-
-`radial_mean_rate` returns `IntervalMean(start_t_d, stop_t_d, mean_q_d, ...)`, the mean q_D over the interval. Both ends must be in [1, 1e6].
-
-Rejections: t_D outside its window (`outside_time_domain`), t = 0, tolerances outside [1e-10, 1e-4], budgets outside [64, 100000], or an unconverged quadrature.
+It requires c_t·Δp ≤ 0.1. Its properties are `time_scale_s` = φμc_t·rw²/k and
+`surface_rate_scale_m3_s` = 2πkhΔp/(μB).
 
 ```python
-reservoir.radial_rate(0.01).q_d        # 6.1289117849523365
-reservoir.radial_mean_rate(1, 2).mean_q_d   # 0.8771069595673919
 scales = reservoir.RadialScales(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
     porosity=0.2, total_compressibility_per_pa=1e-9, well_radius_m=0.1,
-    initial_pressure_pa=2e7, flowing_pressure_pa=1e7, formation_volume_factor=1.2)
+    initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
 reservoir.radial_surface_rate(3600, scales=scales).surface_rate_m3_s   # 0.008023385293806331
+reservoir.radial_rate(0.01).rate_d                    # 6.1289117849523365
+reservoir.radial_mean_rate(1, 2).mean_rate_d          # 0.8771069595673919
 ```
+
+Evidence and measured error are in the
+[radial contract](../../specs/fetkovich-radial.md#published-evidence). Rejections:
+`invalid_number`, `invalid_domain`, `invalid_interval`, `invalid_tolerance`,
+`invalid_budget`, `invalid_scales`, `numeric_range`, `quadrature_not_converged`.
 
 ## `aquifer_response`
 
@@ -247,13 +261,13 @@ This is radial diffusion outside a unit inner radius. `inner_boundary="pressure_
 | Exterior | Controls (defaults) | Times |
 | --- | --- | --- |
 | `InfiniteAquifer()` | `relative_tolerance=1e-4`, `max_cells=2048` (pressure step only) | Wd: 0 or [1e-8, 1e6]. pD: 0 or [1e-4, 1e3] |
-| `SealedAquifer(radius_ratio)` | `atol=3e-5, rtol=1e-5, max_cells=1024, max_modes=128` | 0 or [0.001, 100]; 1.5 ≤ R ≤ 3 |
+| `SealedAquifer(radius_ratio)` | `absolute_tolerance=3e-5, relative_tolerance=1e-5, max_cells=1024, max_modes=128` | 0 or [0.001, 100]; 1.5 ≤ R ≤ 3 |
 
-`AquiferResponse` has `inner_boundary`, `exterior`, `quantity` (`cumulative_influx_d` or `pressure_drop_d`), `samples` (`AquiferSample(time_d, response_d)`) and `mesh_change_d`. `mesh_change_d` is the largest change between the last two meshes. It is `None` for the infinite constant-rate route, which uses a fixed spectral grid. These are dimensionless responses. Physical influx is 2π·φ·c_t·h·r²·Δp·Wd.
+`AquiferResponse` has `inner_boundary`, `exterior`, `quantity` (`cumulative_influx_d` or `pressure_drop_d`), `samples` (`AquiferSample(time_d, response_d)`) and `mesh_change_d`. `mesh_change_d` is the largest change between the last two meshes. It is `None` for the infinite constant-rate route, which uses a fixed spectral grid. These are dimensionless responses. Physical influx is 2π·φ·c_t·h·r²·Δp·Wd. A sealed call uses one mesh for all its times, so a time can differ by up to 1.5e-5 between batches. Measured errors and the published tables are in the [aquifer contract](../../specs/pvt-aquifer-coverage-contract.md#public-contract-stable).
 
 Rejections:
 - An unknown `inner_boundary` (`unsupported_inner_boundary`) or exterior (`unsupported_exterior`).
-- A time outside the window.
+- A time outside the window (`invalid_domain`), or one that is not a finite number (`invalid_number`).
 - R outside [1.5, 3].
 - Non-default `InfiniteAquifer` controls with `constant_rate`, because that route does not use them (`controls_not_used`).
 - An exhausted mesh or spectral budget.
@@ -266,5 +280,7 @@ reservoir.aquifer_response([0.1, 1], inner_boundary="constant_rate",
                            exterior=reservoir.SealedAquifer(radius_ratio=2)).samples[1].response_d
 # 0.982260189461778
 ```
+
+The runnable [example](../../examples/radial_aquifer.py) uses both groups.
 
 Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module.

@@ -2,6 +2,7 @@
 from ..._errors import _ValueRejection, _number_text
 
 from dataclasses import dataclass
+from itertools import combinations
 import math
 
 
@@ -62,62 +63,104 @@ def _text(value, field):
         )
 
 
-def _unique_root(a, b):
-    # Eq. 5: z^3 + c2*z^2 + c1*z + c0. Depressed-cubic
-    # discriminant D>0 means exactly one real root. Near D=0 is rejected.
+_SQRT2 = math.sqrt(2.0)
+
+
+def _bisect(f, lo, hi):
+    """Root of f in [lo, hi], with f(lo) and f(hi) of opposite sign."""
+    rising = f(hi) > 0.0
+    for _ in range(100):
+        mid = (lo+hi)/2.0
+        if mid == lo or mid == hi:
+            break
+        if (f(mid) > 0.0) == rising:
+            hi = mid
+        else:
+            lo = mid
+    return (lo+hi)/2.0
+
+
+def _residual_gibbs(z, a, b):
+    """g_res/(RT) of the whole mixture at one root: its ln(fugacity coefficient)."""
+    return (z-1.0-math.log(z-b)
+            - a/(2.0*_SQRT2*b)*math.log((z+(1.0+_SQRT2)*b)/(z+(1.0-_SQRT2)*b)))
+
+
+def _gas_root(a, b):
+    """Return (Z, root policy): the gas root, only if no other root is more stable."""
+    # Eq. 5: z^3 + c2*z^2 + c1*z + c0. A depressed-cubic discriminant D>0 means one
+    # real root and D<0 means three. Near D=0 two roots coincide and is rejected.
     c2 = b - 1.0
     c1 = a - 3.0*b*b - 2.0*b
     c0 = -a*b + b*b + b**3
     p = c1 - c2*c2/3.0
     q = 2.0*c2**3/27.0 - c2*c1/3.0 + c0
-    u, v = q*q/4.0, p**3/27.0
-    d = u + v
-    if abs(d) <= 1e-12 * max(abs(u), abs(v), 1e-30):
+    qq, ppp = (q/2.0)**2, (p/3.0)**3
+    discriminant = qq + ppp
+    if abs(discriminant) <= 1e-12 * max(abs(qq), abs(ppp), 1e-30):
         raise GasCompositionEOSError(
-            "ambiguous_root", "state", d,
-            f'root discriminant magnitude greater than {_number_text(1e-12 * max(abs(u), abs(v), 1e-30))}',
+            "ambiguous_root", "discriminant", discriminant,
+            'two roots of the cubic that do not coincide within numerical precision',
         )
-    if d < 0.0:
-        raise GasCompositionEOSError("non_unique_root", "state", d, 'a positive root discriminant')
 
     def f(z):
         return ((z+c2)*z+c1)*z+c0
 
-    lo, hi = b, 1.0+max(abs(c2), abs(c1), abs(c0))
+    hi = 1.0 + max(abs(c2), abs(c1), abs(c0))
+    lo, policy, liquid = b, "unique_real_root", None
+    if discriminant < 0.0:
+        # f(b) = -2 b^2 < 0, so one or three of the roots exceed b.
+        half = math.sqrt(c2*c2 - 3.0*c1)
+        maximum, minimum = (-c2-half)/3.0, (-c2+half)/3.0
+        lo = max(b, minimum)
+        if maximum > b and f(maximum) > 0.0:
+            policy = "stable_gas_root"
+            liquid = _bisect(f, b, maximum)
+        else:
+            policy = "single_root_above_b"
     if not f(lo) < 0.0 < f(hi):
         raise GasCompositionEOSError(
-            "numerical_failure", "root_bracket", (lo, hi),
+            "numerical_failure", "root_bracket", (f(lo), f(hi)),
             'opposite signs with a negative lower residual',
         )
-    for _ in range(100):
-        mid = (lo+hi)/2.0
-        if mid == lo or mid == hi:
-            break
-        if f(mid) > 0.0:
-            hi = mid
-        else:
-            lo = mid
-    z = (lo+hi)/2.0
+    z = _bisect(f, lo, hi)
     slope = (3.0*z+2.0*c2)*z+c1
     scale = abs(z**3)+abs(c2*z*z)+abs(c1*z)+abs(c0)
     if (z-b <= 1e-10*max(1.0, z) or slope <= 1e-8
             or abs(f(z)) > 1e-13*max(scale, 1e-30)):
         raise GasCompositionEOSError(
             "numerical_failure", "root", z,
-            'a single well-conditioned root with a sufficiently small residual',
+            'a well-conditioned root with a sufficiently small residual',
         )
-    return z
+    if liquid is not None:
+        if liquid <= b:
+            raise GasCompositionEOSError(
+                "numerical_failure", "root", liquid,
+                'a smallest root resolved above the covolume B',
+            )
+        gas_minus_liquid = _residual_gibbs(z, a, b) - _residual_gibbs(liquid, a, b)
+        if not gas_minus_liquid < -1e-9:
+            raise GasCompositionEOSError(
+                "gas_root_not_stable", "root", z,
+                'a gas (largest) root with a lower Gibbs energy than the liquid-like '
+                f'(smallest) root Z = {_number_text(liquid)} of the same composition; '
+                'the gas root is not the stable one. This compares two roots of one '
+                'composition and is not a phase split (flash)',
+            )
+    return z, policy
 
 
 def gas_volume_peng_robinson1976(components, *, interactions,
                                 pressure_kpa, temperature_k,
                                 gas_phase_assumed) -> PRGasVolume:
-    """Compute a unique real PR root for caller-assumed homogeneous gas.
+    """Compute the PR gas root for caller-assumed homogeneous gas.
 
     SI: absolute kPa, K; volume m³/mol. Fractions must sum exactly to 1
     under math.fsum; no normalization. Every unordered pair requires an
     explicit interaction, including zero. Data sources are retained, not
-    authenticated. No phase stability, flash, transport or sour calibration.
+    authenticated. With three roots above B the largest is used only when its
+    Gibbs energy is below that of the smallest at the same composition. That is
+    not a phase-stability test or a flash. No transport or sour calibration.
     """
     if gas_phase_assumed is not True:
         raise GasCompositionEOSError(
@@ -126,11 +169,9 @@ def gas_volume_peng_robinson1976(components, *, interactions,
         )
     pressure = _number(pressure_kpa, "pressure_kpa")
     temperature = _number(temperature_k, "temperature_k")
-    if pressure <= 0.0 or temperature <= 0.0:
-        raise GasCompositionEOSError(
-            "invalid_domain", "state", (pressure, temperature),
-            'positive pressure (kPa) and temperature (K)',
-        )
+    for field, value in (("pressure_kpa", pressure), ("temperature_k", temperature)):
+        if value <= 0.0:
+            raise GasCompositionEOSError("invalid_domain", field, value, 'greater than 0')
     try:
         rows, pairs = tuple(components), tuple(interactions)
     except TypeError:
@@ -164,11 +205,14 @@ def gas_volume_peng_robinson1976(components, *, interactions,
             )
         y, tc, pc, w = (_number(getattr(row, f), f) for f in (
             "mole_fraction", "critical_temperature_k", "critical_pressure_kpa", "acentric_factor"))
-        if not (0.0 <= y <= 1.0 and tc > 0.0 and pc > 0.0 and -0.5 <= w <= 0.5):
-            raise GasCompositionEOSError(
-                "invalid_domain", row.name, row,
-                'mole fraction from 0 to 1, critical temperature above 0 K, critical pressure above 0 kPa and acentric factor from -0.5 to 0.5',
-            )
+        for field, value, valid, expected in (
+                ("mole_fraction", y, 0.0 <= y <= 1.0, 'from 0 to 1, inclusive'),
+                ("critical_temperature_k", tc, tc > 0.0, 'greater than 0'),
+                ("critical_pressure_kpa", pc, pc > 0.0, 'greater than 0'),
+                ("acentric_factor", w, -0.5 <= w <= 0.5, 'from -0.5 to 0.5, inclusive')):
+            if not valid:
+                raise GasCompositionEOSError(
+                    "invalid_domain", f"{row.name}.{field}", value, expected)
         checked.append(PRComponent(row.name, row.species_class, y, tc, pc, w, row.source))
     checked.sort(key=lambda r: r.name)
     total = math.fsum(r.mole_fraction for r in checked)
@@ -194,10 +238,13 @@ def gas_volume_peng_robinson1976(components, *, interactions,
         if not -1.0 <= k <= 1.0:
             raise GasCompositionEOSError("invalid_domain", "kij", k, 'from -1.0 to 1.0, inclusive')
         by_pair[key] = PRInteraction(*key, k, pair.source)
-    if len(by_pair) != len(rows)*(len(rows)-1)//2:
+    missing = [pair for pair in combinations(sorted(names), 2) if pair not in by_pair]
+    if missing:
+        listed = ", ".join(f"{first}/{second}" for first, second in missing[:5])
         raise GasCompositionEOSError(
             "missing_pair", "interactions", len(by_pair),
-            f'exactly {len(rows) * (len(rows) - 1) // 2} interactions',
+            f'exactly {len(rows) * (len(rows) - 1) // 2} interactions, zeros included; '
+            f'missing kij for {listed}' + (' and others' if len(missing) > 5 else ''),
         )
     # Dimensionless component parameters cancel R before mixing.
     try:
@@ -223,7 +270,7 @@ def gas_volume_peng_robinson1976(components, *, interactions,
                 "invalid_domain", "reduced_parameters", (a, b),
                 'A from 1e-5 to 5 and B from 1e-5 to 0.5',
             )
-        z = _unique_root(a, b)
+        z, policy = _gas_root(a, b)
         # R = 8.31446261815324 J/(mol K), exact 2019 SI k_B*N_A.
         volume = z * 0.00831446261815324 * temperature / pressure
         if not math.isfinite(volume) or volume <= 0.0:
@@ -239,4 +286,4 @@ def gas_volume_peng_robinson1976(components, *, interactions,
             'a representable gas state in kPa and K',
         ) from None
     return PRGasVolume(tuple(checked), tuple(by_pair[k] for k in sorted(by_pair)),
-                       pressure, temperature, a, b, z, volume)
+                       pressure, temperature, a, b, z, volume, policy)

@@ -181,3 +181,37 @@ The broad item remains open: not all historical correlations or selectors are
 reproduced. The linked separate module provides an Osif-derived undersaturated
 subset; autonomous preparation of Cw below Pb with reconciled gas and concentration
 remains outside.
+
+## Stable volumetrics and solution gas functions
+
+`wellkit.fluids.water_saturated_volumetrics_mccain` and
+`wellkit.fluids.water_solution_gas_mccain`, also `wellkit.call` operations with
+contract 1, are stable. The first returns `WaterVolumetrics` (Bw in RB/STB, densities
+in lbm/ft³), the second Rsw in scf/STB. Salinity is weight percent of dissolved
+solids, pressure is psia, temperature °F.
+
+| Limit | Bw and density | Rsw | Origin |
+|---|---|---|---|
+| upper temperature | 260 °F | 250 °F | McCain p. 269. For Rsw it is the end of the salinity factor; the fresh-water polynomial is fitted to 340 °F, which Wellkit does not open |
+| lower temperature | 100 °F | 100 °F | Bw: Wellkit's choice, McCain states no lower value. Rsw: McCain |
+| pressure | 1000–5000 psia | 1000–10 000 psia | McCain; 1000 psia for Bw is Wellkit's choice |
+| salinity | 0–26 wt% | 0–30 wt% | Rsw: McCain. Bw: McCain says the whole range of solids; 26 wt% is Wellkit's choice, kept because NaCl saturates near 26 wt% at surface conditions |
+
+Outside these the code is `invalid_domain`. The volumetric function is for
+gas-saturated brine and cannot detect p above Pb. McCain reports 2 % for Bw against
+limited data, 5 % for the Rsw polynomial and 3 % for the salinity factor.
+
+Evidence:
+
+- Original: McCain (1991), pp. 269–270, equations 49–57, read. McCain takes them from
+  an earlier book; the first publication of the coefficients was not verified.
+- Published solved case: T. A. Blasingame, Texas A&M PVT notes (1988), pp. A-60 to A-62, example A-10, at 200 °F and
+  2000 psia: Bw 1.0361 at 20 wt%, Rsw 11.137 fresh and 4.754 scf/STB at 20 wt%.
+- Density has no worked example. Against USGS Bulletin 1421-C (Potter and Brown,
+  1977), tables 15, 17 and 19, gas-free brine of 1, 5 and 9 wt% at 50–125 °C and
+  100 and 200 bar, ±0.005 g/cm³, this gas-saturated density is lower by 0.5 to 1.2 %.
+- Pure water against the NIST Chemistry WebBook, 100–260 °F every 10 °F at 1000,
+  2000, 3000, 4000 and 5000 psia: −0.86 % to +0.09 %.
+- Density is checked as stock-tank density over Bw with equation 52 written out.
+
+Tests: [test_stable_water_gas.py](../tests/test_stable_water_gas.py).

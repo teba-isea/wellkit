@@ -48,10 +48,15 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 | Tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `fluids`, `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
-[Gas volume factor from Z](docs/python-api/fluids.md#gas_volume_factor_from_z) and
+[Black-oil properties](docs/python-api/fluids.md#oil),
+[gas from composition](docs/python-api/fluids.md#gas_from_composition),
+[binary gas viscosity](docs/python-api/fluids.md#binary_gas_viscosity),
+[water properties](docs/python-api/fluids.md#water),
+[dry gas from specific gravity](docs/python-api/fluids.md#gas_from_gravity),
+[gas volume factor from Z](docs/python-api/fluids.md#gas_volume_factor_from_z) and
 [Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) are stable
 exports of `fluids`, available through `wellkit.call`.
 

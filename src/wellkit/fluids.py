@@ -11,15 +11,17 @@ as every source prints it. It only forms a ratio of absolute temperatures::
 
     temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r
 """
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from fractions import Fraction
 from math import isfinite
+from warnings import warn
 
-from ._errors import _ValueRejection
+from ._errors import _ValueRejection, _number_text
 from ._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent, DiluteViscosity, DiluteViscosityError, binary_dilute_viscosity,
+    _number as _viscosity_number,
 )
 from ._kernels.pvt.first_density_gas_viscosity import (
     FirstDensityViscosity, binary_first_density_viscosity,
@@ -34,22 +36,21 @@ from ._kernels.pvt.gas_gravity import (
 )
 from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
-from ._kernels.pvt.oil_checked_state import checked_oil_state
+from ._kernels.pvt.oil_checked_state import _DATA_RANGES, checked_oil_state
 from ._kernels.pvt.oil_equilibrium import (
-    BlackOil, black_oil_fluid, bubblepoint_pressure, oil_equilibrium as _oil_equilibrium, oil_phase,
+    BlackOil, OilEquilibriumError, black_oil_fluid, bubblepoint_pressure,
 )
 from ._kernels.pvt.water import solution_gas_mccain, volumetrics_mccain
 from ._kernels.pvt.water_effective_state import effective_state
 from ._kernels.pvt.water_state import water_viscosity_kestin
 
 from ._renamed import _renamed_arguments, _renamed_attribute
-from ._warnings import _warn_on_experimental_exports
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
-    "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
-    "oil", "oil_bubblepoint", "oil_equilibrium",
+    "BlackOil", "FreeGasVolumeFactor", "OilState",
+    "oil", "oil_bubblepoint",
     "WaterState", "WaterEquilibrium", "WaterVolumetrics",
     "water", "water_viscosity_kestin",
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
@@ -61,7 +62,48 @@ __all__ = [
     "binary_gas_viscosity",
 ]
 
-BlackOil.__module__ = __name__
+for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, PRGasVolume,
+                     DiluteComponent, DiluteViscosity, FirstDensityViscosity):
+    _record_type.__module__ = __name__
+    _record_type.__stability__ = "stable"
+del _record_type
+
+# The correlation water() uses for viscosity, and the range in which water()
+# applies it. The public function takes a wider one.
+_KESTIN = dict(
+    viscosity_model="kestin_khalifa_correia_1981",
+    viscosity_temperature_range_c=(20.0, 150.0),
+    viscosity_pressure_range_mpa=(1.0, 30.0),
+    viscosity_molality_range_mol_kg=(0.0, 5.4),
+)
+
+_LEE = dict(
+    viscosity_model="lee_gonzalez_eakin_1966",
+    viscosity_temperature_range_f=(100.0, 340.0),
+    viscosity_pressure_range_psia=(100.0, 8000.0),
+    viscosity_molar_mass_range_g_mol=(16.6, 22.31),
+)
+
+
+def _lee_reason(outside, *, temperature_f, pressure_psia, molar_mass_g_mol):
+    """Say which values are outside the Lee data, or None when none is."""
+    parts = []
+    for kernel_name in outside:
+        name, value, unit, limits = {
+            "pressure_psia": (
+                "pressure_psia", pressure_psia, "psia", "viscosity_pressure_range_psia"),
+            "temperature_rankine": (
+                "temperature_f", temperature_f, "degF", "viscosity_temperature_range_f"),
+            "molar_mass_g_mol": (
+                "molar_mass_g_mol", molar_mass_g_mol, "g/mol",
+                "viscosity_molar_mass_range_g_mol"),
+        }[kernel_name]
+        low, high = _LEE[limits]
+        parts.append(f"{name} = {_number_text(value)} {unit} is outside "
+                     f"{_number_text(low)} to {_number_text(high)} {unit}")
+    if not parts:
+        return None
+    return f"{_LEE['viscosity_model']}: " + "; ".join(parts)
 
 # Exact offset between degF and degR. A temperature is converted as the decimal
 # number that was written (its shortest repr) and rounded once, so 150.1 degF
@@ -186,6 +228,7 @@ class FreeGasVolumeFactor:
     standard_pressure_psia: float = 14.65
     standard_temperature_f: float = 60.0
 
+    __stability__ = "stable"
     bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
 
 
@@ -218,6 +261,8 @@ class GasFormationVolumeFactor:
 class PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature of a dry hydrocarbon gas."""
 
+    __stability__ = "stable"
+
     pseudocritical_pressure_psia: float
     pseudocritical_temperature_r: float
 
@@ -228,6 +273,8 @@ class PseudocriticalProperties:
 @dataclass(frozen=True, kw_only=True)
 class GravityGasState:
     """Dry sweet gas state from specific gravity (specs/pvt-gas-state.md)."""
+
+    __stability__ = "stable"
 
     pressure_psia: float
     temperature_f: float
@@ -243,11 +290,16 @@ class GravityGasState:
     formation_volume_factor_rcf_scf: float
     formation_volume_factor_rb_scf: float
     density_lbm_ft3: float
-    viscosity_cp: float
+    viscosity_cp: float | None
     compressibility_per_psi: float
     standard_pressure_psia: float
     standard_temperature_f: float
     standard_z_factor: float
+    viscosity_model: str
+    viscosity_temperature_range_f: tuple[float, float]
+    viscosity_pressure_range_psia: tuple[float, float]
+    viscosity_molar_mass_range_g_mol: tuple[float, float]
+    viscosity_unavailable_reason: str | None
 
     temperature_rankine = _renamed_attribute("temperature_rankine", "temperature_f", _to_rankine)
     gas_specific_gravity_air = _renamed_attribute("gas_specific_gravity_air", "gas_specific_gravity")
@@ -264,7 +316,15 @@ class GravityGasState:
 
 @dataclass(frozen=True, kw_only=True)
 class OilState:
-    """Checked black-oil state at one pressure (contract pvt-oil-checked-state/v1)."""
+    """Black-oil state at one pressure (contract pvt-oil-checked-state/v2).
+
+    A None value has its cause in ``viscosity_unavailable_reason`` or
+    ``compressibility_unavailable_reason``. ``outside_data_reasons`` names each
+    input beyond the data behind Rs, Bo or compressibility, which are still
+    returned. ``data_ranges`` holds the data of every correlation by name.
+    """
+
+    __stability__ = "stable"
 
     phase: str
     pressure_psia: float
@@ -272,50 +332,39 @@ class OilState:
     bubblepoint_pressure_psia: float
     solution_gor_scf_stb: float
     formation_volume_factor_rb_stb: float
-    compressibility_per_psi: float
-    dead_oil_viscosity_cp: float
-    bubblepoint_viscosity_cp: float
-    live_oil_viscosity_cp: float
+    compressibility_per_psi: float | None
+    dead_oil_viscosity_cp: float | None
+    bubblepoint_viscosity_cp: float | None
+    viscosity_cp: float | None
     solution_gor_derivative_scf_stb_per_psi: float
-    formation_volume_factor_derivative_rb_stb_per_psi: float
-    negative_log_formation_volume_factor_derivative_per_psi: float
-    compressibility_definition: str
-    compressibility_branch: str
+    formation_volume_factor_derivative_rb_stb_per_psi: float | None
+    negative_log_formation_volume_factor_derivative_per_psi: float | None
+    compressibility_definition: str | None
+    compressibility_branch: str | None
     derivative_side: str
     formation_volume_factor_model: str
     viscosity_model: str
     gas_volume_factor: FreeGasVolumeFactor | None
+    above_bubblepoint_compressibility_per_psi: float | None
+    outside_data_reasons: tuple[str, ...]
+    viscosity_unavailable_reason: str | None
+    compressibility_unavailable_reason: str | None
+    data_ranges: dict[str, dict[str, tuple[float, float]]]
     standard_pressure_psia: float
     standard_temperature_f: float
     contract: str
 
+    live_oil_viscosity_cp = _renamed_attribute("live_oil_viscosity_cp", "viscosity_cp")
     negative_log_bo_derivative_per_psi = _renamed_attribute(
         "negative_log_bo_derivative_per_psi",
         "negative_log_formation_volume_factor_derivative_per_psi")
 
 
 @dataclass(frozen=True, kw_only=True)
-class OilEquilibrium:
-    """Standing Pb, Rs and Bo, with a caller-supplied constant co above Pb."""
-
-    phase: str
-    pressure_psia: float
-    temperature_f: float
-    bubblepoint_pressure_psia: float
-    solution_gor_scf_stb: float
-    formation_volume_factor_rb_stb: float
-    above_bubblepoint_compressibility_per_psi: float | None
-    correlation: str
-    standard_pressure_psia: float
-    standard_temperature_f: float
-
-    above_pb_compressibility_per_psi = _renamed_attribute(
-        "above_pb_compressibility_per_psi", "above_bubblepoint_compressibility_per_psi")
-
-
-@dataclass(frozen=True, kw_only=True)
 class WaterVolumetrics:
     """McCain gas-saturated brine volume factor and densities."""
+
+    __stability__ = "stable"
 
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
@@ -329,6 +378,8 @@ class WaterVolumetrics:
 @dataclass(frozen=True, kw_only=True)
 class WaterEquilibrium:
     """Brine volume factor, densities and solution gas at one state."""
+
+    __stability__ = "stable"
 
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
@@ -353,27 +404,42 @@ class WaterState:
     liquid_compressibility_per_psi: float
     compressibility_per_psi: float
     compressibility_kind: str
-    viscosity_cp: float
+    viscosity_cp: float | None
     nacl_molality: float
     bubblepoint_pressure_psia: float
     gas_volume_factor: FreeGasVolumeFactor | None
     viscosity_basis: str
+    viscosity_model: str
+    viscosity_temperature_range_c: tuple[float, float]
+    viscosity_pressure_range_mpa: tuple[float, float]
+    viscosity_molality_range_mol_kg: tuple[float, float]
+    viscosity_unavailable_reason: str | None
+
+    __stability__ = "stable"
 
     bubble_point_psia = _renamed_attribute("bubble_point_psia", "bubblepoint_pressure_psia")
 
 
 @dataclass(frozen=True, kw_only=True)
 class CompositionGasState:
-    """Peng-Robinson state at reservoir and standard conditions."""
+    """Peng-Robinson state at reservoir and standard conditions.
+
+    When the standard conditions have no gas root, ``standard`` and
+    ``formation_volume_factor_m3_m3`` are None and
+    ``standard_unavailable_reason`` says why.
+    """
+
+    __stability__ = "stable"
 
     reservoir: PRGasVolume
-    standard: PRGasVolume
+    standard: PRGasVolume | None
     molar_masses: tuple[ComponentMolarMass, ...]
     molar_mass_g_mol: float
     density_kg_m3: float
-    formation_volume_factor_m3_m3: float
+    formation_volume_factor_m3_m3: float | None
     dz_dp_per_kpa: float
     compressibility_per_kpa: float
+    standard_unavailable_reason: str | None
 
     @property
     def z_factor(self):
@@ -381,7 +447,7 @@ class CompositionGasState:
 
     @property
     def standard_z_factor(self):
-        return self.standard.z_factor
+        return None if self.standard is None else self.standard.z_factor
 
     reference = _renamed_attribute("reference", "standard")
     reference_z_factor = _renamed_attribute("reference_z_factor", "standard_z_factor")
@@ -393,13 +459,22 @@ class CompositionGasState:
 class DiluteLimit:
     """Zero-density binary viscosity (Vogel, Bich and Hellmann 2023)."""
 
+    __stability__ = "stable"
+
 
 @dataclass(frozen=True, kw_only=True)
 class FirstDensity:
-    """Zero-density viscosity plus the linear first-density correction."""
+    """Zero-density viscosity plus the linear first-density correction.
+
+    ``contact_diameters_m`` and ``pure_co_volumes_m3_per_mol`` follow the order
+    of ``components``; the co-volume of the unlike pair is given apart.
+    """
+
+    __stability__ = "stable"
 
     contact_diameters_m: tuple[float, float]
-    co_volumes_m3_per_mol: tuple[float, float, float]
+    pure_co_volumes_m3_per_mol: tuple[float, float]
+    cross_co_volume_m3_per_mol: float
     molar_density_mol_m3: float
 
 
@@ -438,46 +513,68 @@ def _public_free_gas(record):
 
 
 def oil_bubblepoint(fluid: BlackOil) -> float:
-    """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3)."""
+    """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3).
+
+    Only inside Standing's data: 100-258 degF, result 130-7000 psia. A plain
+    number cannot carry a mark, so above 258 degF this raises; ``oil`` gives
+    ``bubblepoint_pressure_psia`` there, up to 325 degF, and marks it in
+    ``outside_data_reasons``.
+    """
+    temperature = getattr(fluid, "temperature_f", None)
+    # A missing or non-finite temperature is left to the common validation.
+    if type(temperature) in (int, float) and -1e300 < temperature < 1e300:
+        low, high = _DATA_RANGES["standing_1947"]["temperature_f"]
+        if not low <= temperature <= high:
+            expected = f"from {_number_text(low)} to {_number_text(high)} °F, the data of Standing"
+            if temperature > high:
+                expected += (". oil() gives bubblepoint_pressure_psia above it, up to 325 °F, "
+                             "and marks it in outside_data_reasons")
+            raise OilEquilibriumError("invalid_domain", "temperature_f", temperature, expected)
     return bubblepoint_pressure(black_oil_fluid(fluid))
+
+
+oil_bubblepoint.__stability__ = "stable"
 
 
 def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
-        | GravityGasState | None = None) -> OilState:
-    """Checked black-oil Rs, Bo, co and viscosities; Bg is required below Pb only.
+        | GravityGasState | None = None,
+        above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
+    """Black-oil Pb, Rs, Bo, compressibility and viscosity at one pressure.
 
-    ``gas_volume_factor`` takes the result of ``gas_from_gravity`` or
-    ``gas_volume_factor_from_z`` at the same pressure and temperature, or a
-    ``FreeGasVolumeFactor`` with a Bg from elsewhere. The result reports the Bg,
-    its row and standard p and T; standard_z_factor is already inside Bg and is
-    not repeated.
+    100-325 degF and 130-7000 psia, standard 14.65 psia and 60 degF.
+    ``gas_volume_factor`` is only for compressibility below Pb: pass the result of
+    ``gas_from_gravity`` or ``gas_volume_factor_from_z`` at the same pressure and
+    temperature, or a ``FreeGasVolumeFactor`` with a Bg from elsewhere.
+    ``above_bubblepoint_compressibility_per_psi`` holds a measured co constant
+    above Pb in place of the Vazquez-Beggs one. Viscosity and compressibility are
+    None, with a reason, where they alone cannot be given.
     """
     data = black_oil_fluid(fluid)
     with _public_names():
-        result = checked_oil_state(data, pressure_psia=pressure_psia,
-                                   phase=oil_phase(data, pressure_psia),
-                                   gas_volume_factor=_free_gas(gas_volume_factor))
+        result = checked_oil_state(
+            data, pressure_psia=pressure_psia, gas_volume_factor=_free_gas(gas_volume_factor),
+            above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
     return _record(OilState, _standard(result),
                    gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
                    negative_log_formation_volume_factor_derivative_per_psi=result[
                        "negative_log_bo_derivative_per_psi"])
 
 
+oil.__stability__ = "stable"
+
+
+# The 0.6.0 name, outside __all__, kept for one version.
 @_renamed_arguments(
     above_pb_compressibility_per_psi=("above_bubblepoint_compressibility_per_psi", None))
 def oil_equilibrium(fluid: BlackOil, *, pressure_psia: float,
-                    above_bubblepoint_compressibility_per_psi: float | None = None,
-                    ) -> OilEquilibrium:
-    """Standing Rs and Bo over 100-325 degF; co is required above Pb only."""
-    data = black_oil_fluid(fluid)
-    co = above_bubblepoint_compressibility_per_psi
-    with _public_names():
-        result = _oil_equilibrium(data, pressure_psia=pressure_psia,
-                                  phase=oil_phase(data, pressure_psia),
-                                  above_pb_compressibility_per_psi=co)
-    return _record(OilEquilibrium, _standard(result), above_bubblepoint_compressibility_per_psi=(
-        None if result["compressibility_source"] is None else float(co)))
+                    above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
+    """Deprecated: use ``oil``, which takes the same arguments."""
+    # Level 3 passes the argument-renaming wrapper and names the caller.
+    warn("oil_equilibrium is deprecated and will be removed in the next minor release; use oil",
+         DeprecationWarning, stacklevel=3)
+    return oil(fluid, pressure_psia=pressure_psia,
+               above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
 
 
 @_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
@@ -485,7 +582,16 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
           bubblepoint_pressure_psia: float,
           gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
           | GravityGasState | None = None) -> WaterState:
-    """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only."""
+    """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only.
+
+    200-250 degF; pressure 1000-10000 psia; Pb 1000-5000 psia; 0-26 wt% NaCl
+    with at most 200000 mg/L after conversion. ``viscosity_model`` and the
+    ``viscosity_*_range_*`` fields name the viscosity correlation and its range.
+    Above its 30 MPa (about 4351 psia) ``viscosity_cp`` is None and
+    ``viscosity_unavailable_reason`` says why; for example
+    ``water(temperature_f=220, pressure_psia=6000, salinity_weight_percent=10,
+    bubblepoint_pressure_psia=3000).viscosity_cp`` is None.
+    """
     with _public_names():
         result = effective_state(
             temperature_f=temperature_f, pressure_psia=pressure_psia,
@@ -495,10 +601,19 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
             viscosity_basis="methane_free_nacl_surrogate",
             gas_volume_factor=_free_gas(gas_volume_factor))
     state = result.equilibrium
-    return _record(WaterState, result, gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
+    reason = None
+    if result.viscosity_cp is None:
+        pressure = float(pressure_psia)
+        reason = (f"{_KESTIN['viscosity_model']}: pressure_psia = {_number_text(pressure)} psia "
+                  "is above its upper limit of 30 MPa (about 4351.13 psia)")
+    return _record(WaterState, result, **_KESTIN, viscosity_unavailable_reason=reason,
+                   gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
                    equilibrium=_record(
                        WaterEquilibrium, state, solution_gwr_scf_stb=state.rsw_scf_stb,
                        formation_volume_factor_model=state.bw_model))
+
+
+water.__stability__ = "stable"
 
 
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
@@ -509,6 +624,9 @@ def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: f
                                     salinity_weight_percent=salinity_weight_percent,
                                     gas_saturated=True)
     return _record(WaterVolumetrics, result)
+
+
+water_saturated_volumetrics_mccain.__stability__ = "stable"
 
 
 @_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
@@ -522,6 +640,9 @@ def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
                                    bubble_point_psia=bubblepoint_pressure_psia)
 
 
+water_solution_gas_mccain.__stability__ = "stable"
+
+
 @_renamed_arguments(
     gas_specific_gravity_air=("gas_specific_gravity", None),
     temperature_rankine=("temperature_f", _from_rankine),
@@ -531,12 +652,19 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
                      air_molar_mass_g_mol: float = 28.9647,
                      standard_pressure_psia: float = 14.65,
                      standard_temperature_f: float = 60.0) -> GravityGasState:
-    """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity."""
+    """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity.
+
+    Z, Bg, density and Cg need gravity 0.57-1.68, Ppr 0.2-15 and Tpr 1.15-3.
+    Viscosity also needs the Lee data: 100-340 degF, 100-8000 psia and molar
+    mass 16.6-22.31 g/mol. Outside them ``viscosity_cp`` is None and
+    ``viscosity_unavailable_reason`` says why; for example
+    ``gas_from_gravity(gas_specific_gravity=0.9, pressure_psia=2000,
+    temperature_f=200).viscosity_cp`` is None.
+    """
     temperature, rankine = _temperature(temperature_f, "temperature_f", GasStateInputError)
     standard, standard_rankine = _temperature(
         standard_temperature_f, "standard_temperature_f", GasStateInputError)
-    with _public_names(temperature_rankine=(temperature, "from 100 to 340, inclusive")), \
-            _finite_ratio():
+    with _public_names(), _finite_ratio():
         result = gas_state_from_gravity(
             gas_specific_gravity_air=gas_specific_gravity,
             air_molar_mass_g_mol=air_molar_mass_g_mol, pressure_psia=pressure_psia,
@@ -545,7 +673,13 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
             standard_z_factor=standard_z_factor, dry_sweet_hydrocarbon_gas=True)
     return _record(
         GravityGasState, result, temperature_f=temperature, standard_temperature_f=standard,
+        **_LEE, viscosity_unavailable_reason=_lee_reason(
+            result.viscosity_outside, temperature_f=temperature,
+            pressure_psia=result.pressure_psia, molar_mass_g_mol=result.molar_mass_g_mol),
         pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
+
+
+gas_from_gravity.__stability__ = "stable"
 
 
 @_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))
@@ -559,10 +693,16 @@ def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalP
         pseudocritical_temperature_r=result.temperature_rankine)
 
 
+gas_pseudocritical_mccain.__stability__ = "stable"
+
+
 def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> float:
     """Kareem, Iwalewa and Al-Marhoun (2016) explicit Z for a dry hydrocarbon gas."""
     return z_kareem(pressure_reduced=pressure_reduced, temperature_reduced=temperature_reduced,
                     dry_hydrocarbon_gas=True)
+
+
+gas_z_kareem.__stability__ = "stable"
 
 
 @_renamed_arguments(
@@ -601,10 +741,23 @@ gas_volume_factor_from_z.__stability__ = "stable"
 @_renamed_arguments(
     reference_pressure_kpa=("standard_pressure_kpa", None),
     reference_temperature_k=("standard_temperature_k", None))
-def gas_from_composition(components, *, interactions, molar_masses, pressure_kpa: float,
+def gas_from_composition(components: Iterable[PRComponent], *,
+                         interactions: Iterable[PRInteraction],
+                         molar_masses: Iterable[ComponentMolarMass], pressure_kpa: float,
                          temperature_k: float, standard_pressure_kpa: float,
                          standard_temperature_k: float) -> CompositionGasState:
-    """Peng-Robinson (1976) Z, density, Bg and Cg for a homogeneous gas of known composition."""
+    """Peng-Robinson (1976) Z, density, Bg and Cg for a homogeneous gas of known composition.
+
+    You state that the fluid is gas. With three roots above B the largest is
+    used only when its Gibbs energy is below that of the smallest at the same
+    composition; otherwise the call raises ``gas_root_not_stable``. That is not
+    a phase split (flash) or a phase-stability test, and a single root can be
+    liquid-like. Every pair needs its ``kij``; none is assumed to be zero.
+
+    Measured error of the density: against 8 published methane binary points
+    (N2, CO2 or H2S) with kij = 0, 293-313 K and 3.0-8.0 MPa, it is -6.3 % to
+    +4.3 % (mean 3.1 %), and 7 of the 8 exceed the measurement uncertainty. See specs/pvt-gas-composition-evidence.md.
+    """
     with _public_names():
         result = gas_state_peng_robinson1976(
             components, interactions=interactions, molar_masses=molar_masses,
@@ -612,14 +765,41 @@ def gas_from_composition(components, *, interactions, molar_masses, pressure_kpa
             reference_pressure_kpa=standard_pressure_kpa,
             reference_temperature_k=standard_temperature_k,
             gas_phase_assumed=True, reference_gas_phase_assumed=True)
+    reason = result.reference_unavailable_reason
     return _record(CompositionGasState, result, standard=result.reference,
-                   compressibility_per_kpa=result.cg_per_kpa)
+                   compressibility_per_kpa=result.cg_per_kpa,
+                   standard_unavailable_reason=None if reason is None
+                   else reason.replace(": reference.", ": standard."))
 
 
-def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
-                         cross_section_ratio: float, temperature_k: float,
+gas_from_composition.__stability__ = "stable"
+
+
+def _co_volumes(model: FirstDensity) -> tuple:
+    """The kernel's (b11, b22, b12), each checked under its public name."""
+    pure = model.pure_co_volumes_m3_per_mol
+    if type(pure) not in (list, tuple) or len(pure) != 2:
+        raise DiluteViscosityError("invalid_shape", "pure_co_volumes_m3_per_mol", pure,
+                                   "exactly 2 positive numbers")
+    cross = model.cross_co_volume_m3_per_mol
+    for value in pure:
+        _viscosity_number(value, "pure_co_volumes_m3_per_mol")
+    _viscosity_number(cross, "cross_co_volume_m3_per_mol")
+    return (*pure, cross)
+
+
+def binary_gas_viscosity(components: Iterable[DiluteComponent], *,
+                         interaction_viscosity_pa_s: float, cross_section_ratio: float,
+                         temperature_k: float,
                          model: DiluteLimit | FirstDensity) -> DiluteViscosity | FirstDensityViscosity:
-    """Binary gas viscosity from external pure and pair transport data."""
+    """Binary gas viscosity from the transport data of any pair, which you supply.
+
+    The equations (Vogel, Bich and Hellmann 2023) hold for any binary gas; no
+    species data is built in. Only CO2/N2 was checked against measurements:
+    zero density, and densities up to 670 mol/m3 (253-473 K, up to 2 MPa),
+    within 0.43 % with the inputs of Humberg's 2020 thesis. Other pairs are
+    unchecked. See specs/pvt-first-density-gas-viscosity.md.
+    """
     common = dict(interaction_viscosity_pa_s=interaction_viscosity_pa_s,
                   cross_section_ratio=cross_section_ratio, temperature_k=temperature_k,
                   temperature_unit="K", molar_mass_unit="kg/mol", viscosity_unit="Pa*s",
@@ -629,11 +809,11 @@ def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
     if isinstance(model, FirstDensity):
         return binary_first_density_viscosity(
             components, contact_diameters_m=model.contact_diameters_m,
-            co_volumes_m3_per_mol=model.co_volumes_m3_per_mol,
+            co_volumes_m3_per_mol=_co_volumes(model),
             molar_density_mol_m3=model.molar_density_mol_m3, density_unit="mol/m3",
             diameter_unit="m", co_volume_unit="m3/mol", regime="first_density_expansion",
             **common)
     raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
 
-_warn_on_experimental_exports(__name__)
+binary_gas_viscosity.__stability__ = "stable"

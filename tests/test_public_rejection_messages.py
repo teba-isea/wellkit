@@ -42,12 +42,12 @@ REJECTIONS = [
     (lambda: fluids.oil_bubblepoint(replace(oil(), stock_tank_api=45)),
      "stock_tank_api", ("45.0", "°API", "excluding 45")),
     (lambda: fluids.oil(oil(), pressure_psia=100),
-     "pressure_psia", ("100.0", "psia", "130 to 5000")),
-    (lambda: fluids.oil_equilibrium(oil(), pressure_psia=8000),
+     "pressure_psia", ("100.0", "psia", "130 to 7000")),
+    (lambda: fluids.oil(oil(), pressure_psia=8000),
      "pressure_psia", ("8000.0", "psia", "130 to 7000")),
     (lambda: fluids.water(temperature_f=220, pressure_psia=3000,
-                          salinity_weight_percent=4, bubblepoint_pressure_psia=5000),
-     "bubblepoint_pressure_psia", ("5000.0", "psia", "4351")),
+                          salinity_weight_percent=4, bubblepoint_pressure_psia=5001),
+     "bubblepoint_pressure_psia", ("5001.0", "psia", "5000")),
     (lambda: fluids.water_saturated_volumetrics_mccain(
         temperature_f=300, pressure_psia=2000, salinity_weight_percent=0),
      "temperature_f", ("300.0", "°F", "100 to 260")),
@@ -55,26 +55,27 @@ REJECTIONS = [
         temperature_f=150, pressure_psia=2000, salinity_weight_percent=31, bubblepoint_pressure_psia=2000),
      "salinity_weight_percent", ("31.0", "wt%", "0 to 30")),
     (lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.5),
-     "gas_specific_gravity", ("0.5", "0.6 to 1.6")),
+     "gas_specific_gravity", ("0.5", "0.57 to 1.68")),
     (lambda: fluids.gas_z_kareem(pressure_reduced=0.1, temperature_reduced=1.5),
      "pressure_reduced", ("0.1", "0.2 to 15")),
     (lambda: fluids.gas_volume_factor_from_z(
         pressure_psia=-1, temperature_f=140, z_factor=1, standard_z_factor=1),
      "pressure_psia", ("-1.0", "psia", "greater than 0")),
     (lambda: fluids.gas_from_gravity(
-        gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=440,
+        gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=1000,
         standard_z_factor=1),
-     "temperature_f", ("440.0", "°F", "100 to 340")),
+     "temperature_reduced", ("absolute temperature 1459.67", "1.15 to 3")),
     (lambda: fluids.gas_from_composition(
         (), interactions=(), molar_masses=(), pressure_kpa=-1, temperature_k=300,
         standard_pressure_kpa=100, standard_temperature_k=300),
-     "reservoir.state", ("-1.0", "kPa", "positive pressure")),
+     "reservoir.pressure_kpa", ("-1.0", "kPa", "greater than 0")),
     (lambda: fluids.binary_gas_viscosity(
         (), interaction_viscosity_pa_s=1e-5, cross_section_ratio=1, temperature_k=300,
         model=fluids.FirstDensity(contact_diameters_m=(1e-10, 1e-10),
-                                  co_volumes_m3_per_mol=(1e-5, 1e-5, 1e-5),
-                                  molar_density_mol_m3=301)),
-     "molar_density_mol_m3", ("301.0", "mol/m³", "0 to 300")),
+                                  pure_co_volumes_m3_per_mol=(1e-5, 1e-5),
+                                  cross_co_volume_m3_per_mol=1e-5,
+                                  molar_density_mol_m3=671)),
+     "molar_density_mol_m3", ("671.0", "mol/m³", "0 to 670")),
     (lambda: interpolate(spatial.IDW(power=2, radius=-1, max_neighbors=1)),
      "radius", ("-1.0 m", "at least 0")),
     (lambda: interpolate(spatial.ThinPlate(max_neighbors=2)),
@@ -109,8 +110,8 @@ def test_public_rejection_reports_value_units_and_limit(operation, field, detail
 
 @pytest.mark.parametrize(("field", "value", "unit", "limit"), [
     ("temperature_c", 19, "°C", "20 to 150"),
-    ("pressure_mpa", 31, "MPa", "1 to 30"),
-    ("nacl_molality", 6, "mol/kg", "0 to 5.4"),
+    ("pressure_mpa", 36, "MPa", "to 35"),
+    ("nacl_molality", 7, "mol/kg", "0 to 6"),
 ])
 def test_kestin_python_and_json_report_same_rejection(field, value, unit, limit):
     request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}

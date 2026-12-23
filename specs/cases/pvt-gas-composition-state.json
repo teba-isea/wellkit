@@ -228,17 +228,8 @@
   ],
   "rejections": [
     {
-      "id": "reference-multiroot",
-      "expected_code": "non_unique_root",
-      "field_prefix": "reference.",
-      "overrides": {
-        "reference_temperature_k": 150,
-        "reference_pressure_kpa": 1000
-      }
-    },
-    {
       "id": "reservoir-multiroot",
-      "expected_code": "non_unique_root",
+      "expected_code": "gas_root_not_stable",
       "field_prefix": "reservoir.",
       "overrides": {
         "temperature_k": 150,
@@ -251,15 +242,6 @@
       "field_prefix": "reference.",
       "overrides": {
         "reference_pressure_kpa": 1e-30
-      }
-    },
-    {
-      "id": "reference-near-critical-root",
-      "expected_code": "ill_conditioned_root",
-      "field_prefix": "reference.",
-      "overrides": {
-        "reference_pressure_kpa": 4499.641203962429,
-        "reference_temperature_k": 199.99614600608612
       }
     }
   ]

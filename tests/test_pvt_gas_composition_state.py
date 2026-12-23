@@ -156,10 +156,23 @@ class CompositionStateTests(unittest.TestCase):
             self.reject('invalid_domain',masses=[replace(m[0],molar_mass_g_mol=value)])
         self.reject('numeric_range',masses=[replace(m[0],molar_mass_g_mol=1e308)])
 
+    def no_reference(self, code, **changes):
+        """A reference state without a gas root leaves only Bg and itself unset."""
+        rows, pairs, masses, kw = self.data()
+        expected = self.call(rows, pairs, masses, kw)
+        kw.update(changes)
+        state = self.call(rows, pairs, masses, kw)
+        self.assertIsNone(state.reference)
+        self.assertIsNone(state.reference_z_factor)
+        self.assertIsNone(state.bg_m3_m3)
+        self.assertTrue(state.reference_unavailable_reason.startswith(code+': reference.'))
+        self.assertEqual((state.reservoir, state.density_kg_m3, state.cg_per_kpa),
+                         (expected.reservoir, expected.density_kg_m3, expected.cg_per_kpa))
+
     def test_state_and_reference_fail_independently(self):
-        self.reject('non_unique_root','reservoir.',temperature_k=150,pressure_kpa=1000)
-        self.reject('non_unique_root','reference.',reference_temperature_k=150,reference_pressure_kpa=1000)
-        self.reject('ambiguous_root','reference.',reference_temperature_k=150,reference_pressure_kpa=1691.4303621557152)
+        self.reject('gas_root_not_stable','reservoir.',temperature_k=150,pressure_kpa=1000)
+        self.no_reference('gas_root_not_stable',reference_temperature_k=150,reference_pressure_kpa=1000)
+        self.no_reference('ambiguous_root',reference_temperature_k=150,reference_pressure_kpa=1691.4303621557152)
         self.reject('invalid_domain','reference.',reference_pressure_kpa=1e-30)
         self.reject('invalid_number','reference.',reference_temperature_k=True)
         self.reject('gas_assumption_required','reference.',reference_gas_phase_assumed=False)
@@ -172,9 +185,9 @@ class CompositionStateTests(unittest.TestCase):
         # Decimal construction of PR's triple point, approached from above T.
         self.reject('ill_conditioned_root','reservoir.',
                     pressure_kpa=4499.641203962429, temperature_k=199.99614600608612)
-        self.reject('ill_conditioned_root','reference.',
-                    reference_pressure_kpa=4499.641203962429,
-                    reference_temperature_k=199.99614600608612)
+        self.no_reference('ill_conditioned_root',
+                          reference_pressure_kpa=4499.641203962429,
+                          reference_temperature_k=199.99614600608612)
 
     def test_grid_and_near_conditioning_boundary(self):
         count = 0
@@ -186,7 +199,7 @@ class CompositionStateTests(unittest.TestCase):
                     try:
                         state = self.call(rows,pairs,masses,kw)
                     except GasCompositionStateError as exc:
-                        self.assertIn(exc.code,('invalid_domain','non_unique_root',
+                        self.assertIn(exc.code,('invalid_domain','gas_root_not_stable',
                                               'ambiguous_root','ill_conditioned_root'))
                         continue
                     expected = oracle(rows,pairs,masses,p,t)

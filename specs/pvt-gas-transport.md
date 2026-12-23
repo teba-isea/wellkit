@@ -17,13 +17,11 @@ Composition and impurities are another capability and are not implemented here.
 
 1. Lee, A.L., Gonzalez, M.H. and Eakin, B.E., *The Viscosity of Natural Gases*, JPT
    18(8), 997–1000 (1966), [DOI](https://doi.org/10.2118/1340-PA).
-   The [publicly reproduced original](https://www.academia.edu/29781399/The_Viscosity_of_Natural_Gases)
-   was read and the [crop of equations 6–9](https://figures.academia-assets.com/50234255/figure_002.jpg) visually inspected.
-   The [public transcription of the same original](https://es.scribd.com/document/1065675256/1966-natural-gas-viscosity)
-   allows checking nomenclature and scope. Coefficients are not inferred from
-   ambiguous text: the crop distinguishes 9.4, 0.02, 209, 19, 986 and the rest.
-   It is the variant fitted with estimated densities described in that article,
-   not equations 2–5 nor a later refit by other authors.
+   The 1966 original was not read. The equations are taken from the authors' own later
+monograph, Gonzalez, M.H., Eakin, B.E. and Lee, A.L., *Viscosity of Natural Gases*,
+Monograph on API Research Project 65 (1970), p. 17, equations 6–9, read in the TAMU
+scan. It is the variant fitted with estimated densities, not equations 2–5 nor the
+9.379 set that circulates under the same name.
 2. Londono, Archer and Blasingame, *Simplified Correlations for Hydrocarbon Gas
    Viscosity and Gas Density*, SPE 75721 (2002),
    [TAMU original](https://blasingame.engr.tamu.edu/0_TAB_Public/TAB_Publications/SPE_075721_%28Londono%29_Gas_Density_y_Viscosity.pdf),
@@ -87,15 +85,19 @@ supplies density at the same T,p, composition and phase; the function does not
 predict a second density. Pressure only checks range. Densities and molar masses
 are not implicitly converted.
 
-The article studies 100–340 °F and 100–8000 psia. That T,p range is admitted, with
-559.67–799.67 °R inclusive and inclusive pressure limits. The contract additionally
-restricts M to 20–24 g/mol and rho to 0.01–0.30 g/cm³: it is a conservative
-envelope for use of this port for light mixtures, not published global mass or
-density limits. The article does not declare a complete independent domain for
-M and rho; validating all high-gravity gas or the whole Cartesian product of
-inputs is not intended. The caller establishes a light dry/sweet gas and
-physically coherent density; range checks do not certify phase stability. Values
-outside this envelope are not admitted even if the formula yields a number.
+The monograph reports data of eight natural gases at 100–340 °F and 14.7–8000 psia,
+with a standard deviation of 2.69 % and a maximum deviation of 8.99 % for equations
+6–9. Blasingame, p. A-27, gives 100–8000 psia, 100–340 °F and 0.90–3.20 mol% CO2.
+This function admits 100–340 °F (559.67–799.67 °R) and 100–8000 psia, inclusive.
+Blasingame prints strict inequalities; admitting the endpoints, and keeping 100 psia
+although the monograph's data start at 14.7 psia, are Wellkit's choices.
+
+The molar mass is 16.6–22.31 g/mol inclusive. The monograph does not print it: the
+compositions of its table III-1 give 16.60 g/mol for the lightest gas and 22.31 for
+the heaviest (values computed here), written to one decimal without leaving either
+gas out. Density is an input and must only be positive: it follows from p, T and M,
+and the monograph tabulates from below 0.01 up to 0.3660 g/cm³. Range checks do not
+certify phase stability, and the caller establishes a dry, sweet gas.
 
 Empirical fit uncertainty is not confused with computation tolerance. Published
 precision for specific mixtures is not promised for a new sample.

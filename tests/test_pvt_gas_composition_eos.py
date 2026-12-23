@@ -32,8 +32,12 @@ def decimal_volume(rows, interactions, pressure, temperature):
         b = sum(D(str(i.mole_fraction))*bi[i.name] for i in rows)
         def f(v):
             return r*t/(v-b)-a/(v*v+2*v*b-b*b)-p
-        lo, hi = b*(1+D('1e-80')), max(r*t/p*10, b*10)
-        assert f(lo) > 0 > f(hi)
+        # Step down from a large volume to bracket the largest (gas) root.
+        hi = max(r*t/p*10, b*10)
+        assert f(hi) < 0
+        lo = hi
+        while f(lo) < 0:
+            hi, lo = lo, b+(lo-b)*D('0.95')
         for _ in range(350):
             mid = (lo+hi)/2
             if f(mid) > 0:
@@ -123,13 +127,13 @@ class PengRobinsonTests(unittest.TestCase):
                 self.reject(case['expected_code'], **case['overrides'])
 
     def test_reject_multiple_roots(self):
-        self.reject('non_unique_root', pressure_kpa=1000, temperature_k=150)
+        self.reject('gas_root_not_stable', pressure_kpa=1000, temperature_k=150)
 
     def test_spinodal_numeric_ambiguity(self):
         # Independent Decimal90 discriminant zero, HC-A at 150 K.
         self.reject('ambiguous_root', temperature_k=150,
                     pressure_kpa=1691.4303621557152)
-        self.reject('non_unique_root', temperature_k=150, pressure_kpa=1691.42)
+        self.reject('gas_root_not_stable', temperature_k=150, pressure_kpa=1691.42)
         rows, pairs, kw = self.data()
         kw.update(temperature_k=150, pressure_kpa=1691.44)
         result = gas_volume_peng_robinson1976(rows, interactions=pairs, **kw)
@@ -146,7 +150,7 @@ class PengRobinsonTests(unittest.TestCase):
                     try:
                         result = gas_volume_peng_robinson1976(rows, interactions=pairs, **kw)
                     except GasCompositionEOSError as exc:
-                        self.assertIn(exc.code, ('invalid_domain', 'non_unique_root', 'ambiguous_root'))
+                        self.assertIn(exc.code, ('invalid_domain', 'gas_root_not_stable', 'ambiguous_root'))
                         continue
                     z, volume = decimal_volume(rows, pairs, p, t)
                     self.assertAlmostEqual(result.z_factor, z, delta=2e-12)

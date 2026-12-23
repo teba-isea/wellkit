@@ -101,23 +101,24 @@ class FluidsApiTest(unittest.TestCase):
                 self.assertEqual(state.phase, case["phase"])
                 self.assertEqual(state.gas_volume_factor, bg)
                 for field, expected in public(case["expected"]).items():
+                    field = "viscosity_cp" if field == "live_oil_viscosity_cp" else field
                     self.close(getattr(state, field), expected, 3e-12)
         state = fluids.oil(OIL, pressure_psia=4000)
-        self.assertEqual(state.contract, "pvt-oil-checked-state/v1")
+        self.assertEqual(state.contract, "pvt-oil-checked-state/v2")
         self.assertEqual((state.standard_pressure_psia, state.standard_temperature_f), (14.65, 60.0))
         json.dumps(asdict(state))
         with self.assertRaises(FrozenInstanceError):
             state.phase = "bubblepoint"
 
     def test_oil_rejections(self):
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000), "missing_gas_volume_factor")
+        self.assertIsNone(fluids.oil(OIL, pressure_psia=1000).compressibility_per_psi)
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=4000,
                                         gas_volume_factor=free_gas(.003, 4000, 150)),
                      "unused_gas_volume_factor")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000,
                                         gas_volume_factor=free_gas(.003, 1001, 150)),
                      "gas_state_mismatch")
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=5001), "invalid_domain")
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia=7001), "invalid_domain")
         self.rejects(lambda: fluids.oil({"temperature_f": 150}, pressure_psia=4000), "invalid_fluid")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia="4000"), "invalid_number")
 
@@ -131,21 +132,20 @@ class FluidsApiTest(unittest.TestCase):
                 if case["operation"] == "bubblepoint":
                     actual = {"bubblepoint_pressure_psia": fluids.oil_bubblepoint(oil)}
                 else:
-                    actual = asdict(fluids.oil_equilibrium(
+                    actual = asdict(fluids.oil(
                         oil, pressure_psia=args["pressure_psia"],
                         above_bubblepoint_compressibility_per_psi=args["above_pb_compressibility_per_psi"]))
                     self.assertEqual(actual["phase"], args["phase"])
                 for field, expected in case["expected"]["values"].items():
                     self.close(actual[field], expected, 2e-12)
 
-    def test_oil_equilibrium_rejections(self):
+    def test_oil_above_standing_data_rejections(self):
         hot = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=.75,
                               solution_gor_at_bubblepoint_scf_stb=600)
-        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=6000), "missing_compressibility")
-        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=1000,
+        self.rejects(lambda: fluids.oil(hot, pressure_psia=1000,
                                                     above_bubblepoint_compressibility_per_psi=1e-5),
                      "unused_compressibility")
-        self.rejects(lambda: fluids.oil(hot, pressure_psia=6000), "invalid_domain")
+        self.rejects(lambda: fluids.oil(hot, pressure_psia=7001), "invalid_domain")
         self.rejects(lambda: fluids.oil_bubblepoint(fluids.BlackOil(
             temperature_f=150, stock_tank_api=45, gas_specific_gravity=.75,
             solution_gor_at_bubblepoint_scf_stb=600)), "invalid_domain")
@@ -195,7 +195,7 @@ class FluidsApiTest(unittest.TestCase):
             temperature_f=150, pressure_psia=2000, salinity_weight_percent=31,
             bubblepoint_pressure_psia=2000), "invalid_domain")
         self.rejects(lambda: fluids.water_viscosity_kestin(
-            temperature_c=100, pressure_mpa=.5, nacl_molality=1), "invalid_domain")
+            temperature_c=100, pressure_mpa=.05, nacl_molality=1), "invalid_domain")
 
     def test_gas_from_gravity_matches_fixture(self):
         data = load("pvt-gas-state")
@@ -213,10 +213,10 @@ class FluidsApiTest(unittest.TestCase):
                     else:
                         self.close(getattr(state, field), expected, data["relative_tolerance"])
 
-    def test_gas_from_gravity_rejects_molar_mass_outside_lee_window(self):
+    def test_gas_from_gravity_rejects_gravity_below_sutton_range(self):
         inputs = {k: v for k, v in load("pvt-gas-state")["cases"][0]["inputs"].items()
                   if k != "dry_sweet_hydrocarbon_gas"}
-        self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.65)),
+        self.rejects(lambda: fluids.gas_from_gravity(**dict(public(inputs), gas_specific_gravity=.55)),
                      "invalid_domain")
 
     def test_gas_correlations_match_fixture(self):
@@ -289,7 +289,11 @@ class FluidsApiTest(unittest.TestCase):
         args = dict(gas_specific_gravity=.75, pressure_psia=2000, standard_z_factor=1)
         for edge in (100, 340):
             self.assertEqual(fluids.gas_from_gravity(**args, temperature_f=edge).temperature_f, edge)
-        for outside in (99.9999, 340.0001, -459.67, -500):
+        for outside in (99.9999, 340.0001):
+            state = fluids.gas_from_gravity(**args, temperature_f=outside)
+            self.assertIsNone(state.viscosity_cp)
+            self.assertIn(f"temperature_f = {outside} degF", state.viscosity_unavailable_reason)
+        for outside in (-459.67, -500):
             with self.subTest(temperature_f=outside), self.assertRaises(WellkitError) as caught:
                 fluids.gas_from_gravity(**args, temperature_f=outside)
             self.assertEqual(caught.exception.field, "temperature_f")
@@ -463,7 +467,8 @@ class FluidsApiTest(unittest.TestCase):
                     temperature_k=options["temperature_k"],
                     model=fluids.FirstDensity(
                         contact_diameters_m=tuple(options["contact_diameters_m"]),
-                        co_volumes_m3_per_mol=tuple(options["co_volumes_m3_per_mol"]),
+                        pure_co_volumes_m3_per_mol=tuple(options["co_volumes_m3_per_mol"][:2]),
+                        cross_co_volume_m3_per_mol=options["co_volumes_m3_per_mol"][2],
                         molar_density_mol_m3=case["density_mol_m3"]))
                 self.assertIsInstance(result, fluids.FirstDensityViscosity)
                 self.close(result.viscosity_pa_s, case["viscosity_pa_s"], 3e-14)
@@ -473,8 +478,8 @@ class FluidsApiTest(unittest.TestCase):
         common = dict(interaction_viscosity_pa_s=1.5e-5, cross_section_ratio=1, temperature_k=350)
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model="dilute"), "invalid_model")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
-            contact_diameters_m=(2e-10, 3e-10), co_volumes_m3_per_mol=(4e-5, 6e-5, 5e-5),
-            molar_density_mol_m3=301)), "invalid_domain")
+            contact_diameters_m=(2e-10, 3e-10), pure_co_volumes_m3_per_mol=(4e-5, 6e-5), cross_co_volume_m3_per_mol=5e-5,
+            molar_density_mol_m3=671)), "invalid_domain")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows[:1], **common, model=fluids.DiluteLimit()),
                      "binary_required")
 
