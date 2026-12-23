@@ -162,7 +162,6 @@ and the [closed tank](reservoir.md#rejections).
 | `invalid_plateau` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_position` | [series](series.md) |
 | `invalid_pressure` | [closed tank](reservoir.md#rejections) |
-| `invalid_pressure_regime` | [closed tank](reservoir.md#rejections) |
 | `invalid_primary` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios) |
 | `invalid_productivity` | [closed tank](reservoir.md#rejections) |
 | `invalid_profile_tolerance` | [decline](decline.md) |

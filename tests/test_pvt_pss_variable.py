@@ -36,13 +36,13 @@ class VariablePSSTests(unittest.TestCase):
         self.assertEqual(result.method,"log_head_quadrature")
         for actual,expected in zip(result.states,c["expected"]):
             self.assertEqual(actual.time_s,expected["time_s"])
-            self.assertAlmostEqual(actual.pressure_pa,expected["pressure_pa"],delta=5e-8)
+            self.assertAlmostEqual(actual.average_pressure_pa,expected["pressure_pa"],delta=5e-8)
             self.assertAlmostEqual(actual.rate_m3_per_s,expected["rate_m3_per_s"],delta=2e-9)
             self.assertAlmostEqual(actual.cumulative_m3,expected["cumulative_m3"],delta=5e-9)
             self.assertAlmostEqual(actual.inventory_m3,expected["inventory_m3"],delta=5e-9)
             self.assertLessEqual(actual.estimated_time_error_s,1e-10+1e-11*actual.time_s)
             self.assertAlmostEqual(actual.inventory_m3+actual.cumulative_m3,8.125,delta=2e-14)
-        self.assertTrue(all(a.pressure_pa>b.pressure_pa for a,b in zip(result.states,result.states[1:])))
+        self.assertTrue(all(a.average_pressure_pa>b.average_pressure_pa for a,b in zip(result.states,result.states[1:])))
         self.assertTrue(all(a.cumulative_m3<b.cumulative_m3 for a,b in zip(result.states,result.states[1:])))
 
     def test_manufactured_both_varying_exact_time_and_inventory(self):
@@ -57,13 +57,13 @@ class VariablePSSTests(unittest.TestCase):
                 p=Decimal(4)*(-Decimal(t)/2).exp()
                 inventory=p+p*p/2
                 rate=(1+p)*p/2
-                self.assertAlmostEqual(state.pressure_pa,float(p),delta=2e-8)
+                self.assertAlmostEqual(state.average_pressure_pa,float(p),delta=2e-8)
                 self.assertAlmostEqual(state.rate_m3_per_s,float(rate),delta=5e-8)
                 self.assertAlmostEqual(state.inventory_m3,float(inventory),delta=5e-8)
                 self.assertAlmostEqual(state.cumulative_m3,float(12-inventory),delta=5e-8)
         # N is the integral of S(p), not S(current)*the pressure drop.
         state=result.states[2]
-        wrong=(1+state.pressure_pa)*(4-state.pressure_pa)
+        wrong=(1+state.average_pressure_pa)*(4-state.average_pressure_pa)
         self.assertGreater(abs(state.cumulative_m3-wrong),1)
 
     def test_variable_storage_constant_productivity_analytic_elapsed(self):
@@ -72,7 +72,7 @@ class VariablePSSTests(unittest.TestCase):
         result=evaluate(times,table=[ConstitutivePoint(0,1,1),ConstitutivePoint(4,5,1)],
                         initial_pressure_pa=4,bottomhole_pressure_pa=0,inventory_reference_pressure_pa=0)
         for state,p in zip(result.states,(3,2,1)):
-            self.assertAlmostEqual(state.pressure_pa,p,delta=2e-8)
+            self.assertAlmostEqual(state.average_pressure_pa,p,delta=2e-8)
             self.assertAlmostEqual(state.cumulative_m3,12-(p+p*p/2),delta=5e-8)
 
     def test_exact_constant_reduction_to_public_59_and_schedule_65(self):
@@ -88,17 +88,17 @@ class VariablePSSTests(unittest.TestCase):
             queries=[(t,"left" if t==5 else "right") for t in times],flow_mode="production_only",
             units=ScheduleUnits("m3","s","Pa"))
         for actual,old,sched in zip(result.states,reference,schedule.states):
-            self.assertEqual(actual.pressure_pa,old.average_pressure_pa)
+            self.assertEqual(actual.average_pressure_pa,old.average_pressure_pa)
             self.assertEqual(actual.rate_m3_per_s,old.rate_m3_per_s)
             self.assertEqual(actual.cumulative_m3,old.cumulative_m3)
-            self.assertAlmostEqual(actual.pressure_pa,sched.reservoir_pressure,delta=1e-12)
+            self.assertAlmostEqual(actual.average_pressure_pa,sched.reservoir_pressure,delta=1e-12)
             self.assertAlmostEqual(actual.cumulative_m3,sched.cumulative,delta=1e-14)
 
     def test_reference_gauge_change_preserves_production(self):
         first=evaluate([2,8])
         shifted=evaluate([2,8],inventory_reference_pressure_pa=200)
         for a,b in zip(first.states,shifted.states):
-            self.assertEqual(a.pressure_pa,b.pressure_pa)
+            self.assertEqual(a.average_pressure_pa,b.average_pressure_pa)
             self.assertEqual(a.rate_m3_per_s,b.rate_m3_per_s)
             self.assertEqual(a.cumulative_m3,b.cumulative_m3)
             self.assertAlmostEqual(a.inventory_m3-b.inventory_m3,2.5,delta=1e-14)
@@ -148,7 +148,7 @@ class VariablePSSTests(unittest.TestCase):
         result=evaluate(times,**options)
         self.assertLess(result.evaluations,5000)
         for state,p in zip(result.states,pressures):
-            self.assertAlmostEqual(state.pressure_pa,p,delta=2e-8)
+            self.assertAlmostEqual(state.average_pressure_pa,p,delta=2e-8)
         # The request order does not change any state.
         self.assertEqual(evaluate(times[::-1],**options).states,result.states[::-1])
 
@@ -161,13 +161,13 @@ class VariablePSSTests(unittest.TestCase):
                           bottomhole_pressure_pa=50*scale,inventory_reference_pressure_pa=100*scale,
                           pressure_atol_pa=1e-2)
         for a,b in zip(baseline.states,enlarged.states):
-            self.assertAlmostEqual(b.pressure_pa/scale,a.pressure_pa,delta=5e-8)
+            self.assertAlmostEqual(b.average_pressure_pa/scale,a.average_pressure_pa,delta=5e-8)
             self.assertAlmostEqual(b.cumulative_m3,a.cumulative_m3,delta=5e-9)
             self.assertAlmostEqual(b.rate_m3_per_s,a.rate_m3_per_s,delta=2e-9)
 
     def test_equilibrium_duplicates_and_input_validation(self):
         equilibrium=evaluate([0,1,1000],bottomhole_pressure_pa=350)
-        self.assertTrue(all(s.pressure_pa==350 and s.rate_m3_per_s==s.cumulative_m3==0 for s in equilibrium.states))
+        self.assertTrue(all(s.average_pressure_pa==350 and s.rate_m3_per_s==s.cumulative_m3==0 for s in equilibrium.states))
         repeated=evaluate([8,2,8])
         self.assertEqual(repeated.states[0],repeated.states[-1])
         self.assertEqual(evaluate([]).states,())

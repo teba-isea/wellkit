@@ -38,17 +38,19 @@ _SCALED = {
 TANK_WELLS = (ConstantPSS, *_SCALED)
 
 
-def scaled_inputs(geometry, productivity: float) -> dict[str, float]:
-    """The inputs of ``geometry`` that give it the requested J."""
-    if type(geometry) is ConstantPSS:
-        return {"productivity_m3_per_pa_s": productivity}
-    factor = Fraction(productivity)/Fraction(geometry.productivity_m3_per_pa_s)
-    try:
-        return {name: float(Fraction(getattr(geometry, name))*factor)
-                for name in _SCALED[type(geometry)]}
-    except OverflowError as exc:
-        raise WellkitError("numerical_domain", code="numerical_domain") from exc
+def scaled_names(geometry) -> tuple[str, ...]:
+    """The inputs that change when ``geometry`` is given another J."""
+    return ("productivity_m3_per_pa_s",) if type(geometry) is ConstantPSS else _SCALED[type(geometry)]
 
 
 def with_productivity(geometry, productivity: float):
-    return replace(geometry, **scaled_inputs(geometry, productivity))
+    """``geometry`` with the inputs that give it the requested J."""
+    if type(geometry) is ConstantPSS:
+        return replace(geometry, productivity_m3_per_pa_s=productivity)
+    factor = Fraction(productivity)/Fraction(geometry.productivity_m3_per_pa_s)
+    try:
+        inputs = {name: float(Fraction(getattr(geometry, name))*factor)
+                  for name in scaled_names(geometry)}
+    except OverflowError as exc:
+        raise WellkitError("numerical_domain", code="numerical_domain") from exc
+    return replace(geometry, **inputs)

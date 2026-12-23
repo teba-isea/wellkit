@@ -62,7 +62,7 @@ class ConstitutivePoint:
 @dataclass(frozen=True)
 class VariablePSSState:
     time_s: float
-    pressure_pa: float
+    average_pressure_pa: float
     rate_m3_per_s: float
     cumulative_m3: float
     inventory_m3: float
@@ -124,7 +124,7 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
     pwf = _number(bottomhole_pressure_pa, "bottomhole_pressure_pa", "Pa")
     reference = _number(inventory_reference_pressure_pa, "inventory_reference_pressure_pa", "Pa")
     if not 0 <= pwf <= p0:
-        raise _rejection("invalid_pressure_regime",
+        raise _rejection("invalid_pressure",
                          f"bottomhole_pressure_pa must be from 0 to initial_pressure_pa = {p0} Pa, "
                          f"got {pwf} Pa", "bottomhole_pressure_pa", value=pwf, unit="Pa", limit=p0)
     ta = _number(time_atol_s, "options.time_atol_s", "s")

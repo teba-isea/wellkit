@@ -49,7 +49,7 @@ tabulated = reservoir.forecast_tabulated(
     inventory_reference_pressure_pa=5e6,
     options=reservoir.TabulatedOptions(time_rtol=1e-9),
 )
-print(f"tabulated: {tabulated.states[0].pressure_pa / 1e6:g} MPa")
+print(f"tabulated: {tabulated.states[0].average_pressure_pa / 1e6:g} MPa")
 
 # Recover J and S from the rates of the constant-property forecast above.
 rows = reservoir.forecast(

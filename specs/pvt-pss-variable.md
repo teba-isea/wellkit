@@ -196,7 +196,7 @@ that code **for the whole call**, even if other times would converge:
 - precision_limit, unattainable_tolerance: insufficient precision as defined above.
 
 No partial states are returned. Invalid inputs raise `WellkitError` too.
-A converged state contains time_s, pressure_pa, rate_m3_per_s,
+A converged state contains time_s, average_pressure_pa, rate_m3_per_s,
 cumulative_m3, inventory_m3 and estimated_time_error_s as floats.
 The last is time discrepancy plus estimated quadrature error, not a CI.
 Volume accounting conserves I+N at final rounding level; exported pressure,
@@ -234,7 +234,7 @@ an exact high-precision bound. Relative precision in arbitrary cancellations or
 bitwise equivalence with another solver is not promised.
 
 Own ValueError errors: `invalid_number`, `invalid_constitutive_point`,
-`unsupported_units_or_basis`, `invalid_pressure_regime`, `invalid_tolerance`,
+`unsupported_units_or_basis`, `invalid_pressure`, `invalid_tolerance`,
 `invalid_budget`, `constitutive_point_required`, `unordered_or_duplicate_pressure`,
 `insufficient_table`, `pressure_outside_table`, `invalid_time`, `result_out_of_range`.
 Constant path also keeps ValueError errors of public #59 model (e.g. model_range).

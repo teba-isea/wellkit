@@ -27,7 +27,7 @@ from ._kernels.pvt.pressure_schedule import ScheduleUnits, evaluate_pressure_sch
 from ._kernels.pvt.pss_material_balance import PSSState, pss_material_balance
 from ._kernels.pvt.pss_variable import (ConstitutivePoint, VariablePSSResult, VariablePSSState,
                                         variable_pss)
-from ._kernels.pvt.tank_wells import ConstantPSS, scaled_inputs
+from ._kernels.pvt.tank_wells import ConstantPSS, scaled_names
 from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
@@ -395,12 +395,19 @@ def _scheduled(times, intervals, initial, storage, productivity, allow_injection
             flow_mode="signed" if allow_injection else "production_only")
     except WellkitError as exc:
         reason, field = str(exc), "bottomhole_pressure_pa"
+        if reason in ("negative_differential", "scaled_duration_out_of_range"):
+            index, value = exc.context["interval"], exc.context["value"]
+            field = f"{field}[{index}]"
         if reason == "negative_differential":
-            raise _rejection("negative_differential", "the bottomhole pressure rises above the "
-                             "tank pressure; lower it or set allow_injection=true", field) from None
+            limit = exc.context["limit"]
+            raise _rejection("negative_differential", f"in {field} the bottomhole pressure "
+                             f"{value} Pa is above the tank pressure {limit} Pa; lower it or set "
+                             "allow_injection=true", field, value=value, unit="Pa",
+                             limit=limit) from None
         if reason == "scaled_duration_out_of_range":
-            raise _rejection("scaled_duration_out_of_range", "an interval is longer than 10000 "
-                             "S/J; shorten or split it", field, limit=10000) from None
+            raise _rejection("scaled_duration_out_of_range", f"{field} lasts {value:g} S/J, more "
+                             "than 10000; shorten or split it", field, value=value, unit="S/J",
+                             limit=10000) from None
         raise _rejection("result_out_of_range", "a result is outside floating-point range; "
                          "rescale the inputs", field) from None
     return tuple(ForecastState(state.time, state.reservoir_pressure, state.rate,
@@ -663,7 +670,10 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
             raise _rejection("numerical_domain", "the observations, pressures and bounds give "
                              "numbers outside " + advice, "parameters") from None
         raise
-    fitted_well = replace(well, **scaled_inputs(kernel, r.productivity_m3_per_pa_s)) if joint else well
+    fitted_well = well
+    if joint:
+        fitted_well = replace(well, **{name: getattr(r.geometry, name)
+                                       for name in scaled_names(kernel)})
     return PhysicalFit(
         observable=observable, fitted_parameters=("J", "S") if joint else ("S",),
         well=fitted_well,

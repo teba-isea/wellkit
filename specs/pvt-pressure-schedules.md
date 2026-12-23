@@ -5,9 +5,8 @@
 `reservoir.forecast` is the public entry: pass contiguous `PressureInterval`
 records, in Pa and s from 0 s, as `bottomhole_pressure_pa`. See
 [the public contract](pvt-pss-material-balance.md#public-contract-reservoirforecast).
-The kernel below also accepts psia with other volume and time labels and requires
-a positive J in its original scope; the public route is SI only and also accepts
-J = 0.
+The kernel below also accepts psia with other volume and time labels; the public
+route is SI only. Both accept J = 0.
 
 ## Status and scope
 
@@ -185,7 +184,7 @@ PressureInterval validate their input.
 ValueError with stable text: `invalid_number`, `unit_required`,
 `absolute_pressure_unit_required`, `si_units_required`, `invalid_interval`,
 `negative_absolute_pressure`, `invalid_schedule_kind`, `invalid_flow_mode`,
-`units_required`, `positive_storage_productivity_required`,
+`units_required`, `positive_storage_productivity_required` (S ≤ 0 or J < 0),
 `pressure_interval_required`, `noncontiguous_intervals`, `nonconstant_step`,
 `empty_schedule`, `invalid_side`, `query_outside_schedule`,
 `undefined_endpoint_side`, `scaled_duration_out_of_range`, `negative_differential`,

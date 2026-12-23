@@ -100,7 +100,7 @@ forecast_tabulated(times_s, *, table, initial_pressure_pa, bottomhole_pressure_p
 
 Solves `S(p) p' = -J(p) (p - pwf)` with piecewise-linear S and J between `ConstitutivePoint(pressure_pa, storage_m3_per_pa, productivity_m3_per_pa_s)` rows. Rows must be in strictly increasing pressure, with at least two of them. Inventory is the integral of S from `inventory_reference_pressure_pa` to p. The table is never extrapolated.
 
-The result has `states`, `method`, `evaluations`, `iterations` and `inventory_reference_pressure_pa`. `states` holds one `VariablePSSState(time_s, pressure_pa, rate_m3_per_s, cumulative_m3, inventory_m3, estimated_time_error_s)` per time, in the order requested. There are no partial results: if any time cannot be solved the call raises.
+The result has `states`, `method`, `evaluations`, `iterations` and `inventory_reference_pressure_pa`. `states` holds one `VariablePSSState(time_s, average_pressure_pa, rate_m3_per_s, cumulative_m3, inventory_m3, estimated_time_error_s)` per time, in the order requested. There are no partial results: if any time cannot be solved the call raises.
 
 `TabulatedOptions` holds the numerical settings.
 
@@ -122,7 +122,7 @@ table = [reservoir.ConstitutivePoint(5e6, 8e-4, 2e-9),
          reservoir.ConstitutivePoint(3e7, 1.2e-3, 4e-9)]
 r = reservoir.forecast_tabulated([86400], table=table, initial_pressure_pa=2.5e7,
                                  bottomhole_pressure_pa=1e7, inventory_reference_pressure_pa=5e6)
-r.states[0].pressure_pa      # 21381970.32...
+r.states[0].average_pressure_pa  # 21381970.32...
 r.states[0].cumulative_m3    # 4013.166...
 ```
 

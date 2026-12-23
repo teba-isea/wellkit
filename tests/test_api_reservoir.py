@@ -119,7 +119,7 @@ class TabulatedAndScheduleTests(unittest.TestCase):
             bottomhole_pressure_pa=data["bottomhole_pressure_pa"],
             inventory_reference_pressure_pa=data["inventory_reference_pressure_pa"])
         for state, expected in zip(result.states, data["expected"]):
-            self.assertAlmostEqual(state.pressure_pa, expected["pressure_pa"], delta=5e-8)
+            self.assertAlmostEqual(state.average_pressure_pa, expected["pressure_pa"], delta=5e-8)
             self.assertAlmostEqual(state.cumulative_m3, expected["cumulative_m3"], delta=5e-9)
         serializable(result)
 
@@ -154,6 +154,10 @@ class TabulatedAndScheduleTests(unittest.TestCase):
         with self.assertRaises(WellkitError) as caught:
             reservoir.forecast(well, [1], **options)
         self.assertEqual(caught.exception.code, "negative_differential")
+        self.assertEqual(caught.exception.field, "bottomhole_pressure_pa[0]")
+        self.assertEqual((caught.exception.context["value"], caught.exception.context["limit"]),
+                         (300.0, caught.exception.context["limit"]))
+        self.assertIn("300.0 Pa", str(caught.exception))
         self.assertLess(reservoir.forecast(well, [1], allow_injection=True,
                                            **options).states[0].rate_m3_per_s, 0)
 
@@ -260,6 +264,8 @@ class FitTests(unittest.TestCase):
                     self.assertAlmostEqual(fit.storage_m3_per_pa/s, 1, delta=1e-6)
                     self.assertAlmostEqual(fit.productivity_m3_per_pa_s/j, 1, delta=1e-6)
                     self.assertEqual(fit.status, "interior")
+                    if parameters is storage:
+                        self.assertIs(fit.well, well)
                     refit = reservoir.productivity(fit.well).productivity_m3_per_pa_s
                     self.assertAlmostEqual(refit/fit.productivity_m3_per_pa_s, 1, delta=1e-12)
 
