@@ -163,7 +163,7 @@ data are not hidden behind `null` or spatial exclusion.
 | --- | --- |
 | `invalid_polygon` | Structure, labels, limits or topology outside admitted domain. |
 | `invalid_grid` | Inherited grid rules violated. |
-| `invalid_number` | Non-finite input coordinate or value / outside binary64 range. |
+| `invalid_number` | Coordinate or value that is not a number, including booleans, or is non-finite or outside binary64 range. |
 | `crs_mismatch` | Different CRS labels between grid and polygon. |
 | `coordinate_unit_mismatch` | Different coordinate-unit labels. |
 | `numeric_range` | Area not representable as finite float, or inherited non-finite grid geometric arithmetic. |

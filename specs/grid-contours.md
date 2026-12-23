@@ -129,10 +129,11 @@ resolution is not certified.
 | ValueError (stable message) | Condition |
 | --- | --- |
 | invalid_saddle | Policy other than high/low |
-| invalid_axis | Insufficient axis, invalid type, non-finite or non-increasing in float |
-| invalid_value | Invalid sample other than None/NaN |
+| invalid_number | Coordinate, sample other than None/NaN, or level that is not a finite number, including booleans |
+| invalid_axis | Insufficient or non-increasing axis in float |
 | invalid_shape | Row/column count incompatible with axes |
-| invalid_level | Non-numeric or non-finite level |
+| invalid_level | Levels that are not a list or tuple |
+| invalid_grid | Object that is not a grid, or coordinates or values that are not a list or tuple |
 | duplicate_level | Repeated levels in float |
 | coordinate_resolution | Interior crossing collapses to center due to coordinate rounding |
 | topology_error | Traversal inconsistent with degree-at-most-two components |

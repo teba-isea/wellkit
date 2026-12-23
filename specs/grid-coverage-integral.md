@@ -200,7 +200,7 @@ before conversion.
 | `unsupported_size` | More than 1024 cells. |
 | `invalid_polygon` | #36 domain and topology violated. |
 | `invalid_edges` | Incompatible edges, regularity or centers. |
-| `invalid_number` | Non-finite input number / outside binary64 range. |
+| `invalid_number` | Input that is not a number, including booleans, or is non-finite or outside binary64 range. |
 | `crs_mismatch`, `coordinate_unit_mismatch` | First incompatible label in that order. |
 | `triangulation_failed` | Decomposition or exact area identity failure; an approximate result is never returned instead. |
 | `numeric_range` | Aggregate not representable as finite float or inherited non-finite geometric arithmetic. |

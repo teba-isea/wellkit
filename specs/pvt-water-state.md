@@ -12,7 +12,7 @@ J. Phys. Chem. Ref. Data 10, 71–87;
 Eqs1–10 and constants on p73. This summarizes the measured correlation of
 [Kestin et al. (1978)](https://doi.org/10.1021/je60079a011).
 Equations 4 and 5 print the exponent 2. Using the summation index i as the
-exponent reproduces the 1981 tables. Tables 1 and 2 give the reference viscosity
+exponent reproduces the 1981 tables. Table 1 gives the reference viscosity
 of 1002 in microPa s. The reported standard deviation against experimental
 measurements is about 0.5%.
 

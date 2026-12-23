@@ -59,7 +59,9 @@ between CRS or unit identifiers are not deduced.
 
 1. Validate shape, fields and types of `a`, then `b`: `invalid_grid` on a missing
    or extra field, wrong length, non-increasing or irregular axis, empty unit or
-   invalid type. Reject non-finite input numbers with `invalid_number`.
+   invalid container or label type. Reject a coordinate or value that is not a
+   finite number, including booleans, strings and a null coordinate, with
+   `invalid_number`.
    Finiteness is checked before using a number in arithmetic or geometric
    comparison.
 2. Compare, in this order, `shape`, `crs`, `coordinate_unit`, `value_unit`, `x`,
@@ -83,7 +85,7 @@ A rejection result is `expected: {error: "CODE"}` and has no grid.
 | Code | Condition |
 | --- | --- |
 | `invalid_grid` | Invalid structure, types, axes or metadata. |
-| `invalid_number` | Non-finite value or coordinate when interpreted as binary64. |
+| `invalid_number` | Value or coordinate that is not a finite number in binary64, including booleans. |
 | `shape_mismatch` | Different dimensions. |
 | `crs_mismatch` | Different CRS strings. |
 | `coordinate_unit_mismatch` | Different coordinate units. |
