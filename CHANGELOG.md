@@ -184,6 +184,8 @@
   - If you used this function from the development branch, the default forecast changes for wells over 10,000 bbl/d. All other wells keep the same forecast. The function is not in 0.6.0.
   - A `volume_prediction_interval` calibration made with `"fixed"` forecasts no longer matches the default for those wells. Pass `starting_rate_range="fixed"` to keep the former forecasts, or rebuild the calibration.
   - `"fixed"` and `"lease_scaled"` give the same numbers as before. The result names the range used, never `"auto"`.
+- A `missing_month` refusal now states how many months are missing and which is the first, in `production.forecast_monthly_modular`, the `fit_failure_message` of `production.forecast_monthly_with_fallback`, `multiphase.forecast_oil`, `multiphase.forecast_gas`, `ratio_fit.derive_monthly_ratios` and `ratio_fit.project_monthly_ratios`. The code and every number stay the same.
+- The guide to a second fit that skips missing months now says what it did to the error: more fits, but no reliable gain. The evidence is exploratory.
 - Add a lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.

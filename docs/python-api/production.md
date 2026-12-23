@@ -273,9 +273,13 @@ fraction strictly between zero and one.
   `mode="manual"` takes first-of-month `start` inclusive and `stop`
   exclusive. `mode="first_peak"` starts at the earliest highest positive
   calendar-average rate. The default requires contiguous selected history.
+  Otherwise the code is `missing_month` and the message states how many
+  months are missing.
   Set `MonthlyTHM(..., gaps="skip")` to fit available selected observations
   at their original calendar-midpoint distances. Missing months add no
-  residuals, including at manual window endpoints.
+  residuals, including at manual window endpoints. Their days still count as
+  elapsed time, so a shut-in is read as decline. Read
+  [what skipping gaps did to the error](#what-skipping-missing-months-does).
   `excluded_months` records the months removed by peak selection.
   `months_since_last_observation` reports how old the last selected
   measurement is relative to the cutoff.
@@ -319,8 +323,9 @@ The `notice` identifies a fallback and states that added wells are outside
 the forecast scope.
 
 This experimental API moves to the fallback
-on `missing_month`. The recipe in the next section instead attempts a
-second fit that skips gaps. [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
+on `missing_month`, and `fit_failure_message` states how many months are missing.
+The code in the next section instead attempts a second fit that skips gaps, which
+gives more fits but [not reliably a lower error](#what-skipping-missing-months-does). [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
 
 `starting_rate_range` sets the bounds of the fitted starting rate:
 
@@ -399,6 +404,10 @@ only when both fits are refused. An invalid history still raises `WellkitError`.
 Leave `fallback` at its default, because `fallback="persistence"` repeats the
 last rate instead of raising the refusal.
 
+Before you copy the second fit, read
+[what skipping missing months did to the error](#what-skipping-missing-months-does).
+The evidence is exploratory and shows no reliable gain.
+
 `as_of` selects production months. The function does not know when a volume was
 published or revised. For a historical forecast, supply only the volumes and
 revisions available at that cutoff.
@@ -438,6 +447,26 @@ Three limits remain:
 - A fit can succeed on very few points after a jump and still be poor. Leases
   with a jump and a successful fit had an error of 0.62 at 6 months and 0.72 at
   12. This forecast does not correct it.
+
+### What skipping missing months does
+
+Exploratory: these figures come from data that had already been seen, so they
+prove nothing about other wells. In two sets of onshore wells in Brazil, the second
+fit gave many more wells a curve of their own. In the later set, fitted forecasts
+rose from 62 % to 94 % of the 6-month requests. The error did not reliably
+fall. This is the total absolute error divided by the oil produced, over the
+requests refused for a missing month:
+
+| Forecast | Earlier set, 6 months | Earlier set, 12 months | Later set, 6 months | Later set, 12 months |
+| --- | ---: | ---: | ---: | ---: |
+| Fallback after the refusal | 52.4 % | 56.4 % | 48.5 % | 50.8 % |
+| Second fit that skips gaps | 56.9 % | 61.3 % | 49.7 % | 50.7 % |
+
+A list of monthly volumes cannot tell a shut-in from a month that was produced but
+not reported. The second fit counts the missing days as decline, which is wrong for a
+well that was shut in. Use it only when you know that the missing months
+were produced. Otherwise prefer `forecast_monthly_with_fallback`, which does not skip
+gaps.
 
 [Runnable synthetic example](../../examples/recent_jump_forecast.py) ·
 [Rule, cases and rejection codes](../../specs/monthly-assumed-decline.md)

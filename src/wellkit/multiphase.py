@@ -5,12 +5,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from fractions import Fraction
-from itertools import pairwise
 from math import isfinite
 from typing import Literal
 
 from . import decline, production
 from ._errors import WellkitError, _ValueRejection
+from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
 from ._warnings import _warn_experimental, _warn_on_experimental_exports
@@ -381,10 +381,7 @@ def _primary_volumes(primary, row_type, volume_field, *, phase="primary"):
     if not volumes:
         raise WellkitError(f"{phase} must contain at least one month", code=f"invalid_{phase}")
     months = sorted(volumes)
-    for earlier, later in pairwise(months):
-        if 12 * (later.year - earlier.year) + later.month - earlier.month != 1:
-            raise WellkitError(f"{phase} months must be consecutive, got {earlier} and {later}",
-                               code="missing_month")
+    _reject_missing_months(months, months[0], months[-1], f"the {phase} volumes")
     return {month: volumes[month] for month in months}
 
 

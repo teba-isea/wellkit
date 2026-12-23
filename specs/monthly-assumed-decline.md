@@ -214,7 +214,8 @@ only for `fit`. If the assumed-decline function repeats the last rate,
 `source` is `last_rate` and `detail` retains the
 `AssumedDeclineForecast`. In every case `detail` is the original result
 of the method that supplied the volumes. `fit_failure_code` and
-`fit_failure_message` preserve the fit refusal and are `None` after
+`fit_failure_message` preserve the fit refusal, including how many months are
+missing after a `missing_month` refusal, and are `None` after
 a successful fit. `notice` states the scope and identifies a fallback
 as a forecast without a fitted curve.
 

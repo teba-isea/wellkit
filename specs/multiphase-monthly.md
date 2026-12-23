@@ -112,7 +112,7 @@ volumes can make the fraction sensitive to errors in either measurement.
 | `invalid_primary` | Empty or invalid primary records or invalid volumes |
 | `invalid_month` | The label is not a first-of-month date |
 | `duplicate_month` | Repeated primary or ratio month |
-| `missing_month` | Gap in the primary calendar |
+| `missing_month` | Gap in the primary calendar. The message states how many months are missing and which is the first |
 | `invalid_ratio` | Missing selection, malformed ratio records or invalid values |
 | `incompatible_ratio` | Ratio kind does not match the argument |
 | `ratio_coverage` | Missing or extra months in the ratio schedule |

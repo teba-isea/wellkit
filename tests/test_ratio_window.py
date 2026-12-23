@@ -30,6 +30,9 @@ def test_two_exclusions_keep_their_primary_coordinates():
     with pytest.raises(WellkitError) as caught:
         derive(oil, missing)
     assert caught.value.code == "missing_month"
+    assert str(caught.value) == (
+        "1 month is missing from the associated volumes, 2024-01-01 through 2024-06-01. The first is 2024-02-01"
+    )
     with pytest.raises(WellkitError) as caught:
         derive(oil, water)
     assert caught.value.code == "zero_primary"

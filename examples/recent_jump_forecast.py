@@ -1,4 +1,9 @@
-"""Use a fitted curve when there is one, and the experimental assumed decline after a recent jump."""
+"""Use a fitted curve when there is one, and the experimental assumed decline after a recent jump.
+
+The second fit skips missing months. Exploratory evidence, on data already seen: it gave more wells a
+curve, but the error did not reliably fall. Volumes alone cannot tell a shut-in from an unreported
+month, so use it only when you know that the missing months were produced.
+"""
 
 from calendar import monthrange
 from datetime import date
