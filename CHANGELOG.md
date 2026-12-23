@@ -40,6 +40,7 @@
 - Add experimental monthly ratio fit windows, dated exclusions, and water cut from liquid volumes.
 - Add experimental comparisons of declared monthly ratio fits on reserved months, ranked by associated-volume error conditional on actual primary volumes.
 - Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
+- Correct the experimental `fluids.water_viscosity_mccain` to use the published coefficient 0.9994. Its results increase by 0.32% to 0.54%.
 
 ## [0.6.0] - 2026-12-19
 
