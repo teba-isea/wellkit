@@ -138,6 +138,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
 | `reservoir.radial_surface_rate` | `RadialScales`, `RadialSurfaceRate`, `RadialRate` |
 | `reservoir.radial_rate`, `reservoir.radial_mean_rate` | `RadialRate`, `RadialMeanRate` |
+| `reservoir.aquifer_influx` | `InfiniteRadialAquifer`, `AquiferInflux`, `AquiferInfluxSample` |
 | `reservoir.aquifer_response` | `InfiniteAquifer`, `SealedAquifer`, `AquiferResponse`, `AquiferSample` |
 | `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |

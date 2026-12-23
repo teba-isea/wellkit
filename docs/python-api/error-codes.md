@@ -122,6 +122,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `interpolation_domain` | [typewell](typewell.md) |
 | `interval_outside_domain` | [series](series.md) |
 | `invalid_amount` | [series](series.md) |
+| `invalid_aquifer` | [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_area_per_side_m2` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
 | `invalid_as_of` | [typewell](typewell.md) |
 | `invalid_associated` | [Monthly ratio derivation](../../specs/monthly-ratio-fit.md#derive) |
@@ -158,7 +159,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_cumulative_order` | [decline](decline.md) |
 | `invalid_date` | [decline](decline.md), [patterns](patterns.md) |
 | `invalid_decline_limit` | [typewell](typewell.md) |
-| `invalid_domain` | [decline](decline.md), [fluids](fluids.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response) |
+| `invalid_domain` | [decline](decline.md), [fluids](fluids.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response), [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_drainage_radius_m` | [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
 | `invalid_duplicates_policy` | [series](series.md) |
 | `invalid_edges` | [spatial](spatial.md) |
@@ -237,7 +238,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_point` | [sweep](sweep.md) |
 | `invalid_polygon` | [spatial](spatial.md) |
 | `invalid_position` | [series](series.md) |
-| `invalid_pressure` | [closed tank](reservoir.md#rejections) |
+| `invalid_pressure` | [closed tank](reservoir.md#rejections), [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_primary` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
 | `invalid_productivity` | [closed tank](reservoir.md#rejections) |
 | `invalid_profile_tolerance` | [decline](decline.md) |
@@ -287,7 +288,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_termination` | [sweep](sweep.md) |
 | `invalid_text` | [fluids](fluids.md) |
 | `invalid_thickness_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
-| `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md), [Arps profiles](decline.md#arps-profiles-with-segments), [closed tank](reservoir.md#rejections), [sweep](sweep.md) |
+| `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md), [Arps profiles](decline.md#arps-profiles-with-segments), [closed tank](reservoir.md#rejections), [sweep](sweep.md), [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_times` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_tolerance` | [series](series.md), [closed tank](reservoir.md#rejections), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response) |
 | `invalid_transition` | [Arps profiles](decline.md#arps-profiles-with-segments) |
@@ -318,7 +319,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `missing_pair` | [fluids](fluids.md) |
 | `missing_support` | [series](series.md) |
 | `missing_weight` | [sweep](sweep.md) |
-| `model_range` | [closed tank](reservoir.md#rejections) |
+| `model_range` | [closed tank](reservoir.md#rejections), [aquifer influx](reservoir.md#aquifer_influx) |
 | `molar_mass_names_mismatch` | [fluids](fluids.md) |
 | `negative_differential` | [closed tank](reservoir.md#rejections) |
 | `negative_rate` | [decline](decline.md) |
@@ -417,6 +418,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `unreliable_system` | [spatial](spatial.md) |
 | `unrepresentable_result` | [decline](decline.md), [sweep](sweep.md) |
 | `unrepresentable_tensor` | [sweep](sweep.md) |
+| `unsupported_aquifer` | [aquifer influx](reservoir.md#aquifer_influx) |
 | `unsupported_aspect_ratio` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
 | `unsupported_b` | [decline](decline.md) |
 | `unsupported_basis` | [fluids](fluids.md) |

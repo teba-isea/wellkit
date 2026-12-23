@@ -464,6 +464,24 @@ def check_spatial():
     assert line.points == ((0.25, 0.0), (0.25, 1.0))
 
 
+def check_aquifer_influx():
+    # University of Mosul tutorial 8A: 100 md, 0.2, 0.8 cP, 1e-6 1/psi, 25 ft, 2000 ft. Its
+    # W_eD readings are 0.24 to 0.30 % high and it rounds B = 22.38 to 22.4 bbl/psi.
+    barrel, psi, half_year = 0.158987294928, 6894.757293168, 182.5 * 86400
+    arguments = dict(
+        times_s=[half_year * i for i in range(5)],
+        boundary_pressures_pa=[p * psi for p in (2500, 2490, 2472, 2444, 2408)],
+        initial_pressure_pa=2500 * psi, aquifer=reservoir.InfiniteRadialAquifer(
+            permeability_m2=9.869233e-14, porosity=0.2, viscosity_pa_s=8e-4,
+            total_compressibility_per_pa=1e-6 / psi, thickness_m=7.62, inner_radius_m=609.6,
+            circle_fraction=1))
+    result = reservoir.aquifer_influx(**arguments)
+    check_route("reservoir.aquifer_influx", result,
+                arguments | {"aquifer": to_dict(arguments["aquifer"])})
+    for sample, printed in zip(result.samples[1:], (7798.56, 35691.75, 94154.677, 193088.47)):
+        assert -0.0037 < sample.cumulative_influx_m3 / barrel / printed - 1 < -0.0030
+
+
 if __name__ == "__main__":
     check_spatial()
     check_gas_volume_factor()
@@ -475,6 +493,7 @@ if __name__ == "__main__":
     check_rectangle()
     check_forecast()
     check_forecast_tabulated()
+    check_aquifer_influx()
     check_fit()
     check_patterns()
     check_sweep()
