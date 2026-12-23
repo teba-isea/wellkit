@@ -262,7 +262,7 @@ import json, warnings
 from wellkit import ExperimentalWarning, call, dumps, from_dict, loads
 warnings.simplefilter("error", ExperimentalWarning)
 from wellkit import fluids
-oil = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=.75,
+oil = fluids.BlackOil(temperature_f=200, stock_tank_api=35, gas_specific_gravity=.75,
                       solution_gor_at_bubblepoint_scf_stb=600)
 pb = fluids.oil_bubblepoint(oil)
 state = fluids.oil(oil, pressure_psia=1000)
@@ -300,3 +300,31 @@ def test_absurd_input_is_a_coded_rejection(value):
                       solution_gor_at_bubblepoint_scf_stb=600)
         with pytest.raises(WellkitError):
             fluids.oil_bubblepoint(fluids.BlackOil(**dict(values, **{name: value})))
+
+
+def test_bubblepoint_float_stops_at_standing_data_and_oil_does_not():
+    base = dict(stock_tank_api=35, gas_specific_gravity=.75, solution_gor_at_bubblepoint_scf_stb=600)
+    edge = fluids.BlackOil(temperature_f=258, **base)
+    state = fluids.oil(edge, pressure_psia=1000)
+    assert fluids.oil_bubblepoint(edge) == state.bubblepoint_pressure_psia
+    assert not any("temperature_f" in reason for reason in state.outside_data_reasons)
+
+    for temperature in (99.5, 258.5, 300):
+        fluid = fluids.BlackOil(temperature_f=temperature, **base)
+        with pytest.raises(WellkitError) as caught:
+            fluids.oil_bubblepoint(fluid)
+        error = caught.value
+        assert (error.code, error.field, error.value, error.unit) == (
+            "invalid_domain", "temperature_f", temperature, "°F")
+        assert "from 100 to 258 °F" in str(error)
+        assert ("oil() gives" in str(error)) == (temperature > 258)
+        response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(fluid))})
+        assert not response["ok"]
+        assert response["error"] == error.to_dict()
+
+    # What the message advises works with the fluid and a pressure only.
+    hot = fluids.BlackOil(temperature_f=300, **base)
+    for pressure in (500, 5000):
+        state = fluids.oil(hot, pressure_psia=pressure)
+        assert state.bubblepoint_pressure_psia == pytest.approx(3174.4175743169862, rel=1e-12)
+        assert any("temperature_f = 300" in reason for reason in state.outside_data_reasons)

@@ -46,21 +46,39 @@ evidence is one published example and printed copies that agree, listed here.
 | Vazquez–Beggs viscosity | 2.6, 1.187, 11.513, 0.0000898 | McCain eqs. 18–19; El-Banbi, whose row is labelled Beggs and Robinson |
 | Vazquez–Beggs co | 1433, 5, 17.2, 1180, 12.61, 100000 | McCain eq. 11; El-Banbi |
 
-Blasingame prints the same Ng–Egbogah, Beggs–Robinson and Vazquez–Beggs
-constants, but cites McCain, so it is not counted as independent. Copies that
-agree show that an equation was copied correctly, not that the original is right.
+Copies that agree show that an equation was copied correctly, not that the
+original is right.
 
-No pair of independent copies prints the Ng–Egbogah equation identically:
+### The Ng–Egbogah constants
 
-- McCain eq. 14 has the double logarithm and 1.8653, 0.025086 and 0.5644.
-- El-Banbi's row for Ng and Egbogah has the same double logarithm, 1.8653 and
-  0.025086, but 0.56411 for the last constant. Its rows for McCain and Standing
-  (1947) print 0.5644.
-- Harmony prints 1.8653, 0.025086 and 0.5644, but a single logarithm of
-  mu_dead + 1 and oil gravity written as gamma_o. This is read as a misprint.
+The last constant differs between copies. One bounded search on 2026-12-23 found:
 
-McCain's equation is used. With 0.56411 the dead oil viscosity would be 0.2 % to
-0.7 % higher between 100 and 176 °F and 16.5 and 44 °API.
+| Copy | Constants | Form | Cites | Counted as |
+| --- | --- | --- | --- | --- |
+| McCain (1991), eq. 14 | 1.8653, 0.025086, 0.5644 | double log | Ng and Egbogah, CIM paper 83-34-32 (1983) | 0.5644 |
+| Blasingame (1988), p. A-45 | 1.8653, 0.025086, 0.5644 | double log | Egbogah, CIM paper 83-34-32 (1983); acknowledges McCain's help | 0.5644, not fully separate from McCain |
+| [Petroleum Office documentation](https://petroleumoffice.com/doc/pvt-oil-viscosity), web page | 1.8653, 0.025086, 0.5644 | double log | Egbogah (1983) | 0.5644 |
+| Harmony documentation | 1.8653, 0.025086, 0.5644 | single log, oil gravity written gamma_o; read as a misprint | Ng and Egbogah | the coefficients only |
+| [MDPI, Fluids 11, 70 (2026)](https://www.mdpi.com/2311-5521/11/3/70), Table 5 | 1.8653, 0.0250867, 0.56441 | double log | Egbogah and Ng, journal version (1990) | more digits of the journal version |
+| El-Banbi (2018), row Ng and Egbogah | 1.8653, 0.025086, 0.56411 | double log | Ng and Egbogah (1983) | 0.56411 |
+
+El-Banbi's rows for McCain and Standing (1947) print 0.5644 and are copies of
+McCain's. The [PetroWiki page on oil correlations](https://petrowiki.spe.org/PEH:Oil_System_Correlations)
+cites the 1983 paper, but its equation images could not be read.
+
+0.5644 is used. McCain and Petroleum Office print it and cite the 1983 paper, and it
+reproduces the solved value of Blasingame p. A-9, dead oil of 40.7 °API at
+220 °F: 1.1520 cP (0.56411 gives 1.1546 cP). That example belongs to the same
+notes as the Blasingame equation, so it shows their constant is not a typing
+error, not that the original prints it. 0.56411 is probably a misprint of
+0.56441; this is an inference.
+
+Largest difference in dead oil viscosity from the value returned, over every
+temperature from 100 to 325 °F and API from 16.5 to 45, at 100 °F and 16.5 °API
+in both cases:
+
+- 1.8653, 0.025086, 0.56411: 0.82 cP, 0.65 % higher.
+- 1.8653, 0.0250867, 0.56441: 0.044 cP, 0.035 % lower.
 
 ## Equations and units
 
@@ -139,8 +157,12 @@ Outside the data:
   resulting value. A value that can still be given is kept.
 - Rs, Bo and the Vazquez–Beggs compressibility are returned, and
   `outside_data_reasons` names the value: temperature above 258 °F, Rs under 20
-  below Pb, or a Vazquez–Beggs co under 140.65 psia. `oil_bubblepoint` returns
-  a number only: above 258 °F it is beyond Standing's data.
+  below Pb, or a Vazquez–Beggs co under 140.65 psia.
+- `oil_bubblepoint` returns a number only, so it cannot mark it. It refuses a
+  temperature outside Standing's 100–258 °F with `invalid_domain` on
+  `temperature_f`; above 258 °F the message points to `oil`, which gives
+  `bubblepoint_pressure_psia` up to 325 °F. The other limits of those data are
+  already limits of the input or of the resulting Pb.
 - Compressibility is `None`, with `compressibility_unavailable_reason`, without
   a gas state below Pb, where Bg gives a value that is not positive, or at Pb
   when K is not positive. At and above Pb the two derivative fields of Bo are

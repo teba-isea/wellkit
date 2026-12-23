@@ -35,9 +35,9 @@ from ._kernels.pvt.gas_gravity import (
 )
 from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
-from ._kernels.pvt.oil_checked_state import checked_oil_state
+from ._kernels.pvt.oil_checked_state import _DATA_RANGES, checked_oil_state
 from ._kernels.pvt.oil_equilibrium import (
-    BlackOil, black_oil_fluid, bubblepoint_pressure,
+    BlackOil, OilEquilibriumError, black_oil_fluid, bubblepoint_pressure,
 )
 from ._kernels.pvt.water import solution_gas_mccain, volumetrics_mccain
 from ._kernels.pvt.water_effective_state import effective_state
@@ -494,10 +494,21 @@ def _public_free_gas(record):
 def oil_bubblepoint(fluid: BlackOil) -> float:
     """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3).
 
-    100-325 degF, result 130-7000 psia. Standing's data stop at 258 degF: above
-    it this value is an extrapolation, which ``oil`` says in
+    Only inside Standing's data: 100-258 degF, result 130-7000 psia. A plain
+    number cannot carry a mark, so above 258 degF this raises; ``oil`` gives
+    ``bubblepoint_pressure_psia`` there, up to 325 degF, and marks it in
     ``outside_data_reasons``.
     """
+    temperature = getattr(fluid, "temperature_f", None)
+    # A missing or non-finite temperature is left to the common validation.
+    if type(temperature) in (int, float) and -1e300 < temperature < 1e300:
+        low, high = _DATA_RANGES["standing_1947"]["temperature_f"]
+        if not low <= temperature <= high:
+            expected = f"from {_number_text(low)} to {_number_text(high)} °F, the data of Standing"
+            if temperature > high:
+                expected += (". oil() gives bubblepoint_pressure_psia above it, up to 325 °F, "
+                             "and marks it in outside_data_reasons")
+            raise OilEquilibriumError("invalid_domain", "temperature_f", temperature, expected)
     return bubblepoint_pressure(black_oil_fluid(fluid))
 
 

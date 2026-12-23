@@ -15,7 +15,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Question | Operation | Window |
 | --- | --- | --- |
 | Oil Pb, Rs, Bo, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
-| Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–325 °F |
+| Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–258 °F |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
@@ -131,7 +131,7 @@ Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 fluids.oil_bubblepoint(fluid) -> float   # psia
 ```
 
-This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. Window: 100–325 °F and the `BlackOil` limits. The result must fall within 130–7000 psia, or the call raises `invalid_domain` on `bubblepoint_pressure_psia`. Above 258 °F it is beyond Standing's data; the plain number cannot say so, `oil` does.
+This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It answers only inside Standing's data: 100–258 °F and the `BlackOil` limits, with a result within 130–7000 psia, or the call raises `invalid_domain`. A plain number cannot carry a mark, so above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
 
 Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 
