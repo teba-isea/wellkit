@@ -150,6 +150,12 @@ def test_numeric_range_errors_for_inputs_intervals_rates_and_cumulative(primary,
     assert caught.value.code == "numeric_range"
 
 
-def test_experimental_operation_is_outside_stable_json_registry():
-    response = call("multiphase.forecast_oil_continuous", {})
-    assert response["error"]["code"] == "unknown_operation"
+@pytest.mark.parametrize("request_part,field", [
+    ({"gor": {"wellkit": "0", "type": "multiphase.PowerRatio", "data": {}}}, "gor"),
+    ({"clock": {}}, "clock"),
+    ({"primary": {"wellkit": "0", "type": "multiphase.PrimaryCurve", "data": {
+        "curve": {"wellkit": "0", "type": "decline.SmoothTHM", "data": {}}}}}, "primary.curve"),
+])
+def test_experimental_continuous_options_are_refused_by_call(request_part, field):
+    error = call("multiphase.forecast_oil_continuous", request_part)["error"]
+    assert (error["code"], error["field"]) == ("experimental_operation", field)

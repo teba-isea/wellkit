@@ -26,8 +26,8 @@ def reject(code, call, *args, **kwargs):
 def oil(curve, *, start=FEB, horizon=MAR, gor=None, wor=None, **options):
     return mp.forecast_oil_continuous(
         mp.PrimaryCurve(curve, "STB/day"), start=start, horizon=horizon, gas_basis=BASIS,
-        gor=mp.InstantaneousConstant("GOR", 600) if gor is None else gor,
-        wor=mp.InstantaneousConstant("WOR", 0.25) if wor is None else wor, **options,
+        gor=mp.ConstantRatio("GOR", 600) if gor is None else gor,
+        wor=mp.ConstantRatio("WOR", 0.25) if wor is None else wor, **options,
     )
 
 
@@ -75,7 +75,7 @@ def bounded_gas():
     curve = mp.PrimaryCurve(d.Arps(FEB, 2_000_000, 0, 0), "scf/day")
     cgr = mp.PowerRatio("CGR", FEB - timedelta(days=1), 5, 10, -1, 1, 5, 20)
     result = mp.forecast_gas_continuous(
-        curve, start=FEB, horizon=MAR, cgr=cgr, wgr=mp.InstantaneousConstant("WGR", 0.25),
+        curve, start=FEB, horizon=MAR, cgr=cgr, wgr=mp.ConstantRatio("WGR", 0.25),
         gas_basis=BASIS, availability=0.5,
     )
     row, = result.rows
@@ -87,7 +87,7 @@ def bounded_gas():
     # Lower bound active before the late slope leaves the anchor.
     low = mp.PowerRatio("CGR", FEB - timedelta(days=1), 5, 10, 1, 0, 5, 20)
     result = mp.forecast_gas_continuous(
-        curve, start=FEB, horizon=MAR, cgr=low, wgr=mp.InstantaneousConstant("WGR", 0),
+        curve, start=FEB, horizon=MAR, cgr=low, wgr=mp.ConstantRatio("WGR", 0),
         gas_basis=BASIS,
     )
     row, = result.rows
@@ -97,54 +97,54 @@ def bounded_gas():
 
 def limits():
     curve = d.Arps(FEB, 100, 0.08, 1)
-    result = oil(curve, horizon=APR, availability=0.2, minimum_primary_rate=50)
+    result = oil(curve, horizon=APR, availability=0.2, minimum_rate_bbl_day=50)
     assert result.causes == ("rate",)
     close(result.elapsed_days, 12.5)
     row, = result.rows
     volume = 250 * log(2)
     phase(row.oil, volume, 29, volume, "STB")
     phase(row.gas, volume * 600, 29, volume * 600, "scf")
-    assert oil(curve, minimum_primary_rate=100).rows == ()
-    assert oil(curve, minimum_primary_rate=0).causes == ("horizon",)
-    shut = oil(curve, availability=0, minimum_primary_rate=50)
+    assert oil(curve, minimum_rate_bbl_day=100).rows == ()
+    assert oil(curve, minimum_rate_bbl_day=0).causes == ("horizon",)
+    shut = oil(curve, availability=0, minimum_rate_bbl_day=50)
     assert shut.causes == ("rate",)
     close(shut.elapsed_days, 12.5)
     phase(shut.rows[0].oil, 0, 29, 0, "STB")
     boundary_curve = d.Arps(FEB, 100, 1 / 29, 1)
-    assert oil(boundary_curve, minimum_primary_rate=50).causes == ("rate", "horizon")
+    assert oil(boundary_curve, minimum_rate_bbl_day=50).causes == ("rate", "horizon")
 
     # Three segments include a downward reset and a later upward reset.
     middle = FEB + timedelta(days=10)
     jump = d.Schedule([d.Segment(FEB, middle, 0, 0, "reset", 100),
                        d.Segment(middle, MAR, 0, 0, "reset", 40),
                        d.Segment(MAR, APR, 0, 0, "reset", 120)])
-    result = oil(jump, horizon=APR, minimum_primary_rate=50)
+    result = oil(jump, horizon=APR, minimum_rate_bbl_day=50)
     assert result.causes == ("rate",) and result.elapsed_days == 10
     phase(result.rows[0].oil, 1000, 29, 1000, "STB")
     left = d.Schedule([d.Segment(FEB, MAR, 1 / 29, 1, "reset", 100),
                        d.Segment(MAR, APR, 0, 0, "reset", 120)])
-    result = oil(left, horizon=APR, minimum_primary_rate=50)
+    result = oil(left, horizon=APR, minimum_rate_bbl_day=50)
     assert result.causes == ("rate",) and result.elapsed_days == 29
     assert len(result.rows) == 1
 
 
 def bounds_and_errors():
     curve = d.Arps(FEB, 1e307, 0, 0)
-    row, = oil(curve, availability=1e-306, gor=mp.InstantaneousConstant("GOR", 1e100)).rows
+    row, = oil(curve, availability=1e-306, gor=mp.ConstantRatio("GOR", 1e100)).rows
     close(row.oil.volume, 290)
     close(row.gas.volume, 2.9e102)
     reject("numeric_range", oil, curve)
     reject("invalid_availability", oil, curve, availability=True)
-    reject("invalid_rate_limit", oil, curve, minimum_primary_rate=inf)
+    reject("invalid_rate_limit", oil, curve, minimum_rate_bbl_day=inf)
     reject("invalid_month", oil, curve, start=date(2024, 2, 2))
     reject("invalid_interval", oil, curve, horizon=FEB)
-    reject("invalid_ratio", oil, curve, gor=mp.ConstantRatio("GOR", 600))
-    reject("incompatible_ratio", oil, curve, gor=mp.InstantaneousConstant("CGR", 1))
+    reject("invalid_ratio", oil, curve, gor=mp.MonthlyRatios("GOR", ()))
+    reject("incompatible_ratio", oil, curve, gor=mp.ConstantRatio("CGR", 1))
     reject("ratio_domain", oil, curve, gor=mp.PowerRatio("GOR", FEB, 1, 1, 0, 1))
     reject("invalid_ratio", oil, curve, gor=mp.PowerRatio("GOR", JAN, 1, 2, 0, 1, 3))
     reject("invalid_rate_unit", mp.forecast_oil_continuous, mp.PrimaryCurve(curve, "scf/day"),
-           start=FEB, horizon=MAR, gor=mp.InstantaneousConstant("GOR", 1),
-           wor=mp.InstantaneousConstant("WOR", 1), gas_basis=BASIS)
+           start=FEB, horizon=MAR, gor=mp.ConstantRatio("GOR", 1),
+           wor=mp.ConstantRatio("WOR", 1), gas_basis=BASIS)
 
 
 def stable_json():
@@ -153,7 +153,7 @@ def stable_json():
             '"q0_bbl_day":100},"type":"decline.Arps","wellkit":"VERSION"}')
     wire = wire.replace("VERSION", __version__)
     assert dumps(curve) == wire and loads(wire) == curve
-    reject("unsupported_serialization", dumps, oil(curve))
+    assert loads(dumps(oil(curve))) == oil(curve)
     assert dumps(curve) == wire
 
 

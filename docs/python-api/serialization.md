@@ -122,6 +122,8 @@ The JSON boundary also covers these stable operations in experimental modules.
 | Operation | Registered inputs and results |
 | --- | --- |
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
+| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`; `PowerRatio`, clocks and THM curves are refused |
+| `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |

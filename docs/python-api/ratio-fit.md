@@ -11,7 +11,7 @@ Each coordinate locates an effective interval observation at its calendar or pri
 
 `derive_monthly_ratios` and its history records have a stable [JSON contract](serialization.md#call-with-json-values). `history.closing_primary_volume` is a `Fraction` to preserve the exact balance across JSON round trips. Use `float(history.closing_primary_volume)` to round it to a float in STB for oil or scf for gas.
 
-Fitting, comparison and projection remain experimental Python operations. The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
+`fit_monthly_ratio` and `project_monthly_ratios` are stable and available through `wellkit.call`. Comparison of fits remains experimental. `RatioFit` names the units of its coordinates and ratios in `coordinate_unit` and `ratio_unit`. Projection returns `ProjectedMonthlyRatios`, which keeps its delivery checks through JSON. The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
 
 ## Delivery checks
 

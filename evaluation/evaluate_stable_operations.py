@@ -35,6 +35,47 @@ def check_gas_volume_factor():
     check_route("fluids.gas_volume_factor_from_z", state, request)
 
 
+def check_continuous_and_fit():
+    start, end = date(2024, 2, 1), date(2024, 3, 1)
+    basis = multiphase.GasStandard(14.73, 60)
+    # A flat 100 STB/day over 29 days is 2,900 STB; times 2 scf/STB is 5,800 scf.
+    primary = multiphase.PrimaryCurve(decline.Arps(start, 100, 0, 0), "STB/day")
+    gor, wor = multiphase.ConstantRatio("GOR", 2), multiphase.ConstantRatio("WOR", 0)
+    oil = multiphase.forecast_oil_continuous(
+        primary, start=start, horizon=end, gor=gor, wor=wor, gas_basis=basis)
+    assert isclose(oil.rows[0].gas.volume, 5_800, rel_tol=1e-12)
+    check_route("multiphase.forecast_oil_continuous", oil, {
+        "primary": to_dict(primary), "start": "2024-02-01", "horizon": "2024-03-01",
+        "gor": to_dict(gor), "wor": to_dict(wor), "gas_basis": to_dict(basis),
+    })
+    # A flat 2 MMscf/day over 29 days is 58 MMscf; times 4 bbl/MMscf is 232 bbl.
+    primary = multiphase.PrimaryCurve(decline.Arps(start, 2_000_000, 0, 0), "scf/day")
+    cgr, wgr = multiphase.ConstantRatio("CGR", 4), multiphase.ConstantRatio("WGR", 1)
+    gas = multiphase.forecast_gas_continuous(
+        primary, start=start, horizon=end, cgr=cgr, wgr=wgr, gas_basis=basis)
+    assert isclose(gas.rows[0].condensate.volume, 232, rel_tol=1e-12)
+    check_route("multiphase.forecast_gas_continuous", gas, {
+        "primary": to_dict(primary), "start": "2024-02-01", "horizon": "2024-03-01",
+        "cgr": to_dict(cgr), "wgr": to_dict(wgr), "gas_basis": to_dict(basis),
+    })
+
+    # Water ratios t/100 at calendar midpoints 15.5, 45 and 74.5 days; April is at 105.
+    months = [date(2023, month, 1) for month in (1, 2, 3)]
+    history = ratio_fit.derive_monthly_ratios(
+        "WOR", [decline.MonthlyVolume(month, 200) for month in months],
+        [decline.MonthlyVolume(month, volume) for month, volume in zip(months, (31, 90, 149))],
+        gas_basis=basis)
+    fit = ratio_fit.fit_monthly_ratio(history, domain="time", method="linear")
+    check_route("ratio_fit.fit_monthly_ratio", fit, {
+        "history": to_dict(history), "domain": "time", "method": "linear"})
+    future = [decline.MonthlyVolume(date(2023, 4, 1), 200)]
+    projected = ratio_fit.project_monthly_ratios(fit, future, gas_basis=basis, extrapolate=True)
+    assert isclose(projected.values[0].value, 1.05, rel_tol=1e-12)
+    check_route("ratio_fit.project_monthly_ratios", projected, {
+        "fit": to_dict(fit), "primary": [to_dict(row) for row in future],
+        "gas_basis": to_dict(basis), "extrapolate": True})
+
+
 def check_phases():
     month = date(2024, 2, 1)
     basis = multiphase.GasStandard(14.73, 60)
@@ -320,6 +361,7 @@ def check_sweep():
 if __name__ == "__main__":
     check_gas_volume_factor()
     check_phases()
+    check_continuous_and_fit()
     check_times()
     check_rectangle()
     check_forecast()

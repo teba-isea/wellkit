@@ -40,12 +40,12 @@ def run():
     gas = mp.GasStandard(14.7, 60)
     # R(x) = 2 + x in calendar age; the productive start age is one day.
     gor = mp.PowerRatio("GOR", date(2024, 1, 30), 1, 1, 1, 1)
-    wor = mp.InstantaneousConstant("WOR", 0.25)
+    wor = mp.ConstantRatio("WOR", 0.25)
 
     def oil(clock=None, *, threshold=None, availability=1, horizon=mar):
         return mp.forecast_oil_continuous(
             primary, start=feb, horizon=horizon, gor=gor, wor=wor,
-            gas_basis=gas, availability=availability, minimum_primary_rate=threshold, clock=clock,
+            gas_basis=gas, availability=availability, minimum_rate_bbl_day=threshold, clock=clock,
         )
 
     def volume(a, b):
@@ -120,10 +120,10 @@ def run():
     gas_curve = mp.PrimaryCurve(schedule, "scf/day")
     gas_result = mp.forecast_gas_continuous(
         gas_curve, start=feb, horizon=apr,
-        cgr=mp.InstantaneousConstant("CGR", 4), wgr=mp.InstantaneousConstant("WGR", 2),
+        cgr=mp.ConstantRatio("CGR", 4), wgr=mp.ConstantRatio("WGR", 2),
         gas_basis=gas, clock=ForecastClock("productive", primary_active_days=0,
             monthly=(MonthlyAvailability(feb, 0.5), MonthlyAvailability(mar, 0))),
-        minimum_primary_rate=500_000,
+        minimum_rate_scf_day=500_000,
     )
     assert gas_result.causes == ("rate",)
     close(gas_result.elapsed_days, 20)

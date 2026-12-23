@@ -9,7 +9,7 @@ values, ages, exclusions and errors.
 
 ## Forecast
 
-The experimental 5T continuous oil and gas entry points accept an optional
+The continuous oil and gas forecasts accept an optional
 `ForecastClock`. Omission preserves 5T. Select `calendar` or `productive`
 for both the capacity curve and instantaneous ratios. Both use the same supplied
 capacity units and no fit weights. Time is measured in days. The forecast begins

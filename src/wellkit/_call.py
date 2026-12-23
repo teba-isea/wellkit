@@ -36,6 +36,8 @@ _OPERATIONS = {
     "fluids.water_viscosity_kestin": (water_viscosity_kestin, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
+    "multiphase.forecast_gas_continuous": (multiphase.forecast_gas_continuous, 1),
+    "multiphase.forecast_oil_continuous": (multiphase.forecast_oil_continuous, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),
     "patterns.aggregate_monthly": (patterns.aggregate_monthly, 1),
     "patterns.allocate_monthly": (patterns.allocate_monthly, 1),
@@ -53,6 +55,8 @@ _OPERATIONS = {
     "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
     "production_clock.prepare_monthly_history": (production_clock.prepare_monthly_history, 1),
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
+    "ratio_fit.fit_monthly_ratio": (ratio_fit.fit_monthly_ratio, 1),
+    "ratio_fit.project_monthly_ratios": (ratio_fit.project_monthly_ratios, 1),
     "reservoir.fit": (reservoir.fit, 1),
     "reservoir.forecast": (reservoir.forecast, 1),
     "reservoir.forecast_tabulated": (reservoir.forecast_tabulated, 1),
@@ -208,6 +212,27 @@ def _experimental_option(field, type_name):
                         code="experimental_operation", field=field)
 
 
+def _experimental_continuous_input(request):
+    """Return (field, type) of an option the continuous forecasts accept only in Python.
+
+    The codec does not register these records, so they are refused before decoding.
+    """
+    def kind(value):
+        return value.get("type") if type(value) is dict else None
+
+    for key in ("gor", "wor", "cgr", "wgr"):
+        if kind(request.get(key)) == "multiphase.PowerRatio":
+            return key, "PowerRatio"
+    if request.get("clock") is not None:
+        return "clock", "ForecastClock"
+    primary = request.get("primary")
+    data = primary.get("data") if type(primary) is dict else None
+    curve = kind(data.get("curve")) if type(data) is dict else None
+    if curve in ("decline.SegmentedTHM", "decline.SmoothTHM"):
+        return "primary.curve", curve.removeprefix("decline.")
+    return None
+
+
 def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
@@ -238,6 +263,8 @@ def call(operation_id: str, request: dict) -> dict:
         if (name == "statistical_decline.objective" and type(prior) is dict
                 and prior.get("type") == "statistical_decline.Prior"):
             raise _experimental_option("prior", "Prior")
+        if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
+            raise _experimental_option(*refused)
         parameters, hints = _binding(name)
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)

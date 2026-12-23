@@ -2,8 +2,8 @@
 
 Forecast associated surface phases using two independently selected ratios
 and a primary curve or monthly volumes. The monthly forecasts and
-`water_cut` are stable and available through [`wellkit.call`](serialization.md#call-with-json-values).
-The continuous forecasts remain experimental.
+`water_cut` are stable and available through [`wellkit.call`](serialization.md#call-with-json-values),
+as are the continuous forecasts with constant ratios.
 
 ## Effective monthly ratios
 
@@ -70,22 +70,34 @@ fields to compute that row's water cut.
 ## Instantaneous ratios
 
 Use `forecast_oil_continuous` or `forecast_gas_continuous` to integrate a
-decline curve and two instantaneous ratio laws. Wrap the curve in
+decline curve with two instantaneous ratios. They name their arguments and
+return rows like the monthly forecasts. Wrap the curve in
 `PrimaryCurve(curve, "STB/day")` for oil or `PrimaryCurve(curve, "scf/day")`
-for gas. Declare the numerical rate scale in those units when you construct
-the curve. Supply the first month, the exclusive first-of-month horizon,
-and the gas reporting conditions.
+for gas: the curve's numbers are read in that unit. Arps, Schedule, SEPD, PLE,
+Duong, LateBDF, ArpsProfile and ProductionCurve are accepted. Supply the first
+month, the exclusive first-of-month horizon and the gas reporting conditions.
 
-For each associated phase, choose `InstantaneousConstant(kind, value)` or
-`PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope)` with
-optional `minimum` and `maximum`. `origin` begins that ratio's calendar
-age and must precede the forecast start. `anchor_days` is the age at
-which the ratio equals `value`. The ratio units are the same as in the
-monthly interface.
+```python
+from datetime import date
+from wellkit import decline, multiphase as mp
+
+result = mp.forecast_oil_continuous(
+    mp.PrimaryCurve(decline.ArpsProfile(date(2024, 2, 1), 100, 0.01, 0.5), "STB/day"),
+    start=date(2024, 2, 1), horizon=date(2024, 4, 1),
+    gor=mp.ConstantRatio("GOR", 600), wor=mp.ConstantRatio("WOR", 0.2),
+    gas_basis=mp.GasStandard(pressure_psia=14.73, temperature_f=60),
+)
+```
+
+For each associated phase, pass `ConstantRatio(kind, value)`, in the units of
+the monthly interface. The experimental
+`PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope)`, with
+optional `minimum` and `maximum`, varies with age since `origin`. The
+experimental THM curves need `PrimaryCurve(..., anchor=date)`. Both warn.
 
 Set `availability` to scale delivered volumes once. Set
-`minimum_primary_rate` to end production on the first capacity rate at or
-below the limit. `elapsed_days` locates the stop from forecast start and
+`minimum_rate_bbl_day` (oil) or `minimum_rate_scf_day` (gas) to end production
+on the first capacity rate at or below the limit. `elapsed_days` locates the stop from forecast start and
 `causes` gives the reason. A mid-month stop keeps the delivered volumes
 through the cutoff and divides those volumes by the full month's day count
 for the row's average rates.
@@ -93,5 +105,5 @@ for the row's average rates.
 [Oil and gas examples](../../examples/multiphase_continuous.py) ·
 [Equations, units, assumptions, and error codes](../../specs/multiphase-continuous.md)
 
-Use [production clocks](production-clock.md) to select calendar or productive
+Use the experimental [production clocks](production-clock.md) to select calendar or productive
 ageing and supply a monthly availability or interruption schedule.

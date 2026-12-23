@@ -13,8 +13,8 @@ import pytest
 
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
-    multiphase as mp, production_clock as clock, reservoir, series as s, statistical_decline as sd,
-    patterns as pt, sweep as sw, to_dict, typewell as t,
+    multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
+    statistical_decline as sd, patterns as pt, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -106,6 +106,27 @@ REQUESTS = {
         "wor": mp.MonthlyRatios("WOR", [mp.MonthlyRatio(volume.month, 0.5) for volume in VOLUMES]),
     },
     "multiphase.water_cut": {"oil_bbl": 3, "water_bbl": 1},
+    "multiphase.forecast_gas_continuous": {
+        "primary": mp.PrimaryCurve(d.Arps(FEB, 2_000_000, 0.01, 0), "scf/day"),
+        "start": FEB, "horizon": date(2024, 4, 1), "cgr": mp.ConstantRatio("CGR", 4),
+        "wgr": mp.ConstantRatio("WGR", 1), "gas_basis": BASIS, "minimum_rate_scf_day": 1_000_000,
+    },
+    "multiphase.forecast_oil_continuous": {
+        "primary": mp.PrimaryCurve(d.ArpsProfile(FEB, 100, 0.01, 0.5), "STB/day"),
+        "start": FEB, "horizon": date(2024, 4, 1), "gor": mp.ConstantRatio("GOR", 10),
+        "wor": mp.ConstantRatio("WOR", 1), "gas_basis": BASIS, "availability": 0.9,
+    },
+    "ratio_fit.fit_monthly_ratio": {
+        "history": rf.derive_monthly_ratios(
+            "WOR", VOLUMES, [d.MonthlyVolume(volume.month, 10) for volume in VOLUMES], gas_basis=BASIS),
+        "domain": "time", "method": "power",
+    },
+    "ratio_fit.project_monthly_ratios": {
+        "fit": rf.fit_monthly_ratio(rf.derive_monthly_ratios(
+            "WOR", VOLUMES, [d.MonthlyVolume(volume.month, 10) for volume in VOLUMES], gas_basis=BASIS),
+            domain="time", method="linear"),
+        "primary": (d.MonthlyVolume(date(2024, 4, 1), 100),), "gas_basis": BASIS, "extrapolate": True,
+    },
     "production_clock.prepare_interval_history": {
         "reports": (clock.IntervalReport(JAN, MAR, MAR, 600, 30),),
         "periods": (PERIOD,), "start": JAN, "cutoff": MAR,

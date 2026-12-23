@@ -45,9 +45,9 @@ def oil(clock, *, primary=None, gor=None, threshold=None, horizon=APR):
     curve = primary if primary is not None else decline.Arps(FEB, 100, 0.04, 0)
     return mp.forecast_oil_continuous(
         mp.PrimaryCurve(curve, "STB/day"), start=FEB, horizon=horizon, clock=clock,
-        gor=gor if gor is not None else mp.InstantaneousConstant("GOR", 3),
-        wor=mp.InstantaneousConstant("WOR", 0.25), gas_basis=mp.GasStandard(14.7, 60),
-        minimum_primary_rate=threshold,
+        gor=gor if gor is not None else mp.ConstantRatio("GOR", 3),
+        wor=mp.ConstantRatio("WOR", 0.25), gas_basis=mp.GasStandard(14.7, 60),
+        minimum_rate_bbl_day=threshold,
     )
 
 

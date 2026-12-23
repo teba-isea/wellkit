@@ -70,6 +70,16 @@ WOR = mp.MonthlyRatios("WOR", [MONTHLY_RATIO])
 PHASE_FORECAST = mp.forecast_oil([VOLUME], gor=GOR, wor=WOR, gas_basis=BASIS)
 RATIO_HISTORY = rf.derive_monthly_ratios("GOR", [VOLUME], [], gas_basis=BASIS,
                                          allow_missing_associated=True)
+PRIMARY_CURVE = mp.PrimaryCurve(d.Arps(START, 100, 0.01, 0), "STB/day")
+CONTINUOUS = mp.forecast_oil_continuous(PRIMARY_CURVE, start=START, horizon=date(2024, 3, 1),
+                                        gor=GOR, wor=mp.ConstantRatio("WOR", 1), gas_basis=BASIS)
+FIT_HISTORY = rf.derive_monthly_ratios(
+    "WOR", [d.MonthlyVolume(date(2023, m, 1), 300) for m in (10, 11, 12)],
+    [d.MonthlyVolume(date(2023, m, 1), m) for m in (10, 11, 12)], gas_basis=BASIS,
+)
+RATIO_FIT = rf.fit_monthly_ratio(FIT_HISTORY, domain="cumulative", method="linear")
+PROJECTED = rf.project_monthly_ratios(RATIO_FIT, [d.MonthlyVolume(date(2024, 1, 1), 300)],
+                                      gas_basis=BASIS, extrapolate=True)
 REPORT = clock.IntervalReport(START, END, END, 310, 10)
 INTERVAL, = clock.prepare_interval_history(
     [REPORT], periods=[s.Period(START, END)], start=START, cutoff=END,
@@ -103,7 +113,7 @@ SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
                                  half_width_m=200, viscosity_pa_s=0.001)
 SAMPLES = (
     DISK, SLABS,
-    BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
+    PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED, BASIS, fluids.gas_volume_factor_from_z(pressure_psia=2000, temperature_f=140, z_factor=.8,
                                           standard_z_factor=1), GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),

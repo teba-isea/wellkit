@@ -13,7 +13,7 @@ from . import decline, production
 from ._errors import WellkitError
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
-from ._warnings import _warn_on_experimental_exports
+from ._warnings import _warn_experimental, _warn_on_experimental_exports
 
 __stability__ = "experimental"
 
@@ -22,7 +22,6 @@ __all__ = [
     "ContinuousForecast",
     "GasMonthlyVolume",
     "GasStandard",
-    "InstantaneousConstant",
     "PhaseForecast",
     "PhaseForecastRow",
     "MonthlyRatio",
@@ -92,13 +91,43 @@ class MonthlyRatios:
 
 
 @dataclass(frozen=True)
-class _ProjectedMonthlyRatios(MonthlyRatios):
-    """Schedule with the basis and realized volumes used to project it."""
+class ProjectedMonthlyRatios(MonthlyRatios):
+    """Schedule with the basis and realized volumes used to project it.
 
-    __stability__ = "experimental"
+    Exported by wellkit.ratio_fit. gas_basis is None for WOR, which does not
+    depend on it. primary_volumes holds (month, volume) pairs for a fit on
+    cumulative production, in primary_volume_unit, and is None for a fit on time.
+    """
 
-    gas_basis: GasStandard | None = field(repr=False)
-    primary_volumes: tuple[tuple[date, float], ...] | None = field(repr=False)
+    __stability__ = "stable"
+
+    gas_basis: GasStandard | None = field(default=None, repr=False)
+    primary_volumes: tuple[tuple[date, float], ...] | None = field(default=None, repr=False)
+    primary_volume_unit: Literal["STB", "scf"] = field(init=False, repr=False)
+
+    def __post_init__(self):
+        if type(self.kind) is not str or self.kind not in ("GOR", "WOR", "CGR", "WGR"):
+            got = repr(self.kind) if type(self.kind) is str else type(self.kind).__name__
+            raise WellkitError(f"kind must be GOR, WOR, CGR or WGR, got {got}",
+                               code="invalid_kind", field="kind")
+        object.__setattr__(self, "primary_volume_unit",
+                           "scf" if self.kind in ("CGR", "WGR") else "STB")
+        if self.gas_basis is not None:
+            object.__setattr__(self, "gas_basis", _gas_standard(self.gas_basis))
+        if self.primary_volumes is None:
+            return
+        pairs = []
+        for pair in _iterable(self.primary_volumes, "primary_volumes", code="invalid_primary"):
+            if type(pair) not in (tuple, list) or len(pair) != 2:
+                raise WellkitError("primary_volumes must hold (month, volume) pairs",
+                                   code="invalid_primary", field="primary_volumes")
+            pairs.append((_monthly_label(pair[0]),
+                          _number(pair[1], f"primary_volumes in {self.primary_volume_unit}",
+                                  "invalid_primary")))
+        object.__setattr__(self, "primary_volumes", tuple(pairs))
+
+
+ProjectedMonthlyRatios.__module__ = "wellkit.ratio_fit"
 
 
 @dataclass(frozen=True)
@@ -175,26 +204,53 @@ for _operation in (water_cut, forecast_oil, forecast_gas):
     vars(_operation)["__stability__"] = "stable"
 
 
+_PrimaryShape = (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE | decline.Duong
+                 | decline.LateBDF | decline.ArpsProfile | decline.ProductionCurve
+                 | decline.SegmentedTHM | decline.SmoothTHM)
+# THM curves have no calendar anchor of their own and remain experimental.
+_THM = (decline.SegmentedTHM, decline.SmoothTHM)
+
+
 @dataclass(frozen=True)
 class PrimaryCurve:
-    """Existing decline shape with an explicitly declared numerical rate unit."""
+    """A decline curve whose numerical rates are read in rate_unit.
 
-    curve: (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE
-            | decline.Duong | decline.LateBDF)
+    The curve fields named bbl_day hold the number in that unit, so a gas
+    curve declares scf/day. anchor dates elapsed day zero of a THM curve,
+    which has no date of its own, and is refused for every other curve.
+    """
+
+    __stability__ = "stable"
+
+    curve: _PrimaryShape
     rate_unit: Literal["STB/day", "scf/day"]
+    anchor: date | None = field(default=None, kw_only=True)
 
-
-@dataclass(frozen=True)
-class InstantaneousConstant:
-    """Time-independent instantaneous ratio in the units of kind."""
-
-    kind: _RatioKind
-    value: float
+    def __post_init__(self):
+        if not isinstance(self.curve, _PrimaryShape):
+            raise WellkitError(
+                "curve must be an Arps, Schedule, SEPD, PLE, Duong, LateBDF, ArpsProfile, "
+                f"ProductionCurve, SegmentedTHM or SmoothTHM, got {type(self.curve).__name__}",
+                code="invalid_primary", field="curve")
+        if type(self.rate_unit) is not str or self.rate_unit not in ("STB/day", "scf/day"):
+            got = repr(self.rate_unit) if type(self.rate_unit) is str else type(self.rate_unit).__name__
+            raise WellkitError(f"rate_unit must be 'STB/day' or 'scf/day', got {got}",
+                               code="invalid_rate_unit", field="rate_unit")
+        if isinstance(self.curve, _THM):
+            if type(self.anchor) is not date:
+                raise WellkitError("anchor must be the datetime.date of elapsed day 0 of a THM curve, "
+                                   f"got {type(self.anchor).__name__}",
+                                   code="invalid_primary", field="anchor")
+        elif self.anchor is not None:
+            raise WellkitError(f"anchor is only for THM curves; {type(self.curve).__name__} "
+                               "carries its own dates", code="invalid_primary", field="anchor")
 
 
 @dataclass(frozen=True)
 class PowerRatio:
     """Clipped power law with two slopes and a shared anchor at positive age."""
+
+    __stability__ = "experimental"
 
     kind: _RatioKind
     origin: date
@@ -210,6 +266,8 @@ class PowerRatio:
 class ContinuousForecast:
     """Phase volumes and first-stop offset in calendar days from forecast start."""
 
+    __stability__ = "stable"
+
     gas_basis: GasStandard
     rows: tuple[PhaseForecastRow, ...]
     elapsed_days: float
@@ -218,28 +276,47 @@ class ContinuousForecast:
 
 def forecast_oil_continuous(
     primary: PrimaryCurve, *, start: date, horizon: date,
-    gor: InstantaneousConstant | PowerRatio, wor: InstantaneousConstant | PowerRatio,
-    gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+    gor: ConstantRatio | PowerRatio, wor: ConstantRatio | PowerRatio,
+    gas_basis: GasStandard, availability: float = 1, minimum_rate_bbl_day: float | None = None,
     clock: _ForecastClock | None = None,
 ) -> ContinuousForecast:
-    """Integrate stock-tank oil and instantaneous GOR/WOR with the selected clock."""
+    """Integrate stock-tank oil with GOR in scf/STB and WOR in bbl/bbl."""
     from ._kernels.multiphase_continuous import forecast
 
+    _warn_experimental_inputs(primary, (gor, wor), clock)
     return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
-                    minimum_primary_rate, clock=clock, is_gas=False)
+                    minimum_rate_bbl_day, clock=clock, is_gas=False)
 
 
 def forecast_gas_continuous(
     primary: PrimaryCurve, *, start: date, horizon: date,
-    cgr: InstantaneousConstant | PowerRatio, wgr: InstantaneousConstant | PowerRatio,
-    gas_basis: GasStandard, availability: float = 1, minimum_primary_rate: float | None = None,
+    cgr: ConstantRatio | PowerRatio, wgr: ConstantRatio | PowerRatio,
+    gas_basis: GasStandard, availability: float = 1, minimum_rate_scf_day: float | None = None,
     clock: _ForecastClock | None = None,
 ) -> ContinuousForecast:
-    """Integrate standard gas and instantaneous CGR/WGR with the selected clock."""
+    """Integrate standard gas with CGR and WGR in bbl/MMscf."""
     from ._kernels.multiphase_continuous import forecast
 
+    _warn_experimental_inputs(primary, (cgr, wgr), clock)
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
-                    minimum_primary_rate, clock=clock, is_gas=True)
+                    minimum_rate_scf_day, clock=clock, is_gas=True)
+
+
+for _operation in (forecast_oil_continuous, forecast_gas_continuous):
+    vars(_operation)["__stability__"] = "stable"
+
+
+def _warn_experimental_inputs(primary, ratios, clock):
+    used = []
+    if isinstance(primary, _PrimaryCurve) and isinstance(primary.curve, _THM):
+        used.append(f"a {type(primary.curve).__name__} curve")
+    if any(isinstance(ratio, _PowerRatio) for ratio in ratios):
+        used.append("PowerRatio")
+    if clock is not None:
+        used.append("a ForecastClock")
+    for name in used:
+        _warn_experimental(f"A continuous forecast with {name} is experimental and may change "
+                           "in any minor release.", once=f"multiphase continuous {name}", stacklevel=4)
 
 
 def _oil_months(primary):
@@ -319,7 +396,7 @@ def _ratio_values(spec, kind, primary, basis):
         extra = sorted(values.keys() - primary.keys())
         raise WellkitError(f"{kind} must cover exactly the primary months, missing {missing}, extra {extra}",
                            code="ratio_coverage")
-    if isinstance(spec, _ProjectedMonthlyRatios):
+    if isinstance(spec, ProjectedMonthlyRatios):
         if spec.gas_basis is not None and spec.gas_basis != basis:
             raise WellkitError(f"{kind} was projected at different gas reporting conditions",
                                code="gas_basis_mismatch")
@@ -405,5 +482,7 @@ _GasMonthlyVolume = GasMonthlyVolume
 _GasStandard = GasStandard
 _MonthlyRatio = MonthlyRatio
 _MonthlyRatios = MonthlyRatios
+_PrimaryCurve = PrimaryCurve
+_PowerRatio = PowerRatio
 
 _warn_on_experimental_exports(__name__)

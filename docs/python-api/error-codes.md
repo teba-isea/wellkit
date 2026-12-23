@@ -13,7 +13,8 @@ raise the subset relevant to their inputs.
 
 The method contracts also describe domain errors for the
 [monthly phase operations](../../specs/multiphase-monthly.md#python-contract),
-[ratio derivation](ratio-fit.md),
+[continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain),
+[ratio derivation, fit and projection](../../specs/monthly-ratio-fit.md),
 [declared interval history](production-clock.md#declared-interval-history),
 [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs),
 the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and

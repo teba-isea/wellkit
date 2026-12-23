@@ -180,10 +180,10 @@ from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
-    multiphase: ("forecast_oil_continuous", "forecast_gas_continuous"),
+    multiphase: ("PowerRatio",),
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
-    ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
+    ratio_fit: ("compare_monthly_ratio_fits", "RatioComparison"),
     reservoir: ("radial_rate", "aquifer_response"),
 }
 for module, names in exports.items():

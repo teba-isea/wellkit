@@ -132,7 +132,7 @@ def test_gas_primary_ratio_checks_temperature_and_volumes(kind):
     ({"origin": date(2024, 1, 2)}, "invalid_fit"),
     ({"through": datetime(2024, 3, 1)}, "invalid_fit"),
     ({"origin": date(2024, 4, 1)}, "invalid_fit"),
-    ({"_closing_balance": -1}, "invalid_fit"),
+    ({"closing_primary_volume": -1}, "invalid_fit"),
     ({"gas_basis": mp.GasStandard(0, 60)}, "invalid_gas_basis"),
 ])
 def test_projection_rejects_invalid_replaced_fit_fields(changes, code):

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from fractions import Fraction
+from functools import partial
 from itertools import groupby, pairwise
 from math import exp, expm1, fsum, inf, isfinite, log, log1p, ulp
 
@@ -12,10 +13,14 @@ from .. import decline, multiphase as mp
 from ..production import _availability_fraction
 from .._errors import WellkitError
 from .decline.arps_general import _log_ratio
-from .decline.arps_monthly import Model, _first
+from .decline.arps_monthly import _first
+from .decline.arps_profiles import _ArpsBranch
 from .production_clock import ForecastClock, _active_age, _availability_segments
 
 _TIME_TOLERANCE = 1e-9
+
+
+_RATIO_UNITS = {"GOR": "scf/STB", "WOR": "bbl/bbl", "CGR": "bbl/MMscf", "WGR": "bbl/MMscf"}
 
 
 @dataclass(frozen=True)
@@ -44,33 +49,43 @@ def _log_quotient(value, reference):
 
 
 def _ratio(spec, kind, start, end, *, productive=False, active_age=None):
-    if not isinstance(spec, (mp.InstantaneousConstant, mp.PowerRatio)):
-        raise WellkitError(f"{kind} requires an instantaneous ratio", code="invalid_ratio")
-    if spec.kind != kind:
-        raise WellkitError(f"expected {kind}", code="incompatible_ratio")
-    value = mp._number(spec.value, kind, "invalid_ratio", strict=isinstance(spec, mp.PowerRatio))
-    if isinstance(spec, mp.InstantaneousConstant):
+    name, unit = kind.lower(), _RATIO_UNITS[kind]
+    if not isinstance(spec, (mp.ConstantRatio, mp._PowerRatio)):
+        raise WellkitError(f"{name} must be a ConstantRatio or PowerRatio in {unit}, "
+                           f"got {type(spec).__name__}", code="invalid_ratio", field=name)
+    if type(spec.kind) is not str or spec.kind != kind:
+        got = repr(spec.kind) if type(spec.kind) is str else type(spec.kind).__name__
+        raise WellkitError(f"{name}.kind must be {kind}, got {got}",
+                           code="incompatible_ratio", field=f"{name}.kind")
+    power = isinstance(spec, mp._PowerRatio)
+    value = mp._number(spec.value, f"{name}.value in {unit}", "invalid_ratio", strict=power)
+    if not power:
         if active_age is not None:
-            raise WellkitError("constant ratio has no active age", code="invalid_clock_age")
+            raise WellkitError("a constant ratio has no active age; omit it",
+                               code="invalid_clock_age", field=f"{name} active age")
         constant = log(value) if value else -inf
         return _Ratio(constant, lambda _: constant)
 
     if type(spec.origin) is not date:
-        raise WellkitError("ratio origin must be a date", code="invalid_ratio")
+        raise WellkitError(f"{name}.origin must be a datetime.date, got {type(spec.origin).__name__}",
+                           code="invalid_ratio", field=f"{name}.origin")
     age0 = (start - spec.origin).days
     if age0 <= 0:
-        raise WellkitError("forecast must start at positive ratio age", code="ratio_domain")
+        raise WellkitError(f"start must be after {name}.origin {spec.origin} by at least 1 day, "
+                           f"got {start}", code="ratio_domain", field=f"{name}.origin")
     if productive:
         age0 = _active_age(active_age, age0, f"{kind} active age")
         if age0 == 0:
-            raise WellkitError("productive ratio age must be positive", code="invalid_clock_age")
-    anchor = mp._number(spec.anchor_days, "anchor days", "invalid_ratio", strict=True)
-    early = mp._number(spec.early_slope, "early slope", "invalid_ratio", floor=-inf)
-    late = mp._number(spec.late_slope, "late slope", "invalid_ratio", floor=-inf)
-    minimum = mp._number(spec.minimum, "minimum ratio", "invalid_ratio")
-    maximum = inf if spec.maximum is None else mp._number(spec.maximum, "maximum ratio", "invalid_ratio")
+            raise WellkitError(f"{name} active age must be above 0 days, got 0",
+                               code="invalid_clock_age", field=f"{name} active age")
+    anchor = mp._number(spec.anchor_days, f"{name}.anchor_days", "invalid_ratio", strict=True)
+    early = mp._number(spec.early_slope, f"{name}.early_slope", "invalid_ratio", floor=-inf)
+    late = mp._number(spec.late_slope, f"{name}.late_slope", "invalid_ratio", floor=-inf)
+    minimum = mp._number(spec.minimum, f"{name}.minimum", "invalid_ratio")
+    maximum = inf if spec.maximum is None else mp._number(spec.maximum, f"{name}.maximum", "invalid_ratio")
     if not minimum <= value <= maximum:
-        raise WellkitError("anchor ratio must lie within its bounds", code="invalid_ratio")
+        raise WellkitError(f"{name}.value {value} {unit} must lie between minimum {minimum} "
+                           f"and maximum {maximum}", code="invalid_ratio", field=f"{name}.value")
     value_log = log(value)
     low = log(minimum) if minimum else -inf
     high = log(maximum)
@@ -108,7 +123,7 @@ def _integrate(function, left, right):
     estimate = (right-left)*(fl+4*fm+fr)/6
     tolerance = 1e-12*estimate
     if estimate <= 0 or tolerance == 0:
-        raise WellkitError("numeric_range: SEPD integral is not resolved", code="numeric_range")
+        raise WellkitError("the rate integral is not resolved in floating point", code="numeric_range")
     stack = [(left, right, fl, fm, fr, estimate, tolerance, 0)]
     accepted = []
     work = 0
@@ -123,7 +138,7 @@ def _integrate(function, left, right):
         if abs(total-old) <= 15*tol:
             accepted.append(total+(total-old)/15)
         elif depth >= 40 or work >= 100000:
-            raise WellkitError("integration_limit: SEPD quadrature did not converge", code="integration_limit")
+            raise WellkitError("the rate integral did not converge", code="integration_limit")
         else:
             stack.append((c, b, fc, fe, fb, second, tol/2, depth+1))
             stack.append((a, c, fa, fd, fc, first, tol/2, depth+1))
@@ -139,14 +154,14 @@ def _rate_piece(curve, offset, left, right):
             shape = expm1(shift) / shift if shift else 1.0
             change = curve.a * anchor_age**(1 - curve.m) * ratio * shape
             if not isfinite(change):
-                raise WellkitError("numeric_range: Duong exponent not representable",
+                raise WellkitError("Duong exponent is outside floating-point range",
                                    code="numeric_range")
             return -curve.m * ratio + change
 
         return _RatePiece(left, right, curve.q_anchor_bbl_day, duong)
 
-    if isinstance(curve, (decline.Arps, Model)):
-        b = curve.b if isinstance(curve, decline.Arps) else 0
+    if isinstance(curve, decline.Arps):
+        b = curve.b
 
         def arps(t):
             dt = float(curve.decline_per_day) * (offset + t)
@@ -168,15 +183,121 @@ def _rate_piece(curve, offset, left, right):
     return _RatePiece(left, right, scale, log_change, fractional_start)
 
 
-def _pieces(curve, start, end, *, productive=False, active_age=None):
+def _branch_piece(branch, scale, offset, left, right):
+    """One Arps branch beginning at elapsed day branch.start, on the window axis."""
+    age = offset - branch.start
+
+    def log_change(t):
+        return -branch.state(age + t)[0]
+
+    return _RatePiece(left, right, scale, log_change)
+
+
+def _zero_piece(left, right):
+    return _RatePiece(left, right, 0.0, lambda _: 0.0)
+
+
+def _elapsed_pieces(sections, offset, end):
+    """Clip (first_day, next_day, make) sections of an elapsed-day curve to the window."""
+    pieces = []
+    for first, following, make in sections:
+        left, right = first - offset, following - offset
+        if right > 0 and left <= end and following > first:
+            pieces.append(make(max(0, left), min(end, right)))
+    return pieces
+
+
+def _profile_sections(curve, offset):
+    branches = curve._branches
+    for branch, following in zip(branches, (*[b.start for b in branches[1:]], inf), strict=True):
+        if branch.rate:
+            make = partial(_branch_piece, branch, branch.rate, offset)
+        else:
+            make = _zero_piece
+        yield branch.start, following, make
+
+
+def _production_sections(curve, offset):
+    peak = curve.q0_bbl_day
+    ramp_end, decline_start = curve._ramp_end, curve.decline_start_days
+    terminal = curve.terminal_start_days
+
+    def ramp(left, right):
+        initial = curve.ramp.initial_rate_bbl_day / peak
+
+        def log_change(t):
+            fraction = initial + (1 - initial) * ((offset + t) / ramp_end)
+            return log(fraction) if fraction > 0 else -inf
+
+        return _RatePiece(left, right, peak, log_change)
+
+    def plateau(left, right):
+        return _RatePiece(left, right, peak, lambda _: 0.0)
+
+    yield 0.0, ramp_end, ramp
+    yield ramp_end, decline_start, plateau
+    fall = _ArpsBranch(decline_start, peak, curve.decline_per_day, curve.b)
+    yield decline_start, inf if terminal is None else terminal, partial(_branch_piece, fall, peak, offset)
+    if terminal is not None:
+        tail = _ArpsBranch(terminal, curve._terminal_rate, curve.terminal_decline_per_day, 0)
+        yield terminal, inf, partial(_branch_piece, tail, curve._terminal_rate, offset)
+
+
+def _thm_sections(curve, offset):
+    q0 = curve.q0_bbl_day
+    if isinstance(curve, decline.SegmentedTHM):
+        segments = curve._segments
+        for segment, following in zip(segments, (*curve.knots_days[1:], inf), strict=True):
+            def make(left, right, segment=segment):
+                return _RatePiece(left, right, q0,
+                                  lambda t: -segment.state(offset + t - segment.start)[0])
+
+            yield segment.start, following, make
+        return
+
+    def smooth(left, right):
+        # The loss to the start of the piece is integrated once; each call adds the rest.
+        opening = curve._decay(0, offset + left)
+
+        def log_change(t):
+            return -(opening + (curve._decay(offset + left, offset + t) if t > left else 0.0))
+
+        return _RatePiece(left, right, q0, log_change)
+
+    terminal = curve.terminal_start_days
+    yield 0.0, inf if terminal is None else terminal, smooth
+    if terminal is not None:
+        yield terminal, inf, smooth
+
+
+def _pieces(curve, start, end, *, productive=False, active_age=None, anchor=None):
+    if isinstance(curve, (decline.ArpsProfile, decline.ProductionCurve, *mp._THM)):
+        first_day = anchor if isinstance(curve, mp._THM) else curve.anchor
+        offset = (start - first_day).days
+        if offset < 0:
+            raise WellkitError(f"start must be on or after the curve anchor {first_day}, got {start}",
+                               code="before_anchor", field="start")
+        if productive:
+            offset = _active_age(active_age, offset, "primary_active_days")
+        limit = getattr(curve, "end_days", None)
+        if limit is not None and end > limit - offset:
+            raise WellkitError(f"horizon needs {offset + end} elapsed days of the curve, past its "
+                               f"end_days {limit!r}", code="outside_profile", field="horizon")
+        sections = (_profile_sections if isinstance(curve, decline.ArpsProfile)
+                    else _production_sections if isinstance(curve, decline.ProductionCurve)
+                    else _thm_sections)
+        return _elapsed_pieces(sections(curve, offset), offset, end)
+
     if isinstance(curve, decline.Schedule):
         offset = (start - curve.start).days
         if offset < 0:
-            raise WellkitError("window outside schedule coverage", code="outside_schedule")
+            raise WellkitError(f"start must be on or after the schedule start {curve.start}, got {start}",
+                               code="outside_schedule", field="start")
         if productive:
             offset = _active_age(active_age, offset, "primary_active_days")
         if end > (curve.stop - curve.start).days - offset:
-            raise WellkitError("window outside schedule coverage", code="outside_schedule")
+            raise WellkitError(f"horizon must be within the schedule, which stops on {curve.stop}",
+                               code="outside_schedule", field="horizon")
         pieces = []
         for seg, model in zip(curve.segments, curve._models, strict=True):
             left = (seg.start - curve.start).days - offset
@@ -192,15 +313,16 @@ def _pieces(curve, start, end, *, productive=False, active_age=None):
     if late_bdf is not None:
         late_bdf._check(start)
         curve = late_bdf._arps()
-    if not isinstance(curve, (decline.Arps, Model, decline.Duong, decline.PLE, decline.SEPD)):
-        raise WellkitError("primary requires an existing decline curve", code="invalid_primary")
     offset = (start - curve.anchor).days
     if offset < 0:
-        raise WellkitError("window starts before primary anchor", code="before_anchor")
+        raise WellkitError(f"start must be on or after the curve anchor {curve.anchor}, got {start}",
+                           code="before_anchor", field="start")
     if productive:
         offset = _active_age(active_age, offset, "primary_active_days")
         if late_bdf is not None and offset < (late_bdf.bdf_since - late_bdf.origin).days:
-            raise WellkitError("active age precedes declared BDF age", code="outside_declared_bdf")
+            raise WellkitError(f"primary_active_days {offset} must reach the declared BDF age of "
+                               f"{(late_bdf.bdf_since - late_bdf.origin).days} days",
+                               code="outside_declared_bdf", field="primary_active_days")
     if isinstance(curve, decline.Duong):
         age0 = (curve.anchor - curve.origin).days + offset
         peak_log_age = _log_quotient(curve.a, curve.m) / (curve.m - 1)
@@ -222,8 +344,11 @@ def _stop(pieces, end, threshold, *, calendar_start=None, knots=()):
     if not threshold:
         return end, ("horizon",)
     for piece, left, right in _rate_sections(pieces, knots):
-        reference = _log_quotient(piece.scale, threshold)
-        before, after = piece.log_change(left), piece.log_change(right)
+        if piece.scale:
+            reference = _log_quotient(piece.scale, threshold)
+            before, after = piece.log_change(left), piece.log_change(right)
+        else:  # A shut-in is at or below every positive limit.
+            reference, before, after = -inf, 0.0, 0.0
         residual = after + reference
         if before + reference <= 0:
             hit = left
@@ -352,6 +477,8 @@ def _interval(pieces, ends, spans, stop, ratios, divisor, productive):
         while index < len(pieces) and pieces[index].left < right:
             piece = pieces[index]
             index += 1
+            if not piece.scale:
+                continue
             a, b = max(span.left, piece.left), min(right, piece.right)
             cuts = sorted({a, b, *(t for ratio in ratios for t in ratio.boundaries if a < t < b)})
             for lo, hi in pairwise(cuts):
@@ -367,28 +494,44 @@ def _interval(pieces, ends, spans, stop, ratios, divisor, productive):
 
 def forecast(primary, start, horizon, hydrocarbon, water, gas_basis, availability, threshold,
              *, clock, is_gas):
-    _first(start)
-    _first(horizon)
+    for name, month in (("start", start), ("horizon", horizon)):
+        try:
+            _first(month)
+        except WellkitError as exc:
+            got = month.isoformat() if type(month) is date else type(month).__name__
+            raise WellkitError(f"{name} must be a first-of-month datetime.date, got {got}",
+                               code=exc.code, field=name) from exc
     if horizon <= start:
-        raise WellkitError("horizon must follow start", code="invalid_interval")
-    if not isinstance(primary, mp.PrimaryCurve):
-        raise WellkitError("declare a PrimaryCurve with its rate unit", code="invalid_primary")
+        raise WellkitError(f"horizon must be after start {start}, got {horizon}",
+                           code="invalid_interval", field="horizon")
+    if not isinstance(primary, mp._PrimaryCurve):
+        raise WellkitError(f"primary must be a PrimaryCurve with its rate unit, got {type(primary).__name__}",
+                           code="invalid_primary", field="primary")
     expected = "scf/day" if is_gas else "STB/day"
     if primary.rate_unit != expected:
-        raise WellkitError(f"expected primary rate in {expected}", code="invalid_rate_unit")
+        raise WellkitError(f"primary.rate_unit must be {expected}, got {primary.rate_unit!r}",
+                           code="invalid_rate_unit", field="primary.rate_unit")
     basis = mp._gas_standard(gas_basis)
-    availability = _availability_fraction(availability)
+    try:
+        availability = _availability_fraction(availability)
+    except WellkitError as exc:
+        got = availability if type(availability) is float else type(availability).__name__
+        raise WellkitError(f"availability must be a fraction from 0 to 1, got {got}",
+                           code=exc.code, field="availability") from exc
     if threshold is not None:
-        threshold = mp._number(threshold, "minimum primary rate", "invalid_rate_limit")
+        limit_name = "minimum_rate_scf_day" if is_gas else "minimum_rate_bbl_day"
+        threshold = mp._number(threshold, limit_name, "invalid_rate_limit")
     if clock is None:
         clock = ForecastClock("calendar")
     if (not isinstance(clock, ForecastClock) or type(clock.mode) is not str
             or clock.mode not in ("calendar", "productive")):
-        raise WellkitError("select a calendar or productive ForecastClock", code="invalid_clock")
+        raise WellkitError("clock must be a ForecastClock with mode 'calendar' or 'productive'",
+                           code="invalid_clock", field="clock")
     productive = clock.mode == "productive"
     ages = (clock.primary_active_days, clock.hydrocarbon_active_days, clock.water_active_days)
     if not productive and any(age is not None for age in ages):
-        raise WellkitError("prior active ages require the productive clock", code="invalid_clock_age")
+        raise WellkitError("prior active ages in days require clock mode 'productive'",
+                           code="invalid_clock_age", field="clock")
 
     spans = tuple(_clock_spans(clock, start, horizon, availability, productive))
     end = spans[-1].right
@@ -396,7 +539,8 @@ def forecast(primary, start, horizon, hydrocarbon, water, gas_basis, availabilit
     ratios = tuple(_ratio(spec, kind, start, end, productive=productive, active_age=age)
                    for spec, kind, age in zip((hydrocarbon, water), (hydro_kind, water_kind),
                                               ages[1:], strict=True))
-    pieces = _pieces(primary.curve, start, end, productive=productive, active_age=ages[0])
+    pieces = _pieces(primary.curve, start, end, productive=productive, active_age=ages[0],
+                     anchor=primary.anchor)
     ends = tuple(piece.right for piece in pieces)
     knots = tuple(dict.fromkeys(span.right for span in spans)) if productive and threshold else ()
     axis_stop, causes = _stop(pieces, end, threshold, calendar_start=None if productive else start,

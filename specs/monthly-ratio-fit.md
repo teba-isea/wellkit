@@ -1,7 +1,7 @@
 # Monthly effective production ratio fits
 
-Monthly ratio derivation is stable in Python and JSON. Fitting and projection
-are experimental Python operations.
+Monthly ratio derivation, fitting and projection are stable in Python and
+`wellkit.call`. Comparison of fits on reserved months is experimental.
 
 ## Sources and scope
 
@@ -41,8 +41,7 @@ The cumulative origin is the caller's opening balance in primary volume units, d
 volume in STB for oil or scf for gas. It is a `Fraction` to preserve the exact
 balance of the supplied values across JSON round trips. Use
 `float(history.closing_primary_volume)` for a rounded floating-point value.
-The `outside_window` and `zero_ratio` exclusion reasons belong to the
-experimental fit.
+The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
 
 ## Fit
 
@@ -57,14 +56,37 @@ Use `start` and `stop` to select a first-of-month window. The start is inclusive
 
 Power requires positive coordinates and strictly positive observed ratios. A linear fit accepts zero ratios as input and can still fail if its fitted ratios are negative. Set `exclude_zero_ratios=True` to omit measured zeros inside the window. Require at least three usable months and effective rank two with relative singular-value cutoff 10⁻¹² on the intercept and transformed coordinate columns. A flat response is valid for an identifiable design. A tiny negative linear prediction caused by cancellation, within 32 binary64 epsilons times the larger absolute term, is set to zero. Other negative predictions, fit or projection, are outside the physical domain. Ratios have no assumed upper cap. Exceeding binary64 range or losing a positive derived or projected ratio to underflow is an error.
 
-`RatioFit` records `kind`, `gas_basis`, `domain`, `method`, `origin`, `through`, `reference`, `intercept` and `slope`. Diagnostics include `fit_months`, `skipped_months`, `coordinate_min`, `coordinate_max`, `rank`, `condition_number`, `residuals` (observed minus fitted in ratio units, aligned with fit months), and `rmse` in ratio units. `fit.exclusions` lists all skipped months in calendar order. Undefined observations keep their derivation reason, including outside the window. Defined observations outside the window have reason `outside_window`. In-window zeros omitted on request have reason `zero_ratio`. Linear intercept and slope are in ratio units. The power intercept is the natural log of the numerical ratio at the reference in the declared units, and its exponent is dimensionless.
+`RatioFit` records `kind`, `gas_basis`, `domain`, `method`, `origin`, `through`, `reference`, `intercept`, `slope` and `closing_primary_volume`, the `Fraction` of the history it came from. `coordinate_unit` (`days`, `STB` or `scf`) is the unit of `reference`, `coordinate_min` and `coordinate_max`, and `ratio_unit` (`scf/STB`, `bbl/bbl` or `bbl/MMscf`) that of the ratios. Diagnostics include `fit_months`, `skipped_months`, `coordinate_min`, `coordinate_max`, `rank`, `condition_number`, `residuals` (observed minus fitted in ratio units, aligned with fit months), and `rmse` in ratio units. `fit.exclusions` lists all skipped months in calendar order. Undefined observations keep their derivation reason, including outside the window. Defined observations outside the window have reason `outside_window`. In-window zeros omitted on request have reason `zero_ratio`. Linear intercept and slope are in ratio units. The power intercept is the natural log of the numerical ratio at the reference in the declared units, and its exponent is dimensionless.
 
 ## Project
 
-`project_monthly_ratios(fit, primary, *, gas_basis, extrapolate=False)` returns a 5N `MonthlyRatios` schedule. Use contiguous realized primary volume forecasts beginning the month immediately after the fitted history, including any trailing historical shut-in or month outside the fit window. Oil accepts the same primary inputs as `forecast_oil`; gas accepts `GasMonthlyVolume` records. The future cumulative axis starts from the closing historical balance (including the opening balance) and advances in the same units over the supplied future volumes. The calendar clock retains the historical origin. A zero-primary forecast month still has a ratio on its coordinate; 5N returns zero associated volumes for that month.
+`project_monthly_ratios(fit, primary, *, gas_basis, extrapolate=False)` returns `ProjectedMonthlyRatios`, a `MonthlyRatios` schedule that also records `gas_basis` (`None` for WOR), `primary_volumes` as (month, volume) pairs for a cumulative fit (`None` for a time fit) and their `primary_volume_unit`. Use contiguous realized primary volume forecasts beginning the month immediately after the fitted history, including any trailing historical shut-in or month outside the fit window. Oil accepts the same primary inputs as `forecast_oil`; gas accepts `GasMonthlyVolume` records. The future cumulative axis starts from the closing historical balance (including the opening balance) and advances in the same units over the supplied future volumes. The calendar clock retains the historical origin. A zero-primary forecast month still has a ratio on its coordinate; 5N returns zero associated volumes for that month.
 
 Projection beyond either endpoint of the fitted coordinate domain requires `extrapolate=True`. On authorization, evaluate the selected equation with its physical and numerical domain checks. Each returned schedule goes directly to its kind's 5N forecast argument and can be paired with a constant or another fitted schedule. Reuse the same primary forecast and gas basis for projection and delivery. Results are conditional scenarios with no confidence or prediction intervals. Monthly aggregation, choice of fitting window and equation, nonstationarity, measurement errors, future primary volumes and extrapolation all contribute uncertainty. Changing future volumes cannot change a fit obtained from the same historical input.
 
 All domain and data errors are `WellkitError`. In addition to the date, primary and numeric codes of 5N, per-ratio data and controls use `invalid_associated`, `ratio_coverage`, `invalid_kind`, `zero_primary`, `invalid_history`, `invalid_domain`, `invalid_method`, `invalid_window` for equal or reversed bounds, `invalid_exclusion` for non-boolean options, `insufficient_history`, `invalid_fit`, `degenerate_fit`, `fit_failed`, `ratio_domain`, `gas_basis_mismatch`, `forecast_boundary`, `invalid_extrapolation`, and `extrapolation_required`. Invalid opening balances use `invalid_primary`.
+
+## Evidence
+
+Equal-weight least squares of $\ln R$ on $\ln x$, or of $R$ on $x$, is a
+standard method. Anscombe's first data set (F. J. Anscombe, "Graphs in
+statistical analysis", The American Statistician 27, 1973) checks it. The 1973
+paper was **not opened**. The data and the line y = 3.00 + 0.500x are printed
+in [Wikipedia](https://en.wikipedia.org/wiki/Anscombe%27s_quartet), and two
+reprints give the same eleven pairs: the
+[R datasets source](https://github.com/wch/r-source/blob/trunk/src/library/datasets/data/anscombe.R)
+(whose documentation cites Tufte) and the
+[seaborn-data file](https://github.com/mwaskom/seaborn-data/blob/master/anscombe.csv).
+These are not production data. The tests use them as the ratio against
+cumulative volume, linearly, and as $\ln R$ against $\ln N$ for the power law,
+and compare with the printed 3.00 and 0.500 within their rounding.
+
+Projection evaluates the fitted line, checked by hand. History of three months
+from January 2023 has calendar midpoints at 15.5, 45 and 74.5 days. Water
+ratios of 0.155, 0.450 and 0.745 lie on R = t/100. April has its midpoint at
+31 + 28 + 31 + 15 = 105 days, so R = 1.05. For oil of 200 STB per month the
+cumulative midpoints are 100, 300 and 500 STB; gas-oil ratios 200,000/N give a
+power fit with slope -1, and April at 700 STB has R = 200,000/700 =
+285.714 scf/STB.
 
 Independent expectations run from [evaluation/evaluate_ratio_fit.py](../evaluation/evaluate_ratio_fit.py) against the installed wheel. The [window cases](cases/monthly-ratio-window.json) include a change of regime, a power-law interval after water-free months, and a noisy interval. Fit slopes use relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹² in these cases.
