@@ -129,6 +129,8 @@ class Interruption:
 class ForecastClock:
     """Age basis, future operations and explicit productive ages at issue."""
 
+    __stability__ = "experimental"
+
     mode: Literal["calendar", "productive"]
     monthly: Iterable[MonthlyAvailability] | None = None
     interruptions: Iterable[Interruption] | None = None

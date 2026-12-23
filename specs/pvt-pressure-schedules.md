@@ -1,5 +1,13 @@
 # Flowing-pressure schedules in a linear single-phase PSS tank
 
+## Public route
+
+`reservoir.forecast` is the public entry: pass contiguous `PressureInterval`
+records, in Pa and s from 0 s, as `bottomhole_pressure_pa`. See
+[the public contract](pvt-pss-material-balance.md#public-contract-reservoirforecast).
+The kernel below also accepts psia with other volume and time labels; the public
+route is SI only. Both accept J = 0.
+
 ## Status and scope
 
 Completes in this domain the TODO.md items at the requested base
@@ -22,7 +30,7 @@ legacy material.
 
 ## Inputs
 
-Storage S>0 and productivity J>0 are supplied constant:
+Storage S>0 and productivity J≥0 are supplied constant:
 
 `S * dp_res/dt = -q`, `q=J*(p_res-p_wf(t))`.
 
@@ -85,9 +93,8 @@ must be ≥0. Numeric origin need not be zero and dates/times are not interprete
   Zero slope and jumps between intervals are allowed: each segment's endpoints are
   declared separately. Continuity of p_wf is not forced if not supplied.
 
-S and J must be strictly positive: the J=0 case accepted by #59 is not part of this
-requested contract. There are no missing or inferred parameters. `units` must be
-ScheduleUnits; output keeps them as metadata.
+S must be strictly positive. J = 0, as accepted by #59, leaves the pressure and
+the cumulative volume unchanged.
 
 ## Constant and affine analytic propagation
 
@@ -177,7 +184,7 @@ PressureInterval validate their input.
 ValueError with stable text: `invalid_number`, `unit_required`,
 `absolute_pressure_unit_required`, `si_units_required`, `invalid_interval`,
 `negative_absolute_pressure`, `invalid_schedule_kind`, `invalid_flow_mode`,
-`units_required`, `positive_storage_productivity_required`,
+`units_required`, `positive_storage_productivity_required` (S ≤ 0 or J < 0),
 `pressure_interval_required`, `noncontiguous_intervals`, `nonconstant_step`,
 `empty_schedule`, `invalid_side`, `query_outside_schedule`,
 `undefined_endpoint_side`, `scaled_duration_out_of_range`, `negative_differential`,

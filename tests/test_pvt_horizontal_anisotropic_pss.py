@@ -45,7 +45,7 @@ class AnisotropicHorizontalTests(unittest.TestCase):
                     self.assertAlmostEqual(state.cumulative_m3,float(expected['cumulative_m3']),delta=1e-12)
                     self.assertAlmostEqual(state.cumulative_m3,1e-5*(3e7-state.average_pressure_pa),delta=1e-12)
                 self.assertEqual(times,[s['time_s'] for s in case['forecast']])
-                with self.assertRaises(FrozenInstanceError):m.resistance=0
+                with self.assertRaises(FrozenInstanceError):m.total_resistance=0
 
     def test_independent_unsimplified_decimal_oracle_grid(self):
         pi=D('3.1415926535897932384626433832795028841971693993751058209749445923078164')
@@ -70,7 +70,7 @@ class AnisotropicHorizontalTests(unittest.TestCase):
              box_x_m=100,box_y_m=1000,thickness_m=10,well_length_m=1000,well_radius_m=.01,
              context='babu_odeh_1989_centered_isotropic_full_penetration_pss',
              permeability_unit='m2',length_unit='m',viscosity_unit='Pa*s')
-        self.assertEqual(new.resistance,old.resistance)
+        self.assertEqual(new.total_resistance,old.total_resistance)
         self.assertEqual(new.log_shape_factor,old.log_shape_factor)
         self.assertEqual(new.productivity_m3_per_pa_s,old.productivity_m3_per_pa_s)
         self.assertEqual(forecast(new,[0,100,200]),forecast(old,[0,100,200]))
@@ -84,7 +84,7 @@ class AnisotropicHorizontalTests(unittest.TestCase):
              well_radius_m=m.well_radius_m,
              context='babu_odeh_1989_centered_isotropic_full_penetration_pss',
              permeability_unit='m2',length_unit='m',viscosity_unit='Pa*s')
-        self.assertAlmostEqual(m.resistance,reduced.resistance,delta=1e-14)
+        self.assertAlmostEqual(m.total_resistance,reduced.total_resistance,delta=1e-14)
         self.assertAlmostEqual(m.productivity_m3_per_pa_s/reduced.productivity_m3_per_pa_s,1,delta=3e-15)
         # Radius remains physical rw. A capacity-radius correction gives another contract.
         capacity_rw=m.well_radius_m*(g+1/g)/2
@@ -120,11 +120,11 @@ class AnisotropicHorizontalTests(unittest.TestCase):
         self.reject('unsupported_penetration',well_length_m=999)
         self.reject('anisotropy_domain',permeability_x_m2=1e-14)
         self.reject('anisotropy_domain',permeability_x_m2=1e-9)
-        self.reject('scaled_aspect_domain',box_x_m=99)
-        self.reject('scaled_aspect_domain',box_x_m=401)
-        self.reject('scaled_length_domain',box_y_m=100,well_length_m=100)
-        self.reject('scaled_radius_domain',well_radius_m=1e-8)
-        self.reject('scaled_radius_domain',well_radius_m=.1)
+        self.reject('aspect_domain',box_x_m=99)
+        self.reject('aspect_domain',box_x_m=401)
+        self.reject('length_domain',box_y_m=100,well_length_m=100)
+        self.reject('radius_domain',well_radius_m=1e-8)
+        self.reject('radius_domain',well_radius_m=.1)
 
     def test_scaled_geometry_boundaries(self):
         # R=16 gives h'=20 exactly: independent exact boundary construction.
@@ -132,12 +132,12 @@ class AnisotropicHorizontalTests(unittest.TestCase):
                 thickness_m=10,box_x_m=200,box_y_m=200,well_length_m=200)
         for radius in (2e-5,.02):
             self.assertGreater(model(**kw,well_radius_m=radius).productivity_m3_per_pa_s,0)
-        self.reject('scaled_length_domain',**{**kw,'box_y_m':199,'well_length_m':199})
-        self.reject('scaled_radius_domain',**kw,well_radius_m=1.9e-5)
-        self.reject('scaled_radius_domain',**kw,well_radius_m=.021)
+        self.reject('length_domain',**{**kw,'box_y_m':199,'well_length_m':199})
+        self.reject('radius_domain',**kw,well_radius_m=1.9e-5)
+        self.reject('radius_domain',**kw,well_radius_m=.021)
         m=model(); dilated=model(box_x_m=400,box_y_m=2000,thickness_m=20,
                                  well_length_m=2000,well_radius_m=.02)
-        self.assertEqual(m.resistance,dilated.resistance)
+        self.assertEqual(m.total_resistance,dilated.total_resistance)
         self.assertEqual(dilated.productivity_m3_per_pa_s,2*m.productivity_m3_per_pa_s)
 
     def test_scalings_and_representability(self):
@@ -145,7 +145,7 @@ class AnisotropicHorizontalTests(unittest.TestCase):
         twice=model(permeability_x_m2=8e-13,permeability_z_m2=2e-13)
         self.assertAlmostEqual(twice.productivity_m3_per_pa_s/m.productivity_m3_per_pa_s,2,delta=1e-14)
         length=model(box_y_m=2000,well_length_m=2000)
-        self.assertEqual(length.resistance,m.resistance)
+        self.assertEqual(length.total_resistance,m.total_resistance)
         self.assertEqual(length.productivity_m3_per_pa_s,2*m.productivity_m3_per_pa_s)
         self.reject('productivity_range',permeability_x_m2=1e308,permeability_z_m2=1e308,
                     viscosity_pa_s=1e-300,box_x_m=100)

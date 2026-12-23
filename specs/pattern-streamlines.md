@@ -2,14 +2,14 @@
 
 ## Status and scope
 
-Exact candidate item: «Streamlines of a producer–injector sweep»:
-**partial**. An autonomous geometric model of point sources and sinks on an
-isotropic plane is implemented, bounded by a rectangle and stop disks.
-No equivalence with any external engine is claimed nor is the item completed.
-There are no temporal fronts, rate allocation, pattern contours, field metrics,
-anisotropy, geodesy, losses, formation-volume factors or temporal rate selection.
-Physical velocity or transit time is not computed. No other item is completed.
-There are no real data, fitted coefficients or dependencies.
+Stable through `sweep.trace` with `Isotropic()` permeability. A geometric model
+of point sources and sinks on an isotropic plane, bounded by a rectangle and stop
+disks. It computes no transit time, fronts or rate allocation; those have their
+own contracts. It does not cover geodesy, losses, formation-volume factors or
+rates that change with time. No equivalence with any external engine is claimed.
+
+There are no pattern contours, field metrics, anisotropy, fitted coefficients
+or real data in this model.
 
 ## Autonomous derivation
 
@@ -206,3 +206,23 @@ Run the suite with `python -m unittest discover -s tests` after installing the
 package. Fixtures are repository files, not runtime resources.
 Distribution validation installs the wheel without dependencies in a clean venv
 and runs the copied suite outside the checkout with Python `-I`.
+
+## Stability and evidence
+
+`sweep.trace` also rejects a first argument that is not a `WellField` with
+`invalid_well_field` and a permeability that is not a known record with
+`invalid_field`.
+
+`sweep.trace` is stable with `Isotropic()` permeability. The tracer is fixed-step
+Euler, so its evidence is an analytic solution and a measured error. For a pair
+of equal and opposite rates the difference between the polar angles seen from the
+two wells is constant along a streamline (the stream function of a source plus a
+sink). With wells 100 m apart, a seed radius of 1 m, a stop radius of 0.5 m and
+eight seeds, the largest drift of that difference was 0.197, 0.107, 0.050 and
+0.025 rad at steps of 2, 1, 0.5 and 0.25 m. The error roughly halves with the
+step, as first order predicts. These figures describe this case, not a bound for
+other fields: refine `metric_step` and compare. The published check of the direct
+line is in [multiwell time](pattern-multiwell-time.md#stability-and-evidence).
+
+Inputs are the field's wells and units (`sweep.WellField`), `permeability`,
+`controls` and an optional `cancel` callable, which plain JSON cannot carry.

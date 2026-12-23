@@ -23,7 +23,8 @@ def _edges(values, centers, field, unit):
             raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit)
         converted.append(Fraction.from_float(value))
     if any(b <= a for a, b in zip(converted, converted[1:])):
-        raise GridError('invalid_edges', field, values, 'strictly increasing edges', unit=unit)
+        pair = next((a, b) for a, b in zip(converted, converted[1:]) if b <= a)
+        raise GridError('invalid_edges', field, pair, 'strictly increasing edges', unit=unit)
     # Regularity envelope admits binary64 rounding, but explicit boundaries
     # remain authoritative; no inferred or snapped edges are used in clipping.
     step = (converted[-1]-converted[0]) / len(centers)
@@ -173,7 +174,9 @@ def coverage_integral(grid: dict, polygon: dict, *, x_edges: list, y_edges: list
                 covered += area
                 integral += area * Fraction.from_float(value)
     area_unit = f"{unit}²"
+    uncovered = _area(rings[0]) - sum(_area(hole) for hole in rings[1:]) - covered
     return dict(covered_area=_output(covered, "covered_area", area_unit),
+                uncovered_area=_output(uncovered, "uncovered_area", area_unit),
                 integral=_output(integral, "integral", f"{grid['value_unit']}·{area_unit}") if covered else None,
                 has_coverage=bool(covered), crs=grid['crs'],
                 area_unit=dict(coordinate_unit=grid['coordinate_unit'], power=2),

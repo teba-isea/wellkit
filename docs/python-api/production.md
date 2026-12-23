@@ -1,6 +1,6 @@
 # `wellkit.production`
 
-Use [the experimental multiphase module](multiphase.md) to compose associated
+Use [the multiphase module](multiphase.md) to compose associated
 phases from the projected oil volumes.
 
 ## How much surface oil will a well produce after the cutoff?

@@ -10,9 +10,9 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.series` | stable |
 | `wellkit.fluids` | experimental |
 | `wellkit.reservoir` | experimental |
-| `wellkit.spatial` | experimental |
-| `wellkit.sweep` | experimental |
-| `wellkit.patterns` | experimental |
+| `wellkit.spatial` | stable |
+| `wellkit.sweep` | stable |
+| `wellkit.patterns` | stable |
 | `wellkit.multiphase` | experimental |
 | `wellkit.ratio_fit` | experimental |
 | `wellkit.production_clock` | experimental |
@@ -61,6 +61,14 @@ option marks describe compatibility in the stable modules.
 | `wellkit.production.forecast_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
+| `wellkit.sweep.Anisotropic` | Entire export |
+| `wellkit.sweep.fronts` | With `Anisotropic` |
+| `wellkit.sweep.trace` | With `Anisotropic` |
+
+`sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
+`Anisotropic` warns when first accessed and on its first call, and
+`wellkit.call` rejects it with `experimental_operation`. No published solved case
+was found for anisotropic streamlines.
 
 `wellkit.decline.eur_sensitivity` is stable with `RateTimeOptions(method="ordinary")`.
 Its `"soft_l1"` and `"ransac"` methods, with `loss_scale_bbl_day` and
@@ -145,8 +153,11 @@ deprecation policy as any other stable API.
 
 | Export | Scope |
 | --- | --- |
+| `wellkit.fluids.GasFormationVolumeFactor` | Stable export |
+| `wellkit.fluids.gas_volume_factor_from_z` | Stable export |
 | `wellkit.fluids.water_viscosity_kestin` | Stable export |
 | `wellkit.multiphase.ConstantRatio` | Stable export |
+| `wellkit.multiphase.ContinuousForecast` | Stable export |
 | `wellkit.multiphase.GasMonthlyVolume` | Stable export |
 | `wellkit.multiphase.GasStandard` | Stable export |
 | `wellkit.multiphase.MonthlyRatio` | Stable export |
@@ -154,8 +165,11 @@ deprecation policy as any other stable API.
 | `wellkit.multiphase.PhaseForecastRow` | Stable export |
 | `wellkit.multiphase.PhaseForecast` | Stable export |
 | `wellkit.multiphase.PhaseVolume` | Stable export |
+| `wellkit.multiphase.PrimaryCurve` | Stable export |
 | `wellkit.multiphase.forecast_gas` | Stable export |
+| `wellkit.multiphase.forecast_gas_continuous` | Stable export |
 | `wellkit.multiphase.forecast_oil` | Stable export |
+| `wellkit.multiphase.forecast_oil_continuous` | Stable export |
 | `wellkit.multiphase.water_cut` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
 | `wellkit.production_clock.IntervalReport` | Stable export |
@@ -163,14 +177,42 @@ deprecation policy as any other stable API.
 | `wellkit.production_clock.MonthlyReport` | Stable export |
 | `wellkit.production_clock.prepare_interval_history` | Stable export |
 | `wellkit.production_clock.prepare_monthly_history` | Stable export |
+| `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
 | `wellkit.ratio_fit.RatioExclusion` | Stable export |
+| `wellkit.ratio_fit.RatioFit` | Stable export |
 | `wellkit.ratio_fit.RatioHistory` | Stable export |
 | `wellkit.ratio_fit.RatioObservation` | Stable export |
 | `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
+| `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
+| `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
+| `wellkit.reservoir.ConstantProductivity` | Stable export |
+| `wellkit.reservoir.ConstitutivePoint` | Stable export |
+| `wellkit.reservoir.CumulativeObservation` | Stable export |
+| `wellkit.reservoir.FitProductivityAndStorage` | Stable export |
+| `wellkit.reservoir.FitStorage` | Stable export |
+| `wellkit.reservoir.Forecast` | Stable export |
+| `wellkit.reservoir.ForecastState` | Stable export |
+| `wellkit.reservoir.FracturedSlabs` | Stable export |
+| `wellkit.reservoir.PSSState` | Stable export |
+| `wellkit.reservoir.PhysicalFit` | Stable export |
+| `wellkit.reservoir.PressureInterval` | Stable export |
+| `wellkit.reservoir.PressureObservation` | Stable export |
 | `wellkit.reservoir.Productivity` | Stable export |
+| `wellkit.reservoir.RateObservation` | Stable export |
+| `wellkit.reservoir.TabulatedOptions` | Stable export |
+| `wellkit.reservoir.VariablePSSResult` | Stable export |
+| `wellkit.reservoir.VariablePSSState` | Stable export |
+| `wellkit.reservoir.VerticalDisk` | Stable export |
 | `wellkit.reservoir.VerticalRectangle` | Stable export |
+| `wellkit.reservoir.fit` | Stable export |
+| `wellkit.reservoir.forecast` | Stable export |
+| `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
-| `wellkit.reservoir.productivity` | With `ConstantProductivity` or `FracturedRectangle` or `FracturedSlabs` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` or `VerticalDisk` |
+| `wellkit.multiphase.forecast_gas_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.forecast_oil_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.forecast` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.productivity` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.statistical_decline.Loss` | Stable export |
 | `wellkit.statistical_decline.Noise` | Stable export |
 | `wellkit.statistical_decline.Observation` | Stable export |
@@ -179,15 +221,24 @@ deprecation policy as any other stable API.
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
 
-`reservoir.productivity` is stable for `VerticalRectangle` with constant
-properties. The other listed well models warn on their first call to this function,
-even when the caller already holds the well record.
+`reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable
+with a `VerticalRectangle`, `VerticalDisk`, `FracturedSlabs` or
+`ConstantProductivity` well. The other listed
+well models warn on their first call to each of these functions, even when the
+caller already holds the well record. `reservoir.forecast_tabulated` takes no
+well and is stable.
+
+`multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
+with `ConstantRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
+ArpsProfile or ProductionCurve primary. A `PowerRatio`, a `ForecastClock` or a
+THM primary curve (`SegmentedTHM` or `SmoothTHM`) warns on the first call that
+uses it, and `wellkit.call` rejects it with `experimental_operation`.
 
 `statistical_decline.objective` is stable without a prior. Passing a `Prior`
 warns on its first call, even when the caller already holds the record.
 
 Importing a module is silent. The first access to an experimental export
-in each experimental module emits `wellkit.ExperimentalWarning` once per
+in a module with experimental API emits `wellkit.ExperimentalWarning` once per
 Python process. It says the module still has experimental API and names
 the export that triggered the warning. Accessing stable exports is silent.
 Use Python’s standard warnings filter to silence the category.

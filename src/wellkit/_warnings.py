@@ -16,14 +16,14 @@ _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
 
-def _warn_experimental(message: str, *, once: str) -> None:
+def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
     if once in _warned:
         return
     warn(
         f"{message} "
         "See https://github.com/teba-isea/wellkit/blob/main/docs/stability.md",
         ExperimentalWarning,
-        stacklevel=3,
+        stacklevel=stacklevel,
     )
     _warned.add(once)
 

@@ -30,7 +30,8 @@ def _finite_result(value, field="result", unit=""):
 
 def _axis(axis, field, unit):
     if any(right <= left for left, right in zip(axis, axis[1:])):
-        raise GridError('invalid_grid', field, axis, 'strictly increasing centers', unit=unit)
+        pair = next((a, b) for a, b in zip(axis, axis[1:]) if b <= a)
+        raise GridError('invalid_grid', field, pair, 'strictly increasing centers', unit=unit)
     if len(axis) < 2:
         return
     _finite_result(axis[1] - axis[0])
@@ -60,7 +61,8 @@ def _grid(grid):
     ny, nx = shape
     for key, size in (("x", nx), ("y", ny), ("values", nx * ny)):
         if type(grid[key]) is not list or len(grid[key]) != size:
-            raise GridError('invalid_grid', key, grid[key], f'exactly {size} entries')
+            given = len(grid[key]) if type(grid[key]) is list else grid[key]
+            raise GridError('invalid_grid', key, given, f'exactly {size} entries')
     for key in ("crs", "coordinate_unit", "value_unit"):
         value = grid[key]
         if not isinstance(value, str) or not value or value.strip() != value:

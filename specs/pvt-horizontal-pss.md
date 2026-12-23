@@ -118,7 +118,7 @@ Required exact context:
 babu_odeh_1989_centered_isotropic_full_penetration_pss.
 Required exact units: m2,m,Pa*s. It does not convert md,ft,cP nor decide whether
 a label matches the number's real unit. The client converts and justifies data
-before entry. Derived properties: log_shape_factor=ln(CH), resistance=D and
+before entry. Derived properties: log_shape_factor=ln(CH), total_resistance=D and
 productivity_m3_per_pa_s=J. They are not allowed as input arguments.
 
 `forecast(times_s, *, initial_pressure_pa, bottomhole_pressure_pa,
@@ -182,3 +182,11 @@ The PR records exact SHA, wheel SHA256, suite and example with API installed in 
 clean venv using Python -I outside the checkout. Partial, off-center, anisotropic,
 variable-fluid, field or other versions/platforms are not verified.
 No new dependencies, vendor code/data or changes to other modules.
+
+## Public status: experimental
+
+`reservoir.HorizontalIsotropic` stays experimental. The Table 1 numbers above
+are a transcription in this project, and no open citable copy of the paper or
+independent reprint of the table was found. The bounds on a/h, b/h and rw/h were
+chosen for this implementation; the wall condition of Eq. 4 is a lower bound and
+sets no upper limit on a/h.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, call, decline, multiphase as mp, ratio_fit as rf
+from wellkit import WellkitError, decline, multiphase as mp, ratio_fit as rf
 
 
 MONTHS = tuple(date(2024, month, 1) for month in range(1, 7))
@@ -89,13 +89,6 @@ def test_invalid_fit_selection(options, code):
     with pytest.raises(WellkitError) as caught:
         rf.fit_monthly_ratio(derive(oil, oil), domain="time", method="linear", **options)
     assert caught.value.code == code
-
-
-@pytest.mark.parametrize("operation", [
-    "ratio_fit.fit_monthly_ratio", "ratio_fit.project_monthly_ratios",
-])
-def test_experimental_operations_are_python_only(operation):
-    assert call(operation, {})["error"]["code"] == "unknown_operation"
 
 
 @pytest.mark.parametrize("name", ["evaluate_ratio_fit.py", "evaluate_multiphase.py"])

@@ -198,3 +198,22 @@ checkout and full suite with copied tests/fixtures. Record exact SHA, wheel hash
 and results in the PR. Outside verified scope: real geometries, survey or supplied
 CRS precision, geodesic area, overlay and fractional raster coverage. No parity
 with other tools is claimed.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.mask_centers` is a method defined by Wellkit: a cell is kept when its center
+is inside the exterior or on it, and outside every hole and hole boundary. Case worked
+by hand in `tests/test_spatial_published.py`.
+
+`spatial.polygon_area` uses the surveyor's area formula: B. Braden, "The surveyor's
+area formula", College Mathematics Journal 17(4), 1986, pp. 326-337,
+[doi:10.2307/2686282](https://doi.org/10.2307/2686282). The article was not opened.
+Case worked by hand: a triangle of area 6 with a hole of 0.5 gives 5.5 in squared
+coordinate units. The area is exact for the binary64 vertices and then rounded once.
+
+Rings that touch each other, even at one point, are refused with `invalid_polygon`.
+Move a hole strictly inside the exterior and apart from other holes; a hole that must
+reach the boundary belongs in the exterior ring as a notch.

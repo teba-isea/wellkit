@@ -4,6 +4,7 @@ from fractions import Fraction
 from math import exp, fsum, isfinite, log, sqrt
 
 from .physical_typecurve_fit import PhysicalFitError, RateObservation
+from .tank_wells import TANK_WELLS, with_productivity
 from .vertical_pss import VerticalPSS
 from .pss_material_balance import PSSState
 
@@ -70,7 +71,7 @@ def fit_productivity_storage(observations, *, geometry, initial_pressure_pa,
     inference. The profiled scalar search is deterministic, not a uniqueness or
     global optimization certificate. See the companion contract for limits.
     """
-    if type(geometry) is not VerticalPSS:
+    if type(geometry) not in TANK_WELLS:
         raise PhysicalFitError('unsupported_geometry')
     if (pressure_unit, volume_unit, time_unit, rate_unit, productivity_unit, storage_unit) != (
             'Pa', 'm3', 's', 'm3/s', 'm3/(Pa*s)', 'm3/Pa'):
@@ -130,14 +131,12 @@ def fit_productivity_storage(observations, *, geometry, initial_pressure_pa,
     lf = Fraction(jl)/Fraction(su)
     uf = Fraction(ju)/Fraction(sl)
     lower, upper = positive(lf), positive(uf)
-    if not lower < upper or uf*Fraction(selected[-1].time_s) > 100:
+    if not lower < upper or uf*Fraction(selected[-1].time_s) > 10**6:
         raise PhysicalFitError('numerical_domain')
     positive(lf*Fraction(selected[0].time_s))
     for j in (jl, ju):
         positive(Fraction(j)*Fraction(head))
-        k = positive(Fraction(geometry.permeability_m2)*Fraction(j)
-                     / Fraction(geometry.productivity_m3_per_pa_s))
-        candidate = replace(geometry, permeability_m2=k)
+        candidate = with_productivity(geometry, j)
         for s in (sl, su):
             candidate.forecast([0], initial_pressure_pa=initial, bottomhole_pressure_pa=bottom,
                                storage_m3_per_pa=s, pressure_unit='Pa', volume_unit='m3', time_unit='s')
@@ -157,9 +156,8 @@ def fit_productivity_storage(observations, *, geometry, initial_pressure_pa,
             # In j/ju coordinates; at fixed decay J is linear in the rate model.
             b = tuple(reference_amplitude*v for v in e)
             denominator = fsum(v*v for v in b)
-            if denominator == 0:
-                raise PhysicalFitError('numerical_domain')
-            unconstrained = fsum(a*v for a, v in zip(y, b))/denominator
+            # A decay that underflows every modeled rate leaves J unobserved.
+            unconstrained = fsum(a*v for a, v in zip(y, b))/denominator if denominator else 0.0
             low = float(max(Fraction(jl), Fraction(decay)*Fraction(sl))/Fraction(ju))
             high = float(min(Fraction(ju), Fraction(decay)*Fraction(su))/Fraction(ju))
             if not isfinite(low+high) or low > high*(1+1e-14):
@@ -203,9 +201,7 @@ def fit_productivity_storage(observations, *, geometry, initial_pressure_pa,
             candidates.append(trial((a+b)/2))
     best = min(candidates, key=lambda v: (evaluate(v)[0], evaluate(v)[1], evaluate(v)[2]))
     _, j, storage = evaluate(best)
-    k = positive(Fraction(geometry.permeability_m2)*Fraction(j)
-                 / Fraction(geometry.productivity_m3_per_pa_s))
-    fitted = replace(geometry, permeability_m2=k)
+    fitted = with_productivity(geometry, j)
     # Public geometry/balance is the final authority, including float k->J rounding.
     j = fitted.productivity_m3_per_pa_s
     if not jl*(1-1e-14) <= j <= ju*(1+1e-14):

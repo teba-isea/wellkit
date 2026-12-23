@@ -96,9 +96,9 @@ def _polygon(polygon):
     for ring in rings:
         if type(ring) is not list or not 4 <= len(ring) <= 65:
             raise GridError(
-                'invalid_polygon', "ring", ring,
+                'invalid_polygon', "ring", len(ring) if type(ring) is list else ring,
                 '4 to 65 vertices including the closing vertex',
-                unit=polygon["coordinate_unit"],
+                unit="",
             )
         points = []
         for point in ring:
@@ -127,11 +127,14 @@ def _polygon(polygon):
     # No shared edges, crossings, touching rings, overlapping or nested holes.
     for i, ring in enumerate(converted):
         for other in converted[i+1:]:
-            if any(_intersects(a, b, c, d) for a, b in _edges(ring)
-                   for c, d in _edges(other)):
+            contact = next((((a, b), (c, d)) for a, b in _edges(ring)
+                            for c, d in _edges(other) if _intersects(a, b, c, d)), None)
+            if contact:
                 raise GridError(
-                    'invalid_polygon', "rings", (ring, other),
-                    'no intersections between rings',
+                    'invalid_polygon', "rings", contact,
+                    'rings that do not touch or cross (these two edges do). Move a hole '
+                    'strictly inside the exterior and apart from other holes; a hole that '
+                    'must reach the boundary belongs in the exterior ring as a notch',
                     unit=polygon["coordinate_unit"],
                 )
     for i, hole in enumerate(converted[1:], 1):

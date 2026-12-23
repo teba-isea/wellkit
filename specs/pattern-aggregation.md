@@ -34,11 +34,11 @@ Import from `wellkit.patterns`:
 - `PatternKey(set_id, pattern_id)` identifies a pattern without confusing equal
   names from different sets. Identities and units are non-empty,
   non-whitespace-only strings; kept literally, including case and spaces.
-- `select_pattern(key, completion_ids)` returns an immutable `Selection`.
+- `Selection.of_pattern(key, completion_ids)` returns an immutable `Selection`.
   Completions are explicit; duplicates are collapsed. Empty selection is valid.
-- `union(left, right)` unions pattern/completion pairs.
-- `intersect(left, right)` keeps pairs present in both selections.
-- `filter_completions(selection, completion_ids)` restricts each pattern to the
+- `selection.union(other)` unions pattern/completion pairs.
+- `selection.intersect(other)` keeps pairs present in both selections.
+- `selection.restrict(completion_ids)` restricts each pattern to the
   supplied completions. It does not change aggregation semantics.
 - `Selection(members)` allows constructing a selection with
   `(PatternKey, completion_iterable)` pairs; it takes a canonical ordered
@@ -62,11 +62,11 @@ Example with explicit precedence:
 ```python
 from datetime import date
 from wellkit.patterns import (
-    Mean, MonthlyContribution, PatternKey, aggregate_monthly, intersect, select_pattern, union,
+    Mean, MonthlyContribution, PatternKey, Selection, aggregate_monthly,
 )
-a = select_pattern(PatternKey("S", "A"), ["C1", "C2"])
-b = select_pattern(PatternKey("S", "B"), ["C1"])
-selection = intersect(union(a, b), a)
+a = Selection.of_pattern(PatternKey("S", "A"), ["C1", "C2"])
+b = Selection.of_pattern(PatternKey("S", "B"), ["C1"])
+selection = a.union(b).intersect(a)
 rows = [MonthlyContribution(date(2024, 1, 1), PatternKey("S", "A"), "C1", "r1", 10),
         MonthlyContribution(date(2024, 1, 1), PatternKey("S", "A"), "C2", "r1", 0)]
 result = aggregate_monthly(rows, selection, Mean(zero_policy="exclude"), unit="m3")
@@ -84,7 +84,7 @@ Contribution identity is `(month, PatternKey, completion_id, record_id)`.
 Functions reject duplicates **globally**, even outside selection and even if
 values coincide. Union keeps each pattern/completion pair once and each selected
 row is traversed once. Verifiable condition:
-`reduce(rows, union(s, s)) == reduce(rows, s)`; duplicating a row produces
+`reduce(rows, s.union(s)) == reduce(rows, s)`; duplicating a row produces
 `duplicate_contribution`. Different patterns may receive contributions from the
 same completion, but they leave in different aggregates: no "total of all
 patterns" is offered nor is factor conservation presumed. If a source relabels
@@ -149,3 +149,9 @@ copy `tests/` and `specs/cases/` to an external directory and run from there:
 Exact SHA, test count and wheel hash are recorded in the PR. Acceptance covers
 Python/Linux and synthetic cases; no proprietary benchmarks, Windows/macOS or
 real data were run.
+
+## Stability and evidence
+
+`patterns.aggregate_monthly` and `patterns.Selection` are stable. Sum and mean
+are methods defined by Wellkit. Hand case: known contributions 10 and 0 and one
+missing give a sum of 10, a mean of 5 counting zeros and 10 without them.

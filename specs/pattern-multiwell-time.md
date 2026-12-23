@@ -2,29 +2,21 @@
 
 ## Status and scope
 
-Autonomous core of **signed reservoir** volumetric rates, uniform in time, on a
-homogeneous isotropic plane with constant supplied thickness h and porosity phi.
-Single incompressible fluid and advective transport, without dispersion or
-saturation effects. q>0 emits and q<0 absorbs. The field is radial superposition
-on the open plane, without pressure boundary conditions or barriers; the tracer
-rectangle only limits its lines, not the physical field.
+The timing step of `sweep.fronts`: **signed reservoir** volumetric rates, uniform
+in time, on a homogeneous isotropic plane with constant supplied thickness h and
+porosity phi. Single incompressible fluid and advective transport, without
+dispersion or saturation effects. q>0 emits and q<0 absorbs. The field is radial
+superposition on the open plane, without pressure boundary conditions or
+barriers; the tracer rectangle only limits its lines, not the physical field.
 Rate balance is not required; a total net rate may flow to infinity.
 
-The public tracer API is connected to times, fronts and allocation through an
-explicit adapter. None of those APIs is modified. Thickness, porosity, volumetric
-basis, losses or surface conversions are not inferred.
-There is no anisotropy, geodesy, calendar, multiphase flow or field calibration.
+Thickness, porosity, volumetric basis, losses and surface conversions are not
+inferred. There is no geodesy, calendar, multiphase flow or field calibration.
+Allocation by seed counting is an equal-share convention, not per-tube flow
+integration: uniform angular seeds at finite radius do not guarantee equal
+physical weights under the influence of other wells.
 
-In the declared discrete scope, the tested isotropic chain delivers positions at
-requested times and factors by seed counting, including termination without
-arrival. It **does not close the general items** «Streamlines of a
-producer–injector sweep», «Advancing sweep fronts at requested times» and
-«Producer–injector allocation factors from the sweep»: they remain partial.
-Fronts is sample interpolation, and allocation remains the equal-weight seed
-convention, not per-tube flow integration. Uniform angular seeds at finite radius
-do not guarantee equal physical weights under influence of other wells.
-Anisotropy is outside even this model. No additional item is marked complete;
-nor WGS84 geometry.
+Anisotropy is outside the isotropic model described here.
 
 ## Velocity and time
 
@@ -265,3 +257,30 @@ Global precision near separatrices or with any well configuration is not
 validated. Inputs are not field data or results from an external engine.
 Distribution validation installs the wheel in a new venv and runs the copied
 suite with fixtures outside the checkout using Python `-I`.
+
+## Stability and evidence
+
+`sweep.fronts` is stable with `Isotropic()` permeability and takes a
+`sweep.WellField`, the requested times, `thickness`, `porosity`, `time_unit`,
+`controls` and `timing_controls`.
+
+Evidence: M. J. Lippmann and C. F. Tsang,
+[Ground water use for cooling: associated aquifer temperature changes](https://digital.library.unt.edu/ark:/67531/metadc846373/m2/1/high_res_d/1030568.pdf),
+US DOE report, OSTI 1030568, after Tsang et al. (1977) and Gringarten and Sauty
+(1975). Table 2 gives a thickness of 50 m, porosity 0.20 and volumetric heat
+capacities of 1.0 for water and 0.5 for rock. With a rate of 1e4 m3/day, Table 3
+prints analytical thermal breakthrough times of 2.15, 4.83 and 8.59 years at
+500, 750 and 1000 m. The report's Equation 1 gives the ratio of water-swept to
+heated volume, 3 for these properties. The water arrival time that Wellkit
+computes, multiplied by that ratio, is compared with the printed values within
+half a unit of their last digit. The ratio comes from the report, not from Wellkit.
+
+The report does not state how many days its year has. A year of 3.16e7 s
+(365.74 days) is **inferred from the three printed values, not stated by the
+report**: with it, the report's closed form (Equation 2) rounds to all three,
+and with 365.25 days it does not. Wellkit agrees with Equation 2, in days,
+within 0.05 % in this case. The report's conclusions also quote the
+injection rate as 3.65e6 m3/yr, which implies a 365-day year; with that year,
+Equation 2 does not reproduce all three printed times. The case covers the straight line between
+the wells and a balanced pair only. Uncertainty in thickness, porosity, rates
+and homogeneity is not estimated.

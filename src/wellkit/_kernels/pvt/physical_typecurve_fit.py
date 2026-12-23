@@ -5,6 +5,7 @@ from fractions import Fraction
 from math import exp, fsum, isfinite, log, sqrt
 
 from .horizontal_pss import CenteredHorizontalPSS
+from .tank_wells import TANK_WELLS
 from .vertical_pss import VerticalPSS
 
 
@@ -74,7 +75,7 @@ def fit_storage(observations,*,geometry,initial_pressure_pa,bottomhole_pressure_
     [start,stop). All times must be positive and unique; at least three selected
     finite nonnegative rates are required. No geometry inference or log-rate fit.
     """
-    if type(geometry) not in (VerticalPSS,CenteredHorizontalPSS):
+    if type(geometry) not in TANK_WELLS:
         raise PhysicalFitError('unsupported_geometry')
     if (pressure_unit,volume_unit,time_unit,rate_unit,storage_unit) != ('Pa','m3','s','m3/s','m3/Pa'):
         raise PhysicalFitError('unsupported_units')
@@ -134,24 +135,25 @@ def fit_storage(observations,*,geometry,initial_pressure_pa,bottomhole_pressure_
     costs=[evaluate(storage) for storage in grid]
     first,last=predict(lower,times),predict(upper,times)
     span=sqrt(fsum(((b.rate_m3_per_s-a.rate_m3_per_s)/scale)**2 for a,b in zip(first,last))/len(times))
+    # The span threshold below only labels the fit; it does not change the search.
     candidates=list(grid)
-    if span >= 1e-6:
-        ratio=(sqrt(5)-1)/2
-        for i in range(1,128):
-            if costs[i] <= costs[i-1] and costs[i] <= costs[i+1]:
-                a,b=log(grid[i-1]),log(grid[i+1])
-                x,z=b-ratio*(b-a),a+ratio*(b-a)
-                fx,fz=evaluate(trial(x)),evaluate(trial(z))
-                for _ in range(100):
-                    if fx < fz:
-                        b,z,fz=z,x,fx
-                        x=b-ratio*(b-a)
-                        fx=evaluate(trial(x))
-                    else:
-                        a,x,fx=x,z,fz
-                        z=a+ratio*(b-a)
-                        fz=evaluate(trial(z))
-                candidates.append(trial((a+b)/2))
+    ratio=(sqrt(5)-1)/2
+    for i in range(1,128):
+        if costs[i] <= costs[i-1] and costs[i] <= costs[i+1] and (
+                costs[i] < costs[i-1] or costs[i] < costs[i+1]):
+            a,b=log(grid[i-1]),log(grid[i+1])
+            x,z=b-ratio*(b-a),a+ratio*(b-a)
+            fx,fz=evaluate(trial(x)),evaluate(trial(z))
+            for _ in range(100):
+                if fx < fz:
+                    b,z,fz=z,x,fx
+                    x=b-ratio*(b-a)
+                    fx=evaluate(trial(x))
+                else:
+                    a,x,fx=x,z,fz
+                    z=a+ratio*(b-a)
+                    fz=evaluate(trial(z))
+            candidates.append(trial((a+b)/2))
     best=min(candidates,key=lambda storage:(evaluate(storage),storage))
     states=predict(best,times)
     residuals=tuple(state.rate_m3_per_s-row.rate_m3_per_s for state,row in zip(states,selected))

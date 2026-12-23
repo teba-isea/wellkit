@@ -89,7 +89,7 @@ overall `passed` is `true`.
 | `spatial.covered_m3` | 6 | 6.0 | pass |
 | `patterns.injection_m3` | 180 | 180.0 | pass |
 | `sweep.radial_days` | 3 | 2.9999999999999996 | pass |
-| `fluids.bg_rcf_scf` | 0.01039120980622318 | 0.010391209806223182 | pass |
+| `fluids.formation_volume_factor_rcf_scf` | 0.01039120980622318 | 0.010391209806223182 | pass |
 | `reservoir.average_pressure_pa.0` | 20000000.0 | 20000000.0 | pass |
 | `reservoir.rate_m3_per_s.0` | 0.01 | 0.01 | pass |
 | `reservoir.cumulative_m3.0` | 0 | 0.0 | pass |
@@ -119,13 +119,6 @@ implemented policies.
 
 - `specs/fetkovich-late-free-b.md`
 - `specs/fetkovich-radial.md`
-- `specs/grid-bilinear-resample.md`
-- `specs/grid-contours.md` (comparison documentation covers ambiguity and open contours, while the implemented contour policies lack a primary source)
-- `specs/grid-coverage-integral.md`
-- `specs/grid-idw.md`
-- `specs/grid-polygon-mask-area.md`
-- `specs/grid-subtract-aligned.md`
-- `specs/grid-thin-plate.md`
 - `specs/pattern-aggregation.md`
 - `specs/pattern-allocation.md`
 - `specs/pattern-anisotropic-fronts.md`

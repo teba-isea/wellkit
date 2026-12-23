@@ -113,7 +113,7 @@ from math import log
 from wellkit._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
 
 geometry = FracturedLinearPSS(
-    permeability_m2=1e-13, area_per_side_m2=1000, half_spacing_m=100,
+    permeability_m2=1e-13, area_per_side_m2=1000, half_width_m=100,
     viscosity_pa_s=0.001,
     context='closed_equal_slabs_infinite_conductivity_linear_pss',
     permeability_unit='m2', area_unit='m2', length_unit='m', viscosity_unit='Pa*s',
@@ -159,7 +159,7 @@ FracturedLinearPSSError(ValueError) exposes code:
 | --- | --- |
 | unsupported_context | Context other than ideal two-slab case |
 | unsupported_units | Geometry labels other than declared SI |
-| invalid_permeability_m2 / invalid_area_per_side_m2 / invalid_half_spacing_m / invalid_viscosity_pa_s | Invalid type, finiteness or positivity |
+| invalid_permeability_m2 / invalid_area_per_side_m2 / invalid_half_width_m / invalid_viscosity_pa_s | Invalid type, finiteness or positivity |
 | resistance_range | Per-side/total resistance overflowed or rounded to zero |
 | productivity_range | J overflowed or rounded to zero |
 
@@ -193,3 +193,42 @@ with -I and verify site-packages, source/installed hash and empty Requires-Dist.
 PR records exact SHA and wheel digest. Other systems/Python, field data,
 single-phase validity of a real fluid or excluded geometries are not verified.
 The general fractured-geometry item remains partial.
+
+## Public contract: FracturedSlabs
+
+`reservoir.productivity`, `forecast` and `fit` are stable with
+`reservoir.FracturedSlabs(permeability_m2, area_per_side_m2, half_width_m,
+viscosity_pa_s)`, in Python and through `wellkit.call`. `half_width_m` is L, the
+distance from the fracture to each sealed end. `Productivity.terms` holds
+`resistance_per_side_pa_s_per_m3` and `resistance_pa_s_per_m3`, in Pa·s/m³.
+Rejections are those in the table above, each with a message, `field`, and
+value, unit and limit in `context` where there is one.
+
+### Published case
+
+Table 1.4 of Ahmed and McKinney, *Advanced Reservoir Engineering*, page 1/34
+(PDF page 34), reprints Earlougher (1977); the original was not read. For a
+fracture across the whole of a square (xf/xe = 1) it uses `(xe/xf)^2` in place of
+`A/rw^2` and prints a shape factor of 0.7887 and
+`0.5*ln(2.2458/CA) = 0.5232`.
+[Ahmed and McKinney, Table 1.4](https://booksite.elsevier.com/samplechapters/9780750677332/9780750677332.PDF#page=34)
+
+A square of side `2*xe` and thickness h is `half_width_m = xe` and
+`area_per_side_m2 = 2*xe*h`. The dimensionless resistance `2*pi*k*h/(mu*J)` is
+then pi/6, about 0.523599. It differs from the printed 0.5232 by 0.08%. That is
+more than the rounding of the printed digits explains; the source does not say
+how the value was computed. The acceptance tolerance for this case is 0.1%.
+
+### Measured errors
+
+`evaluation/evaluate_well_geometries.py` solves the slab with finite volumes and
+does not use the formula above.
+
+- J agrees with the numerical pseudo-steady solution within 1e-7 relative. The
+  problem scales with k, A, L and mu, so one case covers the domain.
+- `forecast` and `fit` keep that J at constant bottomhole pressure. The exact
+  late decline is slower: the tank decline rate is 12/pi^2 = 1.2159 times the
+  true one. From a uniform initial pressure, the largest difference in recovered
+  volume at any time is 0.113 of the final volume, for every geometry.
+
+No field uncertainty is stated: J is conditional on the supplied properties.

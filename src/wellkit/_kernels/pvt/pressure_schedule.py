@@ -110,7 +110,7 @@ def _advance(pressure, differential, interval, elapsed, k):
     change = _decimal((p1-p0)*fraction)
     z = k*_decimal(elapsed)
     if z == 0:
-        return pressure, differential, Decimal(0), flowing
+        return pressure, differential-change, Decimal(0), flowing
     decay, phi1, phi2, removed = _coefficients(z)
     final_delta = differential*decay-change*phi1
     drop = differential*removed-change*phi2
@@ -136,7 +136,7 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
     initial, s, j = map(_number, (initial_pressure, storage, productivity))
     if initial < 0:
         raise WellkitError("negative_absolute_pressure")
-    if min(s, j) <= 0:
+    if s <= 0 or j < 0:
         raise WellkitError("positive_storage_productivity_required")
     segments = []
     for interval in _iterable(intervals, "intervals"):
@@ -169,15 +169,20 @@ def evaluate_pressure_schedule(*, initial_pressure, storage, productivity,
         cumulative_drop = Decimal(0)
         cached = []
         for index, segment in enumerate(segments):
-            if k*_decimal(segment[1]-segment[0]) > 10000:
-                raise WellkitError("scaled_duration_out_of_range")
+            scaled = k*_decimal(segment[1]-segment[0])
+            if scaled > 10000:
+                raise WellkitError("scaled_duration_out_of_range",
+                                   context={"interval": index, "value": float(scaled)})
             if index:
                 delta += _decimal(segments[index-1][3]-segment[2])
             start_state = pressure, delta, cumulative_drop
             pressure, final_delta, drop, _ = _advance(pressure, delta, segment,
                                                       segment[1]-segment[0], k)
             if flow_mode == "production_only" and min(delta, final_delta) < 0:
-                raise WellkitError("negative_differential")
+                side = 2 if delta < 0 else 3
+                tank = start_state[0] if delta < 0 else pressure
+                raise WellkitError("negative_differential", context={
+                    "interval": index, "value": float(segment[side]), "limit": float(tank)})
             cumulative_drop += drop
             cached.append((start_state, (pressure, final_delta, cumulative_drop)))
             delta = final_delta

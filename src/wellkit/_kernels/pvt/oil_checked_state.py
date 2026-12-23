@@ -25,7 +25,7 @@ def _gas_record(bg, fluid, p):
     if not isinstance(bg, FreeGasVolumeFactor):
         raise OilEquilibriumError(
             'invalid_gas_volume_factor', 'gas_volume_factor', bg,
-            'a FreeGasVolumeFactor',
+            'a FreeGasVolumeFactor, GasFormationVolumeFactor or GravityGasState',
         )
     record = {key: _number(getattr(bg, key), 'gas_volume_factor.' + key)
               for key in ('bg_rb_scf', 'pressure_psia', 'temperature_f',
@@ -80,14 +80,14 @@ def checked_oil_state(fluid: dict, *, pressure_psia, phase: str,
         if gas_volume_factor is None:
             raise OilEquilibriumError(
                 'missing_gas_volume_factor', 'gas_volume_factor', gas_volume_factor,
-                'a FreeGasVolumeFactor below the bubble point and None otherwise',
+                'a gas volume factor record below the bubble point and None otherwise',
             )
         record = _gas_record(gas_volume_factor, fluid, p)
         kwargs = dict(gas_formation_volume_factor_rb_scf=record.bg_rb_scf, gas_fvf_unit='RB/scf')
     elif gas_volume_factor is not None:
         raise OilEquilibriumError(
             'unused_gas_volume_factor', 'gas_volume_factor', gas_volume_factor,
-            'a FreeGasVolumeFactor below the bubble point and None otherwise',
+            'a gas volume factor record below the bubble point and None otherwise',
         )
     result = oil_transport(fluid, pressure_psia=p, phase=phase, **kwargs)
     bo, rs, co = (result[key] for key in ('formation_volume_factor_rb_stb', 'solution_gor_scf_stb', 'compressibility_per_psi'))

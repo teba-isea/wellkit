@@ -10,7 +10,7 @@ from sys import float_info
 from typing import Literal
 
 from . import decline, production
-from ._errors import WellkitError
+from ._errors import WellkitError, _ValueRejection
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
 from ._warnings import _warn_on_experimental_exports
@@ -20,11 +20,13 @@ from .multiphase import (
     _GasStandard as GasStandard,
     _MonthlyRatio as MonthlyRatio,
     _MonthlyRatios as MonthlyRatios,
+    _checked,
+    _given,
     _gas_standard,
     _number,
     _oil_months,
     _primary_volumes,
-    _ProjectedMonthlyRatios,
+    ProjectedMonthlyRatios,
     _RatioKind,
     _reported_volumes,
     _rounded,
@@ -36,6 +38,7 @@ __all__ = [
     "RatioCandidate",
     "RatioComparison",
     "RatioCurveEvaluation",
+    "ProjectedMonthlyRatios",
     "RatioCurveFailure",
     "RatioCurveOutcome",
     "RatioEvaluationMonth",
@@ -50,6 +53,7 @@ __all__ = [
     "project_monthly_ratios",
 ]
 
+_RATIO_UNITS = {"GOR": "scf/STB", "WOR": "bbl/bbl", "CGR": "bbl/MMscf", "WGR": "bbl/MMscf"}
 _Domain = Literal["time", "cumulative"]
 _Method = Literal["power", "linear"]
 _Volume = decline.MonthlyVolume | GasMonthlyVolume
@@ -97,7 +101,15 @@ class RatioHistory:
 
 @dataclass(frozen=True)
 class RatioFit:
-    """One model, its historical support and diagnostics in ratio units."""
+    """One model, its historical support and diagnostics.
+
+    reference, coordinate_min and coordinate_max are in coordinate_unit.
+    residuals and rmse are in ratio_unit, as are the intercept and slope of a
+    linear fit. A power fit has intercept = ln(ratio at reference, in
+    ratio_unit) and a dimensionless slope.
+    """
+
+    __stability__ = "stable"
 
     kind: _RatioKind
     gas_basis: GasStandard
@@ -116,8 +128,20 @@ class RatioFit:
     condition_number: float
     residuals: tuple[float, ...]
     rmse: float
-    _closing_balance: Fraction = field(repr=False)
+    closing_primary_volume: Fraction = field(repr=False)
     exclusions: tuple[RatioExclusion, ...] = field(default=(), repr=False)
+    coordinate_unit: Literal["days", "STB", "scf"] = field(init=False)
+    ratio_unit: Literal["scf/STB", "bbl/bbl", "bbl/MMscf"] = field(init=False)
+
+    def __post_init__(self):
+        kind = self.kind if type(self.kind) is str else None
+        if kind not in _RATIO_UNITS:
+            raise _ValueRejection("invalid_kind", "kind", _given(self.kind),
+                                  "GOR, WOR, CGR or WGR", unit="")
+        cumulative = "scf" if kind in ("CGR", "WGR") else "STB"
+        object.__setattr__(self, "coordinate_unit",
+                           "days" if self.domain == "time" else cumulative)
+        object.__setattr__(self, "ratio_unit", _RATIO_UNITS[kind])
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -307,20 +331,21 @@ def fit_monthly_ratio(
     exclude_zero_ratios: bool = False,
 ) -> RatioFit:
     """Fit the explicitly selected coordinate and equation to one ratio history."""
-    if not isinstance(history, RatioHistory) or not history.observations:
-        raise WellkitError("derive a monthly ratio history first", code="invalid_history")
-    if domain not in ("time", "cumulative"):
-        raise WellkitError("select the time or cumulative domain", code="invalid_domain")
-    if method not in ("power", "linear"):
-        raise WellkitError("select the power or linear method", code="invalid_method")
-    if start is not None:
-        _first(start)
-    if stop is not None:
-        _first(stop)
+    _validate_history(history)
+    _choice(domain, ("time", "cumulative"), "domain", "invalid_domain")
+    _choice(method, ("power", "linear"), "method", "invalid_method")
+    for name, month in (("start", start), ("stop", stop)):
+        if month is None:
+            continue
+        try:
+            _first(month)
+        except WellkitError as exc:
+            raise _ValueRejection(exc.code, name, _given(month), "a first-of-month datetime.date", unit="") from exc
     if start is not None and stop is not None and start >= stop:
-        raise WellkitError("empty or reversed window", code="invalid_window")
+        raise _ValueRejection("invalid_window", "stop", stop, f"a month after start {start}", unit="")
     if type(exclude_zero_ratios) is not bool:
-        raise WellkitError("exclude_zero_ratios must be a boolean", code="invalid_exclusion")
+        raise _ValueRejection("invalid_exclusion", "exclude_zero_ratios", _given(exclude_zero_ratios),
+                              "True or False", unit="")
 
     derived = {exclusion.month: exclusion for exclusion in history.exclusions}
     included = []
@@ -338,16 +363,23 @@ def fit_monthly_ratio(
             included.append(observation)
             ratios.append(value)
     if len(included) < 3:
-        raise WellkitError("the fit requires at least three usable months", code="insufficient_history")
+        raise _ValueRejection("insufficient_history", "history", len(included),
+                              "at least 3 usable months", unit="months")
     coordinates = [
         observation.time_days if domain == "time" else observation.cumulative_primary
         for observation in included
     ]
     reference = max(coordinates)
     if method == "power" and (min(coordinates) <= 0 or min(ratios) <= 0):
-        raise WellkitError("power fits require positive coordinates and ratios", code="ratio_domain")
+        raise _ValueRejection(
+            "ratio_domain", "method", method,
+            f"coordinates and ratios above 0 for a power fit; the smallest are {min(coordinates)!r} and "
+            f"{min(ratios)!r} {_RATIO_UNITS[history.kind]} (exclude_zero_ratios=True omits zero ratios)",
+            unit="")
     if min(coordinates) == reference:
-        raise WellkitError("the coordinates cannot identify a slope", code="degenerate_fit")
+        raise _ValueRejection("degenerate_fit", "domain", domain,
+                              f"2 or more distinct coordinates; all {len(coordinates)} equal {reference!r}",
+                              unit="")
 
     features = [_feature(x, reference, method) for x in coordinates]
     intercept, slope, rank, condition = _solve(features, ratios, method)
@@ -365,9 +397,52 @@ def fit_monthly_ratio(
         skipped_months=tuple(exclusion.month for exclusion in exclusions),
         coordinate_min=min(coordinates), coordinate_max=reference, rank=rank,
         condition_number=condition, residuals=residuals, rmse=rmse,
-        _closing_balance=history.closing_primary_volume,
+        closing_primary_volume=history.closing_primary_volume,
         exclusions=tuple(exclusions),
     )
+
+
+def _choice(value, choices, name, code):
+    if type(value) is not str or value not in choices:
+        raise _ValueRejection(code, name, _given(value), " or ".join(map(repr, choices)), unit="")
+
+
+def _validate_history(history):
+    def reject(name, value, expected):
+        raise _ValueRejection("invalid_history", name, _given(value),
+                              f"{expected}, as derive_monthly_ratios returns", unit="")
+
+    def number(value, name, unit):
+        _checked(value, name, "invalid_history", f"a finite number of 0 or more in {unit}", unit=unit)
+
+    if not isinstance(history, RatioHistory):
+        reject("history", history, "a RatioHistory")
+    if type(history.kind) is not str or history.kind not in _RATIO_UNITS:
+        reject("history.kind", history.kind, "GOR, WOR, CGR or WGR")
+    _gas_standard(history.gas_basis)
+    if type(history.observations) not in (tuple, list) or not history.observations:
+        reject("history.observations", history.observations, "at least one RatioObservation")
+    volume_unit = "scf" if history.kind in ("CGR", "WGR") else "STB"
+    previous = None
+    for index, row in enumerate(history.observations):
+        name = f"history.observations[{index}]"
+        if not isinstance(row, RatioObservation) or type(row.month) is not date or row.month.day != 1:
+            reject(name, row, "a RatioObservation of a first-of-month date")
+        if previous is not None and (
+            12 * (row.month.year - previous.year) + row.month.month - previous.month != 1
+        ):
+            reject(f"{name}.month", row.month, f"the month after {previous}")
+        previous = row.month
+        number(row.time_days, f"{name}.time_days", "days")
+        number(row.cumulative_primary, f"{name}.cumulative_primary", volume_unit)
+        if row.value is not None:
+            number(row.value, f"{name}.value", _RATIO_UNITS[history.kind])
+    closing = history.closing_primary_volume
+    if not isinstance(closing, Fraction) or closing < 0:
+        reject("history.closing_primary_volume", closing, "a nonnegative Fraction")
+    if type(history.exclusions) not in (tuple, list) or not all(
+            isinstance(row, RatioExclusion) and type(row.month) is date for row in history.exclusions):
+        reject("history.exclusions", history.exclusions, "RatioExclusion records")
 
 
 def _solve(features, ratios, method):
@@ -385,15 +460,18 @@ def _solve(features, ratios, method):
     try:
         coefficients, _, rank, singular = lstsq(design, target, cond=1e-12, lapack_driver="gelsd")
     except (ValueError, np.linalg.LinAlgError) as exc:
-        raise WellkitError("least-squares solve failed", code="fit_failed") from exc
+        raise _ValueRejection("fit_failed", "history", len(features),
+                              "a least-squares solution", unit="months") from exc
     if rank != 2:
-        raise WellkitError("the coordinates cannot identify a slope", code="degenerate_fit")
+        raise _ValueRejection("degenerate_fit", "domain", int(rank),
+                              f"rank 2 from {len(features)} fitted coordinates", unit="")
     intercept, slope = (float(coefficient) * scale for coefficient in coefficients)
     if min(ratios) == max(ratios):
         intercept = log(ratios[0]) if method == "power" else ratios[0]
         slope = 0.0
     if not isfinite(intercept) or not isfinite(slope):
-        raise WellkitError("ratio coefficients exceed floating-point range", code="numeric_range")
+        raise _ValueRejection("numeric_range", "coefficients", (intercept, slope),
+                              "finite floating-point values", unit="")
     return intercept, slope, int(rank), float(singular[0] / singular[-1])
 
 
@@ -401,7 +479,7 @@ def _feature(coordinate, reference, method):
     if method == "linear":
         return (coordinate - reference) / reference
     if coordinate <= 0:
-        raise WellkitError("power ratios require a positive coordinate", code="ratio_domain")
+        raise _ValueRejection("ratio_domain", "coordinate", coordinate, "more than 0", unit="")
     if reference / 2 <= coordinate <= reference * 2:
         return log1p((coordinate - reference) / reference)
     return log(coordinate) - log(reference)
@@ -413,9 +491,12 @@ def _predict(coordinate, reference, intercept, slope, method):
         try:
             ratio = exp(value)
         except OverflowError as exc:
-            raise WellkitError("power ratio exceeds floating-point range", code="numeric_range") from exc
+            raise _ValueRejection("numeric_range", "fit", value,
+                                  "a natural logarithm of the ratio within floating-point range",
+                                  unit="") from exc
         if ratio == 0:
-            raise WellkitError("power ratio is below floating-point range", code="numeric_range")
+            raise _ValueRejection("numeric_range", "fit", value,
+                                  "a power ratio above 0 in floating point", unit="")
         return ratio
     # Apply the full affine expression before rounding an extreme prediction.
     anchor = Fraction(intercept)
@@ -425,70 +506,92 @@ def _predict(coordinate, reference, intercept, slope, method):
         return _rounded(value, "linear ratio")
     tolerance = Fraction(32 * float_info.epsilon) * max(abs(anchor), abs(term))
     if abs(value) > tolerance:
-        raise WellkitError("linear ratio is negative", code="ratio_domain")
+        raise _ValueRejection("ratio_domain", "method", float(max(value, -Fraction(float_info.max))),
+                          f"a linear ratio of 0 or more at coordinate {coordinate!r}", unit="")
     return 0.0
 
 
 def _validate_projection_fit(fit):
     if not isinstance(fit, RatioFit):
-        raise WellkitError("supply a fitted monthly ratio", code="invalid_fit")
-    if not isinstance(fit.kind, str) or fit.kind not in ("GOR", "WOR", "CGR", "WGR"):
-        raise WellkitError("fit kind must be GOR, WOR, CGR or WGR", code="invalid_kind")
-    if not isinstance(fit.domain, str) or fit.domain not in ("time", "cumulative"):
-        raise WellkitError("fit domain must be time or cumulative", code="invalid_domain")
-    if not isinstance(fit.method, str) or fit.method not in ("power", "linear"):
-        raise WellkitError("fit method must be power or linear", code="invalid_method")
+        raise _ValueRejection("invalid_fit", "fit", type(fit).__name__, "a RatioFit", unit="")
+    _choice(fit.domain, ("time", "cumulative"), "domain", "invalid_domain")
+    _choice(fit.method, ("power", "linear"), "method", "invalid_method")
     if (type(fit.origin) is not date or type(fit.through) is not date
             or fit.origin.day != 1 or fit.through.day != 1 or fit.origin > fit.through):
-        raise WellkitError("fit history needs ordered first-of-month endpoints", code="invalid_fit")
-    reference = _number(fit.reference, "reference", "invalid_fit", strict=True)
-    lower = _number(fit.coordinate_min, "coordinate_min", "invalid_fit", strict=True)
-    upper = _number(fit.coordinate_max, "coordinate_max", "invalid_fit", strict=True)
+        raise _ValueRejection("invalid_fit", "origin", _given(fit.origin),
+                              f"a first-of-month date up to through {_given(fit.through)}", unit="")
+    reference, lower, upper = (
+        _checked(getattr(fit, name), name, "invalid_fit", f"a finite number above 0 {fit.coordinate_unit}",
+                 unit=fit.coordinate_unit, strict=True)
+        for name in ("reference", "coordinate_min", "coordinate_max"))
     if not lower < upper == reference:
-        raise WellkitError("fit support must increase up to its reference", code="invalid_fit")
-    _number(fit.intercept, "intercept", "invalid_fit",
-            floor=0 if fit.method == "linear" else -float_info.max)
-    _number(fit.slope, "slope", "invalid_fit", floor=-float_info.max)
-    if not isinstance(fit._closing_balance, Fraction) or fit._closing_balance < 0:
-        raise WellkitError("fit needs a nonnegative closing balance", code="invalid_fit")
-    balance = _rounded(fit._closing_balance, "closing primary cumulative")
+        raise _ValueRejection("invalid_fit", "coordinate_min", lower,
+                              f"less than coordinate_max {upper!r}, which equals reference {reference!r}",
+                              unit=fit.coordinate_unit)
+    linear = fit.method == "linear"
+    _checked(fit.intercept, "intercept", "invalid_fit",
+             f"a finite ratio of 0 or more in {fit.ratio_unit}" if linear else "a finite logarithm",
+             floor=0 if linear else -float_info.max)
+    _checked(fit.slope, "slope", "invalid_fit", "a finite number", floor=-float_info.max)
+    if not isinstance(fit.closing_primary_volume, Fraction) or fit.closing_primary_volume < 0:
+        raise _ValueRejection("invalid_fit", "closing_primary_volume", _given(fit.closing_primary_volume),
+                              "a nonnegative Fraction", unit="")
+    balance = _rounded(fit.closing_primary_volume, "closing primary cumulative")
     if fit.domain == "cumulative" and upper > balance:
-        raise WellkitError("fitted cumulative support exceeds the closing balance",
-                           code="invalid_fit")
+        raise _ValueRejection("invalid_fit", "coordinate_max", upper,
+                              f"at most closing_primary_volume {balance!r}", unit=fit.coordinate_unit)
 
 
 def project_monthly_ratios(
     fit: RatioFit, primary: _Forecast, *, gas_basis: GasStandard, extrapolate: bool = False
-) -> MonthlyRatios:
-    """Build a 5N ratio schedule for the complete months after the fit history."""
+) -> ProjectedMonthlyRatios:
+    """Build a monthly ratio schedule for the complete months after the fit history."""
     _validate_projection_fit(fit)
     basis = _gas_standard(gas_basis)
     fit_basis = _gas_standard(fit.gas_basis)
     if fit.kind != "WOR" and basis != fit_basis:
-        raise WellkitError("forecast and fit gas reporting conditions differ", code="gas_basis_mismatch")
+        raise _ValueRejection(
+            "gas_basis_mismatch", "gas_basis", (basis.pressure_psia, basis.temperature_f),
+            f"the fit's {fit_basis.pressure_psia!r} psia and {fit_basis.temperature_f!r} degF",
+            unit="psia, degF")
     if type(extrapolate) is not bool:
-        raise WellkitError("extrapolate must be a boolean", code="invalid_extrapolation")
+        raise _ValueRejection("invalid_extrapolation", "extrapolate", _given(extrapolate),
+                              "True or False", unit="")
     is_gas = fit.kind in ("CGR", "WGR")
     records = primary if is_gas else _oil_months(primary)
     volumes = _phase_volumes(records, is_gas, phase="primary")
     start = next(iter(volumes))
     if 12 * (start.year - fit.through.year) + start.month - fit.through.month != 1:
-        raise WellkitError("forecast must start the month after history", code="forecast_boundary")
+        raise _ValueRejection("forecast_boundary", "primary", start,
+                              f"a first month right after {fit.through}", unit="")
 
     values = []
-    for month, days, cumulative, _ in _intervals(volumes, fit.origin, fit._closing_balance):
+    for month, days, cumulative, _ in _intervals(volumes, fit.origin, fit.closing_primary_volume):
         coordinate = days if fit.domain == "time" else cumulative
         if not extrapolate and not fit.coordinate_min <= coordinate <= fit.coordinate_max:
-            raise WellkitError("forecast coordinate is outside the fitted interval",
-                               code="extrapolation_required", context={"month": month})
-        ratio = _predict(coordinate, fit.reference, fit.intercept, fit.slope, fit.method)
+            error = _ValueRejection(
+                "extrapolation_required", "extrapolate", extrapolate,
+                f"True for {month} at {coordinate!r} {fit.coordinate_unit}, outside the fitted "
+                f"{fit.coordinate_min!r} to {fit.coordinate_max!r}", unit="")
+            error.context = {"month": month}
+            raise error
+        try:
+            ratio = _predict(coordinate, fit.reference, fit.intercept, fit.slope, fit.method)
+        except WellkitError as exc:
+            error = _ValueRejection(exc.code, "month", month,
+                                    f"a valid ratio in {fit.ratio_unit} from the fitted line ({exc})",
+                                    unit="")
+            error.context = {"month": month}
+            raise error from exc
         values.append(MonthlyRatio(month, ratio))
     values = tuple(values)
     required_basis = basis if fit.kind != "WOR" else None
     required_primary = tuple(volumes.items()) if fit.domain == "cumulative" else None
-    if required_basis is None and required_primary is None:
-        return MonthlyRatios(fit.kind, values)
-    return _ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)
+    return ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)
+
+
+for _operation in (fit_monthly_ratio, project_monthly_ratios):
+    vars(_operation)["__stability__"] = "stable"
 
 
 _warn_on_experimental_exports(__name__)

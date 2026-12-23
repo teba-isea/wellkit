@@ -19,11 +19,20 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"fluids.gas_volume_factor_from_z" = 1
 "fluids.water_viscosity_kestin" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
+"multiphase.forecast_gas_continuous" = 1
+"multiphase.forecast_oil_continuous" = 1
 "multiphase.water_cut" = 1
 "decline.solve_target_eur" = 1
+"patterns.aggregate_monthly" = 1
+"patterns.allocate_monthly" = 1
+"patterns.assign_monthly" = 1
+"patterns.geodesic_geometry" = 1
+"patterns.planar_geometry" = 1
+"patterns.reconcile_monthly" = 1
 "production.compare_monthly" = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
@@ -34,6 +43,11 @@ schema = 1
 "production_clock.prepare_interval_history" = 1
 "production_clock.prepare_monthly_history" = 1
 "ratio_fit.derive_monthly_ratios" = 1
+"ratio_fit.fit_monthly_ratio" = 1
+"ratio_fit.project_monthly_ratios" = 1
+"reservoir.fit" = 1
+"reservoir.forecast" = 1
+"reservoir.forecast_tabulated" = 1
 "reservoir.productivity" = 1
 "series.average_daily_rate" = 1
 "series.bourdet_derivative" = 1
@@ -58,7 +72,20 @@ schema = 1
 "series.select_dates" = 1
 "series.select_positions" = 1
 "series.shift_date" = 1
+"spatial.contours" = 1
+"spatial.coverage_integral" = 1
+"spatial.interpolate" = 1
+"spatial.mask_centers" = 1
+"spatial.overlay" = 1
+"spatial.polygon_area" = 1
+"spatial.resample_bilinear" = 1
+"spatial.subtract" = 1
 "statistical_decline.objective" = 1
+"sweep.allocate" = 1
+"sweep.fronts" = 1
+"sweep.isolated_radial_partition" = 1
+"sweep.radial_travel_time" = 1
+"sweep.trace" = 1
 "typewell.align" = 1
 "typewell.cohort_volumes" = 1
 "typewell.empirical_cdf" = 1
@@ -75,9 +102,9 @@ schema = 1
 "series" = "stable"
 "fluids" = "experimental"
 "reservoir" = "experimental"
-"spatial" = "experimental"
-"sweep" = "experimental"
-"patterns" = "experimental"
+"spatial" = "stable"
+"sweep" = "stable"
+"patterns" = "stable"
 "multiphase" = "experimental"
 "ratio_fit" = "experimental"
 "production_clock" = "experimental"
@@ -124,8 +151,11 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
+"fluids.GasFormationVolumeFactor" = "stable"
+"fluids.gas_volume_factor_from_z" = "stable"
 "fluids.water_viscosity_kestin" = "stable"
 "multiphase.ConstantRatio" = "stable"
+"multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
 "multiphase.GasStandard" = "stable"
 "multiphase.MonthlyRatio" = "stable"
@@ -133,8 +163,11 @@ schema = 1
 "multiphase.PhaseForecast" = "stable"
 "multiphase.PhaseForecastRow" = "stable"
 "multiphase.PhaseVolume" = "stable"
+"multiphase.PrimaryCurve" = "stable"
 "multiphase.forecast_gas" = "stable"
+"multiphase.forecast_gas_continuous" = "stable"
 "multiphase.forecast_oil" = "stable"
+"multiphase.forecast_oil_continuous" = "stable"
 "multiphase.water_cut" = "stable"
 "production.AssumedDeclineForecast" = "experimental"
 "production.ModularMonthlyForecast" = "experimental"
@@ -154,12 +187,36 @@ schema = 1
 "production_clock.MonthlyReport" = "stable"
 "production_clock.prepare_interval_history" = "stable"
 "production_clock.prepare_monthly_history" = "stable"
+"ratio_fit.ProjectedMonthlyRatios" = "stable"
 "ratio_fit.RatioExclusion" = "stable"
+"ratio_fit.RatioFit" = "stable"
 "ratio_fit.RatioHistory" = "stable"
 "ratio_fit.RatioObservation" = "stable"
 "ratio_fit.derive_monthly_ratios" = "stable"
+"ratio_fit.fit_monthly_ratio" = "stable"
+"ratio_fit.project_monthly_ratios" = "stable"
+"reservoir.ConstantProductivity" = "stable"
+"reservoir.ConstitutivePoint" = "stable"
+"reservoir.CumulativeObservation" = "stable"
+"reservoir.FitProductivityAndStorage" = "stable"
+"reservoir.FitStorage" = "stable"
+"reservoir.Forecast" = "stable"
+"reservoir.ForecastState" = "stable"
+"reservoir.FracturedSlabs" = "stable"
+"reservoir.PSSState" = "stable"
+"reservoir.PhysicalFit" = "stable"
+"reservoir.PressureInterval" = "stable"
+"reservoir.PressureObservation" = "stable"
 "reservoir.Productivity" = "stable"
+"reservoir.RateObservation" = "stable"
+"reservoir.TabulatedOptions" = "stable"
+"reservoir.VariablePSSResult" = "stable"
+"reservoir.VariablePSSState" = "stable"
+"reservoir.VerticalDisk" = "stable"
 "reservoir.VerticalRectangle" = "stable"
+"reservoir.fit" = "stable"
+"reservoir.forecast" = "stable"
+"reservoir.forecast_tabulated" = "stable"
 "reservoir.productivity" = "stable"
 "statistical_decline.Loss" = "stable"
 "statistical_decline.Noise" = "stable"
@@ -167,6 +224,7 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+"sweep.Anisotropic" = "experimental"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
@@ -183,11 +241,17 @@ schema = 1
 "decline.fit_late" = ["LateFreeB"]
 "decline.fit_monthly" = ["FreeB"]
 "decline.fit_rate_time" = ["RateTimeFreeB"]
+"multiphase.forecast_gas_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
+"multiphase.forecast_oil_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
 "production.compare_monthly" = ["FreeB"]
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
-"reservoir.productivity" = ["ConstantProductivity","FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"reservoir.fit" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
+"reservoir.forecast" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
+"reservoir.productivity" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "statistical_decline.objective" = ["Prior"]
+"sweep.fronts" = ["Anisotropic"]
+"sweep.trace" = ["Anisotropic"]
 
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
@@ -385,6 +449,12 @@ example = "examples/vertical_rectangle_productivity.py"
 routes = ["reservoir.productivity", "reservoir.VerticalRectangle"]
 contracts = ["pvt-vertical-rectangle"]
 
+[workflows.disk_and_slab_wells]
+purpose = "Forecast a closed tank from a centered well in a disk or a full-width fracture"
+example = "examples/disk_and_slab_wells.py"
+routes = ["reservoir.forecast", "reservoir.VerticalDisk", "reservoir.FracturedSlabs"]
+contracts = ["pvt-vertical-pss", "pvt-fractured-linear-pss"]
+
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"
 example = "examples/closed_tank.py"
@@ -398,9 +468,10 @@ routes = [
     "reservoir.HorizontalIsotropic",
     "reservoir.HorizontalAnisotropic",
     "reservoir.HorizontalPartial",
-    "reservoir.schedule",
+    "reservoir.PressureInterval",
     "reservoir.ConstantProductivity",
     "reservoir.forecast_tabulated",
+    "reservoir.TabulatedOptions",
     "reservoir.fit",
     "decline.fit_late",
     "decline.late_from_match",
@@ -444,6 +515,12 @@ purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
 example = "examples/brine_viscosity.py"
 routes = ["fluids.water_viscosity_kestin"]
 contracts = ["pvt-water-state"]
+
+[workflows.gas_volume_factor]
+purpose = "Gas volume factor from a supplied Z"
+example = "examples/gas_volume_factor.py"
+routes = ["fluids.gas_volume_factor_from_z"]
+contracts = ["pvt-gas-gravity"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"
@@ -522,10 +599,7 @@ routes = [
     "patterns.reconcile_monthly",
     "patterns.assign_monthly",
     "patterns.allocate_monthly",
-    "patterns.select_pattern",
-    "patterns.union",
-    "patterns.intersect",
-    "patterns.filter_completions",
+    "patterns.Selection",
     "patterns.aggregate_monthly",
     "patterns.Sum",
     "patterns.Mean",
@@ -541,13 +615,12 @@ contracts = [
 ]
 
 [workflows.transport]
-purpose = "Estimate ideal radial transit time"
-example = "examples/radial_transit.py"
+purpose = "Trace a flow field, time its fronts and allocate injector rates"
+example = "examples/pattern_sweep.py"
 routes = [
     "sweep.radial_travel_time",
     "sweep.trace",
     "sweep.fronts",
-    "sweep.seed_outcomes",
     "sweep.allocate",
     "sweep.isolated_radial_partition",
 ]

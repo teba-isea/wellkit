@@ -233,3 +233,24 @@ formats, UI or topology repair outside those contracts is claimed.
 The PR records tested SHA, wheel SHA256 and full suite through installed API in a
 clean venv with Python -I outside the checkout. Other Python versions/platforms,
 external parity or topology outside the described domain are not verified.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.overlay`. Method defined by Wellkit: regularized boolean overlay built with
+exact rational arithmetic. Checked against 16 operations of the JTS Topology Suite test
+data,
+[TestOverlayAA.xml](https://raw.githubusercontent.com/locationtech/jts/master/modules/tests/src/test/resources/testxml/general/TestOverlayAA.xml)
+(dual licensed EPL 2.0 and EDL 1.0; the copied rows are used under EDL 1.0, with its
+notice in `tests/fixtures/jts_overlay_aa.json`). These are software test data with
+exact coordinates, not a published worked example. Areas and corner vertices agree
+exactly.
+
+Separate result components may touch at a vertex. Refused by design, with
+`unsupported_topology`: a result ring that passes twice through a point or touches
+itself, and rings of one component that touch each other. Three operations of the same
+JTS file are of this kind. Move the vertex or edge of one input that meets the other at
+that point, so the boundaries overlap or stay apart. Input rings that touch are refused
+with `invalid_polygon`; eight operations of the file have such inputs.

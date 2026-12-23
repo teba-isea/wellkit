@@ -46,30 +46,28 @@ REJECTIONS = [
     (lambda: fluids.oil_equilibrium(oil(), pressure_psia=8000),
      "pressure_psia", ("8000.0", "psia", "130 to 7000")),
     (lambda: fluids.water(temperature_f=220, pressure_psia=3000,
-                          salinity_weight_percent=4, bubble_point_psia=5000),
-     "bubble_point_psia", ("5000.0", "psia", "4351")),
+                          salinity_weight_percent=4, bubblepoint_pressure_psia=5000),
+     "bubblepoint_pressure_psia", ("5000.0", "psia", "4351")),
     (lambda: fluids.water_saturated_volumetrics_mccain(
         temperature_f=300, pressure_psia=2000, salinity_weight_percent=0),
      "temperature_f", ("300.0", "°F", "100 to 260")),
     (lambda: fluids.water_solution_gas_mccain(
-        temperature_f=150, pressure_psia=2000, salinity_weight_percent=31, bubble_point_psia=2000),
+        temperature_f=150, pressure_psia=2000, salinity_weight_percent=31, bubblepoint_pressure_psia=2000),
      "salinity_weight_percent", ("31.0", "wt%", "0 to 30")),
-    (lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity_air=0.5),
-     "gas_specific_gravity_air", ("0.5", "0.6 to 1.6")),
+    (lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.5),
+     "gas_specific_gravity", ("0.5", "0.6 to 1.6")),
     (lambda: fluids.gas_z_kareem(pressure_reduced=0.1, temperature_reduced=1.5),
      "pressure_reduced", ("0.1", "0.2 to 15")),
     (lambda: fluids.gas_volume_factor_from_z(
-        pressure_psia=-1, temperature_rankine=600, z_factor=1,
-        standard_pressure_psia=14.65, standard_temperature_rankine=519.67, standard_z_factor=1),
+        pressure_psia=-1, temperature_f=140, z_factor=1, standard_z_factor=1),
      "pressure_psia", ("-1.0", "psia", "greater than 0")),
     (lambda: fluids.gas_from_gravity(
-        gas_specific_gravity_air=0.75, air_molar_mass_g_mol=28.97, pressure_psia=2000,
-        temperature_rankine=900, standard_pressure_psia=14.65,
-        standard_temperature_rankine=519.67, standard_z_factor=1),
-     "temperature_rankine", ("900.0", "°R", "559.67 to 799.67")),
+        gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=440,
+        standard_z_factor=1),
+     "temperature_f", ("440.0", "°F", "100 to 340")),
     (lambda: fluids.gas_from_composition(
         (), interactions=(), molar_masses=(), pressure_kpa=-1, temperature_k=300,
-        reference_pressure_kpa=100, reference_temperature_k=300),
+        standard_pressure_kpa=100, standard_temperature_k=300),
      "reservoir.state", ("-1.0", "kPa", "positive pressure")),
     (lambda: fluids.binary_gas_viscosity(
         (), interaction_viscosity_pa_s=1e-5, cross_section_ratio=1, temperature_k=300,
@@ -77,7 +75,7 @@ REJECTIONS = [
                                   co_volumes_m3_per_mol=(1e-5, 1e-5, 1e-5),
                                   molar_density_mol_m3=301)),
      "molar_density_mol_m3", ("301.0", "mol/m³", "0 to 300")),
-    (lambda: interpolate(spatial.IDW(power=2, radius=-1)),
+    (lambda: interpolate(spatial.IDW(power=2, radius=-1, max_neighbors=1)),
      "radius", ("-1.0 m", "at least 0")),
     (lambda: interpolate(spatial.ThinPlate(max_neighbors=2)),
      "max_neighbors", ("2", "3 to 12")),
@@ -271,12 +269,12 @@ def test_spatial_has_one_code_for_a_boolean_given_as_a_number():
         lambda: spatial.contours(square_grid, levels=(True,), saddle="high"),
         lambda: spatial.polygon_area(replace(polygon, exterior=((True, 0),) + square[1:])),
         lambda: spatial.coverage_integral(grid, polygon, x_edges=(True, 2), y_edges=(0, 2)),
-        lambda: interpolate(spatial.IDW(power=True)),
-        lambda: interpolate(spatial.IDW(power=2, radius=True)),
-        lambda: interpolate(spatial.IDW(power=2, min_neighbors=True)),
+        lambda: interpolate(spatial.IDW(power=True, max_neighbors=1)),
+        lambda: interpolate(spatial.IDW(power=2, radius=True, max_neighbors=1)),
+        lambda: interpolate(spatial.IDW(power=2, min_neighbors=True, max_neighbors=1)),
         lambda: interpolate(spatial.IDW(power=2, max_neighbors=True)),
         lambda: interpolate(spatial.ThinPlate(max_neighbors=True)),
-        lambda: interpolate(spatial.Kriging(variogram=linear, min_neighbors=True)),
+        lambda: interpolate(spatial.Kriging(variogram=linear, min_neighbors=True, max_neighbors=4)),
         lambda: interpolate(spatial.Kriging(variogram=linear, max_neighbors="4")),
     ]
     for operation in operations:
@@ -302,11 +300,11 @@ def test_rational_values_and_limits_are_written_as_short_decimals():
 
 
 def test_mismatched_gas_state_limit_carries_its_unit():
-    bg = fluids.FreeGasVolumeFactor(bg_rb_scf=0.001, pressure_psia=1999.5, temperature_f=150,
-                                    standard_pressure_psia=14.65, standard_temperature_f=60)
+    bg = fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.001, pressure_psia=1999.5,
+                                    temperature_f=150)
     with pytest.raises(WellkitError) as caught:
         fluids.water(temperature_f=220, pressure_psia=2000, salinity_weight_percent=4,
-                     bubble_point_psia=3000, gas_volume_factor=bg)
+                     bubblepoint_pressure_psia=3000, gas_volume_factor=bg)
     assert caught.value.code == "gas_state_mismatch"
     assert str(caught.value) == (
         "gas_state_mismatch: gas_volume_factor.temperature_f = 150.0 °F. Expected 220 °F")
@@ -318,9 +316,9 @@ def test_mismatched_gas_state_limit_carries_its_unit():
     (spatial.SphericalVariogram(nugget=0, partial_sill=True, correlation_range=1),
      "variogram.partial_sill", "u²"),
     (spatial.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=True),
-     "variogram.range", "m"),
+     "variogram.correlation_range", "m"),
 ])
 def test_variogram_rejection_carries_its_unit(variogram, field, unit):
     with pytest.raises(WellkitError) as caught:
-        interpolate(spatial.Kriging(variogram=variogram))
+        interpolate(spatial.Kriging(variogram=variogram, max_neighbors=4))
     assert f"{field} = True {unit}. " in str(caught.value)

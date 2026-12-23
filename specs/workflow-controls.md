@@ -49,3 +49,9 @@ The flow controls apply standard conservation and calendar arithmetic. The
 decline controls use the model of [J. J. Arps, *Analysis of Decline Curves*](https://doi.org/10.2118/945228-G).
 Method defined by Wellkit: the synthetic fixtures, expected values, evaluator
 protocol and verification tolerances are chosen for this contract.
+
+## Stability and evidence
+
+`patterns.reconcile_monthly` is a stable method defined by Wellkit: residual =
+volume x (1 - sum of factors). Hand case: factors 0.6 and 0.4 leave a residual
+of 0, and factors 0.8 and 0.8 leave -0.6 of the volume.
