@@ -1,4 +1,4 @@
-# Experimental Arps profiles and period conversions
+# Experimental Arps profiles and stable period conversions
 
 ## Data and domain
 
@@ -173,7 +173,8 @@ accuracy. No arbitrary threshold changes the family near b=0 or b=1.
   explicit changes of exponent and bounded nonlinear growth with diagnostics
   and rate inversion. The existing stable Arps, Schedule, decline
   conversions, fitting, defaults, and versioned JSON contracts retain their
-  existing domain. The new API is experimental and Python-only.
+  existing domain. The new profile API is experimental and Python-only; the period
+  conversion is stable and has a `wellkit.call` route.
 
 ## Acceptance
 

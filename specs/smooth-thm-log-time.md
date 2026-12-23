@@ -62,7 +62,7 @@ and `invalid_count`. The [pinned Petbox grid][petbox-grid] uses a base-10
 NumPy grid with defaults. Here the domain and count are explicit.
 The grid definition is stable in Python and JSON. It is deterministic with
 binary64 rounding of intermediate points. Its unit is chosen by the caller
-and used consistently at both endpoints. The Bourdet derivative is experimental.
+and used consistently at both endpoints.
 
 `series.bourdet_derivative(times, values, *, smoothing_decades)` returns
 a tuple of derivatives at the supplied sample times. Inputs are paired,

@@ -30,7 +30,7 @@
 - Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
 - Add experimental windowed Arps rate-time fits with ordinary least squares, soft-L1 and seeded RANSAC, plus EUR sensitivity across explicit b scenarios and a common historical cutoff.
 - Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong, with explicit constructors for loss-ratio, power-coefficient and day-one parameters.
-- Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration, plus a log-time grid and Bourdet derivative for irregular samples.
+- Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration. Add a log-time grid and Bourdet derivative for irregular samples.
 - Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
 - Add NumPy and SciPy as runtime dependencies for numerical fitting. Wellkit loads them on demand.
 - Add experimental in-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
