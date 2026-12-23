@@ -68,7 +68,7 @@ REJECTIONS = [
     (lambda: fluids.gas_from_composition(
         (), interactions=(), molar_masses=(), pressure_kpa=-1, temperature_k=300,
         standard_pressure_kpa=100, standard_temperature_k=300),
-     "reservoir.state", ("-1.0", "kPa", "positive pressure")),
+     "reservoir.pressure_kpa", ("-1.0", "kPa", "greater than 0")),
     (lambda: fluids.binary_gas_viscosity(
         (), interaction_viscosity_pa_s=1e-5, cross_section_ratio=1, temperature_k=300,
         model=fluids.FirstDensity(contact_diameters_m=(1e-10, 1e-10),
