@@ -173,9 +173,10 @@ class OrdinaryKrigingTests(unittest.TestCase):
         self.assert_code('duplicate_sample',source([(0,0,1),(-0.0,0,2)]),None)
         self.assert_code('invalid_number',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
         self.assert_code('invalid_grid',a,dict(b,extra=1),None)
-        for options in (dict(radius=-1),dict(min_neighbors=1),dict(min_neighbors=True),
+        for options in (dict(radius=-1),dict(min_neighbors=1),
                         dict(max_neighbors=13),dict(max_neighbors=2.0),dict(min_neighbors=3,max_neighbors=2)):
             self.assert_code('invalid_options',a,b,**options)
         self.assert_code('invalid_number',a,b,radius=True)
+        self.assert_code('invalid_number',a,b,min_neighbors=True)
         self.assert_code('invalid_number',a,b,radius=float('inf'))
         self.assert_code('numeric_range',source([(-1e308,0,0),(1e308,0,1)]),grid([-1e308]),radius=0)

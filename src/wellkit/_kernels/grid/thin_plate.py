@@ -105,12 +105,12 @@ def _solve(matrix, rhs):
     return solution
 
 
-def _interpolate(points, x, y):
+def _interpolate(points, x, y, unit):
     ox, oy = min(p[1] for p in points), min(p[2] for p in points)
     scale = max(_finite_result(max(p[1] for p in points) - ox),
                 _finite_result(max(p[2] for p in points) - oy))
     if scale == 0:
-        raise GridError('singular_system', "scale", scale, 'greater than 0')
+        raise GridError('singular_system', "scale", scale, 'greater than 0', unit=unit)
     xy = [((px - ox) / scale, (py - oy) / scale) for _, px, py, _ in points]
     qx = _finite_result(_finite_result(x - ox) / scale)
     qy = _finite_result(_finite_result(y - oy) / scale)
@@ -152,6 +152,8 @@ def interpolate_thin_plate(source: dict, destination: dict, *, radius=None,
     if radius is not None and radius < 0:
         raise GridError("invalid_options", "radius", radius, "at least 0",
                         unit=source["coordinate_unit"])
+    if type(max_neighbors) not in (int, float) or (type(max_neighbors) is float and not math.isfinite(max_neighbors)):
+        raise GridError('invalid_number', "max_neighbors", max_neighbors, 'a finite real number')
     if type(max_neighbors) is not int or not 3 <= max_neighbors <= _MAX_NEIGHBORS:
         raise GridError("invalid_options", "max_neighbors", max_neighbors,
                         f"an integer from 3 to {_MAX_NEIGHBORS}, inclusive")
@@ -171,6 +173,6 @@ def interpolate_thin_plate(source: dict, destination: dict, *, radius=None,
                 values.append(neighbors[0][3])
                 continue
             neighbors = neighbors[:max_neighbors]
-            values.append(None if len(neighbors) < 3 else _interpolate(neighbors, x, y))
+            values.append(None if len(neighbors) < 3 else _interpolate(neighbors, x, y, source["coordinate_unit"]))
     result['values'] = values
     return result

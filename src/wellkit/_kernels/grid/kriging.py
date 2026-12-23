@@ -42,7 +42,10 @@ def _samples(source):
     return points
 
 
-def _model(model):
+def _model(model, coordinate_unit="", value_unit=""):
+    square = f"{value_unit}²"
+    units = {"nugget": square, "partial_sill": square, "range": coordinate_unit,
+             "slope": f"{square}/{coordinate_unit}"}
     if not isinstance(model, dict):
         raise GridError('invalid_model', "variogram", model, 'a linear or spherical model')
     kind = model.get('kind')
@@ -56,7 +59,7 @@ def _model(model):
         raise GridError('invalid_model', "variogram", model, f'exactly kind and {fields!r}')
     result = {'kind': kind}
     for key in fields:
-        result[key] = _number(model[key], f"variogram.{key}")
+        result[key] = _number(model[key], f"variogram.{key}", units[key])
     if any(result[key] < 0 for key in fields):
         raise GridError('invalid_model', "variogram", result, 'nonnegative parameters')
     contribution = result['slope'] if kind == 'linear' else result['partial_sill']
@@ -131,14 +134,14 @@ def _solve(matrix, rhs):
     return solution
 
 
-def _estimate(neighbors, model):
+def _estimate(neighbors, model, unit):
     n = len(neighbors)
     gamma = [[_gamma(_finite_result(math.hypot(px-qx, py-qy)), model)
               for _, qx, qy, _ in neighbors] for _, px, py, _ in neighbors]
     rhs = [_gamma(distance, model) for distance, _, _, _ in neighbors]
     scale = max(max(map(max, gamma)), max(rhs))
     if scale == 0:
-        raise GridError('singular_system', "semivariance", scale, 'greater than 0')
+        raise GridError('singular_system', "semivariance", scale, 'greater than 0', unit=unit)
     matrix = [[v/scale for v in row] + [1.0] for row in gamma]
     matrix.append([1.0]*n + [0.0])
     solution = _solve(matrix, [v/scale for v in rhs] + [1.0])
@@ -165,12 +168,15 @@ def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=Non
     """
     points = _samples(source)
     result = _grid(destination)
-    model = _model(model)
+    model = _model(model, source["coordinate_unit"], source["value_unit"])
     if radius is not None:
         radius = _number(radius, "radius", source["coordinate_unit"])
     if radius is not None and radius < 0:
         raise GridError("invalid_options", "radius", radius, "at least 0",
                         unit=source["coordinate_unit"])
+    for name, count in (("min_neighbors", min_neighbors), ("max_neighbors", max_neighbors)):
+        if type(count) not in (int, float) or (type(count) is float and not math.isfinite(count)):
+            raise GridError('invalid_number', name, count, 'a finite real number')
     if type(min_neighbors) is not int or type(max_neighbors) is not int or not 2 <= min_neighbors <= max_neighbors <= 12:
         raise GridError("invalid_options", "min_neighbors/max_neighbors",
                         (min_neighbors, max_neighbors), "integers with 2 <= min_neighbors <= max_neighbors <= 12")
@@ -190,6 +196,6 @@ def ordinary_kriging(source: dict, destination: dict, model: dict, *, radius=Non
                 values.append(neighbors[0][3])
                 continue
             neighbors = neighbors[:max_neighbors]
-            values.append(None if len(neighbors) < min_neighbors else _estimate(neighbors, model))
+            values.append(None if len(neighbors) < min_neighbors else _estimate(neighbors, model, f"{source['value_unit']}²"))
     result['values'] = values
     return result

@@ -110,7 +110,7 @@ class GridIDWTests(unittest.TestCase):
             for value in values:
                 with self.subTest(key=key,value=value):
                     code = 'invalid_options'
-                    if key in ('exponent', 'radius') and type(value) not in (int, float):
+                    if type(value) not in (int, float):
                         code = 'invalid_number'
                     self.assert_code(code,a,b,**{key:value})
         self.assert_code('invalid_options',a,b,min_neighbors=3,max_neighbors=2)

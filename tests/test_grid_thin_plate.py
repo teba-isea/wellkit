@@ -140,8 +140,10 @@ class ThinPlateTests(unittest.TestCase):
                 self.assert_code('invalid_number',bad,b,radius=0)
         self.assert_code('duplicate_sample',source([(0,0,1),(-0.0,0,2)]),None)
         self.assert_code('invalid_number',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
-        for value in (0,2,13,True,3.0,None):
+        for value in (0,2,13,3.0):
             self.assert_code('invalid_options',a,b,max_neighbors=value)
+        for value in (True,None):
+            self.assert_code('invalid_number',a,b,max_neighbors=value)
         self.assert_code('invalid_options',a,b,radius=-1)
         for value in (True,'1',float('inf'),float('nan'),10**400):
             self.assert_code('invalid_number',a,b,radius=value)

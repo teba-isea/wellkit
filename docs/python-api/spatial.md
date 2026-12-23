@@ -140,7 +140,7 @@ Treats each cell as constant between explicit edges and clips it exactly against
 | `has_coverage` | | `False` when no non-missing cell overlaps the polygon with positive area. |
 | `crs`, `coordinate_unit`, `value_unit` | | Labels of the inputs. |
 
-Rejections: `invalid_edges`, `unsupported_size`, `invalid_grid`, `invalid_polygon`, the label mismatches, `numeric_range` for overflow or a nonzero area or integral rounded to zero.
+Rejections: `invalid_edges`, `unsupported_size`, `invalid_grid`, `invalid_polygon`, `invalid_number`, the label mismatches, `numeric_range` for overflow or a nonzero area or integral rounded to zero.
 
 ```python
 region = spatial.Polygon(
@@ -159,7 +159,7 @@ Spec: [grid-coverage-integral](../../specs/grid-coverage-integral.md).
 
 Regularized boolean overlay of two valid polygons with the same `crs` and `coordinate_unit`. `operation` is `"intersection"`, `"union"`, `"difference"` (`left` minus `right`) or `"symmetric_difference"`. The result lists polygon components in a canonical order. It is empty when nothing remains. Isolated points and edges are dropped. Components may touch at a vertex.
 
-Rejections: `invalid_operation`, `invalid_polygon`, the label mismatches, `unsupported_topology` (for example a hole touching its exterior in the output), `topology_rounding` when rounding to binary64 would change the topology, `output_limit` and `numeric_range`.
+Rejections: `invalid_operation`, `invalid_polygon`, `invalid_number`, the label mismatches, `unsupported_topology` (for example a hole touching its exterior in the output), `topology_rounding` when rounding to binary64 would change the topology, `output_limit` and `numeric_range`.
 
 ```python
 a = spatial.Polygon(exterior=((0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0), (0.0, 0.0)),

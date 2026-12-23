@@ -236,6 +236,7 @@ def test_spatial_has_one_code_for_a_boolean_given_as_a_number():
     square_grid = replace(grid, x=(1, 2), y=(1, 2), values=(1, 1, 1, 1))
     square = ((0, 0), (2, 0), (2, 2), (0, 2), (0, 0))
     polygon = spatial.Polygon(exterior=square, crs="synthetic", coordinate_unit="m")
+    linear = spatial.LinearVariogram(nugget=0, slope=1)
     operations = [
         lambda: spatial.subtract(boolean, grid),
         lambda: spatial.contours(replace(square_grid, values=(True, 1, 1, 1)), levels=(1,), saddle="high"),
@@ -243,6 +244,12 @@ def test_spatial_has_one_code_for_a_boolean_given_as_a_number():
         lambda: spatial.polygon_area(replace(polygon, exterior=((True, 0),) + square[1:])),
         lambda: spatial.coverage_integral(grid, polygon, x_edges=(True, 2), y_edges=(0, 2)),
         lambda: interpolate(spatial.IDW(power=True)),
+        lambda: interpolate(spatial.IDW(power=2, radius=True)),
+        lambda: interpolate(spatial.IDW(power=2, min_neighbors=True)),
+        lambda: interpolate(spatial.IDW(power=2, max_neighbors=True)),
+        lambda: interpolate(spatial.ThinPlate(max_neighbors=True)),
+        lambda: interpolate(spatial.Kriging(variogram=linear, min_neighbors=True)),
+        lambda: interpolate(spatial.Kriging(variogram=linear, max_neighbors="4")),
     ]
     for operation in operations:
         with pytest.raises(WellkitError) as caught:
@@ -275,3 +282,17 @@ def test_mismatched_gas_state_limit_carries_its_unit():
     assert caught.value.code == "gas_state_mismatch"
     assert str(caught.value) == (
         "gas_state_mismatch: gas_volume_factor.temperature_f = 150.0 °F. Expected 220 °F")
+
+
+@pytest.mark.parametrize(("variogram", "field", "unit"), [
+    (spatial.LinearVariogram(nugget=True, slope=1), "variogram.nugget", "u²"),
+    (spatial.LinearVariogram(nugget=0, slope=True), "variogram.slope", "u²/m"),
+    (spatial.SphericalVariogram(nugget=0, partial_sill=True, correlation_range=1),
+     "variogram.partial_sill", "u²"),
+    (spatial.SphericalVariogram(nugget=0, partial_sill=1, correlation_range=True),
+     "variogram.range", "m"),
+])
+def test_variogram_rejection_carries_its_unit(variogram, field, unit):
+    with pytest.raises(WellkitError) as caught:
+        interpolate(spatial.Kriging(variogram=variogram))
+    assert f"{field} = True {unit}. " in str(caught.value)

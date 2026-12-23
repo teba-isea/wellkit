@@ -85,6 +85,9 @@ def interpolate_idw(source: dict, destination: dict, *, exponent=2.0,
     if radius is not None and radius < 0:
         raise GridError("invalid_options", "radius", radius, "at least 0",
                         unit=source["coordinate_unit"])
+    for name, count in (("min_neighbors", min_neighbors), ("max_neighbors", 1 if max_neighbors is None else max_neighbors)):
+        if type(count) not in (int, float) or (type(count) is float and not math.isfinite(count)):
+            raise GridError('invalid_number', name, count, 'a finite real number')
     if type(min_neighbors) is not int or min_neighbors < 1:
         raise GridError("invalid_options", "min_neighbors", min_neighbors, "an integer at least 1")
     if max_neighbors is not None and (type(max_neighbors) is not int or max_neighbors < min_neighbors):
