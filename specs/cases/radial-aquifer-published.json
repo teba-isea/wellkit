@@ -1,0 +1,208 @@
+{
+ "description": "Printed values copied from two publications, only those the tests use.",
+ "sources": {
+  "veh_1949": "van Everdingen and Hurst (1949), AIME Trans. 186, T.P. 2732, DOI 10.2118/949305-G: Table I p. 314, Table II p. 315, Table III p. 316, read from the Texas A&M scan.",
+  "lohman_1972": "Lohman (1972), USGS Professional Paper 708, https://pubs.usgs.gov/pp/0708/report.pdf: Table 7 and Table 8 p. 24, worked solution pp. 24-25.",
+  "inversion": "Fixed Talbot contour with SciPy Bessel functions, as in evaluation/evaluate_radial_aquifer_precision.py; not Wellkit."
+ },
+ "veh_table_1": {
+  "relative_tolerance": 0.005,
+  "pressure_step": [
+   [0.1, 0.404],
+   [0.3, 0.758],
+   [0.4, 0.898],
+   [0.5, 1.02],
+   [0.6, 1.14],
+   [0.7, 1.251],
+   [0.8, 1.359],
+   [0.9, 1.469],
+   [1, 1.57],
+   [1.5, 2.032],
+   [2, 2.442],
+   [2.5, 2.838],
+   [3, 3.209],
+   [4, 3.897],
+   [5, 4.541],
+   [6, 5.148],
+   [7, 5.749],
+   [8, 6.314],
+   [9, 6.861],
+   [10, 7.417],
+   [15, 9.965],
+   [20, 12.29],
+   [100, 43.01],
+   [1000, 293.1],
+   [10000, 2196],
+   [100000, 17560],
+   [1000000, 146200]
+  ],
+  "constant_rate": [
+   [0.05, 0.229],
+   [0.1, 0.315],
+   [0.15, 0.376],
+   [0.2, 0.424],
+   [0.3, 0.503],
+   [0.4, 0.564],
+   [0.5, 0.616],
+   [0.6, 0.659],
+   [0.7, 0.702],
+   [0.8, 0.735],
+   [0.9, 0.772],
+   [1, 0.802],
+   [1.5, 0.927],
+   [2, 1.02],
+   [2.5, 1.101],
+   [3, 1.169],
+   [4, 1.275],
+   [5, 1.362],
+   [6, 1.436],
+   [7, 1.5],
+   [8, 1.556],
+   [9, 1.604],
+   [10, 1.651],
+   [15, 1.829],
+   [20, 1.96],
+   [100, 2.723],
+   [1000, 3.86]
+  ]
+ },
+ "veh_table_1_not_used": [
+  {
+   "inner_boundary": "pressure_step",
+   "time_d": 0.01,
+   "printed": 0.112,
+   "inversion": 0.11775
+  },
+  {
+   "inner_boundary": "pressure_step",
+   "time_d": 0.05,
+   "printed": 0.278,
+   "inversion": 0.276392
+  },
+  {
+   "inner_boundary": "pressure_step",
+   "time_d": 0.15,
+   "printed": 0.52,
+   "inversion": 0.507604
+  },
+  {
+   "inner_boundary": "pressure_step",
+   "time_d": 0.2,
+   "printed": 0.606,
+   "inversion": 0.59801
+  },
+  {
+   "inner_boundary": "pressure_step",
+   "time_d": 0.25,
+   "printed": 0.689,
+   "inversion": 0.680153
+  },
+  {
+   "inner_boundary": "constant_rate",
+   "time_d": 0.01,
+   "printed": 0.112,
+   "inversion": 0.108103
+  },
+  {
+   "inner_boundary": "constant_rate",
+   "time_d": 0.25,
+   "printed": 0.469,
+   "inversion": 0.465929
+  }
+ ],
+ "veh_table_2": {
+  "inner_boundary": "pressure_step",
+  "absolute_tolerance": 0.0015,
+  "columns": [
+   "radius_ratio",
+   "time_d",
+   "printed"
+  ],
+  "rows": [
+   [1.5, 0.05, 0.276],
+   [1.5, 0.1, 0.395],
+   [1.5, 0.2, 0.525],
+   [2, 0.1, 0.404],
+   [2, 0.5, 0.983],
+   [2, 1, 1.295],
+   [3, 0.5, 1.023],
+   [3, 1, 1.563],
+   [3, 3, 2.886]
+  ]
+ },
+ "veh_table_3": {
+  "inner_boundary": "constant_rate",
+  "absolute_tolerance": 0.0006,
+  "columns": [
+   "radius_ratio",
+   "time_d",
+   "printed"
+  ],
+  "rows": [
+   [1.5, 0.1, 0.322],
+   [1.5, 0.3, 0.644],
+   [1.5, 0.6, 1.124],
+   [2, 0.3, 0.507],
+   [2, 1, 0.982],
+   [2, 3, 2.316],
+   [3, 0.6, 0.662],
+   [3, 1, 0.806],
+   [3, 3, 1.328]
+  ]
+ },
+ "lohman_table_7": {
+  "relative_tolerance": 0.004,
+  "columns": [
+   "alpha",
+   "g"
+  ],
+  "rows": [
+   [0.01, 6.13],
+   [0.1, 2.249],
+   [1, 0.985],
+   [2, 0.803],
+   [5, 0.63],
+   [10, 0.534],
+   [20, 0.461],
+   [50, 0.389],
+   [100, 0.346],
+   [1000, 0.251],
+   [10000, 0.1964],
+   [100000, 0.1608],
+   [1000000, 0.136]
+  ]
+ },
+ "artesia_heights": {
+  "checks": "units and scale only, not decimals",
+  "relative_tolerance": 0.07,
+  "transmissivity_ft2_per_day": 11.7,
+  "storage_coefficient": 1.5e-05,
+  "well_radius_ft": 0.276,
+  "drawdown_ft": 92.33,
+  "columns": [
+   "elapsed_min",
+   "measured_gal_per_min"
+  ],
+  "rows": [
+   [1, 7.28],
+   [2, 6.94],
+   [3, 6.88],
+   [4, 6.28],
+   [5, 6.22],
+   [6, 6.22],
+   [8, 5.95],
+   [11, 5.85],
+   [16, 5.66],
+   [21, 5.5],
+   [26, 5.34],
+   [31, 5.34],
+   [41.5, 5.22],
+   [51, 5.14],
+   [61, 5.11],
+   [76, 5.05],
+   [91, 5.0],
+   [103, 4.92],
+   [113, 4.88]
+  ]
+ }
+}
