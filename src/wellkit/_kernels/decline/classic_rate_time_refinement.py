@@ -162,8 +162,8 @@ def judge(refined, pairs, rate_bounds, decline_bounds, b_bounds):
     # A rate or decline fixed by equal bounds is a declaration, not a limit reached.
     active = tuple(found for name, value, (lo, hi) in zip(("rate", "decline", "b"), values, bounds)
                    if hi > lo and (found := on_bound(name, value, lo, hi)))
-    rows = [(float(_number(t)-solution.anchor), float(q)/reference)
-            for t, q in pairs if t is not None and q is not None]
+    rows = sorted((float(_number(t)-solution.anchor), float(q)/reference)
+                  for t, q in pairs if t is not None and q is not None)
     amplitudes = tuple(value/reference for value in bounds[0])
     parameters = 1 + sum(hi > lo for lo, hi in bounds[:2])
     interval, degrees, problem = profile_interval(
@@ -234,7 +234,8 @@ def refine_rate_time(pairs, *, anchor, reference_rate, rate_bounds, decline_boun
         loss = sum((y-amplitude*g)**2 for (_, y), g in zip(rows, gs))
         return ProfilePoint(b, decline, amplitude*grid.reference_rate, loss)
 
-    float_rows = [(float(t), float(y)) for t, y in rows]
+    # Float sums round differently in another order (plain sum() before Python 3.12).
+    float_rows = sorted((float(t), float(y)) for t, y in rows)
     amplitude_bounds = (float(qlo/grid.reference_rate), float(qhi/grid.reference_rate))
 
     def float_residuals(unit):

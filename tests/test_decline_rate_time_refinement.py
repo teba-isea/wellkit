@@ -1,10 +1,15 @@
 """Off-mesh fits against an independent three-parameter numerical oracle."""
 from fractions import Fraction as F
+from datetime import date, timedelta
 import json
 import math
 from pathlib import Path
+import random
 import unittest
+from unittest import mock
 
+from wellkit import decline
+from wellkit._kernels.decline import classic_rate_time_refinement as refinement
 from wellkit._kernels.decline.classic_rate_time_refinement import refine_rate_time
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases/decline-rate-time-refinement.json"
@@ -16,6 +21,13 @@ def fit(pairs, **changes):
         missing="raise",starts=3,parameter_atol=1e-6,loss_atol=1e-16,loss_rtol=1e-12,
         ambiguity_distance=.02,max_iter=3000,max_evaluations=50000)
     return refine_rate_time(pairs, **(options | changes))
+
+
+def left_to_right(values, start=0):
+    """sum() as Python 3.11 adds floats: each partial sum rounds, so order matters."""
+    for value in values:
+        start = start + value
+    return start
 
 
 class RefinementTests(unittest.TestCase):
@@ -97,6 +109,31 @@ class RefinementTests(unittest.TestCase):
         self.assertEqual(result.solution.initial_rate,0)
         self.assertIn("zero_rate_unidentified",result.diagnostics)
         self.assertEqual(result.solution.rates([0,1,8]),(0,0,0))
+
+    def test_point_order_never_changes_a_free_b_fit(self):
+        pairs = self.data["cases"][1]["pairs"]
+        start = date(2024, 1, 1)
+        points = [decline.RatePoint(start + timedelta(days=int(t)), float(q)) for t, q in pairs]
+        bounds = dict(reference_rate_bbl_day=12, rate_bounds_bbl_day=(1, 20),
+                      decline_bounds_per_day=(0, .5), b_bounds=(0, 1))
+        fits = (
+            fit,
+            lambda rows: decline.fit_rate_time(
+                [points[pairs.index(row)] for row in rows], decline.RateTimeFreeB(**bounds),
+                origin=start),
+            lambda rows: decline.fit_late(
+                [points[pairs.index(row)] for row in rows], decline.LateFreeB(**bounds),
+                origin=start, bdf_since=start, bdf_until=points[-1].at,
+                basis="empirical_arps_bdf"),
+        )
+        shuffled = random.Random(18)
+        orders = [pairs[::-1], *(shuffled.sample(pairs, len(pairs)) for _ in range(4))]
+        # Also with the float sums of Python 3.11, whatever interpreter runs this.
+        with mock.patch.object(refinement, "sum", left_to_right, create=True):
+            for run in fits:
+                reference = run(pairs)
+                for rows in orders:
+                    self.assertEqual(run(rows), reference)
 
     def test_reproducibility_units_missing_and_api_limits(self):
         pairs=self.data["cases"][1]["pairs"]
