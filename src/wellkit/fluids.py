@@ -321,7 +321,12 @@ class OilState:
     A None value has its cause in ``viscosity_unavailable_reason`` or
     ``compressibility_unavailable_reason``. ``outside_data_reasons`` names each
     input beyond the data behind Rs, Bo or compressibility, which are still
-    returned. ``data_ranges`` holds the data of every correlation by name.
+    returned, and so applies to the density made from Rs and Bo.
+    ``data_ranges`` holds the data of every correlation by name.
+
+    ``density_lbm_ft3`` is the reservoir liquid with its dissolved gas (McCain
+    1991, eqs. 7-8). Below Pb it leaves out the free gas, so it is not the
+    density of the oil and gas mixture. It carries the errors of Rs and Bo.
     """
 
     __stability__ = "stable"
@@ -332,6 +337,7 @@ class OilState:
     bubblepoint_pressure_psia: float
     solution_gor_scf_stb: float
     formation_volume_factor_rb_stb: float
+    density_lbm_ft3: float
     compressibility_per_psi: float | None
     dead_oil_viscosity_cp: float | None
     bubblepoint_viscosity_cp: float | None
@@ -540,14 +546,15 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
         | GravityGasState | None = None,
         above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
-    """Black-oil Pb, Rs, Bo, compressibility and viscosity at one pressure.
+    """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     100-325 degF and 130-7000 psia, standard 14.65 psia and 60 degF.
     ``gas_volume_factor`` is only for compressibility below Pb: pass the result of
     ``gas_from_gravity`` or ``gas_volume_factor_from_z`` at the same pressure and
     temperature, or a ``FreeGasVolumeFactor`` with a Bg from elsewhere.
     ``above_bubblepoint_compressibility_per_psi`` holds a measured co constant
-    above Pb in place of the Vazquez-Beggs one. Viscosity and compressibility are
+    above Pb in place of the Vazquez-Beggs one. ``density_lbm_ft3`` is the oil
+    with its dissolved gas, without free gas or water. Viscosity and compressibility are
     None, with a reason, where they alone cannot be given.
     """
     data = black_oil_fluid(fluid)

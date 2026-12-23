@@ -10,6 +10,11 @@ from .oil_transport import (
 
 __all__ = ['checked_oil_state']
 
+# McCain (1991) eq. 52 without salt: the water that oil gravity 60/60 °F refers to.
+_WATER_DENSITY_LBM_FT3 = 62.368
+# McCain (1991) eq. 7: lbm/ft3 of oil per scf/STB of gas of gravity 1.
+_GAS_MASS = .01357
+
 # Gauge pressures of the sources, as absolute pressures with 14.65 psi.
 _DATA_RANGES = {
     'standing_1947': dict(
@@ -78,7 +83,7 @@ def _gas_record(bg, fluid, p):
 
 def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasVolumeFactor | None = None,
                       above_bubblepoint_compressibility_per_psi=None) -> dict:
-    """Black-oil Pb, Rs, Bo, compressibility and viscosity at one pressure.
+    """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     Rs and Bo are refused where no correlation gives them. Compressibility and
     viscosity are None, with a reason, where they alone cannot be given.
@@ -116,7 +121,8 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
             )
         record = _gas_record(gas_volume_factor, values, p)
 
-    ratio = math.sqrt(g / (141.5 / (131.5 + api)))
+    oil_gravity = 141.5 / (131.5 + api)
+    ratio = math.sqrt(g / oil_gravity)
     co = co_reason = definition = branch = None
     extra = []
     if p < pb:
@@ -203,9 +209,12 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
                     live = _positive(value, 'viscosity_cp')
     reason = '; '.join(dict.fromkeys(bubble_reasons + live_reasons)) or None
 
+    # Rs stays at Rsb above Pb, so eq. 7 there is eq. 8 with the co that gave Bo.
+    density = (_WATER_DENSITY_LBM_FT3*oil_gravity + _GAS_MASS*rs*g) / bo
     return dict(
         phase=phase, pressure_psia=p, temperature_f=t, bubblepoint_pressure_psia=pb,
         solution_gor_scf_stb=rs, formation_volume_factor_rb_stb=_positive(bo, 'formation_volume_factor_rb_stb'),
+        density_lbm_ft3=_positive(density, 'density_lbm_ft3'),
         compressibility_per_psi=co, dead_oil_viscosity_cp=dead, bubblepoint_viscosity_cp=bubble,
         viscosity_cp=live, solution_gor_derivative_scf_stb_per_psi=drs,
         formation_volume_factor_derivative_rb_stb_per_psi=dbo,

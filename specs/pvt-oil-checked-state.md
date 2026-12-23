@@ -4,7 +4,7 @@
 
 Contract `pvt-oil-checked-state/v2`, stable through `wellkit.fluids.oil` and
 `oil_bubblepoint`, with the records `BlackOil` and `OilState`, also through
-`wellkit.call` and as JSON. One state gives Pb, Rs, Bo, compressibility and
+`wellkit.call` and as JSON. One state gives Pb, Rs, Bo, density, compressibility and
 dead, bubblepoint and live viscosity of a black oil at one pressure. Version 2
 merges the former `oil_equilibrium` into `oil`.
 
@@ -116,7 +116,51 @@ Bg comes from the caller, as a `gas_from_gravity` or
 conditions, or a `FreeGasVolumeFactor`; 0 < Bg <= 1. A gas state whose viscosity
 is `None` is accepted. Rs, Bo and Pb need no gas state.
 
-`oil` returns no oil density.
+### Density
+
+`density_lbm_ft3` is McCain's mass balance, eq. 7: the mass of one stock-tank
+barrel of oil and of the gas dissolved in it, over the volume they take in the
+reservoir.
+
+```text
+rho = (rho_sto + 0.01357*Rs*gas_gravity)/Bo     rho_sto = 62.368*oil_gravity
+```
+
+rho in lbm/ft3, with the Rs and Bo of the same state. Above Pb, Rs stays at Rsb
+and the expression is `rho_b*Bob/Bo`. With a constant co that is McCain's eq. 8,
+`rho_b*exp(co*(p - Pb))`. With the Vazquez–Beggs co, which changes with
+pressure, it is `rho_b*(p/Pb)^K`. The co reported at p, put into eq. 8 as if it
+were constant, would contradict Bo, so it is not used. Both sides give the same
+density at Pb.
+
+- **Water.** McCain does not say which water density turns oil gravity into
+  rho_sto. 62.368 lbm/ft3 is used: his eq. 52 (p. 269) for water without salt at
+  60 °F and 14.65 psia, which `fluids.water` also uses. Oil gravity is relative to
+  water at 60 °F. The Handbook uses 62.42796, which is 1 g/cm3 and 0.10 % higher.
+- **0.01357** is a change of units, not a fit: air of 29 lbm/lbmol (McCain eq. 26)
+  over 380.7 scf/lbmol at 60 °F and 14.65 psia and 5.614583 ft3/bbl gives 0.013568.
+- **Range.** The one of this contract. The density adds no limit. A reason in
+  `outside_data_reasons` for Rs, Bo or co applies to it too. It is never `None`.
+- **Uncertainty.** An error in Bo passes whole to the density, with the opposite
+  sign. McCain states that in practice the result is within 5 % of laboratory
+  values (p. 267). That figure is his and was not measured here.
+- **Gas gravity.** McCain asks for a weighted average of the separator and
+  stock-tank gas gravities, and says the separator one gives adequate results. `BlackOil` has one
+  gravity and uses it at every pressure.
+- **What it is not.** It is the oil with its dissolved gas. Below Pb it leaves out
+  the free gas, so it is not the density of the oil and gas mixture or of a
+  flowing well column. Water is not included.
+
+Worked by hand, 180 °F, 35 °API, gas gravity 0.75 and Rsb 600 scf/STB. Oil
+gravity is 141.5/166.5 = 0.849850, rho_sto is 53.00344 lbm/ft3 and Pb is
+2463.011 psia:
+
+| Pressure, psia | Rs | Bo | 0.01357 Rs gas_gravity | Density, lbm/ft3 |
+| --- | --- | --- | --- | --- |
+| 1500 | 332.7297 | 1.202733 | 3.38636 | 56.38979/1.202733 = 46.8847 |
+| Pb | 600 | 1.335189 | 6.10650 | 59.10994/1.335189 = 44.2708 |
+| 4000, Vazquez–Beggs co | 600 | 1.308148 | 6.10650 | 59.10994/1.308148 = 45.1860 |
+| 4000, co 0.00001 1/psi | 600 | 1.314824 | 6.10650 | 59.10994/1.314824 = 44.9565 |
 
 Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
 every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig
@@ -176,13 +220,14 @@ Outside the data:
 | The same, Rs at 1930 psia | 350 scf/STB, a chart reading | 2.6 %, the same 2.1 % in pressure |
 | Standing Fig. 8: Bo of the same oil | 1.22, a chart reading | 0.005 |
 | Handbook Example 6.1: Pb at 120 °F, 37.9 °API, gravity 0.804, 769 scf/STB | 2,316 psia | 0.5 psia |
+| Handbook Example 6.1, step 11: density at 4500 psia with the printed Bo of 1.346 | 45.0 lbm/ft3 | 0.2 % |
 | Blasingame A-9: co at 4000 and 2620 psia, 220 °F | 0.000014134 and 0.000021579 | print rounding |
 | Blasingame A-9: dead, live at 2100 psia and at Pb, undersaturated viscosity | 1.1520, 0.4082, 0.3603, 0.4165 cP | print rounding |
 
 The A-9 viscosities are at 220 °F, above the Ng–Egbogah data, so the public
 function returns `None` there and they are checked on the internal equations.
 
-Two known differences with Example 6.1 remain:
+Three known differences with Example 6.1 remain:
 
 - Its Standing Bo is 1.410. It is another published fit of the same chart,
   0.972 + 0.000147*F^1.175. This contract gives 1.3994, 0.75 % lower.
@@ -191,6 +236,9 @@ Two known differences with Example 6.1 remain:
   3.141e10*T^-3.444*log10(API)^(10.313*log10(T) - 36.447); the page does not
   print the value). This
   contract enters with Ng–Egbogah (2.555 cP) and gives 0.546 cP, 6 % higher.
+- Its density of 45.0 lbm/ft3 uses Bo 1.346 from other correlations, 0.0136 and
+  water of 62.42796 lbm/ft3. With that Bo this contract gives 44.94, 0.14 % lower.
+  With its own Bo of 1.3627 it gives 44.39, 1.4 % lower.
 
 A-9 prints Bo = 1.4373 at 4000 psia from its own Bob 1.4656 and Pb 2620 psia and
 a constant co: 1.4656*exp(-0.000014134*1380). Integrating co = K/p from the same
@@ -199,6 +247,7 @@ public function also has its own Standing Bob (1.4548) and Pb (2613.4 psia) and
 returns 1.4202; with the printed co held constant it returns 1.4266.
 
 Independent checks of what follows from definitions: values are continuous at Pb;
+above Pb the numerical derivative of ln(density) equals the co;
 above Pb the co equals minus the numerical derivative of ln Bo, and a numerical
 quadrature of K/p reproduces Bo; below Pb the balance is rebuilt from numerical
 derivatives of Rs and Bo.
