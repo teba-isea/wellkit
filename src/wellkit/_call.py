@@ -16,7 +16,9 @@ from .serialize import _decode, to_dict
 # The wheel contains only the library. Tests compare these entries with
 # specs/catalog.toml, where the operation contracts are published.
 _OPERATIONS = {
+    "decline.convert_decline": (decline.convert_decline, 1),
     "decline.effective_to_nominal": (decline.effective_to_nominal, 1),
+    "decline.eur_sensitivity": (decline.eur_sensitivity, 1),
     "decline.fit_late": (decline.fit_late, 1),
     "decline.fit_monthly": (decline.fit_monthly, 1),
     "decline.fit_rate_cumulative": (decline.fit_rate_cumulative, 1),
@@ -28,6 +30,7 @@ _OPERATIONS = {
     "decline.reanchor": (decline.reanchor, 1),
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
+    "decline.solve_target_eur": (decline.solve_target_eur, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),
@@ -42,6 +45,7 @@ _OPERATIONS = {
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
     "reservoir.productivity": (reservoir.productivity, 1),
     "series.average_daily_rate": (series.average_daily_rate, 1),
+    "series.bourdet_derivative": (series.bourdet_derivative, 1),
     "series.combine_columns": (series.combine_columns, 1),
     "series.convert_series": (series.convert_series, 1),
     "series.cumulative_reduce": (series.cumulative_reduce, 1),
@@ -213,6 +217,10 @@ def call(operation_id: str, request: dict) -> dict:
             if getattr(type(value), "__stability__", None) == "experimental":
                 raise WellkitError("experimental options have no stable call contract",
                                    code="experimental_operation", field=key)
+        if (name == "decline.eur_sensitivity"
+                and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):
+            raise WellkitError("only method='ordinary' has a stable call contract",
+                               code="experimental_operation", field="options.method")
         if diagnostics:
             window = {key: arguments.get(key) for key in ("history", "start", "stop")}
 

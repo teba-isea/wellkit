@@ -7,6 +7,7 @@ from numbers import Real
 from sys import maxsize
 from typing import Iterable
 
+from ..._errors import WellkitError
 from ..._validation import _iterable
 from ._error import SeriesError
 
@@ -95,21 +96,57 @@ def _weighted_slope(values, i, left, right, h_left, h_right):
     try:
         return float(exact)
     except OverflowError as exc:
-        raise SeriesError("numeric_range") from exc
+        raise SeriesError("numeric_range",
+                          f"the derivative at sample {i} exceeds floating-point range",
+                          field=f"values[{i}]") from exc
+
+
+def _sample(value, code: str, field: str) -> float:
+    try:
+        return _number(value, code)
+    except SeriesError as exc:
+        if isinstance(exc.__cause__, OverflowError):
+            got = "a number beyond the floating-point range"
+        else:
+            got = repr(value) if type(value) in (float, type(None), bool) else type(value).__name__
+        raise SeriesError(code, f"{field} must be a finite real number, got {got}",
+                          field=field) from exc
+
+
+def _samples(values, code: str, field: str) -> tuple[float, ...]:
+    try:
+        items = _iterable(values, field, code="invalid_samples")
+    except WellkitError as exc:
+        raise SeriesError("invalid_samples", str(exc), field=field) from exc
+    return tuple(_sample(value, code, f"{field}[{index}]") for index, value in enumerate(items))
 
 
 def bourdet_derivative(times: Iterable[float], values: Iterable[float], *,
                        smoothing_decades: float) -> tuple[float, ...]:
-    """Estimate dy/dln(t) at positive, strictly increasing sample times."""
-    window = _number(smoothing_decades, "invalid_smoothing")
+    """Estimate dy/dln(t) at positive, strictly increasing sample times.
+
+    ``times`` take any one time unit and the result has the unit of ``values``.
+    ``smoothing_decades`` is the smoothing length in log10(t) cycles.
+    """
+    window = _sample(smoothing_decades, "invalid_smoothing", "smoothing_decades")
     if window < 0:
-        raise SeriesError("invalid_smoothing")
-    t = tuple(_number(x, "invalid_time") for x in _iterable(times, "times", code="invalid_samples"))
-    y = tuple(_number(v, "invalid_samples") for v in _iterable(values, "values", code="invalid_samples"))
+        raise SeriesError("invalid_smoothing",
+                          f"smoothing_decades must be 0 or more log10 cycles, got {window!r}",
+                          field="smoothing_decades")
+    t = _samples(times, "invalid_time", "times")
+    y = _samples(values, "invalid_samples", "values")
     if len(t) != len(y) or len(t) < 2:
-        raise SeriesError("invalid_samples")
-    if t[0] <= 0 or any(left >= right for left, right in zip(t, t[1:])):
-        raise SeriesError("invalid_time")
+        raise SeriesError("invalid_samples",
+                          f"times and values need the same length of at least 2, got {len(t)} and {len(y)}",
+                          field="values" if len(t) != len(y) else "times")
+    if t[0] <= 0:
+        raise SeriesError("invalid_time", f"times[0] must be greater than 0, got {t[0]!r}",
+                          field="times[0]")
+    for index in range(1, len(t)):
+        if t[index - 1] >= t[index]:
+            raise SeriesError("invalid_time",
+                              f"times must increase strictly, got {t[index]!r} after {t[index - 1]!r}",
+                              field=f"times[{index}]")
 
     last = len(t) - 1
     result = []
@@ -124,6 +161,3 @@ def bourdet_derivative(times: Iterable[float], values: Iterable[float], *,
         h_left, h_right = _log_span(t[left], time), _log_span(time, t[right])
         result.append(_weighted_slope(y, i, left, right, h_left, h_right))
     return tuple(result)
-
-
-bourdet_derivative.__stability__ = "experimental"

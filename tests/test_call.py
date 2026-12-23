@@ -41,6 +41,18 @@ WELL = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10, viscos
                                    well_radius_m=0.1, side_x_m=1000, side_y_m=1000, skin=1)
 
 REQUESTS = {
+    "decline.convert_decline": {"value": .5, "from_period_days": 30, "to_period_days": 1,
+                                "from_convention": "secant", "to_convention": "nominal", "b": .5,
+                                "from_unit": "fraction", "to_unit": "percent"},
+    "decline.eur_sensitivity": {
+        "points": tuple(d.RatePoint(date(2024, month, 1), 100 * .9**month) for month in range(1, 7)),
+        "start": JAN, "stop": date(2024, 7, 1), "b_scenarios": (0, 1), "as_of": date(2024, 7, 1),
+        "historical_bbl": 1000, "minimum_rate_bbl_day": 5,
+        "options": d.RateTimeOptions(rate_bounds_bbl_day=(1, 1000),
+                                     decline_bounds_per_day=(0, .1))},
+    "decline.solve_target_eur": {"anchor": JAN, "historical_bbl": 0, "target_total_bbl": 9000,
+                                 "q0_bbl_day": 80, "b": .5, "minimum_rate_bbl_day": 20,
+                                 "decline_bounds_per_day": (.001, .03)},
     "multiphase.forecast_gas": {
         "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
         "cgr": mp.ConstantRatio("CGR", 4), "wgr": mp.ConstantRatio("WGR", 1), "gas_basis": BASIS,
@@ -124,6 +136,7 @@ REQUESTS = {
     "series.select_dates": {"observations": OBS, "dates": (JAN, FEB), "duplicates": "all",
                             **METHOD},
     "series.select_positions": {"observations": OBS, "positions": (0, 1, 3), "missing": "null"},
+    "series.bourdet_derivative": {"times": (1, 2, 4), "values": (0, 1, 3), "smoothing_decades": 0},
     "series.shift_date": {"at": date(2024, 1, 31), "months": 1, "month_end": "clip"},
     "typewell.align": {"observations": WELLS, "anchor": t.EventMonth(months={"a": JAN}), "factors": None},
     "typewell.cohort_volumes": {"observations": WELLS, "anchor": t.FirstValid(), "base_month": JAN,

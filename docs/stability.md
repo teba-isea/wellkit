@@ -53,15 +53,12 @@ option marks describe compatibility in the stable modules.
 | `wellkit.decline.ArpsSegment` | Entire export |
 | `wellkit.decline.ArpsTransition` | Entire export |
 | `wellkit.decline.GeneralArpsProfile` | Entire export |
-| `wellkit.decline.convert_decline` | Entire export |
 | `wellkit.decline.CumulativeTimeFit` | Entire export |
 | `wellkit.decline.CumulativeTimePoint` | Entire export |
 | `wellkit.decline.Plateau` | Entire export |
 | `wellkit.decline.ProductionCurve` | Entire export |
 | `wellkit.decline.Ramp` | Entire export |
-| `wellkit.decline.TargetEUR` | Entire export |
 | `wellkit.decline.fit_cumulative_time` | Entire export |
-| `wellkit.decline.solve_target_eur` | Entire export |
 | `wellkit.decline.forecast` | With `ArpsProfile` or `ProductionCurve` |
 | `wellkit.decline.FreeB` | Entire export |
 | `wellkit.decline.FreeBMonthlyFit` | Entire export |
@@ -75,11 +72,15 @@ option marks describe compatibility in the stable modules.
 | `wellkit.production.compare_monthly` | With `FreeB` |
 | `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 
-### Experimental decline, modular monthly fitting and log-time diagnostics
+`wellkit.decline.eur_sensitivity` is stable with `RateTimeOptions(method="ordinary")`.
+Its `"soft_l1"` and `"ransac"` methods, with `loss_scale_bbl_day` and
+`RansacControls`, remain experimental and `wellkit.call` rejects them with
+`experimental_operation`. Used directly from Python they emit no warning.
+
+### Experimental decline and modular monthly fitting
 
 These exports are available through Python and may change in any minor
-release. First access to `series.bourdet_derivative` issues an experimental
-warning. The other exports in this table are silent on import.
+release. Importing them emits no stability warnings.
 
 | Export | Experimental scope |
 | --- | --- |
@@ -88,12 +89,7 @@ warning. The other exports in this table are silent on import.
 | `wellkit.decline.THMExponentialTerminal` | Entire export |
 | `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.RateTimeOptions` | Entire export |
-| `wellkit.decline.WindowedRateTimeFit` | Entire export |
-| `wellkit.decline.EURScenario` | Entire export |
-| `wellkit.decline.EURSensitivity` | Entire export |
 | `wellkit.decline.fit_rate_time_window` | Entire export |
-| `wellkit.decline.eur_sensitivity` | Entire export |
 | `wellkit.decline.FitStart` | Entire export |
 | `wellkit.decline.HistoricalRateAttempt` | Entire export |
 | `wellkit.decline.HistoricalRateFit` | Entire export |
@@ -119,7 +115,6 @@ warning. The other exports in this table are silent on import.
 | `wellkit.decline.compare_monthly_rate_curves` | Entire export |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
 | `wellkit.decline.fit_monthly_rate_transformed` | Entire export |
-| `wellkit.series.bourdet_derivative` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |
 | `wellkit.production.MonthlyTHM` | Entire export |
 | `wellkit.production.THMRecipeP` | Entire export |

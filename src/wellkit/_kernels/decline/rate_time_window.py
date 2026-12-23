@@ -22,7 +22,7 @@ class RansacControls:
 
 @dataclass(frozen=True, kw_only=True)
 class RateTimeOptions:
-    __stability__ = "experimental"
+    """Bounds and estimator; only method="ordinary" is stable."""
 
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
@@ -34,8 +34,6 @@ class RateTimeOptions:
 
 @dataclass(frozen=True)
 class WindowedRateTimeFit:
-    __stability__ = "experimental"
-
     model: Arps
     stop: date
     b_bounds: tuple[float, float] | None
@@ -56,8 +54,6 @@ class WindowedRateTimeFit:
 
 @dataclass(frozen=True)
 class EURScenario:
-    __stability__ = "experimental"
-
     b: float
     fit: WindowedRateTimeFit | None
     remaining_days: float | None
@@ -69,8 +65,6 @@ class EURScenario:
 
 @dataclass(frozen=True)
 class EURSensitivity:
-    __stability__ = "experimental"
-
     as_of: date
     historical_bbl: float
     minimum_rate_bbl_day: float
@@ -80,51 +74,82 @@ class EURSensitivity:
 
 
 def validate_window(start, stop):
-    if type(start) is not date or type(stop) is not date or start >= stop:
-        raise WellkitError("start and stop must be dates with start before stop", code="invalid_window")
+    for name, value in (("start", start), ("stop", stop)):
+        if type(value) is not date:
+            raise WellkitError(f"{name} must be a datetime.date without time",
+                               code="invalid_window", field=name)
+    if start >= stop:
+        raise WellkitError(f"start ({start}) must be before stop ({stop})",
+                           code="invalid_window", field="stop")
+
+
+def _got(value):
+    # repr() of a huge int raises; describe it by size instead.
+    if type(value) is int and value.bit_length() > 128:
+        return f"a {value.bit_length()}-bit integer"
+    if type(value) is str:
+        return repr(value) if len(value) <= 40 else f"{value[:40]!r}..."
+    return repr(value) if type(value) in (int, float, type(None)) else type(value).__name__
 
 
 def _number(value, name, code):
     if not _finite_number(value):
-        raise WellkitError(f"{name} must be a finite real number", code=code)
+        raise WellkitError(f"{name} must be a finite real number, got {_got(value)}",
+                           code=code, field=name)
     return float(value)
 
 
 def _bounds(values, name, code):
     if not isinstance(values, (list, tuple)) or len(values) != 2:
-        raise WellkitError(f"{name} must be a pair of bounds", code=code)
+        raise WellkitError(f"{name} must be a pair of bounds", code=code, field=name)
     lo, hi = (_number(value, name, code) for value in values)
     if not 0 <= lo < hi:
-        raise WellkitError(f"{name} must have nonnegative increasing bounds", code=code)
+        raise WellkitError(f"{name} must have nonnegative increasing bounds, got ({lo!r}, {hi!r})",
+                           code=code, field=name)
     return lo, hi
 
 
 def _options(options):
     code = "invalid_options"
     if type(options) is not RateTimeOptions:
-        raise WellkitError("options must be RateTimeOptions", code=code)
-    rates = _bounds(options.rate_bounds_bbl_day, "rate_bounds_bbl_day", code)
-    declines = _bounds(options.decline_bounds_per_day, "decline_bounds_per_day", code)
-    if rates[0] == 0 or type(options.max_nfev) is not int or options.max_nfev <= 0:
-        raise WellkitError("lower rate bound and max_nfev must be positive", code=code)
+        raise WellkitError("options must be RateTimeOptions", code=code, field="options")
+    rates = _bounds(options.rate_bounds_bbl_day, "options.rate_bounds_bbl_day", code)
+    declines = _bounds(options.decline_bounds_per_day, "options.decline_bounds_per_day", code)
+    if rates[0] == 0:
+        raise WellkitError("the lower rate_bounds_bbl_day must be above 0 bbl/day, got 0",
+                           code=code, field="options.rate_bounds_bbl_day")
+    if type(options.max_nfev) is not int or options.max_nfev <= 0:
+        raise WellkitError(f"max_nfev must be a positive integer, got {_got(options.max_nfev)}",
+                           code=code, field="options.max_nfev")
     if type(options.method) is not str or options.method not in ("ordinary", "soft_l1", "ransac"):
-        raise WellkitError("unknown rate-time method", code=code)
+        raise WellkitError("method must be 'ordinary', 'soft_l1' or 'ransac', got "
+                           f"{_got(options.method)}", code=code, field="options.method")
     scale, ransac = options.loss_scale_bbl_day, options.ransac
     if (scale is not None) != (options.method == "soft_l1"):
-        raise WellkitError("only soft_l1 requires a loss scale", code=code)
+        raise WellkitError("only soft_l1 takes a loss scale, and requires one: got method "
+                           f"{options.method!r} with loss_scale_bbl_day {_got(scale)}",
+                           code=code, field="options.loss_scale_bbl_day")
     if (ransac is not None) != (options.method == "ransac"):
-        raise WellkitError("only ransac requires RansacControls", code=code)
+        raise WellkitError("only ransac takes RansacControls, and requires them: got method "
+                           f"{options.method!r} with ransac {type(ransac).__name__}",
+                           code=code, field="options.ransac")
     if scale is not None:
-        scale = _number(scale, "loss_scale_bbl_day", code)
+        scale = _number(scale, "options.loss_scale_bbl_day", code)
         if scale <= 0:
-            raise WellkitError("loss scale must be positive", code=code)
+            raise WellkitError(f"loss_scale_bbl_day must be above 0 bbl/day, got {scale!r}",
+                                code=code, field="options.loss_scale_bbl_day")
     if ransac is not None:
-        if (type(ransac) is not RansacControls or type(ransac.seed) is not int
-                or ransac.seed < 0 or type(ransac.trials) is not int or ransac.trials <= 0):
-            raise WellkitError("RANSAC needs an integer seed ≥ 0 and trials > 0", code=code)
-        threshold = _number(ransac.threshold_bbl_day, "threshold_bbl_day", code)
+        if type(ransac) is not RansacControls:
+            raise WellkitError(f"ransac must be RansacControls, got {type(ransac).__name__}",
+                               code=code, field="options.ransac")
+        for name, value, floor in (("seed", ransac.seed, 0), ("trials", ransac.trials, 1)):
+            if type(value) is not int or value < floor:
+                raise WellkitError(f"RANSAC {name} must be an integer of at least {floor}, "
+                                   f"got {_got(value)}", code=code, field=f"options.ransac.{name}")
+        threshold = _number(ransac.threshold_bbl_day, "options.ransac.threshold_bbl_day", code)
         if threshold <= 0:
-            raise WellkitError("RANSAC threshold must be positive", code=code)
+            raise WellkitError(f"RANSAC threshold_bbl_day must be above 0 bbl/day, got {threshold!r}",
+                               code=code, field="options.ransac.threshold_bbl_day")
         ransac = replace(ransac, threshold_bbl_day=threshold)
     return replace(options, rate_bounds_bbl_day=rates, decline_bounds_per_day=declines,
                    loss_scale_bbl_day=scale, ransac=ransac)
@@ -138,17 +163,19 @@ def _exponents(b, b_bounds):
     else:
         b = _number(b, "b", "invalid_b")
     if (b_bounds[1] > 1 if b_bounds is not None else not 0 <= b <= 1):
-        raise WellkitError("Arps b must be in [0, 1]", code="invalid_b")
+        raise WellkitError(f"Arps b must be in [0, 1], got {b if b_bounds is None else b_bounds!r}",
+                           code="invalid_b", field="b" if b_bounds is None else "b_bounds")
     return b, b_bounds
 
 
 def _observations(rows):
     indices, dates, rates = [], [], []
     for index, at, value in rows:
-        rate = _number(value, "selected rate", "invalid_observation")
+        rate = _number(value, f"points[{index}].rate_bbl_day", "invalid_observation")
         if rate < 0 or (dates and at <= dates[-1]):
-            raise WellkitError("selected rates must be nonnegative and dates strictly increasing",
-                               code="invalid_observation")
+            raise WellkitError("selected rates must be 0 bbl/day or more with strictly increasing "
+                               f"dates, got {rate!r} bbl/day on {at} at points[{index}]",
+                               code="invalid_observation", field=f"points[{index}]")
         indices.append(index)
         dates.append(at)
         rates.append(rate)
@@ -196,9 +223,11 @@ def _fit(data, *, start, stop, b, b_bounds, options):
     indices, dates, rates = data
     parameters = 2 if b_bounds is None else 3
     if len(rates) <= parameters:
-        raise WellkitError("fit needs more observations than free parameters", code="insufficient_data")
+        raise WellkitError(f"fit needs more than {parameters} observations in [start, stop), "
+                           f"got {len(rates)}", code="insufficient_data", field="points")
     if all(left <= right for left, right in zip(rates, rates[1:])):
-        raise WellkitError("window is flat or nondecreasing", code="non_declining_fit")
+        raise WellkitError("the rates in [start, stop) are flat or nondecreasing",
+                           code="non_declining_fit", field="points")
     np, _, least_squares = dependencies("windowed rate-time fitting")
     span = (dates[-1] - start).days
     rate_scale = min(max(rates), options.rate_bounds_bbl_day[1])
@@ -314,16 +343,26 @@ def _remaining(model, as_of, limit):
 def sensitivity(rows, *, start, stop, b_scenarios, as_of, historical_bbl, minimum_rate_bbl_day,
                 options):
     if type(as_of) is not date or as_of < stop:
-        raise WellkitError("as_of must be a date on or after stop", code="invalid_eur")
+        raise WellkitError(f"as_of must be a datetime.date on or after stop ({stop})",
+                           code="invalid_eur", field="as_of")
     historical_bbl = _number(historical_bbl, "historical_bbl", "invalid_eur")
     limit = _number(minimum_rate_bbl_day, "minimum_rate_bbl_day", "invalid_eur")
     if historical_bbl < 0 or limit <= 0:
-        raise WellkitError("EUR needs nonnegative history and a positive rate cutoff",
-                           code="invalid_eur")
-    exponents = tuple(_number(b, "scenario exponent", "invalid_scenarios")
-                      for b in _iterable(b_scenarios, "b_scenarios", code="invalid_scenarios"))
+        name, value, unit, limit_text = (
+            ("historical_bbl", historical_bbl, "bbl", "0 or more") if historical_bbl < 0
+            else ("minimum_rate_bbl_day", limit, "bbl/day", "above 0"))
+        raise WellkitError(f"{name} must be {limit_text} {unit}, got {value!r}",
+                           code="invalid_eur", field=name)
+    try:
+        scenario_values = _iterable(b_scenarios, "b_scenarios", code="invalid_scenarios")
+    except WellkitError as error:
+        error.field = "b_scenarios"
+        raise
+    exponents = tuple(_number(b, f"b_scenarios[{index}]", "invalid_scenarios")
+                      for index, b in enumerate(scenario_values))
     if not exponents or len(set(exponents)) != len(exponents):
-        raise WellkitError("provide distinct scenario exponents", code="invalid_scenarios")
+        raise WellkitError("b_scenarios must hold at least one exponent and no repeats, got "
+                           f"{exponents!r}", code="invalid_scenarios", field="b_scenarios")
     options = _options(options)
     data = _observations(rows)
     scenarios, totals = [], []

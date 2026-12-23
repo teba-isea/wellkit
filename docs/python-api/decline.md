@@ -75,6 +75,11 @@ returned limits span successful scenarios and the result retains each
 scenario failure. The range describes sensitivity to the supplied exponents
 and cutoff. It carries no probability or confidence level.
 
+`eur_sensitivity` is stable with `method="ordinary"` and available through
+`wellkit.call`. With `"soft_l1"` or `"ransac"` it remains experimental and
+`wellkit.call` rejects it with `experimental_operation`. Calling those
+methods directly from Python emits no warning.
+
 See the [worked example](../../examples/robust_rate_time.py) and
 [specification](../../specs/decline-rate-time-robust.md) for the objectives,
 fit and scenario failures, and extrapolation limits.
@@ -606,12 +611,11 @@ decline.effective_to_nominal(50, interval=4, b=1, convention="secant", effective
 ## Extended Arps profiles
 
 `convert_decline(value, *, from_period_days, to_period_days,
-from_convention="nominal", to_convention="nominal", b=0,
-from_unit="fraction", to_unit="fraction")` converts a nominal slope or an
-effective loss at a shared starting instant. Supply each fixed period in days
-and choose `"nominal"`, `"tangent"` or `"secant"` for each representation.
-Fraction is the default for both units. Secant supports b above 1, and signed
-growth when b and decline are both negative. An effective loss close to 100%
+from_convention, to_convention, b, from_unit, to_unit)` converts a nominal slope
+or an effective loss at a shared starting instant. Supply each fixed period in
+days, choose `"nominal"`, `"tangent"` or `"secant"` for each representation and
+`"fraction"` or `"percent"` for each unit. No argument has a default. Secant
+supports b above 1, and signed growth when b and decline are both negative. An effective loss close to 100%
 can lose precision on round-trip.
 
 `ArpsProfile(anchor, q0_bbl_day, decline_per_day, b, *, end_days=None,
@@ -630,7 +634,8 @@ supply the new nonnegative `decline_per_day` on the transition. A terminal
 decline threshold switches the last declining segment to exponential where it
 reaches that threshold. Diagnostics use the segment to the right of a knot.
 
-The profile and conversion are experimental Python APIs.
+The conversion is stable and available through `wellkit.call`. The profiles are
+experimental Python APIs.
 [Equations and domain](../../specs/arps-profiles.md) ·
 [Runnable example](../../examples/arps_profiles.py)
 
@@ -648,8 +653,9 @@ field names, units and domains. See the [general profile contract](../../specs/p
 
 ## Classic production scenarios
 
-These experimental Python operations use nominal decline per day and surface
-volumes in bbl. See the [equations and assumptions](../../specs/classic-production.md)
+These operations use nominal decline per day and surface volumes in bbl.
+`solve_target_eur` and `TargetEUR` are stable and available through
+`wellkit.call`; the curve, its stages and the cumulative fit are experimental. See the [equations and assumptions](../../specs/classic-production.md)
 and [runnable example](../../examples/classic_production.py).
 
 - `ProductionCurve(anchor, q0_bbl_day, decline_per_day, b, *, ramp=None, plateau=None,
