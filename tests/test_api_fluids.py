@@ -301,6 +301,16 @@ class FluidsApiTest(unittest.TestCase):
                 fluids.gas_volume_factor_from_z(**dict(good, **{field: value}))
             self.assertEqual(caught.exception.field, field)
 
+    def test_unrepresentable_gas_volume_factor_names_the_result(self):
+        for z, pressure in ((1e300, 1e-300), (1e-300, 1e300)):
+            with self.subTest(z=z), self.assertRaises(WellkitError) as caught:
+                fluids.gas_volume_factor_from_z(
+                    pressure_psia=pressure, temperature_f=140, z_factor=z, standard_z_factor=1)
+            self.assertEqual(caught.exception.code, "numeric_range")
+            self.assertTrue(caught.exception.field.startswith("formation_volume_factor_"))
+            self.assertNotIn("((", str(caught.exception))
+            self.assertNotIn("599.67", str(caught.exception))
+
     def test_names_from_0_6_0_warn_and_agree(self):
         new = fluids.gas_volume_factor_from_z(
             pressure_psia=2000, temperature_f=140, z_factor=.8, standard_z_factor=1)

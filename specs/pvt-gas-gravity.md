@@ -80,6 +80,10 @@ water standard conditions are not taken.
 
 ## Outputs
 
+This section describes the private kernel records. The public
+`fluids.PseudocriticalProperties` has `pseudocritical_pressure_psia` and
+`pseudocritical_temperature_f` (°F).
+
 `pseudocritical_mccain` returns immutable `PseudocriticalProperties` with
 `pressure_psia` and `temperature_rankine`. `pseudoreduced_mccain` returns
 immutable `PseudoreducedState` with `pressure_reduced` and `temperature_reduced`,

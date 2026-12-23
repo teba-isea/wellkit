@@ -150,6 +150,18 @@ def _public_names(**rankine: tuple[float, str]) -> Iterator[None]:
         raise type(error)(error.code, field, value, expected, unit=unit) from None
 
 
+@contextmanager
+def _finite_ratio() -> Iterator[None]:
+    """Report an unrepresentable Bg as the result, not as the kernel's terms."""
+    try:
+        yield
+    except GasGravityInputError as error:
+        if error.code != "numeric_range" or not isinstance(error.value, tuple):
+            raise
+        raise GasGravityInputError(
+            error.code, error.field, float("inf"), "a finite Bg", unit=error.unit) from None
+
+
 @dataclass(frozen=True, kw_only=True)
 class FreeGasVolumeFactor:
     """External dry-gas Bg at a liquid row's pressure and temperature.
@@ -557,7 +569,7 @@ def gas_volume_factor_from_z(*, pressure_psia: float, temperature_f: float,
     temperature, rankine = _temperature(temperature_f, "temperature_f", GasGravityInputError)
     standard, standard_rankine = _temperature(
         standard_temperature_f, "standard_temperature_f", GasGravityInputError)
-    with _public_names():
+    with _public_names(), _finite_ratio():
         result = bg_from_z(pressure_psia=pressure_psia, temperature_rankine=rankine,
                            z_factor=z_factor, standard_pressure_psia=standard_pressure_psia,
                            standard_temperature_rankine=standard_rankine,

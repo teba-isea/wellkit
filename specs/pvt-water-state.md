@@ -57,7 +57,9 @@ pressure correction, including its negative slope near 20 C.
 
 `liquid_state(temperature_f, pressure_psia, salinity_weight_percent,
 bubble_point_psia, salinity_basis, viscosity_basis)` returns immutable
-`WaterLiquidState` with nested public `WaterEquilibrium`, liquid Cw (psi^-1),
+`WaterLiquidState` with the nested private kernel record `WaterEquilibrium` (the
+public record of that name uses `formation_volume_factor_rb_stb` and
+`solution_gwr_scf_stb`), liquid Cw (psi^-1),
 viscosity (cP), molality and explicit basis labels.
 
 Required acknowledgements:

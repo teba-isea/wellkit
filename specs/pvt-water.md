@@ -46,6 +46,8 @@ result = volumetrics_mccain(
 # result.stock_tank_density_lbm_ft3: reference density
 ```
 
+The public `fluids.WaterVolumetrics` names the first value
+`formation_volume_factor_rb_stb`; this section describes the private kernel record.
 Output `WaterVolumetrics` is an immutable dataclass with those three `float`s and
 `standard_temperature_f=60.0`, `standard_pressure_psia=14.65`. Bw=1 is not forced
 at the reference nor is evaluation outside the range accepted to obtain it. The
