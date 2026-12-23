@@ -16,7 +16,7 @@ def reject_constant(token):
 
 def load_cases():
     # parse_constant rejects nonstandard tokens, while legal 1e309 reaches the API
-    # as binary64 infinity and must produce NON_FINITE_INPUT, never None.
+    # as binary64 infinity and must produce invalid_number, never None.
     return json.loads(FIXTURE.read_text(), parse_constant=reject_constant)['cases']
 
 
@@ -25,7 +25,8 @@ class GridSubtractAlignedTests(unittest.TestCase):
         with self.assertRaises(GridError) as raised:
             subtract_aligned(a, b)
         self.assertEqual(raised.exception.code, code)
-        self.assertEqual(str(raised.exception), code)
+        self.assertTrue(raised.exception.field)
+        self.assertIn("Expected ", str(raised.exception))
 
     def test_fixture_through_public_api(self):
         cases = load_cases()
@@ -64,7 +65,7 @@ class GridSubtractAlignedTests(unittest.TestCase):
             for key in ('x', 'y', 'values'):
                 bad = copy.deepcopy(b)
                 bad[key][0] = value
-                self.assert_code('NON_FINITE_INPUT', a, bad)
+                self.assert_code('invalid_number', a, bad)
         b['values'][0] = None
         self.assertIsNone(subtract_aligned(a, b)['values'][0])
 
@@ -76,28 +77,28 @@ class GridSubtractAlignedTests(unittest.TestCase):
         a, b = self.operands()
         a['values'][0] = float('inf')
         b['shape'] = None
-        self.assert_code('NON_FINITE_INPUT', a, b)
+        self.assert_code('invalid_number', a, b)
         a, b = self.operands()
         a['crs'] = 'different'
         b['values'][1] = float('inf')
-        self.assert_code('NON_FINITE_INPUT', a, b)
+        self.assert_code('invalid_number', a, b)
         a, b = self.operands()
         a['values'][1] = None
         b['values'][1] = float('nan')
-        self.assert_code('NON_FINITE_INPUT', a, b)
+        self.assert_code('invalid_number', a, b)
 
     def test_compatibility_precedence(self):
         a, b = self.operands()
         b.update(shape=[3, 2], x=[100, 110], y=[200, 210, 220],
                  crs='different', coordinate_unit='ft', value_unit='ft')
-        self.assert_code('SHAPE_MISMATCH', a, b)
+        self.assert_code('shape_mismatch', a, b)
         a, b = self.operands()
         b.update(crs='different', coordinate_unit='ft', value_unit='ft',
                  x=[101, 111, 121], y=[201, 211])
-        for field, code in (('crs', 'CRS_MISMATCH'),
-                            ('coordinate_unit', 'COORDINATE_UNIT_MISMATCH'),
-                            ('value_unit', 'VALUE_UNIT_MISMATCH'),
-                            ('x', 'X_MISMATCH'), ('y', 'Y_MISMATCH')):
+        for field, code in (('crs', 'crs_mismatch'),
+                            ('coordinate_unit', 'coordinate_unit_mismatch'),
+                            ('value_unit', 'value_unit_mismatch'),
+                            ('x', 'x_mismatch'), ('y', 'y_mismatch')):
             self.assert_code(code, a, b)
             b[field] = copy.deepcopy(a[field])
         subtract_aligned(a, b)
@@ -113,9 +114,9 @@ class GridSubtractAlignedTests(unittest.TestCase):
             for value in values:
                 bad = copy.deepcopy(b)
                 bad[key] = value
-                self.assert_code('INVALID_GRID', a, bad)
+                self.assert_code('invalid_grid', a, bad)
         for value in (None, [], 'grid'):
-            self.assert_code('INVALID_GRID', value, b)
+            self.assert_code('invalid_grid', value, b)
         result = subtract_aligned(a, b)
         for key in ('shape', 'x', 'y', 'values'):
             result[key][0] = -1
@@ -129,7 +130,7 @@ class GridSubtractAlignedTests(unittest.TestCase):
                         y=[500000, 500000.1, 500000.2], values=[1, 2, 3])
         self.assertEqual(subtract_aligned(a, b)['values'], [0, 0, 0])
         b['y'] = [math.nextafter(y, math.inf) for y in b['y']]
-        self.assert_code('Y_MISMATCH', a, b)
+        self.assert_code('y_mismatch', a, b)
 
     def test_rounding_bound_does_not_absorb_irregular_axes(self):
         a, b = self.operands()
@@ -137,7 +138,7 @@ class GridSubtractAlignedTests(unittest.TestCase):
                      [1e16, 1e16 + 2, 1e16 + 8]):
             for grid in (a, b):
                 grid.update(shape=[1, 3], x=axis, y=[0], values=[1, 2, 3])
-            self.assert_code('INVALID_GRID', a, b)
+            self.assert_code('invalid_grid', a, b)
 
 
 if __name__ == '__main__':

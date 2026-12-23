@@ -3,7 +3,7 @@ from dataclasses import dataclass, fields, replace
 from math import isfinite
 from typing import Union
 
-from ._errors import WellkitError
+from ._errors import WellkitError, _ValueRejection
 from ._validation import _iterable
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
@@ -425,10 +425,15 @@ def aquifer_response(times_d, *, inner_boundary: str,
                      exterior: InfiniteAquifer | SealedAquifer) -> AquiferResponse:
     """Dimensionless aquifer response: Wd for a pressure step, pD for a constant rate."""
     if not isinstance(inner_boundary, str) or inner_boundary not in _QUANTITY:
-        raise WellkitError("unsupported_inner_boundary")
+        raise _ValueRejection("unsupported_inner_boundary", "inner_boundary", inner_boundary,
+                              "pressure_step or constant_rate")
     if type(exterior) is InfiniteAquifer and inner_boundary == "pressure_step":
         _pressure_step_tolerance(exterior.relative_tolerance, exterior.max_cells)
-    times = tuple(_iterable(times_d, "times_d"))
+    try:
+        times = tuple(times_d)
+    except TypeError as exc:
+        raise _ValueRejection("invalid_iterable", "times_d", times_d,
+                              "an iterable of dimensionless times") from exc
     if type(exterior) is SealedAquifer:
         r = sealed_annulus_response(times, radius_ratio=exterior.radius_ratio, mode=inner_boundary,
                                     atol=exterior.atol, rtol=exterior.rtol,
@@ -441,12 +446,14 @@ def aquifer_response(times_d, *, inner_boundary: str,
         change = max((row.absolute_mesh_change for row in rows), default=0.0)
     elif type(exterior) is InfiniteAquifer:
         if exterior != InfiniteAquifer():
-            raise WellkitError("controls_not_used")
+            raise _ValueRejection("controls_not_used", "exterior", exterior,
+                                  "default InfiniteAquifer controls for constant rate")
         values = [constant_rate_pressure_dimensionless(t) for t in times]
         pairs = [(float(t), v) for t, v in zip(times, values)]
         change = None
     else:
-        raise WellkitError("unsupported_exterior")
+        raise _ValueRejection("unsupported_exterior", "exterior", exterior,
+                              "an InfiniteAquifer or SealedAquifer")
     return AquiferResponse(inner_boundary=inner_boundary, exterior=exterior,
                            quantity=_QUANTITY[inner_boundary],
                            samples=tuple(AquiferSample(time_d=t, response_d=v) for t, v in pairs),

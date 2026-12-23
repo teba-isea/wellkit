@@ -38,6 +38,9 @@ class FluidsApiTest(unittest.TestCase):
     def rejects(self, call, code=None):
         with self.assertRaises(WellkitError) as caught:
             call()
+        self.assertRegex(caught.exception.code, r"^[a-z][a-z0-9_]*$")
+        self.assertTrue(caught.exception.field)
+        self.assertIn("Expected ", str(caught.exception))
         if code is not None:
             self.assertEqual(caught.exception.code, code)
 
@@ -81,16 +84,16 @@ class FluidsApiTest(unittest.TestCase):
             state.phase = "bubblepoint"
 
     def test_oil_rejections(self):
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000), "MISSING_GAS_VOLUME_FACTOR")
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000), "missing_gas_volume_factor")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=4000,
                                         gas_volume_factor=free_gas(.003, 4000, 150)),
-                     "UNUSED_GAS_VOLUME_FACTOR")
+                     "unused_gas_volume_factor")
         self.rejects(lambda: fluids.oil(OIL, pressure_psia=1000,
                                         gas_volume_factor=free_gas(.003, 1001, 150)),
-                     "GAS_STATE_MISMATCH")
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia=5001), "OUTSIDE_DOMAIN")
-        self.rejects(lambda: fluids.oil({"temperature_f": 150}, pressure_psia=4000), "INVALID_FLUID")
-        self.rejects(lambda: fluids.oil(OIL, pressure_psia="4000"), "INVALID_NUMBER")
+                     "gas_state_mismatch")
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia=5001), "invalid_domain")
+        self.rejects(lambda: fluids.oil({"temperature_f": 150}, pressure_psia=4000), "invalid_fluid")
+        self.rejects(lambda: fluids.oil(OIL, pressure_psia="4000"), "invalid_number")
 
     def test_oil_bubblepoint_and_equilibrium_match_fixture(self):
         for case in load("pvt-oil-equilibrium")["cases"]:
@@ -112,14 +115,14 @@ class FluidsApiTest(unittest.TestCase):
     def test_oil_equilibrium_rejections(self):
         hot = fluids.BlackOil(temperature_f=300, stock_tank_api=35, gas_specific_gravity=.75,
                               solution_gor_at_bubblepoint_scf_stb=600)
-        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=6000), "MISSING_COMPRESSIBILITY")
+        self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=6000), "missing_compressibility")
         self.rejects(lambda: fluids.oil_equilibrium(hot, pressure_psia=1000,
                                                     above_pb_compressibility_per_psi=1e-5),
-                     "UNUSED_COMPRESSIBILITY")
-        self.rejects(lambda: fluids.oil(hot, pressure_psia=6000), "OUTSIDE_DOMAIN")
+                     "unused_compressibility")
+        self.rejects(lambda: fluids.oil(hot, pressure_psia=6000), "invalid_domain")
         self.rejects(lambda: fluids.oil_bubblepoint(fluids.BlackOil(
             temperature_f=150, stock_tank_api=45, gas_specific_gravity=.75,
-            solution_gor_at_bubblepoint_scf_stb=600)), "OUTSIDE_DOMAIN")
+            solution_gor_at_bubblepoint_scf_stb=600)), "invalid_domain")
 
     def test_water_matches_effective_state_fixture(self):
         for case in load("pvt-water-effective-state")["cases"]:
@@ -136,12 +139,12 @@ class FluidsApiTest(unittest.TestCase):
     def test_water_rejections(self):
         args = dict(temperature_f=220, pressure_psia=2000, salinity_weight_percent=10,
                     bubble_point_psia=3000)
-        self.rejects(lambda: fluids.water(**args), "MISSING_GAS_VOLUME_FACTOR")
+        self.rejects(lambda: fluids.water(**args), "missing_gas_volume_factor")
         self.rejects(lambda: fluids.water(**args, gas_volume_factor=free_gas(.0012, 2000, 221)),
-                     "GAS_STATE_MISMATCH")
+                     "gas_state_mismatch")
         self.rejects(lambda: fluids.water(**dict(args, temperature_f=150),
                                           gas_volume_factor=free_gas(.0012, 2000, 150)),
-                     "OUTSIDE_DOMAIN")
+                     "invalid_domain")
 
     def test_water_correlations_match_fixture(self):
         data = load("pvt-water")
@@ -161,12 +164,12 @@ class FluidsApiTest(unittest.TestCase):
 
     def test_water_correlation_rejections(self):
         self.rejects(lambda: fluids.water_saturated_volumetrics_mccain(
-            temperature_f=270, pressure_psia=2000, salinity_weight_percent=5), "OUTSIDE_DOMAIN")
+            temperature_f=270, pressure_psia=2000, salinity_weight_percent=5), "invalid_domain")
         self.rejects(lambda: fluids.water_solution_gas_mccain(
             temperature_f=150, pressure_psia=2000, salinity_weight_percent=31,
-            bubble_point_psia=2000), "OUTSIDE_DOMAIN")
+            bubble_point_psia=2000), "invalid_domain")
         self.rejects(lambda: fluids.water_viscosity_kestin(
-            temperature_c=100, pressure_mpa=.5, nacl_molality=1), "OUTSIDE_DOMAIN")
+            temperature_c=100, pressure_mpa=.5, nacl_molality=1), "invalid_domain")
 
     def test_gas_from_gravity_matches_fixture(self):
         data = load("pvt-gas-state")
@@ -185,7 +188,7 @@ class FluidsApiTest(unittest.TestCase):
         inputs = {k: v for k, v in load("pvt-gas-state")["cases"][0]["inputs"].items()
                   if k != "dry_sweet_hydrocarbon_gas"}
         self.rejects(lambda: fluids.gas_from_gravity(**dict(inputs, gas_specific_gravity_air=.65)),
-                     "OUTSIDE_DOMAIN")
+                     "invalid_domain")
 
     def test_gas_correlations_match_fixture(self):
         gravity = load("pvt-gas-gravity")
@@ -210,12 +213,12 @@ class FluidsApiTest(unittest.TestCase):
 
     def test_gas_correlation_rejections(self):
         self.rejects(lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity_air=1.7),
-                     "OUTSIDE_DOMAIN")
+                     "invalid_domain")
         self.rejects(lambda: fluids.gas_z_kareem(pressure_reduced=16, temperature_reduced=1.5),
-                     "OUTSIDE_DOMAIN")
+                     "invalid_domain")
         self.rejects(lambda: fluids.gas_volume_factor_from_z(
             pressure_psia=2400, temperature_rankine=600, z_factor=0, standard_pressure_psia=14.65,
-            standard_temperature_rankine=519.67, standard_z_factor=1), "OUTSIDE_DOMAIN")
+            standard_temperature_rankine=519.67, standard_z_factor=1), "invalid_domain")
 
     def composition(self, case):
         return dict(components=[fluids.PRComponent(**row) for row in case["components"]],
@@ -287,7 +290,7 @@ class FluidsApiTest(unittest.TestCase):
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model="dilute"), "invalid_model")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
             contact_diameters_m=(2e-10, 3e-10), co_volumes_m3_per_mol=(4e-5, 6e-5, 5e-5),
-            molar_density_mol_m3=301)), "density_outside_domain")
+            molar_density_mol_m3=301)), "invalid_domain")
         self.rejects(lambda: fluids.binary_gas_viscosity(rows[:1], **common, model=fluids.DiluteLimit()),
                      "binary_required")
 

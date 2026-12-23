@@ -168,11 +168,11 @@ promised.
 Compute gamma in binary64, checking distances of each selected pair. Spherical
 compares with range before dividing to avoid huge ratios on the sill; the
 polynomial is evaluated as `t*(1.5-0.5*t*t)`. Linear checks that product and sum
-are finite. Non-finite semivariance is rejected with `NON_FINITE_RESULT`; an input
+are finite. Non-finite semivariance is rejected with `numeric_range`; an input
 whose gamma calculation overflows is not rescued. Underflowing gamma to zero may
 degenerate the system and cause rejection.
 
-Let `s=max(Gamma_ij,g_i)`. If s=0, `SINGULAR_SYSTEM`. Dividing Gamma and g by s
+Let `s=max(Gamma_ij,g_i)`. If s=0, `singular_system`. Dividing Gamma and g by s
 keeps weights and rescales the multiplier; this avoids an extreme common amplitude
 dominating the constraint block. The diagonal remains zero. Solve by Gauss-Jordan
 elimination with partial pivoting and simultaneous RHS/inverse; systems of maximum
@@ -180,8 +180,8 @@ order 13.
 
 Controls on normalized matrix A:
 
-1. Exactly zero pivot: `SINGULAR_SYSTEM`; non-zero pivot <= `1e-14*||A||inf`:
-   `UNRELIABLE_SYSTEM`.
+1. Exactly zero pivot: `singular_system`; non-zero pivot <= `1e-14*||A||inf`:
+   `unreliable_system`.
 2. `||A||inf*||A^-1||inf <= 1e8`.
 3. `||A*A^-1-I||inf <= 1e-9`.
 4. `||A*c-b||inf <= 1e-12*(||A||inf*||c||inf+||b||inf)`.
@@ -190,8 +190,8 @@ Controls on normalized matrix A:
    `fsum(w_i*(v_i/value_scale))` and rescale. Result must be finite.
 
 Matrix infinity norm: maximum sum of absolute values per row; vector: maximum
-absolute value. Every non-singular control failure is `UNRELIABLE_SYSTEM`; every
-non-finite internal arithmetic is `NON_FINITE_RESULT`. The whole operation is
+absolute value. Every non-singular control failure is `unreliable_system`; every
+non-finite internal arithmetic is `numeric_range`. The whole operation is
 rejected without partial output. Thresholds are a conservative policy, not a
 universal forward-precision guarantee. Cancellations of values or very small terms
 may lose relative precision or underflow. No unlimited global API is frozen nor
@@ -207,16 +207,16 @@ never hidden by absence or exact match.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_SAMPLES` | Invalid source or more than 256 samples. |
-| `DUPLICATE_SAMPLE` | Coincident source coordinates in binary64. |
-| `INVALID_GRID` | Invalid destination under inherited rules. |
-| `INVALID_MODEL` | Invalid model, physical parameters, fields or types. |
-| `INVALID_OPTIONS` | Invalid radius or counts. |
-| `NON_FINITE_INPUT` | Non-finite number or outside binary64 range. |
-| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH` | First incompatible label in that order. |
-| `SINGULAR_SYSTEM` | Zero gamma normalizer or zero pivot. |
-| `UNRELIABLE_SYSTEM` | Conditioning, small pivot, residual or unreliable weights. |
-| `NON_FINITE_RESULT` | Non-finite semivariance, distance, total sill, internal calculation or output. |
+| `invalid_samples` | Invalid source or more than 256 samples. |
+| `duplicate_sample` | Coincident source coordinates in binary64. |
+| `invalid_grid` | Invalid destination under inherited rules. |
+| `invalid_model` | Invalid model, physical parameters, fields or types. |
+| `invalid_options` | Invalid radius or counts. |
+| `invalid_number` | Non-finite number or outside binary64 range. |
+| `crs_mismatch`, `coordinate_unit_mismatch`, `value_unit_mismatch` | First incompatible label in that order. |
+| `singular_system` | Zero gamma normalizer or zero pivot. |
+| `unreliable_system` | Conditioning, small pivot, residual or unreliable weights. |
+| `numeric_range` | Non-finite semivariance, distance, total sill, internal calculation or output. |
 
 All rejections use the previous `GridError(ValueError)` class and its `code`
 attribute. The public entry point is `wellkit.spatial.interpolate` with `Kriging`.

@@ -43,7 +43,7 @@ class WaterVolumetricsTests(unittest.TestCase):
                 with self.subTest(field=field, value=value):
                     with self.assertRaises(WaterInputError) as error:
                         volumetrics_mccain(**dict(self.inputs, **{field:value}))
-                    self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+                    self.assertEqual(error.exception.code, 'invalid_domain')
                     self.assertEqual(error.exception.field, field)
 
     def test_invalid_numeric_inputs(self):
@@ -52,13 +52,13 @@ class WaterVolumetricsTests(unittest.TestCase):
                 with self.subTest(field=field, value=repr(value)):
                     with self.assertRaises(WaterInputError) as error:
                         volumetrics_mccain(**dict(self.inputs, **{field:value}))
-                    self.assertEqual(error.exception.code, 'INVALID_NUMBER')
+                    self.assertEqual(error.exception.code, 'invalid_number')
 
     def test_requires_explicit_saturated_state(self):
         for state in (False, 1, 'gas_saturated', None):
             with self.assertRaises(WaterInputError) as error:
                 volumetrics_mccain(**dict(self.inputs, gas_saturated=state))
-            self.assertEqual(error.exception.code, 'UNSUPPORTED_PHASE')
+            self.assertEqual(error.exception.code, 'unsupported_phase')
         with self.assertRaises(TypeError):
             volumetrics_mccain(temperature_f=150, pressure_psia=2500, salinity_weight_percent=5)
 
@@ -112,7 +112,7 @@ class WaterSolutionTests(unittest.TestCase):
                     with self.subTest(method=method.__name__, field=field, value=repr(value)):
                         with self.assertRaises(WaterInputError) as error:
                             method(**dict(inputs, **{field:value}))
-                        self.assertEqual(error.exception.code, 'INVALID_NUMBER')
+                        self.assertEqual(error.exception.code, 'invalid_number')
                         self.assertEqual(error.exception.field, field)
 
     def test_solution_domain_adjacent_float_limits(self):
@@ -123,7 +123,7 @@ class WaterSolutionTests(unittest.TestCase):
             for value in (math.nextafter(low,-math.inf), math.nextafter(high,math.inf)):
                 with self.assertRaises(WaterInputError) as error:
                     solution_gas_mccain(**dict(self.rsw, **{field:value}))
-                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code, 'invalid_domain')
                 self.assertEqual(error.exception.field, field)
 
     def test_above_domain_adjacent_float_limits(self):
@@ -139,7 +139,7 @@ class WaterSolutionTests(unittest.TestCase):
             for value in (math.nextafter(low,-math.inf), math.nextafter(high,math.inf)):
                 with self.assertRaises(WaterInputError) as error:
                     compressibility_above_bubble_point_osif(**dict(valid, **{field:value}))
-                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code, 'invalid_domain')
 
     def test_rsw_freezes_above_pb_and_is_continuous(self):
         at = solution_gas_mccain(**dict(self.rsw, pressure_psia=5000))
@@ -163,16 +163,16 @@ class WaterSolutionTests(unittest.TestCase):
         self.assertGreater(compressibility_above_bubble_point_osif(**dict(self.above, bubble_point_psia=4000)), 0)
         with self.assertRaises(WaterInputError) as error:
             compressibility_above_bubble_point_osif(**dict(self.above, bubble_point_psia=4001))
-        self.assertEqual(error.exception.code, 'BELOW_BUBBLE_POINT')
+        self.assertEqual(error.exception.code, 'below_bubble_point')
         for pb in (3000, 2000):
             with self.assertRaises(WaterInputError) as error:
                 compressibility_below_bubble_point_mccain(**dict(self.below, bubble_point_psia=pb))
-            self.assertEqual(error.exception.code, 'NOT_BELOW_BUBBLE_POINT')
+            self.assertEqual(error.exception.code, 'not_below_bubble_point')
         for field in ('bw_rb_stb', 'bg_rb_scf', 'liquid_compressibility_per_psi'):
             for value in (0, -1):
                 with self.assertRaises(WaterInputError) as error:
                     compressibility_below_bubble_point_mccain(**dict(self.below, **{field:value}))
-                self.assertEqual(error.exception.code, 'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code, 'invalid_domain')
             inputs = dict(self.below)
             del inputs[field]
             with self.assertRaises(TypeError):
@@ -181,7 +181,7 @@ class WaterSolutionTests(unittest.TestCase):
     def test_overflowing_external_ratio_is_rejected(self):
         with self.assertRaises(WaterInputError) as error:
             compressibility_below_bubble_point_mccain(**dict(self.below, bw_rb_stb=5e-324, bg_rb_scf=1e308))
-        self.assertEqual(error.exception.code, 'NONFINITE_RESULT')
+        self.assertEqual(error.exception.code, 'numeric_range')
 
 
 if __name__ == '__main__':

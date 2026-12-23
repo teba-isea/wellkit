@@ -1038,7 +1038,7 @@
         ]
       },
       "expected": {
-        "error": "NON_FINITE_RESULT"
+        "error": "numeric_range"
       }
     },
     {
@@ -1100,7 +1100,7 @@
         ]
       },
       "expected": {
-        "error": "UNREPRESENTABLE_RESULT"
+        "error": "numeric_range"
       }
     },
     {
@@ -1162,7 +1162,7 @@
         ]
       },
       "expected": {
-        "error": "UNREPRESENTABLE_RESULT"
+        "error": "numeric_range"
       }
     },
     {
@@ -1224,7 +1224,7 @@
         ]
       },
       "expected": {
-        "error": "INVALID_EDGES"
+        "error": "invalid_edges"
       }
     }
   ]

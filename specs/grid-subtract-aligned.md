@@ -57,9 +57,9 @@ between CRS or unit identifiers are not deduced.
 
 ## Rules
 
-1. Validate shape, fields and types of `a`, then `b`: `INVALID_GRID` on a missing
+1. Validate shape, fields and types of `a`, then `b`: `invalid_grid` on a missing
    or extra field, wrong length, non-increasing or irregular axis, empty unit or
-   invalid type. Reject non-finite input numbers with `NON_FINITE_INPUT`.
+   invalid type. Reject non-finite input numbers with `invalid_number`.
    Finiteness is checked before using a number in arithmetic or geometric
    comparison.
 2. Compare, in this order, `shape`, `crs`, `coordinate_unit`, `value_unit`, `x`,
@@ -67,7 +67,7 @@ between CRS or unit identifiers are not deduced.
    Do not apply geometric tolerance between operands.
 3. For each position, if either operand is `null`, the output is `null`. Otherwise
    subtract `a.values[i] - b.values[i]`. If a result is not finite, reject the whole
-   operation with `NON_FINITE_RESULT`. Never hide a non-finite result through
+   operation with `numeric_range`. Never hide a non-finite result through
    `null` nor return partial output.
 
 All inputs are validated before propagating `null`: a non-finite datum is rejected
@@ -82,15 +82,15 @@ A rejection result is `expected: {error: "CODE"}` and has no grid.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_GRID` | Invalid structure, types, axes or metadata. |
-| `NON_FINITE_INPUT` | Non-finite value or coordinate when interpreted as binary64. |
-| `SHAPE_MISMATCH` | Different dimensions. |
-| `CRS_MISMATCH` | Different CRS strings. |
-| `COORDINATE_UNIT_MISMATCH` | Different coordinate units. |
-| `VALUE_UNIT_MISMATCH` | Different value units. |
-| `X_MISMATCH` | Different X centers. |
-| `Y_MISMATCH` | Different Y centers. |
-| `NON_FINITE_RESULT` | Subtraction overflow or internal non-finite geometric calculation with finite inputs. |
+| `invalid_grid` | Invalid structure, types, axes or metadata. |
+| `invalid_number` | Non-finite value or coordinate when interpreted as binary64. |
+| `shape_mismatch` | Different dimensions. |
+| `crs_mismatch` | Different CRS strings. |
+| `coordinate_unit_mismatch` | Different coordinate units. |
+| `value_unit_mismatch` | Different value units. |
+| `x_mismatch` | Different X centers. |
+| `y_mismatch` | Different Y centers. |
+| `numeric_range` | Subtraction overflow or internal non-finite geometric calculation with finite inputs. |
 
 Original rejection cases isolate a single condition. Within each grid, check:
 fields; shape; X, Y and value lengths; CRS, coordinate-unit and value-unit
@@ -138,7 +138,7 @@ automatic JSON loading. To load a case, use
 `json.loads(text, parse_constant=reject_constant)`, where
 `reject_constant(token)` raises `ValueError`: this rejects non-standard `NaN`,
 `Infinity` and `-Infinity` tokens, while a valid JSON number `1e309` arrives as
-infinity to validation and produces `NON_FINITE_INPUT`. `null` arrives as `None`
+infinity to validation and produces `invalid_number`. `null` arrives as `None`
 and keeps its absence meaning.
 
 Tests: `python -m unittest discover -s tests -v` with the package installed.

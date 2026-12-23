@@ -37,7 +37,7 @@ class KareemZTests(unittest.TestCase):
             for value in (math.nextafter(low,-math.inf),math.nextafter(high,math.inf)):
                 with self.assertRaises(GasZInputError) as error:
                     z_kareem(**dict(self.inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code,'invalid_domain')
                 self.assertEqual(error.exception.field,field)
 
     def test_invalid_types_finiteness_and_assertion(self):
@@ -45,12 +45,12 @@ class KareemZTests(unittest.TestCase):
             for value in (True,None,'1',[],math.nan,math.inf,-math.inf,10**400):
                 with self.assertRaises(GasZInputError) as error:
                     z_kareem(**dict(self.inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                self.assertEqual(error.exception.code,'invalid_number')
                 self.assertEqual(error.exception.field,field)
         for value in (False,1,None,'dry'):
             with self.assertRaises(GasZInputError) as error:
                 z_kareem(**dict(self.inputs,dry_hydrocarbon_gas=value))
-            self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+            self.assertEqual(error.exception.code,'unsupported_gas')
         with self.assertRaises(TypeError):
             z_kareem(pressure_reduced=3,temperature_reduced=1.6)
         with self.assertRaises(TypeError):

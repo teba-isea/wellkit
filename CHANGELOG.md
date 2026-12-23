@@ -15,6 +15,13 @@
 - Gap filling is now the experimental `production_clock.interpolate_monthly_history(rows, interpolation=HistoryInterpolation(...))`, which returns `InterpolatedHistoryRow(observed, estimate, interpolation_exclusion)`.
 - Stabilize `statistical_decline.objective` with `Observation`, `Noise`, `Weights`, `Loss` and the new `PowerLoss`, also through `wellkit.call` and as JSON. It replaces the experimental `curve_loss`, and its arguments changed: `objective(theta, noise, rows)` is now `objective(theta, rows, loss=noise, weights=weights)`, and `curve_loss(theta, rows, power=2, scale="log")` is now `objective(theta, rows, loss=PowerLoss(2, "log"), weights=weights)`.
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
+- Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
+  on lowercase snake case and report the rejected field, value, units and applicable limits.
+  Update handlers for experimental codes such as `OUTSIDE_DOMAIN` (now `invalid_domain`).
+
+- `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
+  It is available through `wellkit.call` with the same inputs and results as in 0.6.0.
+
 - The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
   pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
   Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,

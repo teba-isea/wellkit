@@ -84,14 +84,14 @@ Required order:
 1. Fully validate `source`, then `destination`, using exactly the order, rules
    and codes of #5. Finiteness is validated even outside the domain or next to
    absent values.
-2. Compare `crs`, `coordinate_unit`, `value_unit` in that order: `CRS_MISMATCH`,
-   `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH`.
+2. Compare `crs`, `coordinate_unit`, `value_unit` in that order: `crs_mismatch`,
+   `coordinate_unit_mismatch`, `value_unit_mismatch`.
 3. Interpolate in row order. An overflow or non-finite intermediate result rejects
-   the whole operation with `NON_FINITE_RESULT`, without partial output.
+   the whole operation with `numeric_range`, without partial output.
 
-Other inherited codes: `INVALID_GRID` for structure, types, metadata and invalid
-axes; `NON_FINITE_INPUT` for non-finite numeric inputs or outside binary64 range;
-`NON_FINITE_RESULT` for internal non-finite geometric arithmetic with finite
+Other inherited codes: `invalid_grid` for structure, types, metadata and invalid
+axes; `invalid_number` for non-finite numeric inputs or outside binary64 range;
+`numeric_range` for internal non-finite geometric arithmetic with finite
 inputs. `GridError` is the same public class from #5, subclass of `ValueError`,
 with stable `code` attribute.
 

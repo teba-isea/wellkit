@@ -115,11 +115,11 @@ relative to the sum of absolute terms <=1e-13 are required. This policy does
 not automatically select a liquid or gas branch in coexistence.
 
 `GasCompositionEOSError(ValueError)` exposes `code` and `field`. Codes:
-`INVALID_NUMBER`, `INVALID_TEXT`, `INVALID_COLLECTION`, `INVALID_COMPONENT`,
-`DUPLICATE_COMPONENT`, `UNSUPPORTED_SPECIES`, `SPECIES_MISMATCH`,
-`SUM_NOT_ONE`, `INVALID_INTERACTION`, `INVALID_PAIR`, `DUPLICATE_PAIR`,
-`MISSING_PAIR`, `OUTSIDE_DOMAIN`, `GAS_ASSUMPTION_REQUIRED`,
-`AMBIGUOUS_ROOT`, `NON_UNIQUE_ROOT`, `NUMERICAL_FAILURE`.
+`invalid_number`, `invalid_text`, `invalid_collection`, `invalid_component`,
+`duplicate_component`, `unsupported_species`, `species_mismatch`,
+`sum_not_one`, `invalid_interaction`, `invalid_pair`, `duplicate_pair`,
+`missing_pair`, `invalid_domain`, `gas_assumption_required`,
+`ambiguous_root`, `non_unique_root`, `numerical_failure`.
 
 ## Synthetic cases and acceptance
 

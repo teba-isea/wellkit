@@ -202,7 +202,7 @@ It requires c_t·Δp ≤ 0.1. Its properties are `time_scale_s` = φμc_t·rw²/
 
 `radial_mean_rate` returns `IntervalMean(start_t_d, stop_t_d, mean_q_d, ...)`, the mean q_D over the interval. Both ends must be in [1, 1e6].
 
-Rejections: t_D outside its window (`outside_time_domain`), t = 0, tolerances outside [1e-10, 1e-4], budgets outside [64, 100000], or an unconverged quadrature.
+Rejections: t_D outside its window (`invalid_domain`), t = 0, tolerances outside [1e-10, 1e-4], budgets outside [64, 100000], or an unconverged quadrature.
 
 ```python
 reservoir.radial_rate(0.01).q_d        # 6.1289117849523365

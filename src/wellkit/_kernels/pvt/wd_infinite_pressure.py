@@ -4,28 +4,30 @@ One radial, homogeneous, linear-diffusivity contract; exterior is infinite.
 Wd = integral_0^t q_D(s) ds, with the initial singular flux handled by mass
 conservation, never by evaluating q_D(0) or dropping an initial interval.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 from dataclasses import dataclass
 from math import exp, expm1, fsum, isfinite, log1p, sqrt
 
 __all__ = ["WdError", "WdResponse", "wd_infinite_pressure"]
 
 
-class WdError(WellkitError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+class WdError(_ValueRejection):
+    """A rejected infinite-aquifer pressure-step response."""
 
 
-def _number(value):
+def _number(value, field):
     if type(value) not in (int, float):
-        raise WdError("invalid_number")
+        raise WdError("invalid_number", field, value, "a finite real number", unit="dimensionless")
     try:
         value = float(value)
     except OverflowError:
-        raise WdError("invalid_number") from None
+        raise WdError(
+            "invalid_number", field, value,
+            "a finite real number",
+            unit="dimensionless",
+        ) from None
     if not isfinite(value):
-        raise WdError("invalid_number")
+        raise WdError("invalid_number", field, value, "a finite real number", unit="dimensionless")
     return value
 
 
@@ -56,7 +58,7 @@ def _mass_solution(t_d, cells):
             higher = -theta*dt*a if i+1 < cells else 0
             pivot = 1+theta*dt*diagonal*a-(lower*upper[i-1] if i else 0)
             if not isfinite(pivot) or pivot <= 0:
-                raise WdError("numerical_failure")
+                raise WdError("numerical_failure", 'pivot', pivot, 'finite and greater than 0')
             upper[i] = higher/pivot
             solved[i] = (rhs-(lower*solved[i-1] if i else 0))/pivot
         for i in range(cells-1, -1, -1):
@@ -78,7 +80,7 @@ def _mass_solution(t_d, cells):
     # when the distant boundary has not been reached. No singular rate sample.
     result = fsum(u*w for u, w in zip(state, weights))
     if not isfinite(result) or result <= 0:
-        raise WdError("numerical_failure")
+        raise WdError("numerical_failure", 'wd', result, 'finite and greater than 0', unit='dimensionless')
     return result
 
 
@@ -97,11 +99,15 @@ class WdResponse:
 
 
 def _pressure_step_tolerance(relative_tolerance, max_cells):
-    tolerance = _number(relative_tolerance)
+    tolerance = _number(relative_tolerance, "relative_tolerance")
     if not 2e-5 <= tolerance <= 1e-3:
-        raise WdError("invalid_tolerance")
+        raise WdError(
+            "invalid_tolerance", 'relative_tolerance', tolerance,
+            'from 2e-5 to 1e-3, inclusive',
+            unit='dimensionless',
+        )
     if type(max_cells) is not int or max_cells not in (128, 256, 512, 1024, 2048):
-        raise WdError("invalid_budget")
+        raise WdError("invalid_budget", 'max_cells', max_cells, 'one of 128, 256, 512, 1024, 2048')
     return tolerance
 
 
@@ -113,9 +119,13 @@ def wd_infinite_pressure(t_d, *, relative_tolerance=1e-4, max_cells=2048):
     The mesh-change control is not a rigorous bound on total numerical error.
     The production implementation uses no special-function or transient module.
     """
-    time = _number(t_d)
+    time = _number(t_d, "times_d")
     if time != 0 and not 1e-8 <= time <= 1e6:
-        raise WdError("outside_time_domain")
+        raise WdError(
+            "invalid_domain", 'times_d', time,
+            '0 or from 1e-8 to 1e6, inclusive',
+            unit='dimensionless',
+        )
     tolerance = _pressure_step_tolerance(relative_tolerance, max_cells)
     if time == 0:
         return WdResponse(0.0, 0.0, 0.0, 0, 0, 1.0)
@@ -128,4 +138,8 @@ def wd_infinite_pressure(t_d, *, relative_tolerance=1e-4, max_cells=2048):
             return WdResponse(time, value, difference, cells, cells+1, 1+16*sqrt(time))
         previous = value
         cells *= 2
-    raise WdError("mesh_not_converged")
+    raise WdError(
+        "mesh_not_converged", 'mesh_change', difference,
+        f'at most {tolerance * value:g} at max_cells={max_cells}',
+        unit='dimensionless',
+    )

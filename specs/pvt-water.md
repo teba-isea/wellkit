@@ -53,7 +53,7 @@ published regression is kept, without normalization or added rounding.
 
 The three numeric arguments are required, keyword-only and and must be real, finite numbers. Booleans are rejected. All are checked before their ranges, in order T,p,S.
 Then `gas_saturated is True` is required; any other value, including 1, produces
-`UNSUPPORTED_PHASE` in `gas_saturated`. Existing numeric codes keep their meaning.
+`unsupported_phase` in `gas_saturated`. Existing numeric codes keep their meaning.
 The caller establishes equilibrium and phase; saturation, Pb, gas composition or
 gas release are not computed. No model is offered for CO2/H2S solutions,
 precipitation, vapor or multiphase mixtures. The API is a reproducible calculation
@@ -158,11 +158,11 @@ promised: each function has an explicit branch, without smoothing.
 
 Previous number and exception rules are kept. Rsw validates T,p,S,Pb type/
 finiteness, then their domains in that order. Cw above Pb does the same with
-T,p,SmgL,Pb and finally requires p>=Pb (`BELOW_BUBBLE_POINT`). Cw below Pb first
+T,p,SmgL,Pb and finally requires p>=Pb (`below_bubble_point`). Cw below Pb first
 validates the Rsw state, then Bw,Bg,Cl type/finiteness and positivity in that order,
-and finally requires p<Pb (`NOT_BELOW_BUBBLE_POINT`). Non-finite values and booleans
-produce `INVALID_NUMBER`, invalid domains `OUTSIDE_DOMAIN`. An overflowed result
-from extreme external properties produces `NONFINITE_RESULT` in
+and finally requires p<Pb (`not_below_bubble_point`). Non-finite values and booleans
+produce `invalid_number`, invalid domains `invalid_domain`. An overflowed result
+from extreme external properties produces `numeric_range` in
 `compressibility_per_psi`. Missing or unknown arguments raise `TypeError`.
 
 The fixture adds sections without changing accepted cases: six Rsw, four Cw above

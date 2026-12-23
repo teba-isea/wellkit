@@ -75,7 +75,7 @@ class WdInfinitePressureTests(unittest.TestCase):
             with self.subTest(value=type(value)),self.assertRaisesRegex(WdError,'invalid_number'):
                 wd_infinite_pressure(value)
         for value in (-1,1e-9,math.nextafter(1e-8,0),math.nextafter(1e6,math.inf),1e7):
-            with self.subTest(value=value),self.assertRaisesRegex(WdError,'outside_time_domain'):
+            with self.subTest(value=value),self.assertRaisesRegex(WdError,'invalid_domain'):
                 wd_infinite_pressure(value)
         for value in (0,1e-8,.1):
             with self.assertRaisesRegex(WdError,'invalid_tolerance'):

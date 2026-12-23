@@ -26,7 +26,7 @@ from ._kernels.pvt.water import (
 )
 from ._kernels.pvt.water_effective_state import WaterState, effective_state
 from ._kernels.pvt.water_equilibrium import WaterEquilibrium
-from ._kernels.pvt.water_state import viscosity_kestin
+from ._kernels.pvt.water_state import water_viscosity_kestin
 
 from ._warnings import _warn_on_experimental_exports
 
@@ -155,13 +155,6 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
         viscosity_basis="methane_free_nacl_surrogate", gas_volume_factor=gas_volume_factor)
 
 
-def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,
-                           nacl_molality: float) -> float:
-    """Kestin (1981) methane-free NaCl brine viscosity in cP."""
-    return viscosity_kestin(temperature_c=temperature_c, pressure_mpa=pressure_mpa,
-                            nacl_molality=nacl_molality)
-
-
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
                                        salinity_weight_percent: float) -> WaterVolumetrics:
     """McCain Bw and density of gas-saturated brine (eqs. 49-52)."""
@@ -243,7 +236,7 @@ def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
             molar_density_mol_m3=model.molar_density_mol_m3, density_unit="mol/m3",
             diameter_unit="m", co_volume_unit="m3/mol", regime="first_density_expansion",
             **common)
-    raise DiluteViscosityError("invalid_model")
+    raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
 
 _warn_on_experimental_exports(__name__)

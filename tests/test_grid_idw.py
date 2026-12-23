@@ -33,7 +33,8 @@ class GridIDWTests(unittest.TestCase):
         with self.assertRaises(GridError) as caught:
             interpolate_idw(a,b,**options)
         self.assertEqual(caught.exception.code, code)
-        self.assertEqual(str(caught.exception), code)
+        self.assertTrue(caught.exception.field)
+        self.assertIn("Expected ", str(caught.exception))
 
     def test_fixture_public_api(self):
         cases = json.loads(FIXTURE.read_text(), parse_constant=reject_constant)['cases']
@@ -95,7 +96,7 @@ class GridIDWTests(unittest.TestCase):
         self.assertEqual((a,b),before)
         for key in ('crs','coordinate_unit','value_unit'):
             bad=copy.deepcopy(b); bad[key]='OTHER'
-            self.assert_code(key.upper()+'_MISMATCH',a,bad)
+            self.assert_code(key+'_mismatch',a,bad)
         # No tolerance moves a destination center onto an exact sample.
         a=source([(0,0,1)])
         self.assertEqual(interpolate_idw(a,grid([5e-324]),radius=0)['values'],[None])
@@ -108,34 +109,37 @@ class GridIDWTests(unittest.TestCase):
         }.items():
             for value in values:
                 with self.subTest(key=key,value=value):
-                    self.assert_code('INVALID_OPTIONS',a,b,**{key:value})
-        self.assert_code('INVALID_OPTIONS',a,b,min_neighbors=3,max_neighbors=2)
+                    code = 'invalid_options'
+                    if key in ('exponent', 'radius') and type(value) not in (int, float):
+                        code = 'invalid_number'
+                    self.assert_code(code,a,b,**{key:value})
+        self.assert_code('invalid_options',a,b,min_neighbors=3,max_neighbors=2)
         for key in ('exponent','radius'):
             for value in (float('nan'),float('inf'),10**400):
-                self.assert_code('NON_FINITE_INPUT',a,b,**{key:value})
+                self.assert_code('invalid_number',a,b,**{key:value})
 
     def test_invalid_samples_and_validation_precedence(self):
         a=source([(0,0,1)]); b=grid()
         for bad in (None,[],{},dict(a,extra=1),dict(a,samples=()),
                     dict(a,samples=[None]),dict(a,samples=[dict(x=0,y=0,value=1,extra=1)]),
                     dict(a,crs=' '),dict(a,coordinate_unit=1)):
-            self.assert_code('INVALID_SAMPLES',bad,b)
+            self.assert_code('invalid_samples',bad,b)
         for key in ('x','y','value'):
             for value in (None,True,'1'):
                 bad=copy.deepcopy(a); bad['samples'][0][key]=value
-                self.assert_code('INVALID_SAMPLES',bad,b)
+                self.assert_code('invalid_number',bad,b)
             for value in (float('nan'),float('inf'),-float('inf'),10**400):
                 bad=copy.deepcopy(a); bad['samples'][0][key]=value
-                self.assert_code('NON_FINITE_INPUT',bad,b,radius=0)
+                self.assert_code('invalid_number',bad,b,radius=0)
         # Validate every sample before duplicate checking, even beyond radius.
         bad=source([(0,0,1),(0,0,1),(100,100,float('inf'))])
-        self.assert_code('NON_FINITE_INPUT',bad,None)
-        self.assert_code('DUPLICATE_SAMPLE',source([(0,0,1),(-0.0,0,1)]),None)
-        self.assert_code('INVALID_GRID',a,dict(b,values=[float('inf')],shape=[0,1]))
-        self.assert_code('NON_FINITE_INPUT',a,dict(b,values=[float('inf')]),exponent=-1)
+        self.assert_code('invalid_number',bad,None)
+        self.assert_code('duplicate_sample',source([(0,0,1),(-0.0,0,1)]),None)
+        self.assert_code('invalid_grid',a,dict(b,values=[float('inf')],shape=[0,1]))
+        self.assert_code('invalid_number',a,dict(b,values=[float('inf')]),exponent=-1)
         # Overflow cannot be concealed by exact hit, radius or missing support.
         bad=source([(-1e308,0,1),(1e308,0,2)])
-        self.assert_code('NON_FINITE_RESULT',bad,grid([-1e308]),radius=0,min_neighbors=99)
+        self.assert_code('numeric_range',bad,grid([-1e308]),radius=0,min_neighbors=99)
 
 
 if __name__ == '__main__':

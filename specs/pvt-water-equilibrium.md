@@ -132,11 +132,11 @@ Total saturated Cw or viscosity outside its contract is not returned.
 
 Existing WaterInputError(ValueError) errors with code/field:
 
-- INVALID_NUMBER: type/finiteness; T,p,S,Pb validated in that order.
-- OUTSIDE_DOMAIN: limits of those fields; also converted_salinity_mg_l when
+- invalid_number: type/finiteness; T,p,S,Pb validated in that order.
+- invalid_domain: limits of those fields; also converted_salinity_mg_l when
   conversion exceeds 200000. All are checked before choosing a branch.
-- UNSUPPORTED_SALINITY_BASIS: label other than required declaration.
-- NONFINITE_RESULT: non-representable result (evaluator guard).
+- unsupported_salinity_basis: label other than required declaration.
+- numeric_range: non-representable result (evaluator guard).
 
 Missing/unknown arguments produce TypeError; for example there is no ignored
 external_cw_per_psi. Alternative units are not received nor are Pb or gas

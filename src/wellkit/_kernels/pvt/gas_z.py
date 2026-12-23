@@ -3,18 +3,14 @@
 Independent implementation of the explicit correlation, not an implicit HY/DAK
 solver. Source and transcription decisions: specs/pvt-gas-explicit-z.md.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 import math
 
 
-class GasZInputError(WellkitError):
+class GasZInputError(_ValueRejection):
     """Invalid Z-correlation input with stable code and field attributes."""
 
-    def __init__(self, code: str, field: str):
-        self.code = code
-        self.field = field
-        super().__init__(f"{code}: {field}")
 
 
 # Published Table 3, in a1...a19 order (not Table 4 confidence-fit rounding).
@@ -28,13 +24,13 @@ _COEFFICIENTS = (
 
 def _number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise GasZInputError("INVALID_NUMBER", field)
+        raise GasZInputError("invalid_number", field, value, 'a finite real number')
     try:
         value = float(value)
     except (ValueError, OverflowError):
-        raise GasZInputError("INVALID_NUMBER", field) from None
+        raise GasZInputError("invalid_number", field, value, 'a finite real number') from None
     if not math.isfinite(value):
-        raise GasZInputError("INVALID_NUMBER", field)
+        raise GasZInputError("invalid_number", field, value, 'a finite real number')
     return value
 
 
@@ -51,9 +47,9 @@ def z_kareem(*, pressure_reduced: float, temperature_reduced: float,
     for value, low, high, field in ((p, 0.2, 15.0, "pressure_reduced"),
                                     (tr, 1.15, 3.0, "temperature_reduced")):
         if not low <= value <= high:
-            raise GasZInputError("OUTSIDE_DOMAIN", field)
+            raise GasZInputError("invalid_domain", field, value, f'from {low:g} to {high:g}, inclusive')
     if dry_hydrocarbon_gas is not True:
-        raise GasZInputError("UNSUPPORTED_GAS", "dry_hydrocarbon_gas")
+        raise GasZInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
     (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,
      a11, a12, a13, a14, a15, a16, a17, a18, a19) = _COEFFICIENTS
     t = 1.0 / tr
@@ -65,17 +61,17 @@ def z_kareem(*, pressure_reduced: float, temperature_reduced: float,
     f = a15*t + a16*t**2 + a17*t**3
     g = a18 + a19*t
     if c <= 0.0:
-        raise GasZInputError("CORRELATION_UNDEFINED", "c")
+        raise GasZInputError("correlation_undefined", "c", c, 'greater than 0')
     seed = (1.0 + a*a)/c - a*a*b/c**3
     if seed <= 0.0:
-        raise GasZInputError("CORRELATION_UNDEFINED", "seed")
+        raise GasZInputError("correlation_undefined", "seed", seed, 'greater than 0')
     y = d*p / seed
     if not 0.0 < y < 1.0:
-        raise GasZInputError("CORRELATION_UNDEFINED", "reduced_density")
+        raise GasZInputError("correlation_undefined", "reduced_density", y, 'strictly between 0 and 1')
     denominator = (d*p + e*y**2 - f*y**g)*(1.0-y)**3
     if denominator <= 0.0:
-        raise GasZInputError("CORRELATION_UNDEFINED", "denominator")
+        raise GasZInputError("correlation_undefined", "denominator", denominator, 'greater than 0')
     z = d*p*(1.0+y+y**2-y**3) / denominator
     if not math.isfinite(z) or z <= 0.0:
-        raise GasZInputError("CORRELATION_UNDEFINED", "z_factor")
+        raise GasZInputError("correlation_undefined", "z_factor", z, 'finite and greater than 0')
     return z

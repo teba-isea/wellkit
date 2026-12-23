@@ -175,9 +175,9 @@ float. This avoids intermediate overflow (including individually huge products
 that cancel), losses subtracting holes and false areas from large translations.
 No cell is rounded before summing.
 
-An aggregate exceeding finite range is rejected with `NON_FINITE_RESULT`; an exact
+An aggregate exceeding finite range is rejected with `numeric_range`; an exact
 non-zero aggregate that would round to zero is rejected with
-`UNREPRESENTABLE_RESULT`. A representable positive subnormal is valid. An exact
+`numeric_range`. A representable positive subnormal is valid. An exact
 zero integral is valid, including cancellation of opposite-sign terms. Reliability
 refers to mathematics over supplied binary64, not physical precision or decimals
 before conversion.
@@ -196,15 +196,15 @@ before conversion.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_GRID` | Previous grid rules violated. |
-| `UNSUPPORTED_SIZE` | More than 1024 cells. |
-| `INVALID_POLYGON` | #36 domain and topology violated. |
-| `INVALID_EDGES` | Incompatible edges, regularity or centers. |
-| `NON_FINITE_INPUT` | Non-finite input number / outside binary64 range. |
-| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH` | First incompatible label in that order. |
-| `TRIANGULATION_FAILED` | Decomposition or exact area identity failure; an approximate result is never returned instead. |
-| `NON_FINITE_RESULT` | Aggregate not representable as finite float or inherited non-finite geometric arithmetic. |
-| `UNREPRESENTABLE_RESULT` | Exact non-zero aggregate that would round to zero. |
+| `invalid_grid` | Previous grid rules violated. |
+| `unsupported_size` | More than 1024 cells. |
+| `invalid_polygon` | #36 domain and topology violated. |
+| `invalid_edges` | Incompatible edges, regularity or centers. |
+| `invalid_number` | Non-finite input number / outside binary64 range. |
+| `crs_mismatch`, `coordinate_unit_mismatch` | First incompatible label in that order. |
+| `triangulation_failed` | Decomposition or exact area identity failure; an approximate result is never returned instead. |
+| `numeric_range` | Aggregate not representable as finite float or inherited non-finite geometric arithmetic. |
+| `numeric_range` | Exact non-zero aggregate that would round to zero. |
 
 Errors use existing `GridError(ValueError)` class and stable `code` attribute.
 Omitting required edges is a Python call error. No global dependency is added nor

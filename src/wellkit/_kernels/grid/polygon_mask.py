@@ -6,15 +6,15 @@ import math
 from .subtract_aligned import GridError, _grid
 
 
-def _number(value):
+def _number(value, unit):
     if type(value) not in (int, float):
-        raise GridError('INVALID_POLYGON')
+        raise GridError('invalid_polygon', "point", value, 'a finite coordinate', unit=unit)
     try:
         value = float(value)
     except OverflowError:
-        raise GridError('NON_FINITE_INPUT') from None
+        raise GridError('invalid_number', "point", value, 'a finite coordinate', unit=unit) from None
     if not math.isfinite(value):
-        raise GridError('NON_FINITE_INPUT')
+        raise GridError('invalid_number', "point", value, 'a finite coordinate', unit=unit)
     return Fraction.from_float(value)
 
 
@@ -56,64 +56,98 @@ def _area(ring):
     return abs(sum(_orient(origin, a, b) for a, b in _edges(ring))) / 2
 
 
-def _simple(ring):
+def _simple(ring, unit):
     if len(set(ring)) != len(ring):
-        raise GridError('INVALID_POLYGON')
+        raise GridError('invalid_polygon', "ring", ring, 'distinct vertices', unit=unit)
     edges = _edges(ring)
     for i, (a, b) in enumerate(edges):
         c = ring[(i+2) % len(ring)]
         # Collinear forward vertices are allowed; retraced adjacent edges are not.
         if (_orient(a, b, c) == 0
                 and (b[0]-a[0])*(c[0]-b[0]) + (b[1]-a[1])*(c[1]-b[1]) < 0):
-            raise GridError('INVALID_POLYGON')
+            raise GridError('invalid_polygon', "ring", (a, b, c), 'no backtracking edges', unit=unit)
         for j in range(i+1, len(edges)):
             if j == i+1 or (i == 0 and j == len(edges)-1):
                 continue
             if _intersects(a, b, *edges[j]):
-                raise GridError('INVALID_POLYGON')
+                raise GridError(
+                    'invalid_polygon', "ring", (a, b, edges[j]),
+                    'a simple ring without crossing edges',
+                    unit=unit,
+                )
     if _area(ring) == 0:
-        raise GridError('INVALID_POLYGON')
+        raise GridError('invalid_polygon', "ring", ring, 'a nonzero signed area', unit=unit)
 
 
 def _polygon(polygon):
     if not isinstance(polygon, dict) or set(polygon) != {'rings', 'crs', 'coordinate_unit'}:
-        raise GridError('INVALID_POLYGON')
+        raise GridError(
+            'invalid_polygon', "polygon", polygon,
+            'a polygon with rings, CRS and coordinate unit',
+        )
     for key in ('crs', 'coordinate_unit'):
         label = polygon[key]
         if not isinstance(label, str) or not label or label.strip() != label:
-            raise GridError('INVALID_POLYGON')
+            raise GridError('invalid_polygon', key, label, 'nonempty text without surrounding whitespace')
     rings = polygon['rings']
     if type(rings) is not list or not 1 <= len(rings) <= 9:
-        raise GridError('INVALID_POLYGON')
+        raise GridError('invalid_polygon', "rings", rings, '1 to 9 rings, including the exterior')
     converted = []
     for ring in rings:
         if type(ring) is not list or not 4 <= len(ring) <= 65:
-            raise GridError('INVALID_POLYGON')
+            raise GridError(
+                'invalid_polygon', "ring", ring,
+                '4 to 65 vertices including the closing vertex',
+                unit=polygon["coordinate_unit"],
+            )
         points = []
         for point in ring:
             if type(point) is not list or len(point) != 2:
-                raise GridError('INVALID_POLYGON')
-            points.append(tuple(_number(value) for value in point))
+                raise GridError(
+                    'invalid_polygon', "point", point,
+                    'exactly two coordinates',
+                    unit=polygon["coordinate_unit"],
+                )
+            points.append(tuple(_number(value, polygon["coordinate_unit"]) for value in point))
         converted.append(points)
     if sum(len(ring)-1 for ring in converted) > 256:
-        raise GridError('INVALID_POLYGON')
+        raise GridError(
+            'invalid_polygon', "rings", sum(len(ring)-1 for ring in converted),
+            'at most 256 edges',
+        )
     for i, ring in enumerate(converted):
         if ring[0] != ring[-1]:
-            raise GridError('INVALID_POLYGON')
+            raise GridError(
+                'invalid_polygon', "ring", ring,
+                'the same initial and final vertex',
+                unit=polygon["coordinate_unit"],
+            )
         converted[i] = ring[:-1]
-        _simple(converted[i])
+        _simple(converted[i], polygon["coordinate_unit"])
     # No shared edges, crossings, touching rings, overlapping or nested holes.
     for i, ring in enumerate(converted):
         for other in converted[i+1:]:
             if any(_intersects(a, b, c, d) for a, b in _edges(ring)
                    for c, d in _edges(other)):
-                raise GridError('INVALID_POLYGON')
+                raise GridError(
+                    'invalid_polygon', "rings", (ring, other),
+                    'no intersections between rings',
+                    unit=polygon["coordinate_unit"],
+                )
     for i, hole in enumerate(converted[1:], 1):
         if _location(hole[0], converted[0]) != 1:
-            raise GridError('INVALID_POLYGON')
+            raise GridError(
+                'invalid_polygon', "hole", hole,
+                'strict containment by the exterior',
+                unit=polygon["coordinate_unit"],
+            )
         for other in converted[1:i]:
             if _location(hole[0], other) != -1 or _location(other[0], hole) != -1:
-                raise GridError('INVALID_POLYGON')
+                raise GridError(
+                    'invalid_polygon', "holes", (hole, other),
+                    'disjoint, unnested holes',
+                    unit=polygon["coordinate_unit"],
+                )
     return converted
 
 
@@ -126,15 +160,16 @@ def polygon_area(polygon: dict) -> float:
     rounding to zero are rejected. See specs/grid-polygon-mask-area.md.
     """
     rings = _polygon(polygon)
+    unit = f"{polygon['coordinate_unit']}²"
     exact = _area(rings[0]) - sum(_area(hole) for hole in rings[1:])
     try:
         result = float(exact)
     except OverflowError:
-        raise GridError('NON_FINITE_RESULT') from None
+        raise GridError('numeric_range', "area", exact, 'a finite representable area', unit=unit) from None
     if not math.isfinite(result):
-        raise GridError('NON_FINITE_RESULT')
+        raise GridError('numeric_range', "area", result, 'a finite representable area', unit=unit)
     if result == 0:
-        raise GridError('UNREPRESENTABLE_AREA')
+        raise GridError('numeric_range', "area", exact, 'a positive representable area', unit=unit)
     return result
 
 
@@ -149,7 +184,10 @@ def mask_polygon(grid: dict, polygon: dict) -> dict:
     rings = _polygon(polygon)
     for key in ('crs', 'coordinate_unit'):
         if result[key] != polygon[key]:
-            raise GridError(key.upper() + '_MISMATCH')
+            raise GridError(
+                key + "_mismatch", key, polygon[key],
+                f'the same value as the grid ({result[key]!r})',
+            )
     values = []
     nx = result['shape'][1]
     for j, y in enumerate(result['y']):

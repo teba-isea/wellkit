@@ -2,31 +2,27 @@
 
 See specs/pvt-gas-transport.md for source versions, units and restricted domains.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 import math
 
 
-class GasTransportInputError(WellkitError):
+class GasTransportInputError(_ValueRejection):
     """An invalid transport input or result with stable code/field attributes."""
 
-    def __init__(self, code: str, field: str):
-        self.code = code
-        self.field = field
-        super().__init__(f"{code}: {field}")
 
 
 def _numbers(fields, values):
     result = []
     for field, value in zip(fields, values):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise GasTransportInputError("INVALID_NUMBER", field)
+            raise GasTransportInputError("invalid_number", field, value, 'a finite real number')
         try:
             value = float(value)
         except (ValueError, OverflowError):
-            raise GasTransportInputError("INVALID_NUMBER", field) from None
+            raise GasTransportInputError("invalid_number", field, value, 'a finite real number') from None
         if not math.isfinite(value):
-            raise GasTransportInputError("INVALID_NUMBER", field)
+            raise GasTransportInputError("invalid_number", field, value, 'a finite real number')
         result.append(value)
     return result
 
@@ -34,17 +30,17 @@ def _numbers(fields, values):
 def _positive(fields, values):
     for field, value in zip(fields, values):
         if value <= 0.0:
-            raise GasTransportInputError("OUTSIDE_DOMAIN", field)
+            raise GasTransportInputError("invalid_domain", field, value, 'greater than 0.0')
 
 
 def _gas(assertion):
     if assertion is not True:
-        raise GasTransportInputError("UNSUPPORTED_GAS", "dry_sweet_hydrocarbon_gas")
+        raise GasTransportInputError("unsupported_gas", "dry_sweet_hydrocarbon_gas", assertion, 'True')
 
 
 def _finite_positive(value, field):
     if not math.isfinite(value) or value <= 0.0:
-        raise GasTransportInputError("UNREPRESENTABLE_RESULT", field)
+        raise GasTransportInputError("numeric_range", field, value, 'finite and representable')
     return value
 
 
@@ -73,7 +69,12 @@ def density_from_z(*, pressure_psia: float, temperature_rankine: float,
     try:
         rho = math.ldexp(mantissa, exponent)
     except OverflowError:
-        raise GasTransportInputError("UNREPRESENTABLE_RESULT", "density_lbm_ft3") from None
+        raise GasTransportInputError(
+            "numeric_range",
+            "density_lbm_ft3",
+            {'pressure_psia': p, 'temperature_rankine': t, 'molar_mass_g_mol': mass, 'z_factor': z},
+            'a representable density',
+        ) from None
     return _finite_positive(rho, "density_lbm_ft3")
 
 
@@ -91,7 +92,10 @@ def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
     for field, value, lo, hi in zip(fields, (p, t, mass, rho),
                                    (100., 559.67, 20., .01), (8000., 799.67, 24., .30)):
         if not lo <= value <= hi:
-            raise GasTransportInputError("OUTSIDE_DOMAIN", field)
+            raise GasTransportInputError(
+                "invalid_domain", field, value,
+                f'from {lo:g} to {hi:g}, inclusive',
+            )
     _gas(dry_sweet_hydrocarbon_gas)
     k = (9.4 + 0.02*mass)*t**1.5 / (209.0 + 19.0*mass + t)
     x = 3.5 + 986.0/t + 0.01*mass
@@ -114,7 +118,10 @@ def cg_from_z_derivative(*, pressure_psia: float, z_factor: float,
     _gas(dry_sweet_hydrocarbon_gas)
     cg = 1.0/p - derivative/z
     if not math.isfinite(cg):
-        raise GasTransportInputError("UNREPRESENTABLE_RESULT", "cg_per_psi")
+        raise GasTransportInputError("numeric_range", "cg_per_psi", cg, 'finite and greater than 0')
     if cg <= 0.0:
-        raise GasTransportInputError("NONPOSITIVE_COMPRESSIBILITY", "cg_per_psi")
+        raise GasTransportInputError(
+            "nonpositive_compressibility", "cg_per_psi", cg,
+            'finite and greater than 0',
+        )
     return cg

@@ -7,22 +7,22 @@ from .polygon_mask import _area, _orient, _polygon
 from .subtract_aligned import GridError, _grid
 
 
-def _edges(values, centers):
+def _edges(values, centers, field, unit):
     if type(values) is not list or len(values) != len(centers)+1:
-        raise GridError('INVALID_EDGES')
+        raise GridError('invalid_edges', field, values, f'exactly {len(centers)+1} cell edges', unit=unit)
     converted = []
     for value in values:
         if type(value) not in (int, float):
-            raise GridError('INVALID_EDGES')
+            raise GridError('invalid_edges', field, value, 'a finite coordinate', unit=unit)
         try:
             value = float(value)
         except OverflowError:
-            raise GridError('NON_FINITE_INPUT') from None
+            raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit) from None
         if not math.isfinite(value):
-            raise GridError('NON_FINITE_INPUT')
+            raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit)
         converted.append(Fraction.from_float(value))
     if any(b <= a for a, b in zip(converted, converted[1:])):
-        raise GridError('INVALID_EDGES')
+        raise GridError('invalid_edges', field, values, 'strictly increasing edges', unit=unit)
     # Regularity envelope admits binary64 rounding, but explicit boundaries
     # remain authoritative; no inferred or snapped edges are used in clipping.
     step = (converted[-1]-converted[0]) / len(centers)
@@ -32,10 +32,18 @@ def _edges(values, centers):
                   for v in (converted[0], converted[-1], expected))
         tolerance = min(step/4, max(step/10**12, 2*ulp))
         if abs(actual-expected) > tolerance:
-            raise GridError('INVALID_EDGES')
+            raise GridError(
+                'invalid_edges', field, actual,
+                f'within {tolerance!r} of edge {expected!r}',
+                unit=unit,
+            )
     for center, lo, hi in zip(centers, converted, converted[1:]):
         if not lo < Fraction.from_float(center) < hi or float((lo+hi)/2) != center:
-            raise GridError('INVALID_EDGES')
+            raise GridError(
+                'invalid_edges', field, (lo, hi),
+                f'edges with cell center {center!r} strictly inside at the rounded midpoint',
+                unit=unit,
+            )
     return converted
 
 
@@ -69,10 +77,10 @@ def _triangulate(ring):
             points.pop(i)
             break
         else:
-            raise GridError('TRIANGULATION_FAILED')
+            raise GridError('triangulation_failed', "ring", ring, 'a triangulable ring')
     triangles.append(points)
     if sum(_area(triangle) for triangle in triangles) != _area(ring):
-        raise GridError('TRIANGULATION_FAILED')
+        raise GridError('triangulation_failed', "ring", ring, 'triangles covering exactly the ring area')
     return triangles
 
 
@@ -107,15 +115,19 @@ def _cell_area(triangles, xlo, xhi, ylo, yhi):
     return result
 
 
-def _output(value):
+def _output(value, field, unit):
     try:
         result = float(value)
     except OverflowError:
-        raise GridError('NON_FINITE_RESULT') from None
+        raise GridError('numeric_range', field, value, 'a finite representable result', unit=unit) from None
     if not math.isfinite(result):
-        raise GridError('NON_FINITE_RESULT')
+        raise GridError('numeric_range', field, result, 'a finite representable result', unit=unit)
     if value != 0 and result == 0:
-        raise GridError('UNREPRESENTABLE_RESULT')
+        raise GridError(
+            'numeric_range', field, value,
+            'a nonzero result representable as a float',
+            unit=unit,
+        )
     return result
 
 
@@ -131,12 +143,17 @@ def coverage_integral(grid: dict, polygon: dict, *, x_edges: list, y_edges: list
     """
     grid = _grid(grid)
     if len(grid['values']) > 1024:
-        raise GridError('UNSUPPORTED_SIZE')
+        raise GridError('unsupported_size', "values", len(grid['values']), 'at most 1024 cells')
     rings = _polygon(polygon)
     for key in ('crs', 'coordinate_unit'):
         if grid[key] != polygon[key]:
-            raise GridError(key.upper() + '_MISMATCH')
-    xs, ys = _edges(x_edges, grid['x']), _edges(y_edges, grid['y'])
+            raise GridError(
+                key + "_mismatch", key, polygon[key],
+                f'the same value as the grid ({grid[key]!r})',
+            )
+    unit = grid["coordinate_unit"]
+    xs = _edges(x_edges, grid["x"], "x_edges", unit)
+    ys = _edges(y_edges, grid["y"], "y_edges", unit)
     triangulated = [_triangulate(ring) for ring in rings]
     covered, integral = Fraction(0), Fraction(0)
     nx = grid['shape'][1]
@@ -145,12 +162,18 @@ def coverage_integral(grid: dict, polygon: dict, *, x_edges: list, y_edges: list
             area = (_cell_area(triangulated[0], xlo,xhi,ylo,yhi)
                     - sum(_cell_area(hole, xlo,xhi,ylo,yhi) for hole in triangulated[1:]))
             if not 0 <= area <= (xhi-xlo)*(yhi-ylo):
-                raise GridError('TRIANGULATION_FAILED')
+                raise GridError(
+                    'triangulation_failed', "covered_area", area,
+                    f'from 0 to {(xhi-xlo)*(yhi-ylo)!r}, inclusive',
+                    unit=f"{grid['coordinate_unit']}²",
+                )
             value = grid['values'][j*nx+i]
             if value is not None:
                 covered += area
                 integral += area * Fraction.from_float(value)
-    return dict(covered_area=_output(covered), integral=_output(integral) if covered else None,
+    area_unit = f"{unit}²"
+    return dict(covered_area=_output(covered, "covered_area", area_unit),
+                integral=_output(integral, "integral", f"{grid['value_unit']}·{area_unit}") if covered else None,
                 has_coverage=bool(covered), crs=grid['crs'],
                 area_unit=dict(coordinate_unit=grid['coordinate_unit'], power=2),
                 integral_unit=dict(value_unit=grid['value_unit'],

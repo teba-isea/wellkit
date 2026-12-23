@@ -374,3 +374,30 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
         "members": members,
         "options": options,
     }
+
+
+def test_kestin_is_stable_and_experimental_neighbours_still_warn(tmp_path):
+    code = """
+import json
+import warnings
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+
+warnings.simplefilter("error", ExperimentalWarning)
+request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}
+viscosity = fluids.water_viscosity_kestin(**request)
+assert loads(dumps(viscosity)) == viscosity
+response = json.loads(json.dumps(call("fluids.water_viscosity_kestin", request)))
+assert response["ok"], response
+assert from_dict(response["result"]) == viscosity
+for name in ("water", "gas_from_gravity", "water_saturated_volumetrics_mccain"):
+    try:
+        getattr(fluids, name)
+    except ExperimentalWarning as error:
+        assert f"wellkit.fluids.{name}" in str(error)
+    else:
+        raise AssertionError(f"{name} did not warn")
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr

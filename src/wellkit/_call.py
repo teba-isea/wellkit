@@ -11,6 +11,7 @@ from . import __version__, decline, multiphase, production, production_clock, ra
 from . import series, statistical_decline, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
+from ._kernels.pvt.water_state import water_viscosity_kestin
 from .serialize import _decode, to_dict
 
 # The wheel contains only the library. Tests compare these entries with
@@ -31,6 +32,7 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "fluids.water_viscosity_kestin": (water_viscosity_kestin, 1),
     "multiphase.forecast_gas": (multiphase.forecast_gas, 1),
     "multiphase.forecast_oil": (multiphase.forecast_oil, 1),
     "multiphase.water_cut": (multiphase.water_cut, 1),

@@ -51,6 +51,9 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 | Stable | `production`, `decline`, `typewell`, `series` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
 | Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
+[Kestin brine viscosity](docs/python-api/fluids.md#water-correlations) is a stable
+export of `fluids` and is available through `wellkit.call`.
+
 Functions can become stable with their input and result types inside an
 experimental module. Promotion requires both a ready API and evidence suited
 to the method. Use the original source, unit review, limit cases and a published

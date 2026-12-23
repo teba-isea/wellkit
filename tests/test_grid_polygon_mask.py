@@ -110,9 +110,9 @@ class PolygonMaskAreaTests(unittest.TestCase):
         self.assertEqual((g,p),before)
         for key in ('crs','coordinate_unit'):
             bad=copy.deepcopy(p); bad[key]='OTHER'
-            self.assert_code(key.upper()+'_MISMATCH',mask_polygon,g,bad)
+            self.assert_code(key+'_mismatch',mask_polygon,g,bad)
         # An invalid value outside the polygon is rejected, not masked away.
-        self.assert_code('NON_FINITE_INPUT',mask_polygon,grid([100],[100],[float('inf')]),p)
+        self.assert_code('invalid_number',mask_polygon,grid([100],[100],[float('inf')]),p)
 
     def test_topology_rejections_and_allowed_collinear_vertices(self):
         outer=rect(0,0,10,10)
@@ -128,8 +128,8 @@ class PolygonMaskAreaTests(unittest.TestCase):
         ]
         for rings in bad_rings:
             with self.subTest(rings=rings):
-                self.assert_code('INVALID_POLYGON',polygon_area,polygon(rings))
-                self.assert_code('INVALID_POLYGON',mask_polygon,grid(),polygon(rings))
+                self.assert_code('invalid_polygon',polygon_area,polygon(rings))
+                self.assert_code('invalid_polygon',mask_polygon,grid(),polygon(rings))
         p=polygon([[[0,0],[1,0],[2,0],[2,1],[0,1],[0,0]]])
         self.assertEqual(polygon_area(p),2)
 
@@ -138,15 +138,15 @@ class PolygonMaskAreaTests(unittest.TestCase):
         for bad in (None,{},dict(p,extra=1),dict(p,rings=()),dict(p,rings=[]),dict(p,crs=' '),
                     dict(p,rings=[[[0,0],[1,0],[1,1],[0,1]]]),dict(p,rings=[[(0,0)]*4]),
                     dict(p,rings=[rect(0,0,1,1)]*10)):
-            self.assert_code('INVALID_POLYGON',polygon_area,bad)
+            self.assert_code('invalid_polygon',polygon_area,bad)
         # Resource bounds are checked before an invalid topology can be expensive.
-        self.assert_code('INVALID_POLYGON',polygon_area,polygon([[[i,0] for i in range(65)]+[[0,0]]]))
-        for value,code in ((True,'INVALID_POLYGON'),('0','INVALID_POLYGON'),(None,'INVALID_POLYGON'),
-                           (float('nan'),'NON_FINITE_INPUT'),(float('inf'),'NON_FINITE_INPUT'),(10**400,'NON_FINITE_INPUT')):
+        self.assert_code('invalid_polygon',polygon_area,polygon([[[i,0] for i in range(65)]+[[0,0]]]))
+        for value,code in ((True,'invalid_polygon'),('0','invalid_polygon'),(None,'invalid_polygon'),
+                           (float('nan'),'invalid_number'),(float('inf'),'invalid_number'),(10**400,'invalid_number')):
             bad=copy.deepcopy(p); bad['rings'][0][0][0]=value
             self.assert_code(code,polygon_area,bad)
-        self.assert_code('INVALID_GRID',mask_polygon,None,None)
+        self.assert_code('invalid_grid',mask_polygon,None,None)
         bad=copy.deepcopy(p); bad['rings'][0][2][0]=float('inf'); bad['rings'][0][1]=bad['rings'][0][0]
-        self.assert_code('NON_FINITE_INPUT',polygon_area,bad)
-        self.assert_code('NON_FINITE_RESULT',polygon_area,polygon([rect(-1e308,-1e308,1e308,1e308)]))
-        self.assert_code('UNREPRESENTABLE_AREA',polygon_area,polygon([rect(0,0,1e-200,1e-200)]))
+        self.assert_code('invalid_number',polygon_area,bad)
+        self.assert_code('numeric_range',polygon_area,polygon([rect(-1e308,-1e308,1e308,1e308)]))
+        self.assert_code('numeric_range',polygon_area,polygon([rect(0,0,1e-200,1e-200)]))

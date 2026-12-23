@@ -24,7 +24,7 @@ def _blend(terms):
     try:
         return _finite_result(math.fsum(value * weight for value, weight in terms))
     except OverflowError:
-        raise GridError("NON_FINITE_RESULT") from None
+        raise GridError('numeric_range', "values", terms, 'a finite interpolated result') from None
 
 
 def resample_bilinear(source: dict, destination: dict) -> dict:
@@ -40,7 +40,10 @@ def resample_bilinear(source: dict, destination: dict) -> dict:
     source, result = _grid(source), _grid(destination)
     for key in ("crs", "coordinate_unit", "value_unit"):
         if source[key] != result[key]:
-            raise GridError(key.upper() + "_MISMATCH")
+            raise GridError(
+                key + "_mismatch", key, result[key],
+                f'the same value as the source ({source[key]!r})',
+            )
     columns = [_bracket(source["x"], x) for x in result["x"]]
     rows = [_bracket(source["y"], y) for y in result["y"]]
     nx = source["shape"][1]

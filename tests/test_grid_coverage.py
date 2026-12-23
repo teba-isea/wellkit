@@ -85,17 +85,17 @@ class CoverageIntegralTests(unittest.TestCase):
         result=coverage_integral(g,p,x_edges=[-5e-324,5e-324],y_edges=[-.5,.5])
         self.assertEqual(result['covered_area'],1e-323)
         self.assertEqual(result['integral'],1e-323)
-        self.assert_code('NON_FINITE_RESULT',grid([0],[0],[1]),polygon([rect(-1e308,-1,1e308,1)]),x_edges=[-1e308,1e308],y_edges=[-1,1])
+        self.assert_code('numeric_range',grid([0],[0],[1]),polygon([rect(-1e308,-1,1e308,1)]),x_edges=[-1e308,1e308],y_edges=[-1,1])
 
     def test_edge_geometry_and_rounding(self):
         p=polygon([rect(0,0,3,1)])
         for values in ([0],None,(0,1),[0,0],[1,0],[0,2]):
-            self.assert_code('INVALID_EDGES',grid(),p,x_edges=values,y_edges=[0,1])
+            self.assert_code('invalid_edges',grid(),p,x_edges=values,y_edges=[0,1])
         for value in (True,'0',None):
-            self.assert_code('INVALID_EDGES',grid(),p,x_edges=[value,1],y_edges=[0,1])
+            self.assert_code('invalid_edges',grid(),p,x_edges=[value,1],y_edges=[0,1])
         for value in (float('inf'),float('nan'),10**400):
-            self.assert_code('NON_FINITE_INPUT',grid(),p,x_edges=[0,value],y_edges=[0,1])
-        self.assert_code('INVALID_EDGES',grid([.5,1.5,2.5]),p,x_edges=[0,1,2,4],y_edges=[0,1])
+            self.assert_code('invalid_number',grid(),p,x_edges=[0,value],y_edges=[0,1])
+        self.assert_code('invalid_edges',grid([.5,1.5,2.5]),p,x_edges=[0,1,2,4],y_edges=[0,1])
         # Decimal-like centers are rounded midpoints of explicit actual edges.
         xs=[0,.1,.2,.3]
         centers=[(a+b)/2 for a,b in zip(xs,xs[1:])]
@@ -117,8 +117,8 @@ class CoverageIntegralTests(unittest.TestCase):
         self.assertEqual((g,p,xs,ys),before)
         for key in ('crs','coordinate_unit'):
             bad=copy.deepcopy(p); bad[key]='OTHER'
-            self.assert_code(key.upper()+'_MISMATCH',g,bad,x_edges=xs,y_edges=ys)
-        self.assert_code('NON_FINITE_INPUT',grid(values=[float('inf')]),polygon([rect(4,4,5,5)]),x_edges=xs,y_edges=ys)
-        self.assert_code('INVALID_POLYGON',grid(values=[None]),polygon([rect(0,0,2,2),rect(1,1,3,3)]),x_edges=xs,y_edges=ys)
-        self.assert_code('INVALID_GRID',None,None,x_edges=None,y_edges=None)
-        self.assert_code('UNSUPPORTED_SIZE',grid(list(range(1025)),[0],[None]*1025),p,x_edges=[],y_edges=[])
+            self.assert_code(key+'_mismatch',g,bad,x_edges=xs,y_edges=ys)
+        self.assert_code('invalid_number',grid(values=[float('inf')]),polygon([rect(4,4,5,5)]),x_edges=xs,y_edges=ys)
+        self.assert_code('invalid_polygon',grid(values=[None]),polygon([rect(0,0,2,2),rect(1,1,3,3)]),x_edges=xs,y_edges=ys)
+        self.assert_code('invalid_grid',None,None,x_edges=None,y_edges=None)
+        self.assert_code('unsupported_size',grid(list(range(1025)),[0],[None]*1025),p,x_edges=[],y_edges=[])

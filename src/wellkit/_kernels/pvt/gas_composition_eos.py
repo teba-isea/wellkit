@@ -1,16 +1,13 @@
 """Original Peng–Robinson EOS with explicit data; see specs/pvt-gas-composition-eos.md."""
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 from dataclasses import dataclass
 import math
 
 
-class GasCompositionEOSError(WellkitError):
+class GasCompositionEOSError(_ValueRejection):
     """Rejected input/state; code and field are stable diagnostic attributes."""
 
-    def __init__(self, code, field):
-        self.code, self.field = code, field
-        super().__init__(f"{code}: {field}")
 
 
 @dataclass(frozen=True)
@@ -47,19 +44,22 @@ class PRGasVolume:
 
 def _number(value, field):
     if isinstance(value, bool) or not isinstance(value, (float, int)):
-        raise GasCompositionEOSError("INVALID_NUMBER", field)
+        raise GasCompositionEOSError("invalid_number", field, value, 'a finite real number')
     try:
         value = float(value)
     except (OverflowError, ValueError):
-        raise GasCompositionEOSError("INVALID_NUMBER", field) from None
+        raise GasCompositionEOSError("invalid_number", field, value, 'a finite real number') from None
     if not math.isfinite(value):
-        raise GasCompositionEOSError("INVALID_NUMBER", field)
+        raise GasCompositionEOSError("invalid_number", field, value, 'a finite real number')
     return value
 
 
 def _text(value, field):
     if not isinstance(value, str) or not value.strip() or value.strip() != value:
-        raise GasCompositionEOSError("INVALID_TEXT", field)
+        raise GasCompositionEOSError(
+            "invalid_text", field, value,
+            'nonempty text without surrounding whitespace',
+        )
 
 
 def _unique_root(a, b):
@@ -73,16 +73,22 @@ def _unique_root(a, b):
     u, v = q*q/4.0, p**3/27.0
     d = u + v
     if abs(d) <= 1e-12 * max(abs(u), abs(v), 1e-30):
-        raise GasCompositionEOSError("AMBIGUOUS_ROOT", "state")
+        raise GasCompositionEOSError(
+            "ambiguous_root", "state", d,
+            f'root discriminant magnitude greater than {1e-12 * max(abs(u), abs(v), 1e-30):g}',
+        )
     if d < 0.0:
-        raise GasCompositionEOSError("NON_UNIQUE_ROOT", "state")
+        raise GasCompositionEOSError("non_unique_root", "state", d, 'a positive root discriminant')
 
     def f(z):
         return ((z+c2)*z+c1)*z+c0
 
     lo, hi = b, 1.0+max(abs(c2), abs(c1), abs(c0))
     if not f(lo) < 0.0 < f(hi):
-        raise GasCompositionEOSError("NUMERICAL_FAILURE", "root_bracket")
+        raise GasCompositionEOSError(
+            "numerical_failure", "root_bracket", (lo, hi),
+            'opposite signs with a negative lower residual',
+        )
     for _ in range(100):
         mid = (lo+hi)/2.0
         if mid == lo or mid == hi:
@@ -96,7 +102,10 @@ def _unique_root(a, b):
     scale = abs(z**3)+abs(c2*z*z)+abs(c1*z)+abs(c0)
     if (z-b <= 1e-10*max(1.0, z) or slope <= 1e-8
             or abs(f(z)) > 1e-13*max(scale, 1e-30)):
-        raise GasCompositionEOSError("NUMERICAL_FAILURE", "root")
+        raise GasCompositionEOSError(
+            "numerical_failure", "root", z,
+            'a single well-conditioned root with a sufficiently small residual',
+        )
     return z
 
 
@@ -111,57 +120,85 @@ def gas_volume_peng_robinson1976(components, *, interactions,
     authenticated. No phase stability, flash, transport or sour calibration.
     """
     if gas_phase_assumed is not True:
-        raise GasCompositionEOSError("GAS_ASSUMPTION_REQUIRED", "gas_phase_assumed")
+        raise GasCompositionEOSError(
+            "gas_assumption_required", "gas_phase_assumed", gas_phase_assumed,
+            'True',
+        )
     pressure = _number(pressure_kpa, "pressure_kpa")
     temperature = _number(temperature_k, "temperature_k")
     if pressure <= 0.0 or temperature <= 0.0:
-        raise GasCompositionEOSError("OUTSIDE_DOMAIN", "state")
+        raise GasCompositionEOSError(
+            "invalid_domain", "state", (pressure, temperature),
+            'positive pressure (kPa) and temperature (K)',
+        )
     try:
         rows, pairs = tuple(components), tuple(interactions)
     except TypeError:
-        raise GasCompositionEOSError("INVALID_COLLECTION", "components/interactions") from None
+        raise GasCompositionEOSError(
+            "invalid_collection", "components/interactions", (components, interactions),
+            'iterable collections',
+        ) from None
     if not 1 <= len(rows) <= 32:
-        raise GasCompositionEOSError("OUTSIDE_DOMAIN", "component_count")
+        raise GasCompositionEOSError(
+            "invalid_domain", "component_count", len(rows),
+            'from 1 to 32, inclusive',
+        )
     checked, names = [], set()
     for row in rows:
         if not isinstance(row, PRComponent):
-            raise GasCompositionEOSError("INVALID_COMPONENT", "components")
+            raise GasCompositionEOSError("invalid_component", "components", row, 'a PRComponent')
         _text(row.name, "name")
         _text(row.source, "source")
         if row.name in names:
-            raise GasCompositionEOSError("DUPLICATE_COMPONENT", "name")
+            raise GasCompositionEOSError("duplicate_component", "name", row.name, 'a unique component name')
         names.add(row.name)
         if row.species_class not in ("hydrocarbon", "CO2", "H2S", "N2"):
-            raise GasCompositionEOSError("UNSUPPORTED_SPECIES", "species_class")
+            raise GasCompositionEOSError(
+                "unsupported_species", "species_class", row.species_class,
+                'hydrocarbon, CO2, H2S or N2, matching the species name where applicable',
+            )
         if row.name in ("CO2", "H2S", "N2") and row.name != row.species_class:
-            raise GasCompositionEOSError("SPECIES_MISMATCH", "species_class")
+            raise GasCompositionEOSError(
+                "species_mismatch", "species_class", row.species_class,
+                'hydrocarbon, CO2, H2S or N2, matching the species name where applicable',
+            )
         y, tc, pc, w = (_number(getattr(row, f), f) for f in (
             "mole_fraction", "critical_temperature_k", "critical_pressure_kpa", "acentric_factor"))
         if not (0.0 <= y <= 1.0 and tc > 0.0 and pc > 0.0 and -0.5 <= w <= 0.5):
-            raise GasCompositionEOSError("OUTSIDE_DOMAIN", row.name)
+            raise GasCompositionEOSError(
+                "invalid_domain", row.name, row,
+                'mole fraction from 0 to 1, critical temperature above 0 K, critical pressure above 0 kPa and acentric factor from -0.5 to 0.5',
+            )
         checked.append(PRComponent(row.name, row.species_class, y, tc, pc, w, row.source))
     checked.sort(key=lambda r: r.name)
-    if math.fsum(r.mole_fraction for r in checked) != 1.0:
-        raise GasCompositionEOSError("SUM_NOT_ONE", "mole_fraction")
+    total = math.fsum(r.mole_fraction for r in checked)
+    if total != 1.0:
+        raise GasCompositionEOSError("sum_not_one", "mole_fraction", total, "exactly 1")
     by_pair = {}
     for pair in pairs:
         if not isinstance(pair, PRInteraction):
-            raise GasCompositionEOSError("INVALID_INTERACTION", "interactions")
+            raise GasCompositionEOSError("invalid_interaction", "interactions", pair, 'a PRInteraction')
         _text(pair.component_1, "component_1")
         _text(pair.component_2, "component_2")
         _text(pair.source, "interaction_source")
         if (pair.component_1 not in names or pair.component_2 not in names
                 or pair.component_1 == pair.component_2):
-            raise GasCompositionEOSError("INVALID_PAIR", "interactions")
+            raise GasCompositionEOSError(
+                "invalid_pair", "interactions", pair,
+                'two distinct names in components',
+            )
         key = tuple(sorted((pair.component_1, pair.component_2)))
         if key in by_pair:
-            raise GasCompositionEOSError("DUPLICATE_PAIR", "interactions")
+            raise GasCompositionEOSError("duplicate_pair", "interactions", key, 'a unique component pair')
         k = _number(pair.kij, "kij")
         if not -1.0 <= k <= 1.0:
-            raise GasCompositionEOSError("OUTSIDE_DOMAIN", "kij")
+            raise GasCompositionEOSError("invalid_domain", "kij", k, 'from -1.0 to 1.0, inclusive')
         by_pair[key] = PRInteraction(*key, k, pair.source)
     if len(by_pair) != len(rows)*(len(rows)-1)//2:
-        raise GasCompositionEOSError("MISSING_PAIR", "interactions")
+        raise GasCompositionEOSError(
+            "missing_pair", "interactions", len(by_pair),
+            f'exactly {len(rows) * (len(rows) - 1) // 2} interactions',
+        )
     # Dimensionless component parameters cancel R before mixing.
     try:
         aa, bb = [], []
@@ -171,7 +208,10 @@ def gas_volume_peng_robinson1976(components, *, interactions,
             kappa = 0.37464+1.54226*row.acentric_factor-0.26992*row.acentric_factor**2
             alpha_root = 1.0+kappa*(1.0-math.sqrt(tr))
             if not (0.2 <= tr <= 5.0 and alpha_root > 0.0):
-                raise GasCompositionEOSError("OUTSIDE_DOMAIN", "component_reduced_temperature")
+                raise GasCompositionEOSError(
+                    "invalid_domain", "component_reduced_temperature", tr,
+                    'from 0.2 to 5, inclusive, with positive alpha root',
+                )
             aa.append(0.45724*pr*(alpha_root/tr)**2)
             bb.append(0.07780*pr/tr)
         a = math.fsum(ri.mole_fraction*rj.mole_fraction*math.sqrt(aa[i])*math.sqrt(aa[j])*
@@ -179,15 +219,24 @@ def gas_volume_peng_robinson1976(components, *, interactions,
                       for i, ri in enumerate(checked) for j, rj in enumerate(checked))
         b = math.fsum(r.mole_fraction*bi for r, bi in zip(checked, bb))
         if not (1e-5 <= a <= 5.0 and 1e-5 <= b <= 0.5):
-            raise GasCompositionEOSError("OUTSIDE_DOMAIN", "reduced_parameters")
+            raise GasCompositionEOSError(
+                "invalid_domain", "reduced_parameters", (a, b),
+                'A from 1e-5 to 5 and B from 1e-5 to 0.5',
+            )
         z = _unique_root(a, b)
         # R = 8.31446261815324 J/(mol K), exact 2019 SI k_B*N_A.
         volume = z * 0.00831446261815324 * temperature / pressure
         if not math.isfinite(volume) or volume <= 0.0:
-            raise GasCompositionEOSError("NUMERICAL_FAILURE", "molar_volume")
+            raise GasCompositionEOSError(
+                "numerical_failure", "molar_volume", volume,
+                'finite and greater than 0',
+            )
     except (OverflowError, ZeroDivisionError, ValueError) as exc:
         if isinstance(exc, GasCompositionEOSError):
             raise
-        raise GasCompositionEOSError("NUMERICAL_FAILURE", "state") from None
+        raise GasCompositionEOSError(
+            "numerical_failure", "state", (pressure, temperature),
+            'a representable gas state in kPa and K',
+        ) from None
     return PRGasVolume(tuple(checked), tuple(by_pair[k] for k in sorted(by_pair)),
                        pressure, temperature, a, b, z, volume)

@@ -83,6 +83,9 @@ class SpatialApiTests(unittest.TestCase):
         with self.assertRaises(WellkitError) as raised:
             call(*args, **kwargs)
         self.assertEqual(raised.exception.code, code)
+        self.assertRegex(raised.exception.code, r"^[a-z][a-z0-9_]*$")
+        self.assertTrue(raised.exception.field)
+        self.assertIn("Expected ", str(raised.exception))
 
     def assert_grid(self, result, expected):
         self.assertIsInstance(result, spatial.Grid)
@@ -98,7 +101,7 @@ class SpatialApiTests(unittest.TestCase):
                 result = spatial.subtract(grid(case["input"]["a"]), grid(case["input"]["b"]))
                 self.assert_grid(result, case["expected"]["grid"])
         other = dataclasses.replace(CELL, crs="EPSG:32620")
-        self.assert_rejects("CRS_MISMATCH", spatial.subtract, CELL, other)
+        self.assert_rejects("crs_mismatch", spatial.subtract, CELL, other)
 
     def test_resample_bilinear(self):
         for case in successes("bilinear-resample"):
@@ -108,7 +111,7 @@ class SpatialApiTests(unittest.TestCase):
                 self.assert_grid(result, case["expected"]["grid"])
         target = spatial.GridGeometry(x=(1,), y=(1,), crs="SYNTHETIC:CARTESIAN",
                                       coordinate_unit="ft")
-        self.assert_rejects("COORDINATE_UNIT_MISMATCH", spatial.resample_bilinear, CELL, target)
+        self.assert_rejects("coordinate_unit_mismatch", spatial.resample_bilinear, CELL, target)
 
     def test_interpolate_idw(self):
         for case in successes("idw"):
@@ -118,7 +121,7 @@ class SpatialApiTests(unittest.TestCase):
                 result = spatial.interpolate(samples(data["source"]), geometry(data["destination"]),
                                              method)
                 self.assert_grid(result, case["expected"]["grid"])
-        self.assert_rejects("INVALID_OPTIONS", spatial.interpolate, POINTS, TARGET,
+        self.assert_rejects("invalid_options", spatial.interpolate, POINTS, TARGET,
                             spatial.IDW(power=0))
 
     def test_interpolate_thin_plate(self):
@@ -131,7 +134,7 @@ class SpatialApiTests(unittest.TestCase):
         collinear = dataclasses.replace(POINTS, samples=POINTS.samples + (
             spatial.Sample(x=4, y=0, value=20),))
         target = dataclasses.replace(TARGET, y=(1,))
-        self.assert_rejects("SINGULAR_SYSTEM", spatial.interpolate, collinear, target,
+        self.assert_rejects("singular_system", spatial.interpolate, collinear, target,
                             spatial.ThinPlate())
 
     def test_interpolate_kriging(self):
@@ -144,10 +147,10 @@ class SpatialApiTests(unittest.TestCase):
                 self.assert_grid(result, case["expected"]["grid"])
         method = spatial.Kriging(variogram=spatial.SphericalVariogram(
             nugget=0, partial_sill=1, correlation_range=0))
-        self.assert_rejects("INVALID_MODEL", spatial.interpolate, POINTS, TARGET, method)
-        self.assert_rejects("INVALID_MODEL", spatial.interpolate, POINTS, TARGET,
+        self.assert_rejects("invalid_model", spatial.interpolate, POINTS, TARGET, method)
+        self.assert_rejects("invalid_model", spatial.interpolate, POINTS, TARGET,
                             spatial.Kriging(variogram={"kind": "linear"}))
-        self.assert_rejects("INVALID_METHOD", spatial.interpolate, POINTS, TARGET, "idw")
+        self.assert_rejects("invalid_method", spatial.interpolate, POINTS, TARGET, "idw")
 
     def test_mask_centers_and_polygon_area(self):
         for case in successes("polygon-mask-area"):
@@ -161,9 +164,9 @@ class SpatialApiTests(unittest.TestCase):
                     self.assert_grid(spatial.mask_centers(grid(data["grid"]), region),
                                      case["expected"]["grid"])
         bow_tie = polygon([[[0, 0], [2, 2], [2, 0], [0, 2], [0, 0]]])
-        self.assert_rejects("INVALID_POLYGON", spatial.polygon_area, bow_tie)
+        self.assert_rejects("invalid_polygon", spatial.polygon_area, bow_tie)
         feet = dataclasses.replace(CELL, coordinate_unit="ft")
-        self.assert_rejects("COORDINATE_UNIT_MISMATCH", spatial.mask_centers, feet, SQUARE)
+        self.assert_rejects("coordinate_unit_mismatch", spatial.mask_centers, feet, SQUARE)
 
     def test_coverage_integral(self):
         for case in successes("coverage-integral"):
@@ -179,7 +182,7 @@ class SpatialApiTests(unittest.TestCase):
                     has_coverage=expected["has_coverage"], crs=expected["crs"],
                     coordinate_unit=expected["area_unit"]["coordinate_unit"],
                     value_unit=expected["integral_unit"]["value_unit"]))
-        self.assert_rejects("INVALID_EDGES", spatial.coverage_integral, CELL, SQUARE,
+        self.assert_rejects("invalid_edges", spatial.coverage_integral, CELL, SQUARE,
                             x_edges=(0, 3), y_edges=(0, 2))
 
     def test_overlay(self):
@@ -194,7 +197,7 @@ class SpatialApiTests(unittest.TestCase):
                                  for rings in case["expected"])
                 self.assertEqual(result, expected)
                 self.assertEqual(math.fsum(map(spatial.polygon_area, result)), case["area"])
-        self.assert_rejects("INVALID_OPERATION", spatial.overlay, SQUARE, SQUARE, operation="xor")
+        self.assert_rejects("invalid_operation", spatial.overlay, SQUARE, SQUARE, operation="xor")
 
     def test_contours(self):
         for case in fixture("contours")["cases"]:
@@ -217,14 +220,14 @@ class SpatialApiTests(unittest.TestCase):
                             saddle="high")
 
     def test_wrong_input_types_raise_library_error(self):
-        self.assert_rejects("INVALID_GRID", spatial.subtract, {"x": [1]}, CELL)
-        self.assert_rejects("INVALID_GRID", spatial.subtract,
+        self.assert_rejects("invalid_grid", spatial.subtract, {"x": [1]}, CELL)
+        self.assert_rejects("invalid_grid", spatial.subtract,
                             dataclasses.replace(CELL, x=1), CELL)
-        self.assert_rejects("INVALID_GRID", spatial.subtract,
+        self.assert_rejects("invalid_grid", spatial.subtract,
                             dataclasses.replace(CELL, values=(True,)), CELL)
-        self.assert_rejects("INVALID_SAMPLES", spatial.interpolate, [], TARGET,
+        self.assert_rejects("invalid_samples", spatial.interpolate, [], TARGET,
                             spatial.IDW(power=2))
-        self.assert_rejects("INVALID_POLYGON", spatial.polygon_area,
+        self.assert_rejects("invalid_polygon", spatial.polygon_area,
                             dataclasses.replace(SQUARE, exterior=None))
 
     def test_results_serialize_to_json(self):

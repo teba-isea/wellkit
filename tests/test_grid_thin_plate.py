@@ -111,43 +111,43 @@ class ThinPlateTests(unittest.TestCase):
         self.assertEqual((a,b),before)
         for key in ('crs','coordinate_unit','value_unit'):
             bad=copy.deepcopy(b); bad[key]='OTHER'
-            self.assert_code(key.upper()+'_MISMATCH',a,bad)
+            self.assert_code(key+'_mismatch',a,bad)
 
     def test_rejected_geometry_and_unreliable_evaluation(self):
         # Zero data does not mask a singular or nearly singular geometry.
-        self.assert_code('SINGULAR_SYSTEM',source([(0,0,0),(1,0,0),(2,0,0)]),grid([.5]))
-        self.assert_code('UNRELIABLE_SYSTEM',source([(0,0,0),(1,1e-10,0),(2,0,0)]),grid([.5]))
-        self.assert_code('UNRELIABLE_SYSTEM',source([(0,0,0),(1,1e-4,1),(2,0,2)]),grid([.5]))
+        self.assert_code('singular_system',source([(0,0,0),(1,0,0),(2,0,0)]),grid([.5]))
+        self.assert_code('unreliable_system',source([(0,0,0),(1,1e-10,0),(2,0,0)]),grid([.5]))
+        self.assert_code('unreliable_system',source([(0,0,0),(1,1e-4,1),(2,0,2)]),grid([.5]))
         a=source([(0,0,0),(1,0,0),(0,1,0),(1,1,1)])
-        self.assert_code('NON_FINITE_RESULT',a,grid([1e308],[1e308]))
-        self.assert_code('UNRELIABLE_SYSTEM',a,grid([1e12],[1e12]))
-        self.assert_code('NON_FINITE_RESULT',source([(0,0,1e308),(1,0,-1e308),(0,1,0)]),grid([-2]))
+        self.assert_code('numeric_range',a,grid([1e308],[1e308]))
+        self.assert_code('unreliable_system',a,grid([1e12],[1e12]))
+        self.assert_code('numeric_range',source([(0,0,1e308),(1,0,-1e308),(0,1,0)]),grid([-2]))
         # A farther usable point does not silently expand the selected cup.
-        self.assert_code('SINGULAR_SYSTEM',source([(0,0,0),(1,0,1),(2,0,2),(10,1,3)]),
+        self.assert_code('singular_system',source([(0,0,0),(1,0,1),(2,0,2),(10,1,3)]),
                          grid([.5]),max_neighbors=3)
 
     def test_invalid_inputs_and_precedence(self):
         a=source([(0,0,1)]); b=grid()
         for bad in (None,{},dict(a,extra=1),dict(a,samples=()),dict(a,crs=' '),
-                    dict(a,samples=[None]),dict(a,samples=[dict(x=0,y=0,value=None)]),
-                    dict(a,samples=[dict(x=True,y=0,value=1)])):
-            self.assert_code('INVALID_SAMPLES',bad,b)
-        self.assert_code('INVALID_SAMPLES',source([(i,0,1) for i in range(257)]),b)
+                    dict(a,samples=[None])):
+            self.assert_code('invalid_samples',bad,b)
+        self.assert_code('invalid_number',source([(0,0,None)]),b)
+        self.assert_code('invalid_number',source([(True,0,1)]),b)
+        self.assert_code('invalid_samples',source([(i,0,1) for i in range(257)]),b)
         for key in ('x','y','value'):
             for invalid in (float('nan'),float('inf'),10**400):
                 bad=copy.deepcopy(a); bad['samples'][0][key]=invalid
-                self.assert_code('NON_FINITE_INPUT',bad,b,radius=0)
-        self.assert_code('DUPLICATE_SAMPLE',source([(0,0,1),(-0.0,0,2)]),None)
-        self.assert_code('NON_FINITE_INPUT',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
+                self.assert_code('invalid_number',bad,b,radius=0)
+        self.assert_code('duplicate_sample',source([(0,0,1),(-0.0,0,2)]),None)
+        self.assert_code('invalid_number',source([(0,0,1),(0,0,1),(1,1,float('inf'))]),None)
         for value in (0,2,13,True,3.0,None):
-            self.assert_code('INVALID_OPTIONS',a,b,max_neighbors=value)
-        for value in (-1,True,'1'):
-            self.assert_code('INVALID_OPTIONS',a,b,radius=value)
-        for value in (float('inf'),float('nan'),10**400):
-            self.assert_code('NON_FINITE_INPUT',a,b,radius=value)
-        self.assert_code('INVALID_GRID',a,dict(b,extra=1),max_neighbors=2)
-        self.assert_code('NON_FINITE_INPUT',a,dict(b,values=[float('inf')]),max_neighbors=2)
-        self.assert_code('NON_FINITE_RESULT',source([(-1e308,0,0),(1e308,0,1)]),grid([-1e308]),radius=0)
+            self.assert_code('invalid_options',a,b,max_neighbors=value)
+        self.assert_code('invalid_options',a,b,radius=-1)
+        for value in (True,'1',float('inf'),float('nan'),10**400):
+            self.assert_code('invalid_number',a,b,radius=value)
+        self.assert_code('invalid_grid',a,dict(b,extra=1),max_neighbors=2)
+        self.assert_code('invalid_number',a,dict(b,values=[float('inf')]),max_neighbors=2)
+        self.assert_code('numeric_range',source([(-1e308,0,0),(1e308,0,1)]),grid([-1e308]),radius=0)
 
 
 if __name__ == '__main__':

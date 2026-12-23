@@ -721,7 +721,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -758,7 +758,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -817,7 +817,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -898,7 +898,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -979,7 +979,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -1038,7 +1038,7 @@
         }
       },
       "expected": {
-        "error": "INVALID_POLYGON"
+        "error": "invalid_polygon"
       }
     },
     {
@@ -1075,7 +1075,7 @@
         }
       },
       "expected": {
-        "error": "NON_FINITE_RESULT"
+        "error": "numeric_range"
       }
     },
     {
@@ -1112,7 +1112,7 @@
         }
       },
       "expected": {
-        "error": "UNREPRESENTABLE_AREA"
+        "error": "numeric_range"
       }
     }
   ]

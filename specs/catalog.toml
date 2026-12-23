@@ -19,6 +19,7 @@ schema = 1
 "decline.reanchor" = 1
 "decline.scale_to_monthly_volume" = 1
 "decline.scale_to_rate" = 1
+"fluids.water_viscosity_kestin" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
 "multiphase.water_cut" = 1
@@ -174,6 +175,8 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+
+"fluids.water_viscosity_kestin" = "stable"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
@@ -449,6 +452,12 @@ contracts = [
     "pvt-aquifer-rate-pressure",
     "wd-infinite-pressure",
 ]
+
+[workflows.brine_viscosity]
+purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
+example = "examples/brine_viscosity.py"
+routes = ["fluids.water_viscosity_kestin"]
+contracts = ["pvt-water-state"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"

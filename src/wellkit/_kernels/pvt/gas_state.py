@@ -1,5 +1,5 @@
 """One explicit dry/sweet gravity-to-state contract; see specs/pvt-gas-state.md."""
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 from dataclasses import dataclass
 import math
@@ -11,13 +11,9 @@ from .gas_transport import (GasTransportInputError, density_from_z,
                             viscosity_lee1966, cg_from_z_derivative)
 
 
-class GasStateInputError(WellkitError):
+class GasStateInputError(_ValueRejection):
     """Total state failure with stable code and field attributes."""
 
-    def __init__(self, code, field):
-        self.code = code
-        self.field = field
-        super().__init__(f"{code}: {field}")
 
 
 @dataclass(frozen=True)
@@ -48,17 +44,17 @@ def _positive_numbers(fields, inputs):
     values=[]
     for field,value in zip(fields, inputs):
         if isinstance(value,bool) or not isinstance(value,(int,float)):
-            raise GasStateInputError("INVALID_NUMBER",field)
+            raise GasStateInputError("invalid_number",field, value, 'a finite real number')
         try:
             value=float(value)
         except (ValueError,OverflowError):
-            raise GasStateInputError("INVALID_NUMBER",field) from None
+            raise GasStateInputError("invalid_number",field, value, 'a finite real number') from None
         if not math.isfinite(value):
-            raise GasStateInputError("INVALID_NUMBER",field)
+            raise GasStateInputError("invalid_number",field, value, 'a finite real number')
         values.append(value)
     for field,value in zip(fields,values):
         if value<=0:
-            raise GasStateInputError("OUTSIDE_DOMAIN",field)
+            raise GasStateInputError("invalid_domain",field, value, 'greater than 0')
     return values
 
 
@@ -85,12 +81,15 @@ def _kareem_slope(pr, tr, ppc, expected_z):
     j=d*pr+e*y*y-f*y**g
     computed_z=d*pr*h/(j*(1-y)**3)
     if not math.isclose(computed_z,expected_z,rel_tol=1e-12,abs_tol=0):
-        raise GasStateInputError("DERIVATIVE_MODEL_MISMATCH","z_factor")
+        raise GasStateInputError(
+            "derivative_model_mismatch", "z_factor", expected_z,
+            f'within 1e-12 relative of {computed_z:g}',
+        )
     dh=(1+2*y-3*y*y)*dy
     dj=d+(2*e*y-f*g*y**(g-1))*dy
     slope=expected_z*(1/pr+dh/h-dj/j+3*dy/(1-y))/ppc
     if not math.isfinite(slope):
-        raise GasStateInputError("UNREPRESENTABLE_RESULT","dz_dp_per_psi")
+        raise GasStateInputError("numeric_range","dz_dp_per_psi", slope, 'finite')
     return slope
 
 
@@ -112,15 +111,18 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         air_molar_mass_g_mol,pressure_psia,temperature_rankine,standard_pressure_psia,
         standard_temperature_rankine,standard_z_factor))
     if dry_sweet_hydrocarbon_gas is not True:
-        raise GasStateInputError("UNSUPPORTED_GAS","dry_sweet_hydrocarbon_gas")
+        raise GasStateInputError(
+            "unsupported_gas", "dry_sweet_hydrocarbon_gas", dry_sweet_hydrocarbon_gas,
+            'True',
+        )
     for value,lo,hi,field in ((air,28.964,29.,"air_molar_mass_g_mol"),
                              (p,100.,8000.,"pressure_psia"),
                              (t,559.67,799.67,"temperature_rankine")):
         if not lo<=value<=hi:
-            raise GasStateInputError("OUTSIDE_DOMAIN",field)
+            raise GasStateInputError("invalid_domain",field, value, f'from {lo:g} to {hi:g}, inclusive')
     mass=gamma*air
     if not 20.<=mass<=24.:
-        raise GasStateInputError("OUTSIDE_DOMAIN","molar_mass_g_mol")
+        raise GasStateInputError("invalid_domain","molar_mass_g_mol", mass, 'from 20.0 to 24.0, inclusive')
     try:
         critical=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
         reduced=pseudoreduced_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True,
@@ -140,7 +142,11 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
                      standard_pressure_psia=ps,standard_temperature_rankine=ts,
                      standard_z_factor=zs,dry_hydrocarbon_gas=True)
     except (GasGravityInputError,GasZInputError,GasTransportInputError) as error:
-        raise GasStateInputError(error.code,error.field) from error
+        raise GasStateInputError(
+            error.code, error.field, error.value,
+            error.expected,
+            unit=error.unit,
+        ) from error
     return GravityGasState(p,t,gamma,air,mass,critical.pressure_psia,critical.temperature_rankine,
                     reduced.pressure_reduced,reduced.temperature_reduced,z,slope,
                     bg.bg_rcf_scf,bg.bg_rb_scf,rho,rho_metric,mu,cg,ps,ts,zs)

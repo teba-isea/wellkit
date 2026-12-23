@@ -156,6 +156,7 @@ deprecation policy as any other stable API.
 
 | Export | Scope |
 | --- | --- |
+| `wellkit.fluids.water_viscosity_kestin` | Stable export |
 | `wellkit.multiphase.ConstantRatio` | Stable export |
 | `wellkit.multiphase.GasMonthlyVolume` | Stable export |
 | `wellkit.multiphase.GasStandard` | Stable export |

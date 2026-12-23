@@ -85,7 +85,7 @@ class WaterEquilibriumTests(unittest.TestCase):
         self.assertEqual(caught.exception.field,'converted_salinity_mg_l')
         with self.assertRaises(WaterInputError) as caught:
             equilibrium_mccain_osif(**dict(inputs,salinity_basis='ppm_or_mg_l'))
-        self.assertEqual(caught.exception.code,'UNSUPPORTED_SALINITY_BASIS')
+        self.assertEqual(caught.exception.code,'unsupported_salinity_basis')
 
     def test_domains_and_no_viscosity_extrapolation_or_external_cw(self):
         inputs=self.inputs()
@@ -93,11 +93,11 @@ class WaterEquilibriumTests(unittest.TestCase):
             for value in [lo,hi]:self.assertGreater(equilibrium_mccain_osif(**dict(inputs,**{field:value})).bw_rb_stb,0)
             for value in [math.nextafter(lo,-math.inf),math.nextafter(hi,math.inf)]:
                 with self.assertRaises(WaterInputError) as caught:equilibrium_mccain_osif(**dict(inputs,**{field:value}))
-                self.assertEqual(caught.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(caught.exception.code,'invalid_domain')
         for field in ['temperature_f','pressure_psia','salinity_weight_percent','bubble_point_psia']:
             for value in [None,True,'100',math.inf,math.nan,10**400]:
                 with self.assertRaises(WaterInputError) as caught:equilibrium_mccain_osif(**dict(inputs,**{field:value}))
-                self.assertEqual(caught.exception.code,'INVALID_NUMBER')
+                self.assertEqual(caught.exception.code,'invalid_number')
         for value in [-1,27]:
             with self.assertRaises(WaterInputError):equilibrium_mccain_osif(**dict(inputs,salinity_weight_percent=value))
         with self.assertRaises(TypeError):equilibrium_mccain_osif(**dict(inputs,external_cw_per_psi=3e-6))
