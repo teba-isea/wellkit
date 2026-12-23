@@ -62,7 +62,7 @@ as binary64 before operating exactly on those rationals; precision already lost 
 input is not recovered.
 
 The public output is an immutable `CoverageIntegral` with `covered_area`,
-`integral`, `has_coverage`, `crs`, `coordinate_unit` and `value_unit`.
+`uncovered_area`, `integral`, `has_coverage`, `crs`, `coordinate_unit` and `value_unit`.
 
 ## Cell edges and regularity
 
@@ -127,6 +127,7 @@ The core stores the result in this fixture format:
 ```python
 {
     "covered_area": 1.0,
+    "uncovered_area": 0.0,
     "integral": 0.0,             # None only when coverage is absent
     "has_coverage": True,
     "crs": "SYNTHETIC:CARTESIAN",
@@ -238,3 +239,24 @@ import verified from `site-packages`. Exact SHA, wheel hash and results are
 recorded in the PR. Real data, supplied projections, surveys or surfaces varying
 within a cell are not verified. The contract is explicitly bounded; general
 overlay and geodesic GIS remain outside scope.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.coverage_integral`. Area-weighted integral of a cell-constant field, the
+first-order conservative remapping of P. W. Jones, Monthly Weather Review 127, 1999,
+pp. 2204-2210. The article was not opened. Case worked by hand: cells of values 10 and
+missing under a polygon from x = 1 to 5 give covered area 2, uncovered area 6 and
+integral 20.
+
+`uncovered_area` is the polygon area over missing cells or outside the grid edges, in
+`coordinate_unit` squared. It is subtracted exactly and rounded once, so
+`covered_area + uncovered_area` equals `polygon_area` up to float rounding. The integral
+is in `value_unit` times `coordinate_unit` squared.
+
+The only approximation is the constant value per cell. Measured over a triangle that
+cuts cells of a 0 to 100 m square, with values sampled at cell centers, the relative
+error of the integral at 10 m and 5 m spacing is: plane 1.9e-4 and 1.1e-5, bilinear
+4.7e-4 and 1.2e-5, smooth 1.4e-3 and 3.0e-4. These depend on where the edges cut.

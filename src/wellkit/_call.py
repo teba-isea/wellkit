@@ -8,7 +8,7 @@ from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, fluids, multiphase, patterns, production, production_clock, ratio_fit
-from . import reservoir, series, statistical_decline, sweep, typewell
+from . import reservoir, series, spatial, statistical_decline, sweep, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._kernels.pvt.water_state import water_viscosity_kestin
@@ -84,6 +84,14 @@ _OPERATIONS = {
     "series.select_dates": (series.select_dates, 1),
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
+    "spatial.contours": (spatial.contours, 1),
+    "spatial.coverage_integral": (spatial.coverage_integral, 1),
+    "spatial.interpolate": (spatial.interpolate, 1),
+    "spatial.mask_centers": (spatial.mask_centers, 1),
+    "spatial.overlay": (spatial.overlay, 1),
+    "spatial.polygon_area": (spatial.polygon_area, 1),
+    "spatial.resample_bilinear": (spatial.resample_bilinear, 1),
+    "spatial.subtract": (spatial.subtract, 1),
     "statistical_decline.objective": (statistical_decline.objective, 1),
     "sweep.allocate": (sweep.allocate, 1),
     "sweep.fronts": (sweep.fronts, 1),

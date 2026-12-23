@@ -155,3 +155,12 @@ Contract and data fully synthetic derived from the rules of this task. No extern
 sources used and no vendor code, data or dependency. Raw-major vector, explicit
 centers, exact geometric comparison, absence with `null`, bounded internal
 tolerance and total rejection are defined here for an independent implementation.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.subtract`. Method defined by Wellkit: cellwise difference. Case worked by
+hand: 1530 - 1510 = 20 and a missing operand stays missing. The result is in the
+common `value_unit`. Error is the binary64 rounding of one subtraction.

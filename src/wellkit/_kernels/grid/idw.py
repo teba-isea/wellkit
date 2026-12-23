@@ -37,7 +37,7 @@ def _samples(source):
     for x, y, _ in points:
         if (x, y) in seen:
             raise GridError(
-                'duplicate_sample', "samples", points,
+                'duplicate_sample', "samples", (x, y),
                 'distinct coordinates',
                 unit=source["coordinate_unit"],
             )

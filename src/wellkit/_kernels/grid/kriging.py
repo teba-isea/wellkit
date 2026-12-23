@@ -20,8 +20,10 @@ def _number(value, field, unit=""):
 def _samples(source):
     if (not isinstance(source, dict)
             or set(source) != {'samples', 'crs', 'coordinate_unit', 'value_unit'}
-            or type(source['samples']) is not list or len(source['samples']) > 256):
+            or type(source['samples']) is not list):
         raise GridError('invalid_samples', "samples", source, 'at most 256 samples with CRS and units')
+    if len(source['samples']) > 256:
+        raise GridError('invalid_samples', "samples", len(source['samples']), 'at most 256 samples')
     for key in ('crs', 'coordinate_unit', 'value_unit'):
         label = source[key]
         if not isinstance(label, str) or not label or label.strip() != label:
@@ -33,12 +35,15 @@ def _samples(source):
         points.append(tuple(_number(sample[key], f"samples.{key}",
                                     source["value_unit" if key == "value" else "coordinate_unit"])
                             for key in ('x', 'y', 'value')))
-    if len({(x, y) for x, y, _ in points}) != len(points):
-        raise GridError(
-            'duplicate_sample', "samples", points,
-            'distinct coordinates',
-            unit=source["coordinate_unit"],
-        )
+    seen = set()
+    for x, y, _ in points:
+        if (x, y) in seen:
+            raise GridError(
+                'duplicate_sample', "samples", (x, y),
+                'distinct coordinates',
+                unit=source["coordinate_unit"],
+            )
+        seen.add((x, y))
     return points
 
 

@@ -30,7 +30,7 @@ source = SampleSet(
     crs="LOCAL", coordinate_unit="m", value_unit="u",
 )
 destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
-result = interpolate(source, destination, IDW(power=2.0, radius=None, min_neighbors=1, max_neighbors=None))
+result = interpolate(source, destination, IDW(power=2.0, max_neighbors=3, radius=None, min_neighbors=1))
 ```
 
 The public API returns a `Grid` with the `SampleSet` `value_unit`.
@@ -189,3 +189,24 @@ checkout with copies of tests and fixtures. Check that import comes from that
 venv's `site-packages`. Exact SHA and results are recorded in the PR. This
 verifies the synthetic contract and distributed API; real data, validity of
 supplied projections and physical support precision remain unverified.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.interpolate` with `IDW`. Published case: Freie Universitaet Berlin, SOGA-R,
+[Inverse Distance Weighting](https://userpage.fu-berlin.de/soga/soga-r/300/30000_Multivariate_approaches/30900_geostatistics/30930_Inverse_Distance_Weighting.html)
+(web page, CC BY-SA 4.0; only its numbers are used). Five samples, power 2, printed
+estimate 5.952. No original journal description of IDW was opened.
+
+The public record requires `max_neighbors`, the number of nearest samples used;
+there is no default. Pass the sample count to use all of them. `None` is rejected
+with `invalid_options`.
+
+IDW is a weighted mean, so it never leaves the range of the neighbor values and does
+not reproduce a plane. Measured with 60 samples on a 0 to 100 m square, power 2 and 8
+neighbors, largest error inside the samples: plane 0.73 m (surface range about 30 m),
+bilinear 1.48 m, smooth 0.40 m. Between 15 and 30 m outside the square: 5.5, 45.8 and
+5.4 m. Centers outside the samples' convex hull are extrapolated without a mark; limit
+them with `radius` or `mask_centers`. No uncertainty is returned.

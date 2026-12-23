@@ -128,3 +128,19 @@ fixtures to that directory. Check that `wellkit.__file__` comes from the clean
 environment's `site-packages`. This acceptance verifies the synthetic contract
 and installed package; it does not check real data, vendor software or
 capabilities outside scope.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.resample_bilinear`. The bilinear equation v = ax + by + cxy + d, as stated in
+[BYU CS 450, Bilinear Interpolation and Mapping](https://faculty.cs.byu.edu/~farrell/cs450/BilinearInterpolationAndMapping.pdf)
+and in the [NIST Dataplot reference manual](https://itl.nist.gov/div898/software/dataplot/refman2/ch3/bilinter.pdf).
+Neither prints a numeric result, so the case is worked by hand: v = 1 + 2x + 3y + 4xy
+gives 3.5 at (0.25, 0.5).
+
+Measured on a 0 to 100 m square against exact surfaces: a plane and a bilinear
+surface are reproduced to below 1e-9 m. For 10 + 5 sin(x/30) cos(y/40) the largest
+error is 0.101 m at 10 m spacing and 0.0256 m at 5 m, second order in the spacing.
+Outside the source centers the result is missing: there is no extrapolation.

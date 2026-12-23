@@ -48,8 +48,8 @@ La API experimental `decline.compare_monthly_rate_curves` compara curvas exponen
 
 | Nivel | Módulos | Compatibilidad |
 | --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
-| Experimental | `fluids`, `reservoir`, `spatial`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
+| Experimental | `fluids`, `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
 [El factor volumétrico del gas a partir de Z](docs/python-api/fluids.md#gas_volume_factor_from_z) y
 [la viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)

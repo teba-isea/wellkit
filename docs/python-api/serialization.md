@@ -117,6 +117,10 @@ records are registered under the same names, for example `sweep.WellField` or
 `"numerator/denominator"` string. `patterns.geodesic_geometry` requests omit
 `backend`, and `sweep.trace` and `sweep.fronts` requests omit `cancel`.
 
+The `spatial` operations are stable module functions too, with records such as
+`spatial.Grid` or `spatial.IDW`. `interpolate` takes `method` as an envelope,
+and every field of a record envelope must be present, `max_neighbors` included.
+
 The JSON boundary also covers these stable operations in experimental modules.
 
 | Operation | Registered inputs and results |

@@ -10,7 +10,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.series` | stable |
 | `wellkit.fluids` | experimental |
 | `wellkit.reservoir` | experimental |
-| `wellkit.spatial` | experimental |
+| `wellkit.spatial` | stable |
 | `wellkit.sweep` | stable |
 | `wellkit.patterns` | stable |
 | `wellkit.multiphase` | experimental |

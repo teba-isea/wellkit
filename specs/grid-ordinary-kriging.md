@@ -115,7 +115,7 @@ source = SampleSet(
 destination = GridGeometry(x=(0.5,), y=(0.5,), crs="LOCAL", coordinate_unit="m")
 result = interpolate(source, destination, Kriging(
     variogram=SphericalVariogram(nugget=0, partial_sill=1, correlation_range=2),
-    radius=None, min_neighbors=2, max_neighbors=12,
+    max_neighbors=12, radius=None, min_neighbors=2,
 ))
 ```
 
@@ -246,3 +246,24 @@ suite from outside the checkout with `python -I -m unittest discover -s tests`.
 Confirm import from `site-packages`; exact SHA, wheel hash and results are recorded
 in the PR. Real data, projections, physical model hypotheses or hosted execution
 are not verified.
+
+## Public contract and evidence
+
+This function is stable and is registered in `wellkit.call`; its records travel as JSON.
+Coordinates are planar and already projected, and labels are compared literally.
+
+`spatial.interpolate` with `Kriging`. Published case: P. K. Kitanidis, Introduction to
+Geostatistics, 1997, Example 3.2, as quoted in the
+[PyKrige test suite](https://raw.githubusercontent.com/GeoStat-Framework/PyKrige/main/tests/test_core.py)
+(BSD): two samples, linear variogram, printed estimate 1.6364. The book was not opened.
+The kriging example attributed to Burrough and McDonnell is not used: its printed
+semivariances contradict its own formula.
+
+The public record requires `max_neighbors`, from 2 to 12; there is no default.
+
+Measured with 60 samples on a 0 to 100 m square, a linear variogram without nugget and
+12 neighbors, largest error inside the samples: plane 0.10 m, bilinear 0.23 m, smooth
+0.13 m. Between 15 and 30 m outside the square: 4.3, 40.6 and 5.8 m. These are errors
+against known surfaces, not a kriging variance, which is not returned. Centers outside
+the samples' convex hull are extrapolated without a mark; limit them with `radius` or
+`mask_centers`.

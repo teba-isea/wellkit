@@ -6,13 +6,15 @@ Grid arithmetic, interpolation from scattered points, center masks, contours, po
 from wellkit import spatial
 ```
 
+The module is [stable](../stability.md). Every function is also a `wellkit.call` operation (`spatial.overlay` and so on), and every record travels [as JSON](serialization.md).
+
 ## Shared rules
 
 - Coordinates are planar and already projected. No operation reprojects, interprets longitude and latitude, or converts units.
 - `crs`, `coordinate_unit` and `value_unit` are labels the caller declares. Operations compare them literally and reject a mismatch with `crs_mismatch`, `coordinate_unit_mismatch` or `value_unit_mismatch`. Labels must be non-empty strings without surrounding spaces.
-- Numbers are Python `int` or `float`. `bool`, `NaN`, infinities and other numeric types are rejected, except that `contours` reads `NaN` as a missing value. Results are `float`.
+- Numbers are Python `int` or `float`. `bool`, `NaN`, infinities and other numeric types are rejected, including `NaN` as a mark for a missing cell; use `None`. Computed numbers are `float`.
 - Every rejection raises `wellkit.WellkitError` with a stable `code`.
-- Results are frozen dataclasses. `dataclasses.asdict` gives JSON-ready data.
+- Results are frozen dataclasses. `wellkit.dumps` and `wellkit.loads` store and restore them.
 
 ## Records
 
@@ -25,6 +27,8 @@ from wellkit import spatial
 | `Polygon` | `exterior`, `holes=()`, `crs`, `coordinate_unit` | Simple exterior ring and disjoint holes strictly inside it. Each ring is a tuple of `(x, y)` points and repeats its first point last. Orientation is free. At most 8 holes, 3 to 64 distinct vertices per ring and 256 in total. |
 
 Grid axes in `Grid` and `GridGeometry` must increase strictly with uniform spacing, within binary64 rounding. A single center per axis is allowed. `contours` is the exception: it accepts irregular spacing but needs two centers per axis.
+
+`ContourLine` and `CoverageIntegral`, the other result records, are described with their functions.
 
 ## `subtract(left, right) -> Grid`
 
@@ -62,17 +66,21 @@ Spec: [grid-bilinear-resample](../../specs/grid-bilinear-resample.md).
 
 ## `interpolate(samples, destination, method) -> Grid`
 
-Estimates values at each `destination` center from a `SampleSet`. `method` is one of the spec records below. Every method returns the observed value at a center that coincides with a sample. A center with too few samples within `radius` is `None`. Neighbors are the nearest samples, with ties ordered by `(distance, x, y)`. `radius` is inclusive, and `None` means unbounded.
+Estimates values at each `destination` center from a `SampleSet`. `method` is one of the spec records below. Every method returns the observed value at a center that coincides with a sample.
+
+**Extrapolation:** a center outside the samples' convex hull that has enough neighbors within `radius` still gets an estimate, and nothing in the result marks it. Limit it with `radius` or `mask_centers`.
+
+A center with too few samples within `radius` is `None`. Neighbors are the nearest samples, with ties ordered by `(distance, x, y)`. `radius` is inclusive, and `None` means unbounded.
 
 | Spec | Controls and defaults | Computes |
 | --- | --- | --- |
-| `IDW(power, radius=None, min_neighbors=1, max_neighbors=None)` | `power > 0` is required. `max_neighbors=None` uses every sample within `radius`. `max_neighbors >= min_neighbors >= 1`. | Weighted mean with weights `distance**-power`. |
-| `ThinPlate(radius=None, max_neighbors=12)` | `3 <= max_neighbors <= 12`. Needs three neighbors. At most 256 samples. | Exact local `r² log r` spline with an affine term, solved per center. |
-| `Kriging(variogram, radius=None, min_neighbors=2, max_neighbors=12)` | `variogram` is required. `2 <= min_neighbors <= max_neighbors <= 12`. At most 256 samples. | Ordinary kriging estimate. No variance, no variogram fitting. |
+| `IDW(power, max_neighbors, radius=None, min_neighbors=1)` | `power > 0` and `max_neighbors` are required. Pass the sample count to use every sample within `radius`. `max_neighbors >= min_neighbors >= 1`. | Weighted mean with weights `distance**-power`. |
+| `ThinPlate(max_neighbors, radius=None)` | `max_neighbors` is required, `3 <= max_neighbors <= 12`. Needs three neighbors and takes no `min_neighbors`. At most 256 samples. | Exact local `r² log r` spline with an affine term, solved per center. |
+| `Kriging(variogram, max_neighbors, radius=None, min_neighbors=2)` | `variogram` and `max_neighbors` are required, `2 <= min_neighbors <= max_neighbors <= 12`. At most 256 samples. | Ordinary kriging estimate. No variance, no variogram fitting. |
 | `LinearVariogram(nugget, slope)` | Both `>= 0` and not both zero. `nugget` in `value_unit²`, `slope` in `value_unit²` per coordinate unit. | `γ(h) = nugget + slope·h` for `h > 0`. |
 | `SphericalVariogram(nugget, partial_sill, correlation_range)` | All `>= 0`, `nugget + partial_sill > 0`, `correlation_range > 0` in coordinate units. | Spherical structure reaching `nugget + partial_sill` at `correlation_range`. |
 
-The neighborhood defaults use the widest neighborhood each kernel supports. Set them explicitly when the search radius matters.
+All arguments are keywords. The number of neighbors, `max_neighbors`, has no default: without it `interpolate` raises `invalid_options`. It changes the estimate, so choose it for the data.
 
 Rejections: `invalid_samples`, `duplicate_sample`, `invalid_grid`, `invalid_options`, `invalid_model`, `invalid_method` for an unknown spec, `invalid_number`, `numeric_range`, the label mismatches. Thin plate and kriging also raise `singular_system` for degenerate support such as collinear samples, and `unreliable_system` when the solve fails its condition or residual gates.
 
@@ -86,13 +94,14 @@ wells = spatial.SampleSet(
 cells = spatial.GridGeometry(x=(100.0, 300.0), y=(100.0, 300.0),
                              crs="EPSG:32620", coordinate_unit="m")
 
-spatial.interpolate(wells, cells, spatial.IDW(power=2.0)).values
+spatial.interpolate(wells, cells, spatial.IDW(power=2.0, max_neighbors=4)).values
 # (12.617647058823529, 16.14705882352941, 10.852941176470587, 14.382352941176471)
-spatial.interpolate(wells, cells, spatial.ThinPlate()).values
+spatial.interpolate(wells, cells, spatial.ThinPlate(max_neighbors=4)).values
 # (12.75, 15.75, 11.25, 14.249999999999996)
 spatial.interpolate(wells, cells, spatial.Kriging(
     variogram=spatial.SphericalVariogram(nugget=0.5, partial_sill=9.0,
-                                         correlation_range=600.0))).values
+                                         correlation_range=600.0),
+    max_neighbors=4)).values
 # (12.733574574897158, 15.799276275308525, 11.200723724691475, 14.266425425102842)
 ```
 
@@ -136,6 +145,7 @@ Treats each cell as constant between explicit edges and clips it exactly against
 | Result field | Unit | Meaning |
 | --- | --- | --- |
 | `covered_area` | `coordinate_unit²` | Overlap area of the polygon with non-missing cells. |
+| `uncovered_area` | `coordinate_unit²` | Polygon area over missing cells or outside the grid. With `covered_area` it adds up to `polygon_area(polygon)`, up to float rounding. |
 | `integral` | `value_unit · coordinate_unit²` | Sum of cell value times overlap area. `None` when `covered_area` is 0. |
 | `has_coverage` | | `False` when no non-missing cell overlaps the polygon with positive area. |
 | `crs`, `coordinate_unit`, `value_unit` | | Labels of the inputs. |
@@ -149,7 +159,7 @@ region = spatial.Polygon(
 thickness = spatial.Grid(x=(1.0, 3.0), y=(1.0,), values=(10.0, None),
                          crs="LOCAL", coordinate_unit="m", value_unit="m")
 spatial.coverage_integral(thickness, region, x_edges=(0.0, 2.0, 4.0), y_edges=(0.0, 2.0))
-# CoverageIntegral(covered_area=4.0, integral=40.0, has_coverage=True,
+# CoverageIntegral(covered_area=4.0, uncovered_area=2.0, integral=40.0, has_coverage=True,
 #                  crs='LOCAL', coordinate_unit='m', value_unit='m')
 ```
 
@@ -158,6 +168,8 @@ Spec: [grid-coverage-integral](../../specs/grid-coverage-integral.md).
 ## `overlay(left, right, *, operation) -> tuple[Polygon, ...]`
 
 Regularized boolean overlay of two valid polygons with the same `crs` and `coordinate_unit`. `operation` is `"intersection"`, `"union"`, `"difference"` (`left` minus `right`) or `"symmetric_difference"`. The result lists polygon components in a canonical order. It is empty when nothing remains. Isolated points and edges are dropped. Components may touch at a vertex.
+
+Some results that touch at a point are refused by design, with `unsupported_topology`: a ring that passes twice through a point or touches itself, and rings of one component (an exterior and its holes) that touch each other. Move the vertex or edge of one input that meets the other at that point, so the boundaries overlap or stay apart. Input polygons with touching rings are refused with `invalid_polygon`: move the hole strictly inside, or draw a hole that must reach the boundary as a notch of the exterior ring.
 
 Rejections: `invalid_operation`, `invalid_polygon`, `invalid_number`, the label mismatches, `unsupported_topology` (for example a hole touching its exterior in the output), `topology_rounding` when rounding to binary64 would change the topology, `output_limit` and `numeric_range`.
 
@@ -177,11 +189,11 @@ Spec: [grid-overlay](../../specs/grid-overlay.md).
 
 ## `contours(grid, *, levels, saddle) -> tuple[ContourLine, ...]`
 
-Marching squares between adjacent centers. A cell with a missing corner produces no segment, so lines break at missing data. Values equal to the level count as high. `saddle` is required: `"high"` connects high corners across an ambiguous cell, and `"low"` connects low corners. A ring closes only when it returns to the same grid edge, never by proximity. Axes need at least two centers and may be irregular. `crs` and units are not used.
+Marching squares between adjacent centers. A cell with a missing corner produces no segment, so lines break at missing data. Values equal to the level count as high. `saddle` is required: `"high"` connects high corners across an ambiguous cell, and `"low"` connects low corners. A ring closes only when it returns to the same grid edge, never by proximity. Axes need at least two centers and may be irregular. A missing value is `None`. `levels` are in `value_unit`. `crs`, `coordinate_unit` and `value_unit` must be non-empty labels.
 
-`ContourLine` fields: `level`, `points` (tuple of `(x, y)` in coordinate units, with the first point repeated last when closed), `closed`. Lines come sorted by level, then by points.
+`ContourLine` fields: `level`, `points` (tuple of `(x, y)` in coordinate units, with the first point repeated last when closed), `closed`, `crs`, `coordinate_unit`, `value_unit`. Lines come sorted by level, then by points.
 
-Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_axis`, `invalid_shape`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
+Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_axis`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
 
 ```python
 peak = spatial.Grid(x=(0.0, 1.0, 2.0), y=(0.0, 1.0, 2.0),
@@ -189,7 +201,23 @@ peak = spatial.Grid(x=(0.0, 1.0, 2.0), y=(0.0, 1.0, 2.0),
                     crs="LOCAL", coordinate_unit="m", value_unit="m")
 spatial.contours(peak, levels=(2.0,), saddle="high")
 # (ContourLine(level=2.0, points=((0.5, 1.0), (1.0, 0.5), (1.5, 1.0), (1.0, 1.5), (0.5, 1.0)),
-#              closed=True),)
+#              closed=True, crs='LOCAL', coordinate_unit='m', value_unit='m'),)
 ```
 
 Spec: [grid-contours](../../specs/grid-contours.md).
+
+## Sources and precision
+
+| Function | Source | Check |
+| --- | --- | --- |
+| `subtract`, `mask_centers` | Method defined by Wellkit | Cases worked by hand |
+| `resample_bilinear` | BYU CS 450 notes and NIST Dataplot manual (equation only) | Case worked by hand |
+| `interpolate`, `IDW` | SOGA-R, Freie Universitaet Berlin | Printed 5.952 |
+| `interpolate`, `ThinPlate` | Bookstein 1989 | Printed coefficients |
+| `interpolate`, `Kriging` | Kitanidis 1997 as quoted in PyKrige; book not opened | Printed 1.6364 |
+| `polygon_area` | Braden 1986; not opened | Case worked by hand |
+| `coverage_integral` | Jones 1999; not opened | Case worked by hand |
+| `overlay` | Method defined by Wellkit | 16 operations of the JTS software test data |
+| `contours` | Bourke 1987, CONREC, for the edge interpolation; the saddle rule is defined by Wellkit | Case worked by hand |
+
+`subtract`, `mask_centers`, `overlay` and `polygon_area` are exact up to float rounding. The measured errors of resampling, interpolation, contours and coverage integrals against plane, bilinear and smooth surfaces, inside and outside the data, are in each function's specification. No function returns an uncertainty.
