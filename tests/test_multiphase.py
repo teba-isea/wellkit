@@ -151,5 +151,5 @@ def test_numeric_range_errors_for_inputs_intervals_rates_and_cumulative(primary,
 
 
 def test_experimental_operation_is_outside_stable_json_registry():
-    response = call("multiphase.forecast_oil", {})
+    response = call("multiphase.forecast_oil_continuous", {})
     assert response["error"]["code"] == "unknown_operation"

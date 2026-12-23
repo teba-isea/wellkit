@@ -12,7 +12,8 @@ import pytest
 
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
-    series as s, to_dict, typewell as t,
+    multiphase as mp, production_clock as clock, reservoir, series as s, to_dict,
+    typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -35,8 +36,30 @@ OBS = ((JAN, 1), (FEB, 3))
 PERIOD = s.Period(JAN, MAR)
 NULL_POLICY = {"min_points": 1, "null_policy": "omit"}
 METHOD = {"missing": "raise"}
+BASIS = mp.GasStandard(14.73, 60)
+WELL = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,
+                                   well_radius_m=0.1, side_x_m=1000, side_y_m=1000, skin=1)
 
 REQUESTS = {
+    "multiphase.forecast_gas": {
+        "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
+        "cgr": mp.ConstantRatio("CGR", 4), "wgr": mp.ConstantRatio("WGR", 1), "gas_basis": BASIS,
+    },
+    "multiphase.forecast_oil": {
+        "primary": VOLUMES, "gor": mp.ConstantRatio("GOR", 10), "gas_basis": BASIS,
+        "wor": mp.MonthlyRatios("WOR", [mp.MonthlyRatio(volume.month, 0.5) for volume in VOLUMES]),
+    },
+    "multiphase.water_cut": {"oil_bbl": 3, "water_bbl": 1},
+    "production_clock.prepare_interval_history": {
+        "reports": (clock.IntervalReport(JAN, MAR, MAR, 600, 30),),
+        "periods": (PERIOD,), "start": JAN, "cutoff": MAR,
+    },
+    "ratio_fit.derive_monthly_ratios": {
+        "kind": "WGR", "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
+        "associated": (d.MonthlyVolume(FEB, 29),), "gas_basis": BASIS,
+    },
+    "reservoir.productivity": {"well": WELL},
+    "series.log_time_grid": {"start": 1, "stop": 16, "count": 3},
     "decline.effective_to_nominal": {"effective": 0.2, **FRACTION},
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
                          "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
