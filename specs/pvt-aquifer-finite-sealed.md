@@ -209,8 +209,9 @@ grid conservation and consistency check, not the source of 16-digit references.
 
 The stable public contract and the current comparison with the printed rows of
 Tables II and III are in the [coverage contract](pvt-aquifer-coverage-contract.md#published-evidence).
-The cause of the 0.0013 difference at R = 3, t_D = 0.5 remains unknown, and no
-tolerance in this contract's own numerics depends on the tables.
+The 0.0013 difference at R = 3, t_D = 0.5 is in the printed table, which an
+independent inversion does not reproduce; why the table is off remains unknown.
+No tolerance in this contract's own numerics depends on the tables.
 
 Delivery records SHA, wheel digest and installed suite in a clean venv with
 Python -I outside the checkout. Field, nonlinearity, other boundaries, other

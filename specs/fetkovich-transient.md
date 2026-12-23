@@ -112,6 +112,9 @@ The public API is `wellkit.reservoir.radial_rate` and
 `wellkit.reservoir.radial_mean_rate`. The `fetkovich_transient` core implements
 the following contract for dimensionless times starting at 1.
 
+The parameter names below are those of the private core. The public functions
+name them `time_d`, `start_time_d` and `stop_time_d`.
+
 - `radial_rate(t_d, *, relative_tolerance=1e-8, max_evaluations=20000)` returns
   immutable `RadialRate(time_d,rate_d,quadrature_error_estimate,evaluations)`.
 - `interval_mean(start_t_d,stop_t_d,...)` returns `RadialMeanRate` with the

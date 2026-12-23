@@ -82,16 +82,19 @@ at t_D = 0.25 is blurred in the scan; it is read as 0.469, and neither 0.459 nor
 
 Nine rows are tested with an absolute tolerance of 0.0015: R = 1.5 at t_D = 0.05,
 0.1, 0.2; R = 2 at 0.1, 0.5, 1; R = 3 at 0.5, 1, 3. The largest difference is
-0.0013, at R = 3 and t_D = 0.5. **Its cause is unknown.** The print is not
-consistent there (it gives 1.024 for R = 2.5 and 1.023 for R = 3, although a
-larger sealed reservoir cannot take in less), but that does not explain the size
-of the difference.
+0.0013, at R = 3 and t_D = 0.5. **The difference is in the printed table:** the
+inversion gives 1.024328 against the printed 1.023, and Wellkit is within 6e-6 of
+it. Why the table is off is unknown. The print is also inconsistent there: it
+gives 1.024 for R = 2.5 and 1.023 for R = 3, although a larger sealed reservoir
+cannot take in less.
 
 All 156 rows printed for R = 1.5, 2, 2.5 and 3 were also compared once with the
 inversion. Six differ by more than 0.0015 and are not used: R = 2 at t_D = 0.05
 (0.278, inversion 0.2764); R = 2.5 at 0.1 (0.408, 0.4043), 0.3 (0.758, 0.7564),
 0.75 (1.229, 1.2975, a misprint: the row lies between 1.248 and 1.348), 0.8
-(1.348, 1.3464) and 0.85 (1.395, 1.3935).
+(1.348, 1.3464) and 0.85 (1.395, 1.3935). In all six the difference is in the
+printed table: Wellkit is within 1.3e-5 of the inversion, and an independent
+Stehfest inversion agrees. Why the table is off is unknown.
 
 ### Table III, sealed, constant rate
 

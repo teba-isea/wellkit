@@ -220,7 +220,9 @@ radial_mean_rate(start_time_d, stop_time_d, *, relative_tolerance=1e-8, max_eval
 Start with `radial_surface_rate`: SI inputs, surface m³/s out, and the
 dimensionless values in `radial`. It accepts t_D = `elapsed_s / time_scale_s` from
 0.01 to 1e6. `radial_rate` gives q_D for a type curve, in the same range.
-`radial_mean_rate` gives the mean q_D over an interval with both ends in [1, 1e6];
+`radial_mean_rate` starts later than `radial_rate`: it needs dimensionless time 1
+or more, while `radial_rate` starts at 0.01.
+It gives the mean q_D over an interval with both ends in [1, 1e6];
 times `surface_rate_scale_m3_s` and the duration in seconds it is the surface
 volume.
 
