@@ -12,6 +12,8 @@ defined in the affine metric, not in the physical plane.
 The tracer is the isotropic one applied to transformed inputs and outputs.
 Specification, fixture and tests are synthetic and use no external data.
 
+No equivalence with any external engine is claimed.
+
 ## Darcy derivation and conservation
 
 Let K be a constant SPD matrix, h constant thickness, mu constant viscosity and q

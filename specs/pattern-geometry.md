@@ -8,6 +8,8 @@ unit conversion, projection or spatial repair. Three non-collinear vertices give
 a positive triangular area. Geographic coordinates have their own
 [separate contract](pattern-geodesic.md).
 
+The fixture is synthetic.
+
 ## Inputs
 
 ```python

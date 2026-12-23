@@ -11,6 +11,9 @@ Output is a set of positions per time, identified by trajectory. Sorting by
 identity only makes output deterministic; it is **not** a spatial order for
 connecting points into a front.
 
+Thickness, porosity, physical flow, allocation, anisotropy and geodesy are
+outside this step. Its fixture is synthetic and needs no external code or data.
+
 ## Inputs
 
 ```python

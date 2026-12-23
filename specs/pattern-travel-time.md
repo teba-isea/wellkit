@@ -13,6 +13,8 @@ multiphase flow or saturation fronts. Surface volume is not translated to
 reservoir conditions. The radial case has an analytic solution, so no numerical
 integrator is used.
 
+The fixture is synthetic.
+
 ## Derivation and dimensions
 
 Let q>0 be volume injected per time at the reservoir, h>0 thickness and

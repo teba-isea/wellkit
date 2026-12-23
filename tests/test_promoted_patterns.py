@@ -30,8 +30,9 @@ def doublet(separation_m, rate_m3_day):
 #   VA/VT = ((1 - 0.2) 0.5 + 0.2 1.0) / (0.2 1.0) = 3,
 # so heat arrives 3 times later than the water that fronts() times. The factor is the
 # report's, not Wellkit's. Equation 2, tB = (phi/3)(pi H D^2/Q)(VA/VT), is the closed form.
-# The printed times differ from Equation 2 by up to 0.17 % (4.83 for 4.838, 8.59 for 8.601),
-# more than their rounding; the cause was not found, so the tolerance is 0.2 %.
+# The report does not state the days in its year. 3.16e7 s (365.74 days) is inferred from the
+# three printed values: Equation 2 then rounds to all of them (with 365.25 days, 4.83 and 8.59
+# do not). The tolerance is half a unit in the last printed digit.
 @pytest.mark.parametrize(("distance_m", "printed_years"), [(500, 2.15), (750, 4.83), (1000, 8.59)])
 def test_doe_doublet_breakthrough(distance_m, printed_years):
     heat_to_water = ((1 - .2) * .5 + .2 * 1.0) / (.2 * 1.0)
@@ -48,9 +49,11 @@ def test_doe_doublet_breakthrough(distance_m, printed_years):
     assert [(line.termination, line.target_id) for line in traced.physical_lines] == [("producer_reached", "P")]
     line, = sweep.fronts(field, (), permeability=ISOTROPIC, thickness=50, porosity=.2, time_unit="day",
                          controls=controls, timing_controls=timing).timed_lines
-    years = line.metric_timing.elapsed_time * heat_to_water / 365.25
-    assert years == pytest.approx(printed_years, rel=2e-3)
-    assert years == pytest.approx(.2 / 3 * pi * 50 * distance_m**2 / 1e4 * 3 / 365.25, rel=5e-4)
+    years = line.metric_timing.elapsed_time * heat_to_water / (3.16e7 / 86400)
+    assert years == pytest.approx(printed_years, abs=.005)
+    # Equation 2 gives days, so this check does not depend on the year.
+    days = line.metric_timing.elapsed_time * heat_to_water
+    assert days == pytest.approx(.2 / 3 * pi * 50 * distance_m**2 / 1e4 * 3, rel=5e-4)
 
 
 # For an equal-rate pair the potential flow keeps theta_I - theta_P constant along a

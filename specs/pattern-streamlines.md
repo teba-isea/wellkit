@@ -8,6 +8,9 @@ disks. It computes no transit time, fronts or rate allocation; those have their
 own contracts. It does not cover geodesy, losses, formation-volume factors or
 rates that change with time. No equivalence with any external engine is claimed.
 
+There are no pattern contours, field metrics, anisotropy, fitted coefficients
+or real data in this model.
+
 ## Autonomous derivation
 
 For a point source of intensity q, imposing a formal constant radial flux q

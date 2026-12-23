@@ -12,6 +12,9 @@ Wellkit does not derive physical shares under interference, and uniform angular
 spacing is not proof of uniform flow. The only share generator is limited to an
 **isolated** isotropic radial source. Synthetic code and data only.
 
+It adds no field model, multiphase flow, losses, anisotropy, geodesy, times or
+fronts.
+
 ## Weight and conservation contract
 
 For each injector i with rate Q_i>=0, the caller declares a fraction of its

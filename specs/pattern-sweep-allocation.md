@@ -10,6 +10,9 @@ There are no calendars, losses, formation-volume factors, time selection or
 implicit multipliers. Rates are received already resolved in the same unit. Rates
 are not inferred from the number of lines nor physical percentages calibrated.
 
+It includes no anisotropy or fronts. Its fixture is synthetic, without real data
+or external code.
+
 ## Rules
 
 For each injector i, the caller declares N_i equally weighted seeds. A seed can
