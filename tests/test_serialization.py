@@ -257,6 +257,35 @@ def _pattern_samples():
 SAMPLES += _pattern_samples()
 
 
+_PR_INPUTS = dict(
+    components=(
+        fluids.PRComponent("C1", "hydrocarbon", 0.9, 190.56, 4599.0, 0.011, "synthetic"),
+        fluids.PRComponent("CO2", "CO2", 0.1, 304.13, 7377.0, 0.224, "synthetic"),
+    ),
+    interactions=(fluids.PRInteraction("C1", "CO2", 0.1, "synthetic"),),
+    molar_masses=(fluids.ComponentMolarMass("C1", 16.043, "synthetic"),
+                  fluids.ComponentMolarMass("CO2", 44.01, "synthetic")),
+)
+_PR_STATE = fluids.gas_from_composition(
+    **_PR_INPUTS, pressure_kpa=10000, temperature_k=350,
+    standard_pressure_kpa=101.325, standard_temperature_k=288.15)
+_BINARY = (fluids.DiluteComponent("A", 0.25, 0.02, 1e-5),
+           fluids.DiluteComponent("B", 0.75, 0.04, 2e-5))
+_BINARY_MODELS = (
+    fluids.DiluteLimit(),
+    fluids.FirstDensity(
+        contact_diameters_m=(2e-10, 3e-10), pure_co_volumes_m3_per_mol=(4e-5, 6e-5),
+        cross_co_volume_m3_per_mol=5e-5, molar_density_mol_m3=100.0),
+)
+SAMPLES += (
+    *(records[0] for records in _PR_INPUTS.values()), _PR_STATE, _PR_STATE.standard,
+    _BINARY[0], *_BINARY_MODELS,
+    *(fluids.binary_gas_viscosity(_BINARY, interaction_viscosity_pa_s=1.5e-5,
+                                  cross_section_ratio=1.0, temperature_k=350, model=model)
+      for model in _BINARY_MODELS),
+)
+
+
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.ArpsRateCandidate",
