@@ -313,7 +313,7 @@ result = reservoir.aquifer_influx([0, month, 2 * month, 3 * month], [2e7, 1.98e7
 result.samples[-1].cumulative_influx_m3   # about 11547.6
 ```
 
-**Check the time step.** Between two times the pressure is held at the mean of its two ends. In a steady decline that gives too little water: 9 to 25 % at the end of the first interval, 0.05 to 0.25 % after 24 monthly intervals. To test your history, interpolate the pressures to shorter intervals and call again. The [specification](../../specs/pvt-aquifer-influx.md#time-step) has the measured table.
+**Check the time step.** Between two times the pressure is held at the mean of its two ends. In a steady decline that gives too little water: up to 25 % at the end of the first interval, and under 0.3 % after 24 equal intervals. To test your history, interpolate the pressures to shorter intervals and call again. The [specification](../../specs/pvt-aquifer-influx.md#time-step) has the measured table.
 
 **Numerical error.** Up to 4e-5 of the sum of the absolute contributions of the steps. Ten years of monthly pressures take about 1 s of processor time on the first call. Cost grows with the square of the number of times.
 

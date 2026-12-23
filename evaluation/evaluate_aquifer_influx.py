@@ -39,16 +39,25 @@ def ramp(time_d):
     return invert(lambda s: _ratio(1, 0, np.sqrt(s)) / (s * s * np.sqrt(s)), time_d)
 
 
+def one_step(time_d):
+    return run([0, time_d], [1e7 - 1e6] * 2, 1e7, UNIT)[1][1] / 1e6
+
+
 def step_error():
     rng = np.random.default_rng(20261223)
-    inside = 10 ** rng.uniform(-8, 6, 3000)
-    edge = 10 ** (-4 / 3)
-    times = sorted({1e-8, 1e6, edge, float(np.nextafter(edge, 1)), *map(float, inside)})
-    times = [0.0] + [b for a, b in zip([0.0] + times, times) if b - a >= 1.01e-8 or a == 0]
-    _, values = run(times, [1e7 - 1e6] * len(times), 1e7, UNIT)
-    error, where = max((abs(v / 1e6 / influx(t) - 1), t) for t, v in zip(times[1:], values[1:]))
-    print(f"constant step, relative: max {error:.2e} at t_D = {where:.4g} "
-          f"over {len(times) - 1} times")
+    edge = 10 ** (-4 / 3)  # the series ends and the interpolation starts
+    above = edge * (1 + 1e-12)  # an adjacent float still rounds to the series side
+    times = [1e-8, 1e6, edge, above, *map(float, 10 ** rng.uniform(-8, 6, 3000))]
+    error, where = max((abs(one_step(t) / influx(t) - 1), t) for t in times)
+    print(f"constant step, relative: max {error:.2e} at t_D = {where:.4g} over {len(times)} times")
+    print(f"jump where the series ends, relative: {abs(one_step(above) / one_step(edge) - 1):.1e}")
+
+    times = [1e-5, 3e-3, 0.03, *map(float, np.geomspace(0.05, 1e6, 60))]
+    direct = reservoir.aquifer_response(times, inner_boundary="pressure_step",
+                                        exterior=reservoir.InfiniteAquifer()).samples
+    error, where = max((abs(one_step(s.time_d) / s.response_d - 1), s.time_d) for s in direct)
+    print(f"constant step against aquifer_response, relative: max {error:.2e} "
+          f"at t_D = {where:.4g} over {len(times)} times")
 
 
 def history_error():

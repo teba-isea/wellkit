@@ -163,8 +163,11 @@ is far more than the difference from the tutorial.
 Measured by `evaluation/evaluate_aquifer_influx.py` against the Talbot inversion of
 `evaluation/evaluate_radial_aquifer_precision.py`:
 
-- One step, 2,524 times from t_D = 1e-8 to 1e6 with both ends and both sides of 0.0464:
-  3.3e-5 relative. Almost all of it is the error of the underlying response.
+- One step, 3,004 times from t_D = 1e-8 to 1e6 with both ends: 3.3e-5 relative. Almost all
+  of it is the error of the underlying response.
+- Jump at t_D = 0.0464, where the series gives way to the interpolation: 7.5e-6 relative.
+- One step against `aquifer_response`, 63 times from t_D = 1e-5 to 1e6: 3.0e-5 relative. Both
+  carry their own error, so they agree within it and not bit for bit.
 - Twelve histories of 120 months, smooth and with random changes: 2.3e-5 of the sum of
   the absolute contributions |d_j| W_D. When a recovery cancels most of the influx, the
   error relative to the total is larger.
