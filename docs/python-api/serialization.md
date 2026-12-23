@@ -118,7 +118,9 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
+| `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
 | `reservoir.productivity` | `VerticalRectangle`, `Productivity` for a constant-property rectangle |
+| `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
 
 See [API stability](../stability.md) for the experimental modes available
 through the Python API.

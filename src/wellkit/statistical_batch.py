@@ -8,7 +8,7 @@ from typing import Literal
 
 from ._errors import WellkitError
 from ._kernels.production_clock import (
-    HistoryRow, Interruption, MonthlyAvailability, MonthlyReport, prepare_monthly_history,
+    MonthlyHistoryRow, Interruption, MonthlyAvailability, MonthlyReport, prepare_monthly_history,
 )
 from ._kernels.statistical_curve import number
 from ._kernels.statistical_paths import _summary
@@ -80,7 +80,7 @@ class WellResult:
 
     well_id: str
     seed: int
-    history: tuple[HistoryRow, ...] | None = None
+    history: tuple[MonthlyHistoryRow, ...] | None = None
     pilot: Fit | None = None
     fit: Fit | None = None
     error_code: str | None = None

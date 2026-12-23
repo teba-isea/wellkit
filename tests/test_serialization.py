@@ -12,7 +12,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    to_dict, typewell as t,
+    statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
 
@@ -138,6 +138,12 @@ SAMPLES = (
     s.fit_polynomial([(0, 1), (1, 2)], degree=1, missing="raise"),
     s.R2Result(2, 0, None, "constant_observed"), s.CashFlow(0, 2), FLOW,
     s.DiscountedSeries((FLOW,), 0, "year", "usd"),
+    clock.MonthlyReport(START, END, END, 310, 31),
+    clock.prepare_monthly_history([clock.MonthlyReport(START, END, END, 310, 31)],
+                               start=START, cutoff=END)[0],
+    sd.Observation(0, 10, 1), sd.Noise(.5, .2, 1.5), sd.PowerLoss(2, "log"), sd.Weights(None, 0),
+    sd.objective((1, 1, 0), [sd.Observation(0, 10, 1)], loss=sd.PowerLoss(2, "log"),
+                 weights=sd.Weights(None, 0)),
 )
 
 

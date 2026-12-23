@@ -161,15 +161,18 @@ deprecation policy as any other stable API.
 | `wellkit.multiphase.GasStandard` | Stable export |
 | `wellkit.multiphase.MonthlyRatio` | Stable export |
 | `wellkit.multiphase.MonthlyRatios` | Stable export |
-| `wellkit.multiphase.PhaseForecast` | Stable export |
 | `wellkit.multiphase.PhaseForecastRow` | Stable export |
+| `wellkit.multiphase.PhaseForecast` | Stable export |
 | `wellkit.multiphase.PhaseVolume` | Stable export |
 | `wellkit.multiphase.forecast_gas` | Stable export |
 | `wellkit.multiphase.forecast_oil` | Stable export |
 | `wellkit.multiphase.water_cut` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
 | `wellkit.production_clock.IntervalReport` | Stable export |
+| `wellkit.production_clock.MonthlyHistoryRow` | Stable export |
+| `wellkit.production_clock.MonthlyReport` | Stable export |
 | `wellkit.production_clock.prepare_interval_history` | Stable export |
+| `wellkit.production_clock.prepare_monthly_history` | Stable export |
 | `wellkit.ratio_fit.RatioExclusion` | Stable export |
 | `wellkit.ratio_fit.RatioHistory` | Stable export |
 | `wellkit.ratio_fit.RatioObservation` | Stable export |
@@ -178,10 +181,20 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.VerticalRectangle` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
 | `wellkit.reservoir.productivity` | With `ConstantProductivity` or `FracturedRectangle` or `FracturedSlabs` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` or `VerticalDisk` |
+| `wellkit.statistical_decline.Loss` | Stable export |
+| `wellkit.statistical_decline.Noise` | Stable export |
+| `wellkit.statistical_decline.Observation` | Stable export |
+| `wellkit.statistical_decline.PowerLoss` | Stable export |
+| `wellkit.statistical_decline.Weights` | Stable export |
+| `wellkit.statistical_decline.objective` | Stable export |
+| `wellkit.statistical_decline.objective` | With `Prior` |
 
 `reservoir.productivity` is stable for `VerticalRectangle` with constant
 properties. The other listed well models warn on their first call to this function,
 even when the caller already holds the well record.
+
+`statistical_decline.objective` is stable without a prior. Passing a `Prior`
+warns on its first call, even when the caller already holds the record.
 
 Importing a module is silent. The first access to an experimental export
 in each experimental module emits `wellkit.ExperimentalWarning` once per

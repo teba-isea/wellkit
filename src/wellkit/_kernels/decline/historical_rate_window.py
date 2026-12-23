@@ -166,7 +166,7 @@ def _select(history, *, left, right, age_window, cutoff, weights, last_n, rule):
     exclusions = {}
     interval, eligible = [], []
     for row in history:
-        month = row.observed.month
+        month = row.month
         if not left <= month < right or (age_window is not None and
                 not age_window[0] <= row.calendar_age_days < age_window[1]):
             exclusions[month] = "outside_window"
@@ -176,34 +176,33 @@ def _select(history, *, left, right, age_window, cutoff, weights, last_n, rule):
             eligible.append(row)
         else:
             exclusions[month] = row.exclusion
-    factors = _explicit_weights(weights, {row.observed.month for row in eligible}, cutoff)
+    factors = _explicit_weights(weights, {row.month for row in eligible}, cutoff)
     selected = []
     for row in eligible:
-        if factors[row.observed.month] > 0:
+        if factors[row.month] > 0:
             selected.append(row)
         else:
-            exclusions[row.observed.month] = "zero_weight"
+            exclusions[row.month] = "zero_weight"
     proposed = None
     start = interval[0] if interval else None
     stop = _next(interval[-1]) if interval else None
     if rule == "latest_peak" and selected:
-        peak = max(selected, key=lambda row: (row.observed.active_rate, row.observed.month))
-        proposed = start = peak.observed.month
+        peak = max(selected, key=lambda row: (row.active_rate, row.month))
+        proposed = start = peak.month
         split = selected.index(peak)
-        exclusions.update((row.observed.month, "before_proposed_start") for row in selected[:split])
+        exclusions.update((row.month, "before_proposed_start") for row in selected[:split])
         selected = selected[split:]
     elif last_n is not None and len(selected) >= last_n:
-        exclusions.update((row.observed.month, "before_last_n") for row in selected[:-last_n])
+        exclusions.update((row.month, "before_last_n") for row in selected[:-last_n])
         selected = selected[-last_n:]
-        start = selected[0].observed.month
+        start = selected[0].month
     return selected, factors, start, stop, proposed, tuple(sorted(exclusions.items()))
 
 
 def _effective_weights(rows, factors, base_weight, half_life):
-    last = rows[-1].observed.month
+    last = rows[-1].month
     logs = []
-    for item in rows:
-        row = item.observed
+    for row in rows:
         base = 1.0
         if base_weight == "exposure":
             base = row.availability
@@ -458,7 +457,7 @@ def _midpoint_rate(model, age):
 def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, window_stop,
         age_window_days, last_n, start_rule, weights, half_life_months, base_weight, primary, alternatives):
     # History preparation depends on production, which imports the public decline module.
-    from ..monthly_history import prepare_monthly_windows
+    from ..production_clock import prepare_monthly_history
 
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
@@ -470,9 +469,9 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
         half_life_months = _number(half_life_months, "half_life_months", "invalid_weights")
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
-    history = prepare_monthly_windows(reports, start=history_start, cutoff=cutoff).training
+    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
     rows, factors, start, stop, proposed, exclusions = _select(
-        history.rows, left=left, right=right, age_window=age_window, cutoff=cutoff,
+        history, left=left, right=right, age_window=age_window, cutoff=cutoff,
         weights=weights, last_n=last_n, rule=start_rule)
     required = max(len(bounds) + 1, last_n or 0)
     context = {
@@ -490,20 +489,20 @@ def fit(reports, *, history_start, cutoff, options, b, b_bounds, window_start, w
                            code="insufficient_data", context=context)
     effective = _effective_weights(rows, factors, base_weight, half_life_months)
     attempts, values = _optimize(
-        [row.calendar_age_days for row in rows], [row.observed.active_rate for row in rows], effective,
+        [row.calendar_age_days for row in rows], [row.active_rate for row in rows], effective,
         bounds=bounds, starts=starts, options=options, b=b, b_bounds=b_bounds,
         feature="historical monthly rate fitting",
     )
     if values is None:
         context["attempts"] = [asdict(attempt) for attempt in attempts]
-        context["effective_weights"] = [[row.observed.month.isoformat(), weight]
+        context["effective_weights"] = [[row.month.isoformat(), weight]
                                         for row, weight in zip(rows, effective, strict=True)]
         raise WellkitError("no historical rate attempt passed convergence and feasible reference checks",
                            code="fit_failed", context=context)
     exponent = b if b_bounds is None else values[2]
     model = Arps(history_start, *values[:2], exponent)
     observations = tuple(HistoricalRateObservation(
-        row.observed.month, row.observed.available_on, row.calendar_age_days, row.observed.active_rate,
+        row.month, row.available_on, row.calendar_age_days, row.active_rate,
         _midpoint_rate(model, row.calendar_age_days),
         weight,
     ) for row, weight in zip(rows, effective, strict=True))

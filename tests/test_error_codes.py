@@ -27,9 +27,12 @@ PROMOTED_SOURCES = {
     "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
     "reservoir.py": {"productivity"},
     "_kernels/production_clock.py": {
-        "prepare_interval_history", "_covered_report_data", "_nonnegative", "_divide",
+        "prepare_interval_history", "prepare_monthly_history", "_reports_at_release",
+        "_monthly_through", "_covered_report_data", "_nonnegative", "_divide",
     },
     "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_number", "_positive_result"},
+    "_kernels/statistical_loss.py": None,
+    "_kernels/statistical_curve.py": {"number", "vector", "finite", "_exponential"},
 }
 
 FORMATTED_CODES = {

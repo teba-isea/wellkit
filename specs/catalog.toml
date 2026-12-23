@@ -31,6 +31,7 @@ schema = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
 "production_clock.prepare_interval_history" = 1
+"production_clock.prepare_monthly_history" = 1
 "ratio_fit.derive_monthly_ratios" = 1
 "reservoir.productivity" = 1
 "series.average_daily_rate" = 1
@@ -56,6 +57,7 @@ schema = 1
 "series.select_dates" = 1
 "series.select_positions" = 1
 "series.shift_date" = 1
+"statistical_decline.objective" = 1
 "typewell.align" = 1
 "typewell.cohort_volumes" = 1
 "typewell.empirical_cdf" = 1
@@ -155,7 +157,10 @@ schema = 1
 "production.forecast_monthly_with_fallback" = "experimental"
 "production_clock.IntervalHistoryRow" = "stable"
 "production_clock.IntervalReport" = "stable"
+"production_clock.MonthlyHistoryRow" = "stable"
+"production_clock.MonthlyReport" = "stable"
 "production_clock.prepare_interval_history" = "stable"
+"production_clock.prepare_monthly_history" = "stable"
 "ratio_fit.RatioExclusion" = "stable"
 "ratio_fit.RatioHistory" = "stable"
 "ratio_fit.RatioObservation" = "stable"
@@ -163,6 +168,12 @@ schema = 1
 "reservoir.Productivity" = "stable"
 "reservoir.VerticalRectangle" = "stable"
 "reservoir.productivity" = "stable"
+"statistical_decline.Loss" = "stable"
+"statistical_decline.Noise" = "stable"
+"statistical_decline.Observation" = "stable"
+"statistical_decline.PowerLoss" = "stable"
+"statistical_decline.Weights" = "stable"
+"statistical_decline.objective" = "stable"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"
@@ -187,6 +198,7 @@ schema = 1
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
 "reservoir.productivity" = ["ConstantProductivity","FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"statistical_decline.objective" = ["Prior"]
 
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"
@@ -287,7 +299,7 @@ contracts = ["production-clock", "multiphase-continuous"]
 [workflows.monthly_history_preparation]
 purpose = "Separate issue-time monthly history from later measured validation targets"
 example = "examples/monthly_history.py"
-routes = ["production_clock.prepare_monthly_windows"]
+routes = ["production_clock.prepare_monthly_history", "production_clock.interpolate_monthly_history"]
 contracts = ["monthly-history-preparation"]
 
 [workflows.historical_rate_window]
@@ -326,10 +338,15 @@ example = "examples/statistical_decline.py"
 routes = [
     "statistical_decline.fit_monthly",
     "statistical_decline.objective",
-    "statistical_decline.curve_loss",
     "statistical_decline.forecast_paths",
 ]
 contracts = ["statistical-decline", "statistical-paths"]
+
+[workflows.curve_objective]
+purpose = "Score a decline curve against observed rates under a declared loss and weighting"
+example = "examples/curve_objective.py"
+routes = ["statistical_decline.objective"]
+contracts = ["statistical-decline"]
 
 [workflows.statistical_batch]
 purpose = "Fit monthly oil batches as of one issue date and aggregate group paths"

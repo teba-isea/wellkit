@@ -8,7 +8,7 @@ from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, multiphase, production, production_clock, ratio_fit, reservoir
-from . import series, typewell
+from . import series, statistical_decline, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from .serialize import _decode, to_dict
@@ -42,6 +42,7 @@ _OPERATIONS = {
     "production.project_monthly_from_recent_rates": (production.project_monthly_from_recent_rates, 1),
     "production.volume_prediction_interval": (production.volume_prediction_interval, 1),
     "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
+    "production_clock.prepare_monthly_history": (production_clock.prepare_monthly_history, 1),
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
     "reservoir.productivity": (reservoir.productivity, 1),
     "series.average_daily_rate": (series.average_daily_rate, 1),
@@ -67,6 +68,7 @@ _OPERATIONS = {
     "series.select_dates": (series.select_dates, 1),
     "series.select_positions": (series.select_positions, 1),
     "series.shift_date": (series.shift_date, 1),
+    "statistical_decline.objective": (statistical_decline.objective, 1),
     "typewell.align": (typewell.align, 1),
     "typewell.cohort_volumes": (typewell.cohort_volumes, 1),
     "typewell.empirical_cdf": (typewell.empirical_cdf, 1),

@@ -1,17 +1,20 @@
-"""Weighted log-rate densities and separable prior penalties."""
+"""Weighted log-rate densities, power losses and separable prior penalties."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import fsum, lgamma, log, log1p, pi
+from typing import Literal
 
 from .._errors import WellkitError
-from .._validation import _iterable
+from .._validation import _iterable, shown
+from .._warnings import _warn_experimental
 from .statistical_curve import finite, number, theta_curve, vector
 
 
 def _positive(value, name, *, high=None):
     value = number(value, name, low=0, high=high)
     if value == 0:
-        raise WellkitError(f"{name} must be positive", code="invalid_statistical_input")
+        raise WellkitError(f"{name} must be > 0, got 0", code="invalid_statistical_input", field=name)
     return value
 
 
@@ -27,8 +30,10 @@ class Noise:
         object.__setattr__(self, "sigma", _positive(self.sigma, "sigma"))
         object.__setattr__(self, "phi", number(self.phi, "phi", low=0, high=1))
         object.__setattr__(self, "p", number(self.p, "p", low=1, high=2))
-        if self.phi == 1 or self.p == 1:
-            raise WellkitError("noise requires phi < 1 and p > 1", code="invalid_statistical_input")
+        if self.phi == 1:
+            raise WellkitError("phi must be < 1, got 1", code="invalid_statistical_input", field="phi")
+        if self.p == 1:
+            raise WellkitError("p must be > 1, got 1", code="invalid_statistical_input", field="p")
 
     def _log_boundary_sd(self):
         p, phi = self.p, self.phi
@@ -37,7 +42,7 @@ class Noise:
 
 @dataclass(frozen=True)
 class Observation:
-    """A positive active rate with its age, exposure fraction and lag reset."""
+    """A positive rate in volume per active day, its age, exposure fraction and lag reset."""
 
     age: float
     rate: float
@@ -49,21 +54,36 @@ class Observation:
         object.__setattr__(self, "rate", _positive(self.rate, "rate"))
         object.__setattr__(self, "availability", _positive(self.availability, "availability", high=1))
         if type(self.restart) is not bool:
-            raise WellkitError("restart must be a boolean", code="invalid_statistical_input")
+            raise WellkitError(f"restart must be a boolean, got {shown(self.restart)}",
+                               code="invalid_statistical_input", field="restart")
 
 
 @dataclass(frozen=True)
 class Weights:
-    """Relative recency and exposure weighting of observations."""
+    """Relative recency and exposure weighting. half_life is in the unit of age, or None."""
 
-    half_life: float | None = None
-    availability_power: float = 2.
+    half_life: float | None
+    availability_power: float
 
     def __post_init__(self):
         if self.half_life is not None:
             object.__setattr__(self, "half_life", _positive(self.half_life, "half_life"))
         object.__setattr__(self, "availability_power",
                            number(self.availability_power, "availability_power", low=0))
+
+
+@dataclass(frozen=True)
+class PowerLoss:
+    """Sum of weighted absolute residuals to a power from 1 to 2, on rate or log rate."""
+
+    power: float
+    scale: Literal["log", "rate"]
+
+    def __post_init__(self):
+        object.__setattr__(self, "power", number(self.power, "power", low=1, high=2))
+        if type(self.scale) is not str or self.scale not in ("log", "rate"):
+            raise WellkitError(f"scale must be 'log' or 'rate', got {shown(self.scale)}",
+                               code="invalid_statistical_input", field="scale")
 
 
 @dataclass(frozen=True)
@@ -129,7 +149,8 @@ def _noise_prior(noise, prior):
     for i, (value, pair) in enumerate(((noise.phi, prior.phi_beta), (noise.p - 1, prior.p_beta)), 1):
         if pair is not None:
             if not 0 < value < 1:
-                raise WellkitError("noise is outside the selected beta prior's support",
+                raise WellkitError(f"{('phi', 'p - 1')[i - 1]} must be between 0 and 1 (exclusive) "
+                                   f"under the selected beta prior, got {value}",
                                    code="invalid_statistical_input")
             a, b = pair
             cost += lgamma(a) + lgamma(b) - lgamma(a + b) - (a - 1)*log(value) - (b - 1)*log1p(-value)
@@ -139,7 +160,7 @@ def _noise_prior(noise, prior):
 
 def _validate_prior(prior):
     if prior is not None and not isinstance(prior, Prior):
-        raise WellkitError("expected Prior or None", code="invalid_statistical_input")
+        raise WellkitError("expected Prior or None", code="invalid_statistical_input", field="prior")
 
 
 class _Data:
@@ -149,11 +170,16 @@ class _Data:
         import numpy as np
 
         rows = tuple(_iterable(observations, "observations", code="invalid_statistical_input"))
-        if (not rows or not all(isinstance(row, Observation) for row in rows)
-                or not isinstance(weights, Weights)):
-            raise WellkitError("expected observations and Weights", code="invalid_statistical_input")
-        if any(right.age <= left.age for left, right in zip(rows, rows[1:])):
-            raise WellkitError("observation ages must be strictly increasing", code="invalid_statistical_input")
+        if not rows or not all(isinstance(row, Observation) for row in rows):
+            raise WellkitError("observations needs at least one Observation and nothing else",
+                               code="invalid_statistical_input", field="observations")
+        if not isinstance(weights, Weights):
+            raise WellkitError("expected Weights", code="invalid_statistical_input", field="weights")
+        for left, right in zip(rows, rows[1:]):
+            if right.age <= left.age:
+                raise WellkitError(f"observation ages must be strictly increasing, got {right.age} "
+                                   f"after {left.age}",
+                                   code="invalid_statistical_input", field="observations")
 
         self.ages = np.array([row.age for row in rows])
         self.rates = np.array([row.rate for row in rows])
@@ -169,6 +195,22 @@ class _Data:
         largest = finite(float(log_weights.max()))
         raw = np.exp(log_weights - largest)
         self.weights = raw * (fsum(tau) / raw.sum())
+
+    def power(self, theta, loss, prior):
+        import numpy as np
+
+        power, scale = loss.power, loss.scale
+        curve = np.array(theta_curve(theta, self.ages))
+        predicted, jac = curve[:, 0], curve[:, 1:]
+        with np.errstate(over="ignore", invalid="ignore"):
+            if scale == "rate":
+                predicted = np.exp(predicted)
+                jac = predicted[:, None] * jac
+            residual = predicted - (self.logs if scale == "log" else self.rates)
+            score = power * np.sign(residual) * np.abs(residual)**(power - 1)
+            penalty, g_prior = _theta_prior(theta, prior)
+            return _loss(float(self.weights @ np.abs(residual)**power), penalty, self.weights,
+                         (self.weights * score) @ jac + g_prior)
 
     def ar1(self, theta, noise, prior, previous):
         import numpy as np
@@ -214,34 +256,34 @@ class _Data:
                          grad + np.array(g_curve_prior + tuple(g_noise_prior)))
 
 
-def objective(theta, noise, observations, *, weights=Weights(), prior=None, previous_residual=None):
-    """Evaluate the weighted AR(1) log-rate objective in physical noise coordinates."""
+def objective(
+    theta: Iterable[float], observations: Iterable[Observation], *, loss: Noise | PowerLoss,
+    weights: Weights, prior: Prior | None = None, previous_residual: float | None = None,
+) -> Loss:
+    """Compare the curve of theta with observations under one declared loss and weighting.
+
+    Noise gives the AR(1) log-rate negative log likelihood, with a gradient in
+    (*theta, sigma, phi, p) order. PowerLoss gives the weighted sum of absolute
+    residuals to its power, with a gradient in theta order.
+    """
     _validate_prior(prior)
-    if not isinstance(noise, Noise):
-        raise WellkitError("expected Noise", code="invalid_statistical_input")
+    if not isinstance(loss, (Noise, PowerLoss)):
+        raise WellkitError(f"loss must be Noise or PowerLoss, got {shown(loss)}",
+                           code="invalid_statistical_input", field="loss")
     if previous_residual is not None:
+        if isinstance(loss, PowerLoss):
+            raise WellkitError("previous_residual applies to Noise only, got one with PowerLoss",
+                               code="invalid_statistical_input", field="previous_residual")
         previous_residual = number(previous_residual, "previous_residual")
-    return _Data(observations, weights).ar1(vector(theta, 3, "theta"), noise, prior, previous_residual)
-
-
-def curve_loss(theta, observations, *, power=2, scale="log", weights=Weights(), prior=None):
-    """Evaluate weighted absolute-power residuals with an optional theta penalty."""
-    import numpy as np
-
-    _validate_prior(prior)
-    power = number(power, "power", low=1, high=2)
     theta = vector(theta, 3, "theta")
-    if scale not in ("log", "rate"):
-        raise WellkitError("scale must be log or rate", code="invalid_statistical_input")
     data = _Data(observations, weights)
-    curve = np.array(theta_curve(theta, data.ages))
-    predicted, jac = curve[:, 0], curve[:, 1:]
-    with np.errstate(over="ignore", invalid="ignore"):
-        if scale == "rate":
-            predicted = np.exp(predicted)
-            jac = predicted[:, None] * jac
-        residual = predicted - (data.logs if scale == "log" else data.rates)
-        score = power * np.sign(residual) * np.abs(residual)**(power - 1)
-        penalty, g_prior = _theta_prior(theta, prior)
-        return _loss(float(data.weights @ np.abs(residual)**power), penalty, data.weights,
-                     (data.weights * score) @ jac + g_prior)
+    if prior is not None:
+        scope = "wellkit.statistical_decline.objective with Prior"
+        _warn_experimental(f"{scope} is experimental and may change in any minor release.", once=scope)
+    try:
+        if isinstance(loss, Noise):
+            return data.ar1(theta, loss, prior, previous_residual)
+        return data.power(theta, loss, prior)
+    except OverflowError as exc:
+        raise WellkitError("statistical calculation outside floating-point range",
+                           code="numeric_range") from exc

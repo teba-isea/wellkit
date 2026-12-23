@@ -176,11 +176,13 @@ def test_neighbours_of_promoted_operations_warn():
 from dataclasses import fields
 import warnings
 from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir
+from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
     multiphase: ("forecast_oil_continuous", "forecast_gas_continuous"),
-    production_clock: ("prepare_monthly_history", "prepare_monthly_windows"),
+    production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
+    statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
     reservoir: ("forecast", "forecast_tabulated"),
 }

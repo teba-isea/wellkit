@@ -1,57 +1,101 @@
 # 5AB monthly history preparation
 
-## Issue and validation windows
+## Stable history
 
-`wellkit.production_clock.prepare_monthly_windows` accepts the same
-single-well, single-phase `MonthlyReport` versions as
-[5U](production-clock.md). The training window is `[start, cutoff)`.
-`cutoff` is also the inclusive training release date.
+`wellkit.production_clock.prepare_monthly_history(reports, *, start, cutoff,
+as_of=None)` is stable in Python and through `wellkit.call`. It is a method
+defined by Wellkit, with no external source. It prepares one well and one
+phase. Supply one volume unit throughout, such as STB or scf.
 
-To request validation, supply both `validation_end` and `validation_as_of`.
-The validation window is `[cutoff, validation_end)`. Both window boundaries
-must be first-of-month dates and the validation release date must be on or
-after `validation_end`. Without validation, training can end midmonth.
-Each window selects the latest version for each of its months using its own
-release date before interpreting volume, exposure, or coverage. Later
-revisions to training months and validation reports cannot alter training.
-Validation rows retain their selected observations and are never interpolated.
-The caller supplies the dates and any interpolation policy.
+### Terms
 
-The result has `training` and optional `validation` windows. A window exposes
-`start`, `stop`, `as_of`, and chronological `rows`. Each row contains
-`observed`, the unmodified 5U `HistoryRow` for that window. The window's
-calendar includes leap days and missing months. Raw rates use the reported
-support, including positive prefixes shorter than the row. A measured zero
-volume and measured zero active days remain independent flags.
+- A **report** is `MonthlyReport(month, through, available_on, volume,
+  active_days)`. `month` is the first day of the reported month.
+- **Coverage** is the half-open interval from `month` to `through`. A report
+  is **partial** when `through` precedes the first day of the next month.
+- `volume` is the amount produced during coverage, in the supplied unit.
+  `active_days` is on-stream time during coverage, in days, fractions
+  allowed. Either can be `None` when unknown.
+- `available_on` is the **release date**, on or after `through`.
+- The **window** is `[start, cutoff)`. `start` is the first day of a month.
+  `cutoff` is excluded and can fall inside a month.
+- `as_of` is the last release date used, inclusive. It defaults to `cutoff`
+  and cannot precede it. A later `as_of` requires `cutoff` on the first day
+  of a month.
+- A **row** is the part of one calendar month inside the window. There is one
+  row for every month, including months without any report.
 
-At the midpoint of a calendar row with length L and window-relative start
-offset S, `calendar_age_days` is S + L/2. For a row with complete exposure,
-`productive_age_days` is measured cumulative active days at row end minus
-half the row's measured active days. A closure leaves productive age fixed.
-An incomplete row or missing exposure makes the productive midpoint unknown
-for that and all later rows in the same window. Both clocks originate at each
-window's start. Validation ages are local diagnostics.
+For each month the latest report released through `as_of` is used. Later
+releases are ignored, and reports for months outside the window are ignored.
+Two releases of one month on one date are ambiguous.
 
-`exclusion` identifies the first reason a row cannot serve as a measured
-positive log-rate observation. The order is `missing_report`, `closed`,
-`measured_zero`, `incomplete_coverage`, `missing_volume`, and
-`missing_exposure`. A missing productive age is orthogonal to these
-exclusions. `restart` marks the first eligible measured row after at least
-one excluded row since a previous eligible row in the same window. This marks
-a residual break and leaves the clocks unchanged.
+### Row values
+
+Each `MonthlyHistoryRow` holds `month`, `calendar_days` (days of the month
+inside the window), `elapsed_days` (days from `start` to the end of the row),
+`reported_through`, `available_on`, `volume` and `active_days`. With L the
+covered days, V the volume and A the active days:
+
+- `calendar_rate` is V/L and `active_rate` is V/A for positive A, both in
+  volume units per day.
+- `availability` is the fraction A/L.
+- `cumulative_active_days` is the sum of A from `start`. It is `None` from the
+  first row without full coverage or without exposure.
+
+The flags are independent. `closed` marks A equal to zero. `measured_zero`
+marks V equal to zero. `missing_volume` and `missing_exposure` mark an unknown
+V or A. `incomplete_coverage` marks L shorter than `calendar_days`, which
+includes a month without a report. A positive V with zero A is rejected.
+
+The midpoint ages are properties. `calendar_age_days` is `elapsed_days` minus
+half of `calendar_days`. `productive_age_days` is `cumulative_active_days`
+minus half of `active_days`, or `None` when the cumulative value is unknown.
+`exclusion` is the first reason a row cannot serve as a positive measured
+observation, in this order: `missing_report`, `closed`, `measured_zero`,
+`incomplete_coverage`, `missing_volume`, `missing_exposure`. Otherwise it is
+`None`. `restart` marks an eligible row that follows at least one excluded row
+since an earlier eligible row.
+
+Nothing is filled in. A month without data keeps `None` values. No volume is
+extrapolated across a partial month.
+
+### Holding out later months
+
+To read measured months after an issue date, call the function again with
+`start=cutoff`, `cutoff` set to the end of those months and `as_of` set to the
+release date that applies. Ages, cumulative exposure and `restart` are local
+to each call. Later releases cannot alter a history prepared at its own
+`as_of`.
+
+### Errors and uncertainty
+
+`invalid_history` covers invalid dates and windows, invalid report data and a
+release before its coverage ends. `conflicting_history` covers duplicate
+releases, active days above the covered days and a positive volume with zero
+active days. `numeric_range` covers unrepresentable numbers and rates.
+`calendar_domain` covers a month at the end of the calendar. Volumes and
+exposure carry the measurement uncertainty of the selected reports. The rates
+are averages over coverage and do not locate production inside it.
 
 ## Optional interpolation
 
-Supply `HistoryInterpolation(max_gap_months, estimate_exposure=False)` for
-training. The positive integer limit applies to each contiguous run of
-eligible missing rows. Both adjacent anchors must be original, complete
-monthly measurements with positive volume and exposure. A candidate needs
-full-month report coverage and exactly one missing quantity. For missing
-volume the measured active days must be positive. For missing exposure the
-measured volume must be positive and `estimate_exposure` must be true.
-Absent reports, partial months, closures, measured zeros and unselected
-missing-exposure rows block interpolation across them. Estimates never supply
-anchors.
+This step is experimental and remains a project rule without field evidence.
+`interpolate_monthly_history(rows, *, interpolation)` takes consecutive rows
+from `prepare_monthly_history` and returns one `InterpolatedHistoryRow` for
+each: `observed` (the unchanged row), `estimate` and
+`interpolation_exclusion`. Its first call warns with
+`wellkit.ExperimentalWarning`, whatever was used before. Prepare later
+months in a separate call and leave them out of the interpolated rows.
+
+Supply `HistoryInterpolation(max_gap_months, estimate_exposure=False)`. The
+positive integer limit applies to each contiguous run of eligible missing
+rows. Both adjacent anchors must be original, complete monthly measurements
+with positive volume and exposure. A candidate needs full-month report
+coverage and exactly one missing quantity. For missing volume the measured
+active days must be positive. For missing exposure the measured volume must
+be positive and `estimate_exposure` must be true. Absent reports, partial
+months, closures, measured zeros and unselected missing-exposure rows block
+interpolation across them. Estimates never supply anchors.
 
 Use actual calendar-day midpoints and the straight line between the anchors'
 active-day rates. With calendar ages x and anchor rates q in volume units per
@@ -71,8 +115,8 @@ The interpolation adapts the linear reconstruction of Equinor
 cumulative exposure midpoints and caps inferred exposure. This policy uses
 calendar midpoints and rejects inferred active days outside the positive
 row length. Equinor's [cleaning][clean] can treat zero as missing and its
-[split][split] acts on the prepared series. Here the two release windows
-precede interpolation and measured zeros stay in place. The [upstream
+[split][split] acts on the prepared series. Here releases are selected
+before interpolation and measured zeros stay in place. The [upstream
 tests][cases] illustrate the differing interpolation grid, caps and edges.
 
 A successful `HistoryEstimate` records `volume` and `active_days`, exactly
@@ -81,9 +125,9 @@ one of which is an estimate and the other is `None`. It also records
 dates are available in their original rows in the same window. Use
 `interpolation_exclusion` to inspect an attempted repair without an estimate.
 Reasons are `unbracketed`, `gap_too_long`, and `exposure_out_of_bounds`, in
-that order. Validation, disabled interpolation and ineligible rows have no
-interpolation exclusion. Invalid window and policy combinations raise
-`invalid_history`. The existing report errors and `numeric_range` apply.
+that order. Ineligible rows have no interpolation exclusion. Rows that are not a
+consecutive history and an invalid policy raise `invalid_history`, and
+`numeric_range` applies.
 
 Rate times its denominator gives the measured or estimated volume on the
 corresponding support, subject to floating-point rounding. Estimated volumes
@@ -92,22 +136,21 @@ measured clock and weights. Interpolation is a deterministic local scenario
 for positive production and does not quantify uncertainty, resolve within-month
 ordering, or identify operating events. Keep validation target months with
 measured zero deliveries. Treat missing, incomplete, and revised target totals
-according to the stated validation release date.
+according to the stated release date.
 
 ## Relationship to statistical decline
 
 For [5V](statistical-decline.md), call `fit_monthly` with original report
 versions and the same training dates. Its calendar and productive clock choices,
 age units, eligibility, and residual gap policy retain their own contracts.
-Use validation observations to compare with forecasts issued at cutoff.
-Future operating inputs must be available at issue for a prospective
-comparison. History estimates are scenario diagnostics and do not become
-measured reports for 5V or verified productive starting ages for 5U.
-Existing history and forecast entry points and stable JSON remain unchanged.
+Compare later measured rows with forecasts issued at cutoff. Future operating
+inputs must be available at issue for a prospective comparison. History
+estimates are scenario diagnostics and do not become measured reports for 5V
+or verified productive starting ages for 5U.
 
-The independent evaluator checks synthetic releases, leap-month interpolation,
-volume balance, exposure bounds, and chronological isolation through the public
-API. Its legacy control exercises the original 5U entry point.
+The [independent evaluator](../evaluation/evaluate_monthly_history.py) checks
+synthetic releases, leap-month interpolation, volume balance, exposure bounds,
+and chronological isolation through the public API.
 
 [interp]: https://github.com/equinor/decline-curve-analysis/blob/ec1e3bf3774d18f5fa7f1de7411c35ff4dd33ebc/dca/timeseries.py#L292-L390
 [clean]: https://github.com/equinor/decline-curve-analysis/blob/ec1e3bf3774d18f5fa7f1de7411c35ff4dd33ebc/dca/adca/utils.py#L473-L556

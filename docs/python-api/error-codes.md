@@ -28,9 +28,9 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `bdf_before_origin` | [decline](decline.md) |
 | `before_anchor` | [decline](decline.md) |
 | `boundary` | [decline](decline.md) |
-| `calendar_domain` | [decline](decline.md), [typewell](typewell.md) |
+| `calendar_domain` | [decline](decline.md), [typewell](typewell.md), [monthly history](production-clock.md) |
 | `collapsed_rate_bounds` | [decline](decline.md) |
-| `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history) |
+| `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history) |
 | `date_absent` | [series](series.md) |
 | `date_out_of_range` | [series](series.md) |
 | `date_required` | [decline](decline.md), [series](series.md) |
@@ -112,7 +112,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_gas_basis` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios) |
 | `invalid_grid_steps` | [decline](decline.md) |
-| `invalid_history` | [Declared interval history](production-clock.md#declared-interval-history) |
+| `invalid_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history) |
 | `invalid_horizon` | [decline](decline.md) |
 | `invalid_identification_threshold` | [decline](decline.md) |
 | `invalid_input` | [decline](decline.md), [production](production.md) |
@@ -174,6 +174,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics) |
 | `invalid_starting_rate_range` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
 | `invalid_starts` | [decline](decline.md) |
+| `invalid_statistical_input` | [Statistical objective](../statistical-decline.md#score-a-curve-against-data) |
 | `invalid_terminal` | [THM options](decline.md#initial-and-terminal-thm-options) |
 | `invalid_terminal_decline` | [classic production](decline.md#classic-production-scenarios), [extended Arps profiles](decline.md#extended-arps-profiles), [THM options](decline.md#initial-and-terminal-thm-options) |
 | `invalid_thickness_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
@@ -208,7 +209,7 @@ and [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs
 | `nonpositive_resistance` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
-| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
+| `numeric_range` | [decline](decline.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data) |
 | `observation_outside_periods` | [series](series.md) |
 | `outside_declared_bdf` | [decline](decline.md) |
 | `outside_declared_bdf_window` | [decline](decline.md) |

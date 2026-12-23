@@ -1,4 +1,4 @@
-"""Experimental one-well statistical Arps fit on released monthly history."""
+"""Stable curve objective, and experimental one-well statistical Arps fitting and paths."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -9,12 +9,12 @@ from ._errors import WellkitError
 from ._kernels.decline.arps_monthly import _next
 from ._kernels.statistical_curve import Curve, number, vector
 from ._kernels.statistical_loss import (
-    Loss, Noise, Observation, Prior, Weights, _Data, _validate_prior, curve_loss, objective,
+    Loss, Noise, Observation, PowerLoss, Prior, Weights, _Data, _validate_prior, objective,
 )
 from ._kernels.statistical_paths import (
     PathForecast, PathMonth, VolumeSummary, _deliveries, _simulate_paths,
 )
-from ._kernels.production_clock import HistoryRow, prepare_monthly_history
+from ._kernels.production_clock import MonthlyHistoryRow, prepare_monthly_history
 from ._validation import _iterable
 from ._warnings import _warn_on_experimental_exports
 
@@ -22,19 +22,21 @@ __stability__ = "experimental"
 
 __all__ = [
     "Curve", "Fit", "FitOptions", "Loss", "Noise", "Observation", "Prior", "Weights",
-    "PathForecast", "PathMonth", "VolumeSummary", "curve_loss", "fit_monthly",
+    "PathForecast", "PathMonth", "PowerLoss", "VolumeSummary", "fit_monthly",
     "forecast_paths", "objective",
 ]
 
 _DEFAULT_BOUNDS = ((-25., 25.),) * 3 + ((.001, 5.), (.000001, .99), (1.000001, 1.999999))
 _PARAMETER_NAMES = ("theta[0]", "theta[1]", "theta[2]", "sigma", "phi", "p")
+# The fit's own choice of weighting. Weights itself declares no default.
+_DEFAULT_WEIGHTS = Weights(half_life=None, availability_power=2.)
 
 
 @dataclass(frozen=True)
 class FitOptions:
     """Loss inputs, residual gap behavior, and bounded solver controls."""
 
-    weights: Weights = Weights()
+    weights: Weights = _DEFAULT_WEIGHTS
     prior: Prior | None = Prior()
     gap_policy: Literal["reset", "retained"] = "reset"
     bounds: tuple[tuple[float, float], ...] = _DEFAULT_BOUNDS
@@ -74,7 +76,7 @@ class Fit:
     time_unit: Literal["day", "month"]
     cutoff_age: float | None
     options: FitOptions
-    history: tuple[HistoryRow, ...]
+    history: tuple[MonthlyHistoryRow, ...]
     observations: tuple[Observation, ...]
     exclusions: tuple[tuple[date, str], ...]
     theta: tuple[float, float, float]
@@ -267,6 +269,12 @@ def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 100
     deliveries = tuple(_deliveries(fit, horizon, availability, monthly, interruptions))
     return _simulate_paths(fit, horizon, seed, simulations, deliveries, previous_residual, restarts)
 
+
+for _record in (Observation, Noise, PowerLoss, Weights, Loss):
+    _record.__module__ = __name__
+    _record.__stability__ = "stable"
+objective.__stability__ = "stable"
+Prior.__stability__ = "experimental"
 
 # Internal imports bypass the warning at the public boundary.
 _Fit = Fit

@@ -26,7 +26,7 @@ def reports():
     )
 
 
-def check_legacy():
+def check_measured():
     rows = clock.prepare_monthly_history(reports(), start=JAN, cutoff=AUG)
     assert [row.calendar_days for row in rows] == [31, 29, 31, 30, 31, 30, 31]
     assert [row.volume for row in rows] == [1200, None, 1200, 0, 0, 450, None]
@@ -37,48 +37,45 @@ def check_legacy():
 
 def check_candidate():
     policy = clock.HistoryInterpolation(1, estimate_exposure=True)
-    history = clock.prepare_monthly_windows(
-        iter(reports()), start=JAN, cutoff=AUG, validation_end=SEP,
-        validation_as_of=OCT, interpolation=policy,
-    )
-    jan, feb, mar, apr, may, jun, jul = history.training.rows
-    (aug,) = history.validation.rows
+    training = clock.prepare_monthly_history(iter(reports()), start=JAN, cutoff=AUG)
+    filled = clock.interpolate_monthly_history(training, interpolation=policy)
+    jan, feb, mar, apr, may, jun, jul = training
+    _, feb_fill, _, apr_fill, may_fill, _, jul_fill = filled
+    (aug,) = clock.prepare_monthly_history(reports(), start=AUG, cutoff=SEP, as_of=OCT)
+    assert tuple(row.observed for row in filled) == training
 
     # Leap February midpoint is precisely halfway from January to March.
     assert (jan.calendar_age_days, feb.calendar_age_days, mar.calendar_age_days) == (15.5, 45.5, 75.5)
     assert (feb.productive_age_days, apr.productive_age_days, jun.productive_age_days) == (17.5, 45, 60)
-    estimate = feb.estimate
+    estimate = feb_fill.estimate
     assert estimate.anchor_months == (JAN, MAR)
     assert estimate.active_days is None and estimate.active_rate == 90 and estimate.volume == 1350
     assert isclose(estimate.calendar_rate * 29, 1350, rel_tol=1e-14)
-    assert feb.observed.missing_volume and feb.exclusion == "missing_volume" and mar.restart
-    assert apr.observed.closed and apr.estimate is None and apr.exclusion == "closed"
-    assert may.observed.measured_zero and may.estimate is None and may.exclusion == "measured_zero"
-    assert jun.restart and jun.observed.active_rate == 45
-    assert jul.estimate is None and jul.interpolation_exclusion == "unbracketed"
+    assert feb.missing_volume and feb.exclusion == "missing_volume" and mar.restart
+    assert apr.closed and apr_fill.estimate is None and apr.exclusion == "closed"
+    assert may.measured_zero and may_fill.estimate is None and may.exclusion == "measured_zero"
+    assert jun.restart and jun.active_rate == 45
+    assert jul_fill.estimate is None and jul_fill.interpolation_exclusion == "unbracketed"
 
-    earlier_targets = clock.prepare_monthly_windows(
-        reports(), start=JAN, cutoff=AUG, validation_end=SEP,
-        validation_as_of=SEP, interpolation=policy,
-    )
-    assert earlier_targets.training == history.training
-    assert earlier_targets.validation.rows[0].exclusion == "missing_report"
-    assert aug.observed.volume == 300 and aug.calendar_age_days == 15.5
-    assert aug.productive_age_days == 5 and aug.estimate is None
-    assert sum(row.observed.volume or 0 for row in history.training.rows) == 2850
+    (unreleased,) = clock.prepare_monthly_history(reports(), start=AUG, cutoff=SEP)
+    assert unreleased.exclusion == "missing_report"
+    assert aug.volume == 300 and aug.calendar_age_days == 15.5
+    assert aug.productive_age_days == 5
+    assert sum(row.volume or 0 for row in training) == 2850
 
     # The bracket has a constant active rate of 20. A positive measured volume
     # of 300 needs 15 days, while 600 needs 30 and exceeds leap February.
     for volume, expected in ((300, 15), (600, None)):
-        rows = clock.prepare_monthly_windows(
+        measured = clock.prepare_monthly_history(
             (clock.MonthlyReport(JAN, FEB, FEB, 100, 5),
              clock.MonthlyReport(FEB, MAR, MAR, volume, None),
              clock.MonthlyReport(MAR, APR, APR, 100, 5)),
-            start=JAN, cutoff=APR, interpolation=policy,
-        ).training.rows
-        assert rows[1].observed.active_days is None
-        assert rows[2].observed.cumulative_active_days is None
-        assert rows[1].productive_age_days is rows[2].productive_age_days is None
+            start=JAN, cutoff=APR,
+        )
+        rows = clock.interpolate_monthly_history(measured, interpolation=policy)
+        assert measured[1].active_days is None
+        assert measured[2].cumulative_active_days is None
+        assert measured[1].productive_age_days is measured[2].productive_age_days is None
         if expected is None:
             assert rows[1].estimate is None
             assert rows[1].interpolation_exclusion == "exposure_out_of_bounds"
@@ -89,8 +86,8 @@ def check_candidate():
 
 
 if __name__ == "__main__":
-    check_legacy()
+    check_measured()
     print("5U measured-history control passed.")
     if "--legacy-only" not in sys.argv[1:]:
         check_candidate()
-        print("5AB split, clock, interpolation and volume checks passed.")
+        print("Issue and later release, clock, interpolation and volume checks passed.")

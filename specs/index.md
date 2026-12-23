@@ -5,13 +5,13 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Associated-phase forecast and water cut](multiphase-monthly.md) and [example](../examples/multiphase_monthly.py).
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
-- [Monthly history preparation](monthly-history-preparation.md) and [example](../examples/monthly_history.py).
+- [Monthly history preparation](monthly-history-preparation.md) (stable history, experimental interpolation) and [example](../examples/monthly_history.py).
 - [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md). See the [example](../examples/interval_rate.py).
 - [Historical monthly rate fitting](historical-rate-window.md) and [example](../examples/historical_rate_window.py).
 - [Transformed monthly Arps fitting](transformed-monthly-rate.md) and [example](../examples/compare_rate_curves.py).
 - [Anchored Duong rate fitting](duong-rate-fit.md) and [example](../examples/compare_rate_curves.py).
 - [Decline curve comparison](rate-curve-comparison.md) and [example](../examples/compare_rate_curves.py).
-- [Statistical decline](statistical-decline.md) and [example](../examples/statistical_decline.py).
+- [Statistical decline](statistical-decline.md) (stable objective), [fit example](../examples/statistical_decline.py) and [objective example](../examples/curve_objective.py).
 - [Single-well statistical production paths](statistical-paths.md).
 - [Statistical decline batches and group forecasts](statistical-batch.md).
 - [Monthly effective ratio fits and windows](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).

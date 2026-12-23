@@ -326,7 +326,7 @@ def _vanishes(ages, smoothed, volume, predicted, b, options):
 
 
 def _sample(reports, history_start, cutoff, left, right, age_window, weights, last_n, rule, required):
-    from ..monthly_history import prepare_monthly_windows
+    from ..production_clock import prepare_monthly_history
 
     context = {
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
@@ -336,9 +336,9 @@ def _sample(reports, history_start, cutoff, left, right, age_window, weights, la
         "exclusions": [], "required": required, "retained": 0, "trials": [],
     }
     try:
-        history = prepare_monthly_windows(reports, start=history_start, cutoff=cutoff).training
+        history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
         rows, factors, start, stop, proposed, exclusions = _select(
-            history.rows, left=left, right=right, age_window=age_window, cutoff=cutoff,
+            history, left=left, right=right, age_window=age_window, cutoff=cutoff,
             weights=weights, last_n=last_n, rule=rule)
     except WellkitError as error:
         if error.code == "numeric_range":
@@ -372,7 +372,7 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
     required = max(3 if b_grid is None else 4, last_n or 0)
     rows, factors, start, stop, proposed, exclusions, context = _sample(
         reports, history_start, cutoff, left, right, age_window, weights, last_n, start_rule, required)
-    rates = tuple(row.observed.active_rate for row in rows)
+    rates = tuple(row.active_rate for row in rows)
     ages = tuple(row.calendar_age_days for row in rows)
     if any(q <= 0 for q in rates):
         raise WellkitError("transforms require positive rates", code="nonpositive_rate")
@@ -476,7 +476,7 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
 
     predicted, residuals = predictions[selected.b]
     observations = tuple(
-        TransformedRateObservation(row.observed.month, row.observed.available_on, t, q, p, w, e)
+        TransformedRateObservation(row.month, row.available_on, t, q, p, w, e)
         for row, t, q, p, w, e in zip(rows, ages, rates, predicted, effective, residuals, strict=True))
     return TransformedRateFit(
         selected.model, history_start, cutoff, start, stop, proposed, exclusions, observations,

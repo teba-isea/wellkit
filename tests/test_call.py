@@ -12,8 +12,8 @@ import pytest
 
 from wellkit import (
     WellkitError, __version__, call, decline as d, from_dict, production as p,
-    multiphase as mp, production_clock as clock, reservoir, series as s, to_dict,
-    typewell as t,
+    multiphase as mp, production_clock as clock, reservoir, series as s, statistical_decline as sd,
+    to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
 from wellkit._warnings import _export_stability
@@ -138,6 +138,11 @@ REQUESTS = {
     "series.select_positions": {"observations": OBS, "positions": (0, 1, 3), "missing": "null"},
     "series.bourdet_derivative": {"times": (1, 2, 4), "values": (0, 1, 3), "smoothing_decades": 0},
     "series.shift_date": {"at": date(2024, 1, 31), "months": 1, "month_end": "clip"},
+    "production_clock.prepare_monthly_history": {
+        "reports": (clock.MonthlyReport(JAN, FEB, FEB, 310, 31),), "start": JAN, "cutoff": MAR},
+    "statistical_decline.objective": {
+        "theta": (1, 1, 0), "observations": (sd.Observation(0, 10, 1),), "loss": sd.PowerLoss(2, "log"),
+        "weights": sd.Weights(None, 0)},
     "typewell.align": {"observations": WELLS, "anchor": t.EventMonth(months={"a": JAN}), "factors": None},
     "typewell.cohort_volumes": {"observations": WELLS, "anchor": t.FirstValid(), "base_month": JAN,
                                 "preserve": "volume"},
