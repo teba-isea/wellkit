@@ -21,7 +21,7 @@ from ._least_squares import _run, dependencies
 from .arps_general import Arps, _rate_at_scaled_age
 from .duong_rate_fit import DuongRateOptions
 from .historical_rate_window import HistoricalRateAttempt, HistoricalRateObservation
-from .rate_time_window import RateTimeOptions, _weights
+from .rate_time_window import RateTimeOptions, _got, _weights
 from .transformed_rate import TransformedRateOptions, TransformedRateTrial
 
 
@@ -220,7 +220,7 @@ def _judge(model, attempts, observations, options, b_bounds):
             observations, options, (model.q0_bbl_day, model.decline_per_day, model.b), b_bounds)
         identified = b_identified(interval, b_bounds)
         evidence = FreeBEvidence(model.q0_bbl_day, model.decline_per_day, model.b, interval,
-                                 LEVEL, degrees, problem)
+                                 None if interval is None else LEVEL, degrees, problem)
     status, diagnostics = "converged", ()
     if active:
         status, diagnostics = "bound_limited", ("fit_rests_on_a_bound",)
@@ -249,8 +249,8 @@ def _warn(option):
 def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid, start, stop,
                 weights, start_rule):
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
-        raise WellkitError("options must be RateTimeOptions or TransformedRateOptions",
-                           code="invalid_options", field="options")
+        raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
+                           f"{_got(options)}", code="invalid_options", field="options")
     transformed = type(options) is TransformedRateOptions
     for field, value, taken_by in (("b_bounds", b_bounds, not transformed),
                                    ("b_grid", b_grid, transformed)):

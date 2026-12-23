@@ -7,6 +7,7 @@ from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on
                               profile_interval)
 from .arps_general import Arps
 from .arps_monthly import Prepared, _finite_number, _next, prepare
+from .rate_time_window import _got
 
 __all__ = ["FitError", "FreeBMonthlyFit", "fit"]
 
@@ -36,13 +37,16 @@ class FreeBMonthlyFit:
 
 def _bounds(value, name, *, b=False):
     if not isinstance(value, (tuple, list)) or len(value) != 2:
-        raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model", field=name)
+        raise WellkitError(f"{name} must contain two finite numbers, got {_got(value)}",
+                           code="invalid_model", field=name)
     result = []
     for v in value:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model", field=name)
+            raise WellkitError(f"{name} must contain two finite numbers, got {_got(v)}",
+                               code="invalid_model", field=name)
         if not _finite_number(v):
-            raise WellkitError(f"{name} must be finite", code="invalid_model", field=name)
+            raise WellkitError(f"{name} must be finite, got {_got(v)}", code="invalid_model",
+                               field=name)
         result.append(float(v))
     lo, hi = result
     if not 0 <= lo < hi or (b and not 0 < lo < hi < 1):
@@ -155,7 +159,8 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         raise FitError("numeric_range", "final fit not representable")
     interval, degrees, problem = profile_interval(
         lambda at: profile(at)[0], b, (blo, bhi), sse, n, 3, floor)
-    diagnostic.update(q0_bbl_day=q0, b_interval=interval, level=LEVEL,
+    diagnostic.update(q0_bbl_day=q0, b_interval=interval,
+                      level=None if interval is None else LEVEL,
                       degrees_of_freedom=degrees, interval_problem=problem)
     if on_bound("b", b, blo, bhi):
         raise FitError("boundary", "best b reaches an imposed boundary", **diagnostic)

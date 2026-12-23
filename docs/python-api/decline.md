@@ -135,6 +135,16 @@ fit = decline.fit_monthly_rate_window(
   `"converged"` with a model only when nothing rests on a bound and the 95 %
   profile interval of b reaches neither b bound.
 
+A free b that is not accepted is reported differently by the monthly fits.
+`fit_monthly` raises: with `FreeB`, `boundary` or `weak_curvature`, with the
+candidate and the interval in the error context. `fit_monthly_rate_window` and
+`fit_interval_rate` return a result with `model=None`, `status`
+`"bound_limited"` or `"b_unidentified"`, and the candidate and the interval in
+`free_b`; check `status` before using `model`. With a declared `b` the status is
+`"solved"` and the model is returned even when a rate or decline bound appears in
+`active_constraints`. All three raise on invalid input, too few observations or
+a failed solve.
+
 `MonthlyRateFit` has `status`, `model` (`Arps` or None), `objective`, `loss`,
 `active_constraints`, `diagnostics`, `history_start`, `cutoff`, `start`, `stop`,
 `proposed_start`, `b_bounds`, `options`, `exclusions` ((month, reason) pairs),
@@ -165,7 +175,9 @@ dates that do not cut a declared period. `weights` are (period start, weight)
 pairs, one per usable period; weights proportional to active days are
 `[(row.period.start, row.active_days) for row in usable]`. Long intervals or
 uneven exposure can bias a midpoint fit. `"soft_l1"` with `b_bounds` is
-experimental. See the [contract](../../specs/interval-rate-fit.md) and
+experimental. A free b that is not accepted returns `model=None`, as described
+for [monthly rate windows](#historical-monthly-rate-windows), where `fit_monthly`
+raises. See the [contract](../../specs/interval-rate-fit.md) and
 [example](../../examples/interval_rate.py).
 
 ## Duong monthly rate fitting
