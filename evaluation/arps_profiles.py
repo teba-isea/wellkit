@@ -46,7 +46,11 @@ ORIGIN = date(2024, 2, 1)
 
 
 def conversions():
-    convert = decline.convert_decline
+    def convert(value, **options):
+        explicit = dict(from_convention="nominal", to_convention="nominal", b=0,
+                        from_unit="fraction", to_unit="fraction")
+        return decline.convert_decline(value, **(explicit | options))
+
     specs = dict(from_period_days=1, to_period_days=30, b=2)
     expected = 100 * (1 - rate(1, 0.015, 2, 30))
     effective = convert(0.015, **specs, to_convention="secant", to_unit="percent")
