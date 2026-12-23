@@ -46,8 +46,8 @@ REJECTIONS = [
     (lambda: fluids.oil_equilibrium(oil(), pressure_psia=8000),
      "pressure_psia", ("8000.0", "psia", "130 to 7000")),
     (lambda: fluids.water(temperature_f=220, pressure_psia=3000,
-                          salinity_weight_percent=4, bubblepoint_pressure_psia=5000),
-     "bubblepoint_pressure_psia", ("5000.0", "psia", "4351")),
+                          salinity_weight_percent=4, bubblepoint_pressure_psia=5001),
+     "bubblepoint_pressure_psia", ("5001.0", "psia", "5000")),
     (lambda: fluids.water_saturated_volumetrics_mccain(
         temperature_f=300, pressure_psia=2000, salinity_weight_percent=0),
      "temperature_f", ("300.0", "°F", "100 to 260")),
@@ -62,9 +62,9 @@ REJECTIONS = [
         pressure_psia=-1, temperature_f=140, z_factor=1, standard_z_factor=1),
      "pressure_psia", ("-1.0", "psia", "greater than 0")),
     (lambda: fluids.gas_from_gravity(
-        gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=440,
+        gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=1000,
         standard_z_factor=1),
-     "temperature_f", ("440.0", "°F", "100 to 340")),
+     "temperature_reduced", ("1459.67", "degR", "1.15 to 3")),
     (lambda: fluids.gas_from_composition(
         (), interactions=(), molar_masses=(), pressure_kpa=-1, temperature_k=300,
         standard_pressure_kpa=100, standard_temperature_k=300),

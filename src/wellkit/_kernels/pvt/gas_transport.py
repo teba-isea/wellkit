@@ -81,6 +81,12 @@ def density_from_z(*, pressure_psia: float, temperature_rankine: float,
 # Lightest and heaviest of the eight natural gases behind the fit (16.60 and
 # 22.31 g/mol from their compositions), to one decimal and not inside them.
 LOWEST_MOLAR_MASS, HIGHEST_MOLAR_MASS = 16.6, 22.31
+# Every range of the viscosity data, by field, as this kernel takes it.
+VISCOSITY_DOMAIN = {
+    "pressure_psia": (100., 8000.),
+    "temperature_rankine": (559.67, 799.67),
+    "molar_mass_g_mol": (LOWEST_MOLAR_MASS, HIGHEST_MOLAR_MASS),
+}
 
 
 def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
@@ -95,9 +101,8 @@ def viscosity_lee1966(*, pressure_psia: float, temperature_rankine: float,
     fields = ("pressure_psia", "temperature_rankine", "molar_mass_g_mol", "density_g_cm3")
     p, t, mass, rho = _numbers(fields, (pressure_psia, temperature_rankine,
                                        molar_mass_g_mol, density_g_cm3))
-    for field, value, lo, hi in zip(fields, (p, t, mass),
-                                   (100., 559.67, LOWEST_MOLAR_MASS),
-                                   (8000., 799.67, HIGHEST_MOLAR_MASS)):
+    for field, value in zip(fields, (p, t, mass)):
+        lo, hi = VISCOSITY_DOMAIN[field]
         if not lo <= value <= hi:
             raise GasTransportInputError(
                 "invalid_domain", field, value,

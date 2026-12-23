@@ -289,7 +289,11 @@ class FluidsApiTest(unittest.TestCase):
         args = dict(gas_specific_gravity=.75, pressure_psia=2000, standard_z_factor=1)
         for edge in (100, 340):
             self.assertEqual(fluids.gas_from_gravity(**args, temperature_f=edge).temperature_f, edge)
-        for outside in (99.9999, 340.0001, -459.67, -500):
+        for outside in (99.9999, 340.0001):
+            state = fluids.gas_from_gravity(**args, temperature_f=outside)
+            self.assertIsNone(state.viscosity_cp)
+            self.assertIn(f"temperature_f = {outside} degF", state.viscosity_unavailable_reason)
+        for outside in (-459.67, -500):
             with self.subTest(temperature_f=outside), self.assertRaises(WellkitError) as caught:
                 fluids.gas_from_gravity(**args, temperature_f=outside)
             self.assertEqual(caught.exception.field, "temperature_f")

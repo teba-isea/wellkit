@@ -9,7 +9,7 @@ from .gas_gravity import (GasGravityInputError, pseudocritical_mccain,
 from .gas_z import GasZInputError, z_kareem
 from .gas_transport import (GasTransportInputError, density_from_z,
                             viscosity_lee1966, cg_from_z_derivative,
-                            LOWEST_MOLAR_MASS, HIGHEST_MOLAR_MASS)
+                            VISCOSITY_DOMAIN)
 
 
 class GasStateInputError(_ValueRejection):
@@ -34,11 +34,13 @@ class GravityGasState:
     bg_rb_scf: float
     density_lbm_ft3: float
     density_g_cm3: float
-    viscosity_cp: float
+    viscosity_cp: float | None
     cg_per_psi: float
     standard_pressure_psia: float
     standard_temperature_rankine: float
     standard_z_factor: float
+    # Fields outside VISCOSITY_DOMAIN; viscosity_cp is None when any is.
+    viscosity_outside: tuple[str, ...]
 
 
 def _positive_numbers(fields, inputs):
@@ -100,9 +102,10 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         standard_z_factor: float, dry_sweet_hydrocarbon_gas: bool) -> GravityGasState:
     """Compose McCain pseudocriticals, Kareem Z, explicit-reference Bg and transport.
 
-    All inputs are explicit. The state must satisfy every component's domain:
-    gamma=0.57–1.68; Mair=28.964–29; M=gamma*Mair=16.6–22.31 g/mol;
-    p=100–8000 psia; T=559.67–799.67 °R; Ppr=0.2–15; Tpr=1.15–3.
+    All inputs are explicit. The state must satisfy gamma=0.57–1.68,
+    Mair=28.964–29, Ppr=0.2–15 and Tpr=1.15–3. Viscosity also needs
+    VISCOSITY_DOMAIN (p, T and M=gamma*Mair of the Lee data); outside it
+    viscosity_cp is None and viscosity_outside names the fields.
     Standard Z is always supplied, not inferred.
     """
     fields=("gas_specific_gravity_air","air_molar_mass_g_mol","pressure_psia",
@@ -116,16 +119,13 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
             "unsupported_gas", "dry_sweet_hydrocarbon_gas", dry_sweet_hydrocarbon_gas,
             'True',
         )
-    for value,lo,hi,field in ((air,28.964,29.,"air_molar_mass_g_mol"),
-                             (p,100.,8000.,"pressure_psia"),
-                             (t,559.67,799.67,"temperature_rankine")):
-        if not lo<=value<=hi:
-            raise GasStateInputError("invalid_domain",field, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
+    if not 28.964<=air<=29.:
+        raise GasStateInputError("invalid_domain","air_molar_mass_g_mol", air,
+                                 'from 28.964 to 29, inclusive')
     mass=gamma*air
-    if not LOWEST_MOLAR_MASS<=mass<=HIGHEST_MOLAR_MASS:
-        raise GasStateInputError("invalid_domain","molar_mass_g_mol", mass,
-            f'from {_number_text(LOWEST_MOLAR_MASS)} to {_number_text(HIGHEST_MOLAR_MASS)}, inclusive; '
-            f'it is gas_specific_gravity {_number_text(gamma)} times air_molar_mass_g_mol {_number_text(air)}')
+    state_values={"pressure_psia":p,"temperature_rankine":t,"molar_mass_g_mol":mass}
+    outside=tuple(field for field,(lo,hi) in VISCOSITY_DOMAIN.items()
+                  if not lo<=state_values[field]<=hi)
     try:
         critical=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
         reduced=pseudoreduced_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True,
@@ -135,8 +135,9 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         rho=density_from_z(pressure_psia=p,temperature_rankine=t,z_factor=z,
                            molar_mass_g_mol=mass,dry_sweet_hydrocarbon_gas=True)
         rho_metric=rho*.45359237/(.3048**3)/1000
-        mu=viscosity_lee1966(pressure_psia=p,temperature_rankine=t,molar_mass_g_mol=mass,
-                            density_g_cm3=rho_metric,dry_sweet_hydrocarbon_gas=True)
+        mu=None if outside else viscosity_lee1966(
+            pressure_psia=p,temperature_rankine=t,molar_mass_g_mol=mass,
+            density_g_cm3=rho_metric,dry_sweet_hydrocarbon_gas=True)
         slope=_kareem_slope(reduced.pressure_reduced,reduced.temperature_reduced,
                             critical.pressure_psia,z)
         cg=cg_from_z_derivative(pressure_psia=p,z_factor=z,dz_dp_per_psi=slope,
@@ -145,11 +146,20 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
                      standard_pressure_psia=ps,standard_temperature_rankine=ts,
                      standard_z_factor=zs,dry_hydrocarbon_gas=True)
     except (GasGravityInputError,GasZInputError,GasTransportInputError) as error:
+        expected=error.expected
+        origin={"pressure_reduced":("pressure_psia",p,"pseudocritical_pressure_psia",0),
+                "temperature_reduced":("temperature_degR",t,"pseudocritical_temperature_r",1)}
+        if error.field in origin:
+            name,value,critical_name,index=origin[error.field]
+            pseudo=pseudocritical_mccain(gas_specific_gravity_air=gamma,dry_hydrocarbon_gas=True)
+            divisor=(pseudo.pressure_psia,pseudo.temperature_rankine)[index]
+            expected=(f'{expected}; it is {name} {_number_text(value)} over '
+                      f'{critical_name} {_number_text(divisor)}')
         raise GasStateInputError(
             error.code, error.field, error.value,
-            error.expected,
+            expected,
             unit=error.unit,
         ) from error
     return GravityGasState(p,t,gamma,air,mass,critical.pressure_psia,critical.temperature_rankine,
                     reduced.pressure_reduced,reduced.temperature_reduced,z,slope,
-                    bg.bg_rcf_scf,bg.bg_rb_scf,rho,rho_metric,mu,cg,ps,ts,zs)
+                    bg.bg_rcf_scf,bg.bg_rb_scf,rho,rho_metric,mu,cg,ps,ts,zs,outside)

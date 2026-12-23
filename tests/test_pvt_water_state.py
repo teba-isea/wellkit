@@ -84,7 +84,7 @@ class WaterStateTests(unittest.TestCase):
                 with self.subTest(key=key,value=str(value)[:30]):
                     with self.assertRaises(WaterInputError): water_viscosity_kestin(**dict(defaults,**{key:value}))
         for changes in [dict(viscosity_basis='gas_saturated'),dict(salinity_basis='ppm'),
-                        dict(salinity_weight_percent=26),dict(pressure_psia=4500),
-                        dict(temperature_f=167),dict(bubble_point_psia=4500)]:
+                        dict(salinity_weight_percent=26),dict(pressure_psia=10001),
+                        dict(temperature_f=167),dict(bubble_point_psia=5001)]:
             with self.assertRaises(WaterInputError): liquid_state(**dict(self.inputs(),**changes))
 if __name__ == '__main__': unittest.main()

@@ -56,7 +56,9 @@ count as recovery of a missing gas correlation.
 
 ## Joint domain and regimes
 
-T=200–250 F; p and Pb=1000 psia up to 30 MPa absolute (~4351.13 psia), inclusive.
+T=200–250 F; p=1000–10000 psia and Pb=1000–5000 psia absolute, inclusive.
+Viscosity is returned only up to 30 MPa (~4351.13 psia); above it `viscosity_cp`
+is None and `viscosity_unavailable_reason` says why.
 The restrictions of #79/#84 are inherited: 0–26 wt% **NaCl** and stock conversion
 <=200000 mg/L for Osif, besides molality <=5.4 mol/kg H2O for Kestin.
 Percentage is not ppm or mg/L; stock conversion uses the density of #79.
@@ -155,7 +157,9 @@ The viscosity correlation is chosen inside: it is
 | 200 °F | lower end of Osif's data |
 | 250 °F | upper end of McCain's salinity factor for Rsw |
 | 1000 psia | lower end of Osif's and McCain's data |
-| 30 MPa | upper end of `water_viscosity_kestin` |
+| 30 MPa | upper end of `water_viscosity_kestin`; limits only the viscosity |
+| 10000 psia | upper end of McCain's Rsw |
+| Pb 5000 psia | upper end of McCain's Bw |
 | 200 000 mg/L | upper end of Osif's data, after the conversion with the stock-tank brine density; about 17.7 wt% |
 | 26 wt% | Wellkit's choice; the Osif limit binds first |
 
@@ -180,7 +184,8 @@ Evidence. Osif's original was not read.
   fitted for 1000–20 000 psia, 0–200 g/L NaCl and 200–270 °F.
 - Pure-water density against the NIST Chemistry WebBook, 200–250 °F every 10 °F at
   1000, 2000, 3000, 4000 and 4351 psia, with Pb = p and Pb = 1000 psia:
-  −0.67 % to +0.01 %.
+  −0.67 % to +0.01 %; and at 5000–10000 psia every 1000 psia, with Pb = 1000, 3000 and
+  (at 5000) 5000 psia: −0.66 % to +0.03 %.
 - Definitions: density is stock-tank density over Bw; liquid Cw agrees with the Osif
   equation written out and with −dln Bw/dp by numerical derivative; Cw below Pb agrees
   with Cl + (Bg/Bw) dRsw/dp where the derivative is taken numerically from the public

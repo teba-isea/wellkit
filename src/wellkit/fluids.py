@@ -17,7 +17,7 @@ from dataclasses import dataclass, fields
 from fractions import Fraction
 from math import isfinite
 
-from ._errors import _ValueRejection
+from ._errors import _ValueRejection, _number_text
 from ._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent, DiluteViscosity, DiluteViscosityError, binary_dilute_viscosity,
 )
@@ -70,6 +70,34 @@ _KESTIN = dict(
     viscosity_pressure_range_mpa=(1.0, 30.0),
     viscosity_molality_range_mol_kg=(0.0, 5.4),
 )
+
+_LEE = dict(
+    viscosity_model="lee_gonzalez_eakin_1966",
+    viscosity_temperature_range_f=(100.0, 340.0),
+    viscosity_pressure_range_psia=(100.0, 8000.0),
+    viscosity_molar_mass_range_g_mol=(16.6, 22.31),
+)
+
+
+def _lee_reason(outside, *, temperature_f, pressure_psia, molar_mass_g_mol):
+    """Say which values are outside the Lee data, or None when none is."""
+    parts = []
+    for kernel_name in outside:
+        name, value, unit, limits = {
+            "pressure_psia": (
+                "pressure_psia", pressure_psia, "psia", "viscosity_pressure_range_psia"),
+            "temperature_rankine": (
+                "temperature_f", temperature_f, "degF", "viscosity_temperature_range_f"),
+            "molar_mass_g_mol": (
+                "molar_mass_g_mol", molar_mass_g_mol, "g/mol",
+                "viscosity_molar_mass_range_g_mol"),
+        }[kernel_name]
+        low, high = _LEE[limits]
+        parts.append(f"{name} = {_number_text(value)} {unit} is outside "
+                     f"{_number_text(low)} to {_number_text(high)} {unit}")
+    if not parts:
+        return None
+    return f"{_LEE['viscosity_model']}: " + "; ".join(parts)
 
 # Exact offset between degF and degR. A temperature is converted as the decimal
 # number that was written (its shortest repr) and rounded once, so 150.1 degF
@@ -256,11 +284,16 @@ class GravityGasState:
     formation_volume_factor_rcf_scf: float
     formation_volume_factor_rb_scf: float
     density_lbm_ft3: float
-    viscosity_cp: float
+    viscosity_cp: float | None
     compressibility_per_psi: float
     standard_pressure_psia: float
     standard_temperature_f: float
     standard_z_factor: float
+    viscosity_model: str
+    viscosity_temperature_range_f: tuple[float, float]
+    viscosity_pressure_range_psia: tuple[float, float]
+    viscosity_molar_mass_range_g_mol: tuple[float, float]
+    viscosity_unavailable_reason: str | None
 
     temperature_rankine = _renamed_attribute("temperature_rankine", "temperature_f", _to_rankine)
     gas_specific_gravity_air = _renamed_attribute("gas_specific_gravity_air", "gas_specific_gravity")
@@ -370,7 +403,7 @@ class WaterState:
     liquid_compressibility_per_psi: float
     compressibility_per_psi: float
     compressibility_kind: str
-    viscosity_cp: float
+    viscosity_cp: float | None
     nacl_molality: float
     bubblepoint_pressure_psia: float
     gas_volume_factor: FreeGasVolumeFactor | None
@@ -379,6 +412,7 @@ class WaterState:
     viscosity_temperature_range_c: tuple[float, float]
     viscosity_pressure_range_mpa: tuple[float, float]
     viscosity_molality_range_mol_kg: tuple[float, float]
+    viscosity_unavailable_reason: str | None
 
     __stability__ = "stable"
 
@@ -510,9 +544,13 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
           | GravityGasState | None = None) -> WaterState:
     """McCain/Osif brine state with Kestin viscosity; Bg is required below Pb only.
 
-    200-250 degF; pressure and Pb from 1000 psia to 30 MPa; 0-26 wt% NaCl with
-    at most 200000 mg/L after conversion. ``viscosity_model`` and the
+    200-250 degF; pressure 1000-10000 psia; Pb 1000-5000 psia; 0-26 wt% NaCl
+    with at most 200000 mg/L after conversion. ``viscosity_model`` and the
     ``viscosity_*_range_*`` fields name the viscosity correlation and its range.
+    Above its 30 MPa (about 4351 psia) ``viscosity_cp`` is None and
+    ``viscosity_unavailable_reason`` says why; for example
+    ``water(temperature_f=220, pressure_psia=6000, salinity_weight_percent=10,
+    bubblepoint_pressure_psia=3000).viscosity_cp`` is None.
     """
     with _public_names():
         result = effective_state(
@@ -523,7 +561,13 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
             viscosity_basis="methane_free_nacl_surrogate",
             gas_volume_factor=_free_gas(gas_volume_factor))
     state = result.equilibrium
-    return _record(WaterState, result, **_KESTIN, gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
+    reason = None
+    if result.viscosity_cp is None:
+        pressure = float(pressure_psia)
+        reason = (f"{_KESTIN['viscosity_model']}: pressure_psia = {_number_text(pressure)} psia "
+                  "is above its upper limit of 30 MPa (about 4351.13 psia)")
+    return _record(WaterState, result, **_KESTIN, viscosity_unavailable_reason=reason,
+                   gas_volume_factor=_public_free_gas(_free_gas(gas_volume_factor)),
                    equilibrium=_record(
                        WaterEquilibrium, state, solution_gwr_scf_stb=state.rsw_scf_stb,
                        formation_volume_factor_model=state.bw_model))
@@ -568,12 +612,19 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
                      air_molar_mass_g_mol: float = 28.9647,
                      standard_pressure_psia: float = 14.65,
                      standard_temperature_f: float = 60.0) -> GravityGasState:
-    """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity."""
+    """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity.
+
+    Z, Bg, density and Cg need gravity 0.57-1.68, Ppr 0.2-15 and Tpr 1.15-3.
+    Viscosity also needs the Lee data: 100-340 degF, 100-8000 psia and molar
+    mass 16.6-22.31 g/mol. Outside them ``viscosity_cp`` is None and
+    ``viscosity_unavailable_reason`` says why; for example
+    ``gas_from_gravity(gas_specific_gravity=0.9, pressure_psia=2000,
+    temperature_f=200).viscosity_cp`` is None.
+    """
     temperature, rankine = _temperature(temperature_f, "temperature_f", GasStateInputError)
     standard, standard_rankine = _temperature(
         standard_temperature_f, "standard_temperature_f", GasStateInputError)
-    with _public_names(temperature_rankine=(temperature, "from 100 to 340, inclusive")), \
-            _finite_ratio():
+    with _public_names(), _finite_ratio():
         result = gas_state_from_gravity(
             gas_specific_gravity_air=gas_specific_gravity,
             air_molar_mass_g_mol=air_molar_mass_g_mol, pressure_psia=pressure_psia,
@@ -582,6 +633,9 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
             standard_z_factor=standard_z_factor, dry_sweet_hydrocarbon_gas=True)
     return _record(
         GravityGasState, result, temperature_f=temperature, standard_temperature_f=standard,
+        **_LEE, viscosity_unavailable_reason=_lee_reason(
+            result.viscosity_outside, temperature_f=temperature,
+            pressure_psia=result.pressure_psia, molar_mass_g_mol=result.molar_mass_g_mol),
         pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
 
 

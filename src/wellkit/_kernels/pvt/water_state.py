@@ -60,7 +60,7 @@ water_viscosity_kestin.__stability__ = "stable"
 class WaterLiquidState:
     equilibrium: WaterEquilibrium
     liquid_compressibility_per_psi: float
-    viscosity_cp: float
+    viscosity_cp: float | None
     nacl_molality: float
     viscosity_basis: str = 'methane_free_nacl_surrogate'
     compressibility_side: str = 'liquid_right_at_pb'
@@ -70,8 +70,8 @@ def liquid_state(*, temperature_f, pressure_psia, salinity_weight_percent,
                  bubble_point_psia, salinity_basis, viscosity_basis) -> WaterLiquidState:
     """Compose #79 above/equal Pb with Osif Cw and acknowledged NaCl surrogate.
 
-    200–250 F, 1000 psia <= Pb <= p <= 30 MPa absolute, converted Osif
-    salinity <=200000 mg/L. wt% denotes NaCl/(NaCl+water) for this API.
+    200–250 F, 1000 <= Pb <= 5000 psia, Pb <= p <= 10000 psia, converted Osif
+    salinity <=200000 mg/L. viscosity_cp is None above Kestin's 30 MPa. wt% denotes NaCl/(NaCl+water) for this API.
     Requires explicit surrogate acknowledgement; no below-Pb effective Cw/Bg.
     At Pb, Cw is the liquid derivative approached from above, not the saturated
     derivative of McCain's Eq49 approached from below.
@@ -83,8 +83,8 @@ def liquid_state(*, temperature_f, pressure_psia, salinity_weight_percent,
         )
     # Exact psi definition in Pa (lb force uses standard gravity).
     psi_to_mpa = 0.45359237*9.80665/0.0254**2/1e6
-    p = _number(pressure_psia, 'pressure_psia', 1000, 30/psi_to_mpa)
-    pb = _number(bubble_point_psia, 'bubble_point_psia', 1000, 30/psi_to_mpa)
+    p = _number(pressure_psia, 'pressure_psia', 1000, 10000)
+    pb = _number(bubble_point_psia, 'bubble_point_psia', 1000, 5000)
     if p < pb:
         raise WaterInputError(
             'unsupported_regime', 'pressure_psia', p,
@@ -96,8 +96,9 @@ def liquid_state(*, temperature_f, pressure_psia, salinity_weight_percent,
     # Adopt M(NaCl)=58.44277 g/mol; mass fraction -> mol/kg pure H2O.
     w = float(salinity_weight_percent)/100
     m = 1000*w/(58.44277*(1-w))
-    mu = water_viscosity_kestin(temperature_c=(float(temperature_f)-32)*5/9,
-                         pressure_mpa=p*psi_to_mpa, nacl_molality=m)
+    mu = None if p > 30/psi_to_mpa else water_viscosity_kestin(
+        temperature_c=(float(temperature_f)-32)*5/9,
+        pressure_mpa=min(p*psi_to_mpa, 30), nacl_molality=m)
     cw = compressibility_above_bubble_point_osif(temperature_f=temperature_f,
         pressure_psia=p, salinity_mg_l=eq.salinity_mg_l, bubble_point_psia=pb)
     return WaterLiquidState(eq, cw, mu, m)

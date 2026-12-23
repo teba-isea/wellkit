@@ -155,7 +155,16 @@ fluids.water(*, temperature_f, pressure_psia, salinity_weight_percent,
 
 This is the checked brine state. It uses McCain saturated Bw and Rsw, Osif liquid compressibility integrated above Pb, and McCain's effective Cw below Pb. You supply Pb. The operation does not predict it. Salinity is NaCl weight percent. It is converted to mg/L with McCain's stock-tank brine density for Osif, and to molality for viscosity. Viscosity is Kestin's methane-free NaCl brine, a stated surrogate that ignores dissolved gas. The result labels it in `viscosity_basis`.
 
-Window: 200–250 °F, pressure from 1000 psia to 30 MPa absolute (4351 psia), Pb 1000–4351 psia, 0–26 wt% with converted salinity ≤ 200 000 mg/L.
+Window: 200–250 °F, pressure 1000–10,000 psia, Pb 1000–5000 psia, 0–26 wt% with converted salinity ≤ 200 000 mg/L.
+
+The Kestin viscosity data end at 30 MPa (about 4351.13 psia). Above that pressure the rest of the state is still returned, `viscosity_cp` is `None` and `viscosity_unavailable_reason` says why. The other ranges of Kestin are wider than the window. Salinity and temperature limits still refuse the whole state: above bubblepoint Bw and density are integrated from the Osif compressibility, and the window does not change across Pb. Use the separate McCain and Kestin functions for the parts.
+
+```python
+deep = fluids.water(temperature_f=220, pressure_psia=6000, salinity_weight_percent=10,
+                    bubblepoint_pressure_psia=3000)
+deep.viscosity_cp                  # None
+deep.viscosity_unavailable_reason  # 'kestin_khalifa_correia_1981: pressure_psia = 6000 psia is above its upper limit of 30 MPa (about 4351.13 psia)'
+```
 
 `WaterState` fields:
 
@@ -169,7 +178,8 @@ Window: 200–250 °F, pressure from 1000 psia to 30 MPa absolute (4351 psia), P
 | `liquid_compressibility_per_psi` | 1/psi | Osif liquid Cw |
 | `compressibility_per_psi` | 1/psi | Cw: effective below Pb, liquid at and above |
 | `compressibility_kind` | | `effective_below_pb`, `liquid_right_at_pb` or `liquid_above_pb` |
-| `viscosity_cp` | cP | Kestin viscosity |
+| `viscosity_cp` | cP | Kestin viscosity, or `None` above 30 MPa |
+| `viscosity_unavailable_reason` | | Why `viscosity_cp` is `None`; otherwise `None` |
 | `nacl_molality` | mol/kg | Molality used for viscosity |
 | `bubblepoint_pressure_psia` | psia | Supplied Pb |
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
@@ -190,9 +200,9 @@ w.viscosity_cp               # 0.342963
 w.viscosity_model            # 'kestin_khalifa_correia_1981'
 ```
 
-`water` chooses the viscosity correlation itself: `water_viscosity_kestin`. The result names it in `viscosity_model` and gives its range in `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and `viscosity_molality_range_mol_kg` (0–5.4). The range of `water` is narrower than these.
+`water` chooses the viscosity correlation itself: `water_viscosity_kestin`. The result names it in `viscosity_model` and gives its range in `viscosity_temperature_range_c` (20–150), `viscosity_pressure_range_mpa` (1–30) and `viscosity_molality_range_mol_kg` (0–5.4). The window of `water` is narrower than these except in pressure.
 
-No published worked example covers the whole state. Each part has its own case, listed in the specification. Pure-water density differs from NIST by −0.67 % to +0.01 % over 200–250 °F and 1000–4351 psia.
+No published worked example covers the whole state. Each part has its own case, listed in the specification. Pure-water density differs from NIST by −0.67 % to +0.03 % over 200–250 °F and 1000–10,000 psia.
 
 Spec: [effective water state](../../specs/pvt-water-effective-state.md), [liquid state](../../specs/pvt-water-state.md), [equilibrium](../../specs/pvt-water-equilibrium.md).
 
@@ -244,11 +254,20 @@ fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, s
 
 This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. The standard-state Z defaults to 1.0. That is the usual convention, not a measured value. The result repeats the one used.
 
-Window: air molar mass 28.964–29 g/mol, M = γ·M_air of 16.6–22.31 g/mol (γ ≈ 0.573–0.770), 100–8000 psia, 100–340 °F, Ppr 0.2–15 and Tpr 1.15–3. Ppr ≥ 0.2 puts the lowest accepted pressure between about 131 and 136 psia, depending on gravity. There is no density limit. M spans the eight gases behind the Lee (1966) viscosity fit, so a heavier gas is rejected on `molar_mass_g_mol`, with the gravity and air molar mass in the message.
+Z, volume factor, density and compressibility need air molar mass 28.964–29 g/mol, Sutton gravity 0.57–1.68, Ppr 0.2–15 and Tpr 1.15–3. Outside these the function refuses; a reduced-value rejection also prints the pressure or temperature and the pseudocritical value behind it.
+
+`viscosity_cp` needs, in addition, the data of the Lee (1966) fit: molar mass M = γ·M_air of 16.6–22.31 g/mol (γ ≈ 0.573–0.770), 100–340 °F and 100–8000 psia. Outside them it is `None`, the rest of the state is returned and `viscosity_unavailable_reason` names every limit that is out. The result gives `viscosity_model` and `viscosity_temperature_range_f`, `viscosity_pressure_range_psia` and `viscosity_molar_mass_range_g_mol`. With Ppr ≥ 0.2 no accepted pressure is below about 105 psia, so the lower pressure limit of the viscosity never applies here. There is no density limit.
+
+```python
+heavy = fluids.gas_from_gravity(gas_specific_gravity=0.9, pressure_psia=2000, temperature_f=200)
+heavy.z_factor                      # 0.796674
+heavy.viscosity_cp                  # None
+heavy.viscosity_unavailable_reason  # 'lee_gonzalez_eakin_1966: molar_mass_g_mol = 26.06823 g/mol is outside 16.6 to 22.31 g/mol'
+```
 
 The Lee fit states 2.69 % standard deviation and 8.99 % maximum on its own gases. A textbook example with Standing pseudocriticals and a chart Z gives 0.0173 cP at gravity 0.72, 2000 psia and 140 °F; this function gives 0.01702 cP, −1.6 %.
 
-`GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f` and `standard_z_factor`.
+`GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f`, `standard_z_factor`, `viscosity_model`, the three `viscosity_*_range_*` fields and `viscosity_unavailable_reason`.
 
 Main rejection: `invalid_domain`, with `error.field` naming the first violated input or derived quantity.
 

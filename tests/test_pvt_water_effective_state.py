@@ -95,7 +95,7 @@ class WaterEffectiveTests(unittest.TestCase):
         for value in bad:
             with self.assertRaises(WaterInputError): effective_state(**dict(args,gas_volume_factor=value))
         for change in [dict(viscosity_basis=None),dict(salinity_basis='ppm'),dict(temperature_f=199),
-                       dict(pressure_psia=999),dict(pressure_psia=4500),dict(bubble_point_psia=4500),
+                       dict(pressure_psia=999),dict(pressure_psia=10001),dict(bubble_point_psia=5001),
                        dict(salinity_weight_percent=26),dict(temperature_f=True),dict(bubble_point_psia=float('nan'))]:
             with self.assertRaises(WaterInputError): effective_state(**dict(args,**change))
         for p in [3000,4000]:

@@ -112,19 +112,107 @@ def rejected(function, field, code="invalid_domain", **arguments):
     return str(error.value)
 
 
-def test_molar_mass_and_gravity_limits_are_the_published_data():
-    for molar_mass in (16.61, 17.5323, 20.0, 22.30):
-        viscosity_and_density(molar_mass, 200, 2000)
-    for molar_mass in (16.59, 22.32, 24.0):
-        message = rejected(fluids.gas_from_gravity, "molar_mass_g_mol",
-                           **dict(GAS, gas_specific_gravity=molar_mass / AIR))
-        assert "from 16.6 to 22.31" in message and "gas_specific_gravity" in message
+def test_gravity_limits_are_the_published_data():
     for gravity in (0.57, 1.68):
         fluids.gas_pseudocritical_mccain(gas_specific_gravity=gravity)
     for gravity in (nextafter(0.57, 0), nextafter(1.68, 2)):
-        message = rejected(fluids.gas_pseudocritical_mccain, "gas_specific_gravity",
-                           gas_specific_gravity=gravity)
-        assert "from 0.57 to 1.68" in message
+        for function, arguments in ((fluids.gas_pseudocritical_mccain, {}),
+                                    (fluids.gas_from_gravity, GAS)):
+            message = rejected(function, "gas_specific_gravity",
+                               **dict(arguments, gas_specific_gravity=gravity))
+            assert "from 0.57 to 1.68" in message
+
+
+@pytest.mark.parametrize("gravity, has_viscosity", [
+    (0.6, True), (0.76, True), (0.78, False), (0.9, False), (1.2, False)])
+def test_heavy_gases_keep_everything_but_viscosity(gravity, has_viscosity):
+    state = fluids.gas_from_gravity(**dict(GAS, gas_specific_gravity=gravity))
+    for value in (state.z_factor, state.formation_volume_factor_rb_scf,
+                  state.density_lbm_ft3, state.compressibility_per_psi):
+        assert value > 0
+    assert (state.viscosity_cp is not None) is has_viscosity
+    if has_viscosity:
+        assert state.viscosity_unavailable_reason is None
+    else:
+        reason = state.viscosity_unavailable_reason
+        assert f"molar_mass_g_mol = {state.molar_mass_g_mol!r}"[:30] in reason
+        assert "g/mol is outside 16.6 to 22.31 g/mol" in reason
+
+
+@pytest.mark.parametrize("field, inside, outside, unit", [
+    ("temperature_f", 100.0, 99.99, "degF"),
+    ("temperature_f", 340.0, 340.01, "degF"),
+    ("pressure_psia", 8000.0, nextafter(8000, 9000), "psia"),
+    ("gas_specific_gravity", 16.61 / AIR, 16.59 / AIR, "g/mol"),
+    ("gas_specific_gravity", 22.30 / AIR, 22.32 / AIR, "g/mol"),
+])
+def test_both_sides_of_each_viscosity_limit(field, inside, outside, unit):
+    state = fluids.gas_from_gravity(**dict(GAS, **{field: inside}))
+    assert state.viscosity_cp > 0 and state.viscosity_unavailable_reason is None
+    state = fluids.gas_from_gravity(**dict(GAS, **{field: outside}))
+    assert state.viscosity_cp is None and state.z_factor > 0
+    assert state.viscosity_model == "lee_gonzalez_eakin_1966"
+    name = "molar_mass_g_mol" if unit == "g/mol" else field
+    assert state.viscosity_unavailable_reason.startswith(f"lee_gonzalez_eakin_1966: {name} = ")
+    assert f" {unit} is outside " in state.viscosity_unavailable_reason
+
+
+def test_every_limit_that_is_out_is_named():
+    reason = fluids.gas_from_gravity(
+        gas_specific_gravity=0.9, pressure_psia=9000,
+        temperature_f=90).viscosity_unavailable_reason
+    for name in ("pressure_psia = 9000 psia", "temperature_f = 90 degF", "molar_mass_g_mol"):
+        assert name in reason
+
+
+def test_lower_pressure_edge_of_the_viscosity_data():
+    # Ppr >= 0.2 needs more than 100 psia at every Sutton gravity, so the public
+    # function refuses first and this edge is only visible on the private kernel.
+    arguments = dict(temperature_rankine=660, molar_mass_g_mol=20, density_g_cm3=0.005,
+                     dry_sweet_hydrocarbon_gas=True)
+    assert viscosity_lee1966(pressure_psia=100, **arguments) > 0
+    with pytest.raises(WellkitError):
+        viscosity_lee1966(pressure_psia=nextafter(100, 0), **arguments)
+    for gravity in (0.57, 1.68):
+        message = rejected(fluids.gas_from_gravity, "pressure_reduced",
+                           gas_specific_gravity=gravity, pressure_psia=100, temperature_f=200)
+        assert "pressure_psia 100" in message and "pseudocritical_pressure_psia" in message
+
+
+def test_gas_state_without_viscosity_survives_routes_and_serves_as_volume_factor():
+    request = dict(gas_specific_gravity=0.9, pressure_psia=3500.0, temperature_f=220.0)
+    gas = fluids.gas_from_gravity(**request)
+    assert loads(dumps(gas)) == gas
+    response = json.loads(json.dumps(call("fluids.gas_from_gravity", request)))
+    assert from_dict(response["result"]) == gas
+    water = fluids.water(**dict(WATER, pressure_psia=3500.0, bubblepoint_pressure_psia=4000.0),
+                         gas_volume_factor=gas)
+    assert water.compressibility_per_psi > 0
+
+
+def test_water_viscosity_is_dropped_above_the_kestin_pressure():
+    limit = 30 / (0.45359237 * 9.80665 / 0.0254**2 / 1e6)
+    at = fluids.water(**dict(WATER, pressure_psia=limit))
+    assert at.viscosity_cp > 0 and at.viscosity_unavailable_reason is None
+    for pressure in (nextafter(limit, 1e4), 6000.0, 10000.0):
+        state = fluids.water(**dict(WATER, pressure_psia=pressure))
+        assert state.viscosity_cp is None
+        assert state.equilibrium.formation_volume_factor_rb_stb > 0
+        assert state.compressibility_per_psi > 0
+        reason = state.viscosity_unavailable_reason
+        assert "kestin" in reason and "psia is above" in reason and "30 MPa" in reason
+        assert loads(dumps(state)) == state
+    request = dict(WATER, pressure_psia=6000.0)
+    response = json.loads(json.dumps(call("fluids.water", request)))
+    assert from_dict(response["result"]) == fluids.water(**request)
+    # Pb between 30 MPa and 5000 psia, with the state below 30 MPa.
+    gas = fluids.gas_from_gravity(gas_specific_gravity=0.65, pressure_psia=3000,
+                                  temperature_f=220)
+    state = fluids.water(**dict(WATER, pressure_psia=3000.0, bubblepoint_pressure_psia=5000.0),
+                         gas_volume_factor=gas)
+    assert state.viscosity_cp > 0
+    for field, value in (("pressure_psia", 10001.0), ("bubblepoint_pressure_psia", 5001.0)):
+        rejected(fluids.water, field, **dict(WATER, **{"pressure_psia": 6000.0, field: value}))
 
 
 def test_densities_of_the_data_are_no_longer_refused():
@@ -132,10 +220,6 @@ def test_densities_of_the_data_are_no_longer_refused():
     # 100 degF is above the old 0.30 ceiling (the monograph tabulates 0.3660).
     assert viscosity_and_density(17.0, 340, 150)[1] < 0.01
     assert viscosity_and_density(22.31, 100, 8000)[1] > 0.30
-    for field, value in (("pressure_psia", nextafter(100, 0)),
-                         ("pressure_psia", nextafter(8000, 9000)),
-                         ("temperature_f", 99.9), ("temperature_f", 340.1)):
-        rejected(fluids.gas_from_gravity, field, **dict(GAS, **{field: value}))
 
 
 @pytest.mark.parametrize("pressure_psia", [150.0, 2000.0, 7900.0])

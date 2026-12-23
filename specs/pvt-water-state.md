@@ -70,8 +70,8 @@ Required acknowledgements:
   gas although the equilibrium inventory includes Rsw. This is an acknowledged
   engineering surrogate, not a fully consistent methane/brine transport EOS.
 
-Intersection: 200–250 F, 1000 psia <= Pb <= p <= 30 MPa absolute
-(about 4351.13 psia), plus #79's converted salinity <=200000 mg/L and inherited
+Intersection: 200–250 F, 1000 <= Pb <= 5000 psia, Pb <= p <= 10000 psia; the
+viscosity is None above 30 MPa (about 4351.13 psia). Plus #79's converted salinity <=200000 mg/L and inherited
 0–26 wt% bounds. The independent viscosity molality bound also applies.
 The adopted NaCl molar mass is 58.44277 g/mol, and
 `m=1000*w/(58.44277*(1-w))`, w=wt%/100. This mass conversion is separate from

@@ -59,9 +59,8 @@ the calculation.
 |---|---|
 | `gas_specific_gravity` | gamma relative to air=1, with Sutton domain [0.57,1.68] |
 | `air_molar_mass_g_mol` | [28.964,29.0] g/mol |
-| M=gamma*Mair | [16.6,22.31] g/mol, the gases of the Lee data |
-| `pressure_psia` | [100,8000] psia absolute |
-| `temperature_f` | [100,340] °F, or [559.67,799.67] °R |
+| `pressure_psia` | Finite positive, absolute in psia; bounded by Ppr |
+| `temperature_f` | Finite, above -459.67 °F; bounded by Tpr |
 | Ppr=p/Ppc | [0.2,15] dimensionless |
 | Tpr=T/Tpc | [1.15,3] dimensionless |
 | `standard_pressure_psia` | Finite positive, absolute in psia |
@@ -70,21 +69,25 @@ the calculation.
 | Cg and other positive properties | Finite and representable |
 
 All intervals are inclusive. The domain is the intersection of conditions, not
-the whole p,T,gamma rectangle. In particular, M limits gamma to
-[16.6/Mair,22.31/Mair], about 0.573 to 0.770 with the default Mair, and Ppr ≥ 0.2
-puts the lowest accepted pressure between about 131 and 136 psia, depending on gravity, rather than
-100 psia.
+the whole p,T,gamma rectangle. Ppr ≥ 0.2 puts the lowest accepted pressure between
+about 105 and 136 psia, depending on gravity.
+
+Viscosity has its own range, that of the Lee data: p in [100,8000] psia, T in
+[100,340] °F ([559.67,799.67] °R) and M=gamma*Mair in [16.6,22.31] g/mol (gamma
+about 0.573 to 0.770 with the default Mair). Outside it the state is returned with
+`viscosity_cp` None and `viscosity_unavailable_reason` naming each value, unit and
+limit that is out. The lower pressure limit cannot be reached because of Ppr.
 
 | Limit | Origin |
 |---|---|
-| pressure and temperature | Lee et al. data range, [transport](pvt-gas-transport.md) |
-| M | the eight gases of the Lee data, computed from their compositions |
-| gravity | Sutton's data range, [gravity](pvt-gas-gravity.md) |
+| viscosity: pressure and temperature | Lee et al. data range, [transport](pvt-gas-transport.md) |
+| viscosity: M | the eight gases of the Lee data, computed from their compositions |
+| gravity | Sutton's data range, which prints no pressure or temperature limit, [gravity](pvt-gas-gravity.md) |
 | Ppr, Tpr | the range of Kareem et al., [Z](pvt-gas-explicit-z.md) |
 | Mair | Wellkit's choice between two published air conventions |
 
 There is no density limit: density follows from p, T, M and Z, and the Lee data span
-it. Viscosity is not clipped or omitted to return a partial state. Standard conditions
+it. Viscosity is never clipped or extrapolated: it is omitted with a reason. Standard conditions
 may lie outside Kareem's domain: Z is not evaluated there nor is Zsc=1 assumed.
 Exactly the declared Zsc is used, and the reference is kept in output.
 
@@ -140,12 +143,13 @@ another default model.
 Immutable dataclass `GravityGasState` keeps p,T,gamma,Mair,M, Ppc/Tpc in psia/°R (`pseudocritical_temperature_r`),
 Ppr/Tpr dimensionless, `z_factor`, `dz_dp_per_psi`,
 `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`,
-`density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, and the three
-standard reference parameters. Those suffixes fix units unambiguously;
+`density_lbm_ft3`, `viscosity_cp` (float or None), `compressibility_per_psi`, the three
+standard reference parameters, `viscosity_model`, the three viscosity ranges and
+`viscosity_unavailable_reason`. Those suffixes fix units unambiguously;
 outputs are `float` without added rounding.
 
 `GasStateInputError` inherits from `ValueError` and exposes `code` and `field`.
-Failure is total: never only part of a state. First types and finiteness of all
+A rejection is total. The one partial result is an omitted viscosity. First types and finiteness of all
 numbers in signature order are checked, then their positivities, Mair/p/T,
 computed mass and each component's validations.
 Original rejections are converted preserving code and field, with traceable cause.
@@ -164,8 +168,8 @@ automatic phase estimation or dependency on a legacy format.
 
 ## Synthetic cases and acceptance
 
-[Portable synthetic fixture](cases/pvt-gas-state.json) contains seven complete
-states and six rejections. It compares all computed physical fields with a
+[Portable synthetic fixture](cases/pvt-gas-state.json) contains eleven
+states and seven rejections. The four states outside the Lee range record no viscosity. It compares all computed physical fields with a
 90-digit Decimal oracle, which evaluates scalar models through distinct algebraic
 forms and obtains the derivative by five-point finite differences. It does not
 reuse the production analytic derivative.
@@ -180,8 +184,7 @@ Scalar fields are compared with relative tolerance 1e-10, and the derivative wit
 <1e-15 psi^-1. It is reproducible arithmetic/derivative evidence, not a formal
 uniform error bound for all reals nor experimental field validation.
 
-Tests invoke the installed public API: complete cases, limit temperatures and
-masses, maximum pressure, immediately exterior floats, units and Zsc, type/
+Tests invoke the installed public API: complete cases, both sides of each viscosity limit, the whole Sutton by Kareem domain, immediately exterior floats, units and Zsc, type/
 finiteness failures, protection against model change, numerical difference of Z
 and volume at fixed T and a representative grid of domain intersection.
 Wheel in clean venv,
