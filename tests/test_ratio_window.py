@@ -92,9 +92,9 @@ def test_invalid_fit_selection(options, code):
 
 
 @pytest.mark.parametrize("operation", [
-    "ratio_fit.derive_monthly_ratios", "ratio_fit.fit_monthly_ratio", "multiphase.water_cut",
+    "ratio_fit.fit_monthly_ratio", "ratio_fit.project_monthly_ratios",
 ])
-def test_operations_are_python_only(operation):
+def test_experimental_operations_are_python_only(operation):
     assert call(operation, {})["error"]["code"] == "unknown_operation"
 
 
