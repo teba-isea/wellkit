@@ -13,6 +13,7 @@ from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on
 from ._least_squares import dependencies
 from .arps_general import Arps, _unit_integral
 from .classic_production import _b, _date, _decline_bounds, _finite, _number
+from .rate_time_window import _got
 
 _PROFILE_STEPS = 16
 _PROFILE_TOLERANCE = 1e-11
@@ -68,8 +69,9 @@ def _profile_minimum(score, max_iterations):
         )
         x, loss = float(result.x), float(result.fun)
         if not result.success or not (left <= x <= right and isfinite(loss)):
-            raise WellkitError("cumulative fit could not resolve a sampled minimum",
-                               code="fit_not_converged")
+            raise WellkitError("cumulative fit could not resolve a sampled minimum within "
+                               f"max_iterations={max_iterations} iterations",
+                               code="fit_not_converged", field="max_iterations")
         best = min(best, (loss, x))
     return best[1]
 
@@ -129,7 +131,8 @@ def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, 
         b = _b(b)
     lower, upper = _decline_bounds(decline_bounds_per_day)
     if type(max_iterations) is not int or max_iterations < 1:
-        raise WellkitError("max_iterations must be a positive integer", code="invalid_budget",
+        raise WellkitError("max_iterations must be an integer of 1 or more, got "
+                           f"{_got(max_iterations)}", code="invalid_budget",
                            field="max_iterations")
 
     dates, times, increments = [], [], []
@@ -239,7 +242,8 @@ def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, 
         interval, degrees, problem = profile_interval(
             held, b, (0.0, 1.0), profile(b)[0], positive, 3 if upper > lower else 2,
             LOSS_FLOOR * fsum(y * y for y in y_scaled))
-        evidence = FreeBEvidence(q0, decline, b, interval, LEVEL, degrees, problem)
+        evidence = FreeBEvidence(q0, decline, b, interval, None if interval is None else LEVEL,
+                                 degrees, problem)
         if active:
             status = "bound_limited"
         elif not b_identified(interval, (0.0, 1.0)):

@@ -199,7 +199,10 @@ def _options(options):
 
 def _exponents(b, b_bounds):
     if (b is None) == (b_bounds is None):
-        raise WellkitError("supply exactly one of b or b_bounds", code="invalid_b")
+        bounds = (f"({', '.join(map(_got, b_bounds))})" if type(b_bounds) in (tuple, list)
+                  else _got(b_bounds))
+        raise WellkitError(f"supply exactly one of b or b_bounds, got b={_got(b)} and "
+                           f"b_bounds={bounds}", code="invalid_b", field="b")
     if b_bounds is not None:
         b_bounds = _bounds(b_bounds, "b_bounds", "invalid_b")
     else:
@@ -460,7 +463,7 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
                 identified = b_identified(interval, b_bounds)
                 if options.method == "ransac":
                     interval = None  # The consensus set was chosen by the data.
-                else:
+                elif interval is not None:
                     level = LEVEL
             extra["identified"] = identified
             extra["free_b"] = FreeBEvidence(q0, decline, best, interval, level, degrees,

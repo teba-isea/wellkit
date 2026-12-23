@@ -2,8 +2,8 @@
 
 This contract has three entry points. The staged production curve
 (`ProductionCurve`, `Ramp`, `Plateau`) and `decline.solve_target_eur` with its
-`TargetEUR` result are stable; the cumulative fit is experimental. Each uses
-surface oil
+`TargetEUR` result are stable, and so is the cumulative fit with a declared b;
+with `b=None` it is experimental. Each uses surface oil
 rates in bbl/day, volumes in bbl, and elapsed days of uniform length. Calendar
 dates identify the beginning of the stated day. The methods are deterministic
 scenario calculations.

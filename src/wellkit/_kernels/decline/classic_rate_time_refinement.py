@@ -169,7 +169,8 @@ def judge(refined, pairs, rate_bounds, decline_bounds, b_bounds):
     interval, degrees, problem = profile_interval(
         lambda b: _held_b_loss(rows, b, bounds[1], amplitudes), values[2], bounds[2],
         float(solution.loss), len(rows), parameters, LOSS_FLOOR*sum(y*y for _, y in rows))
-    evidence = FreeBEvidence(*values, interval, LEVEL, degrees, problem)
+    evidence = FreeBEvidence(*values, interval, None if interval is None else LEVEL,
+                             degrees, problem)
     diagnostics = refined.diagnostics if problem is None else (*refined.diagnostics, problem)
     if active:
         return "bound_limited", active, diagnostics, evidence

@@ -436,7 +436,7 @@ def _check_free_b(spec):
                            field="controls")
 
 
-def _explain_free_b(error, spec, rows, *, origin, window=None):
+def _explain_free_b(error, spec, rows, *, origin, window=None, basis=None):
     """Give a free-b kernel rejection, which names only its code, a field, value and limit.
 
     The code and exception type are kept. ``rows`` are (date or day offset, rate) pairs.
@@ -516,7 +516,7 @@ def _explain_free_b(error, spec, rows, *, origin, window=None):
                      f"the upper decline bound {high!r} 1/day times the latest age {longest} days "
                      f"is {high * longest:g}; the limit is 600")
     limits = {
-        "invalid_starts": ("controls.starts", "an integer from 1 to 20"),
+        "invalid_starts": ("controls.starts", "starts to be an integer from 1 to 20"),
         "invalid_budget": ("controls.max_iter", "max_iter and max_evaluations integers of 1 or more"),
         "invalid_grid_steps": ("controls.decline_steps", "decline_steps and b_steps integers from 1 to 500"),
         "grid_budget_exceeded": ("controls.decline_steps",
@@ -538,11 +538,14 @@ def _explain_free_b(error, spec, rows, *, origin, window=None):
         since, until = window
         found({"date_required": "bdf_until", "invalid_bdf_window": "bdf_until",
                "outside_declared_bdf_window": "points",
-               "free_b_requires_empirical_bdf": "basis"}.get(reason, "points"),
+               "free_b_requires_empirical_bdf": "basis",
+               "invalid_basis": "basis"}.get(reason, "points"),
               {"date_required": "origin, bdf_since, bdf_until and point dates must be datetime.date",
                "invalid_bdf_window": f"bdf_until ({until}) must be on or after bdf_since ({since})",
                "outside_declared_bdf_window": f"every point must be dated in [{since}, {until}]",
-               "free_b_requires_empirical_bdf": "free b needs basis='empirical_arps_bdf'"}.get(
+               "free_b_requires_empirical_bdf":
+                   f"free b needs basis='empirical_arps_bdf', got {got(basis)}",
+               "invalid_basis": f"free b needs basis='empirical_arps_bdf', got {got(basis)}"}.get(
                    reason, f"the free-b fit refused the request ({reason})"))
         return
     found("points", f"the free-b fit refused the request ({reason})")
@@ -681,8 +684,8 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
                       float(solution.b)) if status == "converged" else None)
         return FreeBRateTimeFit(status, model, "normalized_rate_sse", float(solution.loss),
                                 active, diagnostics, evidence)
-    raise WellkitError("spec must be RateTimeFixedB, RateTimeFreeB or RateTimeOptions",
-                       code='invalid_model')
+    raise WellkitError("spec must be RateTimeFixedB, RateTimeFreeB or RateTimeOptions, got "
+                       f"{kind.__name__}", code='invalid_model', field="spec")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -749,7 +752,8 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
                 controls=asdict(spec.controls), b_sensitivity_floor=spec.b_sensitivity_floor,
                 sensitivity_det_floor=spec.sensitivity_det_floor)
         except WellkitError as error:
-            _explain_free_b(error, spec, rows, origin=origin, window=(bdf_since, bdf_until))
+            _explain_free_b(error, spec, rows, origin=origin, window=(bdf_since, bdf_until),
+                            basis=basis)
             raise
         sensitivity = fitted.sensitivity
         status, model, active, diagnostics = fitted.status, fitted.model, (), fitted.diagnostics
@@ -768,7 +772,8 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
                             None if sensitivity is None else sensitivity.column_rms[2],
                             None if sensitivity is None else sensitivity.normalized_gram_determinant,
                             evidence)
-    raise WellkitError("spec must be RateTimeFixedB or LateFreeB", code='invalid_model')
+    raise WellkitError(f"spec must be RateTimeFixedB or LateFreeB, got {kind.__name__}",
+                       code='invalid_model', field="spec")
 
 
 @dataclass(frozen=True, kw_only=True)

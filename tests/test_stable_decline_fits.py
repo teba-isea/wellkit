@@ -216,6 +216,7 @@ def test_no_degrees_of_freedom_is_said():
     assert fit.model is None
     assert (fit.free_b.b_interval, fit.free_b.degrees_of_freedom, fit.free_b.interval_problem) \
         == (None, 0, "no_degrees_of_freedom")
+    assert fit.free_b.level is None
 
 
 # Interval ends computed without the library: evaluation/evaluate_decline_fits.py.
@@ -303,6 +304,7 @@ def test_a_search_that_stops_short_is_caught_by_the_profile(route):
     assert (fit.free_b.b_interval, fit.free_b.interval_problem) == (
         None, "profile_found_lower_objective")
     assert "profile_found_lower_objective" in fit.diagnostics
+    assert fit.free_b.level is None
 
 
 def test_a_direct_soft_l1_free_b_call_warns_and_a_fixed_b_call_does_not():
@@ -514,3 +516,35 @@ def test_late_free_b_keeps_its_codes(changes, code, field):
                          basis="empirical_arps_bdf")
     assert (error.value.code, error.value.field) == (code, field)
     assert str(error.value) != code
+
+
+@pytest.mark.parametrize("call_, code, field, text", [
+    (lambda: decline.fit_rate_time(harmonic(), decline.RateTimeFreeB(
+        **RATE, b_bounds=(0, 1), controls=decline.RefinementControls(starts=21)), origin=ORIGIN),
+     "invalid_starts", "controls.starts", "from 1 to 20; got starts=21"),
+    (lambda: decline.fit_late(harmonic(), decline.LateFreeB(**RATE, b_bounds=(0, 1)),
+                              origin=ORIGIN, bdf_since=ORIGIN, bdf_until=day(75), basis="bogus"),
+     "invalid_basis", "basis", "'empirical_arps_bdf', got 'bogus'"),
+    (lambda: decline.fit_cumulative_time(cumulative(0), origin=ORIGIN, cumulative_origin_bbl=0,
+                                         basis="surface", b=0.5, decline_bounds_per_day=(0, 1),
+                                         max_iterations=0),
+     "invalid_budget", "max_iterations", "1 or more, got 0"),
+    (lambda: decline.fit_cumulative_time(cumulative(0), origin=ORIGIN, cumulative_origin_bbl=0,
+                                         basis="surface", b=0.5, decline_bounds_per_day=(0, 1),
+                                         max_iterations=1),
+     "fit_not_converged", "max_iterations", "max_iterations=1 "),
+    (lambda: decline.fit_rate_time(harmonic(), "x", origin=ORIGIN),
+     "invalid_model", "spec", "got str"),
+    (lambda: decline.fit_late(harmonic(), options(), origin=ORIGIN, bdf_since=ORIGIN,
+                              bdf_until=day(75), basis="empirical_arps_bdf"),
+     "invalid_model", "spec", "got RateTimeOptions"),
+    (lambda: decline.fit_rate_time(harmonic(), options(), origin=ORIGIN, b=0.5, b_bounds=(0, 1)),
+     "invalid_b", "b", "got b=0.5 and b_bounds=(0, 1)"),
+    (lambda: decline.fit_rate_time(harmonic(), options(), origin=ORIGIN),
+     "invalid_b", "b", "got b=None and b_bounds=None"),
+])
+def test_refusals_say_value_limit_and_field(call_, code, field, text):
+    with pytest.raises(WellkitError) as error:
+        call_()
+    assert (error.value.code, error.value.field) == (code, field)
+    assert text in str(error.value)

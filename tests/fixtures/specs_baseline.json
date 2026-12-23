@@ -1502,6 +1502,7 @@
     "b = 0",
     "b = 0.5",
     "b = 1",
+    "b = None",
     "decline . ProductionCurve ( anchor , q0_bbl_day , decline_per_day , b , * , ramp = None , plateau = None , terminal_decline_per_day = None )",
     "decline . fit_cumulative_time ( points , * , origin , cumulative_origin_bbl , basis , b , decline_bounds_per_day , max_iterations = 128 )",
     "decline . solve_target_eur ( * , anchor , historical_bbl , target_total_bbl , q0_bbl_day , b , minimum_rate_bbl_day , decline_bounds_per_day )",

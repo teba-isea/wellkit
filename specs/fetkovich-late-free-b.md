@@ -164,9 +164,9 @@ runs, evaluations and auditable stopping criterion.
   undefined_time_scale and model/SSE/sensitivity=None. A constant candidate does
   not define t_Dd and a small positive decline is not fabricated to create LateBDF.
 - D_i>0: model is LateBDF with fixed origin and empirical basis. Identification
-  weak if there are flags; it allows inspection of the conditional candidate, not
-  silent acceptance of an identified family; the public route returns no model for
-  it. If no flags, not_flagged.
+  weak if there are flags, which warn that the candidate is sensitive; the flag
+  does not decide the public status or withhold the model
+  ([public status](#public-status)). If no flags, not_flagged.
 
 Original-rate SSE is recomputed through LateBDF predictions, in (bbl/day)². It
 must match q_reference²*loss up to rounding of Fraction parameters to float and

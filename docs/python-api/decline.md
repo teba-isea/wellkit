@@ -508,6 +508,7 @@ where n counts the fitted observations (weight above 0; in the cumulative fit, t
 Read it with these limits:
 
 - It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Each error of a cumulative volume carries into the next, so for `fit_cumulative_time` the interval is too narrow; a free b is experimental there.
+- The allowed rise of the sum of squares is never below a floor of 1e-12 times the sum of squares of the data (weighted; in the cumulative fit, of the volume increments), so that rounding does not decide it. On data that follow the curve almost exactly this floor, not the F quantile, sets the width: a narrow interval there reflects numerical tolerance, not a confidence level. On eight rates computed from an Arps curve with b = 0.5 it is about 0.5 ± 0.00001.
 - It is cut at the declared b range. An end equal to a bound says that the bound is not excluded; it is not a confidence limit. The calibration is weaker when the estimate itself rests on a bound.
 - It runs from the lowest to the highest accepted b, even across a rejected gap.
 - `"converged"` says only that the data exclude both b bounds at this level. It does not mean that b is precise: judge the width of `b_interval` yourself.
@@ -534,7 +535,7 @@ With `soft_l1` and free b, which is experimental, there is no interval: `b_inter
 | --- | --- | --- |
 | `candidate_q0_bbl_day`, `candidate_decline_per_day`, `candidate_b` | bbl/day, 1/day, 1 | The fitted point, with rate and decline at `origin`. |
 | `b_interval` | | `(low, high)`, or None: not computed, or `soft_l1` or `ransac`. |
-| `level` | | 0.95, or None when no interval is claimed. |
+| `level` | | 0.95, or None whenever `b_interval` is None. |
 | `degrees_of_freedom` | | n - p (with `soft_l1` or `ransac`, fitted points minus 3). |
 | `interval_problem` | | None, `"no_degrees_of_freedom"`, `"profile_not_evaluated"` or `"profile_found_lower_objective"`: the refits found a sum of squares below that of the candidate, which is then not the best fit. |
 
