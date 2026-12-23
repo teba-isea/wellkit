@@ -2,8 +2,14 @@
 
 ## Status and scope
 
-This is the Wellkit 5AD contract for the experimental
-`wellkit.decline.fit_monthly_rate_transformed` workflow. It fits an Arps
+Stable for `decline.fit_monthly_rate_window` with
+`TransformedRateOptions(method="ordinary")` and a declared `b`. `b_grid`,
+`method="soft_l1"` and `start_rule` are experimental. That public form takes
+`start`, `stop` and `weights` as the
+[rate fit](historical-rate-window.md#public-form) does, and with a declared b it
+reports a vanishing curve in `diagnostics` instead of refusing it: the screen is
+a Wellkit rule. With `b_grid`, and in the reserved-month comparison, the screen
+excludes the trial as described below. This contract fits an Arps
 curve to monthly active rates. Each fixed exponent has a certified
 transformed-space objective on the declared bounds. A declared grid selects
 an exponent using training rate errors. This is an extension to historical
@@ -14,19 +20,17 @@ rate-window fitting after the first port.
 - Pass monthly reports and ordered month boundaries `history_start` and
   `cutoff`. Only months before the cutoff and information released on or
   before it can enter the fit.
-- Window dates `window_start` and `window_stop`, or the separate
-  `age_window_days` interval, and the optional `last_n` or
+- Window dates `start` and `stop`, the `weights` pairs and the experimental
   `start_rule="latest_peak"` follow the
   [historical rate window](historical-rate-window.md). The rates are
   measured monthly volume divided by active days, in bbl/d. The age in days
   is the calendar midpoint counted from `history_start`, including when the
   fit uses a later window. Monthly active mean rates approximate
   instantaneous midpoint rates.
-- Explicit weights, recency `half_life_months`, and `base_weight` follow the
-  same specification. Effective weights are positive and sum to the
-  retained observation count. Measured zero, absent or incomplete reports
-  and zero-weight months retain their exclusion reasons. At least 3 months
-  are required for fixed b and 4 for a grid, increased to `last_n` if larger.
+- `weights` multiply the loss: one (month, weight) pair per selected month, 0
+  excludes, and omitting them means all 1. Measured zero, absent or incomplete
+  reports and zero-weight months retain their exclusion reasons. At least 3
+  months are required for fixed b and 4 for a grid.
 - `TransformedRateOptions` requires finite increasing bounds on initial rate
   `rate_bounds_bbl_day` and nominal decline `decline_bounds_per_day`. Their
   lower bounds must be positive and nonnegative, respectively.
@@ -224,3 +228,14 @@ forecast interval or statistical uncertainty for the chosen b.
 
 The median reference, losses, numerical tolerances, release and grid
 rules and vanishing witness are Wellkit decisions.
+
+## Evidence
+
+Data set I of Anscombe (1973), as printed in
+[Wikipedia](https://en.wikipedia.org/wiki/Anscombe%27s_quartet) (the paper was
+not read), placed as logarithms of rate in eleven calendar months with b = 0,
+gives the printed slope 0.500 within 0.001. These are regression data, not well
+data. Calendar midpoints are unevenly spaced, so the same test also compares with
+an independent ordinary least squares on the true dates to 1e-12. No published
+case for b above 0 was found: the transform there is the exact Box-Cox line of
+the Arps equation, checked on exact synthetic curves.

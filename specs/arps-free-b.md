@@ -185,9 +185,7 @@ It is independent of the production grid/golden section. Test tolerances:
 
 The API tests cover recovery, fit→forecast, noise, objective in the domain,
 ordering, lack of curvature, boundaries, b=0/1 without family selection,
-validation and range. The ambiguous-rejection test uses an analytic two-basin
-kernel as a test double for the searcher; it is not presented as an Arps well
-series. The recovery and objective tests always use the real integral.
+validation and range. The recovery and objective tests always use the real integral.
 
 ## Package verification
 

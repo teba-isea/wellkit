@@ -6,6 +6,8 @@ from math import exp, sqrt
 
 import pytest
 
+from wellkit._kernels.decline.duong_rate_fit import fit as duong_fit
+from wellkit._kernels.decline.transformed_rate import fit as transformed_fit
 from wellkit import decline
 from wellkit.production_clock import MonthlyReport
 
@@ -60,11 +62,11 @@ def test_four_families_share_the_real_training_sample(reports, candidates):
     assert tuple(o.label for o in result.outcomes) == tuple(c.label for c in candidates)
     assert isinstance(result.outcomes[0].fit, decline.TransformedRateFit)
     assert isinstance(result.outcomes[-1].fit, decline.DuongRateFit)
-    assert result.outcomes[0].fit == decline.fit_monthly_rate_transformed(
+    assert result.outcomes[0].fit == transformed_fit(
         reports, history_start=START, cutoff=HOLDOUT, options=candidates[0].options,
         b_grid=candidates[0].b_grid, half_life_months=6,
     )
-    assert result.outcomes[-1].fit == decline.fit_monthly_rate_duong(
+    assert result.outcomes[-1].fit == duong_fit(
         reports, history_start=START, cutoff=HOLDOUT, options=candidates[-1].options, half_life_months=6,
     )
 
@@ -133,7 +135,7 @@ def test_holdout_isolates_peak_soft_l1_grid_and_duong(reports, candidates):
     assert on_boundary.outcomes[-1].fit.model != baseline.outcomes[-1].fit.model
 
     # Fitting through the final cutoff admits the enlarged reserved rates.
-    leaky_fit = decline.fit_monthly_rate_transformed(
+    leaky_fit = transformed_fit(
         changed_reports, history_start=START, cutoff=CUTOFF, options=candidates[0].options,
         b_grid=candidates[0].b_grid, start_rule="latest_peak", half_life_months=6,
     )
@@ -190,7 +192,7 @@ def test_collapsed_transformed_curve_warns_without_affecting_comparison():
         method="ordinary", rate_bounds_bbl_day=(968.28e-6, 96828), decline_bounds_per_day=(0, 0.3),
     )
     standalone = {
-        b: decline.fit_monthly_rate_transformed(reports, history_start=start, cutoff=holdout,
+        b: transformed_fit(reports, history_start=start, cutoff=holdout,
                                                options=options, b=b)
         for b in (0, 1)
     }
@@ -198,7 +200,7 @@ def test_collapsed_transformed_curve_warns_without_affecting_comparison():
     assert warning in standalone[1].trials[0].diagnostics
     assert warning not in standalone[0].trials[0].diagnostics
 
-    grid = decline.fit_monthly_rate_transformed(reports, history_start=start, cutoff=holdout,
+    grid = transformed_fit(reports, history_start=start, cutoff=holdout,
                                                options=options, b_grid=(0, 1))
     assert grid.model.b == 0
     assert warning in grid.trials[1].diagnostics

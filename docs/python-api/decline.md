@@ -92,132 +92,89 @@ fit and scenario failures, and extrapolation limits.
 
 ## Historical monthly rate windows
 
-`fit_monthly_rate_window(reports, *, history_start, cutoff, options, ...)`
-accepts one oil well's versioned
-[`MonthlyReport`](production-clock.md) records. It fits
-measured bbl per active day at calendar midpoints. Partial months are dropped.
-`history_start` sets
-the Arps anchor. `cutoff` ends the history and includes releases made on
-that day. Both dates are month boundaries. Specify either `b` or
-`b_bounds` within [0, 1], as `fit_rate_time` does with `RateTimeOptions`.
+```python
+fit_monthly_rate_window(reports, *, history_start, cutoff, options, b=None, b_bounds=None,
+                        b_grid=None, start=None, stop=None, weights=None, start_rule=None)
+    -> MonthlyRateFit
+```
+
+Stable. It fits one Arps curve to one oil well's
+[`MonthlyReport`](production-clock.md) records, as released by `cutoff`
+(inclusive): active rate in bbl per active day at each calendar midpoint. The
+curve is anchored at `history_start`. `history_start`, `cutoff`, `start` and
+`stop` are first days of months.
 
 ```python
 fit = decline.fit_monthly_rate_window(
-    reports, history_start=first_month, cutoff=issue_month, last_n=12, b=0.4,
-    half_life_months=6, base_weight="exposure",
+    reports, history_start=first_month, cutoff=issue_month, b=0.4,
+    start=window_first_month, weights=weights,
     options=decline.RateTimeOptions(
         rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.05),
-        method="soft_l1", loss_scale_bbl_day=5,
     ),
 )
 ```
 
-- Use `window_start` and `window_stop` for half-open month boundaries or
-  `age_window_days=(lo, hi)` for a half-open interval of midpoint ages.
-  Narrow either interval to `last_n` eligible observations or use
-  `start_rule="latest_peak"`, the only automatic rule, to propose a start
-  from the rates available at cutoff.
-- Supply `weights={month: weight, ...}` for all eligible months before the
-  last-N or peak trim. Zero excludes the month. A malformed, incomplete or
-  misaligned mapping raises `invalid_weights`. Factors multiply the recency
-  term and the chosen `base_weight` of `uniform`, `exposure` or `volume`.
-  The effective weights multiply the ordinary or soft-L1 loss outside its
-  robust scale. Passing RANSAC or AR(1) statistical fit options raises
-  `invalid_options`.
-- Pass `primary=FitStart(method=..., initial=..., max_nfev=...)` to configure
-  the first attempt. Numerical alternatives must be explicitly ordered in
-  `alternatives`. The first accepted convergence ends the sequence.
-  A finite solver success fails if a curve in a finite check set materially
-  improves the same weighted loss. Each success adds 17
-  or 51 rate profiles and three bounded TRF checks of up to 100 evaluations
-  each. Check curves never replace a requested fit. This finite search
-  cannot guarantee a global optimum or detection of every stall.
-- With free `b` and `soft_l1`, a fit can fail or stop at a local solution
-  that the check set misses. Other raw fits can too, more rarely. The
-  forecast can differ materially from that of the best fit. Make a second call with a different `primary` start and
-  compare `objective_bbl_day2` for the same data, weights and loss.
-  `alternatives` does not do this, because it runs only after a failed
-  attempt. Agreement between two starts does not prove a global optimum.
-- A fit typically takes 3 to 8 ms for 12 to 120 months (median of warm runs
-  on one machine with one BLAS thread). Longer histories take more time.
-- Inspect `HistoricalRateFit.model`, the window dates, `proposed_start`,
-  `exclusions`, each observation's `effective_weight`, and `attempts` for
-  solver status, physical objective values and active bounds. Inspect
-  `WellkitError.context` for requested and applied window bounds on an
-  insufficient window or exhausted solve. Bound contacts include small
-  interior distances within the scaled tolerance in the specification.
-  A solve that stops farther inside reports no contact, so also compare the
-  parameters with their bounds.
-- `fit_failed` means every attempt exhausted its budget, failed numerically
-  or lost to a feasible reference beyond tolerance. Inspect attempt messages,
-  `reference_objectives_bbl_day2` and `improvement_tolerance_bbl_day2`.
-  Check the retained data and physical bounds, increase `max_nfev` for
-  budget exhaustion or supply a different feasible TRF start. Noisy data can
-  cause an occasional failure with valid input, mostly with free `b` or
-  `soft_l1`. Handle it when fitting many wells.
+| `options` | Loss | Shape |
+| --- | --- | --- |
+| `RateTimeOptions`, `method="ordinary"` | squared rate residual, (bbl/day)² | `b` or `b_bounds` in [0, 1] |
+| `RateTimeOptions`, `method="soft_l1"` | soft L1 with `loss_scale_bbl_day` | `b`; `b_bounds` is experimental |
+| `TransformedRateOptions`, `method="ordinary"` | squared residual of the transformed rate: log at b = 0, Box–Cox power above | `b`; `b_grid` is experimental |
+| `TransformedRateOptions`, `method="soft_l1"` | experimental | |
 
-The route can raise `invalid_window`, `invalid_b`, `invalid_options`,
-`invalid_weights`, `insufficient_data`, `fit_failed`, `numeric_range`, or
-`missing_dependency`. Report validation also forwards `invalid_history`,
-`conflicting_history`, `invalid_month`, or `calendar_domain`.
+- `start` and `stop` keep the months in [start, stop); the default is the whole
+  history.
+- `weights` are (month, weight) pairs, exactly one per usable month in the
+  window. A usable month has a complete, open report with a positive rate, as
+  given by [`prepare_monthly_history`](production-clock.md). 0 excludes a
+  month, None means all 1, and weights multiply the loss. A recency half-life H
+  in months is `2 ** (-months_back / H)`; exposure weighting is
+  `row.availability`; volume weighting is `row.volume`.
+- `start_rule="latest_peak"` is experimental: it starts at the month with the
+  largest rate among the weighted months.
+- With `b_bounds` the rule of [free b](#free-b) applies: `status` is
+  `"converged"` with a model only when nothing rests on a bound and the 95 %
+  profile interval of b reaches neither b bound.
 
-The [specification](../../specs/historical-rate-window.md) gives eligibility,
-weight normalization, and numerical limits. The
-[runnable example](../../examples/historical_rate_window.py) includes a gap,
-late revision and a caller-authorized retry.
+`MonthlyRateFit` has `status`, `model` (`Arps` or None), `objective`, `loss`,
+`active_constraints`, `diagnostics`, `history_start`, `cutoff`, `start`, `stop`,
+`proposed_start`, `b_bounds`, `options`, `exclusions` ((month, reason) pairs),
+`observations` (`HistoricalRateObservation`, with the weight given), `rmse_bbl_day`,
+`attempts`, `b_grid`, `reference_rate_bbl_day` and `trials` (transformed fits) and
+`free_b`. An accepted solve can still be a local one: the check of a finite set of
+reference curves is not a proof of a global optimum. Rejections are
+`invalid_window`, `invalid_b`, `invalid_options`, `invalid_weights`,
+`insufficient_data`, `fit_failed`, `numeric_range`, `missing_dependency`,
+`nonpositive_rate` and, from the reports, `invalid_history`,
+`conflicting_history`, `invalid_month` or `calendar_domain`.
+
+The [specification](../../specs/historical-rate-window.md) gives eligibility and
+numerical limits, the [transformed specification](../../specs/transformed-monthly-rate.md)
+the transform, and the [example](../../examples/historical_rate_window.py) a gap
+and a late revision.
 
 ## Declared interval rate fitting
 
-`fit_interval_rate(reports, *, periods, history_start, cutoff, options, base_weight, ...)`
-fits one bounded Arps curve to active rates from declared calendar intervals.
-Pass `base_weight="uniform"` for equal weights or `base_weight="active_days"`
-for weights proportional to active days. Set fixed `b` or supply `b_bounds`.
-The fit evaluates the curve at calendar midpoints. Long intervals or uneven
-exposure can bias the fit.
+```python
+fit_interval_rate(reports, *, periods, history_start, cutoff, options, b=None,
+                  b_bounds=None, start=None, stop=None, weights=None) -> IntervalRateFit
+```
 
-`IntervalRateFit` gives the model, exclusions keyed by period, retained
-`IntervalRateObservation` records, solver attempts and objective. Each
-observation includes its period, release date, midpoint age in days, measured
-and predicted rates in bbl/day, and effective weight. See the
-[contract](../../specs/interval-rate-fit.md) and [example](../../examples/interval_rate.py).
-
-## Transformed monthly rate fitting
-
-`fit_monthly_rate_transformed(reports, history_start=..., cutoff=..., options=...)`
-fits an Arps curve to release-isolated active rates on calendar midpoints.
-Provide either fixed `b` or an increasing `b_grid`. Use
-`TransformedRateOptions` to declare rate bounds in bbl/d, decline bounds per
-day and an ordinary or soft-L1 loss. Soft-L1 requires a dimensionless
-`transform_scale` and a `loss_scale_bbl_day` for the separate rate objective.
-The transformed scale approximates relative rate error near the training
-median. For positive b the approximation changes away from the median.
-
-Read `TransformedRateFit.observations` for the `TransformedRateObservation`
-records and `.trials` for the `TransformedRateTrial` diagnostics. The
-certificate covers only the transformed training objective within the
-declared bounds and gap tolerance. The grid uses the common training rate
-objective to choose among eligible trials, taking the smallest b on a tie.
-Training errors in bbl/d are reported separately from the transform loss.
-
-The vanishing screen compares the fitted and smoothed training rates and
-checks for a feasible curve that follows the smoothed rates. Several adjacent
-months with large unit errors can falsely trigger it. An isolated first-month
-collapse is indistinguishable to the screen from a first-month spike.
-
-An accepted transformed fit can predict rates many times lower than the
-observations, even without a `vanishing_curve` mark. Compare the reported
-errors in bbl/d with the observed rates. `nonpositive_unconstrained_intercept`
-can accompany a collapsed fit. Each completed trial also records
-`far_from_training_rates` when its predictions fall outside a factor of two
-of the smoothed observations over more than half their weighted volume
-proxy. The factor bounds allow relative slack of 1e-12. This diagnostic
-does not affect fit acceptance or grid selection.
-[Transformed fit specification](../../specs/transformed-monthly-rate.md)
+Stable. The same fit on rates for periods of any length, such as daily, weekly or
+irregular tests. `options` is a `RateTimeOptions`. `start` and `stop` are any
+dates that do not cut a declared period. `weights` are (period start, weight)
+pairs, one per usable period; weights proportional to active days are
+`[(row.period.start, row.active_days) for row in usable]`. Long intervals or
+uneven exposure can bias a midpoint fit. `"soft_l1"` with `b_bounds` is
+experimental. See the [contract](../../specs/interval-rate-fit.md) and
+[example](../../examples/interval_rate.py).
 
 ## Duong monthly rate fitting
 
-`fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=...)`
-fits at least four retained monthly active rates. In `DuongRateOptions`,
+Experimental: no published solved case of a Duong least-squares fit was found.
+
+`fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=..., start=None,
+stop=None, weights=None, start_rule=None)` takes the window and weights as
+`fit_monthly_rate_window` does. It fits at least four retained monthly active rates. In `DuongRateOptions`,
 declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
 and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
 midpoint must be after the origin. The instantaneous midpoint rate approximates

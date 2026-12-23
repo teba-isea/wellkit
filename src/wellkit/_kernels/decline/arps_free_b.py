@@ -36,17 +36,19 @@ class FreeBMonthlyFit:
 
 def _bounds(value, name, *, b=False):
     if not isinstance(value, (tuple, list)) or len(value) != 2:
-        raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
+        raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model", field=name)
     result = []
     for v in value:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
+            raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model", field=name)
         if not _finite_number(v):
-            raise WellkitError(f"{name} must be finite", code="invalid_model")
+            raise WellkitError(f"{name} must be finite", code="invalid_model", field=name)
         result.append(float(v))
     lo, hi = result
     if not 0 <= lo < hi or (b and not 0 < lo < hi < 1):
-        raise WellkitError(f"invalid {name}", code="invalid_model")
+        limit = "0 < low < high < 1" if b else "0 <= low < high, in 1/day"
+        raise WellkitError(f"{name} must satisfy {limit}, got ({lo:g}, {hi:g})",
+                           code="invalid_model", field=name)
     return lo, hi
 
 

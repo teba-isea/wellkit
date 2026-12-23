@@ -202,6 +202,21 @@ REQUESTS = {
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
                          "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
     "decline.fit_monthly": {"history": VOLUMES, "spec": d.Exponential()},
+    "decline.fit_interval_rate": {
+        "reports": tuple(clock.IntervalReport(date(2024, m, 1), date(2024, m + 1, 1),
+                                              date(2024, m + 1, 1), 300 - 20 * m, 25)
+                         for m in range(1, 6)),
+        "periods": tuple(s.Period(date(2024, m, 1), date(2024, m + 1, 1)) for m in range(1, 6)),
+        "history_start": JAN, "cutoff": date(2024, 6, 1), "b": 0.5,
+        "options": d.RateTimeOptions(rate_bounds_bbl_day=(1, 100), decline_bounds_per_day=(0, 1)),
+    },
+    "decline.fit_monthly_rate_window": {
+        "reports": tuple(clock.MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1),
+                                             date(2024, m + 1, 1), 300 - 20 * m, 25)
+                         for m in range(1, 6)),
+        "history_start": JAN, "cutoff": date(2024, 6, 1), "b": 0.5,
+        "options": d.RateTimeOptions(rate_bounds_bbl_day=(1, 100), decline_bounds_per_day=(0, 1)),
+    },
     "decline.fit_rate_cumulative": {
         "points": (d.CumulativePoint(0, 10), d.CumulativePoint(10, 8)),
         "cumulative_origin_bbl": 0, "b": 0,

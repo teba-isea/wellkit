@@ -21,8 +21,10 @@ _OPERATIONS = {
     "decline.effective_to_nominal": (decline.effective_to_nominal, 1),
     "decline.eur_sensitivity": (decline.eur_sensitivity, 1),
     "decline.fit_cumulative_time": (decline.fit_cumulative_time, 1),
+    "decline.fit_interval_rate": (decline.fit_interval_rate, 1),
     "decline.fit_late": (decline.fit_late, 1),
     "decline.fit_monthly": (decline.fit_monthly, 1),
+    "decline.fit_monthly_rate_window": (decline.fit_monthly_rate_window, 1),
     "decline.fit_rate_cumulative": (decline.fit_rate_cumulative, 1),
     "decline.fit_rate_time": (decline.fit_rate_time, 1),
     "decline.forecast": (decline.forecast, 1),
@@ -128,6 +130,11 @@ _NUMBER = float | None
 _OBSERVATIONS = Iterable[tuple[date, _NUMBER]]
 _KEYED_VALUES = Iterable[tuple[str | int | date, _NUMBER]]
 _WIRE_HINTS = {
+    "decline.fit_interval_rate": {"reports": Iterable[production_clock.IntervalReport],
+                                  "periods": Iterable[series.Period],
+                                  "weights": tuple[tuple[date, float], ...] | None},
+    "decline.fit_monthly_rate_window": {"reports": Iterable[production_clock.MonthlyReport],
+                                        "weights": tuple[tuple[date, float], ...] | None},
     "decline.fit_cumulative_time": {"points": Iterable[decline.CumulativeTimePoint]},
     "decline.fit_late": {"points": Iterable[decline.RatePoint]},
     "decline.fit_monthly": {"history": Iterable[decline.MonthlyVolume]},
@@ -258,6 +265,22 @@ def _experimental_continuous_input(request):
     return None
 
 
+def _experimental_rate_input(name, request):
+    """Return (field, value) of an experimental option of the monthly and interval rate fits."""
+    if name == "decline.fit_monthly_rate_window":
+        for key in ("start_rule", "b_grid"):
+            if request.get(key) is not None:
+                return key, "latest_peak" if key == "start_rule" else "a grid of b"
+    options = request.get("options")
+    data = options.get("data") if type(options) is dict else None
+    if type(data) is dict and data.get("method") == "soft_l1":
+        if options.get("type") == "decline.TransformedRateOptions":
+            return "options.method", "soft_l1 transformed rates"
+        if request.get("b_bounds") is not None:
+            return "options.method", "soft_l1 with b_bounds"
+    return None
+
+
 def _lacks_neighbor_count(method):
     """Whether an interpolation method envelope omits ``max_neighbors`` entirely."""
     if type(method) is not dict or method.get("type") not in ("spatial.IDW", "spatial.ThinPlate",
@@ -297,6 +320,9 @@ def call(operation_id: str, request: dict) -> dict:
                 and prior.get("type") == "statistical_decline.Prior"):
             raise _experimental_option("prior", "Prior")
         if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
+            raise _experimental_option(*refused)
+        if (name in ("decline.fit_interval_rate", "decline.fit_monthly_rate_window")
+                and (refused := _experimental_rate_input(name, request_args))):
             raise _experimental_option(*refused)
         # RansacControls has no record either, so refuse ransac before decoding.
         spec = request_args.get("spec")

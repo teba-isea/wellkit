@@ -63,6 +63,19 @@ HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10.,
 HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
     "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
 )
+TRANSFORMED_OPTIONS = d.TransformedRateOptions(
+    rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1), method="ordinary")
+TRANSFORMED_TRIAL = d.TransformedRateTrial(
+    .5, CURVE, 0., 0., 0., 0., 0., 1e-9, 0., .01, (), (), False)
+INTERVAL_OBSERVATION = d.IntervalRateObservation(s.Period(START, END), END, 15.5, 10., 10., 1.)
+INTERVAL_FIT = d.IntervalRateFit(
+    "solved", CURVE, "rate_residual_sse", 0., (), (), START, END, START, END, None,
+    HISTORICAL_OPTIONS, ((s.Period(START, END), "closed"),), (INTERVAL_OBSERVATION,), 0.,
+    (HISTORICAL_ATTEMPT,), None)
+MONTHLY_RATE_FIT = d.MonthlyRateFit(
+    "solved", CURVE, "transformed_residual_sse", 0., (), (), START, END, START, END, None, None,
+    TRANSFORMED_OPTIONS, ((START, "closed"),), (HISTORICAL_OBSERVATION,), 0., (), None, 10.,
+    (TRANSFORMED_TRIAL,), None)
 WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
                      bubblepoint_pressure_psia=2500)
 BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
@@ -163,6 +176,7 @@ SAMPLES = (
                        decline_bounds_per_day=(0, 1)),
     d.Duong(START, END, 10, 1, 1.5),
     d.Exponential(), PROJECTION[0], d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)),
+    TRANSFORMED_OPTIONS, TRANSFORMED_TRIAL, INTERVAL_OBSERVATION, INTERVAL_FIT, MONTHLY_RATE_FIT,
     FREE, d.Hyperbolic(b=0.5),
     d.LateBDF(START, END, 10, 0.01, 0, "single_phase_constant_pwf"),
     d.LateFit("unsolved", "unidentified", None, None, (), ("weak",), None, None),
@@ -301,8 +315,6 @@ PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "decline.IntervalRateFit",
-    "decline.IntervalRateObservation",
     "decline.RateCurveComparison",
     "decline.RateCurveEvaluation",
     "decline.RateCurveFailure",
@@ -311,8 +323,6 @@ PYTHON_ONLY_RECORDS = {
     "decline.TransformedRateCandidate",
     "decline.TransformedRateFit",
     "decline.TransformedRateObservation",
-    "decline.TransformedRateOptions",
-    "decline.TransformedRateTrial",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
     "decline.THMExponentialTerminal",

@@ -6,10 +6,10 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
 - [Monthly history preparation](monthly-history-preparation.md) (stable history, experimental interpolation) and [example](../examples/monthly_history.py).
-- [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md). See the [example](../examples/interval_rate.py).
-- [Historical monthly rate fitting](historical-rate-window.md) and [example](../examples/historical_rate_window.py).
-- [Transformed monthly Arps fitting](transformed-monthly-rate.md) and [example](../examples/compare_rate_curves.py).
-- [Anchored Duong rate fitting](duong-rate-fit.md) and [example](../examples/compare_rate_curves.py).
+- [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md) (stable). See the [example](../examples/interval_rate.py).
+- [Historical monthly rate fitting](historical-rate-window.md) (stable) and [example](../examples/historical_rate_window.py).
+- [Transformed monthly Arps fitting](transformed-monthly-rate.md) (stable with a declared b and ordinary loss) and [example](../examples/compare_rate_curves.py).
+- [Anchored Duong rate fitting](duong-rate-fit.md) (experimental) and [example](../examples/compare_rate_curves.py).
 - [Decline curve comparison](rate-curve-comparison.md) and [example](../examples/compare_rate_curves.py).
 - [Statistical decline](statistical-decline.md) (stable objective), [fit example](../examples/statistical_decline.py) and [objective example](../examples/curve_objective.py).
 - [Single-well statistical production paths](statistical-paths.md).

@@ -78,6 +78,23 @@ decides the status assumes independence that the data do not have, and comes out
 too narrow. Declare `b`, or fit rates with `fit_rate_time`. A published interval
 for correlated errors, or validation on field data, would promote it.
 
+### Monthly and interval rate fits
+
+`wellkit.decline.fit_monthly_rate_window` and `fit_interval_rate` are stable for
+least squares on rates with `RateTimeOptions`: `method="ordinary"` with `b` or
+`b_bounds`, and `"soft_l1"` with `b`. `fit_monthly_rate_window` is also stable with
+`TransformedRateOptions(method="ordinary")` and `b`. These options are
+experimental on their own, warn once when used directly and are refused by
+`wellkit.call` with `experimental_operation`:
+
+- `start_rule="latest_peak"`, Wellkit's rule for where the data start;
+- `b_grid`, whose tie margin and vanishing-curve screen are Wellkit's own;
+- transformed rates with `method="soft_l1"`;
+- `"soft_l1"` with `b_bounds`, which has no published interval.
+
+`fit_monthly_rate_duong` is experimental: no published solved case of a Duong
+least-squares fit was found, and exact data from its curve do not replace one.
+
 ### Experimental decline and modular monthly fitting
 
 These exports are available through Python and may change in any minor
@@ -91,13 +108,7 @@ release. Importing them emits no stability warnings.
 | `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.RansacControls` | Entire export |
 | `wellkit.decline.FitStart` | Entire export |
-| `wellkit.decline.HistoricalRateAttempt` | Entire export |
 | `wellkit.decline.HistoricalRateFit` | Entire export |
-| `wellkit.decline.HistoricalRateObservation` | Entire export |
-| `wellkit.decline.fit_interval_rate` | Entire export |
-| `wellkit.decline.IntervalRateFit` | Entire export |
-| `wellkit.decline.IntervalRateObservation` | Entire export |
-| `wellkit.decline.fit_monthly_rate_window` | Entire export |
 | `wellkit.decline.ArpsRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateFit` | Entire export |
@@ -110,11 +121,8 @@ release. Importing them emits no stability warnings.
 | `wellkit.decline.TransformedRateCandidate` | Entire export |
 | `wellkit.decline.TransformedRateFit` | Entire export |
 | `wellkit.decline.TransformedRateObservation` | Entire export |
-| `wellkit.decline.TransformedRateOptions` | Entire export |
-| `wellkit.decline.TransformedRateTrial` | Entire export |
 | `wellkit.decline.compare_monthly_rate_curves` | Entire export |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.decline.fit_monthly_rate_transformed` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |
 | `wellkit.production.MonthlyTHM` | Entire export |
 | `wellkit.production.THMRecipeP` | Entire export |

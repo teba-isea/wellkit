@@ -6,6 +6,7 @@ from math import exp, log1p
 
 import pytest
 
+from wellkit._kernels.decline.transformed_rate import fit as transformed_fit
 from wellkit import WellkitError, decline
 from wellkit.production_clock import MonthlyReport
 
@@ -22,8 +23,6 @@ def _report(month, rate, *, release=None):
 
 @pytest.fixture
 def api():
-    if hasattr(decline, "fit_monthly_rate_transformed"):
-        return decline.fit_monthly_rate_transformed, decline.TransformedRateOptions
     from wellkit._kernels.decline.transformed_rate import TransformedRateOptions, fit
 
     return fit, TransformedRateOptions
@@ -179,7 +178,7 @@ def test_grid_prefers_lowest_exponent_within_rate_loss_margin():
     # Exact harmonic data make b=1 strictly better in rate loss. The tiny
     # decline puts all three losses within the absolute margin.
     reports = _monthly_curve(12, lambda age: 500 / (1 + 0.00002 * age))
-    result = decline.fit_monthly_rate_transformed(
+    result = transformed_fit(
         reports, history_start=START, cutoff=reports[-1].through, b_grid=(0, 0.5, 1),
         options=_options(decline.TransformedRateOptions),
     )
@@ -194,7 +193,7 @@ def test_vanishing_screen_needs_a_feasible_witness():
     reports = _monthly_curve(24, lambda age: 500 * exp(-0.002 * age))
     # Even the highest feasible initial rate is below half the smallest
     # observation. No feasible exponential can serve as a witness.
-    result = decline.fit_monthly_rate_transformed(
+    result = transformed_fit(
         reports, history_start=START, cutoff=reports[-1].through, b=0,
         options=_options(decline.TransformedRateOptions, bounds=(0.001, 10),
                          decline_bounds=(0, 0.01)),
@@ -206,7 +205,7 @@ def test_vanishing_screen_needs_a_feasible_witness():
 def test_vanishing_screen_flags_reciprocal_collapse():
     reports = _monthly_curve(24, lambda age: 500 * exp(-0.01 * age))
     with pytest.raises(WellkitError) as raised:
-        decline.fit_monthly_rate_transformed(
+        transformed_fit(
             reports, history_start=START, cutoff=reports[-1].through, b=1,
             options=_options(decline.TransformedRateOptions, bounds=(0.001, 50_000),
                              decline_bounds=(0, 0.3)),
@@ -230,7 +229,7 @@ def test_certificate_rejects_suboptimal_interior_iterate(monkeypatch):
     # calculation and the final acceptance check intact.
     monkeypatch.setattr(transformed_rate, "_stationary", displaced_stationary)
     with pytest.raises(WellkitError) as raised:
-        decline.fit_monthly_rate_transformed(
+        transformed_fit(
             reports, history_start=START, cutoff=reports[-1].through, b=0,
             options=_options(decline.TransformedRateOptions),
         )

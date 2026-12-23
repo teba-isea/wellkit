@@ -10,8 +10,12 @@ schema = 1
 "decline.eur_sensitivity" = 1
 # b=None stays experimental.
 "decline.fit_cumulative_time" = 1
+# "soft_l1" with b_bounds stays experimental.
+"decline.fit_interval_rate" = 1
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1
+# start_rule, b_grid, transformed "soft_l1" and "soft_l1" with b_bounds stay experimental.
+"decline.fit_monthly_rate_window" = 1
 "decline.fit_rate_cumulative" = 1
 # options.method="ransac", and "soft_l1" with b_bounds, stay experimental.
 "decline.fit_rate_time" = 1
@@ -134,11 +138,7 @@ schema = 1
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
 "decline.FitStart" = "experimental"
-"decline.HistoricalRateAttempt" = "experimental"
 "decline.HistoricalRateFit" = "experimental"
-"decline.HistoricalRateObservation" = "experimental"
-"decline.IntervalRateFit" = "experimental"
-"decline.IntervalRateObservation" = "experimental"
 "decline.RansacControls" = "experimental"
 "decline.RateCurveComparison" = "experimental"
 "decline.RateCurveEvaluation" = "experimental"
@@ -152,13 +152,8 @@ schema = 1
 "decline.TransformedRateCandidate" = "experimental"
 "decline.TransformedRateFit" = "experimental"
 "decline.TransformedRateObservation" = "experimental"
-"decline.TransformedRateOptions" = "experimental"
-"decline.TransformedRateTrial" = "experimental"
 "decline.compare_monthly_rate_curves" = "experimental"
-"decline.fit_interval_rate" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
-"decline.fit_monthly_rate_transformed" = "experimental"
-"decline.fit_monthly_rate_window" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -381,7 +376,7 @@ contracts = ["interval-history", "interval-rate-fit"]
 [workflows.transformed-monthly-rate]
 purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
 example = "examples/compare_rate_curves.py"
-routes = ["decline.fit_monthly_rate_transformed"]
+routes = ["decline.fit_monthly_rate_window"]
 contracts = ["transformed-monthly-rate"]
 
 [workflows.duong-rate-fit]

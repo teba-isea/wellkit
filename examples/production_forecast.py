@@ -33,7 +33,7 @@ def main():
     print("Internal gaps", months_between(first, last) + 1 - len(result.used_months))
     print("Months since last observation", months_between(last, cutoff))
     diagnostic = (
-        fit.identification if isinstance(fit, decline.MonthlyFit) else fit.quality
+        fit.identification if isinstance(fit, decline.MonthlyFit) else fit.free_b.b_interval
     )
     print("Fit diagnostic", diagnostic)
     print("Volume basis", result.volume_basis)

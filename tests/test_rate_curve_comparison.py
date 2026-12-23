@@ -10,7 +10,8 @@ import pytest
 from wellkit import WellkitError, decline
 from wellkit._kernels.decline import rate_curve_comparison as comparison
 from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions
-from wellkit.decline import Arps, FitStart, RateTimeOptions, fit_monthly_rate_window
+from wellkit.decline import Arps, FitStart, RateTimeOptions
+from wellkit._kernels.decline.historical_rate_window import fit as fit_monthly_rate_window
 from wellkit.production_clock import MonthlyReport
 
 

@@ -18,6 +18,6 @@ print(f"First interval: {history[0].active_rate:g} bbl/day at age {history[0].ca
 fit = fit_interval_rate(
     reports, periods=periods, history_start=edges[0], cutoff=edges[-1],
     options=RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.1)),
-    b=0.6, base_weight="active_days",
+    b=0.6, weights=[(p.start, p.days) for p in periods],  # exposure in active days
 )
 print(f"Arps: q0={fit.model.q0_bbl_day:.2f} bbl/day, D={fit.model.decline_per_day:.5f}/day")
