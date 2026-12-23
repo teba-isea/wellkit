@@ -912,7 +912,8 @@ def aquifer_influx(times_s: tuple[float, ...], boundary_pressures_pa: tuple[floa
 
     ``boundary_pressures_pa`` are absolute pressures at the reservoir-aquifer
     boundary at ``times_s``, which start at 0 s. Before 0 s the aquifer is at rest at
-    ``initial_pressure_pa``. A first pressure below it is a sudden step at 0 s.
+    ``initial_pressure_pa``. A first pressure below it is a sudden step at 0 s. With
+    varying pressures that step goes to the mean pressure of the first interval.
 
     Between two times the pressure is held at the mean of its two ends, and the
     steps are superposed (van Everdingen and Hurst, 1949). In a steady decline this
