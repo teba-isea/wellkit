@@ -23,7 +23,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 670 mol/m³; only CO₂/N₂ checked |
 
-`oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations and accept only the intersection of their windows, except that `oil`, `water` and `gas_from_gravity` return `viscosity_cp=None` outside the viscosity data. The other operations expose one correlation each, for cases a state route rejects.
+`oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations or equations. `water` accepts only the intersection of their windows, except for viscosity. `oil` returns Rs, Bo and compressibility beyond some of their data and names each case in `outside_data_reasons`. In `oil`, `water` and `gas_from_gravity` a property that cannot be given alone comes back as `None` with a reason; `gas_from_composition` does the same for the standard state. The other operations expose one correlation each, for cases a state route rejects.
 
 ## Free gas below the bubblepoint
 

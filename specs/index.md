@@ -181,6 +181,11 @@ spatial shape: it is not an exact transient PDE solution nor does it predict PSS
 onset. PVT, surface volume or storage are not inferred from geometry, and typecurve
 fitting is not extended to these new branches.
 
+The next paragraph describes the internal contract of those four items only, the
+kernels `oil_equilibrium`, `oil_transport` and their checks. The limits of the
+public `fluids.oil` and `oil_bubblepoint` are those of the
+[checked black-oil state](pvt-oil-checked-state.md).
+
 The oil closure #68/#73/#91/#96 accepts a conditioned black-oil state, with
 Pb/Rs/Bo/co and dead/live viscosities in both branches; phase and units explicitly
 supplied. The joint window is operating, not a calibration range: T=100–175 F, p
