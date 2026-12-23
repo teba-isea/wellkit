@@ -21,16 +21,16 @@ def _fail(code, message, field=None):
 
 def _identity(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 def _rate(value):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail("invalid_rate", f"net_rate must be a finite int or float, got {shown(value)}", "net_rate")
+            _fail("invalid_rate", f"net_rate = {shown(value)}. Expected a finite int or float", "net_rate")
         return float(value)
     except OverflowError:
-        _fail("invalid_rate", f"net_rate exceeds float range, got {shown(value)}", "net_rate")
+        _fail("invalid_rate", f"net_rate = {shown(value)}. Expected a number within float range", "net_rate")
 
 
 @dataclass(frozen=True)
@@ -43,11 +43,12 @@ class Injector:
         _identity(self.injector_id, "injector_id")
         object.__setattr__(self, "net_rate", _rate(self.net_rate))
         if self.net_rate < 0:
-            _fail("invalid_rate_sign", f"injector net_rate must be at least 0, got {self.net_rate}",
+            _fail("invalid_rate_sign", f"injector net_rate = {self.net_rate}. Expected at least 0",
                   "net_rate")
         if type(self.seed_count) is not int or self.seed_count <= 0:
-            _fail("invalid_seed_count", f"seed_count must be an integer of at least 1 seed, "
-                  f"got {shown(self.seed_count)}", "seed_count")
+            _fail("invalid_seed_count",
+                  f"seed_count = {shown(self.seed_count)}. Expected an integer of at least 1 seed",
+                  "seed_count")
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,7 @@ class Producer:
         if self.net_rate is not None:
             object.__setattr__(self, "net_rate", _rate(self.net_rate))
             if self.net_rate > 0:
-                _fail("invalid_rate_sign", f"producer net_rate must be at most 0 or None, got {self.net_rate}",
+                _fail("invalid_rate_sign", f"producer net_rate = {self.net_rate}. Expected at most 0 or None",
                       "net_rate")
 
 
@@ -74,16 +75,17 @@ class SeedTermination:
     def __post_init__(self):
         _identity(self.injector_id, "injector_id")
         if type(self.seed_index) is not int or self.seed_index < 0:
-            _fail("invalid_seed_index", f"seed_index must be an integer of at least 0, "
-                  f"got {shown(self.seed_index)}", "seed_index")
+            _fail("invalid_seed_index",
+                  f"seed_index = {shown(self.seed_index)}. Expected an integer of at least 0", "seed_index")
         if self.status not in ("arrived", "terminated", "incomplete"):
-            _fail("invalid_termination", f"status must be arrived, terminated or incomplete, "
-                  f"got {shown(self.status)}", "status")
+            _fail("invalid_termination",
+                  f"status = {shown(self.status)}. Expected arrived, terminated or incomplete", "status")
         if self.status == "arrived":
             _identity(self.producer_id, "producer_id")
         elif self.producer_id is not None:
-            _fail("invalid_termination", f"only status 'arrived' may name a producer, got "
-                  f"{shown(self.producer_id)} with {self.status}", "producer_id")
+            _fail("invalid_termination",
+                  f"producer_id = {shown(self.producer_id)} with status {self.status}. Expected a "
+                  f"producer only with status 'arrived'", "producer_id")
 
 
 @dataclass(frozen=True)

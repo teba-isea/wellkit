@@ -89,7 +89,7 @@ class Mean:
     def __post_init__(self):
         if self.zero_policy not in ("include", "exclude"):
             _reject("invalid_zero_policy",
-                    f"zero_policy must be include or exclude, got {shown(self.zero_policy)}", "zero_policy")
+                    f"zero_policy = {shown(self.zero_policy)}. Expected include or exclude", "zero_policy")
 
 
 def aggregate_monthly(contributions: Iterable[MonthlyContribution], selection: Selection,
@@ -99,7 +99,7 @@ def aggregate_monthly(contributions: Iterable[MonthlyContribution], selection: S
         return monthly_sum(contributions, selection, unit=unit)
     if type(reducer) is Mean:
         return monthly_average(contributions, selection, unit=unit, zero_policy=reducer.zero_policy)
-    _reject("invalid_reducer", f"reducer must be Sum() or Mean(zero_policy=...), got {shown(reducer)}",
+    _reject("invalid_reducer", f"reducer = {shown(reducer)}. Expected Sum() or Mean(zero_policy=...)",
             "reducer")
 
 
@@ -138,7 +138,8 @@ def reconcile_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable
                     if all(row.injection_loss is not None for row in rows):
                         loss = fsum(source.injection * row.factor * row.injection_loss for row in rows)
                 if any(v is not None and not isfinite(v) for v in (production, injection)):
-                    _reject("nonfinite_result", f"residual for {shown(source.completion_id)} exceeds float range "
+                    _reject("nonfinite_result",
+                          f"residual for {shown(source.completion_id)} exceeds float range "
                             f"in {volume_unit}", "factor")
             except OverflowError:
                 _reject("nonfinite_result", f"allocated total for {shown(source.completion_id)} exceeds "

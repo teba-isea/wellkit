@@ -23,10 +23,10 @@ def _fail(code, message, field=None):
 def _positive(value, code, name, unit):
     try:
         if type(value) not in (int, float) or not isfinite(value) or value <= 0:
-            _fail(code, f"{name} must be a finite number above 0 {unit}, got {shown(value)}", name)
+            _fail(code, f"{name} = {shown(value)}. Expected a finite number above 0 {unit}", name)
         return float(value)
     except OverflowError:
-        _fail(code, f"{name} exceeds float range, got {shown(value)}", name)
+        _fail(code, f"{name} = {shown(value)}. Expected a number within float range", name)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,23 +41,23 @@ class RadialInjector:
 
     def __post_init__(self):
         if self.rate_basis != "reservoir":
-            _fail("invalid_rate_basis", f"rate_basis must be 'reservoir', got {shown(self.rate_basis)}",
+            _fail("invalid_rate_basis", f"rate_basis = {shown(self.rate_basis)}. Expected 'reservoir'",
                   "rate_basis")
         if self.length_unit not in ("m", "ft"):
-            _fail("invalid_unit", f"length_unit must be m or ft, got {shown(self.length_unit)}",
+            _fail("invalid_unit", f"length_unit = {shown(self.length_unit)}. Expected m or ft",
                   "length_unit")
         if self.time_unit not in ("s", "h", "day"):
-            _fail("invalid_unit", f"time_unit must be s, h or day, got {shown(self.time_unit)}",
+            _fail("invalid_unit", f"time_unit = {shown(self.time_unit)}. Expected s, h or day",
                   "time_unit")
         if self.rate_unit != f"{self.length_unit}3/{self.time_unit}":
-            _fail("incompatible_units", f"rate_unit must be {self.length_unit}3/{self.time_unit}, "
-                  f"got {shown(self.rate_unit)}", "rate_unit")
+            _fail("incompatible_units", f"rate_unit = {shown(self.rate_unit)}. Expected {self.length_unit}3/"
+                  f"{self.time_unit}", "rate_unit")
         for name, unit in (("reservoir_rate", self.rate_unit), ("thickness", self.length_unit),
                            ("porosity", "(fraction)")):
             object.__setattr__(self, name, _positive(getattr(self, name), "invalid_parameter", name, unit))
         if self.porosity > 1:
-            _fail("invalid_parameter", f"porosity must be a fraction above 0 and at most 1, "
-                  f"got {self.porosity}", "porosity")
+            _fail("invalid_parameter",
+                  f"porosity = {self.porosity}. Expected a fraction above 0 and at most 1", "porosity")
 
 
 @dataclass(frozen=True)
@@ -78,7 +78,7 @@ class RadialTravel:
 
 def _model(value):
     if type(value) is not RadialInjector:
-        _fail("invalid_model", f"model must be a RadialInjector, got {shown(value)}", "model")
+        _fail("invalid_model", f"model = {shown(value)}. Expected a RadialInjector", "model")
 
 
 def _ratio(numerators, denominators):
@@ -99,7 +99,8 @@ def _ratio(numerators, denominators):
     except OverflowError:
         _fail("unrepresentable_result", "travel time or pore speed exceeds float range", "model")
     if not isfinite(result) or result <= 0:
-        _fail("unrepresentable_result", "positive travel time or pore speed underflows or exceeds float range",
+        _fail("unrepresentable_result",
+              "positive travel time or pore speed underflows or exceeds float range",
               "model")
     return result
 
@@ -119,8 +120,9 @@ def radial_travel_time(model: RadialInjector, *, start_radius: float,
     start = _positive(start_radius, "invalid_radius", "start_radius", model.length_unit)
     end = _positive(end_radius, "invalid_radius", "end_radius", model.length_unit)
     if end < start:
-        _fail("inward_interval", f"end_radius {end} {model.length_unit} must be at least start_radius "
-              f"{start} {model.length_unit}", "end_radius")
+        _fail("inward_interval",
+              f"end_radius = {end} {model.length_unit}. Expected at least start_radius {start} "
+              f"{model.length_unit}", "end_radius")
     distance = end - start
     # (end**2 - start**2) = (end-start)*end*(1+start/end),
     # avoiding subtraction of squares and an overflowing end+start.

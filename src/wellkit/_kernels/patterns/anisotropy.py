@@ -26,10 +26,10 @@ def _fail(code, message, field=None):
 def _number(value, name):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail("invalid_number", f"{name} must be a finite int or float, got {shown(value)}", name)
+            _fail("invalid_number", f"{name} = {shown(value)}. Expected a finite int or float", name)
         return float(value)
     except OverflowError:
-        _fail("invalid_number", f"{name} exceeds float range, got {shown(value)}", name)
+        _fail("invalid_number", f"{name} = {shown(value)}. Expected a number within float range", name)
 
 
 def _finite(value):
@@ -49,9 +49,9 @@ def _point(value, name):
     try:
         point = tuple(value)
     except TypeError:
-        _fail("invalid_point", f"{name} must be an (x, y) pair, got {shown(value)}", name)
+        _fail("invalid_point", f"{name} = {shown(value)}. Expected an (x, y) pair", name)
     if len(point) != 2:
-        _fail("invalid_point", f"{name} must be an (x, y) pair, got {len(point)} values", name)
+        _fail("invalid_point", f"{name} = {len(point)} values. Expected an (x, y) pair", name)
     return tuple(_number(v, name) for v in point)
 
 
@@ -65,20 +65,23 @@ class PermeabilityTensor:
 
     def __post_init__(self):
         if self.tensor_unit != "relative":
-            _fail("invalid_tensor_unit", f"tensor_unit must be 'relative' (dimensionless), "
-                  f"got {shown(self.tensor_unit)}", "tensor_unit")
+            _fail("invalid_tensor_unit",
+                  f"tensor_unit = {shown(self.tensor_unit)}. Expected 'relative' (dimensionless)",
+                  "tensor_unit")
         xx, xy, yy = (_number(getattr(self, name), name) for name in ("xx", "xy", "yy"))
         if xx <= 0 or yy <= 0:
-            _fail("not_spd", f"xx and yy must be above 0, got {xx} and {yy}", "tensor")
+            _fail("not_spd", f"xx and yy = {xx} and {yy}. Expected above 0", "tensor")
         scale = max(xx, abs(xy), yy)
         a, b, c = xx/scale, xy/scale, yy/scale
         if a == 0 or c == 0:
-            _fail("unrepresentable_tensor", f"tensor ratios underflow for xx={xx}, xy={xy}, yy={yy}", "tensor")
+            _fail("unrepresentable_tensor",
+                  f"tensor ratios underflow for xx={xx}, xy={xy}, yy={yy}", "tensor")
         root = sqrt(a)
         lower = b/root
         remainder = c - lower*lower
         if remainder <= 0:
-            _fail("not_spd", f"determinant of xx={xx}, xy={xy}, yy={yy} must be above 0 at float precision",
+            _fail("not_spd", f"tensor = xx {xx}, xy {xy}, yy {yy}. Expected a determinant above 0 at float "
+                  f"precision",
                   "tensor")
         root_det = root*sqrt(remainder)
         if not isfinite(root_det) or root_det <= 0:
@@ -115,18 +118,18 @@ class PermeabilityTensor:
 
 def _tensor(value):
     if type(value) is not PermeabilityTensor:
-        _fail("invalid_tensor", f"tensor must be a PermeabilityTensor, got {shown(value)}", "tensor")
+        _fail("invalid_tensor", f"tensor = {shown(value)}. Expected a PermeabilityTensor", "tensor")
 
 
 def _wells(values):
     try:
         values = tuple(values)
     except TypeError:
-        _fail("invalid_well", f"wells must be an iterable of RadialWell, got {shown(values)}", "wells")
+        _fail("invalid_well", f"wells = {shown(values)}. Expected an iterable of RadialWell", "wells")
     if any(type(value) is not RadialWell for value in values):
-        _fail("invalid_well", "wells must hold RadialWell records", "wells")
+        _fail("invalid_well", "wells holds another kind of item. Expected RadialWell records", "wells")
     if len({w.well_id for w in values}) != len(values):
-        _fail("duplicate_well", "well_id values must be unique", "wells")
+        _fail("duplicate_well", "well_id repeats in wells. Expected unique values", "wells")
     return tuple(sorted(values, key=lambda w: w.well_id))
 
 
@@ -147,7 +150,9 @@ def radial_field(wells, point, *, tensor) -> tuple[float, float]:
         u, v = tensor.to_metric((dx, dy), origin=(0, 0))
         radius = _finite(hypot(u, v))
         if radius == 0:
-            _fail("singularity", f"point is at the center of well {shown(well.well_id)}", "point")
+            _fail("singularity",
+                  f"point is at the center of well {shown(well.well_id)}. Expected a point away "
+                  f"from every well", "point")
         weight = _finite(well.rate/radius)
         fu, fv = _finite(weight*(u/radius)), _finite(weight*(v/radius))
         xs.append(_finite(a*fu))
@@ -176,10 +181,10 @@ def trace_anisotropic(wells: Iterable[RadialWell], *, tensor: PermeabilityTensor
     """
     _tensor(tensor)
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", f"coordinate_space must be 'projected', "
-              f"got {shown(coordinate_space)}", "coordinate_space")
+        _fail("invalid_coordinate_space",
+              f"coordinate_space = {shown(coordinate_space)}. Expected 'projected'", "coordinate_space")
     if rate_basis != "reservoir":
-        _fail("invalid_rate_basis", f"rate_basis must be 'reservoir', got {shown(rate_basis)}", "rate_basis")
+        _fail("invalid_rate_basis", f"rate_basis = {shown(rate_basis)}. Expected 'reservoir'", "rate_basis")
     origin = _point(origin, "origin")
     wells = _wells(wells)
     transformed = tuple(RadialWell(w.well_id, *tensor.to_metric((w.x, w.y), origin=origin), w.rate)

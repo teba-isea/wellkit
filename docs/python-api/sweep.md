@@ -7,7 +7,7 @@ The module is stable, with `wellkit.call` operations `sweep.trace`, `sweep.front
 ## Shared records
 
 - `RadialWell(well_id, x, y, rate)`: projected coordinates and signed rate.
-- `WellField(wells, coordinate_space, length_unit, rate_unit, rate_basis)`, keyword-only: what `trace` and `fronts` share. `coordinate_space="projected"`, `length_unit` in `m`, `km`, `ft`, `rate_unit` in `m3/day`, `bbl/day`.
+- `WellField(wells, coordinate_space, length_unit, rate_unit, rate_basis)`, keyword-only: what `trace` and `fronts` share. `coordinate_space="projected"`, `length_unit` in `m`, `km`, `ft`, `rate_unit` in `m3/day`, `bbl/day`. `trace` and `fronts` check the wells and units: an item of `wells` that is not a `RadialWell` is rejected there with `invalid_well`, not when the record is built.
 - `permeability`, required, one of:
   - `Isotropic()`: uniform permeability.
   - `Anisotropic(tensor, origin)` (experimental): `tensor` is `PermeabilityTensor(xx, xy, yy, tensor_unit="relative")`, symmetric positive definite; `origin` is the (x, y) origin of the affine metric frame. Tracing runs in the metric frame and maps back to physical x/y; metric circles become physical ellipses.

@@ -23,27 +23,27 @@ def _fail(code, message, field=None):
 
 def _identifier(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 def _date(value, name, *, month=False):
     if type(value) is not date or (month and value.day != 1):
         expected = "the first day of a month as a date" if month else "a date"
-        _fail("invalid_date", f"{name} must be {expected}, got {shown(value)}", name)
+        _fail("invalid_date", f"{name} = {shown(value)}. Expected {expected}", name)
 
 
 def _number(value, name, *, fraction=False):
     if value is None:
         return
     if type(value) not in (int, float):
-        _fail("invalid_number", f"{name} must be an int, float or None, got {shown(value)}", name)
+        _fail("invalid_number", f"{name} = {shown(value)}. Expected an int, float or None", name)
     try:
         valid = isfinite(value)
     except OverflowError:
         valid = False
     if not valid or value < 0 or (fraction and value > 1):
         limit = "a fraction from 0 to 1" if fraction else "a finite volume, at least 0"
-        _fail("invalid_number", f"{name} must be {limit}, got {shown(value)}", name)
+        _fail("invalid_number", f"{name} = {shown(value)}. Expected {limit}", name)
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,8 @@ class Membership:
         if self.stop is not None:
             _date(self.stop, "stop")
             if self.stop <= self.start:
-                _fail("invalid_interval", f"stop {self.stop} must be later than start {self.start}", "stop")
+                _fail("invalid_interval",
+                      f"stop = {self.stop}. Expected a date later than start {self.start}", "stop")
         _number(self.factor, "factor", fraction=True)
         _number(self.injection_loss, "injection_loss", fraction=True)
 
@@ -106,7 +107,7 @@ def _memberships(memberships):
     groups = {}
     for membership in _iterable(memberships, "memberships", code="invalid_record"):
         if type(membership) is not Membership:
-            _fail("invalid_record", f"memberships must hold Membership, got {shown(membership)}",
+            _fail("invalid_record", f"memberships holds {shown(membership)}. Expected Membership records",
                   "memberships")
         key = membership.completion_id, membership.pattern_id
         groups.setdefault(key, []).append(membership)
@@ -115,8 +116,9 @@ def _memberships(memberships):
         group.sort(key=lambda m: m.start)
         for previous, current in zip(group, group[1:]):
             if previous.stop is None or current.start < previous.stop:
-                _fail("overlapping_membership", f"completion {shown(current.completion_id)} in pattern "
-                      f"{shown(current.pattern_id)} has intervals that overlap from {current.start}",
+                _fail("overlapping_membership", f"completion_id = {shown(current.completion_id)} in pattern "
+                      f"{shown(current.pattern_id)} overlaps from {current.start}. Expected "
+                      f"disjoint intervals",
                       "memberships")
         result.extend(group)
     return tuple(result)
@@ -138,7 +140,7 @@ def assign_monthly(months: Iterable[date],
         _date(month, "months", month=True)
     if len(set(months)) != len(months):
         repeated = next(month for month in months if months.count(month) > 1)
-        _fail("duplicate_month", f"months repeats {repeated}; requested months must be unique", "months")
+        _fail("duplicate_month", f"months repeats {repeated}. Expected unique months", "months")
     memberships = _memberships(memberships)
     rows = [Assignment(month, m.completion_id, m.pattern_id, m.factor, m.injection_loss)
             for month in months for m in _active(month, memberships)]
@@ -158,11 +160,13 @@ def allocate_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable[
     seen = set()
     for observation in observations:
         if type(observation) is not CompletionVolume:
-            _fail("invalid_record", f"volumes must hold CompletionVolume, got {shown(observation)}", "volumes")
+            _fail("invalid_record",
+                  f"volumes holds {shown(observation)}. Expected CompletionVolume records", "volumes")
         key = observation.month, observation.completion_id
         if key in seen:
-            _fail("duplicate_observation", f"completion {shown(observation.completion_id)} has two records "
-                  f"for {observation.month}; give one per completion and month", "volumes")
+            _fail("duplicate_observation",
+                  f"completion_id = {shown(observation.completion_id)} has two records for "
+                  f"{observation.month}. Expected one per completion and month", "volumes")
         seen.add(key)
     rows = []
     for observation in sorted(observations, key=lambda o: (o.month, o.completion_id)):
@@ -170,8 +174,9 @@ def allocate_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable[
                          if m.completion_id == observation.completion_id),
                         key=lambda m: m.pattern_id)
         if not active:
-            _fail("missing_membership", f"completion {shown(observation.completion_id)} has no membership "
-                  f"active on {observation.month}", "memberships")
+            _fail("missing_membership",
+                  f"completion_id = {shown(observation.completion_id)} has no membership on "
+                  f"{observation.month}. Expected an active membership", "memberships")
         for m in active:
             production = (None if observation.production is None or m.factor is None
                           else observation.production * m.factor)
@@ -180,7 +185,8 @@ def allocate_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable[
                          observation.injection * m.factor * (1 - m.injection_loss))
             for value in (production, injection):
                 if value is not None and not isfinite(value):
-                    _fail("nonfinite_result", f"allocation of completion {shown(observation.completion_id)} in "
+                    _fail("nonfinite_result",
+                          f"allocation of completion {shown(observation.completion_id)} in "
                           f"{volume_unit} is not representable as a finite number", "volumes")
             rows.append(AllocatedVolume(observation.month, observation.completion_id,
                                         m.pattern_id, production, injection, volume_unit,

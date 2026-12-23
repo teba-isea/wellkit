@@ -23,10 +23,10 @@ def _fail(code, message, field=None):
 def _number(value, code, name):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail(code, f"{name} must be a finite int or float, got {shown(value)}", name)
+            _fail(code, f"{name} = {shown(value)}. Expected a finite int or float", name)
         return float(value)
     except OverflowError:
-        _fail(code, f"{name} exceeds float range, got {shown(value)}", name)
+        _fail(code, f"{name} = {shown(value)}. Expected a number within float range", name)
 
 
 def _finite(value):
@@ -44,7 +44,8 @@ class RadialWell:
 
     def __post_init__(self):
         if not isinstance(self.well_id, str) or not self.well_id.strip():
-            _fail("invalid_identity", f"well_id must be a nonblank string, got {shown(self.well_id)}", "well_id")
+            _fail("invalid_identity",
+                  f"well_id = {shown(self.well_id)}. Expected a nonblank string", "well_id")
         for field in ("x", "y", "rate"):
             object.__setattr__(self, field, _number(getattr(self, field), "invalid_number", field))
 
@@ -126,7 +127,8 @@ def _trace(wells, *, bounds, seed_count, seed_radius, step, stop_radius,
                 if cancel is not None:
                     decision = cancel()
                     if type(decision) is not bool:
-                        _fail("invalid_cancel", f"cancel must return a bool, got {shown(decision)}", "cancel")
+                        _fail("invalid_cancel",
+                              f"cancel returned {shown(decision)}. Expected a bool", "cancel")
                     if decision:
                         lines.append(Streamline(source.well_id, index, tuple(points),
                                                 "cancelled", None, steps))
@@ -193,32 +195,32 @@ def trace_streamlines(wells: Iterable[RadialWell], *, coordinate_space: str, len
     This is a geometric model, without physical speed or travel time.
     """
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", f"coordinate_space must be 'projected', "
-              f"got {shown(coordinate_space)}", "coordinate_space")
+        _fail("invalid_coordinate_space",
+              f"coordinate_space = {shown(coordinate_space)}. Expected 'projected'", "coordinate_space")
     if length_unit not in ("m", "km", "ft"):
-        _fail("invalid_unit", f"length_unit must be m, km or ft, got {shown(length_unit)}", "length_unit")
+        _fail("invalid_unit", f"length_unit = {shown(length_unit)}. Expected m, km or ft", "length_unit")
     if rate_unit not in ("m3/day", "bbl/day"):
-        _fail("invalid_unit", f"rate_unit must be m3/day or bbl/day, got {shown(rate_unit)}", "rate_unit")
+        _fail("invalid_unit", f"rate_unit = {shown(rate_unit)}. Expected m3/day or bbl/day", "rate_unit")
     try:
         wells, bounds = tuple(wells), tuple(bounds)
     except TypeError:
-        _fail("invalid_input", "wells and metric_bounds must be iterable", "metric_bounds")
+        _fail("invalid_input", "wells or metric_bounds is not iterable. Expected iterables", "metric_bounds")
     if any(type(well) is not RadialWell for well in wells):
-        _fail("invalid_well", "wells must hold RadialWell records", "wells")
+        _fail("invalid_well", "wells holds another kind of item. Expected RadialWell records", "wells")
     if len({well.well_id for well in wells}) != len(wells):
-        _fail("duplicate_well", "well_id values must be unique", "wells")
+        _fail("duplicate_well", "well_id repeats in wells. Expected unique values", "wells")
     if len(bounds) != 4:
-        _fail("invalid_bounds", f"metric_bounds must be xmin, ymin, xmax, ymax in {length_unit}, "
-              f"got {len(bounds)} values", "metric_bounds")
+        _fail("invalid_bounds", f"metric_bounds = {len(bounds)} values. Expected xmin, ymin, xmax, ymax in "
+              f"{length_unit}", "metric_bounds")
     bounds = tuple(_number(v, "invalid_bounds", "metric_bounds") for v in bounds)
     if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
-        _fail("invalid_bounds", f"metric_bounds {bounds} {length_unit} must have positive width and height",
+        _fail("invalid_bounds", f"metric_bounds = {bounds} {length_unit}. Expected positive width and height",
               "metric_bounds")
     if type(seed_count) is not int or not 1 <= seed_count <= 1024:
-        _fail("invalid_limit", f"seed_count must be an integer from 1 to 1024 seeds, got {shown(seed_count)}",
+        _fail("invalid_limit", f"seed_count = {shown(seed_count)}. Expected an integer from 1 to 1024 seeds",
               "seed_count")
     if type(max_steps) is not int or not 1 <= max_steps <= 100000:
-        _fail("invalid_limit", f"max_steps must be an integer from 1 to 100000 steps, got {shown(max_steps)}",
+        _fail("invalid_limit", f"max_steps = {shown(max_steps)}. Expected an integer from 1 to 100000 steps",
               "max_steps")
     if sum(well.rate > 0 for well in wells) * seed_count * max_steps > 1000000:
         _fail("invalid_limit", "injectors x seed_count x max_steps exceeds the limit of 1000000 steps",
@@ -228,11 +230,11 @@ def trace_streamlines(wells: Iterable[RadialWell], *, coordinate_space: str, len
     stop_radius = _number(stop_radius, "invalid_setting", "metric_stop_radius")
     tolerance = _number(cancellation_tolerance, "invalid_setting", "cancellation_tolerance")
     if not (seed_radius > stop_radius > 0 and step > 0 and 0 <= tolerance < 1):
-        _fail("invalid_setting", f"require metric_seed_radius > metric_stop_radius > 0 {length_unit}, "
-              f"metric_step > 0 {length_unit} and 0 <= cancellation_tolerance < 1; got {seed_radius}, "
-              f"{stop_radius}, {step} and {tolerance}", "controls")
+        _fail("invalid_setting", f"controls = {seed_radius}, {stop_radius}, {step} and {tolerance}. Expected "
+              f"metric_seed_radius > metric_stop_radius > 0 {length_unit}, metric_step > 0 "
+              f"{length_unit}, 0 <= cancellation_tolerance < 1", "controls")
     if cancel is not None and not callable(cancel):
-        _fail("invalid_cancel", f"cancel must be callable or None, got {shown(cancel)}", "cancel")
+        _fail("invalid_cancel", f"cancel = {shown(cancel)}. Expected callable or None", "cancel")
     lines, cancelled = _trace(tuple(sorted(wells, key=lambda well: well.well_id)),
                               bounds=bounds, seed_count=seed_count, seed_radius=seed_radius,
                               step=step, stop_radius=stop_radius, max_steps=max_steps,

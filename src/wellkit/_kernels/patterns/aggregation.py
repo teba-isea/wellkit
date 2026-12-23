@@ -20,13 +20,14 @@ def _fail(code, message, field=None):
 
 def _identity(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 def _ids(values):
     if isinstance(values, str):
-        _fail("invalid_selection", f"completion_ids must be an iterable of identities, "
-              f"not the string {shown(values)}", "completion_ids")
+        _fail("invalid_selection",
+              f"completion_ids = {shown(values)}. Expected an iterable of identities, not one "
+              f"string", "completion_ids")
     ids = set()
     for value in _iterable(values, "completion_ids", code="invalid_selection"):
         _identity(value, "completion_ids")
@@ -53,12 +54,13 @@ class Selection:
         merged = {}
         for key, completions in _pairs(self.members, "members", code="invalid_selection"):
             if type(key) is not PatternKey:
-                _fail("invalid_selection", f"members must pair a PatternKey with completion IDs, "
-                      f"got {shown(key)}", "members")
+                _fail("invalid_selection",
+                      f"members holds key {shown(key)}. Expected a PatternKey paired with "
+                      f"completion IDs", "members")
             merged.setdefault(key, set()).update(_ids(completions))
         members = tuple((key, tuple(sorted(ids))) for key, ids in sorted(merged.items()) if ids)
         if len(members) > 5:
-            _fail("selection_scope", f"got {len(members)} distinct patterns; at most 5 are supported",
+            _fail("selection_scope", f"selection holds {len(members)} patterns. Expected at most 5",
                   "members")
         object.__setattr__(self, "members", members)
 
@@ -86,7 +88,7 @@ class Selection:
 
 def _selection(value, name):
     if type(value) is not Selection:
-        _fail("invalid_selection", f"{name} must be a Selection, got {shown(value)}", name)
+        _fail("invalid_selection", f"{name} = {shown(value)}. Expected a Selection", name)
     return {key: set(ids) for key, ids in value.members}
 
 
@@ -100,10 +102,10 @@ class MonthlyContribution:
 
     def __post_init__(self):
         if type(self.month) is not date or self.month.day != 1:
-            _fail("invalid_month", f"month must be the first day of a month as a date, "
-                  f"got {shown(self.month)}", "month")
+            _fail("invalid_month",
+                  f"month = {shown(self.month)}. Expected the first day of a month as a date", "month")
         if type(self.pattern) is not PatternKey:
-            _fail("invalid_identity", f"pattern must be a PatternKey, got {shown(self.pattern)}", "pattern")
+            _fail("invalid_identity", f"pattern = {shown(self.pattern)}. Expected a PatternKey", "pattern")
         _identity(self.completion_id, "completion_id")
         _identity(self.record_id, "record_id")
         if self.value is not None:
@@ -112,7 +114,7 @@ class MonthlyContribution:
             except OverflowError:
                 valid = False
             if not valid:
-                _fail("invalid_number", f"value must be a finite int, float or None, got {shown(self.value)}",
+                _fail("invalid_number", f"value = {shown(self.value)}. Expected a finite int, float or None",
                       "value")
 
 
@@ -131,18 +133,19 @@ def _reduce(contributions, selection, unit, zero_policy, average):
     members = _selection(selection, "selection")
     _identity(unit, "unit")
     if zero_policy not in ("include", "exclude"):
-        _fail("invalid_zero_policy", f"zero_policy must be include or exclude, got {shown(zero_policy)}",
+        _fail("invalid_zero_policy", f"zero_policy = {shown(zero_policy)}. Expected include or exclude",
               "zero_policy")
     groups, seen = {}, set()
     for row in _iterable(contributions, "contributions", code="invalid_record"):
         if type(row) is not MonthlyContribution:
-            _fail("invalid_record", f"contributions must hold MonthlyContribution, got {shown(row)}",
+            _fail("invalid_record", f"contributions holds {shown(row)}. Expected MonthlyContribution records",
                   "contributions")
         identity = row.month, row.pattern, row.completion_id, row.record_id
         if identity in seen:
-            _fail("duplicate_contribution", f"record {shown(row.record_id)} of completion "
-                  f"{shown(row.completion_id)} in {row.month} appears twice; one row per "
-                  "month, pattern, completion and record", "contributions")
+            _fail("duplicate_contribution",
+                  f"record_id = {shown(row.record_id)} of completion {shown(row.completion_id)} "
+                  f"repeats in {row.month}. Expected one row per month, pattern, completion and "
+                  f"record", "contributions")
         seen.add(identity)
         if row.completion_id in members.get(row.pattern, frozenset()):
             groups.setdefault((row.month, row.pattern), []).append(row)

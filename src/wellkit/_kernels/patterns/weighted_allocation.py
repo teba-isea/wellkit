@@ -30,9 +30,9 @@ def _records(values, kind, name):
     try:
         values = tuple(values)
     except TypeError:
-        _fail("invalid_record", f"{name} must be an iterable of {kind.__name__}, got {shown(values)}", name)
+        _fail("invalid_record", f"{name} = {shown(values)}. Expected an iterable of {kind.__name__}", name)
     if any(type(value) is not kind for value in values):
-        _fail("invalid_record", f"{name} must hold {kind.__name__} records", name)
+        _fail("invalid_record", f"{name} holds another kind of item. Expected {kind.__name__} records", name)
     return values
 
 
@@ -46,9 +46,9 @@ def _text(value):
 
 def _units(rate_unit, rate_basis):
     if rate_unit not in ("m3/day", "bbl/day"):
-        _fail("invalid_unit", f"rate_unit must be m3/day or bbl/day, got {shown(rate_unit)}", "rate_unit")
+        _fail("invalid_unit", f"rate_unit = {shown(rate_unit)}. Expected m3/day or bbl/day", "rate_unit")
     if rate_basis != "reservoir":
-        _fail("invalid_rate_basis", f"rate_basis must be 'reservoir', got {shown(rate_basis)}", "rate_basis")
+        _fail("invalid_rate_basis", f"rate_basis = {shown(rate_basis)}. Expected 'reservoir'", "rate_basis")
 
 
 def _finite(value):
@@ -77,15 +77,16 @@ class SeedWeight:
 
     def __post_init__(self):
         if not isinstance(self.injector_id, str) or not self.injector_id.strip():
-            _fail("invalid_identity", f"injector_id must be a nonblank string, "
-                  f"got {shown(self.injector_id)}", "injector_id")
+            _fail("invalid_identity",
+                  f"injector_id = {shown(self.injector_id)}. Expected a nonblank string", "injector_id")
         if type(self.seed_index) is not int or self.seed_index < 0:
-            _fail("invalid_seed_index", f"seed_index must be an integer of at least 0, "
-                  f"got {shown(self.seed_index)}", "seed_index")
+            _fail("invalid_seed_index",
+                  f"seed_index = {shown(self.seed_index)}. Expected an integer of at least 0", "seed_index")
         if (type(self.numerator) is not int or type(self.denominator) is not int or
                 not 0 <= self.numerator <= self.denominator or self.denominator <= 0):
-            _fail("invalid_weight", f"share must be integers with 0 <= numerator <= denominator and "
-                  f"denominator > 0, got {shown(self.numerator)}/{shown(self.denominator)}", "numerator")
+            _fail("invalid_weight",
+                  f"share = {shown(self.numerator)}/{shown(self.denominator)}. Expected integers "
+                  f"with 0 <= numerator <= denominator and denominator > 0", "numerator")
         fraction = Fraction(self.numerator, self.denominator)
         object.__setattr__(self, "numerator", fraction.numerator)
         object.__setattr__(self, "denominator", fraction.denominator)
@@ -158,18 +159,21 @@ def allocate_weighted(injectors: Iterable[Injector], producers: Iterable[Produce
     by_i = {row.injector_id: row for row in injectors}
     by_p = {row.producer_id: row for row in producers}
     if len(by_i) != len(injectors) or len(by_p) != len(producers):
-        _fail("duplicate_well", "each injector_id and producer_id must appear once", "injectors")
+        _fail("duplicate_well", "injector_id or producer_id repeats. Expected each once", "injectors")
     if by_i.keys() & by_p.keys():
-        _fail("ambiguous_role", f"{shown(min(by_i.keys() & by_p.keys()))} is both an injector and a producer",
+        _fail("ambiguous_role",
+              f"well_id = {shown(min(by_i.keys() & by_p.keys()))} is both injector and producer. "
+              f"Expected one role",
               "producers")
 
     def check_seed(row):
         if row.injector_id not in by_i:
-            _fail("unknown_injector", f"a seed refers to undeclared injector {shown(row.injector_id)}",
+            _fail("unknown_injector", f"injector_id = {shown(row.injector_id)}. Expected a declared injector",
                   "injector_id")
         if row.seed_index >= by_i[row.injector_id].seed_count:
-            _fail("invalid_seed_index", f"seed_index {shown(row.seed_index)} of {shown(row.injector_id)} must be "
-                  f"below its seed_count {shown(by_i[row.injector_id].seed_count)}", "seed_index")
+            _fail("invalid_seed_index",
+                  f"seed_index = {shown(row.seed_index)} of {shown(row.injector_id)}. Expected a "
+                  f"value below seed_count {shown(by_i[row.injector_id].seed_count)}", "seed_index")
         return row.injector_id, row.seed_index
 
     declared = {key: Fraction(0) for key in by_i}
@@ -178,15 +182,18 @@ def allocate_weighted(injectors: Iterable[Injector], producers: Iterable[Produce
     for row in weights:
         key = check_seed(row)
         if key in by_seed:
-            _fail("duplicate_weight", f"seed {row.seed_index} of {shown(row.injector_id)} has two weights",
+            _fail("duplicate_weight",
+                  f"seed_index = {row.seed_index} of {shown(row.injector_id)} has two weights. "
+                  f"Expected one",
                   "weights")
         by_seed[key] = row.fraction
         declared[row.injector_id] += row.fraction
         weight_count[row.injector_id] += 1
     for injector_id, share in declared.items():
         if share > 1:
-            _fail("overallocated_weights", f"declared shares of {shown(injector_id)} add to more than 1 "
-                  "of its flow; no tolerance or normalization is applied", "weights")
+            _fail("overallocated_weights",
+                  f"shares of {shown(injector_id)} add to more than 1. Expected at most 1 (no "
+                  f"tolerance or normalization)", "weights")
 
     seen, pairs = set(), {}
     counts = {key: {status: 0 for status in ("arrived", "terminated", "incomplete")} for key in by_i}
@@ -194,17 +201,21 @@ def allocate_weighted(injectors: Iterable[Injector], producers: Iterable[Produce
     for row in terminations:
         key = check_seed(row)
         if key in seen:
-            _fail("duplicate_seed", f"seed {row.seed_index} of {shown(row.injector_id)} has two outcomes",
+            _fail("duplicate_seed",
+                  f"seed_index = {row.seed_index} of {shown(row.injector_id)} has two outcomes. "
+                  f"Expected one",
                   "outcomes")
         seen.add(key)
         if key not in by_seed:
-            _fail("missing_weight", f"seed {row.seed_index} of {shown(row.injector_id)} has an outcome "
-                  "but no weight", "weights")
+            _fail("missing_weight",
+                  f"seed_index = {row.seed_index} of {shown(row.injector_id)} has no weight. "
+                  f"Expected one for each outcome", "weights")
         counts[row.injector_id][row.status] += 1
         shares[row.injector_id][row.status] += by_seed[key]
         if row.status == "arrived":
             if row.producer_id not in by_p:
-                _fail("unknown_producer", f"an arrival refers to undeclared producer {shown(row.producer_id)}",
+                _fail("unknown_producer",
+                      f"producer_id = {shown(row.producer_id)}. Expected a declared producer",
                       "producer_id")
             pair = row.injector_id, row.producer_id
             count, fraction = pairs.get(pair, (0, Fraction(0)))
@@ -252,7 +263,9 @@ def allocate_equal_seeds(injectors: Iterable[Injector], producers: Iterable[Prod
     """
     injectors = _records(injectors, Injector, "injectors")
     if sum(row.seed_count for row in injectors) > MAX_EQUAL_SEEDS:
-        _fail("invalid_limit", f"equal-seed allocation supports at most {MAX_EQUAL_SEEDS} declared seeds",
+        _fail("invalid_limit",
+              f"seed_count adds to more than {MAX_EQUAL_SEEDS}. Expected at most {MAX_EQUAL_SEEDS}"
+              f" declared seeds",
               "seed_count")
     weights = tuple(SeedWeight(row.injector_id, index, 1, row.seed_count)
                     for row in injectors for index in range(row.seed_count))
@@ -280,21 +293,26 @@ def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[
     """
     _units(rate_unit, rate_basis)
     if type(injector) is not Injector or injector.net_rate <= 0:
-        _fail("invalid_isolated_source", f"injector must be an Injector with net_rate above 0 {rate_unit}, "
-              f"got {shown(injector)}", "injector")
+        _fail("invalid_isolated_source",
+              f"injector = {shown(injector)}. Expected an Injector with net_rate above 0 "
+              f"{rate_unit}", "injector")
     try:
         boundaries = tuple(boundaries_in_turns)
     except TypeError:
-        _fail("invalid_partition", f"boundaries_in_turns must be an iterable of int or Fraction, "
-              f"got {shown(boundaries_in_turns)}", "boundaries_in_turns")
+        _fail("invalid_partition",
+              f"boundaries_in_turns = {shown(boundaries_in_turns)}. Expected an iterable of int "
+              f"or Fraction", "boundaries_in_turns")
     if (len(boundaries) != injector.seed_count+1 or
             any(type(value) not in (int, Fraction) for value in boundaries)):
-        _fail("invalid_partition", f"boundaries_in_turns must hold int or Fraction values, one more than "
-              f"seed_count {shown(injector.seed_count)}", "boundaries_in_turns")
+        _fail("invalid_partition",
+              f"boundaries_in_turns holds another type or count. Expected int or Fraction values, "
+              f"one more than seed_count {shown(injector.seed_count)}", "boundaries_in_turns")
     boundaries = tuple(Fraction(value) for value in boundaries)
     if (boundaries[0] != 0 or boundaries[-1] != 1 or
             any(a >= b for a, b in zip(boundaries, boundaries[1:]))):
-        _fail("invalid_partition", "boundaries_in_turns must increase strictly from 0 to 1 turn",
+        _fail("invalid_partition",
+              "boundaries_in_turns do not increase. Expected values rising strictly from 0 to 1 "
+              "turn",
               "boundaries_in_turns")
     weights = tuple(SeedWeight(injector.injector_id, index, (b-a).numerator, (b-a).denominator)
                     for index, (a, b) in enumerate(zip(boundaries, boundaries[1:])))

@@ -22,7 +22,7 @@ def _fail(code, message, field=None):
 
 def _label(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class ProjectedMember:
             except OverflowError:
                 valid = False
             if not valid:
-                _fail("invalid_coordinate", f"{name} must be a finite int or float, got {shown(value)}", name)
+                _fail("invalid_coordinate", f"{name} = {shown(value)}. Expected a finite int or float", name)
         object.__setattr__(self, "x", float(self.x))
         object.__setattr__(self, "y", float(self.y))
 
@@ -97,23 +97,25 @@ def planar_geometry(members: Iterable[ProjectedMember], *, coordinate_space: str
     One point or a collinear segment has an unclosed contour and zero area.
     """
     if coordinate_space != "projected":
-        _fail("invalid_coordinate_space", f"coordinate_space must be 'projected', "
-              f"got {shown(coordinate_space)}", "coordinate_space")
+        _fail("invalid_coordinate_space",
+              f"coordinate_space = {shown(coordinate_space)}. Expected 'projected'", "coordinate_space")
     if length_unit not in ("m", "km", "ft"):
-        _fail("invalid_unit", f"length_unit must be m, km or ft, got {shown(length_unit)}", "length_unit")
+        _fail("invalid_unit", f"length_unit = {shown(length_unit)}. Expected m, km or ft", "length_unit")
     _label(center_role, "center_role")
     try:
         rows = tuple(members)
     except TypeError:
-        _fail("invalid_member", f"members must be an iterable, got {shown(members)}", "members")
+        _fail("invalid_member", f"members = {shown(members)}. Expected an iterable", "members")
     if any(type(row) is not ProjectedMember for row in rows):
-        _fail("invalid_member", "members must hold ProjectedMember records", "members")
+        _fail("invalid_member",
+              "members holds another kind of item. Expected ProjectedMember records", "members")
     if len({row.member_id for row in rows}) != len(rows):
-        _fail("duplicate_member", "member_id values must be unique", "members")
+        _fail("duplicate_member", "member_id repeats in members. Expected unique values", "members")
     centers = [row for row in rows if row.role == center_role]
     if len(centers) != 1:
-        _fail("ambiguous_center", f"center_role {shown(center_role)} matches {len(centers)} members; "
-              "exactly 1 is required", "center_role")
+        _fail("ambiguous_center",
+              f"center_role = {shown(center_role)} matches {len(centers)} members. Expected "
+              f"exactly 1", "center_role")
     center = centers[0]
     contour = _hull((row.x, row.y) for row in rows)
     area = 0.0

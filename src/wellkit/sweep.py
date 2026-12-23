@@ -52,7 +52,8 @@ _IDENTITY = PermeabilityTensor(1, 0, 1, tensor_unit="relative")
 class WellField:
     """Wells with signed reservoir-volume rates and the units they share.
 
-    Positive rate injects, negative produces, zero is inactive.
+    Positive rate injects, negative produces, zero is inactive. Items that are not
+    ``RadialWell`` are rejected with ``invalid_well`` by ``trace`` and ``fronts``.
     """
 
     wells: tuple[RadialWell, ...]
@@ -82,7 +83,7 @@ class Anisotropic:
 
     def __post_init__(self):
         if type(self.tensor) is not PermeabilityTensor:
-            _reject("invalid_tensor", f"tensor must be a PermeabilityTensor, got {shown(self.tensor)}",
+            _reject("invalid_tensor", f"tensor = {shown(self.tensor)}. Expected a PermeabilityTensor",
                     "tensor")
         object.__setattr__(self, "origin", self.tensor.to_physical((0, 0), origin=self.origin))
 
@@ -125,8 +126,9 @@ def _frame(permeability):
         return _IDENTITY, (0.0, 0.0)
     if type(permeability) is Anisotropic:
         return permeability.tensor, permeability.origin
-    _reject("invalid_field", "permeability must be Isotropic() or Anisotropic(tensor=..., origin=...), "
-            f"got {shown(permeability)}", "permeability")
+    _reject("invalid_field",
+          f"permeability = {shown(permeability)}. Expected Isotropic() or Anisotropic(tensor=..., "
+          f"origin=...)", "permeability")
 
 
 _ANISOTROPIC = "Anisotropic permeability is experimental and may change in any minor release."
@@ -134,14 +136,14 @@ _ANISOTROPIC = "Anisotropic permeability is experimental and may change in any m
 
 def _field(value):
     if type(value) is not WellField:
-        _reject("invalid_well_field", f"well_field must be a WellField, got {shown(value)}", "well_field")
+        _reject("invalid_well_field", f"well_field = {shown(value)}. Expected a WellField", "well_field")
     return dict(coordinate_space=value.coordinate_space, length_unit=value.length_unit,
                 rate_unit=value.rate_unit, rate_basis=value.rate_basis)
 
 
 def _controls(value, kind, name):
     if type(value) is not kind:
-        _reject("invalid_controls", f"{name} must be {kind.__name__}, got {shown(value)}", name)
+        _reject("invalid_controls", f"{name} = {shown(value)}. Expected {kind.__name__}", name)
     return vars(value)
 
 
@@ -206,7 +208,8 @@ def _termination(outcome):
     if type(outcome) is SeedTermination:
         return outcome
     if type(outcome) is not Streamline:
-        _reject("invalid_record", f"outcomes must hold Streamline or SeedTermination, got {shown(outcome)}",
+        _reject("invalid_record",
+              f"outcomes holds {shown(outcome)}. Expected Streamline or SeedTermination records",
                 "outcomes")
     mapped, = seed_outcomes((outcome,))
     return mapped
@@ -228,8 +231,9 @@ def allocate(injectors: Iterable[Injector], producers: Iterable[Producer],
     if type(weighting) is ExplicitWeights:
         return allocate_weighted(injectors, producers, weighting.weights, terminations,
                                  rate_unit=rate_unit, rate_basis=rate_basis)
-    _reject("invalid_weighting", "weighting must be EqualSeeds() or ExplicitWeights(weights=...), "
-            f"got {shown(weighting)}", "weighting")
+    _reject("invalid_weighting",
+          f"weighting = {shown(weighting)}. Expected EqualSeeds() or ExplicitWeights(weights=...)",
+          "weighting")
 
 
 def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[int | Fraction], *,

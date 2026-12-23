@@ -34,15 +34,15 @@ def _fail(code, message, field=None):
 def _number(value, code, name):
     try:
         if type(value) not in (int, float) or not isfinite(value):
-            _fail(code, f"{name} must be a finite int or float, got {shown(value)}", name)
+            _fail(code, f"{name} = {shown(value)}. Expected a finite int or float", name)
         return float(value)
     except OverflowError:
-        _fail(code, f"{name} exceeds float range, got {shown(value)}", name)
+        _fail(code, f"{name} = {shown(value)}. Expected a number within float range", name)
 
 
 def _label(value, name):
     if not isinstance(value, str) or not value.strip():
-        _fail("invalid_identity", f"{name} must be a nonblank string, got {shown(value)}", name)
+        _fail("invalid_identity", f"{name} = {shown(value)}. Expected a nonblank string", name)
 
 
 @dataclass(frozen=True)
@@ -58,9 +58,9 @@ class GeographicMember:
         lat = _number(self.latitude, "invalid_coordinate", "latitude")
         lon = _number(self.longitude, "invalid_coordinate", "longitude")
         if not -90 <= lat <= 90:
-            _fail("invalid_coordinate", f"latitude must be from -90 to 90 degrees, got {lat}", "latitude")
+            _fail("invalid_coordinate", f"latitude = {lat}. Expected from -90 to 90 degrees", "latitude")
         if not -180 <= lon <= 180:
-            _fail("invalid_coordinate", f"longitude must be from -180 to 180 degrees, got {lon}",
+            _fail("invalid_coordinate", f"longitude = {lon}. Expected from -180 to 180 degrees",
                   "longitude")
         object.__setattr__(self, "latitude", lat)
         object.__setattr__(self, "longitude", -180.0 if lon == 180 else lon)
@@ -105,8 +105,8 @@ class GeographicLibBackend:
         self._geodesic = geodesic.Geodesic.WGS84
         self.name = f"GeographicLib {package.__version__}"
         if self._geodesic.a != WGS84_A or self._geodesic.f != WGS84_F:
-            _fail("invalid_backend", f"the adapter requires the WGS84 ellipsoid a={WGS84_A} m, "
-                  f"got a={shown(self._geodesic.a)}", "backend")
+            _fail("invalid_backend",
+                  f"backend a = {shown(self._geodesic.a)} m. Expected the WGS84 value {WGS84_A} m", "backend")
 
     def inverse(self, lat1: float, lon1: float, lat2: float, lon2: float) -> InverseGeodesic:
         coordinates = (_number(value, "invalid_coordinate", name)
@@ -147,8 +147,9 @@ def _backend(backend):
             not isinstance(getattr(backend, "name", None), str) or not backend.name.strip() or
             not callable(getattr(backend, "inverse", None)) or
             not callable(getattr(backend, "polygon_area", None))):
-        _fail("invalid_backend", f"backend must provide a={WGS84_A} m, f={WGS84_F}, a nonblank name, "
-              f"inverse and polygon_area, got {shown(backend)}", "backend")
+        _fail("invalid_backend",
+              f"backend = {shown(backend)}. Expected a={WGS84_A} m, f={WGS84_F}, a nonblank name, "
+              f"inverse and polygon_area", "backend")
 
 
 def _inverse(backend, p, q):
@@ -158,7 +159,7 @@ def _inverse(backend, p, q):
         raise GeodesicError("backend_failure", f"inverse geodesic of {backend.name} failed",
                             "backend") from error
     if type(result) is not InverseGeodesic:
-        _fail("invalid_backend_result", f"inverse must return InverseGeodesic, got {shown(result)}",
+        _fail("invalid_backend_result", f"inverse returned {shown(result)}. Expected InverseGeodesic",
               "backend")
     distance = _number(result.distance_m, "invalid_backend_result", "distance_m")
     azimuth = _number(result.initial_azimuth_deg, "invalid_backend_result", "initial_azimuth_deg")
@@ -187,17 +188,19 @@ def _local_points(rows):
         largest = max(gap for gap, _ in gaps)
         winners = [i for gap, i in gaps if gap == largest]
         if len(winners) != 1:
-            _fail("ambiguous_unwrap", f"longitudes have {len(winners)} equal largest gaps of {largest} degrees",
+            _fail("ambiguous_unwrap",
+                  f"longitudes have {len(winners)} equal largest gaps of {largest} degrees",
                   "longitude")
         start = lons[(winners[0]+1) % len(lons)]
     points = tuple((row.longitude + (360 if row.longitude < start else 0), row.latitude) for row in rows)
     if (any(abs(p[1]) > MAX_ABS_LATITUDE for p in points) or
             max(p[0] for p in points)-min(p[0] for p in points) > MAX_LOCAL_SPAN or
             max(p[1] for p in points)-min(p[1] for p in points) > MAX_LOCAL_SPAN):
-        _fail("nonlocal_pattern", f"require |latitude| <= {MAX_ABS_LATITUDE:g} degrees and spans of at most "
-              f"{MAX_LOCAL_SPAN:g} degrees; got longitude span "
-              f"{max(p[0] for p in points) - min(p[0] for p in points):g} and latitude span "
-              f"{max(p[1] for p in points) - min(p[1] for p in points):g}", "members")
+        _fail("nonlocal_pattern",
+              f"members span longitude {max((p[0] for p in points)) - min((p[0] for p in points)):g}"
+              f" and latitude {max((p[1] for p in points)) - min((p[1] for p in points)):g} "
+              f"degrees. Expected |latitude| <= {MAX_ABS_LATITUDE:g} and spans of at most "
+              f"{MAX_LOCAL_SPAN:g} degrees", "members")
     return points, start
 
 
@@ -225,7 +228,7 @@ def geodesic_geometry(members: Iterable[GeographicMember], *, center_role: str, 
     if datum != "WGS84" or angular_unit != "degree":
         name, value, wanted = (("datum", datum, "WGS84") if datum != "WGS84"
                                else ("angular_unit", angular_unit, "degree"))
-        _fail("invalid_reference", f"{name} must be {wanted!r}, got {shown(value)}", name)
+        _fail("invalid_reference", f"{name} = {shown(value)}. Expected {wanted!r}", name)
     if backend is None:
         backend = GeographicLibBackend()
     _backend(backend)
@@ -233,15 +236,17 @@ def geodesic_geometry(members: Iterable[GeographicMember], *, center_role: str, 
     try:
         rows = tuple(members)
     except TypeError:
-        _fail("invalid_member", f"members must be an iterable, got {shown(members)}", "members")
+        _fail("invalid_member", f"members = {shown(members)}. Expected an iterable", "members")
     if any(type(row) is not GeographicMember for row in rows):
-        _fail("invalid_member", "members must hold GeographicMember records", "members")
+        _fail("invalid_member",
+              "members holds another kind of item. Expected GeographicMember records", "members")
     if len({row.member_id for row in rows}) != len(rows):
-        _fail("duplicate_member", "member_id values must be unique", "members")
+        _fail("duplicate_member", "member_id repeats in members. Expected unique values", "members")
     centers = [row for row in rows if row.role == center_role]
     if len(centers) != 1:
-        _fail("ambiguous_center", f"center_role {shown(center_role)} matches {len(centers)} members; "
-              "exactly 1 is required", "center_role")
+        _fail("ambiguous_center",
+              f"center_role = {shown(center_role)} matches {len(centers)} members. Expected "
+              f"exactly 1", "center_role")
     points, start = _local_points(rows)
     hull = _hull(points, backend)
     vertices = tuple((lat, lon) for lon, lat in hull)
