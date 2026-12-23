@@ -13,15 +13,16 @@ eligible periods. A free-b fit needs at least four. Use Arps equations 10 and
 the initial nominal decline D is in inverse days.
 [Arps (1945)](https://doi.org/10.2118/945228-G).
 
-Pass `base_weight="uniform"` for equal importance or
-`base_weight="active_days"` for importance proportional to reported
-producing exposure. Normalize the weights to sum to the number of retained
-periods. The raw residual is predicted midpoint rate minus measured active
-rate. The fit uses the bounded ordinary or soft-L1 objective and solver
-checks of [historical monthly Arps](historical-rate-window.md). The
-`IntervalRateFit` result records period-based exclusions, retained midpoint
-observations and weights, solver attempts and objective in squared rate
-units.
+Keywords `start` and `stop` keep the periods inside [start, stop); a bound that
+cuts a declared period is `invalid_window`. `weights` are (period start, weight)
+pairs, exactly one per usable period in the window; 0 excludes and None means all
+1. Weights proportional to reported active days give the exposure weighting. The
+raw residual is predicted midpoint rate minus measured active rate. The loss,
+solver checks and free-b rule are those of
+[historical monthly Arps](historical-rate-window.md#public-form). The
+`IntervalRateFit` result records `status`, `model` (None when a free b is not an
+ordinary answer), loss, period-based exclusions, retained midpoint observations
+and weights, solver attempts and `free_b`.
 
 Use one decline regime and intervals short relative to its decline time.
 For production distributed uniformly across an interval of length L, the
@@ -37,3 +38,15 @@ The installed-package [expectation](../evaluation/evaluate_interval_rate.py)
 recovers q0 = 900 bbl/day, D = 0.004/day and b = 0.6 from exact daily,
 weekly and irregular midpoint samples. The longest sample is 45 days,
 with initial D times L equal to 0.18.
+
+## Evidence
+
+These are curve-fitting and laboratory data, not well data. On 67 periods of 30
+days the Ceres curve-fitting data recover the printed m = 0.291861 and
+c = 0.131439 within 5e-5 and the printed final cost 1.056751, with b = 0
+([Ceres tutorial](http://ceres-solver.org/nnls_tutorial.html); Ceres stops on its
+function tolerance, short of the optimum in the fifth digit). The 154 points of
+[NIST StRD Bennett5](https://www.itl.nist.gov/div898/strd/nls/data/LINKS/DATA/Bennett5.dat),
+one day each at irregular days, recover the certified curve with b free in
+[0, 1] within 1e-4 and its residual sum of squares within 1e-3; rounding x to
+whole days moves the fifth digit.

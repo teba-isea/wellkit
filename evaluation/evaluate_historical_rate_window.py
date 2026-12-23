@@ -6,8 +6,13 @@ from math import exp, fsum, hypot, isclose
 from pathlib import Path
 import json
 import sys
+import warnings
 
-from wellkit import WellkitError, decline, production_clock as clock, statistical_decline
+from wellkit import ExperimentalWarning, WellkitError, decline, production_clock as clock, statistical_decline
+# The selection, weighting and solver-start rules below are those of the kernel that the
+# reserved-month comparison runs; check_public repeats through the public function every
+# call that it can express.
+from wellkit._kernels.decline.historical_rate_window import FitStart, fit as history_fit
 
 
 CASE = json.loads((Path(__file__).resolve().parents[1] /
@@ -40,6 +45,50 @@ def reports(*, noise=False):
     return tuple(rows)
 
 
+PUBLIC_KEYS = {"b", "b_bounds", "b_grid", "window_start", "window_stop", "start_rule", "weights"}
+PUBLIC_CHECKED = []
+
+
+def check_public(fitted, public, reports, keywords, **passed):
+    """Where the public function can express a kernel call, it must give the same curve.
+
+    Selection by age, last_n, recency or base weights and the solver starts exist only in
+    the comparison, so those calls are left to the kernel. The public function gives no
+    model for a free b that is on a bound or not identified.
+    """
+    given = {key: value for key, value in keywords.items() if value is not None}
+    if set(given) - PUBLIC_KEYS or ("weights" in given and "start_rule" in given):
+        return
+    if "weights" in given:
+        months = [o.month for o in fitted.observations]
+        months += [month for month, reason in fitted.exclusions if reason == "zero_weight"]
+        given["weights"] = [(month, given["weights"].get(month, 1)) for month in sorted(months)]
+    for old, new in (("window_start", "start"), ("window_stop", "stop")):
+        if old in given:
+            given[new] = given.pop(old)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ExperimentalWarning)
+        result = public(reports, **passed, **given)
+    PUBLIC_CHECKED.append(public.__name__)
+    if getattr(result, "model", None) is None:
+        assert "b_bounds" in given, (fitted.model, result)
+        return
+    for name, value in vars(fitted.model).items():
+        other = getattr(result.model, name)
+        if isinstance(value, float):
+            assert isclose(other, value, rel_tol=1e-9, abs_tol=1e-12), (name, value, other)
+        else:
+            assert other == value, (name, value, other)
+
+
+def kernel_and_public(source, *, history_start, cutoff, options, **kwargs):
+    fitted = history_fit(source, history_start=history_start, cutoff=cutoff, options=options,
+                         **kwargs)
+    check_public(fitted, decline.fit_monthly_rate_window, source, kwargs,
+                 history_start=history_start, cutoff=cutoff, options=options)
+    return fitted
+
+
 def explicit_weights():
     return {month(i): {2: 2, CASE["zero_weight_month"]: 0}.get(i, 1)
             for i in (1, 2, 4, 7, 8, 9, 11, 12)}
@@ -65,9 +114,8 @@ def fit(source=None, **kwargs):
     options = kwargs.pop("options", decline.RateTimeOptions(**BOUNDS))
     if "b_bounds" not in kwargs:
         kwargs.setdefault("b", .4)
-    return decline.fit_monthly_rate_window(reports() if source is None else source,
-                                           history_start=START, cutoff=CUTOFF, options=options,
-                                           **kwargs)
+    return kernel_and_public(reports() if source is None else source, history_start=START,
+                             cutoff=CUTOFF, options=options, **kwargs)
 
 
 def check_window():
@@ -189,14 +237,14 @@ def check_rejections_and_attempts():
     rejection("invalid_options", options=decline.RateTimeOptions(
         **BOUNDS, method="ransac", ransac=decline.RansacControls(seed=2, trials=3, threshold_bbl_day=4)))
 
-    poor = decline.FitStart(initial=(250, .015), max_nfev=1)
+    poor = FitStart(initial=(250, .015), max_nfev=1)
     diagnostics = rejection("fit_failed", primary=poor, start_rule="latest_peak")
     (failure,) = diagnostics["attempts"]
     assert failure["status"] == 0 and failure["evaluations"] == 1 and not failure["success"]
     assert failure["objective_bbl_day2"] > 0 and failure["message"]
     recovered = fit(start_rule="latest_peak", primary=poor, alternatives=(
-        decline.FitStart(method="dogbox", initial=(220, .01), max_nfev=1),
-        decline.FitStart(method="dogbox", initial=(170, .003)),
+        FitStart(method="dogbox", initial=(220, .01), max_nfev=1),
+        FitStart(method="dogbox", initial=(170, .003)),
         poor,
     ))
     assert [a.method for a in recovered.attempts] == ["trf", "dogbox", "dogbox"]
@@ -221,8 +269,8 @@ def late_fit(years, rates, *, unit=1, prior=300, loss_scale=None, rate_bounds=(1
         decline_bounds_per_day=decline_bounds, method="ordinary" if loss_scale is None else "soft_l1",
         loss_scale_bbl_day=None if loss_scale is None else loss_scale * unit,
     )
-    return decline.fit_monthly_rate_window(history, history_start=edges[0], cutoff=edges[-1],
-                                           options=options, b=0, **selection)
+    return kernel_and_public(history, history_start=edges[0], cutoff=edges[-1],
+                             options=options, b=0, **selection)
 
 
 def check_late_windows():
@@ -252,7 +300,7 @@ def check_plateau_and_controls():
     declining = (900, 700, 540, 420, 320, 250)
     for unit in (.01, 1, 100):
         for scale in (None, 10):
-            bad = decline.FitStart(initial=(900 * unit, .015))
+            bad = FitStart(initial=(900 * unit, .015))
             sh = dict(last_n=6, unit=unit, loss_scale=scale, primary=bad)
             try:
                 late_fit(10, declining, **sh)
@@ -263,7 +311,7 @@ def check_plateau_and_controls():
                 assert stalled["evaluations"] == 1 and "lower-decline" in stalled["message"]
             else:
                 raise AssertionError("accepted a vanishing explicit start")
-            good = decline.FitStart(method="dogbox", initial=(20000 * unit, .002))
+            good = FitStart(method="dogbox", initial=(20000 * unit, .002))
             fitted = late_fit(10, declining, alternatives=(good,), **sh)
             failed, winner = fitted.attempts
             assert not failed.success and winner.success and winner.method == "dogbox"
@@ -271,13 +319,13 @@ def check_plateau_and_controls():
 
     # A first-step stop is valid when already at a true optimum.
     flat = late_fit(10, (120, 120, 120), last_n=3,
-                    primary=decline.FitStart(method="dogbox", initial=(120, 0)))
+                    primary=FitStart(method="dogbox", initial=(120, 0)))
     assert flat.objective_bbl_day2 == 0 and flat.attempts[0].evaluations == 1
     noisy = late_fit(10, (100, 250, 100), last_n=3)
     # Check the same noisy optimum exactly at the boundary. TRF may stop
     # within objective tolerance while its iterate is still interior.
     noisy_boundary = late_fit(10, (100, 250, 100), last_n=3,
-                             primary=decline.FitStart(method="dogbox", initial=(150, 0)))
+                             primary=FitStart(method="dogbox", initial=(150, 0)))
     assert noisy_boundary.attempts[0].evaluations == 1
     assert ("decline_per_day", "lower") in noisy_boundary.attempts[0].active_bounds
     increasing = late_fit(10, (100, 150, 200), last_n=3)
@@ -289,7 +337,7 @@ def check_plateau_and_controls():
     # bound and decline at its positive lower bound. Every feasible curve
     # predicts even less, so this is a genuine constrained optimum.
     limited = late_fit(10, declining, last_n=6, decline_bounds=(.015, .02),
-                       primary=decline.FitStart(method="dogbox", initial=(20000, .015)))
+                       primary=FitStart(method="dogbox", initial=(20000, .015)))
     assert limited.attempts[0].success and limited.attempts[0].evaluations == 1
     assert limited.model.q0_bbl_day == 20000 and limited.model.decline_per_day == .015
 
@@ -302,9 +350,9 @@ def check_plateau_and_controls():
         length = (end - month).days
         age = (month - anchor).days + length / 2
         reports.append(clock.MonthlyReport(month, end, end, 10 * exp(-.005 * age) * length, length))
-    near_exact = decline.fit_monthly_rate_window(
+    near_exact = kernel_and_public(
         reports, history_start=anchor, cutoff=edges[-1], last_n=6, b=0,
-        primary=decline.FitStart(initial=(10, .005)),
+        primary=FitStart(initial=(10, .005)),
         options=decline.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, .02)),
     )
     assert near_exact.attempts[0].evaluations == 1
@@ -323,7 +371,7 @@ def review_fit(rates, *, year=2024, cap=20000, scale=None, free=False, **kwargs)
     options = decline.RateTimeOptions(
         rate_bounds_bbl_day=(1, cap), decline_bounds_per_day=(0, .02),
         method="ordinary" if scale is None else "soft_l1", loss_scale_bbl_day=scale)
-    return decline.fit_monthly_rate_window(
+    return kernel_and_public(
         reports, history_start=edges[0], cutoff=edges[-1], options=options,
         b=None if free else 0, b_bounds=(0, 1) if free else None, **kwargs)
 
@@ -346,8 +394,8 @@ def check_bound_reporting():
 
 def check_gap():
     fit = review_fit([900] + [None]*48 + [700, 540, 420], year=2000,
-                     primary=decline.FitStart(initial=(5000, .005)),
-                     alternatives=(decline.FitStart(method="dogbox"),))
+                     primary=FitStart(initial=(5000, .005)),
+                     alternatives=(FitStart(method="dogbox"),))
     assert [a.success for a in fit.attempts] == [False, True]
     assert fit.objective_bbl_day2 < 37000
 
@@ -358,7 +406,7 @@ def check_sparse_weights():
         weights = {date(2015+i//12, i%12+1, 1): first if i == 0 else int(i >= 114)
                    for i in range(120)}
         try:
-            review_fit(rates, year=2015, weights=weights, primary=decline.FitStart(initial=initial))
+            review_fit(rates, year=2015, weights=weights, primary=FitStart(initial=initial))
         except WellkitError as error:
             assert error.code == "fit_failed"
             assert error.context["attempts"][0]["objective_bbl_day2"] > 1900000
@@ -378,7 +426,7 @@ def check_dogbox_stalls():
         errors = [20000*exp(-witness_d*t)-q for t, q in zip(ages[-24:], rates[-24:])]
         witness = sum(r*r if scale is None else 2*scale*(hypot(scale, r)-scale) for r in errors)
         fit = review_fit(rates, year=2000, last_n=24, scale=scale, free=True,
-                         primary=decline.FitStart(method="dogbox"), alternatives=(decline.FitStart(),))
+                         primary=FitStart(method="dogbox"), alternatives=(FitStart(),))
         assert [a.success for a in fit.attempts] == [False, True]
         assert fit.objective_bbl_day2 <= witness < .95*fit.attempts[0].objective_bbl_day2
 
@@ -392,3 +440,6 @@ if __name__ == "__main__":
                       check_bounded_optima, check_bound_reporting, check_gap, check_sparse_weights, check_dogbox_stalls):
             check()
             print(f"{check.__name__} passed")
+        repeated = len(PUBLIC_CHECKED)
+        assert repeated, "no call was repeated through the public function"
+        print(f"{repeated} calls repeated through the public function")

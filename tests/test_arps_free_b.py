@@ -41,15 +41,15 @@ class FreeBTests(unittest.TestCase):
                 self.close(getattr(result.model, field), case[field], 2e-10)
             self.assertEqual(result.model.anchor, date.fromisoformat(case['anchor']))
             self.assertLess(result.sse_bbl2, 1e-16)
-            self.assertEqual(result.quality, 'resolved_interior_profile')
             self.assertEqual(result.b_bounds, tuple(case['b_bounds']))
             self.assertEqual(result.decline_bounds_per_day, tuple(case['decline_bounds_per_day']))
             self.assertEqual(result.observations, 8)
             self.assertEqual(result.volume_scale_bbl, max(o['volume_bbl'] for o in case['observations']))
-            self.assertLess(result.profile_interval_b[0], result.model.b)
-            self.assertGreater(result.profile_interval_b[1], result.model.b)
-            self.assertGreater(result.profile_delta_bbl2, 0)
-            self.assertIn('not confidence', result.context)
+            low, high = result.free_b.b_interval
+            self.assertLessEqual(low, result.model.b)
+            self.assertGreaterEqual(high, result.model.b)
+            self.assertEqual((result.free_b.level, result.free_b.degrees_of_freedom), (0.95, 5))
+            self.assertEqual(result.free_b.candidate_b, result.model.b)
             rows = forecast(result.model, as_of=date(2025, 9, 30), months=2)
             declared = Model(result.model.anchor, case['q0_bbl_day'], case['decline_per_day'], case['b'])
             expected = forecast(declared, as_of=date(2025, 9, 30), months=2)
@@ -63,10 +63,30 @@ class FreeBTests(unittest.TestCase):
             for field in ['q0_bbl_day', 'decline_per_day', 'b']:
                 self.close(getattr(result.model, field), case['noisy'][field])
             self.close(result.sse_bbl2, case['noisy']['sse_bbl2'], 2e-10)
-            self.assertGreater(result.profile_interval_b[1]-result.profile_interval_b[0],
-                               self.results[case['name'], False].profile_interval_b[1]-
-                               self.results[case['name'], False].profile_interval_b[0])
-            self.assertLess(result.profile_interval_b[1]-result.profile_interval_b[0], 0.45)
+            low, high = result.free_b.b_interval
+            exact = self.results[case['name'], False].free_b.b_interval
+            self.assertGreater(high - low, exact[1] - exact[0])
+
+    def test_interval_ends_sit_on_the_f_threshold(self):
+        from scipy.stats import f
+        for case in self.cases:
+            data = self.data(case, True)
+            result = self.results[case['name'], True]
+            intervals = [(o.month, date(o.month.year, o.month.month + 1, 1)) for o in data.observations]
+
+            def sse(d, b):
+                unit = Model(data.anchor, 1, d, b)
+                a = [unit.volume(*ends) for ends in intervals]
+                q = (math.fsum(v*o.volume_bbl for v, o in zip(a, data.observations))
+                     / math.fsum(v*v for v in a))
+                return math.fsum((q*v-o.volume_bbl)**2 for v, o in zip(a, data.observations))
+
+            from scipy.optimize import minimize_scalar
+            target = result.sse_bbl2 * (1 + f.ppf(0.95, 1, 5) / 5)
+            for end in result.free_b.b_interval:
+                best = minimize_scalar(lambda d: sse(d, end), bounds=(0, 0.1), method='bounded',
+                                       options={'xatol': 1e-13})
+                self.close(best.fun, target, 1e-4)
 
     def test_objective_over_bounded_domain_is_unweighted_volume_sse(self):
         for case in self.cases:
@@ -107,7 +127,7 @@ class FreeBTests(unittest.TestCase):
         self.close(result.model.decline_per_day, original.model.decline_per_day)
         self.close(result.model.b, original.model.b)
         self.close(result.sse_bbl2, original.sse_bbl2*1e-12, 2e-7, 1e-20)
-        for actual, expected in zip(result.profile_interval_b, original.profile_interval_b):
+        for actual, expected in zip(result.free_b.b_interval, original.free_b.b_interval):
             self.close(actual, expected)
 
     def test_rejects_absent_curvature_constant_and_nearly_constant(self):
@@ -142,7 +162,7 @@ class FreeBTests(unittest.TestCase):
 
     def test_numeric_range_and_inadequate_data(self):
         data = self.data(self.cases[0])
-        for n in [1, 3, 4]:
+        for n in [1, 3]:
             with self.assertRaises(FitError) as caught:
                 fit(prepare(data.observations[:n]), b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
             self.assertEqual(caught.exception.code, 'insufficient_data')
@@ -154,23 +174,17 @@ class FreeBTests(unittest.TestCase):
             fit(data, b_bounds=(.05, .95), decline_bounds_per_day=(0, 1e308))
         self.assertEqual(caught.exception.code, 'numeric_range')
 
-    def test_ambiguous_numerical_basins_are_rejected(self):
-        # Numerical rejection test only: an analytic test double gives the
-        # search two exactly equivalent interior b solutions. Real Arps
-        # recovery/objective tests above always use the actual monthly kernel.
-        months = [date(2024, m, 1) for m in [2, 3, 4, 5, 6]]
-        coefficients = dict(zip(months, [(-2, 1), (-1, -2), (0, 2), (1, -2), (2, 1)]))
-        class DoubleBasin:
-            def __init__(self, anchor, q, d, b):
-                self.d, self.b = d, b
-            def volume(self, start, stop):
-                cd, cb = coefficients[start]
-                return 10+cd*(self.d-.02)+cb*(self.b-.3)*(self.b-.7)
-        data = prepare([MonthlyVolume(month, 10) for month in months])
-        with patch('wellkit._kernels.decline.arps_free_b.Arps', DoubleBasin):
-            with self.assertRaises(FitError) as caught:
-                fit(data, b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
-        self.assertEqual(caught.exception.code, 'ambiguous')
+    def test_refusal_reports_the_candidate_and_the_interval(self):
+        data = self.data(self.cases[0])
+        noisy = prepare([MonthlyVolume(o.month, o.volume_bbl * (1.5 if i % 2 else 0.6))
+                         for i, o in enumerate(data.observations)])
+        with self.assertRaises(FitError) as caught:
+            fit(noisy, b_bounds=(.05, .95), decline_bounds_per_day=(0, .1))
+        self.assertIn(caught.exception.code, ['boundary', 'weak_curvature'])
+        context = caught.exception.to_dict()['context']
+        self.assertEqual(context['level'], 0.95)
+        self.assertEqual(context['degrees_of_freedom'], 5)
+        self.assertIn('b_interval', context)
 
     def test_invalid_bounds_and_data(self):
         data = self.data(self.cases[0])

@@ -11,7 +11,7 @@ Each coordinate locates an effective interval observation at its calendar or pri
 
 `derive_monthly_ratios` and its history records have a stable [JSON contract](serialization.md#call-with-json-values). `history.closing_primary_volume` is a `Fraction` to preserve the exact balance across JSON round trips. Use `float(history.closing_primary_volume)` to round it to a float in STB for oil or scf for gas.
 
-`fit_monthly_ratio` and `project_monthly_ratios` are stable and available through `wellkit.call`. Comparison of fits remains experimental. `RatioFit` names the units of its coordinates and ratios in `coordinate_unit` and `ratio_unit`. Projection returns `ProjectedMonthlyRatios`, which keeps its delivery checks through JSON. The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
+`fit_monthly_ratio` and `project_monthly_ratios` are stable and available through `wellkit.call`, as is the [comparison on reserved months](#compare-fits-on-reserved-months). `RatioFit` names the units of its coordinates and ratios in `coordinate_unit` and `ratio_unit`. Projection returns `ProjectedMonthlyRatios`, which keeps its delivery checks through JSON. The `outside_window` and `zero_ratio` exclusion reasons belong to the fit.
 
 ## Delivery checks
 
@@ -23,10 +23,16 @@ Each coordinate locates an effective interval observation at its calendar or pri
 
 ## Compare fits on reserved months
 
-Call `compare_monthly_ratio_fits` with one `production_clock.MonthlyReport` series per phase and at least two labelled `RatioCandidate` records. Set `history_start`, `holdout_start`, and `cutoff` to ordered first-of-month dates. Fit candidates on reports available at `holdout_start`. Score them on reserved months using reports available at `cutoff`. Report revisions can reach either comparison period only by that period's release deadline.
+Call `compare_monthly_ratio_fits` with one `production_clock.MonthlyReport` series per phase and labelled `RatioCandidate` records. Set `history_start`, `test_start` and `test_stop` to ordered first-of-month dates. Candidates are fitted on the months before `test_start`, as reported by then. Errors use the months in [`test_start`, `test_stop`), as reported by `test_stop`. `test_weights` takes one (month, weight) pair per usable test month; `None` weighs every month 1. The function is stable, also through `wellkit.call`.
 
-Inspect `training_months` and `evaluation_months` for selected release dates and exclusions. An associated-phase zero with positive primary volume contributes a zero ratio. A zero primary volume and missing associated volume appear as separate reasons. A candidate that fails remains in `outcomes` with its failure reason.
+Each `RatioCurveOutcome` gives `label`, `domain`, `method`, `status`, `fit`, `fit_months`, `test_months`, `predictions` and `errors`. `errors` holds two `decline.ErrorMeasures`, for associated volume and for ratio, with `rmse`, `mae`, `mean_error`, `unit`, `months` and their `definition`. A candidate that fails has a `decline.ComparisonFailure` in `failure` and no errors. Inspect `history_rows` and `test_rows` for release dates and exclusions.
 
-Read the associated-volume and ratio RMSE together. The rank uses associated-volume RMSE **conditional on primary** because scoring uses actual primary volumes. Fewer than three scored months gives no rank. One reserved period is one trial and does not guarantee future accuracy. Choose which fit to use after reviewing the results. The comparison is experimental and Python-only.
+Volume errors are **conditional on primary**, since each test month's measured primary volume is used. Nothing is ranked. To order the candidates, sort the numbers:
+
+```python
+ordered = sorted((o for o in result.outcomes if o.errors), key=lambda o: o.errors[0].rmse)
+```
+
+One test period is one trial and does not guarantee future accuracy.
 
 [Comparison example](../../examples/monthly_ratio_comparison.py) · [Comparison contract](../../specs/monthly-ratio-comparison.md)

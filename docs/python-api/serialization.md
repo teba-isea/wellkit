@@ -129,6 +129,8 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`; `PowerRatio`, clocks and THM curves are refused |
 | `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
+| `decline.compare_monthly_rate_curves` | `MonthlyReport`, `ArpsRateCandidate`, `RateTimeOptions`, `TransformedRateOptions`, `RateCurveComparison`, `RateEvaluationMonth`, `RateCurveOutcome`, `RatePrediction`, `MonthlyRateFit`, `ErrorMeasures`, `ComparisonFailure` |
+| `ratio_fit.compare_monthly_ratio_fits` | `MonthlyReport`, `GasStandard`, `RatioCandidate`, `RatioComparison`, `RatioEvaluationMonth`, `RatioCurveOutcome`, `RatioPrediction`, `RatioFit`, `decline.ErrorMeasures`, `decline.ComparisonFailure` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
 | `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
@@ -165,11 +167,6 @@ through the Python API.
 [Arps profiles](decline.md#arps-profiles-with-segments) ·
 [Staged production](decline.md#classic-production-scenarios)
 
-The experimental monthly rate fits and comparisons also use Python-only
-records. Transformed fits use `TransformedRateOptions`,
-`TransformedRateObservation`, `TransformedRateTrial` and `TransformedRateFit`.
-Duong fits use `DuongRateOptions` and `DuongRateFit`. Comparisons use
-`ArpsRateCandidate`, `TransformedRateCandidate`, `DuongRateCandidate`,
-`RateEvaluationMonth`, `RateCurveFailure`, `RateCurveEvaluation`,
-`RateCurveOutcome` and `RateCurveComparison`.
+Duong fits and comparison candidates are experimental and Python-only:
+`DuongRateOptions`, `DuongRateFit` and `DuongRateCandidate`.
 [Decline API](decline.md#comparison-on-reserved-months)

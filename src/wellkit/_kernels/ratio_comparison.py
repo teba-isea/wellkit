@@ -3,14 +3,13 @@
 from dataclasses import replace
 from datetime import date
 from fractions import Fraction
-from math import hypot, sqrt
 
 from .. import ratio_fit as rf
 from .._errors import WellkitError
-from .._validation import _iterable
+from .comparison import (ComparisonFailure, _candidates, _error_measures, _items, _test_weights,
+                         _window)
 from .production_clock import _months, _report_data, _reports_at_release
 
-_REQUIRED_MONTHS = 3
 _FIT_FAILURES = ("insufficient_history", "ratio_domain", "degenerate_fit", "fit_failed",
                  "numeric_range")
 _PREDICTION_FAILURES = ("ratio_domain", "numeric_range")
@@ -49,8 +48,10 @@ def _training(kind, gas_basis, prior, months):
     volumes = {}
     for row in months:
         if row.primary_volume is None:
-            raise WellkitError("training needs complete primary volumes", code="ratio_coverage",
-                               context={"month": row.month, "exclusions": row.exclusions})
+            raise WellkitError(
+                f"ratio_coverage: primary has no complete volume for history month {row.month} "
+                f"({', '.join(row.exclusions)}). Every history month needs one", code="ratio_coverage",
+                field="primary", context={"month": row.month, "exclusions": row.exclusions})
         volumes[row.month] = row.primary_volume
 
     observations = []
@@ -82,14 +83,8 @@ def _reserve(months, history, start, stop, needs_cumulative):
         yield row, days, cumulative
 
 
-def _rms(values):
-    divisor = sqrt(len(values))
-    return hypot(*(value / divisor for value in values))
-
-
-def _evaluate(fit, scored, multiplier):
-    predictions = []
-    volume_errors, ratio_errors = [], []
+def _predict(fit, scored, multiplier):
+    predictions, months, messages, codes = [], [], [], []
     for row, days, cumulative in scored:
         coordinate = days if fit.domain == "time" else cumulative
         try:
@@ -99,91 +94,82 @@ def _evaluate(fit, scored, multiplier):
         except WellkitError as error:
             if error.code not in _PREDICTION_FAILURES:
                 raise
-            return None, rf.RatioCurveFailure("prediction", error.code, str(error), row.month)
+            months.append(row.month)
+            messages.append(str(error))
+            codes.append(error.code)
+            continue
         predictions.append(rf.RatioPrediction(row.month, ratio, volume))
-        volume_errors.append(volume - row.associated_volume)
-        ratio_errors.append(ratio - row.observed_ratio)
-    enough_months = len(scored) >= _REQUIRED_MONTHS
-    return rf.RatioCurveEvaluation(
-        tuple(predictions), _rms(volume_errors) if enough_months else None,
-        _rms(ratio_errors) if enough_months else None,
-    ), None
+    if months:
+        return (), ComparisonFailure("prediction", codes[0], messages[0], tuple(months))
+    return tuple(predictions), None
 
 
-def _outcome(candidate, history, scored, multiplier):
-    fit = evaluation = failure = None
+def _errors(kind, predictions, scored, weights):
+    if not predictions:
+        return ()
+    factors = tuple(weight for _, weight in weights)
+    rows = tuple(row for row, _, _ in scored)
+    return tuple(
+        _error_measures(quantity, unit,
+                        tuple(getattr(prediction, quantity) - getattr(row, observed)
+                              for prediction, row in zip(predictions, rows, strict=True)),
+                        factors)
+        for quantity, observed, unit in (
+            ("associated_volume", "associated_volume", "scf" if kind == "GOR" else "STB"),
+            ("ratio", "observed_ratio", rf._RATIO_UNITS[kind]),
+        )
+    )
+
+
+def _outcome(candidate, history, scored, weights, multiplier):
+    fit = failure = None
+    predictions = ()
     try:
         fit = rf.fit_monthly_ratio(history, domain=candidate.domain, method=candidate.method)
     except WellkitError as error:
         if error.code not in _FIT_FAILURES:
             raise
-        failure = rf.RatioCurveFailure("fit", error.code, str(error))
+        failure = ComparisonFailure("fit", error.code, str(error))
 
     if fit is not None:
-        evaluation, failure = _evaluate(fit, scored, multiplier)
+        predictions, failure = _predict(fit, scored, multiplier)
+    used = tuple(row.month for (row, _, _), (_, weight) in zip(scored, weights, strict=True)
+                 if weight and failure is None)
     return rf.RatioCurveOutcome(
         candidate.label, candidate.domain, candidate.method,
-        "fitted" if failure is None else "failed", failure, fit, evaluation,
+        "fitted" if failure is None else "failed", failure, fit,
+        () if fit is None else fit.fit_months, used, predictions,
+        _errors(history.kind, predictions, scored, weights),
     )
 
 
-def _rank(outcomes, training, scored_count):
-    if scored_count < _REQUIRED_MONTHS:
-        return "insufficient_evaluation_months", outcomes
-    scores = sorted(
-        (outcome.evaluation.associated_volume_rmse, outcome.label)
-        for outcome in outcomes if outcome.evaluation is not None
-    )
-    if len(scores) < 2:
-        return "insufficient_curves", outcomes
-
-    training_rms = _rms([row.associated_volume for row in training if row.scored])
-    ranks, group_sizes = {}, {}
-    leader = None
-    for index, (rmse, label) in enumerate(scores, 1):
-        if leader is None or rmse - leader > 0.01 * leader + 1e-4 * training_rms:
-            leader, rank = rmse, index
-        ranks[label] = rank
-        group_sizes[rank] = group_sizes.get(rank, 0) + 1
-    return "ordered", tuple(
-        replace(outcome, rank=ranks[outcome.label], tied=group_sizes[ranks[outcome.label]] > 1)
-        if outcome.label in ranks else outcome for outcome in outcomes
-    )
-
-
-def compare(kind, primary, associated, *, gas_basis, history_start, holdout_start, cutoff,
-            candidates, prior_primary_volume) -> rf.RatioComparison:
-    if kind not in ("GOR", "WOR", "CGR", "WGR"):
-        raise WellkitError("kind must be GOR, WOR, CGR or WGR", code="invalid_kind")
+def compare(kind, primary, associated, *, gas_basis, history_start, test_start, test_stop,
+            candidates, test_weights, prior_primary_volume) -> rf.RatioComparison:
+    rf._choice(kind, tuple(rf._RATIO_UNITS), "kind", "invalid_kind")
     gas_basis = rf._gas_standard(gas_basis)
     prior = rf._number(prior_primary_volume, "prior_primary_volume", "invalid_primary")
-    if (any(type(day) is not date or day.day != 1
-            for day in (history_start, holdout_start, cutoff))
-            or not history_start < holdout_start < cutoff):
-        raise WellkitError("supply ordered first-of-month comparison dates", code="invalid_window")
+    _window(history_start, test_start, test_stop)
+    candidates = _candidates(candidates, (rf.RatioCandidate,))
+    for index, candidate in enumerate(candidates):
+        name = f"candidates[{index}]"
+        rf._choice(candidate.domain, ("time", "cumulative"), f"{name}.domain", "invalid_options")
+        rf._choice(candidate.method, ("power", "linear"), f"{name}.method", "invalid_options")
 
-    candidates = tuple(_iterable(candidates, "candidates", code="invalid_options"))
-    if (len(candidates) < 2
-            or any(type(c) is not rf.RatioCandidate or type(c.label) is not str or not c.label.strip()
-                   or c.domain not in ("time", "cumulative") or c.method not in ("power", "linear")
-                   for c in candidates)
-            or len({c.label for c in candidates}) != len(candidates)):
-        raise WellkitError("supply at least two valid candidates with unique nonempty labels",
-                           code="invalid_options")
-
-    primary = tuple(_iterable(primary, "primary reports", code="invalid_history"))
-    associated = tuple(_iterable(associated, "associated reports", code="invalid_history"))
+    primary = tuple(_items(primary, "primary", "invalid_history"))
+    associated = tuple(_items(associated, "associated", "invalid_history"))
     multiplier = rf._SCF_PER_MMSCF if kind in ("CGR", "WGR") else 1
-    training = tuple(_sample(primary, associated, history_start, holdout_start, multiplier,
-                             as_of=holdout_start))
+    training = tuple(_sample(primary, associated, history_start, test_start, multiplier,
+                             as_of=test_start))
     history = _training(kind, gas_basis, prior, training)
-    reserved = _sample(primary, associated, holdout_start, cutoff, multiplier, as_of=cutoff)
+    reserved = _sample(primary, associated, test_start, test_stop, multiplier, as_of=test_stop)
     needs_cumulative = any(candidate.domain == "cumulative" for candidate in candidates)
-    evaluation = tuple(_reserve(reserved, history, holdout_start, cutoff, needs_cumulative))
+    evaluation = tuple(_reserve(reserved, history, test_start, test_stop, needs_cumulative))
     scored = tuple(entry for entry in evaluation if entry[0].scored)
-    outcomes = tuple(_outcome(candidate, history, scored, multiplier) for candidate in candidates)
-    status, ranked = _rank(outcomes, training, len(scored))
+    weights = _test_weights(test_weights, tuple(row.month for row, _, _ in scored),
+                            test_start, test_stop)
+    outcomes = tuple(_outcome(candidate, history, scored, weights, multiplier)
+                     for candidate in candidates)
     return rf.RatioComparison(
-        history_start, holdout_start, cutoff, training, tuple(row for row, _, _ in evaluation),
-        len(scored), _REQUIRED_MONTHS, status, ranked,
+        kind, history_start, test_start, test_stop, training,
+        tuple(row for row, _, _ in evaluation), weights, len(scored), outcomes,
     )

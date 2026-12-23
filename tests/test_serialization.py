@@ -42,7 +42,8 @@ P50 = t.forecast_p50(
 PERIOD = s.Period(START, END)
 FLOW = s.DiscountedFlow(0, 2, 2)
 WEIGHTED = d.WeightedMonthlyFit(CURVE, 2, 0, True, "zero_boundary")
-FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0, (0.2, 0.4), 1, "ok", "fit")
+FREE = d.FreeBMonthlyFit(CURVE, 0, (0, 1), (0, 1), 5, 1, 0,
+                         d.FreeBEvidence(10, 0.01, 0.5, (0.25, 0.75), 0.95, 2))
 RAMP = d.Ramp(0, 2.5)
 PLATEAU = d.Plateau(4)
 STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
@@ -62,6 +63,19 @@ HISTORICAL_OBSERVATION = d.HistoricalRateObservation(START, END, 15.5, 10., 10.,
 HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
     "trf", 500, (12., .1), 20., 0., True, 1, "converged", 5, (("decline_per_day", "lower"),),
 )
+TRANSFORMED_OPTIONS = d.TransformedRateOptions(
+    rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1), method="ordinary")
+TRANSFORMED_TRIAL = d.TransformedRateTrial(
+    .5, CURVE, 0., 0., 0., 0., 0., 1e-9, 0., .01, (), (), False)
+INTERVAL_OBSERVATION = d.IntervalRateObservation(s.Period(START, END), END, 15.5, 10., 10., 1.)
+INTERVAL_FIT = d.IntervalRateFit(
+    "solved", CURVE, "rate_residual_sse", 0., (), (), START, END, START, END, None,
+    HISTORICAL_OPTIONS, ((s.Period(START, END), "closed"),), (INTERVAL_OBSERVATION,), 0.,
+    (HISTORICAL_ATTEMPT,), None)
+MONTHLY_RATE_FIT = d.MonthlyRateFit(
+    "solved", CURVE, "transformed_residual_sse", 0., (), (), START, END, START, END, None, None,
+    TRANSFORMED_OPTIONS, ((START, "closed"),), (HISTORICAL_OBSERVATION,), 0., (), None, 10.,
+    (TRANSFORMED_TRIAL,), None)
 WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
                      bubblepoint_pressure_psia=2500)
 BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=0.75,
@@ -162,6 +176,7 @@ SAMPLES = (
                        decline_bounds_per_day=(0, 1)),
     d.Duong(START, END, 10, 1, 1.5),
     d.Exponential(), PROJECTION[0], d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)),
+    TRANSFORMED_OPTIONS, TRANSFORMED_TRIAL, INTERVAL_OBSERVATION, INTERVAL_FIT, MONTHLY_RATE_FIT,
     FREE, d.Hyperbolic(b=0.5),
     d.LateBDF(START, END, 10, 0.01, 0, "single_phase_constant_pwf"),
     d.LateFit("unsolved", "unidentified", None, None, (), ("weak",), None, None),
@@ -186,11 +201,7 @@ SAMPLES = (
                        d.FreeBEvidence(10, 0.01, 0.5, None, None, 0, "no_degrees_of_freedom")),
     d.FreeBLateFit("evaluation_limit", "not_evaluated", None, None, (), (), None, None, None),
     d.EURSensitivity(END, 100., 2., (EUR_SCENARIO,), 100., 100.),
-    d.FitStart(method="dogbox", initial=(12., .1), max_nfev=20),
     HISTORICAL_OBSERVATION, HISTORICAL_ATTEMPT,
-    d.HistoricalRateFit(CURVE, START, END, START, END, None, (),
-                        (HISTORICAL_OBSERVATION,), HISTORICAL_OPTIONS, None, "uniform", None,
-                        (HISTORICAL_ATTEMPT,), 0.),
     d.Schedule((d.Segment(START, END, 0, 0, "reset", 10),
                 d.Segment(END, MARCH, 0.01, 0.5, "continuous"))),
     d.Segment(START, END, 0, 0, "reset", 10),
@@ -294,24 +305,29 @@ SAMPLES += (
 )
 
 
+_COMPARISON = rf.compare_monthly_ratio_fits(**REQUESTS["ratio_fit.compare_monthly_ratio_fits"])
+_FAILED = rf.compare_monthly_ratio_fits(**REQUESTS["ratio_fit.compare_monthly_ratio_fits"] | {
+    "candidates": (rf.RatioCandidate(label="one", domain="time", method="linear"),),
+    "history_start": date(2024, 2, 1)})
+_OUTCOME = _COMPARISON.outcomes[0]
+SAMPLES += (
+    _COMPARISON, _OUTCOME, _COMPARISON.history_rows[0], _OUTCOME.predictions[0], _OUTCOME.errors[0],
+    REQUESTS["ratio_fit.compare_monthly_ratio_fits"]["candidates"][0], _FAILED.outcomes[0].failure,
+)
+
+
+_CURVES = d.compare_monthly_rate_curves(**REQUESTS["decline.compare_monthly_rate_curves"])
+SAMPLES += (
+    _CURVES, _CURVES.outcomes[0], _CURVES.test_rows[0], _CURVES.outcomes[0].predictions[0],
+    REQUESTS["decline.compare_monthly_rate_curves"]["candidates"][0],
+)
+
+
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
-    "decline.ArpsRateCandidate",
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "decline.IntervalRateFit",
-    "decline.IntervalRateObservation",
-    "decline.RateCurveComparison",
-    "decline.RateCurveEvaluation",
-    "decline.RateCurveFailure",
-    "decline.RateCurveOutcome",
-    "decline.RateEvaluationMonth",
-    "decline.TransformedRateCandidate",
-    "decline.TransformedRateFit",
-    "decline.TransformedRateObservation",
-    "decline.TransformedRateOptions",
-    "decline.TransformedRateTrial",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
     "decline.THMExponentialTerminal",

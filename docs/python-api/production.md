@@ -31,7 +31,7 @@ The April observation is held out. At constant rate the projection gives
 the distinction between a projection and an observation.
 
 - Supply complete calendar-month surface oil volumes in bbl, dated on the first day.
-  Choose [Exponential, WeightedExponential, Hyperbolic or experimental FreeB](decline.md#fit_monthly).
+  Choose [Exponential, WeightedExponential, Hyperbolic or FreeB](decline.md#fit_monthly).
 - `as_of` is a calendar month end. `start` is the optional first day of the fit
   window. The fit uses observations from that day through `as_of`, inclusive.
   Outside this window only record shape and month labels are checked. For a
@@ -44,7 +44,7 @@ the distinction between a projection and an observation.
   those failures from a calendar or numerical error.
 - `fit` includes the fitted model and the sum of squared errors in bbl².
   `WeightedMonthlyFit` reports `weighted_sse_bbl2`. Inspect
-  `fit.identification` for fixed models or `fit.quality` for FreeB.
+  `fit.identification` for fixed models or `fit.free_b.b_interval` for FreeB.
 - `forecast[0]` marks the cutoff with zero incremental and cumulative production.
   The next `months` rows contain full-month volume and cumulative volume since
   cutoff in bbl, and the instantaneous closing rate in bbl/d. A zero horizon
@@ -176,8 +176,8 @@ require all three scenarios.
    decline is zero. Both a constant rate and a rising series can lead to this
    result because D cannot be negative. Review recent operations and residuals.
    An interior optimum does not establish a flow regime either. The FreeB
-   profile measures numerical identification. Neither diagnostic quantifies
-   uncertainty in future volumes.
+   interval describes b under an independent equal-variance error model. Neither
+   diagnostic quantifies uncertainty in future volumes.
 3. Compare like periods. April's predicted minus observed volume is
    300 − 275 = +25 bbl. One held-out month cannot establish predictive skill.
    Use [rolling forecasting origins](https://otexts.com/fpptr/tscv.html) and

@@ -2,13 +2,13 @@
 
 ## Status and scope
 
-The experimental `fit_monthly_rate_duong` route estimates the anchored parameters of the [Duong rate model](duong.md) with zero additive rate. The fit uses measured rates and does not require cumulative production. The model can rise before its peak. The caller chooses the origin, anchor and fitting window.
+The experimental `fit_monthly_rate_duong` route (experimental because no published solved case of this least-squares fit was found; it takes `start`, `stop`, `weights` and `start_rule` as the [rate fit](historical-rate-window.md#public-form)) estimates the anchored parameters of the [Duong rate model](duong.md) with zero additive rate. The fit uses measured rates and does not require cumulative production. The model can rise before its peak. The caller chooses the origin, anchor and fitting window.
 
 ## Inputs and sample
 
 Supply monthly reports, first-of-month `history_start` and `cutoff`, and `DuongRateOptions`. Origin and anchor are calendar dates with origin strictly earlier than anchor. All three bound pairs are finite and strictly increasing. The lower bound for the instantaneous anchor rate is positive in bbl/d. The lower bounds for the daily-convention parameters `a` and `m` exceed zero and one respectively.
 
-`window_start`, `window_stop`, `age_window_days`, `last_n`, `start_rule`, `weights`, `half_life_months` and `base_weight` follow [historical rate window selection and weighting](historical-rate-window.md). The latest version released by the inclusive cutoff supplies each month. Monthly active rate is measured volume in bbl divided by active days. The sample excludes measured zeros and incomplete or unobserved months. At least four positive rates and at least `last_n` if supplied are needed. Retained ages and effective weights are recorded from the history start and normalized to sum to the sample size, respectively.
+The public function takes `start`, `stop`, `weights` and `start_rule`, and the reserved-month comparison fits through it. [Historical rate window selection and weighting](historical-rate-window.md) also describes `last_n`, `half_life_months` and `base_weight` of the solver. The latest version released by the inclusive cutoff supplies each month. Monthly active rate is measured volume in bbl divided by active days. The sample excludes measured zeros and incomplete or unobserved months. At least four positive rates and at least `last_n` if supplied are needed. Retained ages and effective weights are recorded from the history start and normalized to sum to the sample size, respectively.
 
 The model is evaluated at the calendar midpoint in fractional days from the declared origin, including positive ages before the anchor. A midpoint rate approximates the monthly mean. The discrepancy depends on the curve over the month and the distribution of producing days.
 

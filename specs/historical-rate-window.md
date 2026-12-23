@@ -1,8 +1,44 @@
 # 5AC historical monthly rate fitting
 
-`wellkit.decline.fit_monthly_rate_window` fits one bounded Arps curve to
-measured monthly surface oil through an issue cutoff. It uses the
-[5AB training preparation](monthly-history-preparation.md) without interpolation.
+Stable for `wellkit.decline.fit_monthly_rate_window`. The window, weights and
+free-b rule of the public function are in [Public form](#public-form). The rest
+of this page defines selection and the solver as the kernel runs them, with
+`window_start`, `last_n`, weight mappings, `half_life_months`, `base_weight` and
+solver starts. The [reserved-month comparison](rate-curve-comparison.md) fits
+through the public form.
+
+## Public form
+
+Keywords `start` and `stop` select months with start <= month < stop inside
+`[history_start, cutoff)`; both are first days of months. `weights` are (month,
+weight) pairs, exactly one per usable month in that window, before any
+`latest_peak` trim. A weight is finite and 0 or more; 0 excludes the month and
+None means all 1. The loss is `sum(w_i L(r_i))` with the weights as given. The
+solver scales them to a mean of 1 and the reported objectives are scaled back.
+`start_rule="latest_peak"` is experimental.
+
+For `b_bounds` with the ordinary loss, the 95 % profile interval of b is the one
+of the [rate-time fits](decline-rate-time-refinement.md): refit q0 and D with b
+held and keep every b whose weighted sum of squares stays within
+`loss (1 + F(0.95; 1, n-3) / (n-3))`. A model is returned only when no parameter
+rests on a bound and the interval reaches neither b bound. It assumes
+independent errors of equal variance after weighting. With `soft_l1` and free b,
+which is experimental, no interval is computed.
+
+### Evidence
+
+The Ceres curve-fitting data (67 points of `y = exp(m x + c)`, read backwards so
+that they decline) placed one per calendar month recover the printed m and c of
+the [Ceres tutorial](http://ceres-solver.org/nnls_tutorial.html): m within
+0.1 %, because calendar months have 28 to 31 days while x is evenly spaced, and
+c within 0.001. These are curve-fitting data, not well data. Weighted, windowed
+and soft-L1 fits are compared with an independent SciPy optimum from several
+starts: the parameters agree to 2e-5 and the loss to 1e-8. NIST Bennett5 for
+free b is run through [interval fits](interval-rate-fit.md), which share the
+solver and the interval. `latest_peak` has no published case.
+
+## Selection and solver
+
 `history_start` and `cutoff` are ordered first-of-month dates defining the
 history envelope `[history_start, cutoff)`. The latest report released by
 cutoff (inclusive) supplies each month. The envelope defines both the months
@@ -16,6 +52,10 @@ The training preparation drops partial months. The history envelope itself
 must start and end on month boundaries.
 
 ## Window and exclusions
+
+This section states selection with the names of the kernel. The public function
+takes `start`, `stop`, `weights` and `start_rule` only, reports the applied
+interval as `start` and `stop`, and has no age window or `last_n`.
 
 Use optional first-of-month `window_start` and `window_stop` within the
 history envelope for a half-open date interval. Omitted dates use the envelope

@@ -34,6 +34,9 @@ PROMOTED_SOURCES = {
         "_choice", "_validate_history", "_solve", "_feature", "_predict", "_validate_projection_fit",
         "project_monthly_ratios",
     },
+    "_kernels/ratio_comparison.py": None,
+    "_kernels/comparison.py": None,
+    "_kernels/decline/rate_curve_comparison.py": None,
     "reservoir.py": {
         "productivity", "_productivity", "_warn_well", "_items", "_number",
         "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",

@@ -2,51 +2,42 @@
 
 ## Status and scope
 
-The experimental `compare_monthly_rate_curves` route compares caller-declared decline curves on reserved monthly active rates. The comparison returns one outcome per label in input order and records families absent from the request. One holdout is a single trial. It does not estimate general forecast skill or parameter uncertainty.
+`wellkit.decline.compare_monthly_rate_curves` fits declared decline curves on earlier months and reports each one's errors on later months. It is stable in Python and through `wellkit.call` with `ArpsRateCandidate`. It returns errors and does not rank curves or choose one. One test period is a single trial. It does not estimate general forecast skill or parameter uncertainty.
 
 ## Inputs and release boundaries
 
-Supply first-of-month dates `history_start < holdout_start < cutoff`, monthly reports, at least two candidates with unique nonempty labels and a boolean `include_refit`. The three candidate records select a [raw Arps fit](historical-rate-window.md), a [transformed Arps fit](transformed-monthly-rate.md) or a [Duong rate fit](duong-rate-fit.md), each with its own options. Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, other Arps requests hyperbolic, and Duong requests duong.
+Supply first-of-month dates `history_start < test_start < test_stop`, monthly reports and at least one candidate with a unique nonempty label. An `ArpsRateCandidate` is one request of [`fit_monthly_rate_window`](historical-rate-window.md#public-form): `options` (`RateTimeOptions` on rates or [`TransformedRateOptions`](transformed-monthly-rate.md) on transformed rates) with `b`, `b_bounds` or `b_grid`. A `DuongRateCandidate` is one request of [`fit_monthly_rate_duong`](duong-rate-fit.md). Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, other Arps requests hyperbolic, and Duong requests duong.
 
-The ranked fits share `history_start`, `window_start`, `last_n`, `start_rule`, `weights`, `half_life_months` and `base_weight`. They retain identical measured months, releases, ages, active rates and effective weights. The training sample uses only months before `holdout_start` and report versions available by that date, inclusively. The reserved sample uses months from `holdout_start` up to `cutoff` and versions available by `cutoff`, inclusively. A complete report released 30 days after month-end leaves the last month at each boundary missing if it is still unreleased. Later versions and months at or beyond the final cutoff cannot change the comparison. The caller must choose bounds, origin, scales and grid without consulting the holdout. The API cannot detect choices informed by later observations.
+Every candidate is fitted with `cutoff = test_start` and the same `start`, `weights` and `start_rule`, so all see the same history months, releases, ages, active rates and weights. `weights` are (month, weight) pairs, one per usable month from `start`, and apply to the fits. The fits use only months before `test_start` and report versions available by that date, inclusively. The test months run from `test_start` up to but excluding `test_stop` and use versions available by `test_stop`, inclusively. No test value reaches a fit. A complete report released 30 days after month-end leaves the last month at each boundary missing if it is still unreleased. Later versions and months at or beyond `test_stop` cannot change the comparison. The caller must choose bounds, origin, scales and grid without consulting the test months. The API cannot detect choices informed by later observations.
 
-If `include_refit` is true, the same fitting recipe also runs at the final cutoff for every candidate, including failed ranked fits. These refits are unscored. When ranked weights are explicit, refitting requires an explicit separate `refit_weights` map. A refit map requires `include_refit=True` and may be supplied with implicit ranked weights. An unchanged start recipe can settle at different local solutions when refit. A parameter change alone does not establish a change in decline behavior. Compare refit objectives for the same rate loss and sample.
+`DuongRateCandidate`, and the options that are experimental in the rate fits (`start_rule`, `b_grid`, `"soft_l1"` on transformed rates or with `b_bounds`), are experimental here: they warn on direct use and `wellkit.call` refuses them with `experimental_operation`.
 
-## Scoring and ranking
+## Errors
 
-Predict instantaneous rate at the calendar midpoint in fractional days. Every curve uses the same reserved months, with equal weights. Score complete measured rates, including zero volume with positive exposure. List but exclude closures, missing or partial reports, months without volume or exposure, and zeros without exposure. A partial zero is listed as incomplete coverage. Each scored month remains visible along with its observed rate, release and age in days from `history_start`.
+Predict instantaneous rate at the calendar midpoint in fractional days. Score complete measured rates, including zero volume with positive exposure. List but exclude closures, missing or partial reports, months without volume or exposure, and zeros without exposure. A partial zero is listed as incomplete coverage. Every curve uses the same usable test months. `test_rows` lists each month with its observed rate, release, age in days from `history_start` and exclusion, and `history_rows` does the same for the history.
 
-For predicted minus observed active rate `d` in bbl/d,
+For predicted minus observed active rates $d_i$ in bbl/d and test weights $w_i$,
 
 ```text
-RMSE = sqrt(mean(d^2))
-MAE = mean(abs(d))
-Mean error = mean(d)
+rmse = sqrt(sum(w*d^2)/sum(w))
+mae = sum(w*abs(d))/sum(w)
+mean_error = sum(w*d)/sum(w)
 ```
 
-Return monthly predictions even below three scored months, with aggregate metrics and ranks absent and order status `insufficient_evaluation_months`. With three or more months but fewer than two scored curves, return available metrics and no ranks, with status `insufficient_curves`. Three months is a minimum by convention. Use six to twelve when available. Under independent normal errors the approximate relative standard error of RMSE is 41% at three, 29% at six and 20% at twelve. Serially dependent rates need not have that precision.
+Wellkit defines `rmse`, `mae` and `mean_error` by these formulas, the usual root mean square error, mean absolute error and mean error. `test_weights` are (month, weight) pairs with finite weights of 0 or more, exactly one for each usable test month and at least one above 0; `None` gives every usable test month weight 1. A zero weight keeps the month's prediction and leaves it out of the errors and of `test_months`.
 
-Only RMSE orders curves. Against a group's lowest RMSE, a difference at most `0.01 * RMSE_leader + 1e-4 * R` counts as a tie, where R is the unweighted RMS training rate in bbl/d. The next curve outside the margin starts a new group. Shared ranks are 1, 1, 3. Outcomes preserve input order and tied candidates share the same preference. The absolute floor can tie very small holdout rates even when their relative error differences are large. For example, with R of 596.6 bbl/d, RMSE values of 0.0005 and 0.0231 bbl/d tie. Inspect the reported metrics as well as the order.
+Zero rates need no special rule, since nothing is divided by an observed value. With one test month, `rmse` and `mae` equal its absolute difference and `mean_error` equals the difference. With no usable test month `errors` is empty. One month says little about a curve, so read `months` with every value. Use six to twelve when available. Under independent normal errors the approximate relative standard error of RMSE is $1/\sqrt{2n}$ for $n$ months: 41% at three, 29% at six and 20% at twelve. Serially dependent rates need not have that precision.
 
-## Training diagnostics and failures
+A hand-worked case checks the measures. A constant 100 bbl/d history with the decline held near zero predicts 100 bbl/d. Observed test rates of 90, 110 and 100 bbl/d give differences of 10, −10 and 0, so `rmse` is $\sqrt{200/3}$, `mae` 20/3 and `mean_error` 0 bbl/d. With weights 3, 1 and 0 they are 10, 10 and 5 bbl/d.
 
-The ranked fit accompanies its weighted training rate errors, rate objective and, for transformed fits, transform objective. A transformed fit passes its convex objective certificate. Raw Arps and Duong fits pass a finite reference screen and can return local solutions. For free-b soft-L1, compare with a separate candidate with a different primary start. Alternatives are attempted only after a failed start. Agreement between starts cannot certify a global optimum.
+## Failures
 
-Every fitted outcome reports `warnings` from the ranked fit's training
-months and effective weights. The `far_from_training_rates` mark uses the
-[shared transformed-fit smoothing and factor-of-two rule](transformed-monthly-rate.md).
-It includes months outside the band totaling strictly more than half the
-weighted smoothed rates. Only the ranked training predictions enter the
-diagnostic. Failed outcomes carry an empty tuple. Warnings leave scores
-and order as calculated. A marked curve can still forecast well,
-and an unmarked curve can forecast poorly.
+Outcomes keep the request order, and a failed candidate gets no predictions or errors. An individual `insufficient_data`, `fit_failed`, `numeric_range` or `invalid_origin` fit remains visible with its stage, code, message and canonical JSON context. A free-b fit that rests on a bound or cannot be identified has no model: the outcome keeps the fit and its failure code is the fit status, `bound_limited` or `b_unidentified`. Any rejected, negative or nonfinite test prediction gives `prediction_out_of_range` with the affected months. Bad requests and missing dependencies raise for the whole call. A successful candidate using a different history sample or weights indicates a programming error.
 
-A raw or Duong outcome lists other fitted labels in input order if they use the same rate loss and scale, are feasible under its request, and improve its training objective beyond the last attempt's margin. For fixed Arps b the feasibility tolerance is `1e-10`; free b uses the declared bounds. Duong also requires identical origin and anchor. A feasible transformed fit can be a witness. The diagnostic leaves fits, refits, statuses, metrics and ranks as computed. An empty list only describes the requested candidates.
-
-Bad requests and missing dependencies raise. An individual `insufficient_data`, `fit_failed`, `numeric_range` or `invalid_origin` fit remains visible with its failure stage, code, message and canonical JSON context. A successful fit stays visible when prediction fails. Any rejected, negative or nonfinite scored prediction gives `prediction_out_of_range` with the affected months and removes the entire evaluation and rank for that curve. Finite underflow to zero is a prediction. Refit failures are reported separately. A successful candidate using a different training sample or weights indicates a programming error. The frozen records are experimental and Python-only.
+A declared `b` on transformed rates can give a curve far below the history rates; the fit reports it in `diagnostics`, as described in the [transformed fit contract](transformed-monthly-rate.md). Read the fits beside the errors.
 
 ## Sources and synthetic acceptance
 
-Arps (1945), *Analysis of Decline Curves*, Transactions of the AIME 160, 228–247, describes the rate-time model and its exponential, hyperbolic and harmonic forms. Duong's rate equation and the anchor adjustment are described in the [Duong model specification](duong.md). The release split, RMSE order and tie margin are Wellkit conventions. [Arps paper](https://doi.org/10.2118/945228-G)
+Arps (1945), *Analysis of Decline Curves*, Transactions of the AIME 160, 228–247, describes the rate-time model and its exponential, hyperbolic and harmonic forms. Duong's rate equation and the anchor adjustment are described in the [Duong model specification](duong.md). The release split and the weighting are Wellkit conventions. [Arps paper](https://doi.org/10.2118/945228-G)
 
-Build and install the wheel outside the checkout and run `python -I evaluation/evaluate_rate_curves.py comparison` with the evaluator and [synthetic cases](cases/rate-curve-comparison.json) alongside it. Cases include order reversals relative to training, exposure and closure, strict release dates, prediction failure, refit isolation and an accepted local Arps solution. Run the evaluator with `all` after the public routes are assembled to cover the checks requiring both kernels.
+Build and install the wheel outside the checkout and run `python -I evaluation/evaluate_rate_curves.py comparison` with the evaluator and [synthetic cases](cases/rate-curve-comparison.json) alongside it. Cases include exposure and closure, strict release dates, prediction failure, isolation of the fits from the test months and an accepted local Arps solution. Run the evaluator with `all` after the public routes are assembled to cover the checks requiring both kernels.

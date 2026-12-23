@@ -4,14 +4,19 @@ schema = 1
 
 # Bump the operation contract when its behaviour or result shape changes.
 [operations]
+"decline.compare_monthly_rate_curves" = 1
 "decline.convert_decline" = 1
 "decline.effective_to_nominal" = 1
 # Stable with options.method="ordinary"; soft_l1 and ransac stay experimental.
 "decline.eur_sensitivity" = 1
 # b=None stays experimental.
 "decline.fit_cumulative_time" = 1
+# "soft_l1" with b_bounds stays experimental.
+"decline.fit_interval_rate" = 1
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1
+# start_rule, b_grid, transformed "soft_l1" and "soft_l1" with b_bounds stay experimental.
+"decline.fit_monthly_rate_window" = 1
 "decline.fit_rate_cumulative" = 1
 # options.method="ransac", and "soft_l1" with b_bounds, stay experimental.
 "decline.fit_rate_time" = 1
@@ -55,6 +60,7 @@ schema = 1
 "production.volume_prediction_interval" = 1
 "production_clock.prepare_interval_history" = 1
 "production_clock.prepare_monthly_history" = 1
+"ratio_fit.compare_monthly_ratio_fits" = 1
 "ratio_fit.derive_monthly_ratios" = 1
 "ratio_fit.fit_monthly_ratio" = 1
 "ratio_fit.project_monthly_ratios" = 1
@@ -129,38 +135,15 @@ schema = 1
 "statistical_batch" = "experimental"
 
 [stability.exports]
-"decline.ArpsRateCandidate" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
-"decline.FitStart" = "experimental"
-"decline.FreeB" = "experimental"
-"decline.FreeBMonthlyFit" = "experimental"
-"decline.HistoricalRateAttempt" = "experimental"
-"decline.HistoricalRateFit" = "experimental"
-"decline.HistoricalRateObservation" = "experimental"
-"decline.IntervalRateFit" = "experimental"
-"decline.IntervalRateObservation" = "experimental"
 "decline.RansacControls" = "experimental"
-"decline.RateCurveComparison" = "experimental"
-"decline.RateCurveEvaluation" = "experimental"
-"decline.RateCurveFailure" = "experimental"
-"decline.RateCurveOutcome" = "experimental"
-"decline.RateEvaluationMonth" = "experimental"
 "decline.SegmentedTHM" = "experimental"
 "decline.SmoothTHM" = "experimental"
 "decline.THMExponentialTerminal" = "experimental"
 "decline.THMHyperbolicTerminal" = "experimental"
-"decline.TransformedRateCandidate" = "experimental"
-"decline.TransformedRateFit" = "experimental"
-"decline.TransformedRateObservation" = "experimental"
-"decline.TransformedRateOptions" = "experimental"
-"decline.TransformedRateTrial" = "experimental"
-"decline.compare_monthly_rate_curves" = "experimental"
-"decline.fit_interval_rate" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
-"decline.fit_monthly_rate_transformed" = "experimental"
-"decline.fit_monthly_rate_window" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -195,10 +178,16 @@ schema = 1
 "production_clock.prepare_interval_history" = "stable"
 "production_clock.prepare_monthly_history" = "stable"
 "ratio_fit.ProjectedMonthlyRatios" = "stable"
+"ratio_fit.RatioCandidate" = "stable"
+"ratio_fit.RatioComparison" = "stable"
+"ratio_fit.RatioCurveOutcome" = "stable"
+"ratio_fit.RatioEvaluationMonth" = "stable"
 "ratio_fit.RatioExclusion" = "stable"
 "ratio_fit.RatioFit" = "stable"
 "ratio_fit.RatioHistory" = "stable"
 "ratio_fit.RatioObservation" = "stable"
+"ratio_fit.RatioPrediction" = "stable"
+"ratio_fit.compare_monthly_ratio_fits" = "stable"
 "ratio_fit.derive_monthly_ratios" = "stable"
 "ratio_fit.fit_monthly_ratio" = "stable"
 "ratio_fit.project_monthly_ratios" = "stable"
@@ -257,12 +246,9 @@ schema = 1
 "decline.SEPD.volume_between_ages" = "experimental"
 
 [stability.options]
-"decline.fit_monthly" = ["FreeB"]
+"decline.compare_monthly_rate_curves" = ["DuongRateCandidate"]
 "multiphase.forecast_gas_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
 "multiphase.forecast_oil_continuous" = ["ForecastClock","PowerRatio","SegmentedTHM","SmoothTHM"]
-"production.compare_monthly" = ["FreeB"]
-"production.compare_monthly_or_persistence" = ["FreeB"]
-"production.forecast_monthly" = ["FreeB"]
 "reservoir.fit" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "reservoir.forecast" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
 "reservoir.productivity" = ["FracturedRectangle","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial"]
@@ -387,7 +373,7 @@ contracts = ["interval-history", "interval-rate-fit"]
 [workflows.transformed-monthly-rate]
 purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
 example = "examples/compare_rate_curves.py"
-routes = ["decline.fit_monthly_rate_transformed"]
+routes = ["decline.fit_monthly_rate_window"]
 contracts = ["transformed-monthly-rate"]
 
 [workflows.duong-rate-fit]
