@@ -4,6 +4,12 @@
 
 - New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
 - New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
+- If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:
+  - `GeneralArpsProfile(...)` is now `ArpsProfile(...)`, with the same arguments.
+  - `ArpsTransition(at_days, b, decline_per_day=d)` is now `ArpsSegment(at_days, b=b, decline_per_day=d)`.
+  - `transitions=` is now `segments=`.
+  - `ArpsParameter` and `parameter_descriptors()` were removed with no replacement. Names, units and limits are in the [Arps profile reference](docs/python-api/decline.md#arps-profiles-with-segments).
+  - On `ProductionCurve`, a negative elapsed day is now `invalid_time` instead of `before_anchor`, which now only means a date before `anchor`.
 - Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
 - Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
 - Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.

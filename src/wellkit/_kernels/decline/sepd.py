@@ -5,7 +5,7 @@ from datetime import date
 from math import log
 
 from ..._errors import WellkitError
-from ._age_math import _number
+from ._age_math import _got, _number
 from ._power_exponential import _PowerExponential, _PowerExponentialCalendar
 from .arps_monthly import ForecastRow, forecast
 
@@ -21,7 +21,8 @@ class SEPD(_PowerExponentialCalendar):
 
     def __post_init__(self):
         if type(self.anchor) is not date:
-            raise WellkitError("anchor must be datetime.date without time", code="invalid_date")
+            raise WellkitError(f"anchor must be datetime.date without time, got {_got(self.anchor)}",
+                               code="invalid_date", field="anchor")
         for name in ("q0_bbl_day", "tau_days", "n"):
             object.__setattr__(self, name, _number(getattr(self, name), name))
         if self.n > 1:

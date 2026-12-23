@@ -6,7 +6,7 @@ from math import exp, expm1, inf, isfinite, log, log1p
 
 from ..._errors import WellkitError
 from ..._warnings import _experimental_method
-from ._age_math import _age, _finite_exp, _log_saturation, _number, _width
+from ._age_math import _age, _finite_exp, _got, _log_saturation, _number, _width
 from .arps_monthly import ForecastRow, forecast
 
 __all__ = ["Duong", "ForecastRow", "forecast"]
@@ -34,10 +34,14 @@ class Duong:
     m: float
 
     def __post_init__(self):
-        if type(self.origin) is not date or type(self.anchor) is not date:
-            raise WellkitError("origin and anchor must be datetime.date without time", code="invalid_date")
+        for name in ("origin", "anchor"):
+            value = getattr(self, name)
+            if type(value) is not date:
+                raise WellkitError(f"{name} must be datetime.date without time, got {_got(value)}",
+                                   code="invalid_date", field=name)
         if self.anchor <= self.origin:
-            raise WellkitError("anchor must have positive age after origin", code="invalid_model")
+            raise WellkitError(f"anchor must have positive age after origin {self.origin}, "
+                               f"got {self.anchor}", code="invalid_model", field="anchor")
         for name in ("q_anchor_bbl_day", "a", "m"):
             object.__setattr__(self, name, _number(getattr(self, name), name))
         if self.m <= 1:
@@ -48,10 +52,10 @@ class Duong:
     def from_day_one(cls, *, origin: date, q1_bbl_day: float, a: float, m: float) -> "Duong":
         """Set the reference rate at one day after the declared origin."""
         if type(origin) is not date:
-            raise WellkitError("origin must be datetime.date without time", code="invalid_date",
-                               field="origin")
+            raise WellkitError(f"origin must be datetime.date without time, got {_got(origin)}",
+                               code="invalid_date", field="origin")
         if origin == date.max:
-            raise WellkitError("origin has no representable day-one date", code="calendar_domain",
+            raise WellkitError(f"origin {origin} has no representable day-one date", code="calendar_domain",
                                field="origin")
         q1_bbl_day = _number(q1_bbl_day, "q1_bbl_day")
         return cls(origin, origin + timedelta(days=1), q1_bbl_day, a, m)

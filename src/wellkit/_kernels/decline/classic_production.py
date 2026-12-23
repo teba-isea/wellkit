@@ -32,8 +32,8 @@ def _number(value, field, *, positive=False):
 
 def _date(value, field=None):
     if type(value) is not date:
-        raise WellkitError(f"expected {field or 'a date'} as datetime.date without a time component",
-                           code="invalid_date", field=field)
+        raise WellkitError(f"expected {field or 'a date'} as datetime.date without a time component, "
+                           f"got {_got(value)}", code="invalid_date", field=field)
     return value
 
 

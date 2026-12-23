@@ -158,6 +158,16 @@ def test_hand_worked_parameter_constructors():
     assert duong.rate(date(2001, 1, 5)) == pytest.approx(62.5 * exp(1))
 
 
+@pytest.mark.parametrize("as_of, months, field", [
+    (date(2001, 1, 31), 3, "months"), (date(2001, 6, 30), 1, "as_of"), (date(2001, 2, 28), 1, "months"),
+])
+def test_forecast_past_the_end_names_the_forecast_argument(as_of, months, field):
+    curve = ArpsProfile(ORIGIN, 100, 0.01, 1, end_days=60)
+    with pytest.raises(WellkitError) as error:
+        forecast(curve, as_of=as_of, months=months)
+    assert (error.value.code, error.value.field) == ("outside_profile", field)
+
+
 CURVES = (
     ArpsProfile(ORIGIN, 100, -0.01, -1, segments=(ArpsSegment(20.5, b=1, decline_per_day=0.02),),
                 end_days=4000, terminal_decline_per_day=0.001),
@@ -246,6 +256,11 @@ def test_thm_curves_still_have_no_calendar_forecast():
     (lambda: ArpsProfile(ORIGIN, 1, 0.1, 1).volume_between_days(-1, 5), "invalid_time", "start"),
     (lambda: ArpsProfile(ORIGIN, 1, 0.1, 1, end_days=3).volume_between_days(0, 5),
      "outside_profile", "stop"),
+    (lambda: ProductionCurve("2001", 1, 0.1, 1), "invalid_date", "anchor"),
+    (lambda: PLE("2001", 1, 1, 0, 0.5), "invalid_date", "anchor"),
+    (lambda: SEPD(None, 1, 1, 0.5), "invalid_date", "anchor"),
+    (lambda: Duong(ORIGIN, ORIGIN, 1, 1, 2), "invalid_model", "anchor"),
+    (lambda: Duong(None, ORIGIN, 1, 1, 2), "invalid_date", "origin"),
     (lambda: PLE.from_loss_ratio(anchor=ORIGIN, q0_bbl_day=1, d1_per_day_n=-1,
                                  d_infinity_per_day=0, n=0.5), "invalid_number", "d1_per_day_n"),
     (lambda: SEPD.from_power_coefficient(anchor=ORIGIN, q0_bbl_day=1, coefficient_per_day_n=1,
