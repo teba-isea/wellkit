@@ -22,11 +22,11 @@ from ._kernels.pvt.oil_equilibrium import (
     BlackOil, black_oil_fluid, bubblepoint_pressure, oil_equilibrium as _oil_equilibrium, oil_phase,
 )
 from ._kernels.pvt.water import (
-    WaterVolumetrics, solution_gas_mccain, viscosity_mccain, volumetrics_mccain,
+    WaterVolumetrics, solution_gas_mccain, volumetrics_mccain,
 )
 from ._kernels.pvt.water_effective_state import WaterState, effective_state
 from ._kernels.pvt.water_equilibrium import WaterEquilibrium
-from ._kernels.pvt.water_state import viscosity_kestin
+from ._kernels.pvt.water_state import water_viscosity_kestin
 
 from ._warnings import _warn_on_experimental_exports
 
@@ -36,7 +36,7 @@ __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
     "oil", "oil_bubblepoint", "oil_equilibrium",
     "WaterState", "WaterEquilibrium", "WaterVolumetrics",
-    "water", "water_viscosity_mccain", "water_viscosity_kestin",
+    "water", "water_viscosity_kestin",
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
     "GravityGasState", "PseudocriticalProperties", "GasFormationVolumeFactor",
     "gas_from_gravity", "gas_pseudocritical_mccain", "gas_z_kareem", "gas_volume_factor_from_z",
@@ -155,21 +155,6 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
         viscosity_basis="methane_free_nacl_surrogate", gas_volume_factor=gas_volume_factor)
 
 
-def water_viscosity_mccain(*, temperature_f: float, pressure_psia: float,
-                           salinity_weight_percent: float, bubble_point_psia: float) -> float:
-    """McCain brine viscosity in cP for liquid at or above the supplied Pb."""
-    return viscosity_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
-                            salinity_weight_percent=salinity_weight_percent,
-                            bubble_point_psia=bubble_point_psia)
-
-
-def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,
-                           nacl_molality: float) -> float:
-    """Kestin (1981) methane-free NaCl brine viscosity in cP."""
-    return viscosity_kestin(temperature_c=temperature_c, pressure_mpa=pressure_mpa,
-                            nacl_molality=nacl_molality)
-
-
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
                                        salinity_weight_percent: float) -> WaterVolumetrics:
     """McCain Bw and density of gas-saturated brine (eqs. 49-52)."""
@@ -251,7 +236,7 @@ def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
             molar_density_mol_m3=model.molar_density_mol_m3, density_unit="mol/m3",
             diameter_unit="m", co_volume_unit="m3/mol", regime="first_density_expansion",
             **common)
-    raise DiluteViscosityError("invalid_model")
+    raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
 
 _warn_on_experimental_exports(__name__)

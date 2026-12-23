@@ -143,36 +143,36 @@ class CompositionStateTests(unittest.TestCase):
 
     def test_mass_rejections(self):
         _,_,m,_ = self.data()
-        self.reject('MOLAR_MASS_NAMES_MISMATCH',masses=[])
-        self.reject('MOLAR_MASS_NAMES_MISMATCH',masses=[replace(m[0],name='unknown')])
-        self.reject('DUPLICATE_MOLAR_MASS',masses=m+m)
-        self.reject('INVALID_MOLAR_MASS',masses=[{}])
-        self.reject('INVALID_COLLECTION',masses=4)
+        self.reject('molar_mass_names_mismatch',masses=[])
+        self.reject('molar_mass_names_mismatch',masses=[replace(m[0],name='unknown')])
+        self.reject('duplicate_molar_mass',masses=m+m)
+        self.reject('invalid_molar_mass',masses=[{}])
+        self.reject('invalid_collection',masses=4)
         for value in ('', ' ', None):
-            self.reject('INVALID_TEXT',masses=[replace(m[0],source=value)])
+            self.reject('invalid_text',masses=[replace(m[0],source=value)])
         for value in (True, '16', math.nan, math.inf, 10**1000):
-            self.reject('INVALID_NUMBER',masses=[replace(m[0],molar_mass_g_mol=value)])
+            self.reject('invalid_number',masses=[replace(m[0],molar_mass_g_mol=value)])
         for value in (0, -1):
-            self.reject('OUTSIDE_DOMAIN',masses=[replace(m[0],molar_mass_g_mol=value)])
-        self.reject('UNREPRESENTABLE_RESULT',masses=[replace(m[0],molar_mass_g_mol=1e308)])
+            self.reject('invalid_domain',masses=[replace(m[0],molar_mass_g_mol=value)])
+        self.reject('numeric_range',masses=[replace(m[0],molar_mass_g_mol=1e308)])
 
     def test_state_and_reference_fail_independently(self):
-        self.reject('NON_UNIQUE_ROOT','reservoir.',temperature_k=150,pressure_kpa=1000)
-        self.reject('NON_UNIQUE_ROOT','reference.',reference_temperature_k=150,reference_pressure_kpa=1000)
-        self.reject('AMBIGUOUS_ROOT','reference.',reference_temperature_k=150,reference_pressure_kpa=1691.4303621557152)
-        self.reject('OUTSIDE_DOMAIN','reference.',reference_pressure_kpa=1e-30)
-        self.reject('INVALID_NUMBER','reference.',reference_temperature_k=True)
-        self.reject('GAS_ASSUMPTION_REQUIRED','reference.',reference_gas_phase_assumed=False)
-        self.reject('GAS_ASSUMPTION_REQUIRED','reservoir.',gas_phase_assumed=False)
-        self.reject('SUM_NOT_ONE','reservoir.',rows=[replace(self.data()[0][0],mole_fraction=.99)])
+        self.reject('non_unique_root','reservoir.',temperature_k=150,pressure_kpa=1000)
+        self.reject('non_unique_root','reference.',reference_temperature_k=150,reference_pressure_kpa=1000)
+        self.reject('ambiguous_root','reference.',reference_temperature_k=150,reference_pressure_kpa=1691.4303621557152)
+        self.reject('invalid_domain','reference.',reference_pressure_kpa=1e-30)
+        self.reject('invalid_number','reference.',reference_temperature_k=True)
+        self.reject('gas_assumption_required','reference.',reference_gas_phase_assumed=False)
+        self.reject('gas_assumption_required','reservoir.',gas_phase_assumed=False)
+        self.reject('sum_not_one','reservoir.',rows=[replace(self.data()[0][0],mole_fraction=.99)])
         rows,pairs,masses,_=self.data(3)
-        self.reject('MISSING_PAIR','reservoir.',rows=rows,pairs=[],masses=masses)
+        self.reject('missing_pair','reservoir.',rows=rows,pairs=[],masses=masses)
 
     def test_conditioning_guard_on_both_roots(self):
         # Decimal construction of PR's triple point, approached from above T.
-        self.reject('ILL_CONDITIONED_ROOT','reservoir.',
+        self.reject('ill_conditioned_root','reservoir.',
                     pressure_kpa=4499.641203962429, temperature_k=199.99614600608612)
-        self.reject('ILL_CONDITIONED_ROOT','reference.',
+        self.reject('ill_conditioned_root','reference.',
                     reference_pressure_kpa=4499.641203962429,
                     reference_temperature_k=199.99614600608612)
 
@@ -186,8 +186,8 @@ class CompositionStateTests(unittest.TestCase):
                     try:
                         state = self.call(rows,pairs,masses,kw)
                     except GasCompositionStateError as exc:
-                        self.assertIn(exc.code,('OUTSIDE_DOMAIN','NON_UNIQUE_ROOT',
-                                              'AMBIGUOUS_ROOT','ILL_CONDITIONED_ROOT'))
+                        self.assertIn(exc.code,('invalid_domain','non_unique_root',
+                                              'ambiguous_root','ill_conditioned_root'))
                         continue
                     expected = oracle(rows,pairs,masses,p,t)
                     self.assertAlmostEqual(state.cg_per_kpa/float(expected['cg_per_kpa']),1,delta=2e-9)
@@ -206,7 +206,7 @@ class CompositionStateTests(unittest.TestCase):
         pure = self.call(rows,pairs,masses,kw)
         rows.append(replace(rows[0],name='CO2',species_class='CO2',mole_fraction=0))
         pairs.append(PRInteraction('HC-A','CO2',0,'Explicit synthetic zero'))
-        self.reject('MOLAR_MASS_NAMES_MISMATCH',rows=rows,pairs=pairs,masses=masses)
+        self.reject('molar_mass_names_mismatch',rows=rows,pairs=pairs,masses=masses)
         masses.append(ComponentMolarMass('CO2',44,'Synthetic mass'))
         mixture = self.call(rows,pairs,masses,kw)
         for field in ('molar_mass_g_mol','density_kg_m3','z_factor','cg_per_kpa','bg_m3_m3'):
@@ -223,7 +223,7 @@ class CompositionStateTests(unittest.TestCase):
             state = self.call(rows,pairs,masses,kw)
             expected = oracle(rows,pairs,masses,pressure,t)
             self.assertAlmostEqual(state.cg_per_kpa/float(expected['cg_per_kpa']),1,delta=5e-12)
-        self.reject('OUTSIDE_DOMAIN','reservoir.',pressure_kpa=0.99e-5*4500*2/.0778)
+        self.reject('invalid_domain','reservoir.',pressure_kpa=0.99e-5*4500*2/.0778)
 
     def test_portable_rejections(self):
         for case in self.fixture['rejections']:

@@ -291,7 +291,7 @@
         }
       ],
       "fraction_policy": "strict",
-      "expected_error": "SUM_NOT_ONE",
+      "expected_error": "sum_not_one",
       "expected_field": "mole_fraction_sum"
     },
     {
@@ -307,7 +307,7 @@
         }
       ],
       "fraction_policy": "normalize",
-      "expected_error": "ZERO_TOTAL_FRACTION",
+      "expected_error": "zero_total_fraction",
       "expected_field": "mole_fraction_sum"
     },
     {
@@ -323,7 +323,7 @@
         }
       ],
       "fraction_policy": "normalize",
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "components[0].mole_fraction"
     },
     {
@@ -347,7 +347,7 @@
         }
       ],
       "fraction_policy": "normalize",
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "components[0].mole_fraction"
     },
     {
@@ -363,7 +363,7 @@
         }
       ],
       "fraction_policy": "strict",
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "components[0].critical_pressure_psia"
     }
   ]

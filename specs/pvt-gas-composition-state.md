@@ -112,10 +112,10 @@ the envelope is not promised.
 
 `GasCompositionStateError(ValueError)` exposes `code` and `field`. Errors inherited
 from EOS keep their code with prefix `reservoir.` or `reference.` in the field.
-Own codes: `INVALID_COLLECTION`, `INVALID_TEXT`, `INVALID_NUMBER`,
-`OUTSIDE_DOMAIN`, `INVALID_MOLAR_MASS`, `DUPLICATE_MOLAR_MASS`,
-`MOLAR_MASS_NAMES_MISMATCH`, `ILL_CONDITIONED_ROOT`, `UNREPRESENTABLE_RESULT`,
-`NONPOSITIVE_COMPRESSIBILITY`.
+Own codes: `invalid_collection`, `invalid_text`, `invalid_number`,
+`invalid_domain`, `invalid_molar_mass`, `duplicate_molar_mass`,
+`molar_mass_names_mismatch`, `ill_conditioned_root`, `numeric_range`,
+`nonpositive_compressibility`.
 
 ## Evidence and pending scope
 

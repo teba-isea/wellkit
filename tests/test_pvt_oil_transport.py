@@ -87,20 +87,20 @@ class OilTransportTests(unittest.TestCase):
         self.assertGreater(low['live_oil_viscosity_cp'],at['live_oil_viscosity_cp'])
         self.assertGreater(high['live_oil_viscosity_cp'],at['live_oil_viscosity_cp'])
         self.assertGreater(at['dead_oil_viscosity_cp'],at['live_oil_viscosity_cp'])
-        self.assert_code('PHASE_MISMATCH',f,pressure_psia=math.nextafter(pb,math.inf),phase='bubblepoint')
+        self.assert_code('phase_mismatch',f,pressure_psia=math.nextafter(pb,math.inf),phase='bubblepoint')
 
     def test_units_domain_missing_inputs_and_no_mutation(self):
         f=fluid();before=copy.deepcopy(f);result=state(f,4000)
         result['units']['pressure']='psig';result['standard_conditions']['pressure_psia']=0
         self.assertEqual(f,before)
         bad=copy.deepcopy(f);bad['units']['pressure']='psig'
-        self.assert_code('UNIT_MISMATCH',bad,pressure_psia=4000,phase='undersaturated_oil')
+        self.assert_code('unit_mismatch',bad,pressure_psia=4000,phase='undersaturated_oil')
         for t in (99,math.nextafter(175,math.inf)):
-            self.assert_code('OUTSIDE_DOMAIN',dict(f,temperature_f=t),pressure_psia=4000,phase='undersaturated_oil')
-        for p in (129,5001):self.assert_code('OUTSIDE_DOMAIN',f,pressure_psia=p,phase='undersaturated_oil')
+            self.assert_code('invalid_domain',dict(f,temperature_f=t),pressure_psia=4000,phase='undersaturated_oil')
+        for p in (129,5001):self.assert_code('invalid_domain',f,pressure_psia=p,phase='undersaturated_oil')
         for value in (float('inf'),float('nan'),10**400):
-            self.assert_code('NON_FINITE_INPUT',f,pressure_psia=4000,phase='undersaturated_oil',gas_formation_volume_factor_rb_scf=value)
+            self.assert_code('invalid_number',f,pressure_psia=4000,phase='undersaturated_oil',gas_formation_volume_factor_rb_scf=value)
         for value in (0,-1,1.1):
-            self.assert_code('OUTSIDE_DOMAIN',f,pressure_psia=1000,phase='saturated_oil_with_free_gas',gas_formation_volume_factor_rb_scf=value,gas_fvf_unit='RB/scf')
+            self.assert_code('invalid_domain',f,pressure_psia=1000,phase='saturated_oil_with_free_gas',gas_formation_volume_factor_rb_scf=value,gas_fvf_unit='RB/scf')
         for value in (None,True,'4000'):
-            self.assert_code('INVALID_NUMBER',f,pressure_psia=value,phase='undersaturated_oil')
+            self.assert_code('invalid_number',f,pressure_psia=value,phase='undersaturated_oil')

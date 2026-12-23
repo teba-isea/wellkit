@@ -1,17 +1,13 @@
 """Gravity-based pseudocritical properties: McCain 1991, eqs. 23–25."""
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 
 from dataclasses import dataclass
 import math
 
 
-class GasGravityInputError(WellkitError):
+class GasGravityInputError(_ValueRejection):
     """Invalid gas-gravity input, with stable code and field attributes."""
 
-    def __init__(self, code: str, field: str):
-        self.code = code
-        self.field = field
-        super().__init__(f"{code}: {field}")
 
 
 @dataclass(frozen=True)
@@ -28,21 +24,24 @@ class PseudoreducedState:
 
 def _number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise GasGravityInputError("INVALID_NUMBER", field)
+        raise GasGravityInputError("invalid_number", field, value, 'a finite real number')
     try:
         value = float(value)
     except (ValueError, OverflowError):
-        raise GasGravityInputError("INVALID_NUMBER", field) from None
+        raise GasGravityInputError("invalid_number", field, value, 'a finite real number') from None
     if not math.isfinite(value):
-        raise GasGravityInputError("INVALID_NUMBER", field)
+        raise GasGravityInputError("invalid_number", field, value, 'a finite real number')
     return value
 
 
 def _pseudocritical(gravity, dry_hydrocarbon_gas):
     if not 0.6 <= gravity <= 1.6:
-        raise GasGravityInputError("OUTSIDE_DOMAIN", "gas_specific_gravity_air")
+        raise GasGravityInputError(
+            "invalid_domain", "gas_specific_gravity_air", gravity,
+            'from 0.6 to 1.6, inclusive',
+        )
     if dry_hydrocarbon_gas is not True:
-        raise GasGravityInputError("UNSUPPORTED_GAS", "dry_hydrocarbon_gas")
+        raise GasGravityInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
     return PseudocriticalProperties(
         756.8 - 131.0*gravity - 3.6*gravity**2,
         169.2 + 349.5*gravity - 74.0*gravity**2,
@@ -75,12 +74,12 @@ def pseudoreduced_mccain(*, gas_specific_gravity_air: float,
     critical = _pseudocritical(gravity, dry_hydrocarbon_gas)
     for value, field in ((p, "pressure_psia"), (t, "temperature_rankine")):
         if value <= 0.0:
-            raise GasGravityInputError("OUTSIDE_DOMAIN", field)
+            raise GasGravityInputError("invalid_domain", field, value, 'greater than 0.0')
     pr = p / critical.pressure_psia
     tr = t / critical.temperature_rankine
     for value, field in ((pr, "pressure_reduced"), (tr, "temperature_reduced")):
         if not math.isfinite(value) or value <= 0.0:
-            raise GasGravityInputError("UNREPRESENTABLE_RESULT", field)
+            raise GasGravityInputError("numeric_range", field, value, 'finite and representable')
     return PseudoreducedState(pr, tr)
 
 
@@ -125,9 +124,12 @@ def _positive_ratio(numerator, denominator, field):
     try:
         result = math.ldexp(mantissa, exponent)
     except OverflowError:
-        raise GasGravityInputError("UNREPRESENTABLE_RESULT", field) from None
+        raise GasGravityInputError(
+            "numeric_range", field, (numerator, denominator),
+            'a representable Bg',
+        ) from None
     if not math.isfinite(result) or result <= 0.0:
-        raise GasGravityInputError("UNREPRESENTABLE_RESULT", field)
+        raise GasGravityInputError("numeric_range", field, result, 'finite and representable')
     return result
 
 
@@ -148,9 +150,9 @@ def bg_from_z(*, pressure_psia: float, temperature_rankine: float, z_factor: flo
          standard_temperature_rankine, standard_z_factor), fields))
     for value, field in zip(values, fields):
         if value <= 0.0:
-            raise GasGravityInputError("OUTSIDE_DOMAIN", field)
+            raise GasGravityInputError("invalid_domain", field, value, 'greater than 0.0')
     if dry_hydrocarbon_gas is not True:
-        raise GasGravityInputError("UNSUPPORTED_GAS", "dry_hydrocarbon_gas")
+        raise GasGravityInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
     p, t, z, ps, ts, zs = values
     ft3_ratio = _positive_ratio((z, t, ps), (zs, ts, p), "bg_rcf_scf")
     # One petroleum barrel = 42 US gallons = 42*231/1728 ft³ = 539/96 ft³.

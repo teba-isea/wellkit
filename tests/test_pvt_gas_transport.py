@@ -43,7 +43,7 @@ class GasTransportTests(unittest.TestCase):
                     with self.subTest(operation=operation,field=field,value=repr(value)):
                         with self.assertRaises(GasTransportInputError) as error:
                             method(**dict(inputs,**{field:value}))
-                        self.assertEqual(error.exception.code,'INVALID_NUMBER')
+                        self.assertEqual(error.exception.code,'invalid_number')
                         self.assertEqual(error.exception.field,field)
                 omitted=dict(inputs);del omitted[field]
                 with self.assertRaises(TypeError):
@@ -51,7 +51,7 @@ class GasTransportTests(unittest.TestCase):
             for value in (False,1,None,'sweet'):
                 with self.assertRaises(GasTransportInputError) as error:
                     method(**dict(inputs,dry_sweet_hydrocarbon_gas=value))
-                self.assertEqual(error.exception.code,'UNSUPPORTED_GAS')
+                self.assertEqual(error.exception.code,'unsupported_gas')
 
     def test_viscosity_bounds_and_adjacent_float_rejections(self):
         inputs=self.data['viscosity'][2]['inputs']
@@ -62,7 +62,7 @@ class GasTransportTests(unittest.TestCase):
             for value in (math.nextafter(low,-math.inf),math.nextafter(high,math.inf)):
                 with self.assertRaises(GasTransportInputError) as error:
                     viscosity_lee1966(**dict(inputs,**{field:value}))
-                self.assertEqual(error.exception.code,'OUTSIDE_DOMAIN')
+                self.assertEqual(error.exception.code,'invalid_domain')
                 self.assertEqual(error.exception.field,field)
 
     def test_density_gas_law_and_no_gravity_substitution(self):
@@ -85,7 +85,7 @@ class GasTransportTests(unittest.TestCase):
                         dict(pressure_psia=5e-324,temperature_rankine=1e308)):
             with self.assertRaises(GasTransportInputError) as error:
                 density_from_z(**dict(inputs,**changes))
-            self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+            self.assertEqual(error.exception.code,'numeric_range')
 
     def test_cg_isothermal_volume_derivative_for_synthetic_linear_z(self):
         # At fixed T and composition, Z=1+a*p implies V proportional to 1/p+a.
@@ -105,11 +105,11 @@ class GasTransportTests(unittest.TestCase):
             with self.assertRaises(GasTransportInputError) as error:
                 cg_from_z_derivative(pressure_psia=2000,z_factor=1,dz_dp_per_psi=derivative,
                                      dry_sweet_hydrocarbon_gas=True)
-            self.assertEqual(error.exception.code,'NONPOSITIVE_COMPRESSIBILITY')
+            self.assertEqual(error.exception.code,'nonpositive_compressibility')
         with self.assertRaises(GasTransportInputError) as error:
             cg_from_z_derivative(pressure_psia=5e-324,z_factor=1,dz_dp_per_psi=0,
                                  dry_sweet_hydrocarbon_gas=True)
-        self.assertEqual(error.exception.code,'UNREPRESENTABLE_RESULT')
+        self.assertEqual(error.exception.code,'numeric_range')
 
     def test_viscosity_uses_imposed_density_and_original_micropoise_units(self):
         inputs=self.data['viscosity'][2]['inputs']

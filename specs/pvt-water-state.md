@@ -2,9 +2,8 @@
 
 ## Status and scope
 
-`wellkit._kernels.pvt.water_state` adds two keyword-only entry points; it changes
-none of the existing water APIs. No dependencies, fit, EOS, field calibration,
-vendor code or recovered data are used.
+`wellkit.fluids.water_viscosity_kestin` is stable. This contract also describes
+the liquid composition used by the experimental `wellkit.fluids.water`.
 
 Primary viscosity source: J. Kestin, H.E. Khalifa, R.J. Correia (1981),
 [Tables of the Dynamic and Kinematic Viscosity of Aqueous NaCl Solutions](https://doi.org/10.1063/1.555641),
@@ -12,12 +11,10 @@ J. Phys. Chem. Ref. Data 10, 71–87;
 [public NIST original](https://srd.nist.gov/JPCRD/jpcrd176.pdf), pp71–75,
 Eqs1–10 and constants on p73. This summarizes the measured correlation of
 [Kestin et al. (1978)](https://doi.org/10.1021/je60079a011).
-The original 1978 polynomial expressions and 1981 tables resolve two printing
-issues in the 1981 reproduction: the powers in Eqs4/5 are polynomial index i
-(the scan appears to print 2); the reference 1002 is **microPa s**, as explicitly
-labelled in Tables1/2, rather than 1002 Pa s. Tests check both water and salt
-against those tables to detect these errors. Reported experimental uncertainty
-is approximately 0.5%; numerical precision is not an accuracy claim.
+Equations 4 and 5 print the exponent 2. Using the summation index i as the
+exponent reproduces the 1981 tables. Table 1 gives the reference viscosity
+of 1002 in microPa s. The reported standard deviation against experimental
+measurements is about 0.5%.
 
 [Spivey, McCain & North (2004)](https://doi.org/10.2118/04-07-05)
 was checked as a candidate. Its viscosity extension uses Kestin below 125 C,
@@ -30,7 +27,9 @@ For Bw, density, Rsw, stock salinity conversion and Osif liquid Cw see
 
 ## Viscosity contract
 
-`viscosity_kestin(temperature_c, pressure_mpa, nacl_molality) -> float` returns cP.
+`water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality) -> float` returns cP.
+The versioned operation `fluids.water_viscosity_kestin` takes the same named
+inputs and returns the viscosity in the standard JSON float envelope.
 Temperature is C, pressure is **absolute MPa**, molality is mol NaCl per kg
 **pure H2O**, not per kg solution. Bounds are inclusive: 20–150 C, 1–30 MPa,
 0–5.4 mol/kg. The pressure floor conservatively excludes the vapor region
@@ -84,7 +83,7 @@ At Pb, the returned Cw is explicitly the **right-hand liquid derivative**;
 #79 retains its saturated boundary value and model label. Continuity of value
 does not imply continuity of derivatives with the saturated branch.
 
-Below Pb is rejected as `UNSUPPORTED_REGIME`. This API does not silently
+Below Pb is rejected as `unsupported_regime`. This API does not silently
 substitute a liquid Cw for the effective gas-liberating compressibility.
 The pre-existing separate below-Pb API still requires caller Bw, liquid Cw and
 Bg in RB/scf at 60 F/14.65 psia. It is not composed here. Viscosity of a gas-loaded

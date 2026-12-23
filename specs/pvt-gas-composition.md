@@ -129,16 +129,16 @@ normalization and result representability are checked. Failure is total.
 
 | Code | Condition |
 |---|---|
-| `INVALID_POLICY` | Policy other than strict/normalize |
-| `INVALID_COMPONENTS`, `EMPTY_COMPOSITION` | Non-iterable or empty composition |
-| `INVALID_COMPONENT` | Row other than GasComponent |
-| `INVALID_NAME`, `DUPLICATE_COMPONENT` | Invalid or repeated identifier |
-| `UNSUPPORTED_SPECIES_CLASS`, `SPECIES_CLASS_MISMATCH` | Invalid class or canonical-name contradiction |
-| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | Fraction outside [0,1] or non-positive property |
-| `ZERO_TOTAL_FRACTION`, `SUM_NOT_ONE` | Sum incompatible with policy |
-| `UNREPRESENTABLE_FRACTION` | A positive fraction is lost to zero on normalizing |
-| `UNREPRESENTABLE_RESULT` | Non-representable finite positive average |
+| `invalid_policy` | Policy other than strict/normalize |
+| `invalid_components`, `empty_composition` | Non-iterable or empty composition |
+| `invalid_component` | Row other than GasComponent |
+| `invalid_name`, `duplicate_component` | Invalid or repeated identifier |
+| `unsupported_species_class`, `species_class_mismatch` | Invalid class or canonical-name contradiction |
+| `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `invalid_domain` | Fraction outside [0,1] or non-positive property |
+| `zero_total_fraction`, `sum_not_one` | Sum incompatible with policy |
+| `unrepresentable_fraction` | A positive fraction is lost to zero on normalizing |
+| `numeric_range` | Non-representable finite positive average |
 
 Row errors indicate original index and field. A fraction not representable after
 normalization indicates name and field. Missing required parameters/fields raise

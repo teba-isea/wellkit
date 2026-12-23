@@ -1,7 +1,7 @@
 # General Arps and terminal THM options
 
 Synthetic single-stream surface oil, forward elapsed days, rate in bbl/day
-and volume in bbl. These experimental Python options extend
+and volume in bbl. The THM options described here are experimental and extend
 [Arps profiles](arps-profiles.md), [segmented THM](monthly-segmented-thm.md)
 and [smooth THM](smooth-thm-log-time.md). Their existing defaults and
 JSON contracts still apply. Numerical accuracy on synthetic cases does
@@ -9,47 +9,12 @@ not quantify reservoir, parameter or forecast uncertainty.
 
 ## General fractional Arps
 
-`decline.GeneralArpsProfile(anchor, q0_bbl_day, decline_per_day, b,
-segments=(), end_days=None)` takes keyword-only optional inputs.
-Each `ArpsSegment(at_days, *, q0_bbl_day=None, decline_per_day=None, b=None)`
-starts at a strictly increasing positive day, before any finite endpoint.
-Absent rate and nominal decline inherit their left limits and absent b
-inherits the previous exponent. Input floats must be finite. Nonzero D and
-nonzero b share a sign, b=0 can accompany either sign, and flat D requires
-b=0. Initial zero rate requires D=b=0. An explicit zero-rate splice sets
-D=b=0 and rejects conflicting explicit values. A positive restart from
-zero requires explicit D. All rates are nonnegative. No time before the
-anchor is supported.
-
-Use the Arps rate and decline equations and interval integral in
-[Arps profiles](arps-profiles.md), with local age inside each segment.
-Rate and diagnostic values are right-continuous at knots. Cumulative is
-continuous even across rate resets. `diagnostics_at_days` reports nominal
-D, global-age beta=t*D and the local b (undefined as `None` when D=0).
-Date, elapsed-day, volume and endpoint semantics follow `ArpsProfile`.
-
-`time_at_rate` searches forward across all active segment windows. Include
-the left edge, exclude the right edge at a splice, and include an explicit
-profile endpoint. Return the sole hit, including an exact knot. Use
-`ambiguous_rate` for multiple hits, `flat_rate` for an attained plateau,
-`unreachable_rate` for no hit and `invalid_rate` for negative or nonfinite
-targets. Zero can be attained on a shut-in plateau. An asymptote or a skipped
-rate at a jump does not count. If an interior answer rounds onto a boundary
-or exceeds floating-point range, use `numeric_range`. Flat takes precedence
-over multiple isolated hits. The original `ArpsProfile.time_at_rate`
-retains its monotone-only contract.
-
-`parameter_descriptors()` on both profiles and the segment record returns
-immutable `ArpsParameter` entries with name, unit and domain. These
-describe Wellkit's validation, including relational conditions, with no
-random generator or optimizer-bound inference. [Petbox 2.3.1 general
-segments and inverse][petbox] supply the comparison. Petbox's general
+Segments, shut-ins, restarts, signed decline and the inverse are now part of the
+stable `decline.ArpsProfile`; see [Arps profiles](arps-profiles.md). [Petbox
+2.3.1 general segments and inverse][petbox] supply a cross-check. Petbox's
 segment decline inputs are annual secant, its inverse can extrapolate before
 zero and returns the earliest match. Convert decline explicitly per segment
-using `convert_decline` if adapting those inputs. With a signed nominal
-exponential Wellkit permits b=0 and negative D. A terminal exponential
-can be specified by an explicit segment or by the original constrained
-profile's floor for that profile's supported domain.
+using `convert_decline` if adapting those inputs.
 
 ## THM inputs and terminals
 

@@ -1,113 +1,12 @@
-# Water PVT: viscosity, Bw, density, Rsw and Cw
-
-## Status and scope
-
-Viscosity, saturated Bw/density, Rsw and Cw contracts are implemented with
-explicit external properties below Pb. It is an independent subset of the
-capability «Water PVT correlations in the compared domains»; the complete item
-remains pending. Historical selectors are not reproduced nor parity with foreign
-software claimed.
-
-The separate module [water_equilibrium](pvt-water-equilibrium.md) now adds an
-undersaturated Bw/density branch **derived by integrating Osif** and composed with
-Rsw, in 200–250 °F and its declared domain. It does not alter this spec's APIs nor
-complete the joint state with viscosity: their thermal domains do not coincide.
-
-Rsw, Bw, density, viscosity and Cw are defined through public scientific references
-and the explicit domains of this specification.
-API contracts and synthetic cases are independent of external formats, selectors
-or executables.
+# Water PVT: Bw, density, Rsw and Cw
 
 ## Sources and decisions
 
 W.D. McCain Jr., *Reservoir-Fluid Property Correlations—State of the Art*, SPE 18571,
 SPE Reservoir Engineering, May 1991, pp. 266–272, [DOI](https://doi.org/10.2118/18571-PA).
 The [complete manuscript hosted at TAMU](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_03A/Lecture_Refs_%28pdf%29/P324_Mod1_02_McCain_%28SPE_18571%29.pdf)
-was read, particularly p. 270 (PDF p. 5), equations 62–65, and nomenclature p. 271.
+was read, particularly p. 270 (PDF p. 5), equations 49–61, and nomenclature p. 271.
 
-With T in °F, p in psia and S in mass percentage of dissolved solids:
-
-```text
-A = 109.574 - 8.40564 S + 0.313314 S² + 0.00872213 S³
-B = 1.12166 - 0.0263951 S + 0.000679461 S²
-    + 0.0000547119 S³ - 0.00000155586 S⁴
-mu_atm = A T^(-B)
-mu = mu_atm (0.9994 + 0.000040295 p + 0.0000000031062 p²)
-```
-
-Equations 62–64 fit a graphical correlation between 100–400 °F and up to 26 wt%.
-Correction 65 is compared with data between 86–167 °F: reported fit error 4% below
-10000 psia and 7% between 10000–15000 psia. They are correlation errors, not our
-arithmetic tolerances. The implementation uses the more conservative intersection
-100–167 °F and pressure up to 10000 psia, including extremes as a contract decision.
-It does not extrapolate to the rest of the thermal range of the atmospheric equation.
-
-## Inputs
-
-```python
-from wellkit._kernels.pvt.water import viscosity_mccain
-mu_cp = viscosity_mccain(
-    temperature_f=140, pressure_psia=3000,
-    salinity_weight_percent=5, bubble_point_psia=1000,
-)
-```
-
-All arguments are required and keyword-only; they accept finite `int` or `float`,
-except booleans. Alternative units or implicit conversions are not admitted.
-`salinity_weight_percent` is grams of solids per 100 grams of brine: 5 means 5%,
-not 0.05, ppm or mg/L. Domain 0–26 inclusive.
-
-`pressure_psia` and `bubble_point_psia` are absolute pressures between
-14.6959487755 and 10000 psia inclusive. The lower limit fixes 1 atm by contract;
-it is not a new standard volumetric condition. Temperature must be between
-100 and 167 °F inclusive. The caller must provide a liquid state and its Pb,
-with p >= Pb. p = Pb is accepted by continuity from the liquid side. Pb, phase
-separation or dissolved gas are not computed. Pb is not inferred from oil.
-
-Output is a positive `float` in centipoise (cP), without added rounding. The
-published pressure factor is applied as is, also near 1 atm: it is not normalized
-to force a unit factor. The viscosity API requires no standard volume conditions;
-the separate Bw/density contract is defined later.
-
-## Rejections
-
-`WaterInputError` inherits from `ValueError`, with stable `code` and `field`
-attributes. Type and finiteness of all fields are checked first, in order temperature,
-pressure, salinity, Pb; then their domains in the same order and finally p >= Pb.
-
-| Code | Condition |
-| --- | --- |
-| `INVALID_NUMBER` | Unaccepted type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | Field outside documented inclusive interval |
-| `BELOW_BUBBLE_POINT` | Pressure below supplied Pb |
-
-A missing or unknown argument raises Python `TypeError`. Failure is total, without
-partial result, global state or hidden data.
-
-## Synthetic cases and acceptance
-
-The [JSON fixture](cases/pvt-water.json) contains six own states: salt-free water,
-intermediate brine, temperature/pressure/salinity extremes and p = Pb. Expected
-values were computed separately with 60-digit Decimal, Horner-form polynomials and
-exp(-B ln(T)); production code uses powers and floating point.
-Decimal values are stored as strings to preserve precision across readers.
-Comparison allows relative error 1e-12. It is transcription and arithmetic
-verification, not new experimental validation or vendor-data reproduction.
-
-`tests/test_pvt_water.py` exercises the public API, fixture, per-field rejections,
-non-finite values, booleans, wrong units and Pb boundary. It also verifies the
-pressure correction ratio with separately computed factors. The procedure is to
-install the package in a clean venv and run the suite with Python -I from outside
-the checkout, confirming the import path.
-
-## Pending work and limits
-
-Undersaturated brine Bw/density and other viscosity correlations remain outside
-this module. Gas, oil, .PVT import or forecasts are not implemented. The suggested
-original Spivey/McCain/North article was not accessible on OnePetro in this
-environment and formulas were not extracted from its abstract. It is not needed
-for this subset. No vendor code, recovered constants, data or binaries nor new
-runtime dependencies were incorporated.
 
 ## Bw and density: saturated brine contract
 
@@ -132,7 +31,7 @@ limited published Bw data. The book describes the volumetric correlation for
 gas-saturated brines and approximate compensation of the solids effect. The
 contract uses only 100–260 °F, 1000–5000 psia and 0–26 wt% inclusive, a conservative
 subset; it claims no new lower scientific limit nor extends this correlation to
-undersaturated states. Percentage has the same solid mass basis as viscosity.
+undersaturated states. Salinity is mass percent of dissolved solids.
 Although Bw does not numerically depend on S, S is required and validated so as not
 to hide the approximation domain.
 
@@ -152,16 +51,15 @@ Output `WaterVolumetrics` is an immutable dataclass with those three `float`s an
 at the reference nor is evaluation outside the range accepted to obtain it. The
 published regression is kept, without normalization or added rounding.
 
-The three numeric arguments are required, keyword-only and with the same type/
-finiteness rules as viscosity. All are checked before their ranges, in order T,p,S.
+The three numeric arguments are required, keyword-only and and must be real, finite numbers. Booleans are rejected. All are checked before their ranges, in order T,p,S.
 Then `gas_saturated is True` is required; any other value, including 1, produces
-`UNSUPPORTED_PHASE` in `gas_saturated`. Existing numeric codes keep their meaning.
+`unsupported_phase` in `gas_saturated`. Existing numeric codes keep their meaning.
 The caller establishes equilibrium and phase; saturation, Pb, gas composition or
 gas release are not computed. No model is offered for CO2/H2S solutions,
 precipitation, vapor or multiphase mixtures. The API is a reproducible calculation
 contract, without field suitability promise.
 
-The `volumetrics` fixture section keeps the six viscosity tests and adds six
+The `volumetrics` fixture section contains six
 synthetic states: combinations of extremes and two interiors. The oracle computes
 with 60-digit Decimal the expansion `1+dT+dp+dT*dp`, Horner polynomials and division
 for density. It is compared with relative tolerance 1e-12. Tests also reject the
@@ -260,11 +158,11 @@ promised: each function has an explicit branch, without smoothing.
 
 Previous number and exception rules are kept. Rsw validates T,p,S,Pb type/
 finiteness, then their domains in that order. Cw above Pb does the same with
-T,p,SmgL,Pb and finally requires p>=Pb (`BELOW_BUBBLE_POINT`). Cw below Pb first
+T,p,SmgL,Pb and finally requires p>=Pb (`below_bubble_point`). Cw below Pb first
 validates the Rsw state, then Bw,Bg,Cl type/finiteness and positivity in that order,
-and finally requires p<Pb (`NOT_BELOW_BUBBLE_POINT`). Non-finite values and booleans
-produce `INVALID_NUMBER`, invalid domains `OUTSIDE_DOMAIN`. An overflowed result
-from extreme external properties produces `NONFINITE_RESULT` in
+and finally requires p<Pb (`not_below_bubble_point`). Non-finite values and booleans
+produce `invalid_number`, invalid domains `invalid_domain`. An overflowed result
+from extreme external properties produces `numeric_range` in
 `compressibility_per_psi`. Missing or unknown arguments raise `TypeError`.
 
 The fixture adds sections without changing accepted cases: six Rsw, four Cw above
@@ -280,5 +178,4 @@ or field applicability.
 The broad item remains open: not all historical correlations or selectors are
 reproduced. The linked separate module provides an Osif-derived undersaturated
 subset; autonomous preparation of Cw below Pb with reconciled gas and concentration
-remains outside. Previously accepted viscosity ranges are not widened nor is a
-water forecast implemented.
+remains outside.

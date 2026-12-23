@@ -72,7 +72,7 @@ class FirstDensityTests(unittest.TestCase):
   for key,val in [('density_unit','kg/m3'),('diameter_unit','nm'),('co_volume_unit','cm3/mol'),('regime','dense'),('temperature_unit','C')]:
    with self.assertRaises(DiluteViscosityError):self.call(**{key:val})
   with self.assertRaisesRegex(DiluteViscosityError,'nonpositive_viscosity'):self.call(contact_diameters_m=[1,1])
-  with self.assertRaisesRegex(DiluteViscosityError,'viscosity_range'):self.call(rows=[replace(r,viscosity_pa_s=1e100) for r in self.rows],interaction_viscosity_pa_s=1e100,co_volumes_m3_per_mol=[1e308]*3)
+  with self.assertRaisesRegex(DiluteViscosityError,'numeric_range'):self.call(rows=[replace(r,viscosity_pa_s=1e100) for r in self.rows],interaction_viscosity_pa_s=1e100,co_volumes_m3_per_mol=[1e308]*3)
   with self.assertRaises(TypeError):self.call(pressure_kpa=1000)
   with self.assertRaises(DiluteViscosityError):self.call(rows=[self.rows[0]])
 

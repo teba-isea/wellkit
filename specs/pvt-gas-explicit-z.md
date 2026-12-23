@@ -109,10 +109,10 @@ booleans. There is no global state and failure is total.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | Ppr or Tpr outside inclusive intervals |
-| `UNSUPPORTED_GAS` | Gas statement other than True |
-| `CORRELATION_UNDEFINED` | Invalid intermediate; field indicates c, seed, reduced_density, denominator or z_factor |
+| `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `invalid_domain` | Ppr or Tpr outside inclusive intervals |
+| `unsupported_gas` | Gas statement other than True |
+| `correlation_undefined` | Invalid intermediate; field indicates c, seed, reduced_density, denominator or z_factor |
 
 Missing or unknown arguments raise `TypeError`. No invalid intermediates were
 observed in the tested synthetic grid; that does not formally prove absence of

@@ -1,4 +1,5 @@
 """Bounded McCain saturated volumes and derived integrated-Osif liquid branch."""
+from ..._errors import _number_text
 from dataclasses import dataclass
 from math import exp, isfinite, log1p
 
@@ -23,13 +24,13 @@ class WaterEquilibrium:
 
 def _number(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WaterInputError('INVALID_NUMBER', name)
+        raise WaterInputError('invalid_number', name, value, 'a finite real number')
     try:
         value = float(value)
     except (OverflowError, ValueError):
-        raise WaterInputError('INVALID_NUMBER', name) from None
+        raise WaterInputError('invalid_number', name, value, 'a finite real number') from None
     if not isfinite(value):
-        raise WaterInputError('INVALID_NUMBER', name)
+        raise WaterInputError('invalid_number', name, value, 'a finite real number')
     return value
 
 
@@ -47,9 +48,12 @@ def equilibrium_mccain_osif(*, temperature_f, pressure_psia, salinity_weight_per
         (temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia), fields))
     for value, (lo, hi), field in zip(values, ((200.,250.), (1000.,10000.), (0.,26.), (1000.,5000.)), fields):
         if not lo <= value <= hi:
-            raise WaterInputError('OUTSIDE_DOMAIN', field)
+            raise WaterInputError('invalid_domain', field, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
     if salinity_basis != 'wt_percent_mccain_stock_density':
-        raise WaterInputError('UNSUPPORTED_SALINITY_BASIS', 'salinity_basis')
+        raise WaterInputError(
+            'unsupported_salinity_basis', 'salinity_basis', salinity_basis,
+            'wt_percent_mccain_stock_density',
+        )
     t, p, s, pb = values
     saturated = volumetrics_mccain(temperature_f=t, pressure_psia=min(p,pb),
                                    salinity_weight_percent=s, gas_saturated=True)
@@ -57,7 +61,10 @@ def equilibrium_mccain_osif(*, temperature_f, pressure_psia, salinity_weight_per
     stock_g_cm3 = saturated.stock_tank_density_lbm_ft3*(0.45359237/0.3048**3/1000)
     mg_l = stock_g_cm3*s*10000
     if not isfinite(mg_l) or mg_l > 200000:
-        raise WaterInputError('OUTSIDE_DOMAIN', 'converted_salinity_mg_l')
+        raise WaterInputError(
+            'invalid_domain', 'converted_salinity_mg_l', mg_l,
+            'finite and at most 200000',
+        )
     if p <= pb:
         bw, density = saturated.bw_rb_stb, saturated.density_lbm_ft3
         regime, source = 'gas_saturated', 'mccain_eq49_at_pressure'
@@ -72,6 +79,9 @@ def equilibrium_mccain_osif(*, temperature_f, pressure_psia, salinity_weight_per
     rsw = solution_gas_mccain(temperature_f=t, pressure_psia=p,
                                salinity_weight_percent=s, bubble_point_psia=pb)
     if not all(isfinite(v) and v > 0 for v in (bw, density)) or not isfinite(rsw) or rsw < 0:
-        raise WaterInputError('NONFINITE_RESULT', 'equilibrium_state')
+        raise WaterInputError(
+            'numeric_range', 'equilibrium_state', (bw, density, rsw),
+            'finite positive Bw and density and nonnegative Rsw',
+        )
     return WaterEquilibrium(bw, density, saturated.stock_tank_density_lbm_ft3,
                             rsw, mg_l, regime, source)

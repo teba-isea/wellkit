@@ -137,7 +137,7 @@ input lists. Inputs are not mutated.
 Additional limits: 2048 atomic pieces before classifying, 512 output boundary
 vertices in total and the individual #36 limits per part (64 per ring, 8 holes,
 256 per part, without counting closures). If the result exceeds them it fails with
-OUTPUT_LIMIT, even though both inputs are valid. A more complex geometry is not
+output_limit, even though both inputs are valid. A more complex geometry is not
 returned truncated. Individual output area must be positive and representable in
 float; there is no total area limiting the complete tuple.
 
@@ -146,7 +146,7 @@ Distinct vertices must not collapse, area signs must be preserved, the contact
 type of every segment pair (none/point/piece) must not change, and the
 exterior/boundary/interior classification of all vertices with respect to all
 other rings must be preserved. The public validator is also applied to each part.
-If these checks detect topological change, TOPOLOGY_ROUNDING is returned, without
+If these checks detect topological change, topology_rounding is returned, without
 adjusting epsilon or snapping vertices to a grid.
 
 Rational coordinates not exactly representable, such as 2/3, may be rounded when
@@ -164,13 +164,13 @@ Input errors from polygon_area propagate as the public GridError of #36.
 
 | Code | Condition |
 | --- | --- |
-| INVALID_OPERATION | Operation is not one of the four exact strings |
-| CRS_MISMATCH | CRS does not match exactly |
-| COORDINATE_UNIT_MISMATCH | Different coordinate unit |
-| OUTPUT_LIMIT | Exceeds piece/vertex/ring/part limits |
-| UNSUPPORTED_TOPOLOGY | Cycles or holes not representable as valid simple parts |
-| TOPOLOGY_ROUNDING | Rounding changes topological relations or invalidates the part |
-| OUTPUT_AREA_RANGE | Positive output area overflows or rounds to zero |
+| invalid_operation | Operation is not one of the four exact strings |
+| crs_mismatch | CRS does not match exactly |
+| coordinate_unit_mismatch | Different coordinate unit |
+| output_limit | Exceeds piece/vertex/ring/part limits |
+| unsupported_topology | Cycles or holes not representable as valid simple parts |
+| topology_rounding | Rounding changes topological relations or invalidates the part |
+| numeric_range | Positive output area overflows or rounds to zero |
 
 Operation is validated first, then A, B and labels; then construction, limit/
 topology checks, rounding and output validation. It returns no partial results.

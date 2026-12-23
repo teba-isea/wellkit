@@ -33,25 +33,34 @@ def oil_transport(fluid: dict, *, pressure_psia, phase: str,
     t,api,g,rsb = (values[key] for key in ('temperature_f','stock_tank_api',
                                          'gas_specific_gravity','solution_gor_at_bubblepoint_scf_stb'))
     if not 100 <= t <= 175:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN','temperature_f')
+        raise OilEquilibriumError('invalid_domain','temperature_f', t, 'from 100 to 175, inclusive')
     if not 130 <= p <= 5000:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN','pressure_psia')
+        raise OilEquilibriumError('invalid_domain','pressure_psia', p, 'from 130 to 5000, inclusive')
     if bg is not None and not 0 < bg <= 1:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN','gas_formation_volume_factor_rb_scf')
+        raise OilEquilibriumError(
+            'invalid_domain', 'gas_formation_volume_factor_rb_scf', bg,
+            'greater than 0 and at most 1',
+        )
     pb = _pb(values)
     if pb > 5000:
-        raise OilEquilibriumError('OUTSIDE_DOMAIN','bubblepoint_pressure_psia')
+        raise OilEquilibriumError('invalid_domain','bubblepoint_pressure_psia', pb, 'at most 5000')
     expected = ('saturated_oil_with_free_gas' if p < pb else
                 'bubblepoint' if p == pb else 'undersaturated_oil')
     if phase != expected:
-        raise OilEquilibriumError('PHASE_MISMATCH','phase')
+        raise OilEquilibriumError('phase_mismatch','phase', phase, f'{expected}')
     if p < pb:
         if bg is None:
-            raise OilEquilibriumError('MISSING_GAS_FVF','gas_formation_volume_factor_rb_scf')
+            raise OilEquilibriumError(
+                'missing_gas_fvf', 'gas_formation_volume_factor_rb_scf', bg,
+                'a gas volume factor in (0, 1] RB/scf below the bubble point',
+            )
         if gas_fvf_unit != 'RB/scf':
-            raise OilEquilibriumError('UNIT_MISMATCH','gas_fvf_unit')
+            raise OilEquilibriumError('unit_mismatch','gas_fvf_unit', gas_fvf_unit, 'RB/scf')
     elif bg is not None or gas_fvf_unit is not None:
-        raise OilEquilibriumError('UNUSED_GAS_FVF','gas_formation_volume_factor_rb_scf')
+        raise OilEquilibriumError(
+            'unused_gas_fvf', 'gas_formation_volume_factor_rb_scf', (bg, gas_fvf_unit),
+            'None for both value and unit at or above bubble point',
+        )
     dead = _dead_viscosity(t,api)
     at_pb = oil_equilibrium(fluid,pressure_psia=pb,phase='bubblepoint')
     bubble_viscosity = _live_viscosity(dead,rsb)
@@ -71,7 +80,10 @@ def oil_transport(fluid: dict, *, pressure_psia, phase: str,
     else:
         k = (-1433+5*rsb+17.2*t-1180*g+12.61*api)/1e5
         if not math.isfinite(k) or k <= 0:
-            raise OilEquilibriumError('NON_POSITIVE_COMPRESSIBILITY','vazquez_beggs_K')
+            raise OilEquilibriumError(
+                'nonpositive_compressibility', 'vazquez_beggs_K', k,
+                'finite and greater than 0',
+            )
         co = k/p
         log_ratio = math.log1p((p-pb)/pb)
         bo = at_pb['formation_volume_factor_rb_stb']*math.exp(-k*log_ratio)
@@ -82,7 +94,10 @@ def oil_transport(fluid: dict, *, pressure_psia, phase: str,
         bo_model = 'integrated_vazquez_beggs_K_over_p'
         viscosity_model = 'ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19'
     if not math.isfinite(co) or co <= 0:
-        raise OilEquilibriumError('NON_POSITIVE_COMPRESSIBILITY','compressibility_per_psi')
+        raise OilEquilibriumError(
+            'nonpositive_compressibility', 'compressibility_per_psi', co,
+            'finite and greater than 0',
+        )
     return dict(bubblepoint_pressure_psia=pb,pressure_psia=p,temperature_f=t,phase=phase,
                 solution_gor_scf_stb=rs,formation_volume_factor_rb_stb=_positive(bo,'formation_volume_factor_rb_stb'),
                 dead_oil_viscosity_cp=dead,bubblepoint_viscosity_cp=bubble_viscosity,

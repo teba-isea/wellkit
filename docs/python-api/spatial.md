@@ -9,9 +9,9 @@ from wellkit import spatial
 ## Shared rules
 
 - Coordinates are planar and already projected. No operation reprojects, interprets longitude and latitude, or converts units.
-- `crs`, `coordinate_unit` and `value_unit` are labels the caller declares. Operations compare them literally and reject a mismatch with `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH` or `VALUE_UNIT_MISMATCH`. Labels must be non-empty strings without surrounding spaces.
+- `crs`, `coordinate_unit` and `value_unit` are labels the caller declares. Operations compare them literally and reject a mismatch with `crs_mismatch`, `coordinate_unit_mismatch` or `value_unit_mismatch`. Labels must be non-empty strings without surrounding spaces.
 - Numbers are Python `int` or `float`. `bool`, `NaN`, infinities and other numeric types are rejected, except that `contours` reads `NaN` as a missing value. Results are `float`.
-- Every rejection raises `wellkit.WellkitError` with a stable `code`. Contour codes are lowercase, as in their spec. All other codes are uppercase.
+- Every rejection raises `wellkit.WellkitError` with a stable `code`.
 - Results are frozen dataclasses. `dataclasses.asdict` gives JSON-ready data.
 
 ## Records
@@ -21,7 +21,7 @@ from wellkit import spatial
 | `Grid` | `x`, `y`, `values`, `crs`, `coordinate_unit`, `value_unit` | Cell centers and values. `values` is row-major with `len(x) * len(y)` entries: row `j` follows `y[j]`, column `i` follows `x[i]`, index `j * len(x) + i`. `None` marks a missing cell. Zero and sentinels such as `-99999` are values. |
 | `GridGeometry` | `x`, `y`, `crs`, `coordinate_unit` | Destination centers for `resample_bilinear` and `interpolate`. The result takes `value_unit` from the source. |
 | `Sample` | `x`, `y`, `value` | One scattered observation. |
-| `SampleSet` | `samples`, `crs`, `coordinate_unit`, `value_unit` | Scattered observations. Duplicate coordinates are rejected with `DUPLICATE_SAMPLE`. |
+| `SampleSet` | `samples`, `crs`, `coordinate_unit`, `value_unit` | Scattered observations. Duplicate coordinates are rejected with `duplicate_sample`. |
 | `Polygon` | `exterior`, `holes=()`, `crs`, `coordinate_unit` | Simple exterior ring and disjoint holes strictly inside it. Each ring is a tuple of `(x, y)` points and repeats its first point last. Orientation is free. At most 8 holes, 3 to 64 distinct vertices per ring and 256 in total. |
 
 Grid axes in `Grid` and `GridGeometry` must increase strictly with uniform spacing, within binary64 rounding. A single center per axis is allowed. `contours` is the exception: it accepts irregular spacing but needs two centers per axis.
@@ -30,7 +30,7 @@ Grid axes in `Grid` and `GridGeometry` must increase strictly with uniform spaci
 
 Cellwise `left - right`. Shape, axes, `crs` and both unit labels must match exactly. There is no resampling or tolerance. A missing cell in either operand gives `None`.
 
-Rejections: `INVALID_GRID`, `NON_FINITE_INPUT`, `SHAPE_MISMATCH`, `X_MISMATCH`, `Y_MISMATCH`, the label mismatches, and `NON_FINITE_RESULT` when a difference overflows.
+Rejections: `invalid_grid`, `invalid_number`, `shape_mismatch`, `x_mismatch`, `y_mismatch`, the label mismatches, and `numeric_range` when a difference overflows.
 
 ```python
 top = spatial.Grid(x=(100.0, 110.0, 120.0), y=(200.0, 210.0),
@@ -74,7 +74,7 @@ Estimates values at each `destination` center from a `SampleSet`. `method` is on
 
 The neighborhood defaults use the widest neighborhood each kernel supports. Set them explicitly when the search radius matters.
 
-Rejections: `INVALID_SAMPLES`, `DUPLICATE_SAMPLE`, `INVALID_GRID`, `INVALID_OPTIONS`, `INVALID_MODEL`, `INVALID_METHOD` for an unknown spec, `NON_FINITE_INPUT`, `NON_FINITE_RESULT`, the label mismatches. Thin plate and kriging also raise `SINGULAR_SYSTEM` for degenerate support such as collinear samples, and `UNRELIABLE_SYSTEM` when the solve fails its condition or residual gates.
+Rejections: `invalid_samples`, `duplicate_sample`, `invalid_grid`, `invalid_options`, `invalid_model`, `invalid_method` for an unknown spec, `invalid_number`, `numeric_range`, the label mismatches. Thin plate and kriging also raise `singular_system` for degenerate support such as collinear samples, and `unreliable_system` when the solve fails its condition or residual gates.
 
 ```python
 wells = spatial.SampleSet(
@@ -102,7 +102,7 @@ Specs: [grid-idw](../../specs/grid-idw.md), [grid-thin-plate](../../specs/grid-t
 
 Keeps a value when its cell center lies inside the exterior or on its boundary, and outside every hole and hole boundary. Every other cell becomes `None`. Existing `None` and zero values are kept. This is center inclusion, not fractional cell coverage. Use `coverage_integral` for partial cells.
 
-Rejections: `INVALID_GRID`, `INVALID_POLYGON`, `NON_FINITE_INPUT`, `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`.
+Rejections: `invalid_grid`, `invalid_polygon`, `invalid_number`, `crs_mismatch`, `coordinate_unit_mismatch`.
 
 ```python
 lease = spatial.Polygon(
@@ -120,7 +120,7 @@ Spec: [grid-polygon-mask-area](../../specs/grid-polygon-mask-area.md).
 
 ## `polygon_area(polygon) -> float`
 
-Exterior area minus hole areas, in squared coordinate units. It uses exact rational arithmetic on the binary64 inputs. Rejections: `INVALID_POLYGON` (self-intersecting, unclosed, zero-area, touching or nested holes, limits exceeded), `NON_FINITE_INPUT`, `NON_FINITE_RESULT`, and `UNREPRESENTABLE_AREA` when a positive area rounds to zero.
+Exterior area minus hole areas, in squared coordinate units. It uses exact rational arithmetic on the binary64 inputs. Rejections: `invalid_polygon` (self-intersecting, unclosed, zero-area, touching or nested holes, limits exceeded), `invalid_number`, `numeric_range` for overflow or a positive area rounded to zero.
 
 ```python
 spatial.polygon_area(lease)
@@ -140,7 +140,7 @@ Treats each cell as constant between explicit edges and clips it exactly against
 | `has_coverage` | | `False` when no non-missing cell overlaps the polygon with positive area. |
 | `crs`, `coordinate_unit`, `value_unit` | | Labels of the inputs. |
 
-Rejections: `INVALID_EDGES`, `UNSUPPORTED_SIZE`, `INVALID_GRID`, `INVALID_POLYGON`, the label mismatches, `NON_FINITE_RESULT`, and `UNREPRESENTABLE_RESULT` when a nonzero area or integral rounds to zero.
+Rejections: `invalid_edges`, `unsupported_size`, `invalid_grid`, `invalid_polygon`, `invalid_number`, the label mismatches, `numeric_range` for overflow or a nonzero area or integral rounded to zero.
 
 ```python
 region = spatial.Polygon(
@@ -159,7 +159,7 @@ Spec: [grid-coverage-integral](../../specs/grid-coverage-integral.md).
 
 Regularized boolean overlay of two valid polygons with the same `crs` and `coordinate_unit`. `operation` is `"intersection"`, `"union"`, `"difference"` (`left` minus `right`) or `"symmetric_difference"`. The result lists polygon components in a canonical order. It is empty when nothing remains. Isolated points and edges are dropped. Components may touch at a vertex.
 
-Rejections: `INVALID_OPERATION`, `INVALID_POLYGON`, the label mismatches, `UNSUPPORTED_TOPOLOGY` (for example a hole touching its exterior in the output), `TOPOLOGY_ROUNDING` when rounding to binary64 would change the topology, `OUTPUT_LIMIT` and `OUTPUT_AREA_RANGE`.
+Rejections: `invalid_operation`, `invalid_polygon`, `invalid_number`, the label mismatches, `unsupported_topology` (for example a hole touching its exterior in the output), `topology_rounding` when rounding to binary64 would change the topology, `output_limit` and `numeric_range`.
 
 ```python
 a = spatial.Polygon(exterior=((0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0), (0.0, 0.0)),
@@ -181,7 +181,7 @@ Marching squares between adjacent centers. A cell with a missing corner produces
 
 `ContourLine` fields: `level`, `points` (tuple of `(x, y)` in coordinate units, with the first point repeated last when closed), `closed`. Lines come sorted by level, then by points.
 
-Rejections: `invalid_saddle`, `invalid_axis`, `invalid_shape`, `invalid_value`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
+Rejections: `invalid_grid`, `invalid_number`, `invalid_saddle`, `invalid_axis`, `invalid_shape`, `invalid_level`, `duplicate_level`, `coordinate_resolution` when a crossing rounds onto a center, and `topology_error`.
 
 ```python
 peak = spatial.Grid(x=(0.0, 1.0, 2.0), y=(0.0, 1.0, 2.0),

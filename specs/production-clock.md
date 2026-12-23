@@ -3,26 +3,9 @@
 ## History at issue date
 
 `wellkit.production_clock.prepare_monthly_history` builds a single well and phase
-series from explicit report versions. Supply one volume unit throughout, such as
-STB or scf. `MonthlyReport(month, through, available_on, volume, active_days)`
-covers the half-open interval from the first day of the month to `through`,
-with release on `available_on` at or after `through`. Choose the latest
-release through the inclusive issue date `cutoff`, independently for each
-month, ignoring versions released later. Two versions for the same month and
-release date are ambiguous. A missing month has a calendar row with unknown
-observations. A partial report covers only its stated prefix. The history
-window is `[start, cutoff)` with a first-of-month start.
-
-For reported exposure length L in calendar days and on-stream time A in active
-days, the calendar rate is V/L, the active rate is V/A for positive A, and the
-observed availability is A/L. Supply fractional days for fractional exposure.
-The output keeps supplied values, the reported end, and the issue-window length
-and elapsed calendar days. It marks verified closure (A is zero), measured zero
-(V is zero), missing volume, missing exposure and incomplete coverage
-independently. A positive V with zero A is inconsistent. Cumulative active days
-from start are unknown after any support gap or missing exposure. Missing
-volumes alone do not prevent accumulating known exposure. No interpolation,
-partial-month extrapolation, or fitting weights are produced.
+series from explicit report versions as of an issue date. It is stable. Its
+[contract](monthly-history-preparation.md) defines the release selection, row
+values, ages, exclusions and errors.
 
 ## Forecast
 

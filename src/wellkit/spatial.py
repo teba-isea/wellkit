@@ -159,25 +159,25 @@ class Kriging:
     max_neighbors: int = 12
 
 
-def _list(value, code):
+def _list(value, code, field):
     if not isinstance(value, (list, tuple)):
-        raise GridError(code)
+        raise GridError(code, field, value, "a list or tuple")
     return list(value)
 
 
 def _grid_in(grid):
     if not isinstance(grid, Grid):
-        raise GridError("INVALID_GRID")
-    x, y = _list(grid.x, "INVALID_GRID"), _list(grid.y, "INVALID_GRID")
+        raise GridError("invalid_grid", "grid", grid, "a Grid")
+    x, y = _list(grid.x, "invalid_grid", "x"), _list(grid.y, "invalid_grid", "y")
     return {"shape": [len(y), len(x)], "x": x, "y": y,
-            "values": _list(grid.values, "INVALID_GRID"), "crs": grid.crs,
+            "values": _list(grid.values, "invalid_grid", "values"), "crs": grid.crs,
             "coordinate_unit": grid.coordinate_unit, "value_unit": grid.value_unit}
 
 
 def _geometry_in(geometry, value_unit):
     if not isinstance(geometry, GridGeometry):
-        raise GridError("INVALID_GRID")
-    x, y = _list(geometry.x, "INVALID_GRID"), _list(geometry.y, "INVALID_GRID")
+        raise GridError("invalid_grid", "geometry", geometry, "a GridGeometry")
+    x, y = _list(geometry.x, "invalid_grid", "x"), _list(geometry.y, "invalid_grid", "y")
     return {"shape": [len(y), len(x)], "x": x, "y": y, "values": [None] * (len(x) * len(y)),
             "crs": geometry.crs, "coordinate_unit": geometry.coordinate_unit,
             "value_unit": value_unit}
@@ -191,11 +191,11 @@ def _grid_out(grid):
 
 def _samples_in(samples):
     if not isinstance(samples, SampleSet):
-        raise GridError("INVALID_SAMPLES")
+        raise GridError("invalid_samples", "samples", samples, "a SampleSet")
     points = []
-    for sample in _list(samples.samples, "INVALID_SAMPLES"):
+    for sample in _list(samples.samples, "invalid_samples", "samples"):
         if not isinstance(sample, Sample):
-            raise GridError("INVALID_SAMPLES")
+            raise GridError("invalid_samples", "samples", sample, "a Sample")
         points.append({"x": sample.x, "y": sample.y, "value": sample.value})
     return {"samples": points, "crs": samples.crs,
             "coordinate_unit": samples.coordinate_unit, "value_unit": samples.value_unit}
@@ -203,9 +203,9 @@ def _samples_in(samples):
 
 def _polygon_in(polygon):
     if not isinstance(polygon, Polygon):
-        raise GridError("INVALID_POLYGON")
-    rings = [polygon.exterior, *_list(polygon.holes, "INVALID_POLYGON")]
-    return {"rings": [[_list(point, "INVALID_POLYGON") for point in _list(ring, "INVALID_POLYGON")]
+        raise GridError("invalid_polygon", "polygon", polygon, "a Polygon")
+    rings = [polygon.exterior, *_list(polygon.holes, "invalid_polygon", "holes")]
+    return {"rings": [[_list(point, "invalid_polygon", "point") for point in _list(ring, "invalid_polygon", "ring")]
                       for ring in rings],
             "crs": polygon.crs, "coordinate_unit": polygon.coordinate_unit}
 
@@ -248,12 +248,15 @@ def interpolate(samples: SampleSet, destination: GridGeometry,
                      "partial_sill": variogram.partial_sill,
                      "range": variogram.correlation_range}
         else:
-            raise GridError("INVALID_MODEL")
+            raise GridError(
+                "invalid_model", "variogram", variogram,
+                "a LinearVariogram or SphericalVariogram",
+            )
         result = ordinary_kriging(source, target, model, radius=method.radius,
                                   min_neighbors=method.min_neighbors,
                                   max_neighbors=method.max_neighbors)
     else:
-        raise GridError("INVALID_METHOD")
+        raise GridError("invalid_method", "method", method, "an IDW, ThinPlate or Kriging method")
     return _grid_out(result)
 
 
@@ -271,8 +274,8 @@ def coverage_integral(grid: Grid, polygon: Polygon, *, x_edges: tuple[float, ...
                       y_edges: tuple[float, ...]) -> CoverageIntegral:
     """Integrate cell-constant values over the exact cell-polygon overlap within explicit cell edges."""
     result = _coverage_integral(_grid_in(grid), _polygon_in(polygon),
-                                x_edges=_list(x_edges, "INVALID_EDGES"),
-                                y_edges=_list(y_edges, "INVALID_EDGES"))
+                                x_edges=_list(x_edges, "invalid_edges", "x_edges"),
+                                y_edges=_list(y_edges, "invalid_edges", "y_edges"))
     return CoverageIntegral(covered_area=result["covered_area"], integral=result["integral"],
                             has_coverage=result["has_coverage"], crs=result["crs"],
                             coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
@@ -290,13 +293,14 @@ def contours(grid: Grid, *, levels: tuple[float, ...],
              saddle: Literal["high", "low"]) -> tuple[ContourLine, ...]:
     """Trace isolines by marching squares between centers; missing cells break lines."""
     if not isinstance(grid, Grid):
-        raise GridError("invalid_shape")
-    x, y = _list(grid.x, "invalid_axis"), _list(grid.y, "invalid_axis")
-    values = _list(grid.values, "invalid_shape")
+        raise GridError("invalid_grid", "grid", grid, "a Grid")
+    x, y = _list(grid.x, "invalid_grid", "x"), _list(grid.y, "invalid_grid", "y")
+    values = _list(grid.values, "invalid_grid", "values")
     if len(values) != len(x) * len(y):
-        raise GridError("invalid_shape")
+        raise GridError("invalid_shape", "values", len(values), f"exactly {len(x) * len(y)} values")
     rows = [values[j * len(x):(j + 1) * len(x)] for j in range(len(y))]
-    return _contours(rows, x=x, y=y, levels=_list(levels, "invalid_level"), saddle=saddle)
+    return _contours(rows, x=x, y=y, levels=_list(levels, "invalid_level", "levels"),
+                     saddle=saddle, coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
 
 
 _warn_on_experimental_exports(__name__)

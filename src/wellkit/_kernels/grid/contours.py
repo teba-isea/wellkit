@@ -6,22 +6,22 @@ from math import isfinite, isnan
 from .subtract_aligned import GridError
 
 
-def _number(value, code):
+def _number(value, field, unit):
     if type(value) not in (int, float):
-        raise GridError(code)
+        raise GridError("invalid_number", field, value, 'a finite real number', unit=unit)
     try:
         value = float(value)
     except OverflowError as exc:
-        raise GridError(code) from exc
+        raise GridError("invalid_number", field, value, 'a finite real number', unit=unit) from exc
     if not isfinite(value):
-        raise GridError(code)
+        raise GridError("invalid_number", field, value, 'a finite real number', unit=unit)
     return value
 
 
-def _axis(values):
-    axis = tuple(_number(v, "invalid_axis") for v in values)
+def _axis(values, field, unit):
+    axis = tuple(_number(v, field, unit) for v in values)
     if len(axis) < 2 or any(a >= b for a, b in zip(axis, axis[1:])):
-        raise GridError("invalid_axis")
+        raise GridError('invalid_axis', field, axis, 'at least 2 strictly increasing centers', unit=unit)
     return axis
 
 
@@ -75,7 +75,10 @@ def _lines(values, x, y, level, saddle):
             point = tuple(float((1 - weight) * Fraction(left) + weight * Fraction(right))
                           for left, right in ((x[ia], x[ib]), (y[ja], y[jb])))
             if point in ((x[ia], y[ja]), (x[ib], y[jb])):
-                raise GridError("coordinate_resolution")
+                raise GridError(
+                    'coordinate_resolution', "point", point,
+                    'a representable interior intersection',
+                )
         positions[key] = point
         return key
 
@@ -128,7 +131,10 @@ def _lines(values, x, y, level, saddle):
                 closed = True
                 break
             if nxt in visited:
-                raise GridError("topology_error")
+                raise GridError(
+                    'topology_error', "contour", nxt,
+                    'a vertex that does not repeat in the same path',
+                )
             visited.add(nxt)
             previous, current = current, nxt
         points = _canonical([positions[node] for node in path], closed)
@@ -137,7 +143,7 @@ def _lines(values, x, y, level, saddle):
     return sorted(output, key=lambda line: (line.points, line.closed))
 
 
-def contours(values, *, x, y, levels, saddle="high") -> tuple[ContourLine, ...]:
+def contours(values, *, x, y, levels, saddle="high", coordinate_unit="", value_unit="") -> tuple[ContourLine, ...]:
     """Trace levels between adjacent sample centers; x/y increase strictly.
 
     Rows run along increasing y, columns along increasing x. None/NaN invalidate
@@ -146,8 +152,8 @@ def contours(values, *, x, y, levels, saddle="high") -> tuple[ContourLine, ...]:
     close only by returning to the same grid-edge node, never by proximity.
     """
     if saddle not in ("high", "low"):
-        raise GridError("invalid_saddle")
-    x, y = _axis(x), _axis(y)
+        raise GridError('invalid_saddle', "saddle", saddle, 'high or low')
+    x, y = _axis(x, "x", coordinate_unit), _axis(y, "y", coordinate_unit)
     grid = []
     for row in values:
         parsed = []
@@ -155,14 +161,14 @@ def contours(values, *, x, y, levels, saddle="high") -> tuple[ContourLine, ...]:
             if value is None or (type(value) is float and isnan(value)):
                 parsed.append(None)
             else:
-                parsed.append(_number(value, "invalid_value"))
+                parsed.append(_number(value, "values", value_unit))
         if len(parsed) != len(x):
-            raise GridError("invalid_shape")
+            raise GridError('invalid_shape', "values", len(parsed), f'exactly {len(x)} values per row')
         grid.append(tuple(parsed))
     if len(grid) != len(y):
-        raise GridError("invalid_shape")
-    levels = tuple(_number(v, "invalid_level") for v in levels)
+        raise GridError('invalid_shape', "values", len(grid), f'exactly {len(y)} rows')
+    levels = tuple(_number(v, "levels", value_unit) for v in levels)
     if len(set(levels)) != len(levels):
-        raise GridError("duplicate_level")
+        raise GridError('duplicate_level', "levels", levels, 'distinct levels', unit=value_unit)
     return tuple(line for level in sorted(levels)
                  for line in _lines(grid, x, y, level, saddle))

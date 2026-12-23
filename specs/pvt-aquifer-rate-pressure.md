@@ -66,8 +66,8 @@ Finite int/float input, excluding bool. Accepts exactly **tD=0**, or
 **1e-4<=tD<=1e3**. Returns a dimensionless float, positive for tD>0. All
 0<tD<1e-4 and tD>1e3 are rejected, without extrapolation or saturation.
 `AquiferRatePressureError(ValueError)` includes `code` and
-`field='time_dimensionless'`: `INVALID_NUMBER`, `NON_FINITE_INPUT`,
-`OUTSIDE_DOMAIN`. The domain is an own verified numerical decision, not an empirical
+`field='times_d'`: `invalid_number`,
+`invalid_domain`. The domain is an own verified numerical decision, not an empirical
 calibration range. Acceptance target relative **2e-9** on compared points;
 not a rigorous error interval for all real inputs.
 

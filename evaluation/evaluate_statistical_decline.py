@@ -95,8 +95,8 @@ def check_losses(sd):
     params = (6., 2., -.5, .12, .3, 1.6)
     for previous in (None, .4):
         expected, penalty, weights = reference_objective(params, data, half_life=2, previous=previous)
-        result = sd.objective(params[:3], sd.Noise(*params[3:]), observations,
-                              weights=sd.Weights(2), prior=sd.Prior(), previous_residual=previous)
+        result = sd.objective(params[:3], observations, loss=sd.Noise(*params[3:]),
+                              weights=sd.Weights(2, 2), prior=sd.Prior(), previous_residual=previous)
         close(result.data, expected)
         close(result.penalty, penalty)
         close(result.total, expected + penalty)
@@ -107,8 +107,8 @@ def check_losses(sd):
 
     theta, sigma = params[:3], .12
     gaussian = tuple(sd.Observation(age, rate, tau) for age, rate, tau, _ in data)
-    result = sd.objective(theta, sd.Noise(sigma, 0, 2), gaussian,
-                          weights=sd.Weights(availability_power=0), previous_residual=0)
+    result = sd.objective(theta, gaussian, loss=sd.Noise(sigma, 0, 2),
+                          weights=sd.Weights(None, 0), previous_residual=0)
     densities = []
     for age, rate, tau, _ in data:
         variance = sigma*sigma*tau/2
@@ -120,7 +120,8 @@ def check_losses(sd):
             return fsum((transform(rate) - transform(reference_curve(params, age)))**2
                         for age, rate, _, _ in data) * 2.25/3
 
-        loss = sd.curve_loss(theta, observations, scale=scale, weights=sd.Weights(availability_power=0))
+        loss = sd.objective(theta, observations, loss=sd.PowerLoss(2, scale),
+                            weights=sd.Weights(None, 0))
         close(loss.total, squared(theta))
         gradient(squared, theta, loss.gradient)
 

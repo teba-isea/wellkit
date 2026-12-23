@@ -781,7 +781,7 @@
         "options": {}
       },
       "expected": {
-        "error": "SINGULAR_SYSTEM"
+        "error": "singular_system"
       }
     },
     {
@@ -830,7 +830,7 @@
         "options": {}
       },
       "expected": {
-        "error": "UNRELIABLE_SYSTEM"
+        "error": "unreliable_system"
       }
     },
     {
@@ -874,7 +874,7 @@
         "options": {}
       },
       "expected": {
-        "error": "DUPLICATE_SAMPLE"
+        "error": "duplicate_sample"
       }
     },
     {
@@ -918,7 +918,7 @@
         "options": {}
       },
       "expected": {
-        "error": "NON_FINITE_INPUT"
+        "error": "invalid_number"
       }
     },
     {
@@ -957,7 +957,7 @@
         "options": {}
       },
       "expected": {
-        "error": "NON_FINITE_RESULT"
+        "error": "numeric_range"
       }
     }
   ]

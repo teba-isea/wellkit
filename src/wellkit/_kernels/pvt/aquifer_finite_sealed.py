@@ -4,7 +4,7 @@ Separate pressure-step cumulative influx and constant-rate pressure-drop modes.
 Standard-library finite volumes and converged spectral evaluation; no other
 boundary or dimensional-unit conversion is inferred.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection, _number_text
 from dataclasses import dataclass
 from functools import lru_cache
 from math import exp, fsum, isfinite, log, log1p, sqrt
@@ -13,22 +13,31 @@ __all__ = ['SealedAnnulusError', 'SealedAnnulusSample', 'SealedAnnulusResult',
            'sealed_annulus_response']
 
 
-class SealedAnnulusError(WellkitError):
+class SealedAnnulusError(_ValueRejection):
     """Rejected domain or unfinished numerical solve, with a stable code."""
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
 
 
-def _number(value, code):
+def _number(value, field):
     if type(value) not in (int, float):
-        raise SealedAnnulusError(code)
+        raise SealedAnnulusError(
+            "invalid_number", field, value,
+            "a finite real number",
+            unit="dimensionless",
+        )
     try:
         value = float(value)
     except OverflowError as exc:
-        raise SealedAnnulusError(code) from exc
+        raise SealedAnnulusError(
+            "invalid_number", field, value,
+            "a finite real number",
+            unit="dimensionless",
+        ) from exc
     if not isfinite(value):
-        raise SealedAnnulusError(code)
+        raise SealedAnnulusError(
+            "invalid_number", field, value,
+            "a finite real number",
+            unit="dimensionless",
+        )
     return value
 
 
@@ -109,20 +118,32 @@ def _eigenpair(masses, conductances, left, diagonal, off, index):
     for _ in range(6):
         flux, derivative, vector = shoot(eigenvalue)
         if not isfinite(derivative) or derivative == 0:
-            raise SealedAnnulusError('eigensystem_not_converged')
+            raise SealedAnnulusError(
+                "eigensystem_not_converged", 'derivative', derivative,
+                'finite and nonzero',
+            )
         correction = flux/derivative
         candidate = eigenvalue-correction
         if not isfinite(candidate) or candidate <= 0 or abs(correction) > 1e-5*max(1, eigenvalue):
-            raise SealedAnnulusError('eigensystem_not_converged')
+            raise SealedAnnulusError(
+                "eigensystem_not_converged", 'eigenvalue', candidate,
+                f'finite and positive with correction at most {_number_text(1e-5*max(1,eigenvalue))}',
+            )
         eigenvalue = candidate
         if abs(correction) <= 2e-14*max(1, eigenvalue):
             break
     flux, derivative, vector = shoot(eigenvalue)
     if not isfinite(flux) or derivative == 0 or abs(flux/derivative) > 1e-11*max(1, eigenvalue):
-        raise SealedAnnulusError('eigensystem_not_converged')
+        raise SealedAnnulusError(
+            "eigensystem_not_converged", 'eigenvalue', eigenvalue,
+            f'finite flux and correction at most {_number_text(1e-11*max(1,eigenvalue))}',
+        )
     norm = sqrt(fsum(mass*v*v for mass, v in zip(masses, vector)))
     if not isfinite(norm) or norm == 0:
-        raise SealedAnnulusError('eigensystem_not_converged')
+        raise SealedAnnulusError(
+            "eigensystem_not_converged", 'eigenvector_norm', norm,
+            'finite and nonzero',
+        )
     normalized = tuple(v/norm for v in vector)
     residuals = []
     for i, (mass, phi) in enumerate(zip(masses, normalized)):
@@ -132,7 +153,10 @@ def _eigenpair(masses, conductances, left, diagonal, off, index):
         residuals.append((net-eigenvalue*mass*phi)/sqrt(mass))
     residual = sqrt(fsum(x*x for x in residuals))
     if not isfinite(residual) or residual > 1e-7*max(1, eigenvalue):
-        raise SealedAnnulusError('eigensystem_not_converged')
+        raise SealedAnnulusError(
+            "eigensystem_not_converged", 'residual', residual,
+            f'finite and at most {_number_text(1e-7*max(1,eigenvalue))}',
+        )
     return eigenvalue, normalized
 
 
@@ -157,7 +181,10 @@ def _spectrum(radius, cells, mode, min_time, tail_target, max_modes):
     start = 0 if mode == 'pressure_step' else 1  # Remove the exact Neumann zero mode.
     for index in range(start, cells):
         if len(coefficients) >= max_modes:
-            raise SealedAnnulusError('spectral_not_converged')
+            raise SealedAnnulusError(
+                "spectral_not_converged", 'max_modes', max_modes,
+                'enough modes for the requested spectral tolerance',
+            )
         value, vector = _eigenpair(masses, conductances, left, diagonal, off, index)
         tail = total_weight*exp(-value*min_time)
         if tail <= tail_target:
@@ -178,22 +205,47 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
     Mesh-change acceptance is an empirical convergence estimate, not a rigorous
     continuum error bound; the spectral tail bound applies to each finite mesh.
     """
-    radius = _number(radius_ratio, 'invalid_radius_ratio')
+    radius = _number(radius_ratio, "radius_ratio")
     if not 1.5 <= radius <= 3:
-        raise SealedAnnulusError('radius_window')
+        raise SealedAnnulusError(
+            "invalid_domain", 'radius_ratio', radius,
+            'from 1.5 to 3, inclusive',
+            unit='dimensionless',
+        )
     if mode not in ('pressure_step', 'constant_rate'):
-        raise SealedAnnulusError('unsupported_mode')
-    atol = _number(atol, 'invalid_tolerance')
-    rtol = _number(rtol, 'invalid_tolerance')
-    if not 1e-10 <= atol <= 1e-3 or not 0 <= rtol <= 1e-3:
-        raise SealedAnnulusError('invalid_tolerance')
+        raise SealedAnnulusError(
+            "unsupported_mode", 'inner_boundary', mode,
+            'pressure_step or constant_rate',
+        )
+    atol = _number(atol, "atol")
+    rtol = _number(rtol, "rtol")
+    if not 1e-10 <= atol <= 1e-3:
+        raise SealedAnnulusError(
+            "invalid_tolerance", 'atol', atol,
+            'from 1e-10 to 1e-3, inclusive',
+            unit='dimensionless',
+        )
+    if not 0 <= rtol <= 1e-3:
+        raise SealedAnnulusError(
+            "invalid_tolerance", "rtol", rtol,
+            "from 0 to 1e-3, inclusive",
+            unit="dimensionless",
+        )
     if type(max_cells) is not int or max_cells not in (128, 256, 512, 1024):
-        raise SealedAnnulusError('invalid_budget')
+        raise SealedAnnulusError("invalid_budget", 'max_cells', max_cells, 'one of 128, 256, 512, 1024')
     if type(max_modes) is not int or not 1 <= max_modes <= 128:
-        raise SealedAnnulusError('invalid_budget')
-    times = tuple(_number(t, 'invalid_time') for t in times_D)
-    if any(t != 0 and not .001 <= t <= 100 for t in times):
-        raise SealedAnnulusError('time_window')
+        raise SealedAnnulusError(
+            "invalid_budget", 'max_modes', max_modes,
+            'an integer from 1 to 128, inclusive',
+        )
+    times = tuple(_number(t, "times_d") for t in times_D)
+    time = next((t for t in times if t != 0 and not .001 <= t <= 100), None)
+    if time is not None:
+        raise SealedAnnulusError(
+            "invalid_domain", 'times_d', time,
+            '0 or from 0.001 to 100, inclusive',
+            unit='dimensionless',
+        )
     capacity = (radius*radius-1)/2
     A = radius*radius-1
     late_intercept = radius**4*log(radius)/(A*A)-(3*radius*radius-1)/(4*A)
@@ -213,7 +265,11 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
                        for t in times)
         if any(not isfinite(v) or v < 0 or
                (mode == 'pressure_step' and v > capacity) for v in values):
-            raise SealedAnnulusError('eigensystem_not_converged')
+            raise SealedAnnulusError(
+                "eigensystem_not_converged", 'samples', values,
+                f'finite and nonnegative, at most {_number_text(capacity)} for pressure_step',
+                unit='dimensionless',
+            )
         if previous is not None:
             delta = tuple(abs(a-b) for a, b in zip(values, previous))
             limits = tuple(atol+rtol*abs(v) for v in values)
@@ -230,4 +286,7 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
         previous, previous_tail = values, tail
         if cells >= max_cells:
             break
-    raise SealedAnnulusError('mesh_not_converged')
+    raise SealedAnnulusError(
+        "mesh_not_converged", 'max_cells', max_cells,
+        f'enough cells to meet atol={_number_text(atol)} and rtol={_number_text(rtol)}',
+    )

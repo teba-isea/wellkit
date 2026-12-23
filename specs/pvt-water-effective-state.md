@@ -115,10 +115,10 @@ Tests cover both branches/Pb, Cw jumps, value continuity, relation to previous
 APIs, factor two in Bg, units, incompatible records, non-finite values and
 viscosity acknowledgement. They are not field validation.
 
-Public rejections `WaterInputError` with code/field: `INVALID_NUMBER`,
-`OUTSIDE_DOMAIN` and inherited errors; also `MISSING_GAS_VOLUME_FACTOR`,
-`INCOMPATIBLE_STANDARD_BASE`,
-`GAS_STATE_MISMATCH`, `UNUSED_GAS_VOLUME_FACTOR`, `NONFINITE_RESULT`.
+Public rejections `WaterInputError` with code/field: `invalid_number`,
+`invalid_domain` and inherited errors; also `missing_gas_volume_factor`,
+`standard_condition_mismatch`,
+`gas_state_mismatch`, `unused_gas_volume_factor`, `numeric_range`.
 No partial results; missing/unknown arguments give TypeError.
 
 ## Water item evaluation

@@ -95,11 +95,14 @@ def _canonical(ring):
             break
         ring = keep
     if len(ring) < 3 or len(set(ring)) != len(ring) or _signed(ring) == 0:
-        raise GridError('UNSUPPORTED_TOPOLOGY')
+        raise GridError(
+            'unsupported_topology', "ring", ring,
+            'at least 3 distinct vertices with nonzero area',
+        )
     for i, (a, b) in enumerate(_edges(ring)):
         for j, (c, d) in enumerate(_edges(ring)):
             if j > i+1 and not (i == 0 and j == len(ring)-1) and _meet(a, b, c, d):
-                raise GridError('UNSUPPORTED_TOPOLOGY')
+                raise GridError('unsupported_topology', "ring", (a,b,c,d), 'no crossing edges')
     start = min(range(len(ring)), key=ring.__getitem__)
     return ring[start:] + ring[:start]
 
@@ -112,13 +115,16 @@ def _cycles(boundary):
     for a, b in boundary:
         candidates = outgoing.get(b, [])
         if not candidates:
-            raise GridError('UNSUPPORTED_TOPOLOGY')
+            raise GridError('unsupported_topology', "boundary", b, 'an outgoing edge at every vertex')
         ordered = sorted(candidates, key=cmp_to_key(lambda p, q: _angle(_sub(p, b), _sub(q, b))))
         reverse = _sub(a, b)
         earlier = [p for p in ordered if _angle(_sub(p, b), reverse) < 0]
         following[(a, b)] = (b, earlier[-1] if earlier else ordered[-1])
     if set(following.values()) != boundary:
-        raise GridError('UNSUPPORTED_TOPOLOGY')
+        raise GridError(
+            'unsupported_topology', "boundary", boundary,
+            'closed cycles with one successor per edge',
+        )
     visited, rings = set(), []
     for start in sorted(boundary):
         if start in visited:
@@ -129,7 +135,7 @@ def _cycles(boundary):
             ring.append(edge[0])
             edge = following[edge]
         if edge != start:
-            raise GridError('UNSUPPORTED_TOPOLOGY')
+            raise GridError('unsupported_topology', "boundary", edge, 'a closed cycle')
         rings.append(_canonical(ring))
     return rings
 
@@ -138,23 +144,32 @@ def _round(rings):
     points = {p for ring in rings for p in ring}
     rounded = {p: tuple(Fraction(float(v)) for v in p) for p in points}
     if len(set(rounded.values())) != len(points):
-        raise GridError('TOPOLOGY_ROUNDING')
+        raise GridError('topology_rounding', "vertices", rounded, 'distinct rounded vertices')
     output = [[rounded[p] for p in ring] for ring in rings]
     for before, after in zip(rings, output):
         if (_signed(before) > 0) != (_signed(after) > 0) or _signed(after) == 0:
-            raise GridError('TOPOLOGY_ROUNDING')
+            raise GridError(
+                'topology_rounding', "ring", after,
+                'nonzero rounded area with the original orientation',
+            )
     # Preserve segment contacts/overlap and ring containment after binary64 rounding.
     edges = [edge for ring in rings for edge in _edges(ring)]
     for i, (a, b) in enumerate(edges):
         for c, d in edges[i+1:]:
             if len(_meet(a, b, c, d)) != len(_meet(rounded[a], rounded[b], rounded[c], rounded[d])):
-                raise GridError('TOPOLOGY_ROUNDING')
+                raise GridError(
+                    'topology_rounding', "edges", (a,b,c,d),
+                    'the same intersections after rounding',
+                )
     for i, ring in enumerate(rings):
         for j, other in enumerate(rings):
             if i != j:
                 for point in ring:
                     if _location(point, other) != _location(rounded[point], output[j]):
-                        raise GridError('TOPOLOGY_ROUNDING')
+                        raise GridError(
+                            'topology_rounding', "point", point,
+                            'the same containment after rounding',
+                        )
     return output
 
 
@@ -173,11 +188,14 @@ def overlay_polygons(left, right, *, operation):
         'symmetric_difference': lambda a, b: a != b,
     }
     if type(operation) is not str or operation not in operations:
-        raise GridError('INVALID_OPERATION')
+        raise GridError('invalid_operation', "operation", operation, f'one of {tuple(operations)!r}')
     first, second = _parse(left), _parse(right)
     for label in ('crs', 'coordinate_unit'):
         if left[label] != right[label]:
-            raise GridError(label.upper() + '_MISMATCH')
+            raise GridError(
+                label + "_mismatch", label, right[label],
+                f'the same value as the left polygon ({left[label]!r})',
+            )
     a_edges = [edge for ring in first for edge in _edges(ring)]
     b_edges = [edge for ring in second for edge in _edges(ring)]
     splits = {edge: set(edge) for edge in a_edges+b_edges}
@@ -191,7 +209,7 @@ def overlay_polygons(left, right, *, operation):
         ordered = sorted(points)
         atoms.update(zip(ordered, ordered[1:]))
     if len(atoms) > 2048:
-        raise GridError('OUTPUT_LIMIT')
+        raise GridError('output_limit', "edges", len(atoms), 'at most 2048 split edges')
     boundary, combine = set(), operations[operation]
     for a, b in sorted(atoms):
         al, ar = _sides(a, b, first)
@@ -201,25 +219,31 @@ def overlay_polygons(left, right, *, operation):
             boundary.add((a, b) if l else (b, a))
     rings = _cycles(boundary)
     if sum(map(len, rings)) > 512:
-        raise GridError('OUTPUT_LIMIT')
+        raise GridError('output_limit', "vertices", sum(map(len, rings)), 'at most 512 output vertices')
     exteriors = sorted((ring for ring in rings if _signed(ring) > 0), key=tuple)
     parts = [[outer] for outer in exteriors]
     for hole in (ring for ring in rings if _signed(ring) < 0):
         containing = [i for i, outer in enumerate(exteriors) if _location(hole[0], outer) == 1]
         if not containing:
-            raise GridError('UNSUPPORTED_TOPOLOGY')
+            raise GridError('unsupported_topology', "hole", hole, 'strict containment by an exterior')
         owner = min(containing, key=lambda i: _signed(exteriors[i]))
         parts[owner].append(hole)
     for part in parts:
         part[1:] = sorted(part[1:], key=tuple)
         if len(part) > 9 or any(len(r) > 64 for r in part) or sum(map(len, part)) > 256:
-            raise GridError('OUTPUT_LIMIT')
+            raise GridError(
+                'output_limit', "rings", tuple(map(len, part)),
+                'at most 9 rings, 64 vertices per ring and 256 vertices total',
+            )
         # Existing validation forbids contacts between holes/exterior. Check exactly
         # before rounding so unsupported topology is distinguished from precision loss.
         for i, ring in enumerate(part):
             for other in part[i+1:]:
                 if any(_meet(a, b, c, d) for a, b in _edges(ring) for c, d in _edges(other)):
-                    raise GridError('UNSUPPORTED_TOPOLOGY')
+                    raise GridError(
+                        'unsupported_topology', "rings", (ring, other),
+                        'disjoint ring boundaries',
+                    )
     rounded = _round([ring for part in parts for ring in part])
     result, cursor = [], 0
     for part in parts:
@@ -229,9 +253,16 @@ def overlay_polygons(left, right, *, operation):
                    'crs': left['crs'], 'coordinate_unit': left['coordinate_unit']}
         try:
             polygon_area(polygon)
-        except ValueError as exc:
-            if getattr(exc, 'code', None) in ('NON_FINITE_RESULT', 'UNREPRESENTABLE_AREA'):
-                raise GridError('OUTPUT_AREA_RANGE') from exc
-            raise GridError('TOPOLOGY_ROUNDING') from exc
+        except GridError as exc:
+            if getattr(exc, 'code', None) == 'numeric_range':
+                raise GridError(
+                    'numeric_range', "area", exc.value,
+                    'a representable area',
+                    unit=exc.unit,
+                ) from exc
+            raise GridError(
+                'topology_rounding', "polygon", polygon,
+                'valid topology after rounding',
+            ) from exc
         result.append(polygon)
     return tuple(result)

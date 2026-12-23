@@ -8,7 +8,7 @@ import pytest
 
 from wellkit import WellkitError
 from wellkit.production_clock import Interruption, MonthlyAvailability, MonthlyReport
-from wellkit.statistical_decline import FitOptions, Noise, Observation, fit_monthly, forecast_paths, objective
+from wellkit.statistical_decline import FitOptions, Noise, Observation, Weights, fit_monthly, forecast_paths, objective
 
 
 @pytest.fixture
@@ -61,8 +61,9 @@ def test_5v_first_observation_prefers_a_known_zero_lag():
     row = Observation(0., 1., tau, restart=True)
     innovation_sd = noise.sigma * sqrt(tau/2)
     boundary_sd = noise.sigma / sqrt(2 * (1-noise.phi**2))
-    conditional = objective((0., 0., 0.), noise, (row,), previous_residual=0.)
-    boundary = objective((0., 0., 0.), noise, (row,))
+    weights = Weights(half_life=None, availability_power=2.)
+    conditional = objective((0., 0., 0.), (row,), loss=noise, weights=weights, previous_residual=0.)
+    boundary = objective((0., 0., 0.), (row,), loss=noise, weights=weights)
     assert conditional.data == pytest.approx(tau * log(innovation_sd * sqrt(2*pi)))
     assert boundary.data == pytest.approx(tau * log(boundary_sd * sqrt(2*pi)))
 

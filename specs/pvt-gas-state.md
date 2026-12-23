@@ -141,12 +141,12 @@ Original rejections are converted preserving code and field, with traceable caus
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | Input or computed quantity outside common domain |
-| `CORRELATION_UNDEFINED` | Invalid Kareem intermediate |
-| `DERIVATIVE_MODEL_MISMATCH` | Differentiated expression does not reproduce accepted Z |
-| `UNREPRESENTABLE_RESULT` | Non-finite property/derivative or non-representable positive output |
-| `NONPOSITIVE_COMPRESSIBILITY` | Cg<=0 |
+| `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `invalid_domain` | Input or computed quantity outside common domain |
+| `correlation_undefined` | Invalid Kareem intermediate |
+| `derivative_model_mismatch` | Differentiated expression does not reproduce accepted Z |
+| `numeric_range` | Non-finite property/derivative or non-representable positive output |
+| `nonpositive_compressibility` | Cg<=0 |
 
 Missing or unknown arguments raise `TypeError`. There is no session state,
 automatic phase estimation or dependency on a legacy format.

@@ -173,17 +173,16 @@ after Pb. Rejection without partial output.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_FLUID` | Invalid fields or structure. |
-| `UNSUPPORTED_FLUID` | Declaration other than black_oil. |
-| `UNIT_MISMATCH` | Incompatible or incomplete units. |
-| `INVALID_NUMBER` | Unaccepted non-numeric type, including bool/null. |
-| `NON_FINITE_INPUT` | Non-finite input or not representable in binary64. |
-| `STANDARD_CONDITION_MISMATCH` | Standard basis other than 14.65 psia/60 °F. |
-| `OUTSIDE_DOMAIN` | Input, Pb or co outside declared window. |
-| `PHASE_MISMATCH` | State incompatible with exact Pb branch. |
-| `MISSING_COMPRESSIBILITY` | p>Pb without supplied co. |
-| `UNUSED_COMPRESSIBILITY` | p<=Pb with co that would not be used. |
-| `NON_FINITE_RESULT` | Non-finite or non-positive result. |
+| `invalid_fluid` | Invalid fields or structure. |
+| `unsupported_fluid` | Declaration other than black_oil. |
+| `unit_mismatch` | Incompatible or incomplete units. |
+| `invalid_number` | A non-numeric, non-finite or unrepresentable input. |
+| `standard_condition_mismatch` | Standard basis other than 14.65 psia/60 °F. |
+| `invalid_domain` | Input, Pb or co outside declared window. |
+| `phase_mismatch` | State incompatible with exact Pb branch. |
+| `missing_compressibility` | p>Pb without supplied co. |
+| `unused_compressibility` | p<=Pb with co that would not be used. |
+| `numeric_range` | Non-finite or non-positive result. |
 
 Own class `OilEquilibriumError(ValueError)` with `code` and `field`. Bounded
 windows avoid enormous powers; outside domain is rejected before correlation

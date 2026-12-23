@@ -95,7 +95,7 @@ zero and `-99999` are valid values. An empty list is valid. Types and finiteness
 all samples are checked before detecting duplicates.
 
 Two samples whose binary64 coordinates coincide are rejected with
-`DUPLICATE_SAMPLE`, even with the same value, outside the radius or next to an
+`duplicate_sample`, even with the same value, outside the radius or next to an
 exact center. `0` and `-0.0` coincide. Duplicates are not implicitly averaged or
 discarded.
 
@@ -155,15 +155,15 @@ for large systems.
 
 Contractual controls, all on the normalized system A:
 
-1. An exactly zero pivot produces `SINGULAR_SYSTEM`.
-2. A non-zero pivot of magnitude <= `1e-14 * ||A||∞` produces `UNRELIABLE_SYSTEM`.
+1. An exactly zero pivot produces `singular_system`.
+2. A non-zero pivot of magnitude <= `1e-14 * ||A||∞` produces `unreliable_system`.
 3. Reject if `||A||∞ * ||A⁻¹||∞ > 1e8`.
 4. Reject if `||A*A⁻¹-I||∞ > 1e-9`.
 5. Reject if `||A*c-b||∞ > 1e-12*(||A||∞*||c||∞ + ||b||∞)`.
 6. Evaluate radial and affine terms with `math.fsum`. If the sum of term magnitudes
    exceeds `1e8 * max(1,abs(normalized_value))`, reject for dominant cancellation.
 7. Rescale the value by t. Any non-finite arithmetic in geometry, kernel, resolution
-   or result produces `NON_FINITE_RESULT`.
+   or result produces `numeric_range`.
 
 For matrices, infinity norm is the maximum sum of absolute values per row; for
 vectors, the maximum absolute value. The thresholds are an explicit conservative
@@ -184,15 +184,15 @@ operation, without partial output.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_SAMPLES` | Invalid structure, labels, types or 256-sample limit. |
-| `DUPLICATE_SAMPLE` | Coincident source coordinates after binary64 conversion. |
-| `INVALID_GRID` | Invalid destination under the inherited contract. |
-| `INVALID_OPTIONS` | Radius or quota outside admitted type/range. |
-| `NON_FINITE_INPUT` | Non-finite numeric input or outside binary64 range. |
-| `CRS_MISMATCH`, `COORDINATE_UNIT_MISMATCH`, `VALUE_UNIT_MISMATCH` | First incompatible label in that order. |
-| `SINGULAR_SYSTEM` | Zero pivot or zero spatial extent. |
-| `UNRELIABLE_SYSTEM` | Pivot, conditioning, residual or cancellation failure. |
-| `NON_FINITE_RESULT` | Overflow or non-finite internal arithmetic. |
+| `invalid_samples` | Invalid structure, labels, types or 256-sample limit. |
+| `duplicate_sample` | Coincident source coordinates after binary64 conversion. |
+| `invalid_grid` | Invalid destination under the inherited contract. |
+| `invalid_options` | Negative radius, or a quota that is not an integer in the admitted range. |
+| `invalid_number` | Input or option that is not a number, including booleans, or is non-finite or outside binary64 range. |
+| `crs_mismatch`, `coordinate_unit_mismatch`, `value_unit_mismatch` | First incompatible label in that order. |
+| `singular_system` | Zero pivot or zero spatial extent. |
+| `unreliable_system` | Pivot, conditioning, residual or cancellation failure. |
+| `numeric_range` | Overflow or non-finite internal arithmetic. |
 
 Errors use the previous `GridError(ValueError)` class with stable `code` attribute.
 The public entry point is `wellkit.spatial.interpolate` with `ThinPlate`.

@@ -138,7 +138,7 @@
         "molar_mass_g_mol": 0,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "molar_mass_g_mol"
     },
     {
@@ -151,7 +151,7 @@
         "density_g_cm3": 0.01,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "temperature_rankine"
     },
     {
@@ -164,7 +164,7 @@
         "density_g_cm3": 0.31,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "density_g_cm3"
     },
     {
@@ -176,7 +176,7 @@
         "dz_dp_per_psi": 0.001,
         "dry_sweet_hydrocarbon_gas": true
       },
-      "expected_error": "NONPOSITIVE_COMPRESSIBILITY",
+      "expected_error": "nonpositive_compressibility",
       "expected_field": "cg_per_psi"
     },
     {
@@ -188,7 +188,7 @@
         "dz_dp_per_psi": 0.0,
         "dry_sweet_hydrocarbon_gas": false
       },
-      "expected_error": "UNSUPPORTED_GAS",
+      "expected_error": "unsupported_gas",
       "expected_field": "dry_sweet_hydrocarbon_gas"
     }
   ],

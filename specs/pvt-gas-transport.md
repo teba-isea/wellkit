@@ -142,11 +142,11 @@ statement. Finite `int`/`float` are accepted, not booleans.
 
 | Code | Condition |
 |---|---|
-| `INVALID_NUMBER` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `OUTSIDE_DOMAIN` | Non-positive field or outside viscosity interval |
-| `UNSUPPORTED_GAS` | Gas statement other than True |
-| `UNREPRESENTABLE_RESULT` | Non-finite result or density/viscosity rounded to zero |
-| `NONPOSITIVE_COMPRESSIBILITY` | Computed Cg <=0 |
+| `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
+| `invalid_domain` | Non-positive field or outside viscosity interval |
+| `unsupported_gas` | Gas statement other than True |
+| `numeric_range` | Non-finite result or density/viscosity rounded to zero |
+| `nonpositive_compressibility` | Computed Cg <=0 |
 
 A missing or unknown argument raises `TypeError`. Failure is total, without global
 state or partial result. Outputs add no rounding.

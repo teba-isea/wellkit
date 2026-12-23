@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, decline as d, production as p, to_dict
+from wellkit import WellkitError, decline as d, dumps, loads, production as p
 
 
 CASES = json.loads((Path(__file__).parents[1] / "specs/cases/petbox-decline-options.json").read_text())
@@ -16,7 +16,7 @@ ANCHOR = date(2024, 1, 1)
 
 def test_shut_in_and_flat_profile_case():
     case = CASES["arps"]
-    curve = d.GeneralArpsProfile(
+    curve = d.ArpsProfile(
         ANCHOR, case["q0_bbl_day"], 0, 0, end_days=case["end_days"],
         segments=(d.ArpsSegment(case["shut_in_days"], q0_bbl_day=0),
                   d.ArpsSegment(case["restart_days"], q0_bbl_day=case["restart_rate_bbl_day"],
@@ -30,12 +30,11 @@ def test_shut_in_and_flat_profile_case():
         with pytest.raises(WellkitError) as error:
             curve.time_at_rate(target)
         assert error.value.code == code
-    with pytest.raises(WellkitError):
-        to_dict(curve)
+    assert loads(dumps(curve)) == curve
 
 
 def test_inverse_excludes_left_limit_of_reset_and_keeps_right_hand_knot():
-    curve = d.GeneralArpsProfile(
+    curve = d.ArpsProfile(
         ANCHOR, 200, log(2), 0, end_days=2.5,
         segments=(d.ArpsSegment(1, q0_bbl_day=90, decline_per_day=.125, b=0),),
     )
@@ -48,7 +47,7 @@ def test_inverse_excludes_left_limit_of_reset_and_keeps_right_hand_knot():
 
 
 def test_general_segments_inherit_local_decline_and_allow_exponential_growth():
-    curve = d.GeneralArpsProfile(
+    curve = d.ArpsProfile(
         ANCHOR, 50, -.02, 0,
         segments=(d.ArpsSegment(12.5, b=-1),
                   d.ArpsSegment(23.5, q0_bbl_day=200, decline_per_day=.03, b=1.5)),
@@ -68,7 +67,7 @@ def test_general_segments_inherit_local_decline_and_allow_exponential_growth():
 ])
 def test_invalid_splice(segments):
     with pytest.raises(WellkitError) as error:
-        d.GeneralArpsProfile(ANCHOR, 100, .01, 1, segments=segments)
+        d.ArpsProfile(ANCHOR, 100, .01, 1, segments=segments)
     assert error.value.code == "invalid_transition"
 
 

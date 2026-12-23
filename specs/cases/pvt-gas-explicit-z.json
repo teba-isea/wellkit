@@ -77,7 +77,7 @@
         "temperature_reduced": 1.6,
         "dry_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "pressure_reduced"
     },
     {
@@ -87,7 +87,7 @@
         "temperature_reduced": 1.6,
         "dry_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "pressure_reduced"
     },
     {
@@ -97,7 +97,7 @@
         "temperature_reduced": 1.14,
         "dry_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "temperature_reduced"
     },
     {
@@ -107,7 +107,7 @@
         "temperature_reduced": 3.01,
         "dry_hydrocarbon_gas": true
       },
-      "expected_error": "OUTSIDE_DOMAIN",
+      "expected_error": "invalid_domain",
       "expected_field": "temperature_reduced"
     },
     {
@@ -117,7 +117,7 @@
         "temperature_reduced": 1.6,
         "dry_hydrocarbon_gas": false
       },
-      "expected_error": "UNSUPPORTED_GAS",
+      "expected_error": "unsupported_gas",
       "expected_field": "dry_hydrocarbon_gas"
     }
   ],

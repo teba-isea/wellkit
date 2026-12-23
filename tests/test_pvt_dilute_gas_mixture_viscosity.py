@@ -80,7 +80,7 @@ class DiluteMixtureTests(unittest.TestCase):
         self.assertEqual(r.viscosity_pa_s,self.call(reversed(rows),interaction_viscosity_pa_s=1e-200,
                                                  cross_section_ratio=1e-200).viscosity_pa_s)
         # Extreme unequal masses can yield a formal mixture beyond float range.
-        with self.assertRaisesRegex(DiluteViscosityError,'viscosity_range'):
+        with self.assertRaisesRegex(DiluteViscosityError,'numeric_range'):
             self.call([DiluteComponent('A',.5,.02,1.7e308),DiluteComponent('B',.5,2.,1.7e308)],
                       interaction_viscosity_pa_s=1.7e308,cross_section_ratio=1)
 
@@ -89,31 +89,33 @@ class DiluteMixtureTests(unittest.TestCase):
                                ('viscosity_unit','cP','unsupported_units'),('composition_basis','mass_fraction','unsupported_basis'),
                                ('regime','moderate_pressure','unsupported_basis')]:
             with self.assertRaisesRegex(DiluteViscosityError,code):self.call(**{key:value})
-        for key,code in [('temperature_k','invalid_temperature'),('interaction_viscosity_pa_s','invalid_interaction_viscosity'),
-                         ('cross_section_ratio','invalid_cross_section_ratio')]:
+        for key in ('temperature_k', 'interaction_viscosity_pa_s', 'cross_section_ratio'):
             for value in (0,-1,True,'1',math.nan,math.inf,10**1000):
+                code = 'invalid_domain' if type(value) is int and value <= 0 else 'invalid_number'
                 with self.subTest(key=key,value=str(value)[:20]),self.assertRaisesRegex(DiluteViscosityError,code):
                     self.call(**{key:value})
-        for field,code in [('molar_mass_kg_per_mol','invalid_molar_mass'),('viscosity_pa_s','invalid_viscosity')]:
+        for field in ('molar_mass_kg_per_mol', 'viscosity_pa_s'):
             for value in (0,-1,True,'1',math.inf):
+                code = 'invalid_domain' if type(value) is int else 'invalid_number'
                 with self.assertRaisesRegex(DiluteViscosityError,code):
                     self.call([replace(self.rows[0],**{field:value}),self.rows[1]])
         for value in (-.1,1.1,True,'1',math.nan):
-            with self.assertRaisesRegex(DiluteViscosityError,'invalid_fraction'):
+            code = 'invalid_domain' if value in (-.1, 1.1) else 'invalid_number'
+            with self.assertRaisesRegex(DiluteViscosityError,code):
                 self.call([replace(self.rows[0],mole_fraction=value),self.rows[1]])
         for value in (None,'','  ',1):
             with self.assertRaisesRegex(DiluteViscosityError,'invalid_name'):
                 self.call([replace(self.rows[0],name=value),self.rows[1]])
         with self.assertRaisesRegex(DiluteViscosityError,'duplicate_name'):
             self.call([replace(self.rows[0],name='B'),self.rows[1]])
-        with self.assertRaisesRegex(DiluteViscosityError,'fraction_sum'):
+        with self.assertRaisesRegex(DiluteViscosityError,'sum_not_one'):
             self.call([replace(self.rows[0],mole_fraction=.2),self.rows[1]])
         for rows in ([],self.rows[:1],self.rows+self.rows):
             with self.assertRaisesRegex(DiluteViscosityError,'binary_required'):self.call(rows)
         with self.assertRaisesRegex(DiluteViscosityError,'invalid_component'):self.call([None,None])
         with self.assertRaises(TypeError):self.call(pressure_pa=1e7)
         # An absent component is still validated, not used to hide bad properties.
-        with self.assertRaisesRegex(DiluteViscosityError,'invalid_viscosity'):
+        with self.assertRaisesRegex(DiluteViscosityError,'invalid_domain'):
             self.call([replace(self.rows[0],mole_fraction=0,viscosity_pa_s=-1),replace(self.rows[1],mole_fraction=1)])
 
 

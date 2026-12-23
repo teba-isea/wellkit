@@ -51,6 +51,9 @@ La API experimental `decline.compare_monthly_rate_curves` compara curvas exponen
 | Estable | `production`, `decline`, `typewell`, `series` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
 | Experimental | `fluids`, `reservoir`, `spatial`, `sweep`, `patterns`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
+[La viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)
+es estable en `fluids` y está disponible mediante `wellkit.call`.
+
 Una función puede pasar a estable junto con sus tipos de entrada y resultado
 dentro de un módulo experimental. La promoción exige que la API esté lista y
 que la evidencia corresponda al método. Usa la fuente original, una revisión
@@ -67,9 +70,10 @@ propios por separado.
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
 Las operaciones estables incluyen los pronósticos mensuales por fase, el
-corte de agua, el cálculo de relaciones mensuales, el historial por
-intervalos declarados, las mallas de tiempo logarítmicas y la productividad
-con propiedades constantes para pozos verticales centrados en rectángulos.
+corte de agua, el cálculo de relaciones mensuales, el historial mensual y por
+intervalos declarados, las mallas de tiempo logarítmicas, la comparación de
+una curva con datos y la productividad con propiedades constantes para pozos
+verticales centrados en rectángulos.
 Consulta la [referencia de Python](docs/python-api/README.md) y las
 [operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 

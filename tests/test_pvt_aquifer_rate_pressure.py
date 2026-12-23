@@ -96,13 +96,13 @@ class AquiferRatePressureTests(unittest.TestCase):
         self.assertGreater(early, 0)
 
     def test_input_domain_rejects_silent_extrapolation(self):
-        for value, code in [(True,'INVALID_NUMBER'), (None,'INVALID_NUMBER'), ('1','INVALID_NUMBER'),
-                            (complex(1),'INVALID_NUMBER'), ([], 'INVALID_NUMBER'),
-                            (float('nan'),'NON_FINITE_INPUT'), (float('inf'),'NON_FINITE_INPUT'),
-                            (10**400,'NON_FINITE_INPUT'), (-1,'OUTSIDE_DOMAIN'),
-                            (math.nextafter(1e-4,0),'OUTSIDE_DOMAIN'),
-                            (math.nextafter(1000,math.inf),'OUTSIDE_DOMAIN')]:
+        for value, code in [(True,'invalid_number'), (None,'invalid_number'), ('1','invalid_number'),
+                            (complex(1),'invalid_number'), ([], 'invalid_number'),
+                            (float('nan'),'invalid_number'), (float('inf'),'invalid_number'),
+                            (10**400,'invalid_number'), (-1,'invalid_domain'),
+                            (math.nextafter(1e-4,0),'invalid_domain'),
+                            (math.nextafter(1000,math.inf),'invalid_domain')]:
             with self.subTest(value=str(value)[:20]), self.assertRaises(AquiferRatePressureError) as caught:
                 constant_rate_pressure_dimensionless(value)
             self.assertEqual(caught.exception.code, code)
-            self.assertEqual(caught.exception.field, 'time_dimensionless')
+            self.assertEqual(caught.exception.field, 'times_d')

@@ -142,7 +142,7 @@ This avoids cancellation from large translations, coordinate differences that
 would exceed float range, and extreme products whose final area is representable.
 
 Only on return is the final rational rounded to binary64. If it overflows,
-`NON_FINITE_RESULT`; if a positive area rounds to zero, `UNREPRESENTABLE_AREA`.
+`numeric_range` for overflow or a positive area rounded to zero.
 A representable positive subnormal area is valid. The mask can operate on a polygon
 whose area does not fit in a float, because it only needs exact predicates and
 does not request area conversion. Non-finite coordinates remain invalid in both
@@ -161,13 +161,13 @@ data are not hidden behind `null` or spatial exclusion.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_POLYGON` | Structure, labels, limits or topology outside admitted domain. |
-| `INVALID_GRID` | Inherited grid rules violated. |
-| `NON_FINITE_INPUT` | Non-finite input coordinate or value / outside binary64 range. |
-| `CRS_MISMATCH` | Different CRS labels between grid and polygon. |
-| `COORDINATE_UNIT_MISMATCH` | Different coordinate-unit labels. |
-| `NON_FINITE_RESULT` | Area not representable as finite float, or inherited non-finite grid geometric arithmetic. |
-| `UNREPRESENTABLE_AREA` | Exact positive area that would round to zero. |
+| `invalid_polygon` | Structure, labels, limits or topology outside admitted domain. |
+| `invalid_grid` | Inherited grid rules violated. |
+| `invalid_number` | Coordinate or value that is not a number, including booleans, or is non-finite or outside binary64 range. |
+| `crs_mismatch` | Different CRS labels between grid and polygon. |
+| `coordinate_unit_mismatch` | Different coordinate-unit labels. |
+| `numeric_range` | Area not representable as finite float, or inherited non-finite grid geometric arithmetic. |
+| `numeric_range` | Exact positive area that would round to zero. |
 
 The existing `GridError(ValueError)` class with stable `code` attribute is used.
 There is no silent repair or label normalization. Public entry points are

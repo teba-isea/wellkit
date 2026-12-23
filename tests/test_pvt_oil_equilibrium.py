@@ -69,7 +69,7 @@ class OilEquilibriumTests(unittest.TestCase):
         for state in (below,above):
             self.close(state['solution_gor_scf_stb'],600)
             self.close(state['formation_volume_factor_rb_stb'],at['formation_volume_factor_rb_stb'])
-        self.assert_code('PHASE_MISMATCH',oil_equilibrium,f,pressure_psia=math.nextafter(pb,math.inf),phase='bubblepoint')
+        self.assert_code('phase_mismatch',oil_equilibrium,f,pressure_psia=math.nextafter(pb,math.inf),phase='bubblepoint')
         higher=oil_equilibrium(f,pressure_psia=pb+1000,phase='undersaturated_oil',above_pb_compressibility_per_psi=2e-5)
         self.assertEqual(higher['solution_gor_scf_stb'],600)
         self.close(higher['formation_volume_factor_rb_stb']/at['formation_volume_factor_rb_stb'],math.exp(-.02))
@@ -85,10 +85,10 @@ class OilEquilibriumTests(unittest.TestCase):
         self.assertEqual(f,before)
         for field,value in (('pressure','psig'),('temperature','degR'),('solution_gor','m3/m3'),('compressibility','1/kPa')):
             bad=copy.deepcopy(f);bad['units'][field]=value
-            self.assert_code('UNIT_MISMATCH',bubblepoint_pressure,bad)
+            self.assert_code('unit_mismatch',bubblepoint_pressure,bad)
         for field,value in (('standard_pressure_psia',14.7),('standard_pressure_psia',0),('standard_temperature_f',68)):
-            self.assert_code('STANDARD_CONDITION_MISMATCH',bubblepoint_pressure,dict(f,**{field:value}))
-        self.assert_code('UNSUPPORTED_FLUID',bubblepoint_pressure,dict(f,fluid_kind='volatile_oil'))
+            self.assert_code('standard_condition_mismatch',bubblepoint_pressure,dict(f,**{field:value}))
+        self.assert_code('unsupported_fluid',bubblepoint_pressure,dict(f,fluid_kind='volatile_oil'))
 
     def test_domain_finiteness_and_no_hidden_input(self):
         f=base_fluid()
@@ -96,14 +96,14 @@ class OilEquilibriumTests(unittest.TestCase):
                             ('stock_tank_api',16.4),('stock_tank_api',45),('gas_specific_gravity',.58),
                             ('gas_specific_gravity',.96),('solution_gor_at_bubblepoint_scf_stb',0),
                             ('solution_gor_at_bubblepoint_scf_stb',1426)):
-            self.assert_code('OUTSIDE_DOMAIN',bubblepoint_pressure,dict(f,**{field:value}))
+            self.assert_code('invalid_domain',bubblepoint_pressure,dict(f,**{field:value}))
         # Joint input window also requires correlated Pb inside the pressure window.
-        self.assert_code('OUTSIDE_DOMAIN',bubblepoint_pressure,dict(f,temperature_f=325,stock_tank_api=16.5,gas_specific_gravity=.59,solution_gor_at_bubblepoint_scf_stb=1425))
+        self.assert_code('invalid_domain',bubblepoint_pressure,dict(f,temperature_f=325,stock_tank_api=16.5,gas_specific_gravity=.59,solution_gor_at_bubblepoint_scf_stb=1425))
         for key in ('temperature_f','stock_tank_api','gas_specific_gravity','solution_gor_at_bubblepoint_scf_stb'):
-            for value in (float('nan'),float('inf'),10**400):self.assert_code('NON_FINITE_INPUT',bubblepoint_pressure,dict(f,**{key:value}))
-            for value in (None,True,'1'):self.assert_code('INVALID_NUMBER',bubblepoint_pressure,dict(f,**{key:value}))
-        for p in (0,129,7001):self.assert_code('OUTSIDE_DOMAIN',oil_equilibrium,f,pressure_psia=p,phase='saturated_oil_with_free_gas')
-        self.assert_code('NON_FINITE_INPUT',oil_equilibrium,f,pressure_psia=1000,phase='saturated_oil_with_free_gas',above_pb_compressibility_per_psi=float('inf'))
-        for co in (-1,.0011):self.assert_code('OUTSIDE_DOMAIN',oil_equilibrium,f,pressure_psia=4000,phase='undersaturated_oil',above_pb_compressibility_per_psi=co)
+            for value in (float('nan'),float('inf'),10**400):self.assert_code('invalid_number',bubblepoint_pressure,dict(f,**{key:value}))
+            for value in (None,True,'1'):self.assert_code('invalid_number',bubblepoint_pressure,dict(f,**{key:value}))
+        for p in (0,129,7001):self.assert_code('invalid_domain',oil_equilibrium,f,pressure_psia=p,phase='saturated_oil_with_free_gas')
+        self.assert_code('invalid_number',oil_equilibrium,f,pressure_psia=1000,phase='saturated_oil_with_free_gas',above_pb_compressibility_per_psi=float('inf'))
+        for co in (-1,.0011):self.assert_code('invalid_domain',oil_equilibrium,f,pressure_psia=4000,phase='undersaturated_oil',above_pb_compressibility_per_psi=co)
         for bad in (None,{},dict(f,extra=1)):
-            self.assert_code('INVALID_FLUID',bubblepoint_pressure,bad)
+            self.assert_code('invalid_fluid',bubblepoint_pressure,bad)

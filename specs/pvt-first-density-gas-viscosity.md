@@ -187,8 +187,7 @@ demanding a field certificate. It does not close dense acid gas or CH4/H2S, all
 p/T/composition, stability or automatic coefficient prediction. TODO is not
 modified.
 
-Errors: `DiluteViscosityError` of the dilute API and its codes are reused;
-`invalid_molar_density`, `density_outside_domain`, `invalid_contact_diameters`,
-`invalid_co_volumes`, `nonpositive_viscosity` are added. `viscosity_range` rejects
-outputs outside representation. APIs, dependencies, permissions or CI are not
-changed; REFPROP is not required to reproduce chains with the published GERG column.
+`DiluteViscosityError` uses the same codes as the dilute API. Use
+`invalid_shape` for a wrong number of contact diameters or co-volumes and
+`nonpositive_viscosity` when the correction makes the total viscosity zero
+or negative. `numeric_range` covers outputs outside floating-point representation.

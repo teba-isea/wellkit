@@ -68,11 +68,11 @@ class CheckedOilStateTests(unittest.TestCase):
 
     def test_bg_rejected_before_using_transport(self):
         f = fluid()
-        changes = [('pressure_psia', 1001, 'GAS_STATE_MISMATCH'),
-                   ('pressure_psia', math.nextafter(1000, math.inf), 'GAS_STATE_MISMATCH'),
-                   ('temperature_f', 151, 'GAS_STATE_MISMATCH'),
-                   ('standard_pressure_psia', 14.7, 'STANDARD_CONDITION_MISMATCH'),
-                   ('standard_temperature_f', 59, 'STANDARD_CONDITION_MISMATCH')]
+        changes = [('pressure_psia', 1001, 'gas_state_mismatch'),
+                   ('pressure_psia', math.nextafter(1000, math.inf), 'gas_state_mismatch'),
+                   ('temperature_f', 151, 'gas_state_mismatch'),
+                   ('standard_pressure_psia', 14.7, 'standard_condition_mismatch'),
+                   ('standard_temperature_f', 59, 'standard_condition_mismatch')]
         for field, value, code in changes:
             with self.subTest(field=field, value=value), patch('wellkit._kernels.pvt.oil_checked_state.oil_transport') as backend:
                 with self.assertRaises(OilEquilibriumError) as caught:
@@ -81,8 +81,8 @@ class CheckedOilStateTests(unittest.TestCase):
                 self.assertEqual(caught.exception.field, 'gas_volume_factor.'+field)
                 backend.assert_not_called()
         for field in ('bg_rb_scf', 'pressure_psia', 'temperature_f', 'standard_pressure_psia', 'standard_temperature_f'):
-            for value, code in [(True,'INVALID_NUMBER'), ('1000','INVALID_NUMBER'), (None,'INVALID_NUMBER'),
-                                (float('nan'),'NON_FINITE_INPUT'), (float('inf'),'NON_FINITE_INPUT'), (10**400,'NON_FINITE_INPUT')]:
+            for value, code in [(True,'invalid_number'), ('1000','invalid_number'), (None,'invalid_number'),
+                                (float('nan'),'invalid_number'), (float('inf'),'invalid_number'), (10**400,'invalid_number')]:
                 with self.subTest(field=field, value=str(value)[:10]):
                     with self.assertRaises(OilEquilibriumError) as caught:
                         checked_oil_state(f, pressure_psia=1000, phase='saturated_oil_with_free_gas', gas_volume_factor=replace(gas(1000), **{field: value}))
@@ -90,35 +90,35 @@ class CheckedOilStateTests(unittest.TestCase):
         for value in (0, -1, 1.001):
             with self.assertRaises(OilEquilibriumError) as caught:
                 checked_oil_state(f, pressure_psia=1000, phase='saturated_oil_with_free_gas', gas_volume_factor=replace(gas(1000), bg_rb_scf=value))
-            self.assertEqual(caught.exception.code, 'OUTSIDE_DOMAIN')
+            self.assertEqual(caught.exception.code, 'invalid_domain')
 
     def test_required_unused_phase_and_intersection_guards(self):
         f = fluid()
-        for bg, code in [(None, 'MISSING_GAS_VOLUME_FACTOR'), (.003, 'INVALID_GAS_VOLUME_FACTOR'), ({}, 'INVALID_GAS_VOLUME_FACTOR')]:
+        for bg, code in [(None, 'missing_gas_volume_factor'), (.003, 'invalid_gas_volume_factor'), ({}, 'invalid_gas_volume_factor')]:
             with self.assertRaises(OilEquilibriumError) as caught:
                 checked_oil_state(f, pressure_psia=1000, phase='saturated_oil_with_free_gas', gas_volume_factor=bg)
             self.assertEqual(caught.exception.code, code)
         for p in (bubblepoint_pressure(f), 4000):
             with self.assertRaises(OilEquilibriumError) as caught:
                 checked_oil_state(f, pressure_psia=p, phase='bubblepoint' if p==bubblepoint_pressure(f) else 'undersaturated_oil', gas_volume_factor=gas(p))
-            self.assertEqual(caught.exception.code, 'UNUSED_GAS_VOLUME_FACTOR')
+            self.assertEqual(caught.exception.code, 'unused_gas_volume_factor')
         for p in (129, 5001):
             with self.assertRaises(OilEquilibriumError) as caught:
                 state(p)
-            self.assertEqual(caught.exception.code, 'OUTSIDE_DOMAIN')
+            self.assertEqual(caught.exception.code, 'invalid_domain')
         for t in (99, 176):
             with self.assertRaises(OilEquilibriumError) as caught:
                 state(4000, dict(f, temperature_f=t))
-            self.assertEqual(caught.exception.code, 'OUTSIDE_DOMAIN')
+            self.assertEqual(caught.exception.code, 'invalid_domain')
         bad = copy.deepcopy(f); bad['units']['pressure'] = 'psig'
         with self.assertRaises(OilEquilibriumError):
             state(4000, bad)
         with self.assertRaises(OilEquilibriumError) as caught:
             checked_oil_state(f, pressure_psia=1000, phase='undersaturated_oil', gas_volume_factor=gas(1000))
-        self.assertEqual(caught.exception.code, 'PHASE_MISMATCH')
+        self.assertEqual(caught.exception.code, 'phase_mismatch')
         with self.assertRaises(OilEquilibriumError) as caught:
             checked_oil_state(f, pressure_psia=1000, phase='saturated_oil_with_free_gas', gas_volume_factor=replace(gas(1000), bg_rb_scf=1e-8))
-        self.assertEqual(caught.exception.code, 'NON_POSITIVE_COMPRESSIBILITY')
+        self.assertEqual(caught.exception.code, 'nonpositive_compressibility')
         # A permitted fluid may have Pb above the joint operational window.
         with self.assertRaises(OilEquilibriumError) as caught:
             state(4000, dict(f, temperature_f=175, stock_tank_api=16.5, solution_gor_at_bubblepoint_scf_stb=1425))
@@ -156,19 +156,19 @@ class CheckedOilStateTests(unittest.TestCase):
             self.assertEqual(low[key], other[key])
         for p in (130, 5000):
             self.assertGreater(state(p)['compressibility_per_psi'], 0)
-        for p, code in [(True,'INVALID_NUMBER'), ('1000','INVALID_NUMBER'),
-                        (float('inf'),'NON_FINITE_INPUT'), (10**400,'NON_FINITE_INPUT')]:
+        for p, code in [(True,'invalid_number'), ('1000','invalid_number'),
+                        (float('inf'),'invalid_number'), (10**400,'invalid_number')]:
             with self.assertRaises(OilEquilibriumError) as caught:
                 checked_oil_state(f, pressure_psia=p, phase='saturated_oil_with_free_gas', gas_volume_factor=gas(1000))
             self.assertEqual(caught.exception.code, code)
         with self.assertRaises(OilEquilibriumError) as caught:
             state(1000, dict(f, temperature_f=100, stock_tank_api=16.5,
                             gas_specific_gravity=.95, solution_gor_at_bubblepoint_scf_stb=20))
-        self.assertEqual(caught.exception.code, 'NON_POSITIVE_COMPRESSIBILITY')
+        self.assertEqual(caught.exception.code, 'nonpositive_compressibility')
         self.assertEqual(caught.exception.field, 'vazquez_beggs_K')
         with self.assertRaises(OilEquilibriumError) as caught:
             state(1000, dict(f, standard_pressure_psia=14.7))
-        self.assertEqual(caught.exception.code, 'STANDARD_CONDITION_MISMATCH')
+        self.assertEqual(caught.exception.code, 'standard_condition_mismatch')
 
     def test_no_aliasing_or_input_mutation(self):
         f = fluid(); before = copy.deepcopy(f); bg = gas(1000)

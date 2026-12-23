@@ -254,7 +254,7 @@
         "temperature_k": 150,
         "pressure_kpa": 1000
       },
-      "expected_code": "NON_UNIQUE_ROOT"
+      "expected_code": "non_unique_root"
     },
     {
       "id": "spinodal",
@@ -263,7 +263,7 @@
         "temperature_k": 150,
         "pressure_kpa": 1691.430362155715
       },
-      "expected_code": "AMBIGUOUS_ROOT"
+      "expected_code": "ambiguous_root"
     },
     {
       "id": "outside-low-pressure",
@@ -271,7 +271,7 @@
       "overrides": {
         "pressure_kpa": 1e-30
       },
-      "expected_code": "OUTSIDE_DOMAIN"
+      "expected_code": "invalid_domain"
     },
     {
       "id": "missing-gas-assumption",
@@ -279,7 +279,7 @@
       "overrides": {
         "gas_phase_assumed": false
       },
-      "expected_code": "GAS_ASSUMPTION_REQUIRED"
+      "expected_code": "gas_assumption_required"
     }
   ]
 }

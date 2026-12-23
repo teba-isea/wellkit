@@ -75,7 +75,7 @@ binary64 differences and result. All distances for each center are computed befo
 applying radius, exact match or minimum. An overflowed distance produces an error
 even if that sample would fall outside the radius or an exact sample existed.
 
-Duplicate sample coordinates are rejected globally with `DUPLICATE_SAMPLE`, even
+Duplicate sample coordinates are rejected globally with `duplicate_sample`, even
 if values coincide or samples are outside the radius. Detection occurs after
 converting all numbers to binary64; `0` and `-0.0` coincide. They are not
 implicitly deduplicated or averaged.
@@ -151,15 +151,15 @@ configuration, where its central value is known.
 
 | Code | Condition |
 | --- | --- |
-| `INVALID_SAMPLES` | Invalid structure, labels or types in source/samples. |
-| `DUPLICATE_SAMPLE` | Two samples coincide in binary64 coordinates. |
-| `INVALID_GRID` | Invalid destination under the grid contract. |
-| `INVALID_OPTIONS` | Invalid type, range or relation among options. |
-| `NON_FINITE_INPUT` | Non-finite input number or outside binary64 range. |
-| `CRS_MISMATCH` | Different CRS labels. |
-| `COORDINATE_UNIT_MISMATCH` | Different coordinate-unit labels. |
-| `VALUE_UNIT_MISMATCH` | Different value-unit labels. |
-| `NON_FINITE_RESULT` | Non-finite internal geometry, distance or result with finite inputs. |
+| `invalid_samples` | Invalid structure, labels or types in source/samples. |
+| `duplicate_sample` | Two samples coincide in binary64 coordinates. |
+| `invalid_grid` | Invalid destination under the grid contract. |
+| `invalid_options` | Non-integer count, or an option outside its range or relation. |
+| `invalid_number` | Input or option that is not a number, including booleans, or is non-finite or outside binary64 range. |
+| `crs_mismatch` | Different CRS labels. |
+| `coordinate_unit_mismatch` | Different coordinate-unit labels. |
+| `value_unit_mismatch` | Different value-unit labels. |
+| `numeric_range` | Non-finite internal geometry, distance or result with finite inputs. |
 
 All rejections use the existing `GridError(ValueError)` class and its stable `code`
 attribute. Labels are not normalized nor are invalid data hidden by neighbor
@@ -175,7 +175,7 @@ exclusion, minimum/quota, empty, exact, X/Y ties, duplicates, non-finite values,
 overflowed distance, large values and cancellation.
 
 The strict JSON reader rejects `NaN`/`Infinity`; the legal JSON number `1e309`
-checks `NON_FINITE_INPUT`. The test runs the public entry point and compares
+checks `invalid_number`. The test runs the public entry point and compares
 metadata, lists, `null` and zeros exactly; other values must be finite with
 relative error <= `1e-12`, without absolute floor. Additional regressions verify
 all permutations of ties, radius by one ULP, exact sample, metadata, non-mutation,

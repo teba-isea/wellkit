@@ -12,7 +12,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, decline as d, dumps, from_dict, loads, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    to_dict, typewell as t,
+    statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
 
@@ -42,6 +42,8 @@ RAMP = d.Ramp(0, 2.5)
 PLATEAU = d.Plateau(4)
 STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
                            terminal_decline_per_day=.01)
+SEGMENT = d.ArpsSegment(5, q0_bbl_day=0)
+PROFILE = d.ArpsProfile(START, 10, .02, .5, segments=(SEGMENT,), end_days=90)
 RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
 RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
                                method="ransac", ransac=RANSAC)
@@ -87,7 +89,7 @@ SAMPLES = (
     d.CumulativePoint(0, 10), d.CumulativeTimePoint(START, 5),
     d.CumulativeTimeFit(CURVE, 5, "surface", (0, 10), (0, 0), 0,
                         ("decline_lower",), "identified", "converged", 20),
-    RAMP, PLATEAU, STAGED,
+    RAMP, PLATEAU, STAGED, SEGMENT, PROFILE, PROFILE.diagnostics_at_days(1),
     d.solve_target_eur(anchor=START, historical_bbl=100, target_total_bbl=200,
                        q0_bbl_day=10, b=0, minimum_rate_bbl_day=5,
                        decline_bounds_per_day=(0, 1)),
@@ -138,6 +140,12 @@ SAMPLES = (
     s.fit_polynomial([(0, 1), (1, 2)], degree=1, missing="raise"),
     s.R2Result(2, 0, None, "constant_observed"), s.CashFlow(0, 2), FLOW,
     s.DiscountedSeries((FLOW,), 0, "year", "usd"),
+    clock.MonthlyReport(START, END, END, 310, 31),
+    clock.prepare_monthly_history([clock.MonthlyReport(START, END, END, 310, 31)],
+                               start=START, cutoff=END)[0],
+    sd.Observation(0, 10, 1), sd.Noise(.5, .2, 1.5), sd.PowerLoss(2, "log"), sd.Weights(None, 0),
+    sd.objective((1, 1, 0), [sd.Observation(0, 10, 1)], loss=sd.PowerLoss(2, "log"),
+                 weights=sd.Weights(None, 0)),
 )
 
 
@@ -159,12 +167,6 @@ PYTHON_ONLY_RECORDS = {
     "decline.TransformedRateObservation",
     "decline.TransformedRateOptions",
     "decline.TransformedRateTrial",
-    "decline.ArpsDiagnostics",
-    "decline.ArpsParameter",
-    "decline.ArpsProfile",
-    "decline.ArpsSegment",
-    "decline.ArpsTransition",
-    "decline.GeneralArpsProfile",
     "decline.SegmentedTHM",
     "decline.SmoothTHM",
     "decline.THMExponentialTerminal",

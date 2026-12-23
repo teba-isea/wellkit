@@ -123,13 +123,13 @@ class PengRobinsonTests(unittest.TestCase):
                 self.reject(case['expected_code'], **case['overrides'])
 
     def test_reject_multiple_roots(self):
-        self.reject('NON_UNIQUE_ROOT', pressure_kpa=1000, temperature_k=150)
+        self.reject('non_unique_root', pressure_kpa=1000, temperature_k=150)
 
     def test_spinodal_numeric_ambiguity(self):
         # Independent Decimal90 discriminant zero, HC-A at 150 K.
-        self.reject('AMBIGUOUS_ROOT', temperature_k=150,
+        self.reject('ambiguous_root', temperature_k=150,
                     pressure_kpa=1691.4303621557152)
-        self.reject('NON_UNIQUE_ROOT', temperature_k=150, pressure_kpa=1691.42)
+        self.reject('non_unique_root', temperature_k=150, pressure_kpa=1691.42)
         rows, pairs, kw = self.data()
         kw.update(temperature_k=150, pressure_kpa=1691.44)
         result = gas_volume_peng_robinson1976(rows, interactions=pairs, **kw)
@@ -146,7 +146,7 @@ class PengRobinsonTests(unittest.TestCase):
                     try:
                         result = gas_volume_peng_robinson1976(rows, interactions=pairs, **kw)
                     except GasCompositionEOSError as exc:
-                        self.assertIn(exc.code, ('OUTSIDE_DOMAIN', 'NON_UNIQUE_ROOT', 'AMBIGUOUS_ROOT'))
+                        self.assertIn(exc.code, ('invalid_domain', 'non_unique_root', 'ambiguous_root'))
                         continue
                     z, volume = decimal_volume(rows, pairs, p, t)
                     self.assertAlmostEqual(result.z_factor, z, delta=2e-12)
@@ -162,50 +162,50 @@ class PengRobinsonTests(unittest.TestCase):
 
     def test_reject_missing_and_duplicate_pairs(self):
         rows, pairs, kw = self.data(3)
-        self.reject('MISSING_PAIR', rows, pairs[:-1])
-        self.reject('DUPLICATE_PAIR', rows, pairs+[pairs[0]])
-        self.reject('INVALID_PAIR', rows, pairs+[PRInteraction('alien', 'CO2', 0, 'test')])
-        self.reject('INVALID_PAIR', pairs=[PRInteraction('HC-A', 'HC-A', 0, 'test')])
+        self.reject('missing_pair', rows, pairs[:-1])
+        self.reject('duplicate_pair', rows, pairs+[pairs[0]])
+        self.reject('invalid_pair', rows, pairs+[PRInteraction('alien', 'CO2', 0, 'test')])
+        self.reject('invalid_pair', pairs=[PRInteraction('HC-A', 'HC-A', 0, 'test')])
 
     def test_reject_bad_composition_and_traceability(self):
         rows, _, _ = self.data()
-        self.reject('SUM_NOT_ONE', [replace(rows[0], mole_fraction=.99)])
-        self.reject('SUM_NOT_ONE', [replace(rows[0], mole_fraction=0)])
-        self.reject('DUPLICATE_COMPONENT', rows+rows)
-        self.reject('INVALID_TEXT', [replace(rows[0], source='')])
-        self.reject('SPECIES_MISMATCH', [replace(rows[0], name='H2S')])
-        self.reject('UNSUPPORTED_SPECIES', [replace(rows[0], species_class='water')])
-        self.reject('OUTSIDE_DOMAIN', [])
-        self.reject('INVALID_COMPONENT', [object()])
-        self.reject('INVALID_COLLECTION', 123)
+        self.reject('sum_not_one', [replace(rows[0], mole_fraction=.99)])
+        self.reject('sum_not_one', [replace(rows[0], mole_fraction=0)])
+        self.reject('duplicate_component', rows+rows)
+        self.reject('invalid_text', [replace(rows[0], source='')])
+        self.reject('species_mismatch', [replace(rows[0], name='H2S')])
+        self.reject('unsupported_species', [replace(rows[0], species_class='water')])
+        self.reject('invalid_domain', [])
+        self.reject('invalid_component', [object()])
+        self.reject('invalid_collection', 123)
         for field in ('mole_fraction', 'critical_temperature_k', 'critical_pressure_kpa', 'acentric_factor'):
             for val in (True, float('inf'), float('nan'), '1', 10**1000):
                 with self.subTest(field=field, value=str(val)[:20]):
-                    self.reject('INVALID_NUMBER', [replace(rows[0], **{field: val})])
+                    self.reject('invalid_number', [replace(rows[0], **{field: val})])
         for field, val in [('mole_fraction', -1), ('critical_temperature_k', 0),
                            ('critical_pressure_kpa', -1), ('acentric_factor', .51)]:
-            self.reject('OUTSIDE_DOMAIN', [replace(rows[0], **{field: val})])
+            self.reject('invalid_domain', [replace(rows[0], **{field: val})])
 
     def test_reject_invalid_interactions(self):
         rows, pairs, _ = self.data(3)
-        for bad, code in [(object(), 'INVALID_INTERACTION'),
-                          (replace(pairs[0], source=' '), 'INVALID_TEXT'),
-                          (replace(pairs[0], kij=math.nan), 'INVALID_NUMBER'),
-                          (replace(pairs[0], kij=1.1), 'OUTSIDE_DOMAIN')]:
+        for bad, code in [(object(), 'invalid_interaction'),
+                          (replace(pairs[0], source=' '), 'invalid_text'),
+                          (replace(pairs[0], kij=math.nan), 'invalid_number'),
+                          (replace(pairs[0], kij=1.1), 'invalid_domain')]:
             self.reject(code, rows, [bad]+pairs[1:])
 
     def test_state_and_numerical_envelope(self):
         for value in (False, None, 1, 'gas'):
-            self.reject('GAS_ASSUMPTION_REQUIRED', gas_phase_assumed=value)
+            self.reject('gas_assumption_required', gas_phase_assumed=value)
         for field in ('pressure_kpa', 'temperature_k'):
             for value in (True, '1', math.nan, math.inf):
-                self.reject('INVALID_NUMBER', **{field: value})
+                self.reject('invalid_number', **{field: value})
             for value in (0, -1):
-                self.reject('OUTSIDE_DOMAIN', **{field: value})
-        self.reject('OUTSIDE_DOMAIN', temperature_k=10000)
-        self.reject('OUTSIDE_DOMAIN', pressure_kpa=1e-30)
-        self.reject('OUTSIDE_DOMAIN', pressure_kpa=1e20)
-        self.reject('OUTSIDE_DOMAIN', pressure_kpa=1e308, temperature_k=1e-308)
+                self.reject('invalid_domain', **{field: value})
+        self.reject('invalid_domain', temperature_k=10000)
+        self.reject('invalid_domain', pressure_kpa=1e-30)
+        self.reject('invalid_domain', pressure_kpa=1e20)
+        self.reject('invalid_domain', pressure_kpa=1e308, temperature_k=1e-308)
 
 
 if __name__ == '__main__':

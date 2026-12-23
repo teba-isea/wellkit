@@ -1,16 +1,12 @@
 """Binary first-order kinetic viscosity at zero density, explicit pair inputs."""
-from ..._validation import _iterable
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 from dataclasses import dataclass
 from fractions import Fraction
 from math import fsum, isfinite
 
 
-class DiluteViscosityError(WellkitError):
-    """Invalid contract/numerical output; .code is stable."""
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+class DiluteViscosityError(_ValueRejection):
+    """A rejected binary viscosity calculation."""
 
 
 @dataclass(frozen=True)
@@ -31,15 +27,17 @@ class DiluteViscosity:
     regime: str = 'zero_density_limit'
 
 
-def _number(value, code, *, positive=True):
+def _number(value, field, *, positive=True):
     if type(value) not in (int, float):
-        raise DiluteViscosityError(code)
+        raise DiluteViscosityError("invalid_number", field, value, "a finite real number")
     try:
         value = float(value)
     except OverflowError as exc:
-        raise DiluteViscosityError(code) from exc
-    if not isfinite(value) or (positive and value <= 0):
-        raise DiluteViscosityError(code)
+        raise DiluteViscosityError("invalid_number", field, value, "a finite real number") from exc
+    if not isfinite(value):
+        raise DiluteViscosityError("invalid_number", field, value, "a finite real number")
+    if positive and value <= 0:
+        raise DiluteViscosityError("invalid_domain", field, value, "greater than 0")
     return value
 
 
@@ -54,33 +52,39 @@ def binary_dilute_viscosity(components, *, interaction_viscosity_pa_s,
     This function does not infer species properties, unlike-pair data or phase.
     """
     if (temperature_unit, molar_mass_unit, viscosity_unit) != ('K','kg/mol','Pa*s'):
-        raise DiluteViscosityError('unsupported_units')
+        raise DiluteViscosityError("unsupported_units", "units",
+                                   (temperature_unit, molar_mass_unit, viscosity_unit), "K, kg/mol and Pa·s")
     if composition_basis != 'mole_fraction' or regime != 'zero_density_limit':
-        raise DiluteViscosityError('unsupported_basis')
-    temperature = _number(temperature_k,'invalid_temperature')
-    interaction = _number(interaction_viscosity_pa_s,'invalid_interaction_viscosity')
-    ratio = _number(cross_section_ratio,'invalid_cross_section_ratio')
-    rows = tuple(_iterable(components, "components"))
+        raise DiluteViscosityError("unsupported_basis", "composition_basis",
+                                   (composition_basis, regime), "mole_fraction and zero_density_limit")
+    temperature = _number(temperature_k,'temperature_k')
+    interaction = _number(interaction_viscosity_pa_s,'interaction_viscosity_pa_s')
+    ratio = _number(cross_section_ratio,'cross_section_ratio')
+    try:
+        rows = tuple(components)
+    except TypeError as exc:
+        raise DiluteViscosityError("invalid_iterable", "components", components, "two components") from exc
     if len(rows) != 2:
-        raise DiluteViscosityError('binary_required')
+        raise DiluteViscosityError("binary_required", "components", len(rows), "exactly 2 components")
     clean = []
     for row in rows:
         if type(row) is not DiluteComponent:
-            raise DiluteViscosityError('invalid_component')
+            raise DiluteViscosityError("invalid_component", "components", row, "a DiluteComponent")
         if type(row.name) is not str or not row.name.strip():
-            raise DiluteViscosityError('invalid_name')
-        x = _number(row.mole_fraction,'invalid_fraction',positive=False)
+            raise DiluteViscosityError("invalid_name", "name", row.name, "nonempty text")
+        x = _number(row.mole_fraction, 'mole_fraction', positive=False)
         if not 0 <= x <= 1:
-            raise DiluteViscosityError('invalid_fraction')
-        mass = _number(row.molar_mass_kg_per_mol,'invalid_molar_mass')
-        viscosity = _number(row.viscosity_pa_s,'invalid_viscosity')
+            raise DiluteViscosityError("invalid_domain", "mole_fraction", x, "from 0 to 1, inclusive")
+        mass = _number(row.molar_mass_kg_per_mol, 'molar_mass_kg_per_mol')
+        viscosity = _number(row.viscosity_pa_s, 'viscosity_pa_s')
         clean.append(DiluteComponent(row.name,x,mass,viscosity))
     first, second = clean
     if first.name == second.name:
-        raise DiluteViscosityError('duplicate_name')
+        raise DiluteViscosityError("duplicate_name", "name", first.name, "distinct component names")
     # No silent normalization or conversion of percent/mass fractions.
-    if fsum(row.mole_fraction for row in clean) != 1.0:
-        raise DiluteViscosityError('fraction_sum')
+    total_fraction = fsum(row.mole_fraction for row in clean)
+    if total_fraction != 1.0:
+        raise DiluteViscosityError("sum_not_one", "mole_fraction_sum", total_fraction, "exactly 1")
     if first.mole_fraction == 0:
         viscosity = second.viscosity_pa_s
     elif second.mole_fraction == 0:
@@ -98,12 +102,15 @@ def binary_dilute_viscosity(components, *, interaction_viscosity_pa_s,
         # Positive input domain makes H positive definite. Exact rationals avoid
         # cancellation/overflow in the determinant for extreme finite inputs.
         if determinant <= 0:
-            raise DiluteViscosityError('nonpositive_matrix')
+            raise DiluteViscosityError("nonpositive_matrix", "determinant", determinant, "greater than 0")
         exact = (x*x*h22+y*y*h11-2*x*y*h12)/determinant
         try:
             viscosity = float(exact)
         except OverflowError as exc:
-            raise DiluteViscosityError('viscosity_range') from exc
+            raise DiluteViscosityError(
+                "numeric_range", "viscosity_pa_s", exact,
+                "finite and positive",
+            ) from exc
         if not isfinite(viscosity) or viscosity <= 0:
-            raise DiluteViscosityError('viscosity_range')
+            raise DiluteViscosityError("numeric_range", "viscosity_pa_s", exact, "finite and positive")
     return DiluteViscosity(viscosity,temperature,tuple(clean),interaction,ratio)

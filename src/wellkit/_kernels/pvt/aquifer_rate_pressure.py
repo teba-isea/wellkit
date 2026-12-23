@@ -3,18 +3,15 @@
 Only pD at rD=1, not accumulated water influx Wd. Standard library only;
 see specs/pvt-aquifer-rate-pressure.md for normalization and numerical scope.
 """
-from ..._errors import WellkitError
+from ..._errors import _ValueRejection
 from functools import lru_cache
 import math
 
 __all__ = ['AquiferRatePressureError', 'constant_rate_pressure_dimensionless']
 
 
-class AquiferRatePressureError(WellkitError):
+class AquiferRatePressureError(_ValueRejection):
     """Invalid dimensionless input; stable code and field attributes."""
-    def __init__(self, code, field='time_dimensionless'):
-        self.code, self.field = code, field
-        super().__init__(f'{code}: {field}')
 
 
 def _bessel_square_sum(x):
@@ -82,15 +79,31 @@ def constant_rate_pressure_dimensionless(time_dimensionless) -> float:
     No dimensional inputs, rate schedule, skin, storage or Wd are inferred.
     """
     if type(time_dimensionless) not in (int, float):
-        raise AquiferRatePressureError('INVALID_NUMBER')
+        raise AquiferRatePressureError(
+            "invalid_number", 'times_d', time_dimensionless,
+            'a finite real number',
+            unit='dimensionless',
+        )
     try:
         t = float(time_dimensionless)
     except OverflowError:
-        raise AquiferRatePressureError('NON_FINITE_INPUT') from None
+        raise AquiferRatePressureError(
+            "invalid_number", 'times_d', time_dimensionless,
+            'a finite real number',
+            unit='dimensionless',
+        ) from None
     if not math.isfinite(t):
-        raise AquiferRatePressureError('NON_FINITE_INPUT')
+        raise AquiferRatePressureError(
+            "invalid_number", 'times_d', time_dimensionless,
+            'a finite real number',
+            unit='dimensionless',
+        )
     if t == 0:
         return 0.0
     if not 1e-4 <= t <= 1e3:
-        raise AquiferRatePressureError('OUTSIDE_DOMAIN')
+        raise AquiferRatePressureError(
+            "invalid_domain", 'times_d', t,
+            '0 or from 0.0001 to 1000, inclusive',
+            unit='dimensionless',
+        )
     return _integral(t, 4096)
