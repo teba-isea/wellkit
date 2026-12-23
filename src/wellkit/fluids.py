@@ -22,7 +22,7 @@ from ._kernels.pvt.oil_equilibrium import (
     BlackOil, black_oil_fluid, bubblepoint_pressure, oil_equilibrium as _oil_equilibrium, oil_phase,
 )
 from ._kernels.pvt.water import (
-    WaterVolumetrics, solution_gas_mccain, viscosity_mccain, volumetrics_mccain,
+    WaterVolumetrics, solution_gas_mccain, volumetrics_mccain,
 )
 from ._kernels.pvt.water_effective_state import WaterState, effective_state
 from ._kernels.pvt.water_equilibrium import WaterEquilibrium
@@ -36,7 +36,7 @@ __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState", "OilEquilibrium",
     "oil", "oil_bubblepoint", "oil_equilibrium",
     "WaterState", "WaterEquilibrium", "WaterVolumetrics",
-    "water", "water_viscosity_mccain", "water_viscosity_kestin",
+    "water", "water_viscosity_kestin",
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
     "GravityGasState", "PseudocriticalProperties", "GasFormationVolumeFactor",
     "gas_from_gravity", "gas_pseudocritical_mccain", "gas_z_kareem", "gas_volume_factor_from_z",
@@ -153,14 +153,6 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
         salinity_weight_percent=salinity_weight_percent, bubble_point_psia=bubble_point_psia,
         salinity_basis="wt_percent_mccain_stock_density",
         viscosity_basis="methane_free_nacl_surrogate", gas_volume_factor=gas_volume_factor)
-
-
-def water_viscosity_mccain(*, temperature_f: float, pressure_psia: float,
-                           salinity_weight_percent: float, bubble_point_psia: float) -> float:
-    """McCain brine viscosity in cP for liquid at or above the supplied Pb."""
-    return viscosity_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
-                            salinity_weight_percent=salinity_weight_percent,
-                            bubble_point_psia=bubble_point_psia)
 
 
 def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,

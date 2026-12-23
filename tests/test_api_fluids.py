@@ -145,9 +145,6 @@ class FluidsApiTest(unittest.TestCase):
 
     def test_water_correlations_match_fixture(self):
         data = load("pvt-water")
-        for case in data["cases"]:
-            with self.subTest(case=case["id"]):
-                self.close(fluids.water_viscosity_mccain(**case["inputs"]), case["expected_cp"], 1e-12)
         for case in data["volumetrics"]["cases"]:
             with self.subTest(case=case["id"]):
                 inputs = {k: v for k, v in case["inputs"].items() if k != "gas_saturated"}
@@ -163,9 +160,6 @@ class FluidsApiTest(unittest.TestCase):
             self.close(fluids.water_viscosity_kestin(**inputs), case["viscosity_cp"], 1e-12)
 
     def test_water_correlation_rejections(self):
-        self.rejects(lambda: fluids.water_viscosity_mccain(
-            temperature_f=140, pressure_psia=900, salinity_weight_percent=5,
-            bubble_point_psia=1000), "BELOW_BUBBLE_POINT")
         self.rejects(lambda: fluids.water_saturated_volumetrics_mccain(
             temperature_f=270, pressure_psia=2000, salinity_weight_percent=5), "OUTSIDE_DOMAIN")
         self.rejects(lambda: fluids.water_solution_gas_mccain(

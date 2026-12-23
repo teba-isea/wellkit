@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from dataclasses import FrozenInstanceError
 from wellkit._kernels.pvt.water_state import viscosity_kestin, liquid_state
-from wellkit._kernels.pvt.water import WaterInputError, viscosity_mccain
+from wellkit._kernels.pvt.water import WaterInputError
 from wellkit._kernels.pvt.water_equilibrium import equilibrium_mccain_osif
 
 
@@ -74,9 +74,4 @@ class WaterStateTests(unittest.TestCase):
                         dict(salinity_weight_percent=26),dict(pressure_psia=4500),
                         dict(temperature_f=167),dict(bubble_point_psia=4500)]:
             with self.assertRaises(WaterInputError): liquid_state(**dict(self.inputs(),**changes))
-        # This new API does not widen the previous module's experimental domain.
-        with self.assertRaises(WaterInputError):
-            viscosity_mccain(temperature_f=220,pressure_psia=4000,salinity_weight_percent=10,bubble_point_psia=2500)
-
-
 if __name__ == '__main__': unittest.main()

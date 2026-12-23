@@ -15,6 +15,14 @@
 - Gap filling is now the experimental `production_clock.interpolate_monthly_history(rows, interpolation=HistoryInterpolation(...))`, which returns `InterpolatedHistoryRow(observed, estimate, interpolation_exclusion)`.
 - Stabilize `statistical_decline.objective` with `Observation`, `Noise`, `Weights`, `Loss` and the new `PowerLoss`, also through `wellkit.call` and as JSON. It replaces the experimental `curve_loss`, and its arguments changed: `objective(theta, noise, rows)` is now `objective(theta, rows, loss=noise, weights=weights)`, and `curve_loss(theta, rows, power=2, scale="log")` is now `objective(theta, rows, loss=PowerLoss(2, "log"), weights=weights)`.
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
+- The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
+  pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
+  Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,
+  `pressure_mpa = pressure_psia * 0.006894757293168` and
+  `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
+  divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
+  pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
+
 - Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The fractional-age methods and alternate constructors on `PLE`, `SEPD` and `Duong` also warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 - Add an opt-in lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.

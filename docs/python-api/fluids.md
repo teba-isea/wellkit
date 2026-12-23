@@ -196,22 +196,27 @@ Each of these correlations covers a window that `water` rejects. They share no s
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `water_viscosity_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia)` | cP | 100–167 °F, 14.696–10 000 psia, 0–26 wt%, p ≥ supplied Pb |
 | `water_viscosity_kestin(*, temperature_c, pressure_mpa, nacl_molality)` | cP | 20–150 °C, 1–30 MPa absolute, 0–5.4 mol/kg. Methane-free NaCl brine |
 | `water_saturated_volumetrics_mccain(*, temperature_f, pressure_psia, salinity_weight_percent)` | `WaterVolumetrics` | 100–260 °F, 1000–5000 psia, 0–26 wt%. Gas-saturated brine only, so p ≤ Pb |
 | `water_solution_gas_mccain(*, temperature_f, pressure_psia, salinity_weight_percent, bubble_point_psia)` | scf/STB | 100–250 °F, 1000–10 000 psia for p and Pb, 0–30 wt%. Above Pb it returns Rsw(Pb) |
 
-`WaterVolumetrics` has `bw_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `standard_temperature_f` (60) and `standard_pressure_psia` (14.65). Rejections use `OUTSIDE_DOMAIN`, `INVALID_NUMBER` and, for McCain viscosity, `BELOW_BUBBLE_POINT`. `water_saturated_volumetrics_mccain` cannot detect an undersaturated state, so you must establish saturation yourself.
+`WaterVolumetrics` has `bw_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `standard_temperature_f` (60) and `standard_pressure_psia` (14.65). Rejections use `OUTSIDE_DOMAIN`, `INVALID_NUMBER`. `water_saturated_volumetrics_mccain` cannot detect an undersaturated state, so you must establish saturation yourself.
 
 ```python
-fluids.water_viscosity_mccain(temperature_f=140, pressure_psia=3000,
-                              salinity_weight_percent=5, bubble_point_psia=1000)   # 0.589498
 fluids.water_viscosity_kestin(temperature_c=60, pressure_mpa=20, nacl_molality=1.0)  # 0.525668
 fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
                                           salinity_weight_percent=5).bw_rb_stb     # 1.020037
 fluids.water_solution_gas_mccain(temperature_f=150, pressure_psia=2000,
                                  salinity_weight_percent=5, bubble_point_psia=2500)  # 9.04507
 ```
+
+The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
+pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
+Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,
+`pressure_mpa = pressure_psia * 0.006894757293168` and
+`nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
+divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
+pressures below about 145 psia or above 4351 psia and salinity above about 24 wt% uncovered.
 
 Spec: [McCain water](../../specs/pvt-water.md), [Kestin](../../specs/pvt-water-state.md).
 

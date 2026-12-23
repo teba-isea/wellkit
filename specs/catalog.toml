@@ -458,7 +458,6 @@ routes = [
     "fluids.oil_bubblepoint",
     "fluids.oil_equilibrium",
     "fluids.water",
-    "fluids.water_viscosity_mccain",
     "fluids.water_viscosity_kestin",
     "fluids.water_saturated_volumetrics_mccain",
     "fluids.water_solution_gas_mccain",
