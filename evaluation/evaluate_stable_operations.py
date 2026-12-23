@@ -3,15 +3,16 @@
 import json
 import warnings
 from datetime import date
-from math import exp, expm1, isclose
+from fractions import Fraction
+from math import exp, expm1, isclose, pi
 
 from wellkit import ExperimentalWarning
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 
 from wellkit import (
-    call, decline, dumps, fluids, from_dict, loads, multiphase, production_clock, ratio_fit, reservoir,
-    series, to_dict,
+    call, decline, dumps, fluids, from_dict, loads, multiphase, patterns, production_clock, ratio_fit,
+    reservoir, series, sweep, to_dict,
 )
 
 
@@ -213,6 +214,109 @@ def check_fit():
         for key, value in arguments.items()})
 
 
+def check_patterns():
+    jan = date(2024, 1, 1)
+    # 100 m3 shared 0.75 and 0.25 gives 75 and 25; 200 m3 with 10 % loss gives 135 and 45.
+    memberships = [patterns.Membership("C", name, jan, None, factor, 0.1)
+                   for name, factor in (("A", 0.75), ("B", 0.25))]
+    volumes = [patterns.CompletionVolume(jan, "C", 100, 200)]
+    wire = {"volumes": [to_dict(v) for v in volumes], "memberships": [to_dict(m) for m in memberships],
+            "volume_unit": "m3"}
+    rows = patterns.allocate_monthly(volumes, memberships, volume_unit="m3")
+    assert [(r.production, r.injection) for r in rows] == [(75, 135), (25, 45)]
+    check_route("patterns.allocate_monthly", rows, wire)
+    balance = patterns.reconcile_monthly(volumes, memberships, volume_unit="m3")
+    assert (balance[0].production_residual, balance[0].injection_residual) == (0, 0)
+    check_route("patterns.reconcile_monthly", balance, wire)
+    assigned = patterns.assign_monthly([jan], memberships)
+    assert [(r.pattern_id, r.factor) for r in assigned] == [("A", 0.75), ("B", 0.25)]
+    check_route("patterns.assign_monthly", assigned,
+                {"months": ["2024-01-01"], "memberships": wire["memberships"]})
+
+    key = patterns.PatternKey("S", "A")
+    selection = patterns.Selection.of_pattern(key, ["C"])
+    contributions = [patterns.MonthlyContribution(jan, key, "C", "r", 5)]
+    total = patterns.aggregate_monthly(contributions, selection, patterns.Sum(), unit="m3")
+    assert total[0].value == 5
+    check_route("patterns.aggregate_monthly", total, {
+        "contributions": [to_dict(c) for c in contributions], "selection": to_dict(selection),
+        "reducer": to_dict(patterns.Sum()), "unit": "m3"})
+
+    # A 3-4-5 triangle has area 3 x 4 / 2 = 6 m2.
+    members = [patterns.ProjectedMember(n, r, x, y) for n, r, x, y in (
+        ("I", "injector", 0, 0), ("P", "producer", 3, 0), ("Q", "producer", 3, 4))]
+    planar = patterns.planar_geometry(members, coordinate_space="projected", length_unit="m",
+                                      center_role="injector")
+    assert planar.area == 6 and [d.distance for d in planar.distances] == [0, 3, 5]
+    check_route("patterns.planar_geometry", planar, {
+        "members": [to_dict(m) for m in members], "coordinate_space": "projected", "length_unit": "m",
+        "center_role": "injector"})
+
+    # On the WGS84 equator one degree of longitude is a pi / 180 = 111319.49079 m.
+    geographic = [patterns.GeographicMember("I", "injector", 0, 0),
+                  patterns.GeographicMember("P", "producer", 0, 1)]
+    geodesic = patterns.geodesic_geometry(geographic, center_role="injector", datum="WGS84",
+                                          angular_unit="degree")
+    assert isclose(geodesic.distances[1].distance_m, 111319.49079327358, abs_tol=1e-6)
+    check_route("patterns.geodesic_geometry", geodesic, {
+        "members": [to_dict(m) for m in geographic], "center_role": "injector", "datum": "WGS84",
+        "angular_unit": "degree"})
+
+
+def check_sweep():
+    # t = pi h phi (r2^2 - r1^2) / q = pi x 10 x 0.25 x 8 / (10 pi) = 2 days.
+    model = sweep.RadialInjector(reservoir_rate=10 * pi, thickness=10, porosity=0.25, length_unit="m",
+                                 time_unit="day", rate_unit="m3/day", rate_basis="reservoir")
+    travel = sweep.radial_travel_time(model, start_radius=1, end_radius=3)
+    assert isclose(travel.elapsed_time, 2)
+    check_route("sweep.radial_travel_time", travel,
+                {"model": to_dict(model), "start_radius": 1, "end_radius": 3})
+
+    # One seed on the axis between equal wells 10 m apart.
+    # t(x) = 2 pi h phi (L x^2/2 - x^3/3) / (q L), with q = 10 pi, h = 10, phi = 0.25.
+    field = sweep.WellField(
+        wells=[sweep.RadialWell("I", 0, 0, 10 * pi), sweep.RadialWell("P", 10, 0, -10 * pi)],
+        coordinate_space="projected", length_unit="m", rate_unit="m3/day", rate_basis="reservoir")
+    controls = sweep.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=1, metric_seed_radius=1,
+                                   metric_step=2, metric_stop_radius=0.5, max_steps=20,
+                                   cancellation_tolerance=1e-12)
+    timing = sweep.TimingControls(max_panel_length=0.1, max_panels=1000, exclusion_radius=0.25,
+                                  minimum_speed=0, stagnation_tolerance=1e-12, minimum_forward_cosine=0.9)
+    wire = {"well_field": to_dict(field), "permeability": to_dict(sweep.Isotropic()),
+            "controls": to_dict(controls)}
+    traced = sweep.trace(field, permeability=sweep.Isotropic(), controls=controls)
+    assert traced.physical_lines[0].termination == "producer_reached"
+    check_route("sweep.trace", traced, wire)
+    result = sweep.fronts(field, [0, 4], permeability=sweep.Isotropic(), thickness=10, porosity=0.25,
+                          time_unit="day", controls=controls, timing_controls=timing)
+    end = traced.physical_lines[0].points[-1][0]
+
+    def clock(x):
+        return (5 * x**2 - x**3 / 3) / 20
+
+    assert isclose(result.timed_lines[0].metric_timing.elapsed_time, clock(end) - clock(1), rel_tol=1e-9)
+    check_route("sweep.fronts", result, wire | {
+        "times": [0, 4], "thickness": 10, "porosity": 0.25, "time_unit": "day",
+        "timing_controls": to_dict(timing)})
+
+    injectors, producers = [sweep.Injector("I", 90, 2)], [sweep.Producer("P", -90)]
+    outcomes = [*traced.physical_lines, sweep.SeedTermination("I", 1, "terminated")]
+    allocation = sweep.allocate(injectors, producers, outcomes, weighting=sweep.EqualSeeds(),
+                                rate_unit="m3/day", rate_basis="reservoir")
+    assert (allocation.pairs[0].assigned_rate, allocation.injectors[0].balance.unassigned_rate) == (45, 45)
+    check_route("sweep.allocate", allocation, {
+        "injectors": [to_dict(i) for i in injectors], "producers": [to_dict(p) for p in producers],
+        "outcomes": [to_dict(o) for o in outcomes], "weighting": to_dict(sweep.EqualSeeds()),
+        "rate_unit": "m3/day", "rate_basis": "reservoir"})
+
+    partition = sweep.isolated_radial_partition(injectors[0], (0, Fraction(1, 4), 1),
+                                                rate_unit="m3/day", rate_basis="reservoir")
+    assert partition.arc_rates == (22.5, 67.5)
+    check_route("sweep.isolated_radial_partition", partition, {
+        "injector": to_dict(injectors[0]), "boundaries_in_turns": [0, "1/4", 1],
+        "rate_unit": "m3/day", "rate_basis": "reservoir"})
+
+
 if __name__ == "__main__":
     check_gas_volume_factor()
     check_phases()
@@ -221,3 +325,5 @@ if __name__ == "__main__":
     check_forecast()
     check_forecast_tabulated()
     check_fit()
+    check_patterns()
+    check_sweep()
