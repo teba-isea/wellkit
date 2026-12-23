@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import is_dataclass
 from pathlib import Path
 from types import UnionType
@@ -57,7 +58,8 @@ for name in ("decline", "production", "series", "serialize", "typewell"):
     subprocess.run([sys.executable, "-I", "-W", "error", "-c", code], check=True)
 
 
-@pytest.mark.parametrize("name", EXPERIMENTAL)
+# Every ratio_fit export is stable; the module keeps its tier for names added later.
+@pytest.mark.parametrize("name", [name for name in EXPERIMENTAL if name != "ratio_fit"])
 def test_experimental_export_warns_once_per_module(name):
     code = """
 import importlib
@@ -175,7 +177,7 @@ def test_neighbours_of_promoted_operations_warn():
     code = """
 from dataclasses import fields
 import warnings
-from wellkit import ExperimentalWarning, multiphase, production_clock, ratio_fit, reservoir
+from wellkit import ExperimentalWarning, multiphase, production_clock, reservoir
 from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
@@ -183,7 +185,6 @@ exports = {
     multiphase: ("PowerRatio",),
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
-    ratio_fit: ("compare_monthly_ratio_fits", "RatioComparison"),
     reservoir: ("FracturedRectangle", "HorizontalPartial"),
 }
 for module, names in exports.items():
@@ -359,6 +360,9 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
         return found.union(*(mentioned(arg) for arg in get_args(annotation)))
 
     def requires_experimental(annotation):
+        # A list of records requires an experimental one only if every accepted record is.
+        if get_origin(annotation) is Iterable:
+            return requires_experimental(get_args(annotation)[0])
         if get_origin(annotation) in (Union, UnionType):
             return all(requires_experimental(arg) for arg in get_args(annotation))
         return bool(mentioned(annotation))

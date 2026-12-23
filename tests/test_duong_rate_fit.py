@@ -8,7 +8,7 @@ import pytest
 from wellkit import ExperimentalWarning, WellkitError
 from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions, fit
 from wellkit._warnings import _warned
-from wellkit.decline import FitStart, fit_monthly_rate_duong
+from wellkit._kernels.decline.historical_rate_window import FitStart
 from wellkit.production_clock import MonthlyReport
 
 
@@ -31,7 +31,7 @@ def test_exact_bound_and_fractional_midpoints(monkeypatch):
         reports.append(MonthlyReport(begin, end, end, days * rate, days))
     with catch_warnings():
         simplefilter("error", ExperimentalWarning)
-        result = fit_monthly_rate_duong(
+        result = fit(
             reports, history_start=START, cutoff=end, options=OPTIONS,
             primary=FitStart(method="dogbox", initial=(900, 1.5, 1.25)),
         )

@@ -1,10 +1,13 @@
-"""Experimental bounded free-b fit of calendar-month volumes; no family selector."""
+"""Bounded free-b fit of calendar-month volumes; no family selector."""
 from dataclasses import dataclass
 from math import expm1, fsum, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
+from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
+                              profile_interval)
 from .arps_general import Arps
 from .arps_monthly import Prepared, _finite_number, _next, prepare
+from .rate_time_window import _got
 
 __all__ = ["FitError", "FreeBMonthlyFit", "fit"]
 
@@ -20,7 +23,7 @@ class FitError(WellkitError):
 
 @dataclass(frozen=True)
 class FreeBMonthlyFit:
-    __stability__ = "experimental"
+    """An accepted free-b fit of monthly volumes. ``free_b`` holds the interval of b."""
 
     model: Arps
     sse_bbl2: float
@@ -29,25 +32,27 @@ class FreeBMonthlyFit:
     observations: int
     volume_scale_bbl: float
     normalized_sse: float
-    profile_interval_b: tuple[float, float]
-    profile_delta_bbl2: float
-    quality: str
-    context: str
+    free_b: FreeBEvidence
 
 
 def _bounds(value, name, *, b=False):
     if not isinstance(value, (tuple, list)) or len(value) != 2:
-        raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
+        raise WellkitError(f"{name} must contain two finite numbers, got {_got(value)}",
+                           code="invalid_model", field=name)
     result = []
     for v in value:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
-            raise WellkitError(f"{name} must contain two finite numbers", code="invalid_model")
+            raise WellkitError(f"{name} must contain two finite numbers, got {_got(v)}",
+                               code="invalid_model", field=name)
         if not _finite_number(v):
-            raise WellkitError(f"{name} must be finite", code="invalid_model")
+            raise WellkitError(f"{name} must be finite, got {_got(v)}", code="invalid_model",
+                               field=name)
         result.append(float(v))
     lo, hi = result
     if not 0 <= lo < hi or (b and not 0 < lo < hi < 1):
-        raise WellkitError(f"invalid {name}", code="invalid_model")
+        limit = "0 < low < high < 1" if b else "0 <= low < high, in 1/day"
+        raise WellkitError(f"{name} must satisfy {limit}, got ({lo:g}, {hi:g})",
+                           code="invalid_model", field=name)
     return lo, hi
 
 
@@ -79,10 +84,11 @@ def _minima(grid, objective):
 def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     """Fit positive q0, D and b to unweighted integrated-volume SSE.
 
-    Both parameter bounds are required. Reject boundaries, weak curvature and
-    separated competitive profile minima. The quality screen is a numerical
-    resolution/noise heuristic, not a confidence interval or physical verdict.
-    Use arps_monthly.prepare for sorting, window selection and the anchor.
+    Both parameter bounds are required. The fit is returned only when b and D
+    are off their bounds and the 95 % profile interval of b (F test, see
+    ``_identification``) reaches neither b bound. Otherwise FitError carries the
+    candidate and the interval in its context. Use arps_monthly.prepare for
+    sorting, window selection and the anchor.
     """
     blo, bhi = _bounds(b_bounds, "b_bounds", b=True)
     dlo, dhi = _bounds(decline_bounds_per_day, "decline_bounds_per_day")
@@ -93,8 +99,8 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     if any(o.volume_bbl == 0 for o in data.observations):
         raise FitError("measured_zero", "zero measured volume in fit window")
     n = len(data.observations)
-    if n < 5:
-        raise FitError("insufficient_data", "at least five positive monthly observations required", observations=n)
+    if n < 4:
+        raise FitError("insufficient_data", "at least four positive monthly observations required", observations=n)
     intervals = [(o.month, _next(o.month)) for o in data.observations]
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl/scale for o in data.observations]
@@ -143,59 +149,31 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         "b": b, "decline_per_day": d, "normalized_sse": sse,
         "b_bounds": (blo, bhi), "decline_bounds_per_day": (dlo, dhi),
     }
-    floor = 1e-12*energy
+    floor = LOSS_FLOOR*energy
     if max(values)-min(values) <= floor:
         raise FitError("weak_curvature", "b profile is numerically flat", **diagnostic)
-    if min(b-blo, bhi-b) <= 1e-6*(bhi-blo):
+    final_sse, q, a_scale = objective(d, b)
+    q0 = q*(scale/a_scale)
+    total = (final_sse*scale)*scale
+    if not all(isfinite(v) for v in (q0, total)) or q0 <= 0:
+        raise FitError("numeric_range", "final fit not representable")
+    interval, degrees, problem = profile_interval(
+        lambda at: profile(at)[0], b, (blo, bhi), sse, n, 3, floor)
+    diagnostic.update(q0_bbl_day=q0, b_interval=interval,
+                      level=None if interval is None else LEVEL,
+                      degrees_of_freedom=degrees, interval_problem=problem)
+    if on_bound("b", b, blo, bhi):
         raise FitError("boundary", "best b reaches an imposed boundary", **diagnostic)
-    if min(d-dlo, dhi-d) <= 1e-8*(dhi-dlo):
+    if on_bound("decline", d, dlo, dhi):
         raise FitError("boundary", "best D reaches an imposed boundary", **diagnostic)
-    delta = max(floor, 4*sse/(n-3))
-    target = sse+delta
-    d_candidates, _ = _minima(dgrid, lambda at: objective(at, b))
-    if objective(dlo, b)[0] <= target or objective(dhi, b)[0] <= target:
-        raise FitError("weak_curvature", "competitive D profile reaches a bound", **diagnostic)
-    if any(value <= target and abs(at-d) > (dhi-dlo)/64
-           for value, at in d_candidates):
-        raise FitError("ambiguous", "separated competitive D profile candidates", **diagnostic)
-    # A separated competitive basin must not be presented as identification.
-    competitive = [at for value, at in candidates if value <= target]
-    if any(abs(at-b) > (bhi-blo)/32 for at in competitive):
-        # Bound endpoints within the band indicate inadequate curvature, not
-        # a second interior minimum; both conditions reject the fit.
-        code = "weak_curvature" if any(at in (blo, bhi) for at in competitive) else "ambiguous"
-        raise FitError(code, "separated competitive b profile candidates", **diagnostic)
-    nodes = sorted({*bgrid, b, *(at for _, at in candidates)})
-    inside = [profile(at)[0] <= target for at in nodes]
-    components = sum(flag and (i == 0 or not inside[i-1]) for i, flag in enumerate(inside))
-    if components != 1:
-        raise FitError("ambiguous", "disconnected competitive profile regions", **diagnostic)
-    if inside[0] or inside[-1]:
-        raise FitError("weak_curvature", "competitive profile reaches a b bound", **diagnostic)
-    first, last = inside.index(True), len(inside)-1-inside[::-1].index(True)
-
-    def crossing(outside, within):
-        for _ in range(35):
-            mid = (outside+within)/2
-            if profile(mid)[0] <= target:
-                within = mid
-            else:
-                outside = mid
-        return (outside+within)/2
-
-    left = crossing(nodes[first-1], nodes[first])
-    right = crossing(nodes[last+1], nodes[last])
-    if right-left > 0.5*(bhi-blo):
-        raise FitError("weak_curvature", "competitive profile wider than half the b domain", **diagnostic)
+    if problem == "profile_found_lower_objective":
+        raise FitError("fit_failed", "the b profile found a lower objective than the fit", **diagnostic)
+    if not b_identified(interval, (blo, bhi)):
+        raise FitError("weak_curvature", "the interval of b reaches a bound or was not computed",
+                       **diagnostic)
     try:
-        final_sse, q, a_scale = objective(d, b)
-        q0 = q*(scale/a_scale)
-        total, increase = (final_sse*scale)*scale, (delta*scale)*scale
-        if not all(isfinite(v) for v in (q0, total, increase)) or q0 <= 0:
-            raise WellkitError("nonfinite q0/SSE/quality delta", code="numeric_range")
         model = Arps(data.anchor, q0, d, b)
     except (ValueError, OverflowError) as exc:
-        raise FitError("numeric_range", "final fit/quality not representable") from exc
-    return FreeBMonthlyFit(model, total, (blo, bhi), (dlo, dhi), n, scale, final_sse, (left, right), increase,
-                     "resolved_interior_profile",
-                     "bounded nested profile; heuristic competitive interval, not confidence; no global guarantee")
+        raise FitError("numeric_range", "final fit not representable") from exc
+    return FreeBMonthlyFit(model, total, (blo, bhi), (dlo, dhi), n, scale, final_sse,
+                           FreeBEvidence(q0, d, b, interval, LEVEL, degrees))

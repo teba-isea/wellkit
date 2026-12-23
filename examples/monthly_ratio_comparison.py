@@ -1,4 +1,4 @@
-"""Compare two declared WOR fits against common reserved volumes."""
+"""Errors of two declared WOR fits on common reserved months."""
 
 from datetime import date
 from itertools import pairwise
@@ -21,17 +21,16 @@ for index, (month, following) in enumerate(pairwise(months)):
 comparison = compare_monthly_ratio_fits(
     "WOR", oil, water,
     gas_basis=GasStandard(14.73, 60),
-    history_start=months[0], holdout_start=months[6], cutoff=months[-1],
+    history_start=months[0], test_start=months[6], test_stop=months[-1],
     candidates=(
         RatioCandidate(label="calendar", domain="time", method="linear"),
         RatioCandidate(label="cumulative", domain="cumulative", method="linear"),
     ),
 )
-print(f"{comparison.scored_months} reserved months scored, {comparison.scoring_basis}")
+print(f"{comparison.scored_months} test months, {comparison.scoring_basis}")
 for outcome in comparison.outcomes:
     if outcome.failure:
         print(f"{outcome.label}: {outcome.failure.stage} failed ({outcome.failure.code})")
-    elif outcome.evaluation.associated_volume_rmse is not None:
-        print(f"{outcome.label}: rank {outcome.rank}, "
-              f"water RMSE {outcome.evaluation.associated_volume_rmse:.4f} STB, "
-              f"WOR RMSE {outcome.evaluation.ratio_rmse:.6f} STB/STB")
+    for errors in outcome.errors:
+        print(f"{outcome.label}: {errors.quantity} RMSE {errors.rmse:.6f}, "
+              f"MAE {errors.mae:.6f}, mean error {errors.mean_error:.6f} {errors.unit}")

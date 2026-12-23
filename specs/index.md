@@ -6,10 +6,10 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
 - [Monthly history preparation](monthly-history-preparation.md) (stable history, experimental interpolation) and [example](../examples/monthly_history.py).
-- [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md). See the [example](../examples/interval_rate.py).
-- [Historical monthly rate fitting](historical-rate-window.md) and [example](../examples/historical_rate_window.py).
-- [Transformed monthly Arps fitting](transformed-monthly-rate.md) and [example](../examples/compare_rate_curves.py).
-- [Anchored Duong rate fitting](duong-rate-fit.md) and [example](../examples/compare_rate_curves.py).
+- [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md) (stable). See the [example](../examples/interval_rate.py).
+- [Historical monthly rate fitting](historical-rate-window.md) (stable) and [example](../examples/historical_rate_window.py).
+- [Transformed monthly Arps fitting](transformed-monthly-rate.md) (stable with a declared b and ordinary loss) and [example](../examples/compare_rate_curves.py).
+- [Anchored Duong rate fitting](duong-rate-fit.md) (experimental) and [example](../examples/compare_rate_curves.py).
 - [Decline curve comparison](rate-curve-comparison.md) and [example](../examples/compare_rate_curves.py).
 - [Statistical decline](statistical-decline.md) (stable objective), [fit example](../examples/statistical_decline.py) and [objective example](../examples/curve_objective.py).
 - [Single-well statistical production paths](statistical-paths.md).
@@ -46,7 +46,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 | Harmonic Arps | Complete in the integrated monthly scope; 1 item, PR #20 with projection from #14; b=1, q0/D fit | [arps-general-fit](arps-general-fit.md), [projection](arps-general.md) | [Fit](cases/arps-general-fit.json), [projection](cases/arps-general.json) |
 | P50 series forecast | Implemented; 1 item, PR #17; complete monthly volumes in bbl and exponential Arps engine | [typewell-forecast](typewell-forecast.md) | [Synthetic JSON](cases/typewell-forecast.json) |
 | Numeric event filling | Complete in the documented monthly scope; 1 item, PR #30 over #17; point queries and explicit linear fallback inside observed interval | [typewell-events](typewell-events.md) | [Synthetic JSON](cases/typewell-events.json) |
-| Hyperbolic Arps | Complete in integrated monthly scope; 1 item, PR #27 over #14/#20; bounded experimental q0/D/b fit with diagnostic and rejection of unresolved cases | [arps-free-b](arps-free-b.md), [projection](arps-general.md), [fixed b](arps-general-fit.md) | [free b](cases/arps-free-b.json), [projection](cases/arps-general.json), [fixed b](cases/arps-general-fit.json) |
+| Hyperbolic Arps | Complete in integrated monthly scope; 1 item, PR #27 over #14/#20; stable bounded q0/D/b fit with the 95 % profile interval of b and rejection of unidentified cases | [arps-free-b](arps-free-b.md), [projection](arps-general.md), [fixed b](arps-general-fit.md) | [free b](cases/arps-free-b.json), [projection](cases/arps-general.json), [fixed b](cases/arps-general-fit.json) |
 | Thin-plate spline interpolation | Implemented; 1 item, PR #22; local exact Cartesian interpolation, neighbor selection and explicit numeric controls | [grid-thin-plate](grid-thin-plate.md) | [Synthetic JSON](cases/grid-thin-plate.json), [published and hand cases](../tests/test_spatial_published.py) |
 | Correlation, sum/mean across series, selection and absolute/percentage change | Implemented; 4 items, PR #24; explicit pairs, columns, positions/dates and missing-value policies | [series-comparison](series-comparison.md) | [Synthetic JSON](cases/series-comparison.json) |
 | Linear interpolation, step evaluation and area integration | Implemented; 3 items, PR #29; explicit XY pairs and missing support, no extrapolation | [series-interpolation](series-interpolation.md) | [Synthetic JSON](cases/series-interpolation.json) |

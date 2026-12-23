@@ -17,12 +17,15 @@ from .serialize import _decode, to_dict
 # The wheel contains only the library. Tests compare these entries with
 # specs/catalog.toml, where the operation contracts are published.
 _OPERATIONS = {
+    "decline.compare_monthly_rate_curves": (decline.compare_monthly_rate_curves, 1),
     "decline.convert_decline": (decline.convert_decline, 1),
     "decline.effective_to_nominal": (decline.effective_to_nominal, 1),
     "decline.eur_sensitivity": (decline.eur_sensitivity, 1),
     "decline.fit_cumulative_time": (decline.fit_cumulative_time, 1),
+    "decline.fit_interval_rate": (decline.fit_interval_rate, 1),
     "decline.fit_late": (decline.fit_late, 1),
     "decline.fit_monthly": (decline.fit_monthly, 1),
+    "decline.fit_monthly_rate_window": (decline.fit_monthly_rate_window, 1),
     "decline.fit_rate_cumulative": (decline.fit_rate_cumulative, 1),
     "decline.fit_rate_time": (decline.fit_rate_time, 1),
     "decline.forecast": (decline.forecast, 1),
@@ -65,6 +68,7 @@ _OPERATIONS = {
     "production.volume_prediction_interval": (production.volume_prediction_interval, 1),
     "production_clock.prepare_interval_history": (production_clock.prepare_interval_history, 1),
     "production_clock.prepare_monthly_history": (production_clock.prepare_monthly_history, 1),
+    "ratio_fit.compare_monthly_ratio_fits": (ratio_fit.compare_monthly_ratio_fits, 1),
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
     "ratio_fit.fit_monthly_ratio": (ratio_fit.fit_monthly_ratio, 1),
     "ratio_fit.project_monthly_ratios": (ratio_fit.project_monthly_ratios, 1),
@@ -128,7 +132,18 @@ _NUMBER = float | None
 _OBSERVATIONS = Iterable[tuple[date, _NUMBER]]
 _KEYED_VALUES = Iterable[tuple[str | int | date, _NUMBER]]
 _WIRE_HINTS = {
+    "decline.compare_monthly_rate_curves": {
+        "reports": Iterable[production_clock.MonthlyReport],
+        "candidates": Iterable[decline.ArpsRateCandidate],
+        "weights": tuple[tuple[date, float], ...] | None,
+        "test_weights": tuple[tuple[date, float], ...] | None},
+    "decline.fit_interval_rate": {"reports": Iterable[production_clock.IntervalReport],
+                                  "periods": Iterable[series.Period],
+                                  "weights": tuple[tuple[date, float], ...] | None},
+    "decline.fit_monthly_rate_window": {"reports": Iterable[production_clock.MonthlyReport],
+                                        "weights": tuple[tuple[date, float], ...] | None},
     "decline.fit_cumulative_time": {"points": Iterable[decline.CumulativeTimePoint]},
+    "ratio_fit.compare_monthly_ratio_fits": {"test_weights": tuple[tuple[date, float], ...] | None},
     "decline.fit_late": {"points": Iterable[decline.RatePoint]},
     "decline.fit_monthly": {"history": Iterable[decline.MonthlyVolume]},
     "decline.fit_rate_time": {"points": Iterable[decline.RatePoint],
@@ -258,6 +273,50 @@ def _experimental_continuous_input(request):
     return None
 
 
+def _experimental_rate_input(name, request):
+    """Return (field, value) of an experimental option of the monthly and interval rate fits."""
+    if name == "decline.fit_monthly_rate_window":
+        for key in ("start_rule", "b_grid"):
+            if request.get(key) is not None:
+                return key, "latest_peak" if key == "start_rule" else "a grid of b"
+    options = request.get("options")
+    data = options.get("data") if type(options) is dict else None
+    if type(data) is dict and data.get("method") == "soft_l1":
+        if options.get("type") == "decline.TransformedRateOptions":
+            return "options.method", "soft_l1 transformed rates"
+        if request.get("b_bounds") is not None:
+            return "options.method", "soft_l1 with b_bounds"
+    return None
+
+
+def _experimental_comparison_input(request):
+    """Return (field, value) of an experimental input the codec cannot decode or name."""
+    if request.get("start_rule") is not None:
+        return "start_rule", "latest_peak"
+    candidates = request.get("candidates")
+    if type(candidates) is dict:
+        candidates = candidates.get("data")
+    for index, candidate in enumerate(candidates if type(candidates) is list else ()):
+        if type(candidate) is dict and candidate.get("type") == "decline.DuongRateCandidate":
+            return f"candidates[{index}]", "DuongRateCandidate"
+    return None
+
+
+def _experimental_candidate(candidates):
+    """Return (field, value) of an experimental fit option inside decoded candidates."""
+    for index, candidate in enumerate(candidates):
+        if type(candidate) is not decline.ArpsRateCandidate:
+            continue
+        if candidate.b_grid is not None:
+            return f"candidates[{index}].b_grid", "a grid of b"
+        if getattr(candidate.options, "method", None) == "soft_l1":
+            if type(candidate.options) is decline.TransformedRateOptions:
+                return f"candidates[{index}].options.method", "soft_l1 transformed rates"
+            if candidate.b_bounds is not None:
+                return f"candidates[{index}].options.method", "soft_l1 with b_bounds"
+    return None
+
+
 def _lacks_neighbor_count(method):
     """Whether an interpolation method envelope omits ``max_neighbors`` entirely."""
     if type(method) is not dict or method.get("type") not in ("spatial.IDW", "spatial.ThinPlate",
@@ -298,6 +357,12 @@ def call(operation_id: str, request: dict) -> dict:
             raise _experimental_option("prior", "Prior")
         if name.endswith("_continuous") and (refused := _experimental_continuous_input(request_args)):
             raise _experimental_option(*refused)
+        if (name in ("decline.fit_interval_rate", "decline.fit_monthly_rate_window")
+                and (refused := _experimental_rate_input(name, request_args))):
+            raise _experimental_option(*refused)
+        if (name == "decline.compare_monthly_rate_curves"
+                and (refused := _experimental_comparison_input(request_args))):
+            raise _experimental_option(*refused)
         # RansacControls has no record either, so refuse ransac before decoding.
         spec = request_args.get("spec")
         if (name == "decline.fit_rate_time" and type(spec) is dict
@@ -325,10 +390,16 @@ def call(operation_id: str, request: dict) -> dict:
             value = arguments.get(key, parameter.default)
             if getattr(type(value), "__stability__", None) == "experimental":
                 raise _experimental_option(key, type(value).__name__)
+        if (name == "decline.compare_monthly_rate_curves"
+                and (refused := _experimental_candidate(arguments["candidates"]))):
+            raise _experimental_option(*refused)
         if (name == "decline.eur_sensitivity"
                 and getattr(arguments.get("options"), "method", None) in ("soft_l1", "ransac")):
             raise WellkitError("only method='ordinary' has a stable call contract",
                                code="experimental_operation", field="options.method")
+        if diagnostics and type(arguments.get("spec")) is decline.FreeB:
+            raise WellkitError("diagnostics is not available with decline.FreeB",
+                               code="invalid_request", field="diagnostics")
         if diagnostics:
             window = {key: arguments.get(key) for key in ("history", "start", "stop")}
 

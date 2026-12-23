@@ -24,7 +24,7 @@ def main():
             reports.append(IntervalReport(start, stop, stop, rate * length, length))
             age += length
         fit = fit_interval_rate(reports, periods=periods, history_start=origin, cutoff=stop,
-                                options=options, b_bounds=(0, 1), base_weight="uniform")
+                                options=options, b_bounds=(0, 1), weights=None)
         observed = (fit.model.q0_bbl_day, fit.model.decline_per_day, fit.model.b)
         assert all(isclose(actual, expected, rel_tol=0, abs_tol=1e-6)
                    for actual, expected in zip(observed, (q0, decline, b), strict=True)), observed

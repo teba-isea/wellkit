@@ -18,9 +18,6 @@ from .rate_time_window import _bounds, _number
 
 @dataclass(frozen=True, kw_only=True)
 class TransformedRateOptions:
-    __stability__ = "experimental"
-    __python_only__ = True
-
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
     method: Literal["ordinary", "soft_l1"]
@@ -44,9 +41,6 @@ class TransformedRateObservation:
 
 @dataclass(frozen=True)
 class TransformedRateTrial:
-    __stability__ = "experimental"
-    __python_only__ = True
-
     b: float
     model: Arps
     transformed_objective: float
@@ -357,7 +351,7 @@ def _sample(reports, history_start, cutoff, left, right, age_window, weights, la
 
 def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_start=None,
         window_stop=None, age_window_days=None, last_n=None, start_rule=None, weights=None,
-        half_life_months=None, base_weight="uniform") -> TransformedRateFit:
+        half_life_months=None, base_weight="uniform", screen=True) -> TransformedRateFit:
     """Fit bounded transformed Arps lines to release-isolated monthly history."""
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
@@ -459,7 +453,8 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
 
     if b_grid is None and context["trials"][0]["status"] == "numeric_range":
         raise WellkitError("transformed fit outside numerical range", code="numeric_range", context=context)
-    selectable = [trial for trial in trials if "vanishing_curve" not in trial.diagnostics]
+    selectable = [trial for trial in trials
+                  if not screen or "vanishing_curve" not in trial.diagnostics]
     if len(trials) != len(exponents) or not selectable:
         raise WellkitError("no complete certified and selectable transformed fit",
                            code="fit_failed", context=context)

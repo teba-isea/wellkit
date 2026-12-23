@@ -6,15 +6,15 @@ Expected values live in specs/cases/. Cases with source "blind" were derived bef
 contract was read and are stored verbatim; the unit and normalization conversions to the
 contract are done here. Cases with source "post_contract" were written after reading it.
 
-``transformed``, ``duong`` and ``comparison`` use the public wrapper when present and
-otherwise the kernel module named by the contract, so each builder can run its own part.
-``all`` accepts only the public wrappers in ``wellkit.decline`` and adds the checks that
-need both builders. A capability that is absent is reported as MISSING and fails the run.
+``transformed`` and ``duong`` run the kernel fits that the comparison runs and repeat
+through the public functions every call those can express. ``comparison`` uses the
+public wrapper in ``wellkit.decline``. ``all`` adds the checks that need both. A capability that is absent is reported as MISSING and fails the run.
 """
 
 import importlib
 import json
 import sys
+import warnings
 from calendar import monthrange
 from datetime import date, timedelta
 from math import exp, expm1, isclose, isfinite, log, log1p, sqrt
@@ -22,7 +22,8 @@ from pathlib import Path
 from statistics import median
 
 import wellkit
-from wellkit import WellkitError, decline
+from wellkit import ExperimentalWarning, WellkitError, decline
+from wellkit._kernels.decline import historical_rate_window
 from wellkit.production_clock import MonthlyReport
 
 CASE_DIR = Path(__file__).resolve().parents[1] / "specs/cases"
@@ -47,14 +48,63 @@ def near(got, expected, rel, abs_tol, label):
             f"{label}: got {got!r}, expected {expected!r} (rel {rel:g}, abs {abs_tol:g})")
 
 
+PUBLIC_KEYS = {"b", "b_bounds", "b_grid", "window_start", "window_stop", "start_rule", "weights"}
+PUBLIC_CHECKED = []
+
+
+def check_public(fitted, public, reports, keywords, **passed):
+    """Where the public function can express a kernel call, it must give the same curve.
+
+    Selection by age, last_n, recency or base weights and the solver starts exist only in
+    the comparison, so those calls are left to the kernel. The public function gives no
+    model for a free b that is on a bound or not identified.
+    """
+    given = {key: value for key, value in keywords.items() if value is not None}
+    if set(given) - PUBLIC_KEYS or ("weights" in given and "start_rule" in given):
+        return
+    if "weights" in given:
+        months = [o.month for o in fitted.observations]
+        months += [month for month, reason in fitted.exclusions if reason == "zero_weight"]
+        given["weights"] = [(month, given["weights"].get(month, 1)) for month in sorted(months)]
+    for old, new in (("window_start", "start"), ("window_stop", "stop")):
+        if old in given:
+            given[new] = given.pop(old)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ExperimentalWarning)
+        result = public(reports, **passed, **given)
+    PUBLIC_CHECKED.append(public.__name__)
+    if getattr(result, "model", None) is None:
+        assert "b_bounds" in given, (fitted.model, result)
+        return
+    for name, value in vars(fitted.model).items():
+        other = getattr(result.model, name)
+        if isinstance(value, float):
+            assert isclose(other, value, rel_tol=1e-9, abs_tol=1e-12), (name, value, other)
+        else:
+            assert other == value, (name, value, other)
+
+
+PUBLIC = {"transformed": "fit_monthly_rate_window", "duong": "fit_monthly_rate_duong"}
+
+
+def with_public(kernel, public):
+    def run(reports, *, history_start, cutoff, options, **kwargs):
+        fitted = kernel(reports, history_start=history_start, cutoff=cutoff, options=options,
+                        **kwargs)
+        check_public(fitted, public, reports, kwargs, history_start=history_start,
+                     cutoff=cutoff, options=options)
+        return fitted
+    return run
+
+
 # ---------------------------------------------------------------- capability lookup
 
 ROUTES = {
-    "transformed": ("transformed_rate", "fit_monthly_rate_transformed", "fit",
+    "transformed": ("transformed_rate", None, "fit",
                     ("TransformedRateOptions",)),
-    "duong": ("duong_rate_fit", "fit_monthly_rate_duong", "fit", ("DuongRateOptions",)),
+    "duong": ("duong_rate_fit", None, "fit", ("DuongRateOptions",)),
     "comparison": ("rate_curve_comparison", "compare_monthly_rate_curves", "compare",
-                   ("ArpsRateCandidate", "TransformedRateCandidate", "DuongRateCandidate")),
+                   ("ArpsRateCandidate", "DuongRateCandidate")),
 }
 
 
@@ -67,11 +117,11 @@ class Api:
         if part in self.routes:
             return self.routes[part]
         module_name, wrapper, function, classes = ROUTES[part]
-        entry = getattr(decline, wrapper, None)
+        entry = None if wrapper is None else getattr(decline, wrapper, None)
         names, route = {}, f"wellkit.decline.{wrapper}"
         holder = decline
         if entry is None:
-            if self.public_only:
+            if self.public_only and wrapper is not None:
                 raise Missing(f"public wrapper wellkit.decline.{wrapper} is absent")
             path = f"wellkit._kernels.decline.{module_name}"
             try:
@@ -88,6 +138,9 @@ class Api:
             if value is None:
                 raise Missing(f"{name} is absent from {holder.__name__}")
             names[name] = value
+        if part in PUBLIC:
+            entry = with_public(entry, getattr(decline, PUBLIC[part]))
+            route += f" and wellkit.decline.{PUBLIC[part]}"
         self.routes[part] = (entry, names, route)
         return self.routes[part]
 
@@ -477,7 +530,7 @@ def fit_start(spec):
     values = dict(spec)
     if "initial" in values:
         values["initial"] = tuple(values["initial"])
-    return decline.FitStart(**values)
+    return historical_rate_window.FitStart(**values)
 
 
 def duong_options(api, spec):
@@ -584,10 +637,6 @@ def candidate(api, spec):
                 b=p["b"])
         keywords = {"b_bounds": tuple(spec["b_bounds"])} if "b_bounds" in spec else {"b": spec["b"]}
         bounds = spec.get("bounds", {"q0": [1e-3, 1e6], "D": [0.0, 0.1]})
-        if "primary" in spec:
-            keywords["primary"] = fit_start(spec["primary"])
-        if "alternatives" in spec:
-            keywords["alternatives"] = tuple(fit_start(item) for item in spec["alternatives"])
         return names["ArpsRateCandidate"](
             label=label, options=rate_time_options(spec, bounds), **keywords)
     if kind == "transformed":
@@ -598,7 +647,7 @@ def candidate(api, spec):
             method=spec.get("method", "ordinary"), transform_scale=spec.get("transform_scale"),
             loss_scale_bbl_day=spec.get("loss_scale_bbl_day"))
         keywords = ({"b_grid": tuple(spec["b_grid"])} if "b_grid" in spec else {"b": spec["b"]})
-        return names["TransformedRateCandidate"](label=label, options=options, **keywords)
+        return names["ArpsRateCandidate"](label=label, options=options, **keywords)
     values = dict(spec["options"])
     values["origin"], values["anchor"] = day(values["origin"]), day(values["anchor"])
     for key in ("rate_bounds_bbl_day", "a_bounds", "m_bounds"):
@@ -610,10 +659,9 @@ def candidate(api, spec):
 def compare_window(args):
     out = dict(args)
     if "window_start" in out:
-        out["window_start"] = day(out["window_start"])
-    for key in ("weights", "refit_weights"):
-        if key in out:
-            out[key] = {day(month): value for month, value in out[key].items()}
+        out["start"] = day(out.pop("window_start"))
+    if "weights" in out:
+        out["weights"] = tuple((day(month), value) for month, value in out["weights"].items())
     return out
 
 
@@ -631,42 +679,27 @@ def comparison_data(case, check):
             holdout, cutoff)
 
 
-def call_compare(api, reports, start, holdout, cutoff, candidates, *, include_refit=False, **kw):
+def call_compare(api, reports, start, holdout, cutoff, candidates, **kw):
     compare = api.load("comparison")[0]
-    result = compare(reports, history_start=start, holdout_start=holdout, cutoff=cutoff,
-                     candidates=tuple(candidates), include_refit=include_refit, **kw)
-    for outcome in result.outcomes:
-        listed = getattr(outcome, "lower_objective_labels", None)
-        require(isinstance(listed, tuple), outcome.label, "lower_objective_labels tuple is missing")
-        if outcome.fit is None or outcome.method.startswith("transformed"):
-            require(listed == (), outcome.label, "lower_objective_labels must be empty", listed)
-    return result
+    return compare(reports, history_start=start, test_start=holdout, test_stop=cutoff,
+                   candidates=tuple(candidates), **kw)
 
 
-def outcome_predictions(outcome):
-    return dict(outcome.evaluation.predicted_rates_bbl_day)
-
-
-def run_rank(api, case, check):
+def run_errors(api, case, check):
+    """Errors, scored months, exclusions and failures of each candidate. Nothing is ranked."""
     reports, start, holdout, cutoff = comparison_data(case, check)
     candidates = [candidate(api, spec) for spec in check["candidates"]]
-    result = call_compare(api, reports, start, holdout, cutoff, candidates,
-                          **compare_window(check.get("args", {})))
+    args = compare_window(check.get("args", {}))
+    result = call_compare(api, reports, start, holdout, cutoff, candidates, **args)
     want = check["expected"]
     labels = [spec["label"] for spec in check["candidates"]]
     require([o.label for o in result.outcomes] == labels, "outcomes are not in input order",
             [o.label for o in result.outcomes])
-    require(result.order_status == want["order_status"], "order_status", result.order_status)
-    for outcome in result.outcomes:
-        if outcome.label in want.get("refit_present", ()):
-            require(outcome.refit is not None and outcome.refit_failure is None,
-                    outcome.label, "refit missing after a failed ranked fit", outcome.refit_failure)
-    require(result.required_months == 3, "required_months", result.required_months)
     require(result.scored_months == len(want["scored"]), "scored_months", result.scored_months)
-    rows = {row.month.isoformat(): row for row in result.evaluation_months}
+    rows = {row.month.isoformat(): row for row in result.test_rows}
     require(sorted(rows) == [add_months(holdout, i).isoformat() for i in range(
         (cutoff.year - holdout.year) * 12 + cutoff.month - holdout.month)],
-        "evaluation_months must list every reserved month")
+        "test_rows must list every test month")
     require([m for m in sorted(rows) if rows[m].scored] == sorted(want["scored"]),
             "scored months", [m for m in sorted(rows) if rows[m].scored], "expected", want["scored"])
     for month, reason in want.get("exclusions", {}).items():
@@ -684,12 +717,10 @@ def run_rank(api, case, check):
         label = spec["label"]
         failure = want.get("failures", {}).get(label)
         if failure:
-            require(outcome.status == ("failed" if failure[0] == "fit" else outcome.status),
-                    label, "status", outcome.status)
-            require(outcome.failure is not None and outcome.failure.stage == failure[0]
+            require(outcome.status == "failed" and outcome.failure.stage == failure[0]
                     and outcome.failure.code == failure[1], label, "failure", outcome.failure)
-            require(outcome.evaluation is None and outcome.rank is None, label,
-                    "a failed curve has no metrics or rank")
+            require(outcome.errors == () and outcome.predictions == (), label,
+                    "a failed curve has no predictions or errors")
             require((outcome.fit is None) == (failure[0] == "fit"), label, "fit retention")
             continue
         require(outcome.status == "fitted" and outcome.failure is None, label, outcome.status,
@@ -700,30 +731,22 @@ def run_rank(api, case, check):
             b = spec["pinned"]["b"] if "pinned" in spec else spec.get("b")
             family = {0: "exponential", 1: "harmonic"}.get(b, "hyperbolic")
             require(outcome.family == family, label, "family", outcome.family)
-        rank = want["ranks"].get(label)
-        require(outcome.rank == rank, label, "rank", outcome.rank, "expected", rank)
-        if rank is not None:
-            shared = sum(1 for value in want["ranks"].values() if value == rank) > 1
-            require(outcome.tied is shared, label, "tied", outcome.tied)
-        predictions = outcome.evaluation
-        require(predictions is not None, label, "evaluation missing")
-        got = outcome_predictions(outcome)
-        require(sorted(d.isoformat() for d in got) == sorted(want["scored"]), label,
-                "predictions must cover exactly the scored months")
-        if want["order_status"] == "insufficient_evaluation_months":
-            require(predictions.rmse_bbl_day is None and predictions.mae_bbl_day is None
-                    and predictions.mean_error_bbl_day is None, label,
-                    "aggregate metrics must be None below three scored months")
-        else:
-            for name in ("rmse_bbl_day", "mae_bbl_day", "mean_error_bbl_day"):
-                near(getattr(predictions, name), want["metrics"][label][name],
+        require(sorted(p.month.isoformat() for p in outcome.predictions) == sorted(want["scored"]),
+                label, "predictions must cover exactly the scored months")
+        if not want["scored"]:
+            require(outcome.errors == (), label, "no errors without test months")
+            continue
+        errors, = outcome.errors
+        require((errors.quantity, errors.unit, errors.months)
+                == ("active_rate", "bbl/d", len(want["scored"])), label, "errors", errors)
+        for name in ("rmse", "mae", "mean_error"):
+            if label in want.get("metrics", {}):
+                near(getattr(errors, name), want["metrics"][label][name + "_bbl_day"],
                      check.get("metric_rtol", 1e-6), check.get("metric_atol", 1e-5),
                      f"{label} {name}")
-    reverse = call_compare(api, reports, start, holdout, cutoff, candidates[::-1],
-                           **compare_window(check.get("args", {})))
-    require({o.label: (o.status, o.rank, o.tied) for o in reverse.outcomes}
-            == {o.label: (o.status, o.rank, o.tied) for o in result.outcomes},
-            "candidate order changed a status, rank or tie")
+    reverse = call_compare(api, reports, start, holdout, cutoff, candidates[::-1], **args)
+    require({o.label: o for o in reverse.outcomes} == {o.label: o for o in result.outcomes},
+            "candidate order changed an outcome")
 
 
 TOLERATED = "noisy data: coded fit_failed (amendment A8 allows one per part)"
@@ -740,7 +763,7 @@ def require_contacts(attempt, check):
 
 
 def run_raw(api, case, check):
-    """Raw fit through the comparison; three unreported reserved months give predictions only."""
+    """Raw rate fit of the kernel on a released history."""
     inputs = case["blind"]["inputs"] if case.get("blind") else check
     if "series" in check:
         reports = reports_from_series(check["series"])
@@ -768,24 +791,32 @@ def run_raw(api, case, check):
         spec.pop("b", None)
     if inputs.get("loss") == "soft_l1":
         spec.update(method="soft_l1", loss_scale_bbl_day=inputs["f_scale_bbl_day"])
-    pair = [candidate(api, dict(spec, label=name)) for name in ("first", "second")]
-    result = call_compare(api, reports, start, holdout, cutoff, pair, **args)
-    require(result.order_status == "insufficient_evaluation_months" and result.scored_months == 0,
-            "three unreported months", result.order_status, result.scored_months)
-    outcome = result.outcomes[0]
+    keywords = {key: spec[key] for key in ("b", "b_bounds") if spec.get(key) is not None}
+    if "b_bounds" in keywords:
+        keywords["b_bounds"] = tuple(keywords["b_bounds"])
+    if "primary" in spec:
+        keywords["primary"] = fit_start(spec["primary"])
+    if "alternatives" in spec:
+        keywords["alternatives"] = tuple(fit_start(item) for item in spec["alternatives"])
     expected = check.get("params") or case["blind"]["expected"]["params"]
     scale = spec.get("loss_scale_bbl_day")
+    failure = model = attempts = None
+    try:
+        fitted = historical_rate_window.fit(
+            reports, history_start=start, cutoff=holdout,
+            options=rate_time_options(spec, bounds), weights=args.get("weights"), **keywords)
+        model, attempts = fitted.model, fitted.attempts
+    except WellkitError as error:
+        failure = error
     observed = [row[2] for row in sample]
-    if outcome.status == "failed":
-        require(outcome.failure.code == "fit_failed", "raw fit failed", outcome.failure.code,
-                outcome.failure.message)
+    if failure is not None:
+        require(failure.code == "fit_failed", "raw fit failed", failure.code, str(failure))
         if check.get("may_fail"):
             return
         target = [arps(t, expected["q0"], expected["D"], expected["b"]) for _, t, _ in sample]
         require(noisy(rate_objective(target, observed, weights, scale), observed, weights, scale),
-                "raw fit failed on noise-free data", outcome.failure.message)
+                "raw fit failed on noise-free data", failure)
         return TOLERATED
-    model = outcome.fit.model
     predicted = [arps(t, model.q0_bbl_day, model.decline_per_day, model.b) for _, t, _ in sample]
     target = [arps(t, expected["q0"], expected["D"], expected["b"]) for _, t, _ in sample]
     value = rate_objective(predicted, observed, weights, scale)
@@ -795,65 +826,7 @@ def run_raw(api, case, check):
                 tolerance.get("obj_atol", check.get("obj_atol", 0.0)))
     require(value <= best + slack, f"J={value!r} worse than the reference {best!r}")
     require(value >= best - slack - 1e-9, f"J={value!r} below the reference {best!r}")
-    total = sum(weights)
-    near(outcome.training_weighted_rmse_bbl_day,
-         sqrt(sum(w * (p - q)**2 for p, q, w in zip(predicted, observed, weights)) / total),
-         1e-7, 1e-7, "training weighted rmse")
-    require_contacts(outcome.fit.attempts[-1] if check.get("active_bounds") else None, check)
-
-
-def labelled_window(api, check, reverse=False):
-    reports, start, holdout, cutoff = comparison_data(None, check)
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
-    result = call_compare(api, reports, start, holdout, cutoff,
-                          candidates[::-1] if reverse else candidates)
-    require(all(o.status == "fitted" and o.fit is not None for o in result.outcomes),
-            "every candidate must stay fitted", [(o.label, o.failure) for o in result.outcomes])
-    return result
-
-
-def run_labels(api, case, check):
-    result = labelled_window(api, check)
-    want = check["expected_labels"]
-    got = {o.label: list(o.lower_objective_labels) for o in result.outcomes}
-    require(got == want, "lower_objective_labels", got, "expected", want)
-    backwards = labelled_window(api, check, reverse=True)
-    order = [o.label for o in backwards.outcomes]
-    require({o.label: list(o.lower_objective_labels) for o in backwards.outcomes}
-            == {label: sorted(names, key=order.index) for label, names in want.items()},
-            "labels must follow input order and not depend on it otherwise")
-    if "records" not in check:
-        return
-    require(result.order_status == "ordered", "order_status", result.order_status)
-    for outcome in result.outcomes:
-        record, label = check["records"][outcome.label], outcome.label
-        model = outcome.fit.model
-        near(outcome.fit.objective_bbl_day2, record["J"], 1e-6, 0, f"{label} J")
-        near(model.q0_bbl_day, record["q0"], 1e-4, 0, f"{label} q0")
-        near(model.decline_per_day, record["D"], 1e-4, 0, f"{label} D")
-        near(model.b, record["b"], 1e-4, 0, f"{label} b")
-        near(outcome.evaluation.rmse_bbl_day, record["rmse"], 1e-4, 0, f"{label} rmse")
-        require((outcome.rank, outcome.tied) == (record["rank"], record["tied"]), label,
-                "rank and tie", outcome.rank, outcome.tied)
-        require(len(outcome.fit.attempts) == 1 and outcome.fit.attempts[0].success, label,
-                "exactly one successful attempt", len(outcome.fit.attempts))
-        near(outcome.fit.attempts[0].improvement_tolerance_bbl_day2, record["M"], 1e-4, 0,
-             f"{label} M(J)")
-
-
-def run_default_probe(api, case, check):
-    reports, start, holdout, cutoff = comparison_data(None, check)
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
-    default, second = call_compare(api, reports, start, holdout, cutoff, candidates).outcomes
-    require(second.fit is not None, "the second start must be fitted", second.failure)
-    near(second.fit.objective_bbl_day2, check["second_objective"], 1e-6, 0, "second J")
-    if default.fit is None:
-        require(default.failure.code == "fit_failed", "default", default.failure)
-        return
-    gap = default.fit.objective_bbl_day2 - second.fit.objective_bbl_day2
-    tolerance = default.fit.attempts[-1].improvement_tolerance_bbl_day2
-    require(default.lower_objective_labels == (("second",) if gap > tolerance else ()),
-            "default", "labels", default.lower_objective_labels, "gap", gap)
+    require_contacts(attempts[-1] if check.get("active_bounds") else None, check)
 
 
 def leak_variants(case, check):
@@ -869,9 +842,8 @@ def leak_variants(case, check):
 
 
 def training_view(result):
-    return (result.training_months, result.training_weights,
-            tuple((o.label, o.status, o.fit, o.training_weighted_rmse_bbl_day,
-                   o.training_weighted_mean_error_bbl_day,
+    return (result.history_rows,
+            tuple((o.label, o.fit, o.fit_months,
                    None if o.fit is not None else o.failure) for o in result.outcomes))
 
 
@@ -879,38 +851,26 @@ def run_leak(api, case, check):
     base, variants, start, holdout, cutoff = leak_variants(case, check)
     candidates = [candidate(api, spec) for spec in check["candidates"]]
     args = compare_window(check.get("args", {}))
-    reference = call_compare(api, base, start, holdout, cutoff, candidates,
-                             include_refit=True, **args)
+    reference = call_compare(api, base, start, holdout, cutoff, candidates, **args)
     require(all(o.status == "fitted" for o in reference.outcomes), "a candidate failed",
             [(o.label, o.failure) for o in reference.outcomes if o.failure])
-    require(all(o.refit is not None and o.refit != o.fit for o in reference.outcomes),
-            "refit must exist and use the reserved months")
-    plain = call_compare(api, base, start, holdout, cutoff, candidates, **args)
-    require(training_view(plain) == training_view(reference)
-            and [(o.rank, o.evaluation) for o in plain.outcomes]
-            == [(o.rank, o.evaluation) for o in reference.outcomes],
-            "include_refit changes the ranked result")
+    visible = False
     for number, series in enumerate(variants):
-        other = call_compare(api, series, start, holdout, cutoff, candidates,
-                             include_refit=True, **args)
+        other = call_compare(api, series, start, holdout, cutoff, candidates, **args)
         require(training_view(other) == training_view(reference),
-                f"perturbation {number}: reserved information reached a ranked fit")
-        require([o.evaluation for o in other.outcomes] != [o.evaluation for o in reference.outcomes]
-                or other.evaluation_months != reference.evaluation_months
-                or [o.refit for o in other.outcomes] != [o.refit for o in reference.outcomes],
-                f"perturbation {number} has no visible effect: not a valid control")
+                f"perturbation {number}: test information reached a fit")
+        visible |= other.outcomes != reference.outcomes or other.test_rows != reference.test_rows
+    require(visible or not variants, "no perturbation has a visible effect: not a valid control")
     if "after_cutoff" in check:
         later = reports_from_series(check["after_cutoff"])
-        other = call_compare(api, base + later, start, holdout, cutoff, candidates,
-                             include_refit=True, **args)
+        other = call_compare(api, base + later, start, holdout, cutoff, candidates, **args)
         require(other == reference, "data after the cutoff changed the comparison")
     if "control_released_at_holdout" in check:
         seen = reports_from_series(check["control_released_at_holdout"])
-        other = call_compare(api, seen, start, holdout, cutoff, candidates,
-                             include_refit=True, **args)
+        other = call_compare(api, seen, start, holdout, cutoff, candidates, **args)
         for before, after in zip(reference.outcomes, other.outcomes):
             require(before.fit != after.fit, before.label,
-                    "a restatement released on holdout_start must change the fit")
+                    "a restatement released on test_start must change the fit")
 
 
 def run_release(api, case, check):
@@ -929,18 +889,17 @@ def run_release(api, case, check):
     cutoff = day(inputs["final_cutoff_release_inclusive"])
     candidates = [candidate(api, spec) for spec in check["candidates"]]
     args = compare_window(check["args"])
-    first = call_compare(api, releases("reports"), start, holdout, cutoff, candidates,
-                         include_refit=True, **args)
+    first = call_compare(api, releases("reports"), start, holdout, cutoff, candidates, **args)
     second = call_compare(api, releases("reports_with_later_releases"), start, holdout, cutoff,
-                          candidates, include_refit=True, **args)
+                          candidates, **args)
     require(first == second, "releases after the cutoffs changed the comparison")
     require(first.scored_months == 4, "scored months", first.scored_months)
-    require(first.training_months[0] == day("2024-02-01"), "latest peak window",
-            first.training_months)
+    require(first.outcomes[0].fit_months[0] == day("2024-02-01"), "latest peak window",
+            first.outcomes[0].fit_months)
     for outcome in first.outcomes:
-        require(outcome.evaluation is not None, outcome.label, "not evaluated", outcome.failure)
+        require(outcome.errors, outcome.label, "not evaluated", outcome.failure)
         if outcome.label in check.get("rmse", {}):
-            near(outcome.evaluation.rmse_bbl_day, check["rmse"][outcome.label], 1e-6, 0,
+            near(outcome.errors[0].rmse, check["rmse"][outcome.label], 1e-6, 0,
                  f"{outcome.label} reserved rmse")
 
 
@@ -948,14 +907,13 @@ def run_raises(api, case, check):
     reports, start, holdout, cutoff = comparison_data(case, check)
     candidates = [candidate(api, spec) for spec in check["candidates"]]
     args = compare_window(check["args"])
-    include_refit = args.pop("include_refit", False)
-    expect_error(lambda: call_compare(api, reports, start, holdout, cutoff, candidates,
-                                      include_refit=include_refit, **args), check["error"])
+    expect_error(lambda: call_compare(api, reports, start, holdout, cutoff, candidates, **args),
+                 check["error"])
 
 
 RUNNERS = {"transformed_fit": run_transformed, "grid": run_grid, "duong_fit": run_duong,
-           "rank": run_rank, "raw_fit": run_raw, "leak": run_leak, "release": run_release,
-           "raises": run_raises, "labels": run_labels, "default_probe": run_default_probe}
+           "errors": run_errors, "raw_fit": run_raw, "leak": run_leak, "release": run_release,
+           "raises": run_raises}
 
 
 def load_cases():
@@ -995,7 +953,7 @@ def main(argv):
                 continue
             label = f"{case['id']}#{number} [{check['part']}:{check['type']}]"
             try:
-                if check["type"] in ("rank", "raw_fit", "leak", "release", "raises", "labels", "default_probe"):
+                if check["type"] in ("errors", "raw_fit", "leak", "release", "raises"):
                     api.load("comparison")
                 note = RUNNERS[check["type"]](api, case, check)
                 status, detail = "PASS", ""
@@ -1023,6 +981,7 @@ def main(argv):
           f"{other_part} checks belong to other parts; {not_applicable} blind cases do not apply.")
     if counts["FAIL"] or counts["MISSING"] or not counts["PASS"]:
         return 1
+    print(f"{len(PUBLIC_CHECKED)} calls repeated through the public functions")
     print(f"PASS: 5AD {choice} expectations through {location.parent}")
     return 0
 

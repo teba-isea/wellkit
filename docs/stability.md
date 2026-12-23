@@ -47,12 +47,6 @@ option marks describe compatibility in the stable modules.
 
 | Export | Experimental scope |
 | --- | --- |
-| `wellkit.decline.FreeB` | Entire export |
-| `wellkit.decline.FreeBMonthlyFit` | Entire export |
-| `wellkit.decline.fit_monthly` | With `FreeB` |
-| `wellkit.production.forecast_monthly` | With `FreeB` |
-| `wellkit.production.compare_monthly` | With `FreeB` |
-| `wellkit.production.compare_monthly_or_persistence` | With `FreeB` |
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
@@ -84,6 +78,32 @@ decides the status assumes independence that the data do not have, and comes out
 too narrow. Declare `b`, or fit rates with `fit_rate_time`. A published interval
 for correlated errors, or validation on field data, would promote it.
 
+### Monthly and interval rate fits
+
+`wellkit.decline.fit_monthly_rate_window` and `fit_interval_rate` are stable for
+least squares on rates with `RateTimeOptions`: `method="ordinary"` with `b` or
+`b_bounds`, and `"soft_l1"` with `b`. `fit_monthly_rate_window` is also stable with
+`TransformedRateOptions(method="ordinary")` and `b`. These options are
+experimental on their own, warn once when used directly and are refused by
+`wellkit.call` with `experimental_operation`:
+
+- `start_rule="latest_peak"`, Wellkit's rule for where the data start;
+- `b_grid`, whose tie margin and vanishing-curve screen are Wellkit's own;
+- transformed rates with `method="soft_l1"`;
+- `"soft_l1"` with `b_bounds`, which has no published interval.
+
+`fit_monthly_rate_duong` is experimental: no published solved case of a Duong
+least-squares fit was found, and exact data from its curve do not replace one.
+
+### Comparisons on reserved months
+
+`wellkit.decline.compare_monthly_rate_curves` is stable over `ArpsRateCandidate`
+with the stable options of the monthly rate fit above. `DuongRateCandidate`,
+`start_rule`, `b_grid`, transformed `"soft_l1"` and `"soft_l1"` with `b_bounds`
+are experimental: they warn when used directly and `wellkit.call` refuses them
+with `experimental_operation`. `wellkit.ratio_fit.compare_monthly_ratio_fits` is
+stable. Neither comparison ranks its candidates.
+
 ### Experimental decline and modular monthly fitting
 
 These exports are available through Python and may change in any minor
@@ -96,31 +116,11 @@ release. Importing them emits no stability warnings.
 | `wellkit.decline.THMExponentialTerminal` | Entire export |
 | `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.FitStart` | Entire export |
-| `wellkit.decline.HistoricalRateAttempt` | Entire export |
-| `wellkit.decline.HistoricalRateFit` | Entire export |
-| `wellkit.decline.HistoricalRateObservation` | Entire export |
-| `wellkit.decline.fit_interval_rate` | Entire export |
-| `wellkit.decline.IntervalRateFit` | Entire export |
-| `wellkit.decline.IntervalRateObservation` | Entire export |
-| `wellkit.decline.fit_monthly_rate_window` | Entire export |
-| `wellkit.decline.ArpsRateCandidate` | Entire export |
+| `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
 | `wellkit.decline.DuongRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateFit` | Entire export |
 | `wellkit.decline.DuongRateOptions` | Entire export |
-| `wellkit.decline.RateCurveComparison` | Entire export |
-| `wellkit.decline.RateCurveEvaluation` | Entire export |
-| `wellkit.decline.RateCurveFailure` | Entire export |
-| `wellkit.decline.RateCurveOutcome` | Entire export |
-| `wellkit.decline.RateEvaluationMonth` | Entire export |
-| `wellkit.decline.TransformedRateCandidate` | Entire export |
-| `wellkit.decline.TransformedRateFit` | Entire export |
-| `wellkit.decline.TransformedRateObservation` | Entire export |
-| `wellkit.decline.TransformedRateOptions` | Entire export |
-| `wellkit.decline.TransformedRateTrial` | Entire export |
-| `wellkit.decline.compare_monthly_rate_curves` | Entire export |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.decline.fit_monthly_rate_transformed` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |
 | `wellkit.production.MonthlyTHM` | Entire export |
 | `wellkit.production.THMRecipeP` | Entire export |
@@ -155,6 +155,10 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 
 ## Experimental modules
 
+Every export of `wellkit.ratio_fit` is stable, including
+`compare_monthly_ratio_fits`: the module keeps its experimental tier only for
+names added later.
+
 Each export inherits its module tier unless it declares its own
 `__stability__`. Stable overrides are listed as `Stable export`. A stable export in an experimental module has the same
 deprecation policy as any other stable API.
@@ -183,10 +187,16 @@ deprecation policy as any other stable API.
 | `wellkit.production_clock.prepare_interval_history` | Stable export |
 | `wellkit.production_clock.prepare_monthly_history` | Stable export |
 | `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
+| `wellkit.ratio_fit.RatioCandidate` | Stable export |
+| `wellkit.ratio_fit.RatioComparison` | Stable export |
+| `wellkit.ratio_fit.RatioCurveOutcome` | Stable export |
+| `wellkit.ratio_fit.RatioEvaluationMonth` | Stable export |
 | `wellkit.ratio_fit.RatioExclusion` | Stable export |
 | `wellkit.ratio_fit.RatioFit` | Stable export |
 | `wellkit.ratio_fit.RatioHistory` | Stable export |
 | `wellkit.ratio_fit.RatioObservation` | Stable export |
+| `wellkit.ratio_fit.RatioPrediction` | Stable export |
+| `wellkit.ratio_fit.compare_monthly_ratio_fits` | Stable export |
 | `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
 | `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
 | `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
@@ -254,11 +264,22 @@ uses it, and `wellkit.call` rejects it with `experimental_operation`.
 `statistical_decline.objective` is stable without a prior. Passing a `Prior`
 warns on its first call, even when the caller already holds the record.
 
-Importing a module is silent. The first access to an experimental export
-in a module with experimental API emits `wellkit.ExperimentalWarning` once per
-Python process. It says the module still has experimental API and names
-the export that triggered the warning. Accessing stable exports is silent.
-Use Python’s standard warnings filter to silence the category.
+Importing a module is silent. Which experimental names warn depends on where
+they are.
+
+- In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
+  `statistical_batch` and `sweep`, the first access to an experimental export emits
+  `wellkit.ExperimentalWarning`, once per module in each Python process. It says
+  the module still has experimental API and names that export.
+- In `decline` and `production`, accessing an experimental export is silent, and
+  so is a direct call to `fit_monthly_rate_duong`, `forecast_monthly_modular`,
+  `forecast_monthly_assumed_decline` or `forecast_monthly_with_fallback`.
+  `wellkit.call` has no operation for these four and answers `unknown_operation`.
+- The options, methods and record choices that the sections above say "warn" do
+  so when they are used, in any module.
+
+Accessing stable exports is silent. Use Python’s standard warnings filter to
+silence the category.
 
 ```python
 import warnings

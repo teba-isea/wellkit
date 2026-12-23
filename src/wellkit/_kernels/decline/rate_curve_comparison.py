@@ -1,65 +1,55 @@
-"""Release-isolated comparison of monthly decline curves."""
+"""Release-isolated comparison of monthly decline curves through the public rate fits."""
 
 from builtins import RuntimeError as _SampleMismatch
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from json import dumps
-from math import fsum, hypot, isfinite, sqrt
-from typing import TYPE_CHECKING, Literal
+from math import isfinite
+from typing import Literal
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
-from . import duong_rate_fit, historical_rate_window
+from ..._warnings import _warn_experimental
+from ..comparison import (ComparisonFailure, ErrorMeasures, _candidates, _error_measures,
+                          _items, _test_weights, _window)
+from . import monthly_rate
 from .arps_general import _state_at
 from .duong import Duong
 from .duong_rate_fit import DuongRateFit, DuongRateOptions
-from .historical_rate_window import FitStart, HistoricalRateFit, _month_boundary, _window_request
+from .monthly_rate import MonthlyRateFit
 from .rate_time_window import RateTimeOptions
-from .transformed_rate import _far_from_training_rates, _smoothed_training
-
-if TYPE_CHECKING:
-    from .transformed_rate import TransformedRateFit, TransformedRateOptions
+from .transformed_rate import TransformedRateOptions
 
 
 @dataclass(frozen=True, kw_only=True)
 class ArpsRateCandidate:
-    __stability__ = "experimental"
-    __python_only__ = True
+    """One ``fit_monthly_rate_window`` request: its options and its b, b_bounds or b_grid."""
 
     label: str
-    options: RateTimeOptions
+    options: RateTimeOptions | TransformedRateOptions
     b: float | None = None
     b_bounds: tuple[float, float] | None = None
-    primary: FitStart = FitStart()
-    alternatives: tuple[FitStart, ...] = ()
-
-
-@dataclass(frozen=True, kw_only=True)
-class TransformedRateCandidate:
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    label: str
-    options: "TransformedRateOptions"
-    b: float | None = None
     b_grid: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
 class DuongRateCandidate:
+    """One ``fit_monthly_rate_duong`` request."""
+
     __stability__ = "experimental"
     __python_only__ = True
 
     label: str
     options: DuongRateOptions
-    primary: FitStart = FitStart()
-    alternatives: tuple[FitStart, ...] = ()
 
 
 @dataclass(frozen=True)
 class RateEvaluationMonth:
-    __stability__ = "experimental"
-    __python_only__ = True
+    """One month of a comparison. Rates are active rates in bbl/d.
+
+    ``age_days`` is the calendar midpoint in days from history_start. ``scored``
+    says the month's rate is usable.
+    """
 
     month: date
     available_on: date | None
@@ -70,117 +60,78 @@ class RateEvaluationMonth:
 
 
 @dataclass(frozen=True)
-class RateCurveFailure:
-    __stability__ = "experimental"
-    __python_only__ = True
+class RatePrediction:
+    """Predicted rate at the calendar midpoint of one test month, in bbl/d."""
 
-    stage: Literal["fit", "prediction"]
-    code: str
-    message: str
-    context: tuple[tuple[str, str], ...]
-
-
-@dataclass(frozen=True)
-class RateCurveEvaluation:
-    __stability__ = "experimental"
-    __python_only__ = True
-
-    predicted_rates_bbl_day: tuple[tuple[date, float], ...]
-    rmse_bbl_day: float | None
-    mae_bbl_day: float | None
-    mean_error_bbl_day: float | None
+    month: date
+    rate_bbl_day: float
 
 
 @dataclass(frozen=True)
 class RateCurveOutcome:
-    __stability__ = "experimental"
-    __python_only__ = True
+    """One candidate. A failed candidate has no predictions, test months or errors."""
 
     label: str
     family: str
     method: str
     status: Literal["fitted", "failed"]
-    failure: RateCurveFailure | None
-    fit: "HistoricalRateFit | TransformedRateFit | DuongRateFit | None"
-    training_weighted_rmse_bbl_day: float | None
-    training_weighted_mean_error_bbl_day: float | None
-    evaluation: RateCurveEvaluation | None
-    rank: int | None
-    tied: bool
-    refit: "HistoricalRateFit | TransformedRateFit | DuongRateFit | None"
-    refit_failure: RateCurveFailure | None
-    lower_objective_labels: tuple[str, ...]
-    warnings: tuple[str, ...]
+    failure: ComparisonFailure | None
+    fit: MonthlyRateFit | DuongRateFit | None
+    fit_months: tuple[date, ...]
+    test_months: tuple[date, ...]
+    predictions: tuple[RatePrediction, ...]
+    errors: tuple[ErrorMeasures, ...]
 
 
 @dataclass(frozen=True)
 class RateCurveComparison:
-    __stability__ = "experimental"
-    __python_only__ = True
+    """Every declared candidate on the same months, in request order.
+
+    history_rows are the months before test_start and test_rows the months from
+    test_start up to test_stop. test_weights has one (month, weight) pair for
+    each usable test month, and scored_months counts them, zero weights included.
+    """
 
     history_start: date
-    holdout_start: date
-    cutoff: date
-    training_months: tuple[date, ...]
-    training_weights: tuple[float, ...]
-    evaluation_months: tuple[RateEvaluationMonth, ...]
+    test_start: date
+    test_stop: date
+    history_rows: tuple[RateEvaluationMonth, ...]
+    test_rows: tuple[RateEvaluationMonth, ...]
+    test_weights: tuple[tuple[date, float], ...]
     scored_months: int
-    required_months: int
-    order_status: Literal["ordered", "insufficient_evaluation_months", "insufficient_curves"]
     outcomes: tuple[RateCurveOutcome, ...]
     families_not_requested: tuple[str, ...]
-    include_refit: bool
 
 
-def _transformed_fit(**kwargs):
-    from .transformed_rate import fit
-
-    return fit(**kwargs)
-
-
-_REQUIRED_MONTHS = 3
 _FAMILIES = ("exponential", "harmonic", "hyperbolic", "duong")
 _FIT_FAILURES = ("insufficient_data", "fit_failed", "numeric_range", "invalid_origin")
 _PREDICTION_FAILURES = ("numeric_range", "invalid_time", "before_anchor")
+_ACCEPTED = ("solved", "converged")
 
 
-def _training_warnings(observations):
-    smoothed, volume = _smoothed_training(
-        tuple(o.age_days for o in observations),
-        tuple(o.observed_rate_bbl_day for o in observations),
-        tuple(o.effective_weight for o in observations),
-    )
-    if _far_from_training_rates(smoothed, volume, tuple(o.predicted_rate_bbl_day for o in observations)):
-        return ("far_from_training_rates",)
-    return ()
-
-
-def _failure(stage, code, message, context):
+def _failure(stage, code, message, context=None, months=()):
     canonical = tuple((key, dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":")))
                       for key, value in sorted((context or {}).items()))
-    return RateCurveFailure(stage, code, message, canonical)
+    return ComparisonFailure(stage, code, message, months, canonical)
 
 
-def _run_fit(candidate, common, cutoff, weights):
-    options = candidate.options
-    args = dict(common, cutoff=cutoff, options=options, weights=weights)
+def _run_fit(candidate, common):
+    """Fit one candidate. Return (fit, failure); a fit without a model has both."""
     try:
-        if isinstance(candidate, ArpsRateCandidate):
-            result = historical_rate_window.fit(
-                **args, b=candidate.b, b_bounds=candidate.b_bounds, window_stop=None,
-                age_window_days=None, primary=candidate.primary, alternatives=candidate.alternatives,
-            )
-        elif isinstance(candidate, DuongRateCandidate):
-            result = duong_rate_fit.fit(
-                **args, primary=candidate.primary, alternatives=candidate.alternatives,
-            )
+        if type(candidate) is DuongRateCandidate:
+            fit = monthly_rate.fit_duong(**common, options=candidate.options)
         else:
-            result = _transformed_fit(**args, b=candidate.b, b_grid=candidate.b_grid)
+            fit = monthly_rate.fit_monthly(
+                **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds,
+                b_grid=candidate.b_grid)
     except WellkitError as error:
         if error.code not in _FIT_FAILURES:
             raise
         return None, _failure("fit", error.code, str(error), error.context)
-    return result, None
+    if type(fit) is MonthlyRateFit and fit.status not in _ACCEPTED:
+        reasons = ", ".join((*fit.diagnostics, *fit.active_constraints))
+        return fit, _failure("fit", fit.status, f"the fit has no model: {fit.status} ({reasons})")
+    return fit, None
 
 
 def _evaluation_month(row, offset):
@@ -204,31 +155,34 @@ def _prediction(model, history_start, age):
     return _state_at(model.q0_bbl_day, model.decline_per_day, model.b, age)[0]
 
 
-def _evaluate(model, history_start, months):
-    predictions, residuals, invalid = [], [], []
+def _predict(model, history_start, months):
+    predictions, invalid = [], []
     for row in months:
         try:
             rate = _prediction(model, history_start, row.age_days)
         except WellkitError as error:
             if error.code not in _PREDICTION_FAILURES:
                 raise
-            invalid.append(row.month.isoformat())
+            invalid.append(row.month)
             continue
         if not isfinite(rate) or rate < 0:
-            invalid.append(row.month.isoformat())
+            invalid.append(row.month)
             continue
-        predictions.append((row.month, rate))
-        residuals.append(rate - row.observed_rate_bbl_day)
+        predictions.append(RatePrediction(row.month, rate))
     if invalid:
-        return None, _failure("prediction", "prediction_out_of_range",
-                              "curve cannot predict every scored month", {"months": invalid})
-    rmse = mae = mean_error = None
-    if len(residuals) >= _REQUIRED_MONTHS:
-        count = len(residuals)
-        rmse = hypot(*(d / sqrt(count) for d in residuals))
-        mae = fsum(abs(d) / count for d in residuals)
-        mean_error = fsum(d / count for d in residuals)
-    return RateCurveEvaluation(tuple(predictions), rmse, mae, mean_error), None
+        return (), _failure("prediction", "prediction_out_of_range",
+                            "curve cannot predict every scored month",
+                            months=tuple(invalid))
+    return tuple(predictions), None
+
+
+def _errors(predictions, scored, weights):
+    if not predictions:
+        return ()
+    differences = tuple(prediction.rate_bbl_day - row.observed_rate_bbl_day
+                        for prediction, row in zip(predictions, scored, strict=True))
+    return (_error_measures("active_rate", "bbl/d", differences,
+                            tuple(weight for _, weight in weights)),)
 
 
 def _training_view(fit):
@@ -237,145 +191,75 @@ def _training_view(fit):
 
 
 def _requested_family(candidate):
-    if isinstance(candidate, DuongRateCandidate):
+    if type(candidate) is DuongRateCandidate:
         return "duong"
     if candidate.b in (0, 1):
         return "exponential" if candidate.b == 0 else "harmonic"
     return "hyperbolic"
 
 
-def _within(value, bounds):
-    return bounds[0] <= value <= bounds[1]
+def _method(candidate):
+    kind = "transformed" if type(candidate.options) is TransformedRateOptions else "raw"
+    return f"{kind}_{candidate.options.method}"
 
 
-def _allowed(candidate, fit, model):
-    options = fit.options
-    if isinstance(candidate, DuongRateCandidate):
-        return (isinstance(model, Duong) and model.origin == options.origin
-                and model.anchor == options.anchor
-                and _within(model.q_anchor_bbl_day, options.rate_bounds_bbl_day)
-                and _within(model.a, options.a_bounds) and _within(model.m, options.m_bounds))
-    return (not isinstance(model, Duong)
-            and _within(model.q0_bbl_day, options.rate_bounds_bbl_day)
-            and _within(model.decline_per_day, options.decline_bounds_per_day)
-            and (_within(model.b, fit.b_bounds) if fit.b_bounds is not None
-                 else abs(model.b - fit.model.b) <= 1e-10))
-
-
-def _objective_labels(candidate, outcome, outcomes):
-    fit = outcome.fit
-    if fit is None or isinstance(candidate, TransformedRateCandidate):
-        return ()
-    options = fit.options
-    margin = fit.attempts[-1].improvement_tolerance_bbl_day2
-    return tuple(
-        other.label for other in outcomes
-        if other is not outcome and other.fit is not None
-        and options.method == other.fit.options.method
-        and (options.method == "ordinary"
-             or options.loss_scale_bbl_day == other.fit.options.loss_scale_bbl_day)
-        and _allowed(candidate, fit, other.fit.model)
-        and fit.objective_bbl_day2 - other.fit.objective_bbl_day2 > margin
-    )
-
-
-def _rank(outcomes, training, scored_count):
-    if scored_count < _REQUIRED_MONTHS:
-        return "insufficient_evaluation_months", outcomes
-    scored = sorted((o for o in outcomes if o.evaluation is not None),
-                    key=lambda o: o.evaluation.rmse_bbl_day)
-    if len(scored) < 2:
-        return "insufficient_curves", outcomes
-    rate_rms = hypot(*(row[3] / sqrt(len(training)) for row in training))
-    ranks = {}
-    groups = {}
-    leader = None
-    for index, outcome in enumerate(scored, 1):
-        rmse = outcome.evaluation.rmse_bbl_day
-        if leader is None or rmse - leader > 0.01 * leader + 1e-4 * rate_rms:
-            leader, rank = rmse, index
-        ranks[outcome.label] = rank
-        groups[rank] = groups.get(rank, 0) + 1
-    ranked = tuple(replace(o, rank=ranks[o.label], tied=groups[ranks[o.label]] > 1)
-                   if o.label in ranks else o for o in outcomes)
-    return "ordered", ranked
-
-
-def compare(reports, *, history_start, holdout_start, cutoff, candidates, include_refit,
-            window_start=None, last_n=None, start_rule=None, weights=None, refit_weights=None,
-            half_life_months=None, base_weight="uniform") -> RateCurveComparison:
-    """Fit declared candidates before the holdout and compare common later months."""
+def compare(reports, *, history_start, test_start, test_stop, candidates, test_weights, start,
+            weights, start_rule) -> RateCurveComparison:
+    """Fit declared candidates before test_start and report errors on later months."""
     from ..production_clock import prepare_monthly_history
 
-    _window_request(history_start, holdout_start, window_start, None, None, last_n, start_rule)
-    if not _month_boundary(cutoff) or cutoff <= holdout_start:
-        raise WellkitError("cutoff must be a month boundary after holdout_start", code="invalid_window")
-    candidates = tuple(_iterable(candidates, "candidates", code="invalid_options"))
-    candidate_types = (ArpsRateCandidate, TransformedRateCandidate, DuongRateCandidate)
-    if (type(include_refit) is not bool or len(candidates) < 2
-            or any(type(c) not in candidate_types or type(c.label) is not str or not c.label.strip()
-                   for c in candidates)
-            or len({c.label for c in candidates}) != len(candidates)):
-        raise WellkitError("supply at least two candidates with unique nonempty labels and a refit flag",
-                           code="invalid_options")
-    if ((include_refit and weights is not None and refit_weights is None)
-            or (not include_refit and refit_weights is not None)):
-        raise WellkitError("explicit ranked and refit weights must be supplied separately",
-                           code="invalid_weights")
-    candidates = tuple(
-        c if isinstance(c, TransformedRateCandidate) else
-        replace(c, alternatives=tuple(_iterable(c.alternatives, "alternatives", code="invalid_options")))
-        for c in candidates
-    )
+    _window(history_start, test_start, test_stop)
+    candidates = _candidates(candidates, (ArpsRateCandidate, DuongRateCandidate))
+    for index, candidate in enumerate(candidates):
+        expected = ((DuongRateOptions,) if type(candidate) is DuongRateCandidate
+                    else (RateTimeOptions, TransformedRateOptions))
+        if type(candidate.options) not in expected:
+            raise WellkitError(
+                f"invalid_options: candidates[{index}].options is "
+                f"{type(candidate.options).__name__}. Expected "
+                f"{' or '.join(kind.__name__ for kind in expected)}",
+                code="invalid_options", field=f"candidates[{index}].options")
+    if any(type(candidate) is DuongRateCandidate for candidate in candidates):
+        _warn_experimental("decline.compare_monthly_rate_curves with DuongRateCandidate is "
+                           "experimental and may change in any minor release.",
+                           once="decline.compare_monthly_rate_curves DuongRateCandidate",
+                           stacklevel=4)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
-    # The training months are checked here even though only the reserved ones are scored.
-    prepare_monthly_history(reports, start=history_start, cutoff=holdout_start)
-    reserved = prepare_monthly_history(reports, start=holdout_start, cutoff=cutoff)
-    offset = (holdout_start - history_start).days
-    months = tuple(_evaluation_month(row, offset) for row in reserved)
-    scored = tuple(row for row in months if row.scored)
-    common = dict(reports=reports, history_start=history_start, window_start=window_start,
-                  last_n=last_n, start_rule=start_rule, half_life_months=half_life_months,
-                  base_weight=base_weight)
-    training = refit_training = None
+    if weights is not None:
+        weights = tuple(_items(weights, "weights", "invalid_weights"))
+    offset = (test_start - history_start).days
+    history_rows = tuple(
+        _evaluation_month(row, 0)
+        for row in prepare_monthly_history(reports, start=history_start, cutoff=test_start))
+    test_rows = tuple(
+        _evaluation_month(row, offset)
+        for row in prepare_monthly_history(reports, start=test_start, cutoff=test_stop))
+    scored = tuple(row for row in test_rows if row.scored)
+    factors = _test_weights(test_weights, tuple(row.month for row in scored), test_start, test_stop)
+    common = dict(reports=reports, history_start=history_start, cutoff=test_start, start=start,
+                  stop=None, weights=weights, start_rule=start_rule)
+    training = None
     outcomes = []
     for candidate in candidates:
-        fit, failure = _run_fit(candidate, common, holdout_start, weights)
-        evaluation = rmse = bias = refit = refit_failure = None
+        fit, failure = _run_fit(candidate, common)
+        predictions = ()
+        fit_months = ()
         if fit is not None:
             sample = _training_view(fit)
             if training is not None and sample != training:
                 raise _SampleMismatch("candidate fits used different training observations or weights")
             training = sample
-            if isinstance(candidate, ArpsRateCandidate):
-                rmse, bias = duong_rate_fit._rate_errors(
-                    tuple(o.predicted_rate_bbl_day - o.observed_rate_bbl_day for o in fit.observations),
-                    tuple(o.effective_weight for o in fit.observations),
-                )
-            else:
-                rmse, bias = fit.weighted_rmse_bbl_day, fit.weighted_mean_error_bbl_day
-            evaluation, failure = _evaluate(fit.model, history_start, scored)
-        if include_refit:
-            refit, refit_failure = _run_fit(candidate, common, cutoff, refit_weights)
-            if refit is not None:
-                sample = _training_view(refit)
-                if refit_training is not None and sample != refit_training:
-                    raise _SampleMismatch("candidate refits used different observations or weights")
-                refit_training = sample
-        warnings = _training_warnings(fit.observations) if fit is not None and failure is None else ()
-        method = "transformed" if isinstance(candidate, TransformedRateCandidate) else "raw"
+            fit_months = tuple(row[0] for row in sample)
+        if failure is None:
+            predictions, failure = _predict(fit.model, history_start, scored)
+        test_months = tuple(month for month, weight in factors if weight) if failure is None else ()
         outcomes.append(RateCurveOutcome(
-            candidate.label, _requested_family(candidate), method + "_" + candidate.options.method,
-            "fitted" if failure is None else "failed", failure, fit, rmse, bias, evaluation,
-            None, False, refit, refit_failure, (), warnings,
+            candidate.label, _requested_family(candidate), _method(candidate),
+            "fitted" if failure is None else "failed", failure, fit, fit_months, test_months,
+            predictions, _errors(predictions, scored, factors),
         ))
-    diagnosed = tuple(replace(o, lower_objective_labels=_objective_labels(c, o, outcomes))
-                      for c, o in zip(candidates, outcomes, strict=True))
-    training = training or ()
-    status, ranked = _rank(diagnosed, training, len(scored))
     return RateCurveComparison(
-        history_start, holdout_start, cutoff, tuple(row[0] for row in training),
-        tuple(row[4] for row in training), months, len(scored), _REQUIRED_MONTHS, status,
-        ranked, tuple(family for family in _FAMILIES if all(o.family != family for o in ranked)),
-        include_refit,
+        history_start, test_start, test_stop, history_rows, test_rows, factors, len(scored),
+        tuple(outcomes), tuple(family for family in _FAMILIES
+                               if all(outcome.family != family for outcome in outcomes)),
     )

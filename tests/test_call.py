@@ -156,6 +156,25 @@ REQUESTS = {
         "reports": (clock.IntervalReport(JAN, MAR, MAR, 600, 30),),
         "periods": (PERIOD,), "start": JAN, "cutoff": MAR,
     },
+    "ratio_fit.compare_monthly_ratio_fits": {
+        "kind": "WOR",
+        "primary": tuple(clock.MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1), date(2024, m + 1, 1),
+                                             300, None) for m in range(1, 6)),
+        "associated": tuple(clock.MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1), date(2024, m + 1, 1),
+                                                30 + m, None) for m in range(1, 6)),
+        "gas_basis": BASIS, "history_start": date(2024, 1, 1), "test_start": date(2024, 4, 1),
+        "test_stop": date(2024, 6, 1),
+        "candidates": (rf.RatioCandidate(label="time", domain="time", method="linear"),),
+        "test_weights": ((date(2024, 4, 1), 1.0), (date(2024, 5, 1), 2.0)),
+    },
+    "decline.compare_monthly_rate_curves": {
+        "reports": tuple(clock.MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1), date(2024, m + 1, 1),
+                                             3000 - 100 * m, 25) for m in range(1, 9)),
+        "history_start": date(2024, 1, 1), "test_start": date(2024, 7, 1), "test_stop": date(2024, 9, 1),
+        "candidates": (d.ArpsRateCandidate(label="exponential", b=0, options=d.RateTimeOptions(
+            rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.03))),),
+        "test_weights": ((date(2024, 7, 1), 1.0), (date(2024, 8, 1), 2.0)),
+    },
     "ratio_fit.derive_monthly_ratios": {
         "kind": "WGR", "primary": (mp.GasMonthlyVolume(FEB, 58_000_000),),
         "associated": (d.MonthlyVolume(FEB, 29),), "gas_basis": BASIS,
@@ -202,6 +221,21 @@ REQUESTS = {
     "decline.fit_late": {"points": RATES, "spec": FIXED, "origin": JAN, "bdf_since": FEB,
                          "bdf_until": CUTOFF, "basis": "single_phase_constant_pwf"},
     "decline.fit_monthly": {"history": VOLUMES, "spec": d.Exponential()},
+    "decline.fit_interval_rate": {
+        "reports": tuple(clock.IntervalReport(date(2024, m, 1), date(2024, m + 1, 1),
+                                              date(2024, m + 1, 1), 300 - 20 * m, 25)
+                         for m in range(1, 6)),
+        "periods": tuple(s.Period(date(2024, m, 1), date(2024, m + 1, 1)) for m in range(1, 6)),
+        "history_start": JAN, "cutoff": date(2024, 6, 1), "b": 0.5,
+        "options": d.RateTimeOptions(rate_bounds_bbl_day=(1, 100), decline_bounds_per_day=(0, 1)),
+    },
+    "decline.fit_monthly_rate_window": {
+        "reports": tuple(clock.MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1),
+                                             date(2024, m + 1, 1), 300 - 20 * m, 25)
+                         for m in range(1, 6)),
+        "history_start": JAN, "cutoff": date(2024, 6, 1), "b": 0.5,
+        "options": d.RateTimeOptions(rate_bounds_bbl_day=(1, 100), decline_bounds_per_day=(0, 1)),
+    },
     "decline.fit_rate_cumulative": {
         "points": (d.CumulativePoint(0, 10), d.CumulativePoint(10, 8)),
         "cumulative_origin_bbl": 0, "b": 0,
@@ -406,8 +440,8 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
     ("series.shift_date", {"at": JAN.isoformat(), "months": 0.5, "month_end": "clip"},
      "integer_offset_required", 1),
     ("series.observation_change", {"base": float("nan"), "current": 0}, "non_finite_value", 1),
-    ("decline.fit_monthly", {"history": _wire(VOLUMES), "spec": to_dict(
-        d.FreeB(b_bounds=(0, 1), decline_bounds_per_day=(0, 1)))}, "experimental_operation", 1),
+    ("decline.fit_monthly", {"history": _wire(VOLUMES), "diagnostics": True, "spec": to_dict(
+        d.FreeB(b_bounds=(0.1, 0.9), decline_bounds_per_day=(0, 1)))}, "invalid_request", 1),
     ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
                      "permeability": to_dict(sw.Anisotropic(
                          tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),

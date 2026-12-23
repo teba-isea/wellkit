@@ -11,6 +11,7 @@ from typing import Literal
 
 from . import decline, production
 from ._errors import WellkitError, _ValueRejection
+from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
 from ._warnings import _warn_on_experimental_exports
@@ -37,9 +38,7 @@ __stability__ = "experimental"
 __all__ = [
     "RatioCandidate",
     "RatioComparison",
-    "RatioCurveEvaluation",
     "ProjectedMonthlyRatios",
-    "RatioCurveFailure",
     "RatioCurveOutcome",
     "RatioEvaluationMonth",
     "RatioExclusion",
@@ -148,6 +147,8 @@ class RatioFit:
 class RatioCandidate:
     """One declared ratio equation and coordinate."""
 
+    __stability__ = "stable"
+
     label: str
     domain: _Domain
     method: _Method
@@ -155,7 +156,14 @@ class RatioCandidate:
 
 @dataclass(frozen=True)
 class RatioEvaluationMonth:
-    """A common month and the coverage of its two phase reports."""
+    """One month of a comparison and the coverage of its two phase reports.
+
+    Liquid volumes are in STB and gas volumes in scf. ``observed_ratio`` is in
+    the ratio kind's unit. ``scored`` says the month's volumes are usable: it is False when
+    ``exclusions`` is not empty.
+    """
+
+    __stability__ = "stable"
 
     month: date
     primary_available_on: date | None
@@ -168,50 +176,53 @@ class RatioEvaluationMonth:
 
 
 @dataclass(frozen=True)
-class RatioCurveFailure:
-    stage: Literal["fit", "prediction"]
-    code: str
-    message: str
-    month: date | None = None
-
-
-@dataclass(frozen=True)
 class RatioPrediction:
+    """Ratio in the ratio kind's unit and associated volume, in STB or scf, for one test month."""
+
+    __stability__ = "stable"
+
     month: date
     ratio: float
     associated_volume: float
 
 
 @dataclass(frozen=True)
-class RatioCurveEvaluation:
-    predictions: tuple[RatioPrediction, ...]
-    associated_volume_rmse: float | None
-    ratio_rmse: float | None
-
-
-@dataclass(frozen=True)
 class RatioCurveOutcome:
+    """One candidate. A failed candidate has no predictions, test months or errors."""
+
+    __stability__ = "stable"
+
     label: str
     domain: _Domain
     method: _Method
     status: Literal["fitted", "failed"]
-    failure: RatioCurveFailure | None
+    failure: ComparisonFailure | None
     fit: RatioFit | None
-    evaluation: RatioCurveEvaluation | None
-    rank: int | None = None
-    tied: bool = False
+    fit_months: tuple[date, ...]
+    test_months: tuple[date, ...]
+    predictions: tuple[RatioPrediction, ...]
+    errors: tuple[ErrorMeasures, ...]
 
 
 @dataclass(frozen=True)
 class RatioComparison:
+    """Every declared candidate on the same months, in request order.
+
+    history_rows are the months before test_start and test_rows the months from
+    test_start up to test_stop. test_weights has one (month, weight) pair for
+    each usable test month, and scored_months counts them, zero weights included.
+    """
+
+    __stability__ = "stable"
+
+    kind: _RatioKind
     history_start: date
-    holdout_start: date
-    cutoff: date
-    training_months: tuple[RatioEvaluationMonth, ...]
-    evaluation_months: tuple[RatioEvaluationMonth, ...]
+    test_start: date
+    test_stop: date
+    history_rows: tuple[RatioEvaluationMonth, ...]
+    test_rows: tuple[RatioEvaluationMonth, ...]
+    test_weights: tuple[tuple[date, float], ...]
     scored_months: int
-    required_months: int
-    order_status: Literal["ordered", "insufficient_evaluation_months", "insufficient_curves"]
     outcomes: tuple[RatioCurveOutcome, ...]
     scoring_basis: Literal["conditional on primary"] = "conditional on primary"
 
@@ -223,19 +234,29 @@ def compare_monthly_ratio_fits(
     *,
     gas_basis: GasStandard,
     history_start: date,
-    holdout_start: date,
-    cutoff: date,
+    test_start: date,
+    test_stop: date,
     candidates: Iterable[RatioCandidate],
+    test_weights: Iterable[tuple[date, float]] | None = None,
     prior_primary_volume: float = 0,
 ) -> RatioComparison:
-    """Compare declared fits on common reserved months using actual primary volumes."""
+    """Fit declared candidates before test_start and report their errors on later months.
+
+    Fits use reports available by test_start. Errors use the months in
+    [test_start, test_stop) as reported by test_stop, with the actual primary
+    volume of each month. ``test_weights`` are (month, weight) pairs, one per
+    usable test month; None weighs every month 1. Candidates are not ranked.
+    """
     from ._kernels.ratio_comparison import compare
 
     return compare(
         kind, primary, associated, gas_basis=gas_basis, history_start=history_start,
-        holdout_start=holdout_start, cutoff=cutoff, candidates=candidates,
-        prior_primary_volume=prior_primary_volume,
+        test_start=test_start, test_stop=test_stop, candidates=candidates,
+        test_weights=test_weights, prior_primary_volume=prior_primary_volume,
     )
+
+
+compare_monthly_ratio_fits.__stability__ = "stable"
 
 
 def derive_monthly_ratios(

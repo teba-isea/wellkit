@@ -33,17 +33,17 @@ def _reports(periods, rate=_rate):
     ]
 
 
-def _fit(periods, reports, *, base_weight, **shape):
+def _fit(periods, reports, *, weights=None, **shape):
     return decline.fit_interval_rate(
         reports, periods=periods, history_start=START, cutoff=periods[-1].stop,
-        options=OPTIONS, base_weight=base_weight, **shape,
+        options=OPTIONS, weights=weights, **shape,
     )
 
 
 @pytest.mark.parametrize("lengths", [[1] * 540, [7] * 78, [1, 3, 7, 10, 19, 31, 45] * 5])
 def test_recovers_known_arps_midpoints(lengths):
     periods = _periods(lengths)
-    fit = _fit(periods, _reports(periods), base_weight="uniform", b_bounds=(0, 1))
+    fit = _fit(periods, _reports(periods), b_bounds=(0, 1))
     model = fit.model
     assert (model.q0_bbl_day, model.decline_per_day, model.b) == pytest.approx(
         (Q0, D, B), abs=1e-6, rel=0,
@@ -66,9 +66,9 @@ def test_monthly_parity_and_release_isolation():
     expected = decline.fit_monthly_rate_window(
         monthly, history_start=START, cutoff=cutoff, options=OPTIONS, b_bounds=(0, 1),
     )
-    result = _fit(periods, reports, base_weight="uniform", b_bounds=(0, 1))
+    result = _fit(periods, reports, b_bounds=(0, 1))
     assert result.model == expected.model
-    assert result.objective_bbl_day2 == expected.objective_bbl_day2
+    assert result.loss == pytest.approx(expected.loss, rel=1e-14)
     assert result.attempts == expected.attempts
     assert [(p.start, reason) for p, reason in result.exclusions] == list(expected.exclusions)
     assert [o.period.start for o in result.observations] == [o.month for o in expected.observations]
@@ -79,7 +79,7 @@ def test_monthly_parity_and_release_isolation():
         assert actual.effective_weight == month.effective_weight
         assert actual.available_on == month.available_on
     late = clock.IntervalReport(first.start, first.stop, cutoff + timedelta(days=1), 1, 1)
-    assert _fit(periods, [late, *reports], base_weight="uniform", b_bounds=(0, 1)) == result
+    assert _fit(periods, [late, *reports], b_bounds=(0, 1)) == result
 
 
 def test_active_days_limit_p4_reporting_frequency_effect():
@@ -91,7 +91,8 @@ def test_active_days_limit_p4_reporting_frequency_effect():
     def rate(age):
         return _rate(age) if age < pivot else _rate(pivot) * (1 - 0.0004 * (age - pivot))
 
-    monthly, mixed_fit = [_fit(grid, _reports(grid, rate), base_weight="active_days", b=B)
+    monthly, mixed_fit = [_fit(grid, _reports(grid, rate), b=B,
+                               weights=[(p.start, p.days) for p in grid])
                           for grid in (months, mixed)]
     forecast_start = START + timedelta(days=546)
     forecast_stop = forecast_start + timedelta(days=365)
@@ -104,14 +105,13 @@ def test_active_days_are_exposure_not_period_length():
     reports = _reports(periods)
     first = reports[0]
     reports[0] = clock.IntervalReport(first.start, first.stop, first.available_on, first.volume / 2, 3.5)
-    result = _fit(periods, reports, base_weight="active_days", b=B)
-    assert [o.effective_weight for o in result.observations] == pytest.approx([4/7, 8/7, 8/7, 8/7])
+    active = [(r.start, r.active_days) for r in reports]
+    result = _fit(periods, reports, weights=active, b=B)
+    assert [o.effective_weight for o in result.observations] == [3.5, 7, 7, 7]
 
 
-def test_weight_choice_is_required_and_restricted():
+def test_weights_are_pairs_for_every_usable_period():
     periods = _periods([7] * 4)
-    with pytest.raises(TypeError, match="base_weight"):
-        decline.fit_interval_rate(_reports(periods), periods=periods, history_start=START,
-                                  cutoff=periods[-1].stop, options=OPTIONS, b=B)
-    with pytest.raises(WellkitError, match="weight"):
-        _fit(periods, _reports(periods), base_weight="exposure", b=B)
+    with pytest.raises(WellkitError) as caught:
+        _fit(periods, _reports(periods), weights=[(periods[0].start, 1)], b=B)
+    assert (caught.value.code, caught.value.field) == ("invalid_weights", "weights")

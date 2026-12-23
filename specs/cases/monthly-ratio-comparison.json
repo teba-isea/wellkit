@@ -1,8 +1,8 @@
 {
   "oracle": "WOR = (midpoint cumulative oil in STB - 430.5 STB) / 65536 STB; water = oil * WOR",
   "history_start": "2022-01-01",
-  "holdout_start": "2024-01-01",
-  "cutoff": "2024-07-01",
+  "test_start": "2024-01-01",
+  "test_stop": "2024-07-01",
   "gas_basis": [
     14.73,
     60
@@ -72,11 +72,9 @@
     2.659454345703125
   ],
   "expected": {
-    "rank": 1,
     "max_rmse": 1e-09,
-    "scored_months": 6,
-    "short_cutoff": "2024-03-01",
-    "short_status": "insufficient_evaluation_months",
+    "test_months": 6,
+    "short_test_stop": "2024-03-01",
     "power_failure": "ratio_domain",
     "invalid_request": "invalid_options"
   }
