@@ -30,8 +30,11 @@ with its review code.
 
 In Wellkit Lab's final comparison on Texas oil leases, the fallback policy
 forecast 12 % below reported production at 6 months and 14 % below at
-12 months. Recipe P fit coverage was 82 %. The policy does not forecast
-added wells. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
+12 months. Recipe P fit coverage was 82 %. These figures were measured before
+the `"auto"` [starting-rate default](python-api/production.md#monthly-forecast-with-fallback), which can change
+forecasts for wells that have reported more than 10,000 bbl/d. The policy does not forecast
+added wells. These are aggregate results from one field comparison, and its
+inputs and runner are not in this repository. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
 Use the same forecast cutoffs, inputs available at each cutoff and observed
 volumes for each method. Compare predictions of reported production with

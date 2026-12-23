@@ -1,79 +1,45 @@
 # Changelog
 
-## Unreleased
+<a id="070"></a>
+## [0.7.0] - 2026-12-23
 
-- New and stable: `reservoir.aquifer_influx`, the cumulative water influx in m³ from an infinite radial aquifer (`InfiniteRadialAquifer`) under a history of boundary pressures, also through `wellkit.call` and as JSON. Finite aquifers stay in `reservoir.forecast` with `ConstantProductivity`.
-- New and stable: `spatial.kriging_variance` gives the ordinary kriging variance of a map, in squared value units, and `spatial.convex_hull` gives the polygon around the samples, to mask extrapolated cells with `mask_centers`. Both also through `wellkit.call`. `interpolate` and `Grid` do not change. The variance does not measure a wrong variogram, and a cell inside the hull is not necessarily good.
-- New since 0.6.0 and stable: `decline.fit_monthly_rate_window` (monthly rate fits, on rates or on transformed rates, with `MonthlyRateFit`) and `decline.fit_interval_rate` (periods of any length, with `IntervalRateFit`), also through `wellkit.call` and as JSON. `start_rule="latest_peak"`, `b_grid`, transformed `"soft_l1"`, `"soft_l1"` with `b_bounds` and `decline.fit_monthly_rate_duong` stay experimental.
-- If you used these from the development branch: `fit_monthly_rate_transformed` is now `fit_monthly_rate_window` with `TransformedRateOptions`. `window_start`/`window_stop` are `start`/`stop`; `age_window_days` and `last_n` are gone, pass dates. `weights` are (date, weight) pairs; `half_life_months`, `base_weight` and, for intervals, `base_weight="active_days"` are gone, pass the weights. `primary`, `alternatives`, `decline.FitStart` and `decline.HistoricalRateFit` are gone: the public fits choose their starts and return `MonthlyRateFit`, `IntervalRateFit` or `DuongRateFit`. `decline.TransformedRateFit` and `decline.TransformedRateObservation` are gone too: a transformed fit returns `MonthlyRateFit`, with `HistoricalRateObservation` rows. `HistoricalRateFit.window_start`, `window_stop` and `objective_bbl_day2` are `MonthlyRateFit.start`, `stop` and `loss`; `IntervalRateFit.objective_bbl_day2` is `loss`. With a free b there is no model when it rests on a bound or cannot be identified.
+Far more of Wellkit is now stable: fluid properties, reservoir wells and aquifers, maps,
+patterns and streamlines, monthly and interval rate fits with free b, phase ratios and
+multiphase forecasts. `wellkit.call` grows from 47 operations to 110, all at contract 1.
+No name that was stable in 0.6.0 is removed or made experimental.
+`multiphase`, `ratio_fit`, `production_clock`, `statistical_decline` and `statistical_batch` are new
+modules since 0.6.0.
+
+**Upgrading from 0.6.0?** If you only used `production`, `typewell`, `series` and `decline`
+without a free b, keep your code. If you used `fluids`, `reservoir`, `spatial`, `sweep`,
+`patterns` or `FreeB`, which were experimental in 0.6.0, read
+[Moving from 0.6.0](#moving-from-060) first: names changed and some answers differ.
+NumPy and SciPy are now required.
+
+### Moving from 0.6.0
+
+#### Everyone
+
+- NumPy (1.26 or later, below 3) and SciPy (1.16 or later, below 2) are now required. Installing Wellkit without them, for example with `pip install --no-deps`, is unsupported: date-based PLE and SEPD volumes, which worked without them in 0.6.0, then fail with `ModuleNotFoundError`. Wellkit imports both only when a calculation needs them.
+- Stable code from 0.6.0 needs no change. Saved JSON records from 0.6.0 still load, except the experimental `FreeBMonthlyFit`. Some results differ at floating-point precision: date-based PLE and SEPD volumes with a nonzero fractional-power term now use SciPy integration. At extreme parameters, far from field values, PLE and Duong now return numbers where 0.6.0 raised `integration_limit` or `numeric_range`, and Duong can return a nonzero volume where 0.6.0 underflowed to zero.
+- Some messages changed without changing their code: `numeric_range` for date-based PLE and SEPD volumes, and `invalid_model` from `fit_rate_time` and `fit_late`, which now also reports `field`.
+
+#### Check first: the same call can answer differently without an error
+
+- A free-b fit can now return no model (`bound_limited`, `b_unidentified`), and b, D and q0 can differ. See [Fits with a free b](#fits-with-a-free-b).
+- `gas_from_gravity` returns `viscosity_cp=None` outside the viscosity data, including M from 22.31 to 24 g/mol, which had a value before. `water` does the same above 30 MPa, and `oil` outside the data of its viscosity correlations.
+- `gas_from_composition` can now return a state with `standard=None` and no volume factor, where 0.6.0 raised.
+- `reservoir.fit` can return a slightly different S for a weakly identified rate fit.
+
+#### Fits with a free b
+
 - **`decline.FreeB` is now stable** in `fit_monthly` and in `production.forecast_monthly`, `compare_monthly` and `compare_monthly_or_persistence`, also through `wellkit.call` and as JSON. It follows the rule of the other free-b fits, so answers differ from 0.6.0: `FreeBMonthlyFit` replaces `profile_interval_b`, `profile_delta_bbl2`, `quality` and `context` with `free_b` (`FreeBEvidence`, the 95 % profile interval of b); fits are refused when that interval reaches a b bound, which is stricter for noisy or short histories; `ambiguous` is no longer raised; four months are enough instead of five. `fit.quality` has no replacement: a returned fit passed the rule.
 - **A free-b fit that is not an ordinary answer now returns no model.** In `fit_rate_time` with `RateTimeFreeB` and `fit_late` with `LateFreeB`, `status` is `"bound_limited"` when b, the decline or the rate rests on a bound, and `"b_unidentified"` when the approximate 95 % profile interval of b (F test) reaches a b bound; `model` is None, and the new field `free_b` (`FreeBEvidence`) gives the candidate q0, D and b and the interval. These fits return `FreeBRateTimeFit` and `FreeBLateFit`. Before, they said `"converged"` with a model. An exponential or harmonic history fitted with b free between 0 and 1 is now `"bound_limited"`: declare b.
 - `RateTimeFreeB` and `LateFreeB` are now stable, also through `wellkit.call` and as JSON, with `RefinementControls`. They finish the search with a least-squares descent, so b, D and q0 can differ from 0.6.0: the pattern search alone could stop short, by 0.2% in b on NIST Bennett5. Their rejections now carry a message and `field`.
-- `decline.fit_rate_time` gains optional `start`, `stop`, `weights`, `b` and `b_bounds`, and takes `RateTimeOptions`; calls with `RateTimeFixedB` return what they did. Least squares with `method="ordinary"` is stable, and `"soft_l1"` with a declared `b`; `"ransac"`, and `"soft_l1"` with `b_bounds`, stay experimental.
-- New since 0.6.0 and stable: `decline.fit_cumulative_time` with `CumulativeTimePoint` and `CumulativeTimeFit`, for a declared b. A free b (`b=None`) stays experimental: it warns, `wellkit.call` rejects it, and its interval of b is too narrow for cumulative data. Its result has no model on a bound or when b cannot be identified, with the candidate and the interval in `free_b`.
-- If you used the experimental `decline.fit_rate_time_window` from the development branch after 0.6.0, it is gone. Call `decline.fit_rate_time(points, options, origin=start, start=start, stop=stop, b=b)`, or with `b_bounds`. It returns `RateTimeResidualFit`: `active_bounds` `(("b", "lower"),)` is now `active_constraints` `("b_lower",)`, with `rate_` for `q0_bbl_day` and `decline_` for `decline_per_day`. Fixed-b numbers do not change; a free b can now find a better minimum, and returns no model in the cases above.
-- `decline.compare_monthly_rate_curves` is now stable, also through `wellkit.call` and as JSON, and **returns errors without a ranking**. It fits with `fit_monthly_rate_window` and `fit_monthly_rate_duong`, so fits, predictions and errors are unchanged for the same months and options, except as noted below. `DuongRateCandidate`, `start_rule`, `b_grid` and the experimental soft-L1 options stay experimental. Changes from the development branch after 0.6.0:
-  - **Renamed arguments:** `holdout_start` is now `test_start`, `cutoff` is now `test_stop` and `window_start` is now `start`. New optional `test_weights` takes (month, weight) pairs. `weights` are now (month, weight) pairs instead of a mapping: pass `tuple(mapping.items())`.
-  - **Removed arguments:** `include_refit` and `refit_weights`. To refit on the test months, call the fit with `cutoff=test_stop`: `decline.fit_monthly_rate_window(reports, history_start=history_start, cutoff=test_stop, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds, b_grid=candidate.b_grid)` for an `ArpsRateCandidate`, and `fit_monthly_rate_duong` with the same `history_start`, `cutoff` and `options` for a `DuongRateCandidate`. `last_n`, `half_life_months` and `base_weight` are removed, as in the monthly rate fit: pass `start` and `weights`.
-  - **Candidates:** `TransformedRateCandidate` is now `ArpsRateCandidate` with `TransformedRateOptions`. `primary` and `alternatives` are removed. A single candidate is accepted.
-  - **Removed results:** `order_status`, `required_months`, `rank`, `tied`, `refit`, `refit_failure`, `lower_objective_labels`, `warnings` (`far_from_training_rates`), `training_weighted_rmse_bbl_day` and `training_weighted_mean_error_bbl_day`. The tie margin and the warning were Wellkit rules. To order curves: `sorted((o for o in result.outcomes if o.errors), key=lambda o: o.errors[0].rmse)`. To repeat the former ties, start a new rank when `rmse - leader > 0.01 * leader + 1e-4 * R`, where `R` is the RMS `observed_rate_bbl_day` over the months in `fit_months`. The fit error is `outcome.fit.rmse_bbl_day` (`weighted_rmse_bbl_day` for Duong).
-  - **Renamed results:** `holdout_start` and `cutoff` are `test_start` and `test_stop`; `evaluation_months` is `test_rows`; `training_months` and `training_weights` are `fit_months` and `fit.observations` of each outcome; `history_rows` is new. `outcome.evaluation.rmse_bbl_day`, `mae_bbl_day` and `mean_error_bbl_day` are `outcome.errors[0].rmse`, `mae` and `mean_error`; `predicted_rates_bbl_day` is `outcome.predictions`, with `month` and `rate_bbl_day`. `RateCurveEvaluation` is removed and `RateCurveFailure` is `ComparisonFailure`.
-  - **`outcome.fit`** is a `MonthlyRateFit` or a `DuongRateFit` instead of `HistoricalRateFit` or `TransformedRateFit`.
-  - **A free-b fit that rests on a bound or cannot be identified is now a failed candidate** without errors, with `bound_limited` or `b_unidentified` in `failure.code`, as in the monthly rate fit.
-  - **A transformed candidate with a declared b is no longer screened for a vanishing curve**: it gets errors, and the fit keeps its `diagnostics`.
-  - **One or two test months now give errors.** Before, the errors were `None` below 3 months.
-- All of `wellkit.ratio_fit` is now stable: using it no longer emits an `ExperimentalWarning`. The module keeps its experimental tier for names added later.
-- `ratio_fit.compare_monthly_ratio_fits` is now stable, also through `wellkit.call` and as JSON, and **returns errors without a ranking**. Fits, predictions and RMSE values are unchanged for the same months. Changes from the development branch after 0.6.0:
-  - **Renamed arguments:** `holdout_start` is now `test_start` and `cutoff` is now `test_stop`. New optional `test_weights` takes (month, weight) pairs.
-  - **Removed:** `order_status`, `required_months` and, on each outcome, `rank`, `tied` and `evaluation`. The 1 % tie margin was a Wellkit rule without a source. To order candidates: `sorted((o for o in result.outcomes if o.errors), key=lambda o: o.errors[0].rmse)`. To repeat the former ties, walk that list and start a new rank when `rmse - leader > 0.01 * leader + 1e-4 * R`, where `leader` is the RMSE that began the group and `R` is the RMS `associated_volume` of the `history_rows` with `scored` true. The former order needed at least 3 test months and 2 candidates with errors.
-  - **Renamed fields:** `holdout_start` and `cutoff` are `test_start` and `test_stop`; `training_months` and `evaluation_months` are `history_rows` and `test_rows`. The result adds `kind` and `test_weights`.
-  - **Errors:** `outcome.evaluation.associated_volume_rmse` and `ratio_rmse` are now `outcome.errors[0].rmse` and `outcome.errors[1].rmse`, each a new `decline.ErrorMeasures` with `mae`, `mean_error`, `unit` and `definition`; `outcome.evaluation.predictions` is `outcome.predictions`. Outcomes add `fit_months` and `test_months`.
-  - **One or two test months now give errors.** Before, RMSE was `None` below 3 months. A single candidate is now accepted.
-  - **A failed prediction** lists every month it could not predict in `failure.months`. `RatioCurveFailure` is now `decline.ComparisonFailure`, with `months` instead of `month`; `RatioCurveEvaluation` is removed.
-- All of `wellkit.fluids` is now stable: using it no longer emits an `ExperimentalWarning`.
-- `fluids.binary_gas_viscosity` is now stable, with `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity` and `FirstDensityViscosity`, also through `wellkit.call` and as JSON. It takes the data of any pair; only CO2/N2 was checked. Changes from 0.6.0:
-  - **`FirstDensity` takes `pure_co_volumes_m3_per_mol=(b11, b22)` and `cross_co_volume_m3_per_mol=b12`** instead of `co_volumes_m3_per_mol=(b11, b22, b12)`, whose order was easy to mistake.
-  - The density limit is 670 mol/m3 instead of 300.
-- `fluids.gas_from_composition` is now stable, with `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `PRGasVolume` and `CompositionGasState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
-  - **A cubic with three real roots is no longer refused outright.** The gas root is used when it has a lower Gibbs energy than the liquid-like root of the same composition, and `root_policy` says so. This is not a flash. Otherwise the code is `gas_root_not_stable`, which replaces `non_unique_root`.
-  - **If only the standard conditions lack a gas root**, the reservoir state is returned: `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` are `None` and `standard_unavailable_reason` says why. 0.6.0 raised.
-  - The density differs from 8 measured methane binaries by −6.3 % to +4.3 % (kij = 0). Read this before trusting it.
-  - `missing_pair` names the pairs without a `kij`. Rejected component values name the component and field, for example `reservoir.CH4.critical_temperature_k`, instead of the component name alone; a non-positive pressure or temperature names `pressure_kpa` or `temperature_k` instead of `state`.
-- `fluids.oil` and `oil_bubblepoint` are now stable, with `BlackOil` and `OilState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
-  - **`oil_equilibrium` is now part of `oil`**, which takes its `above_bubblepoint_compressibility_per_psi`. The old name works for this version, emits a `DeprecationWarning` and returns an `OilState`; `OilEquilibrium` is gone.
-  - `oil` accepts 100–325 °F and 130–7000 psia instead of 100–175 °F and 130–5000 psia.
-  - **`oil_bubblepoint` now refuses a temperature above 258 °F**, the end of Standing's data, with `invalid_domain` on `temperature_f`; 0.6.0 returned a number up to 325 °F. Above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
-  - **`live_oil_viscosity_cp` is now `viscosity_cp`** (the old name still reads it, with a `DeprecationWarning`).
-  - **Viscosities can be `None`**, with `viscosity_unavailable_reason`, outside the data of their correlation. New cases that 0.6.0 computed: Rs under 20 scf/STB, and above Pb a viscosity over 148 cP or a pressure under 140.65 psia.
-  - Below Pb, `gas_volume_factor` is now optional: without it, or where it gives no positive compressibility, `compressibility_per_psi` is `None` with a reason. `oil` no longer raises `missing_gas_volume_factor`.
-  - `OilState` adds `density_lbm_ft3`, the oil with its dissolved gas and without free gas (McCain 1991, eqs. 7–8, water of 62.368 lbm/ft³).
-  - `OilState` adds `outside_data_reasons` (for example above Standing's 258 °F), `data_ranges` and the two reason fields; its `contract` is `pvt-oil-checked-state/v2`. Values that 0.6.0 returned are unchanged.
-- Stabilize `reservoir.radial_surface_rate`, `radial_rate`, `radial_mean_rate` and `aquifer_response` with `RadialScales`, `RadialRate`, `RadialSurfaceRate`, `RadialMeanRate`, `InfiniteAquifer`, `SealedAquifer`, `AquiferSample` and `AquiferResponse`, also through `wellkit.call` and as JSON. Numbers are unchanged. Changes from 0.6.0:
-  - **Renamed:** `radial_rate(t_d)` is now `radial_rate(time_d)`, and `radial_mean_rate(start_t_d, stop_t_d)` is now `(start_time_d, stop_time_d)`. Result fields `t_d`, `q_d`, `start_t_d`, `stop_t_d` and `mean_q_d` are now `time_d`, `rate_d`, `start_time_d`, `stop_time_d` and `mean_rate_d`. `PhysicalRate` is now `RadialSurfaceRate` and `IntervalMean` is now `RadialMeanRate`.
-  - **Renamed:** `RadialScales(flowing_pressure_pa=..., formation_volume_factor=...)` is now `bottomhole_pressure_pa` and `formation_volume_factor_m3_m3`; `SealedAquifer(atol=..., rtol=...)` is now `absolute_tolerance` and `relative_tolerance`.
-  - Radial rejections now name the field, value, unit and limit. `outside_time_domain`, `positive_required`, `invalid_porosity`, `positive_drawdown_required` and `outside_linearized_drawdown` are now `invalid_domain`. A time outside the range of `radial_surface_rate` names `elapsed_s` and gives the limits in seconds.
-- Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
-  - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
-  - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.
-  - `ContourLine` is now a keyword-only record with `crs`, `coordinate_unit` and `value_unit`. `contours` requires those labels, rejects `NaN` (use `None`) and reports a wrong value count or a bad axis as `invalid_grid`, not `invalid_shape` or `invalid_axis`.
-  - `coverage_integral` now rejects with `numeric_range` a polygon whose uncovered area is beyond the float range, which 0.6.0 accepted.
-  - Omitting `max_neighbors` in a `wellkit.call` method is `invalid_options`.
-  - Kriging rejections name `correlation_range`, `min_neighbors` or `max_neighbors`, the field at fault.
-  - Rejections of results or inputs that touch at a point say what to do, and several messages report the offending item instead of the whole input. Numeric results are unchanged.
-- Stabilize `VerticalDisk` and `FracturedSlabs` in `reservoir.productivity`, `forecast` and `fit`, also through `wellkit.call` and as JSON. Their J is unchanged. At constant bottomhole pressure the forecast declines faster than the true late decline: by up to 22% for the disk and for the slabs; the [disk](specs/pvt-vertical-pss.md#public-contract-verticaldisk) and [slab](specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts give the measured errors. `FracturedRectangle` and the horizontal wells still warn.
-- `VerticalDisk` and `VerticalRectangle` now reject a negative skin that widens the well (`well_radius_m * exp(-skin)`) past 0.1 of the drainage or equal-area radius, with code `skin_domain` and the lowest accepted skin. Such inputs were accepted before, with J far from that of a well that wide. `nonpositive_resistance` can no longer occur and is gone.
-- **Renamed:** `FracturedSlabs(half_spacing_m=...)` is now `half_width_m`, and its code `invalid_half_spacing_m` is `invalid_half_width_m`, as in `FracturedRectangle`.
-- On the experimental wells, `Productivity.terms["resistance"]` is now `terms["total_resistance"]` for the three horizontal wells. The codes `aspect_window` and `conductivity_window` are now `aspect_domain` and `conductivity_domain`, and `scaled_aspect_domain`, `scaled_length_domain` and `scaled_radius_domain` drop `scaled_`.
-- Every well geometry rejection now has a message and `field`, with value, unit and limit in `context` where there is one. Apart from the skin limit above, `VerticalRectangle` codes are unchanged.
-- `fluids.water`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain` and `gas_z_kareem` are now stable, with `WaterState`, `WaterEquilibrium`, `WaterVolumetrics`, `GravityGasState`, `PseudocriticalProperties` and `FreeGasVolumeFactor`, also through `wellkit.call` and as JSON.
-- `WaterState` also names the viscosity correlation and its range: `viscosity_model` and the three `viscosity_*_range_*` fields.
-- `gas_from_gravity` computes Z, volume factor, density and compressibility over Sutton's gravity range and Kareem's reduced pressure and temperature. It no longer limits pressure, temperature, molar mass (20–24 g/mol) or density (0.01–0.30 g/cm³) for them. Outside the Lee viscosity data (molar mass 16.6–22.31 g/mol, 100–340 °F, 100–8000 psia) **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why. `GravityGasState` also names the viscosity model and its ranges. **Gas with M from 22.31 to 24 g/mol, which had a viscosity before, now has none.**
-- `water` now accepts pressure up to 10,000 psia and bubblepoint up to 5,000 psia, instead of 30 MPa (about 4351 psia) for both. Above 30 MPa, the end of the Kestin viscosity data, **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why.
-- `gas_pseudocritical_mccain` accepts gas gravity 0.57–1.68, Sutton's data range, instead of 0.6–1.6.
-- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` now defaults to 1.0, the usual convention and not a measured value. The result repeats it.
+
+#### Fluid properties
+
 - `fluids` now reads in field units everywhere except Kestin viscosity and the composition functions. `gas_from_gravity` and `gas_volume_factor_from_z` take `temperature_f` and `standard_temperature_f` instead of °R, and their results report °F. The one exception is `pseudocritical_temperature_r`, in °R: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Numbers do not change: °F is converted as the decimal you wrote plus 459.67.
-- Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
-- `gas_from_gravity` now defaults to 14.65 psia, 60 °F, `standard_z_factor=1.0` and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
 - Renamed `fluids` arguments and result fields. The old names still work for this version and emit a `DeprecationWarning`:
 
   | 0.6.0 | Now |
@@ -94,45 +60,87 @@
   | `density_g_cm3` | `density_lbm_ft3` (field units) |
 
   Result records renamed this way can no longer be built from the old names or by position (`FreeGasVolumeFactor(bg_rb_scf=...)` still works), and `dataclasses.asdict` shows the new names. Result records are built by the library and are keyword-only. They have no defaults, except the standard pressure and temperature of `FreeGasVolumeFactor`, so `WaterVolumetrics`, `WaterEquilibrium` and `WaterState` no longer fill in standard conditions or `viscosity_basis`. Rejections name the new field and, for temperatures, give the value and limit in °F.
-- Stabilize `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` with `ConstantRatio`, `PrimaryCurve` and `ContinuousForecast`, also through `wellkit.call` and as JSON. They now accept `ArpsProfile`, `ProductionCurve` and, experimentally, THM curves (`PrimaryCurve(curve, unit, anchor=date)`). Since 0.6.0: `InstantaneousConstant(kind, value)` is removed, use `ConstantRatio(kind, value)`; `minimum_primary_rate` is now `minimum_rate_bbl_day` for oil and `minimum_rate_scf_day` for gas; `PrimaryCurve` rejects a bad curve or unit when created; `PowerRatio`, `clock` and THM curves stay experimental and warn.
-- Stabilize `ratio_fit.fit_monthly_ratio` and `project_monthly_ratios`, also through `wellkit.call` and as JSON. `RatioFit` renames its private `_closing_balance` to the public `closing_primary_volume`, also as a constructor argument, and adds `coordinate_unit` and `ratio_unit`. `fit_monthly_ratio` now refuses, with `invalid_history` or `invalid_gas_basis`, a hand-built history that `derive_monthly_ratios` could not return, such as one with skipped months or no gas basis. Projection returns the exported `ProjectedMonthlyRatios` for every kind, with `gas_basis`, `primary_volumes` and `primary_volume_unit`. Numbers are unchanged.
-- New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
-- New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
-- If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:
-  - `GeneralArpsProfile(...)` is now `ArpsProfile(...)`, with the same arguments.
-  - `ArpsTransition(at_days, b, decline_per_day=d)` is now `ArpsSegment(at_days, b=b, decline_per_day=d)`.
-  - `transitions=` is now `segments=`.
-  - `ArpsParameter` and `parameter_descriptors()` were removed with no replacement. Names, units and limits are in the [Arps profile reference](docs/python-api/decline.md#arps-profiles-with-segments).
-  - On `ProductionCurve`, a negative elapsed day is now `invalid_time` instead of `before_anchor`, which now only means a date before `anchor`.
+- Below the bubblepoint, pass the result of `gas_from_gravity` or `gas_volume_factor_from_z` straight to `oil` or `water` as `gas_volume_factor`. `FreeGasVolumeFactor` is only needed for a Bg from elsewhere, and its standard conditions now default to 14.65 psia and 60 °F.
+- `gas_from_gravity` now defaults to 14.65 psia, 60 °F, `standard_z_factor=1.0` and a dry-air molar mass of 28.9647 g/mol, all shown in the signature and reported in the result.
+- `fluids.oil` and `oil_bubblepoint` are now stable, with `BlackOil` and `OilState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **`oil_equilibrium` is now part of `oil`**, which takes its `above_bubblepoint_compressibility_per_psi`. The old name works for this version, emits a `DeprecationWarning` and returns an `OilState`; `OilEquilibrium` is gone.
+  - `oil` accepts 100–325 °F and 130–7000 psia instead of 100–175 °F and 130–5000 psia.
+  - **`oil_bubblepoint` now refuses a temperature above 258 °F**, the end of Standing's data, with `invalid_domain` on `temperature_f`; 0.6.0 returned a number up to 325 °F. Above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
+  - **`live_oil_viscosity_cp` is now `viscosity_cp`** (the old name still reads it, with a `DeprecationWarning`).
+  - **Viscosities can be `None`**, with `viscosity_unavailable_reason`, outside the data of their correlation. New cases that 0.6.0 computed: Rs under 20 scf/STB, and above Pb a viscosity over 148 cP or a pressure under 140.65 psia.
+  - Below Pb, `gas_volume_factor` is now optional: without it, or where it gives no positive compressibility, `compressibility_per_psi` is `None` with a reason. `oil` no longer raises `missing_gas_volume_factor`.
+  - `OilState` adds `density_lbm_ft3`, the oil with its dissolved gas and without free gas (McCain 1991, eqs. 7–8, water of 62.368 lbm/ft³).
+  - `OilState` adds `outside_data_reasons` (for example above Standing's 258 °F), `data_ranges` and the two reason fields; its `contract` is `pvt-oil-checked-state/v2`. Values that 0.6.0 returned are unchanged.
+- `fluids.gas_from_composition` is now stable, with `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `PRGasVolume` and `CompositionGasState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **A cubic with three real roots is no longer refused outright.** The gas root is used when it has a lower Gibbs energy than the liquid-like root of the same composition, and `root_policy` says so. This is not a flash. Otherwise the code is `gas_root_not_stable`, which replaces `non_unique_root`.
+  - **If only the standard conditions lack a gas root**, the reservoir state is returned: `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` are `None` and `standard_unavailable_reason` says why. 0.6.0 raised.
+  - The density differs from 8 measured methane binaries by −6.3 % to +4.3 % (kij = 0). Read this before trusting it.
+  - `missing_pair` names the pairs without a `kij`. Rejected component values name the component and field, for example `reservoir.CH4.critical_temperature_k`, instead of the component name alone; a non-positive pressure or temperature names `pressure_kpa` or `temperature_k` instead of `state`.
+- `fluids.binary_gas_viscosity` is now stable, with `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity` and `FirstDensityViscosity`, also through `wellkit.call` and as JSON. It takes the data of any pair; only CO2/N2 was checked. Changes from 0.6.0:
+  - **`FirstDensity` takes `pure_co_volumes_m3_per_mol=(b11, b22)` and `cross_co_volume_m3_per_mol=b12`** instead of `co_volumes_m3_per_mol=(b11, b22, b12)`, whose order was easy to mistake.
+  - The density limit is 670 mol/m3 instead of 300.
+- `gas_from_gravity` computes Z, volume factor, density and compressibility over Sutton's gravity range and Kareem's reduced pressure and temperature. It no longer limits pressure, temperature, molar mass (20–24 g/mol) or density (0.01–0.30 g/cm³) for them. Outside the Lee viscosity data (molar mass 16.6–22.31 g/mol, 100–340 °F, 100–8000 psia) **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why. `GravityGasState` also names the viscosity model and its ranges. **Gas with M from 22.31 to 24 g/mol, which had a viscosity before, now has none.**
+- `water` now accepts pressure up to 10,000 psia and bubblepoint up to 5,000 psia, instead of 30 MPa (about 4351 psia) for both. Above 30 MPa, the end of the Kestin viscosity data, **`viscosity_cp` is `None`** and `viscosity_unavailable_reason` says why.
+- `gas_pseudocritical_mccain` accepts gas gravity 0.57–1.68, Sutton's data range, instead of 0.6–1.6.
+- `fluids.gas_volume_factor_from_z` and its result `GasFormationVolumeFactor` are now stable, also through `wellkit.call` and as JSON. Standard conditions now default to 14.65 psia and 60 °F. The result also carries `pressure_psia`, `temperature_f` and `z_factor`. `standard_z_factor` now defaults to 1.0, the usual convention and not a measured value. The result repeats it.
+- `water_viscosity_kestin` now covers the whole range of its authors' tables. It
+  accepts pressures from 0.1 MPa, or the vapour pressure of the solution if higher,
+  instead of 1 MPa. With the new keyword `extrapolate_beyond_measurements=True` it
+  reaches 35 MPa and 6 mol/kg; the measurements end at 30 MPa and 5.4 mol/kg, and
+  the authors give no separate uncertainty beyond them. Without the keyword, 30–35 MPa
+  and 5.4–6 mol/kg are now refused with `extrapolation_required` instead of
+  `invalid_domain`. Inputs that 0.6.0 accepted give the same results.
+- The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
+  pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
+  Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,
+  `pressure_mpa = pressure_psia * 0.006894757293168` and
+  `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
+  divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
+  pressures below about 14.5 psia or above 5076 psia and salinity above about 26 wt%
+  uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia or 24 wt%.
+
+#### Reservoir wells, forecasts and aquifers
+
+- **Removed: `reservoir.schedule`**, `ScheduleUnits`, `PressureState` and `ScheduleEvaluation`. Call `reservoir.forecast(reservoir.ConstantProductivity(productivity_m3_per_pa_s=J), times_s, initial_pressure_pa=..., storage_m3_per_pa=S, bottomhole_pressure_pa=[reservoir.PressureInterval(start_s, stop_s, pressure_start_pa, pressure_stop_pa), ...])`. It is SI only: convert psia and other volume or time units first. `flow_mode="signed"` is `allow_injection=True`; a query side `"left"` is `at_steps="before"`. `PressureInterval` fields are renamed with units, the schedule starts at 0 s, and `reservoir_pressure`, `rate`, `cumulative` and `flowing_pressure` are `average_pressure_pa`, `rate_m3_per_s`, `cumulative_m3` and `bottomhole_pressure_pa`.
+- Stabilize `reservoir.forecast`, `reservoir.forecast_tabulated` and `reservoir.fit`, with JSON operations and records. `forecast` and `fit` are stable with a `VerticalRectangle` or `ConstantProductivity` well, and `ConstantProductivity` is now stable in `productivity` too.
+- `reservoir.forecast` states are now `ForecastState` records, which add `bottomhole_pressure_pa`, so `dataclasses.asdict` and `repr` show one more field.
+- `reservoir.forecast_tabulated`: the seven numerical settings move to `options=TabulatedOptions(...)`. A failure raises `WellkitError` naming what to change instead of returning `states=None`; `status` and `converged` are gone. State `pressure_pa` is renamed `average_pressure_pa`, and the code `invalid_pressure_regime` is now `invalid_pressure`, both as in `forecast`. The solver now integrates once, so long or multi-time requests that ended in `evaluation_limit` with the default settings now succeed, with results within 4e-10 relative of the previous ones.
+- `reservoir.fit` now accepts every well model, cumulative data with S alone, and bounds with J·t/S up to 1e6 instead of 100. Its sensitivity threshold only labels the result, so a weakly identified rate fit of S can return a slightly different S. Rejections carry field, value, unit and limit, and some codes are more specific.
+- Stabilize `reservoir.radial_surface_rate`, `radial_rate`, `radial_mean_rate` and `aquifer_response` with `RadialScales`, `RadialRate`, `RadialSurfaceRate`, `RadialMeanRate`, `InfiniteAquifer`, `SealedAquifer`, `AquiferSample` and `AquiferResponse`, also through `wellkit.call` and as JSON. Numbers are unchanged. Changes from 0.6.0:
+  - **Renamed:** `radial_rate(t_d)` is now `radial_rate(time_d)`, and `radial_mean_rate(start_t_d, stop_t_d)` is now `(start_time_d, stop_time_d)`. Result fields `t_d`, `q_d`, `start_t_d`, `stop_t_d` and `mean_q_d` are now `time_d`, `rate_d`, `start_time_d`, `stop_time_d` and `mean_rate_d`. `PhysicalRate` is now `RadialSurfaceRate` and `IntervalMean` is now `RadialMeanRate`.
+  - **Renamed:** `RadialScales(flowing_pressure_pa=..., formation_volume_factor=...)` is now `bottomhole_pressure_pa` and `formation_volume_factor_m3_m3`; `SealedAquifer(atol=..., rtol=...)` is now `absolute_tolerance` and `relative_tolerance`.
+  - Radial rejections now name the field, value, unit and limit. `outside_time_domain`, `positive_required`, `invalid_porosity`, `positive_drawdown_required` and `outside_linearized_drawdown` are now `invalid_domain`. A time outside the range of `radial_surface_rate` names `elapsed_s` and gives the limits in seconds.
+- `VerticalDisk` and `VerticalRectangle` now reject a negative skin that widens the well (`well_radius_m * exp(-skin)`) past 0.1 of the drainage or equal-area radius, with code `skin_domain` and the lowest accepted skin. Such inputs were accepted before, with J far from that of a well that wide. `nonpositive_resistance` can no longer occur and is gone.
+- **Renamed:** `FracturedSlabs(half_spacing_m=...)` is now `half_width_m`, and its code `invalid_half_spacing_m` is `invalid_half_width_m`, as in `FracturedRectangle`.
+- On the experimental wells, `Productivity.terms["resistance"]` is now `terms["total_resistance"]` for the three horizontal wells. The codes `aspect_window` and `conductivity_window` are now `aspect_domain` and `conductivity_domain`, and `scaled_aspect_domain`, `scaled_length_domain` and `scaled_radius_domain` drop `scaled_`.
+- Every well geometry rejection now has a message and `field`, with value, unit and limit in `context` where there is one. Apart from the skin limit above, `VerticalRectangle` codes are unchanged.
+
+#### Maps
+
+- Stabilize `wellkit.spatial`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - `IDW`, `ThinPlate` and `Kriging` require `max_neighbors`; `interpolate` rejects a method without it with `invalid_options`. Pass the sample count for the former IDW default, and 12 for the former thin-plate and kriging default.
+  - `CoverageIntegral` adds `uncovered_area`, the polygon area over missing cells or outside the grid.
+  - `ContourLine` is now a keyword-only record with `crs`, `coordinate_unit` and `value_unit`. `contours` requires those labels, rejects `NaN` (use `None`) and reports a wrong value count or a bad axis as `invalid_grid`, not `invalid_shape` or `invalid_axis`.
+  - `coverage_integral` now rejects with `numeric_range` a polygon whose uncovered area is beyond the float range, which 0.6.0 accepted.
+  - Omitting `max_neighbors` in a `wellkit.call` method is `invalid_options`.
+  - Kriging rejections name `correlation_range`, `min_neighbors` or `max_neighbors`, the field at fault.
+  - Rejections of results or inputs that touch at a point say what to do, and several messages report the offending item instead of the whole input. Numeric results are unchanged.
+
+#### Patterns and streamlines
+
 - `wellkit.patterns` and `wellkit.sweep` are stable, with `wellkit.call` operations and JSON records for `patterns.aggregate_monthly`, `allocate_monthly`, `assign_monthly`, `reconcile_monthly`, `planar_geometry`, `geodesic_geometry` and `sweep.trace`, `fronts`, `radial_travel_time`, `allocate`, `isolated_radial_partition`. Only `sweep.Anisotropic` stays experimental. Numbers are unchanged; code written for 0.6.0 needs the changes below.
 - `sweep.trace` and `sweep.fronts` take the new `sweep.WellField(wells=, coordinate_space=, length_unit=, rate_unit=, rate_basis=)` and a required `permeability=`: `trace(well_field, permeability=..., controls=...)` and `fronts(well_field, times, permeability=..., thickness=, porosity=, time_unit=, controls=..., timing_controls=...)`. `trace_controls` is now `controls`.
-- `sweep.allocate` accepts traced lines directly and takes `weighting=` by keyword. `sweep.seed_outcomes` is removed: pass `trace(...).physical_lines` to `allocate`.
+- `sweep.allocate` accepts traced lines directly and takes `weighting=` by keyword. `sweep.seed_outcomes` is removed: pass `trace(...).physical_lines` to `allocate`. The parameter `terminations` is now `outcomes`.
 - `patterns.select_pattern`, `union`, `intersect` and `filter_completions` are now `Selection.of_pattern`, `selection.union`, `selection.intersect` and `selection.restrict`.
 - The first argument of `patterns.allocate_monthly` is now `volumes`.
 - `patterns.geodesic_geometry` no longer needs `backend=`; it uses GeographicLib from the `geodesy` extra and says how to install it when missing.
 - Errors from both modules name the field, the value and the limit, with units where they apply. Existing codes keep their meaning. New: `invalid_well_field` for a field that is not a `WellField`, `unrepresentable_result` for an exact share too long to write, and codes such as `invalid_record` or `invalid_selection` where a non-iterable argument had none.
-- Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
-- Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
-- Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
-- Stabilize `production_clock.prepare_interval_history` and `series.log_time_grid`, with versioned JSON operations for both.
-- Stabilize `reservoir.productivity` and its JSON contract for a centered `VerticalRectangle` with constant properties.
-- Stabilize `reservoir.forecast`, `reservoir.forecast_tabulated` and `reservoir.fit`, with JSON operations and records. `forecast` and `fit` are stable with a `VerticalRectangle` or `ConstantProductivity` well, and `ConstantProductivity` is now stable in `productivity` too.
-- `reservoir.forecast` states are now `ForecastState` records, which add `bottomhole_pressure_pa`, so `dataclasses.asdict` and `repr` show one more field.
-- **Removed: `reservoir.schedule`**, `ScheduleUnits`, `PressureState` and `ScheduleEvaluation`. Call `reservoir.forecast(reservoir.ConstantProductivity(productivity_m3_per_pa_s=J), times_s, initial_pressure_pa=..., storage_m3_per_pa=S, bottomhole_pressure_pa=[reservoir.PressureInterval(start_s, stop_s, pressure_start_pa, pressure_stop_pa), ...])`. It is SI only: convert psia and other volume or time units first. `flow_mode="signed"` is `allow_injection=True`; a query side `"left"` is `at_steps="before"`. `PressureInterval` fields are renamed with units, the schedule starts at 0 s, and `reservoir_pressure`, `rate`, `cumulative` and `flowing_pressure` are `average_pressure_pa`, `rate_m3_per_s`, `cumulative_m3` and `bottomhole_pressure_pa`.
-- `reservoir.forecast_tabulated`: the seven numerical settings move to `options=TabulatedOptions(...)`. A failure raises `WellkitError` naming what to change instead of returning `states=None`; `status` and `converged` are gone. State `pressure_pa` is renamed `average_pressure_pa`, and the code `invalid_pressure_regime` is now `invalid_pressure`, both as in `forecast`. The solver now integrates once, so long or multi-time requests that ended in `evaluation_limit` with the default settings now succeed, with results within 4e-10 relative of the previous ones.
-- `reservoir.fit` now accepts every well model, cumulative data with S alone, and bounds with J·t/S up to 1e6 instead of 100. Its sensitivity threshold only labels the result, so a weakly identified rate fit of S can return a slightly different S. Rejections carry field, value, unit and limit, and some codes are more specific.
-- Add offending values and bounds to domain errors on the promoted operations, with lowercase error codes.
-- New since 0.6.0 and stable, with `wellkit.call` operations: `decline.convert_decline` (every convention, unit and `b` is a required argument), `decline.solve_target_eur`, `decline.eur_sensitivity` with `method="ordinary"` and `series.bourdet_derivative`.
-- Stabilize `production_clock.prepare_monthly_history` with `MonthlyReport` and `MonthlyHistoryRow` (formerly `HistoryRow`), also through `wellkit.call` and as JSON. Rows now carry `restart`, `calendar_age_days`, `productive_age_days` and `exclusion`, and the new `as_of` argument reads later releases. Numbers are unchanged.
-- A bad `start` or report month in monthly history now raises `invalid_history` instead of `invalid_month` or a date error, also through the experimental functions that prepare that history (`fit_monthly`, `forecast_batch`, the monthly rate fits and `compare_monthly_ratio_fits`).
-- Remove the experimental `production_clock.prepare_monthly_windows`, `PreparedHistory`, `HistoryWindow` and `PreparedHistoryRow`. Call `prepare_monthly_history(reports, start=start, cutoff=cutoff)` for the old `training.rows`, and `prepare_monthly_history(reports, start=cutoff, cutoff=validation_end, as_of=validation_as_of)` for the old `validation.rows`. Read `row.volume` where you read `row.observed.volume`.
-- Gap filling is now the experimental `production_clock.interpolate_monthly_history(rows, interpolation=HistoryInterpolation(...))`, which returns `InterpolatedHistoryRow(observed, estimate, interpolation_exclusion)`.
-- Stabilize `statistical_decline.objective` with `Observation`, `Noise`, `Weights`, `Loss` and the new `PowerLoss`, also through `wellkit.call` and as JSON. It replaces the experimental `curve_loss`, and its arguments changed: `objective(theta, noise, rows)` is now `objective(theta, rows, loss=noise, weights=weights)`, and `curve_loss(theta, rows, power=2, scale="log")` is now `objective(theta, rows, loss=PowerLoss(2, "log"), weights=weights)`.
-- `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
+
+#### Error codes and warnings
+
 - Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
   on lowercase snake case, and report the rejected field, value, units and applicable
-  limits. All of these codes belonged in 0.6.0 to experimental functions or to
-  Kestin. This change leaves the codes of already stable functions as they were. Update handlers
+  limits. All of these codes belonged in 0.6.0 to experimental functions. This change leaves the codes of already stable functions as they were. Update handlers
   as follows:
   - Uppercase codes are now the same name in lowercase (`CRS_MISMATCH` is now
     `crs_mismatch`), except the ones below.
@@ -156,71 +164,150 @@
   - In `spatial`, a coordinate, value, level or numeric parameter that is not a
     finite number, including a boolean, is now `invalid_number`. An object that is
     not a `Grid` is now `invalid_grid` in every operation.
-- Library errors can be pickled, so a rejected job in a process pool returns its own
-  error instead of breaking the pool.
+- Add offending values and bounds to domain errors on the promoted operations, with lowercase error codes.
+- Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
 
+### What you can do now: stable
+
+These names follow the [stability policy](docs/stability.md): at least one minor release of
+deprecation notice before an incompatible change.
+
+#### Fit decline curves
+
+- New since 0.6.0 and stable: `decline.fit_monthly_rate_window` (monthly rate fits, on rates or on transformed rates, with `MonthlyRateFit`) and `decline.fit_interval_rate` (periods of any length, with `IntervalRateFit`), also through `wellkit.call` and as JSON. `start_rule="latest_peak"`, `b_grid`, transformed `"soft_l1"`, `"soft_l1"` with `b_bounds` and `decline.fit_monthly_rate_duong` stay experimental.
+- Fit monthly rates on transformed rates with `fit_monthly_rate_window` and `TransformedRateOptions`. Selection from a declared b grid (`b_grid`) stays experimental.
+- Fit periods of any length: `production_clock.prepare_interval_history` prepares declared reporting periods and `decline.fit_interval_rate` fits them at their midpoints, with uniform weights or weights you pass.
+- `decline.fit_rate_time` gains optional `start`, `stop`, `weights`, `b` and `b_bounds`, and takes `RateTimeOptions`; calls with `RateTimeFixedB` return what they did. Least squares with `method="ordinary"` is stable, and `"soft_l1"` with a declared `b`; `"ransac"`, and `"soft_l1"` with `b_bounds`, stay experimental.
+- New since 0.6.0 and stable: `decline.fit_cumulative_time` with `CumulativeTimePoint` and `CumulativeTimeFit`, for a declared b. A free b (`b=None`) stays experimental: it warns, `wellkit.call` rejects it, and its interval of b is too narrow for cumulative data. Its result has no model on a bound or when b cannot be identified, with the candidate and the interval in `free_b`.
+- Solve for an inverse rate-limited volume target with explicit historical volume, and compare EUR across explicit b scenarios at a common historical cutoff, with `decline.solve_target_eur` and `decline.eur_sensitivity`.
+- `decline.compare_monthly_rate_curves` is now stable, also through `wellkit.call` and as JSON, and **returns errors without a ranking**. It fits with `fit_monthly_rate_window` and `fit_monthly_rate_duong`. `DuongRateCandidate`, `start_rule`, `b_grid` and the experimental soft-L1 options stay experimental.
+- New since 0.6.0 and stable: `decline.ArpsProfile` with `ArpsSegment` and `ArpsDiagnostics`, a segmented Arps curve on fractional elapsed days with shut-ins, restarts, signed decline, an inverse from rate to day and a terminal decline; and `decline.ProductionCurve` with `Ramp` and `Plateau`. `decline.forecast` accepts both, also through `wellkit.call`, and the records can be stored as JSON.
+- New since 0.6.0 and stable: the parameter constructors `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`. Rejections of `PLE`, `SEPD` and `Duong` now name the field, the value and the limit.
+- New since 0.6.0 and stable, with `wellkit.call` operations: `decline.convert_decline` (every convention, unit and `b` is a required argument), `decline.solve_target_eur`, `decline.eur_sensitivity` with `method="ordinary"` and `series.bourdet_derivative`.
+- `decline.convert_decline` covers signed nominal, secant and tangent conversions across fixed periods with explicit units.
+- Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.
+
+#### Describe fluids
+
+- All of `wellkit.fluids` is now stable: using it no longer emits an `ExperimentalWarning`.
+- The new stable functions are listed in [Moving from 0.6.0](#fluid-properties), with what changed in each.
+- `fluids.water`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain` and `gas_z_kareem` are now stable, with `WaterState`, `WaterEquilibrium`, `WaterVolumetrics`, `GravityGasState`, `PseudocriticalProperties` and `FreeGasVolumeFactor`, also through `wellkit.call` and as JSON.
+- `WaterState` also names the viscosity correlation and its range: `viscosity_model` and the three `viscosity_*_range_*` fields.
 - `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
   Its results match 0.6.0. It is new in `wellkit.call`, which 0.6.0 did not offer
   for this function.
-- `water_viscosity_kestin` now covers the whole range of its authors' tables. It
-  accepts pressures from 0.1 MPa, or the vapour pressure of the solution if higher,
-  instead of 1 MPa. With the new keyword `extrapolate_beyond_measurements=True` it
-  reaches 35 MPa and 6 mol/kg; the measurements end at 30 MPa and 5.4 mol/kg, and
-  the authors give no separate uncertainty beyond them. Without the keyword, 30–35 MPa
-  and 5.4–6 mol/kg are now refused with `extrapolation_required` instead of
-  `invalid_domain`. Inputs that 0.6.0 accepted give the same results.
 
-- The experimental `water_viscosity_mccain` was removed. At 10,000 psia its published
-  pressure factor (McCain 1991, eq. 65) exceeds the NIST pure-water factor by 63–69%.
-  Use `water_viscosity_kestin` with `temperature_c = (temperature_f - 32) * 5 / 9`,
-  `pressure_mpa = pressure_psia * 0.006894757293168` and
-  `nacl_molality = 1000 * w / (58.44277 * (1 - w))`, where `w` is NaCl weight percent
-  divided by 100. Use it for methane-free NaCl solutions. The replacement leaves
-  pressures below about 14.5 psia or above 5076 psia and salinity above about 26 wt%
-  uncovered, and needs `extrapolate_beyond_measurements=True` above about 4351 psia or 24 wt%.
+#### Forecast associated phases
 
-- Move `ExperimentalWarning` from module import to first access to an experimental export in each experimental module. The new fractional-age methods on `PLE`, `SEPD` and `Duong` warn on first call. The stability policy now qualifies individual functions, methods and options with their public types.
-- **The experimental `production.forecast_monthly_with_fallback` now follows wells over 10,000 bbl/d.** `starting_rate_range` gains `"auto"`, and it is the default: it uses the `"lease_scaled"` range if any reported month through `as_of` averages more than 10,000 bbl/d across its calendar days, and `"fixed"` otherwise. The fixed range cannot start a curve above 10,000 bbl/d so its forecast of those wells could be far too low or too high.
-  - If you used this function from the development branch, the default forecast changes for wells over 10,000 bbl/d. All other wells keep the same forecast. The function is not in 0.6.0.
-  - A `volume_prediction_interval` calibration made with `"fixed"` forecasts no longer matches the default for those wells. Pass `starting_rate_range="fixed"` to keep the former forecasts, or rebuild the calibration.
-  - `"fixed"` and `"lease_scaled"` give the same numbers as before. The result names the range used, never `"auto"`.
-- A `missing_month` refusal now states how many months are missing and which is the first, in `production.forecast_monthly_modular`, the `fit_failure_message` of `production.forecast_monthly_with_fallback`, `multiphase.forecast_oil`, `multiphase.forecast_gas`, `ratio_fit.derive_monthly_ratios` and `ratio_fit.project_monthly_ratios`. The code and every number stay the same.
-- The guide to a second fit that skips missing months now says what it did to the error: more fits, but no reliable gain. The evidence is exploratory.
-- Add a lease-scaled starting-rate range to the experimental `production.forecast_monthly_with_fallback`.
+- Stabilize `multiphase.water_cut`, `multiphase.forecast_oil` and `multiphase.forecast_gas` for monthly volumes. They can now be called through `wellkit.call` and their records can be stored as JSON. Use a list or tuple for `MonthlyRatios.values` in the JSON contract.
+- Derive, fit and project effective monthly ratios independently of the primary forecast, with fit windows, dated exclusions and water cut from liquid volumes. Forecast calendar-month associated gas and water from oil, or condensate and water from gas, from explicit surface ratios with `wellkit.multiphase`.
+- All of `wellkit.ratio_fit` is now stable: using it no longer emits an `ExperimentalWarning`. The module keeps its experimental tier for names added later.
+- Stabilize `ratio_fit.derive_monthly_ratios` and its JSON contract. The resulting `RatioHistory.closing_primary_volume` exposes the exact closing balance as a fraction in STB for oil or scf for gas.
+- Stabilize `ratio_fit.fit_monthly_ratio` and `project_monthly_ratios`, also through `wellkit.call` and as JSON. `RatioFit` adds `coordinate_unit` and `ratio_unit`. `fit_monthly_ratio` now refuses, with `invalid_history` or `invalid_gas_basis`, a hand-built history that `derive_monthly_ratios` could not return, such as one with skipped months or no gas basis. Projection returns the exported `ProjectedMonthlyRatios` for every kind, with `gas_basis`, `primary_volumes` and `primary_volume_unit`. Numbers are unchanged.
+- `ratio_fit.compare_monthly_ratio_fits` is now stable, also through `wellkit.call` and as JSON, and **returns errors without a ranking**. It compares declared ratio fits by associated-volume error, conditional on actual primary volumes.
+- Delivering fitted ratio schedules validates gas reporting conditions and realized primary volumes. Time-axis schedules remain portable across forecasts for the same months.
+- Integrate instantaneous surface ratios over calendar months for oil- or gas-primary forecasts, with one availability factor and a continuous capacity cutoff, with `forecast_oil_continuous` and `forecast_gas_continuous`.
+
+- Stabilize `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` with `ConstantRatio`, `PrimaryCurve` and `ContinuousForecast`, also through `wellkit.call` and as JSON. They now accept `ArpsProfile`, `ProductionCurve` and, experimentally, THM curves (`PrimaryCurve(curve, unit, anchor=date)`). `PrimaryCurve` rejects a bad curve or unit when created; `PowerRatio`, `clock` and THM curves stay experimental and warn.
+- A `missing_month` refusal states how many months are missing and which is the first, in `production.forecast_monthly_modular`, the `fit_failure_message` of `production.forecast_monthly_with_fallback`, `multiphase.forecast_oil`, `multiphase.forecast_gas`, `ratio_fit.derive_monthly_ratios` and `ratio_fit.project_monthly_ratios`.
+
+#### Prepare histories and grids
+
+- Stabilize `production_clock.prepare_monthly_history` with `MonthlyReport` and `MonthlyHistoryRow` (formerly `HistoryRow`), also through `wellkit.call` and as JSON. Rows now carry `restart`, `calendar_age_days`, `productive_age_days` and `exclusion`, and the new `as_of` argument reads later releases. Numbers are unchanged.
+- Stabilize `production_clock.prepare_interval_history` and `series.log_time_grid`, with versioned JSON operations for both.
+- Stabilize `statistical_decline.objective` with `Observation`, `Noise`, `Weights`, `Loss` and the new `PowerLoss`, also through `wellkit.call` and as JSON.
+
+#### Model a reservoir, a map or a pattern
+
+- Stabilize `reservoir.productivity` and its JSON contract for a centered `VerticalRectangle` with constant properties.
+- Stabilize `VerticalDisk` and `FracturedSlabs` in `reservoir.productivity`, `forecast` and `fit`, also through `wellkit.call` and as JSON. Their J is unchanged. At constant bottomhole pressure the forecast declines faster than the true late decline: by up to 22% for the disk and for the slabs; the [disk](specs/pvt-vertical-pss.md#public-contract-verticaldisk) and [slab](specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts give the measured errors. `FracturedRectangle` and the horizontal wells still warn.
+- New and stable: `reservoir.aquifer_influx`, the cumulative water influx in m³ from an infinite radial aquifer (`InfiniteRadialAquifer`) under a history of boundary pressures, also through `wellkit.call` and as JSON. Finite aquifers stay in `reservoir.forecast` with `ConstantProductivity`.
+- New and stable: `spatial.kriging_variance` gives the ordinary kriging variance of a map, in squared value units, and `spatial.convex_hull` gives the polygon around the samples, to mask extrapolated cells with `mask_centers`. Both also through `wellkit.call`. `interpolate` and `Grid` do not change. The variance does not measure a wrong variogram, and a cell inside the hull is not necessarily good.
+- Aquifer response, radial transient rates, `wellkit.spatial`, `wellkit.patterns` and `wellkit.sweep` are stable. Their changes are in [Moving from 0.6.0](#moving-from-060).
+
+#### Store results and run jobs
+
+- Library errors can be pickled, so a rejected job in a process pool returns its own
+  error instead of breaking the pool.
+- Include the `py.typed` marker for type checkers.
+- The source distribution no longer includes the test files.
+
+### Experimental
+
+Experimental names may change in any minor release.
+
+#### Monthly forecasts when a fit is not possible
+
+Read the [measured limits](docs/production-methods.md#compare-forecasts) first: in one field
+comparison the fallback policy forecast below reported production. That comparison was measured
+before `"auto"` became the default.
+
 - Add experimental `production.forecast_monthly_with_fallback` to try Recipe P and report whether the volumes came from a fit, an assumed decline, or the last rate.
 - Add the experimental `production.forecast_monthly_assumed_decline` fallback for a rate that jumped recently and left too few months to fit.
-- Add an opt-in monthly decision audit to `wellkit.call("decline.fit_monthly", request)`.
+- `forecast_monthly_with_fallback` follows wells over 10,000 bbl/d. Its `starting_rate_range` is `"auto"` by default, which uses the `"lease_scaled"` range if any reported month through `as_of` averages more than 10,000 bbl/d across its calendar days, and `"fixed"` (10 to 10,000 bbl/d) otherwise. The fixed range cannot start a curve above 10,000 bbl/d, so its forecast of those wells can be far too low or too high.
+  - You can also pass `"lease_scaled"` for any history, such as a small oil lease, or `"fixed"`. The result names the range used, never `"auto"`.
+  - A `volume_prediction_interval` calibration made with `"fixed"` forecasts does not describe the default for wells over 10,000 bbl/d. Pass `"fixed"` or rebuild the calibration.
+- The guide to a second fit that skips missing months says what it did to the error: more fits, but no reliable gain. The evidence is exploratory.
 
-- Add experimental certified transformed monthly Arps fits with declared b-grid selection.
-- Add experimental anchored Duong rate fits and comparisons of declared decline curves on reserved months.
+#### Other decline curves and fits
 
-- Add experimental history for declared reporting periods and midpoint Arps fitting with uniform or active-day weights.
-- Add experimental monthly history windows with separate training and validation releases, measured clock diagnostics, and bounded opt-in interpolation with provenance.
+- `decline.fit_monthly_rate_duong` fits anchored Duong rates and `DuongRateCandidate` compares them on reserved months.
+- Fit windowed Arps rate-time histories with seeded RANSAC, or with soft-L1 and bounds on b.
+- Fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong.
+- The smooth THM curve with nominal decline diagnostics and direct interval integration.
+- Segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
 - Add optional initial exponents, annual secant constructors and terminal phases for segmented and smooth THM. Allow modular THM fits to skip missing months while retaining calendar midpoint distances.
+- A free b (`b=None`) in `fit_cumulative_time` is experimental too.
 
-- Add signed nominal, secant and tangent conversions across fixed periods with explicit units.
+#### Histories, ageing and ratios
 
-- Add experimental cumulative-time Arps fitting and inverse rate-limited volume targets with explicit historical volume.
-- Add experimental windowed Arps rate-time fits with ordinary least squares, soft-L1 and seeded RANSAC, plus EUR sensitivity across explicit b scenarios and a common historical cutoff.
-- Add experimental fractional-age rate, cumulative and direct interval calculations for PLE, SEPD and Duong.
-- Add the experimental smooth THM curve with nominal decline diagnostics and direct interval integration. Add a log-time grid and Bourdet derivative for irregular samples.
-- Add experimental segmented THM on fractional days and a modular calendar-month forecast with exponential and THM fitting, explicit objectives and windows, and opt-in persistence.
-- Add NumPy and SciPy as runtime dependencies for numerical fitting. Wellkit loads them on demand.
-- Add experimental in-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
+- Monthly history with separate training and validation releases (stable, through `prepare_monthly_history`) has experimental measured clock diagnostics and bounded opt-in interpolation with provenance.
+- As-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts, from monthly availability or dated interruptions.
 
-- Add experimental single-well oil production paths from statistical Arps fits. Forecast monthly and cumulative volumes with seeded residuals, scheduled availability, and petroleum P90/P50/P10 summaries.
+#### Statistical decline
 
-- Add experimental single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors, and convergence diagnostics.
+- Single-well statistical Arps fits with explicit release cutoffs, production clocks, generalized-normal log-rate noise, configurable priors and convergence diagnostics.
+- Single-well oil production paths from those fits: monthly and cumulative volumes with seeded residuals, scheduled availability and petroleum P90/P50/P10 summaries.
+- In-memory statistical decline batches with per-well coverage, optional group median priors, and monthly and cumulative volume distributions from summed paths.
 
-- Add experimental as-of monthly exposure history and calendar or productive ageing for continuous multiphase forecasts. Supply monthly availability or dated interruptions.
+### Only if you used unreleased development builds
 
-- Add experimental oil- and gas-primary forecasts that integrate instantaneous surface ratios over calendar months, with one availability factor and a continuous capacity cutoff.
+None of this affects code written for 0.6.0.
 
-- Add experimental `wellkit.multiphase` forecasts for calendar-month associated gas and water from oil, or condensate and water from gas, using explicit surface ratios.
-- Add experimental `wellkit.ratio_fit` to derive and fit effective monthly ratios independently and project them for associated-phase forecasts.
-- Add experimental monthly ratio fit windows, dated exclusions, and water cut from liquid volumes.
-- Add experimental comparisons of declared monthly ratio fits on reserved months, ranked by associated-volume error conditional on actual primary volumes.
-- Validate gas reporting conditions and realized primary volumes when delivering fitted ratio schedules. Time-axis schedules remain portable across forecasts for the same months.
+- If you used these from the development branch: `fit_monthly_rate_transformed` is now `fit_monthly_rate_window` with `TransformedRateOptions`. `window_start`/`window_stop` are `start`/`stop`; `age_window_days` and `last_n` are gone, pass dates. `weights` are (date, weight) pairs; `half_life_months`, `base_weight` and, for intervals, `base_weight="active_days"` are gone, pass the weights. `primary`, `alternatives`, `decline.FitStart` and `decline.HistoricalRateFit` are gone: the public fits choose their starts and return `MonthlyRateFit`, `IntervalRateFit` or `DuongRateFit`. `decline.TransformedRateFit` and `decline.TransformedRateObservation` are gone too: a transformed fit returns `MonthlyRateFit`, with `HistoricalRateObservation` rows. `HistoricalRateFit.window_start`, `window_stop` and `objective_bbl_day2` are `MonthlyRateFit.start`, `stop` and `loss`; `IntervalRateFit.objective_bbl_day2` is `loss`. With a free b there is no model when it rests on a bound or cannot be identified.
+- If you used the experimental `decline.fit_rate_time_window` from the development branch after 0.6.0, it is gone. Call `decline.fit_rate_time(points, options, origin=start, start=start, stop=stop, b=b)`, or with `b_bounds`. It returns `RateTimeResidualFit`: `active_bounds` `(("b", "lower"),)` is now `active_constraints` `("b_lower",)`, with `rate_` for `q0_bbl_day` and `decline_` for `decline_per_day`. Fixed-b numbers do not change; a free b can now find a better minimum, and returns no model in the cases above.
+- `compare_monthly_rate_curves`, changes after 0.6.0 and before this release:
+  - **Renamed arguments:** `holdout_start` is now `test_start`, `cutoff` is now `test_stop` and `window_start` is now `start`. New optional `test_weights` takes (month, weight) pairs. `weights` are now (month, weight) pairs instead of a mapping: pass `tuple(mapping.items())`.
+  - **Removed arguments:** `include_refit` and `refit_weights`. To refit on the test months, call the fit with `cutoff=test_stop`: `decline.fit_monthly_rate_window(reports, history_start=history_start, cutoff=test_stop, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds, b_grid=candidate.b_grid)` for an `ArpsRateCandidate`, and `fit_monthly_rate_duong` with the same `history_start`, `cutoff` and `options` for a `DuongRateCandidate`. `last_n`, `half_life_months` and `base_weight` are removed, as in the monthly rate fit: pass `start` and `weights`.
+  - **Candidates:** `TransformedRateCandidate` is now `ArpsRateCandidate` with `TransformedRateOptions`. `primary` and `alternatives` are removed. A single candidate is accepted.
+  - **Removed results:** `order_status`, `required_months`, `rank`, `tied`, `refit`, `refit_failure`, `lower_objective_labels`, `warnings` (`far_from_training_rates`), `training_weighted_rmse_bbl_day` and `training_weighted_mean_error_bbl_day`. The tie margin and the warning were Wellkit rules. To order curves: `sorted((o for o in result.outcomes if o.errors), key=lambda o: o.errors[0].rmse)`. To repeat the former ties, start a new rank when `rmse - leader > 0.01 * leader + 1e-4 * R`, where `R` is the RMS `observed_rate_bbl_day` over the months in `fit_months`. The fit error is `outcome.fit.rmse_bbl_day` (`weighted_rmse_bbl_day` for Duong).
+  - **Renamed results:** `holdout_start` and `cutoff` are `test_start` and `test_stop`; `evaluation_months` is `test_rows`; `training_months` and `training_weights` are `fit_months` and `fit.observations` of each outcome; `history_rows` is new. `outcome.evaluation.rmse_bbl_day`, `mae_bbl_day` and `mean_error_bbl_day` are `outcome.errors[0].rmse`, `mae` and `mean_error`; `predicted_rates_bbl_day` is `outcome.predictions`, with `month` and `rate_bbl_day`. `RateCurveEvaluation` is removed and `RateCurveFailure` is `ComparisonFailure`.
+  - **`outcome.fit`** is a `MonthlyRateFit` or a `DuongRateFit` instead of `HistoricalRateFit` or `TransformedRateFit`.
+  - **A free-b fit that rests on a bound or cannot be identified is now a failed candidate** without errors, with `bound_limited` or `b_unidentified` in `failure.code`, as in the monthly rate fit.
+  - **A transformed candidate with a declared b is no longer screened for a vanishing curve**: it gets errors, and the fit keeps its `diagnostics`.
+  - **One or two test months now give errors.** Before, the errors were `None` below 3 months.
+- `compare_monthly_ratio_fits`, changes after 0.6.0 and before this release:
+  - **Renamed arguments:** `holdout_start` is now `test_start` and `cutoff` is now `test_stop`. New optional `test_weights` takes (month, weight) pairs.
+  - **Removed:** `order_status`, `required_months` and, on each outcome, `rank`, `tied` and `evaluation`. The 1 % tie margin was a Wellkit rule without a source. To order candidates: `sorted((o for o in result.outcomes if o.errors), key=lambda o: o.errors[0].rmse)`. To repeat the former ties, walk that list and start a new rank when `rmse - leader > 0.01 * leader + 1e-4 * R`, where `leader` is the RMSE that began the group and `R` is the RMS `associated_volume` of the `history_rows` with `scored` true. The former order needed at least 3 test months and 2 candidates with errors.
+  - **Renamed fields:** `holdout_start` and `cutoff` are `test_start` and `test_stop`; `training_months` and `evaluation_months` are `history_rows` and `test_rows`. The result adds `kind` and `test_weights`.
+  - **Errors:** `outcome.evaluation.associated_volume_rmse` and `ratio_rmse` are now `outcome.errors[0].rmse` and `outcome.errors[1].rmse`, each a new `decline.ErrorMeasures` with `mae`, `mean_error`, `unit` and `definition`; `outcome.evaluation.predictions` is `outcome.predictions`. Outcomes add `fit_months` and `test_months`.
+  - **One or two test months now give errors.** Before, RMSE was `None` below 3 months. A single candidate is now accepted.
+  - **A failed prediction** lists every month it could not predict in `failure.months`. `RatioCurveFailure` is now `decline.ComparisonFailure`, with `months` instead of `month`; `RatioCurveEvaluation` is removed.
+- Continuous forecasts, from the development branch: `InstantaneousConstant(kind, value)` is removed, use `ConstantRatio(kind, value)`; `minimum_primary_rate` is now `minimum_rate_bbl_day` for oil and `minimum_rate_scf_day` for gas.
+- `RatioFit` renames its private `_closing_balance` to the public `closing_primary_volume`, also as a constructor argument.
+- If you used the experimental Arps profiles from the development branch, after 0.6.0 and before this release:
+  - `GeneralArpsProfile(...)` is now `ArpsProfile(...)`, with the same arguments.
+  - `ArpsTransition(at_days, b, decline_per_day=d)` is now `ArpsSegment(at_days, b=b, decline_per_day=d)`.
+  - `transitions=` is now `segments=`.
+  - `ArpsParameter` and `parameter_descriptors()` were removed with no replacement. Names, units and limits are in the [Arps profile reference](docs/python-api/decline.md#arps-profiles-with-segments).
+  - On `ProductionCurve`, a negative elapsed day is now `invalid_time` instead of `before_anchor`, which now only means a date before `anchor`.
+- Rename the experimental multiphase result records to `PhaseForecast` and `PhaseForecastRow`.
+- A bad `start` or report month in monthly history now raises `invalid_history` instead of `invalid_month` or a date error, also through the experimental functions that prepare that history (`statistical_decline.fit_monthly` (not `decline.fit_monthly`), `forecast_batch`, the monthly rate fits and `compare_monthly_ratio_fits`).
+- Remove the experimental `production_clock.prepare_monthly_windows`, `PreparedHistory`, `HistoryWindow` and `PreparedHistoryRow`. Call `prepare_monthly_history(reports, start=start, cutoff=cutoff)` for the old `training.rows`, and `prepare_monthly_history(reports, start=cutoff, cutoff=validation_end, as_of=validation_as_of)` for the old `validation.rows`. Read `row.volume` where you read `row.observed.volume`.
+- Gap filling is now the experimental `production_clock.interpolate_monthly_history(rows, interpolation=HistoryInterpolation(...))`, which returns `InterpolatedHistoryRow(observed, estimate, interpolation_exclusion)`.
+- `forecast_monthly_with_fallback`, from the development branch: the default forecast changes for wells over 10,000 bbl/d and all other wells keep the same forecast. Pass `starting_rate_range="fixed"` to keep the former forecasts. `"fixed"` and `"lease_scaled"` give the same numbers as before.
+- `statistical_decline.objective`: It replaces the experimental `curve_loss`, and its arguments changed: `objective(theta, noise, rows)` is now `objective(theta, rows, loss=noise, weights=weights)`, and `curve_loss(theta, rows, power=2, scale="log")` is now `objective(theta, rows, loss=PowerLoss(2, "log"), weights=weights)`.
+- `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
 - Correct the experimental `fluids.water_viscosity_mccain` to use the published coefficient 0.9994, which raised its results by 0.32% to 0.54%. The function is removed in this same release (see above).
 
 ## [0.6.0] - 2026-12-19

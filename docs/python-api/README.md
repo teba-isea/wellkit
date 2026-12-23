@@ -10,6 +10,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.multiphase` | Forecast associated phases from monthly oil or gas volumes | [multiphase.md](multiphase.md) |
 | `wellkit.production_clock` | Prepare as-of monthly history (stable), fill short gaps and select a forecast clock | [production-clock.md](production-clock.md) |
 | `wellkit.statistical_decline` | Score a curve against data (stable), fit and simulate one well | [statistical-decline.md](../statistical-decline.md) |
+| `wellkit.statistical_batch` | Forecast a batch of wells with statistical decline (experimental) | [statistical-decline.md](../statistical-decline.md) |
 | `wellkit.ratio_fit` | Derive, fit and project effective associated-phase ratios | [ratio-fit.md](ratio-fit.md) |
 | `wellkit.decline` | Fit decline curves to monthly volumes or rate data, project them on a calendar, cut them at economic limits | [decline.md](decline.md) |
 | `wellkit.typewell` | Align well histories, compute P10/P50/P90 by month, fill event values, forecast the P50 well | [typewell.md](typewell.md) |

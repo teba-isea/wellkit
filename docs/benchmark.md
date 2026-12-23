@@ -31,7 +31,7 @@ outside the checkout. On this machine that was:
 ```sh
 uv build --wheel --out-dir /tmp/wellkit-bench/dist
 uv venv /tmp/wellkit-bench/venv --python 3.11
-uv pip install --python /tmp/wellkit-bench/venv/bin/python /tmp/wellkit-bench/dist/wellkit-0.6.0-py3-none-any.whl
+uv pip install --python /tmp/wellkit-bench/venv/bin/python /tmp/wellkit-bench/dist/wellkit-0.7.0-py3-none-any.whl
 cd /tmp/wellkit-bench
 /tmp/wellkit-bench/venv/bin/python -I /path/to/wellkit/evaluation/evaluate.py
 ```
@@ -52,9 +52,9 @@ fixed tolerances. NumPy and SciPy are installed with the wheel.
 /tmp/wellkit-bench/venv/bin/python -I /path/to/wellkit/evaluation/evaluate_segmented_thm.py
 ```
 
-## Results (Wellkit 0.6.0)
+## Results (Wellkit 0.7.0)
 
-Reproduced at the PR head on Python 3.11.15 using the installed wheel and the
+Reproduced on Python 3.11.15 on macOS using the installed 0.7.0 wheel and the
 `python -I /path/to/wellkit/evaluation/evaluate.py` command above.
 Protocol `wellkit-public-v2`: **41/41 checks passed**;
 overall `passed` is `true`.
@@ -108,12 +108,15 @@ produced by the command above and is not checked into the repository.
 
 ## Forecast bake-off (public data)
 
-Forecast bake-off results on public data come from the private lab harness and
-will be published here.
+The [monthly forecast guide](production-methods.md#compare-forecasts) reports
+aggregate results for the Texas oil lease comparison and the
+[lease-scaled starting-rate study](production-methods.md#starting-rate-range-for-small-oil-leases).
+The field-study inputs and runner are not in this repository. The evaluators
+here use synthetic cases.
 
 ## Open gaps
 
-These experimental specifications have open citation gaps. Some inherit
+These specifications have open citation gaps. Some inherit
 sources through linked contracts or cite a comparison without sourcing their
 implemented policies.
 
@@ -140,4 +143,4 @@ implemented policies.
 - `specs/pvt-vertical-pss.md`
 
 Stable-module specs that carry the statement **Method defined by Wellkit**:
-`specs/anchoring.md`, `specs/arps-monthly.md`, `specs/arps-schedule.md`, `specs/decline-rate-cum-active.md`, `specs/decline-rate-time-refinement.md`, `specs/forecast-limits.md`, `specs/series-calendar.md`, `specs/series-comparison.md`, `specs/series-discount.md`, `specs/series-interpolation.md`, `specs/series-numerics.md`, `specs/series-polynomial-fit.md`, `specs/series-reductions.md`, `specs/series-scaling.md`, `specs/typewell-alignment.md`, `specs/typewell-events.md`, `specs/typewell-forecast.md`, `specs/typewell-statistics.md`, `specs/workflow-controls.md`.
+`specs/anchoring.md`, `specs/arps-monthly.md`, `specs/arps-schedule.md`, `specs/decline-rate-cum-active.md`, `specs/decline-rate-time-refinement.md`, `specs/forecast-limits.md`, `specs/grid-overlay.md`, `specs/grid-subtract-aligned.md`, `specs/series-calendar.md`, `specs/series-comparison.md`, `specs/series-discount.md`, `specs/series-interpolation.md`, `specs/series-numerics.md`, `specs/series-polynomial-fit.md`, `specs/series-reductions.md`, `specs/series-scaling.md`, `specs/typewell-alignment.md`, `specs/typewell-events.md`, `specs/typewell-forecast.md`, `specs/typewell-statistics.md`, `specs/workflow-controls.md`.
