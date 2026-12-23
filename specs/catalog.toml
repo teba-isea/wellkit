@@ -64,6 +64,7 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = 1
 "ratio_fit.fit_monthly_ratio" = 1
 "ratio_fit.project_monthly_ratios" = 1
+"reservoir.aquifer_influx" = 1
 "reservoir.aquifer_response" = 1
 "reservoir.fit" = 1
 "reservoir.forecast" = 1
@@ -193,6 +194,8 @@ schema = 1
 "ratio_fit.derive_monthly_ratios" = "stable"
 "ratio_fit.fit_monthly_ratio" = "stable"
 "ratio_fit.project_monthly_ratios" = "stable"
+"reservoir.AquiferInflux" = "stable"
+"reservoir.AquiferInfluxSample" = "stable"
 "reservoir.AquiferResponse" = "stable"
 "reservoir.AquiferSample" = "stable"
 "reservoir.ConstantProductivity" = "stable"
@@ -204,6 +207,7 @@ schema = 1
 "reservoir.ForecastState" = "stable"
 "reservoir.FracturedSlabs" = "stable"
 "reservoir.InfiniteAquifer" = "stable"
+"reservoir.InfiniteRadialAquifer" = "stable"
 "reservoir.PSSState" = "stable"
 "reservoir.PhysicalFit" = "stable"
 "reservoir.PressureInterval" = "stable"
@@ -220,6 +224,7 @@ schema = 1
 "reservoir.VariablePSSState" = "stable"
 "reservoir.VerticalDisk" = "stable"
 "reservoir.VerticalRectangle" = "stable"
+"reservoir.aquifer_influx" = "stable"
 "reservoir.aquifer_response" = "stable"
 "reservoir.fit" = "stable"
 "reservoir.forecast" = "stable"
@@ -525,6 +530,12 @@ contracts = [
     "pvt-aquifer-rate-pressure",
     "wd-infinite-pressure",
 ]
+
+[workflows.aquifer_influx]
+purpose = "Water influx from an infinite radial aquifer under a boundary pressure history"
+example = "examples/aquifer_influx.py"
+routes = ["reservoir.aquifer_influx", "reservoir.InfiniteRadialAquifer"]
+contracts = ["pvt-aquifer-influx"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"

@@ -1,12 +1,13 @@
-"""Closed-tank reservoir physics: well productivity, forecasts, schedules, fits, radial and aquifer responses."""
+"""Closed-tank reservoir physics: well productivity, forecasts, schedules, fits, radial, aquifer responses and influx."""
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
-from math import isfinite
+from math import isfinite, pi
 from typing import Literal, Union
 
 from ._errors import WellkitError, _ValueRejection
 from ._validation import _iterable, shown as _shown
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
+from ._kernels.pvt.aquifer_influx import superposed_influx
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless
 from ._kernels.pvt.fetkovich_radial import physical_rate as _physical_rate
 from ._kernels.pvt.fetkovich_radial import radial_rate as _radial_rate
@@ -49,6 +50,7 @@ __all__ = [
     "RadialScales", "RadialRate", "RadialSurfaceRate", "RadialMeanRate",
     "radial_rate", "radial_surface_rate", "radial_mean_rate",
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
+    "InfiniteRadialAquifer", "AquiferInfluxSample", "AquiferInflux", "aquifer_influx",
 ]
 
 for _record in (RadialScales, RadialRate, RadialSurfaceRate, RadialMeanRate, ConstitutivePoint,
@@ -850,6 +852,160 @@ def aquifer_response(times_d: tuple[float, ...], *,
 
 
 aquifer_response.__stability__ = "stable"
+
+
+@dataclass(frozen=True, kw_only=True)
+class InfiniteRadialAquifer:
+    """Homogeneous aquifer around a circular reservoir, with no outer limit.
+
+    ``inner_radius_m`` is the radius of the reservoir-aquifer boundary.
+    ``circle_fraction`` is the open part of that circle: 1 for a full circle,
+    0.5 for a reservoir against a straight sealing fault.
+    ``total_compressibility_per_pa`` is water plus rock.
+    """
+    __stability__ = "stable"
+
+    permeability_m2: float
+    porosity: float
+    viscosity_pa_s: float
+    total_compressibility_per_pa: float
+    thickness_m: float
+    inner_radius_m: float
+    circle_fraction: float
+
+    def __post_init__(self):
+        for name, unit in (("permeability_m2", "m2"), ("porosity", "dimensionless"),
+                           ("viscosity_pa_s", "Pa*s"), ("total_compressibility_per_pa", "1/Pa"),
+                           ("thickness_m", "m"), ("inner_radius_m", "m"),
+                           ("circle_fraction", "dimensionless")):
+            value = _number(getattr(self, name), "invalid_aquifer", name, unit, positive=True)
+            if unit == "dimensionless" and value > 1:
+                raise _rejection("invalid_aquifer", f"{name} must be above 0 and at most 1, "
+                                 f"got {value}", name, value=value, unit=unit, limit=1.0)
+            object.__setattr__(self, name, value)
+
+
+@dataclass(frozen=True, kw_only=True)
+class AquiferInfluxSample:
+    """Water that has entered the reservoir up to ``time_s``, at reservoir conditions."""
+    __stability__ = "stable"
+
+    time_s: float
+    time_d: float
+    boundary_pressure_pa: float
+    cumulative_influx_m3: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class AquiferInflux:
+    __stability__ = "stable"
+
+    aquifer: InfiniteRadialAquifer
+    initial_pressure_pa: float
+    influx_constant_m3_per_pa: float
+    samples: tuple[AquiferInfluxSample, ...]
+
+
+def aquifer_influx(times_s: tuple[float, ...], boundary_pressures_pa: tuple[float, ...], *,
+                   initial_pressure_pa: float, aquifer: InfiniteRadialAquifer) -> AquiferInflux:
+    """Cumulative water influx from an infinite radial aquifer under a pressure history.
+
+    ``boundary_pressures_pa`` are absolute pressures at the reservoir-aquifer
+    boundary at ``times_s``, which start at 0 s. Before 0 s the aquifer is at rest at
+    ``initial_pressure_pa``. A first pressure below it is a sudden step at 0 s. With
+    varying pressures that step goes to the mean pressure of the first interval.
+
+    Between two times the pressure is held at the mean of its two ends, and the
+    steps are superposed (van Everdingen and Hurst, 1949). In a steady decline this
+    gives too little water: up to 25 % at the end of the first interval, falling as
+    intervals accumulate. Interpolate the pressures to shorter intervals to see
+    whether the answer moves. The arithmetic itself is within 4e-5 of the sum of the
+    absolute contributions of the steps.
+
+    The result does not say whether the aquifer is infinite, radial or large enough,
+    and no input can show when its outer limit is felt. Once a sealed limit is felt the
+    influx is too high. For a finite aquifer use ``forecast`` with ``ConstantProductivity``. The
+    pressure is that of the original boundary, not the average reservoir pressure.
+    Negative influx is water returned to the aquifer.
+    """
+    if type(aquifer) is not InfiniteRadialAquifer:
+        raise _rejection("unsupported_aquifer", "aquifer must be an InfiniteRadialAquifer, got "
+                         f"{type(aquifer).__name__}. For a finite aquifer use reservoir.forecast "
+                         "with ConstantProductivity", "aquifer")
+    initial = _number(initial_pressure_pa, "invalid_pressure", "initial_pressure_pa", "Pa",
+                      minimum=0)
+    times = tuple(_number(value, "invalid_time", f"times_s[{index}]", "s", minimum=0)
+                  for index, value in enumerate(
+        _items(times_s, "invalid_time", "times_s", "a sequence of times in s", unit="s")))
+    pressures = tuple(_number(value, "invalid_pressure", f"boundary_pressures_pa[{index}]", "Pa",
+                              minimum=0)
+                      for index, value in enumerate(
+        _items(boundary_pressures_pa, "invalid_pressure", "boundary_pressures_pa",
+               "a sequence of pressures in Pa", unit="Pa")))
+    if not times or times[0] != 0:
+        raise _rejection("invalid_time", "times_s must start at 0 s, got "
+                         f"{f'{times[0]} s' if times else 'no times'}", "times_s", unit="s",
+                         limit=0.0)
+    if len(pressures) != len(times):
+        raise _rejection("invalid_pressure", "boundary_pressures_pa must have one pressure per "
+                         f"time, got {len(pressures)} pressures for {len(times)} times",
+                         "boundary_pressures_pa", limit=len(times))
+    for index in range(1, len(times)):
+        if times[index] <= times[index - 1]:
+            raise _rejection("invalid_time", f"times_s[{index}] must be above times_s[{index - 1}] "
+                             f"= {times[index - 1]} s, got {times[index]} s", f"times_s[{index}]",
+                             value=times[index], unit="s", limit=times[index - 1])
+    compressibility = aquifer.total_compressibility_per_pa
+    for index, pressure in enumerate(pressures):
+        if compressibility * abs(initial - pressure) > 0.1:
+            raise _rejection(
+                "invalid_domain", f"boundary_pressures_pa[{index}] = {pressure} Pa: "
+                "total_compressibility_per_pa times its change from initial_pressure_pa must be "
+                "at most 0.1 for a slightly compressible aquifer",
+                f"boundary_pressures_pa[{index}]", value=pressure, unit="Pa")
+    exact = {f.name: Fraction(getattr(aquifer, f.name)) for f in fields(aquifer)}
+    storage = (exact["porosity"] * exact["total_compressibility_per_pa"]
+               * exact["inner_radius_m"] ** 2)
+    scale = _influx_scale(storage * exact["viscosity_pa_s"] / exact["permeability_m2"],
+                          "time_scale_s")
+    constant = _influx_scale(2 * Fraction(pi) * storage * exact["thickness_m"]
+                             * exact["circle_fraction"], "influx_constant_m3_per_pa")
+    for index in range(1, len(times)):
+        interval_d, elapsed_d = (times[index] - times[index - 1]) / scale, times[index] / scale
+        if interval_d < 1e-8 or elapsed_d > 1e6:
+            raise _rejection(
+                "invalid_domain", f"times_s[{index}] = {times[index]} s: the interval before it "
+                f"is t_D = {interval_d:.6g} and the time since 0 s is t_D = {elapsed_d:.6g}. "
+                "Expected intervals of at least 1e-8 and times of at most 1e6, that is "
+                f"{1e-8 * scale:.6g} s and {1e6 * scale:.6g} s for this aquifer",
+                f"times_s[{index}]", value=times[index], unit="s")
+    held = [initial] + [before + (after - before) / 2
+                        for before, after in zip(pressures, pressures[1:])]
+    drops = [before - after for before, after in zip(held, held[1:])]
+    if not isfinite(constant * (1e6 * sum(map(abs, drops)))):
+        raise _rejection("model_range", "the influx is outside floating-point range; check the "
+                         "units of the inputs", "boundary_pressures_pa")
+    return AquiferInflux(
+        aquifer=aquifer, initial_pressure_pa=initial, influx_constant_m3_per_pa=constant,
+        samples=tuple(
+            AquiferInfluxSample(time_s=time, time_d=time / scale, boundary_pressure_pa=pressure,
+                                cumulative_influx_m3=constant * total)
+            for time, pressure, total in zip(times, pressures,
+                                             superposed_influx(times, drops, scale))))
+
+
+aquifer_influx.__stability__ = "stable"
+
+
+def _influx_scale(value: Fraction, name: str) -> float:
+    try:
+        result = float(value)
+    except OverflowError:
+        result = 0.0
+    if not 1e-290 < result < 1e290:
+        raise _rejection("model_range", f"{name} of the aquifer is outside floating-point range; "
+                         "check the units of its properties", "aquifer")
+    return result
 
 
 _warn_on_experimental_exports(__name__)

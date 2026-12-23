@@ -1,6 +1,6 @@
 # `wellkit.reservoir`
 
-Single-phase closed-tank physics. A well spec gives a pseudo-steady-state (PSS) productivity J. A tank with storage S and constant J turns a bottomhole pressure into average pressure, rate and cumulative volume. The module also covers pressure steps and ramps, tabulated S(p) and J(p), physical type-curve fits, the Fetkovich radial transient rate and dimensionless aquifer responses.
+Single-phase closed-tank physics. A well spec gives a pseudo-steady-state (PSS) productivity J. A tank with storage S and constant J turns a bottomhole pressure into average pressure, rate and cumulative volume. The module also covers pressure steps and ramps, tabulated S(p) and J(p), physical type-curve fits, the Fetkovich radial transient rate, dimensionless aquifer responses and water influx from an infinite aquifer.
 
 Tank forecasts and fits use reservoir volumes. The radial transient route `radial_surface_rate` reports surface m³/s using the supplied formation volume factor B. Keep that basis with every stored rate. Choose the geometry and fluid inputs explicitly. Rejections raise `wellkit.WellkitError`, usually with a stable `error.code`. All results are frozen dataclasses, and `dataclasses.asdict` turns each one into JSON-ready data.
 
@@ -12,6 +12,7 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 | [`fit`](#fit) | Bounded S or J,S fit to rate, pressure or cumulative data | [pvt-physical-typecurve-observables](../../specs/pvt-physical-typecurve-observables.md) |
 | [`radial_rate`, `radial_surface_rate`, `radial_mean_rate`](#radial-transient) | Constant-pwf radial rate, infinite exterior | [fetkovich-radial](../../specs/fetkovich-radial.md) |
 | [`aquifer_response`](#aquifer_response) | Dimensionless Wd or pD, infinite or sealed exterior | [pvt-aquifer-coverage-contract](../../specs/pvt-aquifer-coverage-contract.md) |
+| [`aquifer_influx`](#aquifer_influx) | Water influx under a boundary pressure history, infinite radial aquifer | [pvt-aquifer-influx](../../specs/pvt-aquifer-influx.md) |
 
 Units are SI (Pa, m3, s, m2, Pa*s).
 
@@ -19,8 +20,8 @@ Units are SI (Pa, m3, s, m2, Pa*s).
 `VerticalDisk`, `FracturedSlabs` or `ConstantProductivity` well. `FracturedRectangle`
 and the three horizontal wells warn on their first call: no published case inside
 their accepted range has been checked.
-`forecast_tabulated`, the three radial transient functions and `aquifer_response`
-are stable. See [API stability](../stability.md).
+`forecast_tabulated`, the three radial transient functions, `aquifer_response` and
+`aquifer_influx` are stable. See [API stability](../stability.md).
 
 ## Well specs
 
@@ -117,7 +118,7 @@ result.states[0].rate_m3_per_s   # 173.57588823428847, after the step
 
 To convert field units: 1 psi = 6894.757293168 Pa, 1 bbl = 0.158987294928 m³ and 1 day = 86400 s. So J in bbl/(day·psi) is multiplied by 0.158987294928/86400/6894.757293168, and S in bbl/psi by 0.158987294928/6894.757293168.
 
-The [published case](../../specs/pvt-pss-material-balance.md#published-case) reproduces a Fetkovich finite-aquifer tutorial.
+The [published case](../../specs/pvt-pss-material-balance.md#published-case) reproduces a Fetkovich finite-aquifer tutorial. For water influx from a finite aquifer, take the aquifer as the tank: `ConstantProductivity` holds its J, `storage_m3_per_pa` is its water volume times total compressibility, `bottomhole_pressure_pa` is the pressure at the reservoir boundary and `cumulative_m3` is the influx. For an infinite aquifer use [`aquifer_influx`](#aquifer_influx).
 
 ## `forecast_tabulated`
 
@@ -282,5 +283,55 @@ reservoir.aquifer_response([0.1, 1], inner_boundary="constant_rate",
 ```
 
 The runnable [example](../../examples/radial_aquifer.py) uses both groups.
+
+## `aquifer_influx`
+
+```python
+aquifer_influx(times_s, boundary_pressures_pa, *, initial_pressure_pa, aquifer) -> AquiferInflux
+```
+
+Cumulative water that enters a circular reservoir from an infinite radial aquifer while the pressure at their boundary changes. It superposes the `pressure_step` response of `aquifer_response`, as van Everdingen and Hurst did in 1949.
+
+| Input | Meaning |
+| --- | --- |
+| `times_s` | Elapsed seconds, increasing, the first exactly 0 |
+| `boundary_pressures_pa` | Absolute pressure at the reservoir-aquifer boundary at each time |
+| `initial_pressure_pa` | Pressure of the whole aquifer before 0 s. A first boundary pressure below it is a sudden step at 0 s |
+| `aquifer` | `InfiniteRadialAquifer(permeability_m2, porosity, viscosity_pa_s, total_compressibility_per_pa, thickness_m, inner_radius_m, circle_fraction)` |
+
+`total_compressibility_per_pa` is water plus rock. `inner_radius_m` is the reservoir radius. `circle_fraction` is the angle open to the aquifer divided by 360°, above 0 and at most 1.
+
+`AquiferInflux` has `aquifer`, `initial_pressure_pa`, `influx_constant_m3_per_pa` (2π·φ·c_t·h·r²·fraction) and `samples`. Each `AquiferInfluxSample` has `time_s`, `time_d`, `boundary_pressure_pa` and `cumulative_influx_m3`, at reservoir conditions. Water that returns to the aquifer lowers the cumulative, which can become negative.
+
+```python
+aquifer = reservoir.InfiniteRadialAquifer(
+    permeability_m2=1e-13, porosity=0.2, viscosity_pa_s=8e-4, total_compressibility_per_pa=1e-9,
+    thickness_m=10, inner_radius_m=1000, circle_fraction=0.5)
+month = 30.4375 * 86400
+result = reservoir.aquifer_influx([0, month, 2 * month, 3 * month], [2e7, 1.98e7, 1.95e7, 1.93e7],
+                                  initial_pressure_pa=2e7, aquifer=aquifer)
+result.samples[-1].cumulative_influx_m3   # about 11547.6
+```
+
+**Check the time step.** Between two times the pressure is held at the mean of its two ends. In a steady decline that gives too little water: up to 25 % at the end of the first interval, and under 0.3 % after 24 equal intervals. To test your history, interpolate the pressures to shorter intervals and call again. The [specification](../../specs/pvt-aquifer-influx.md#time-step) has the measured table.
+
+**Numerical error.** Up to 4e-5 of the sum of the absolute contributions of the steps. Ten years of monthly pressures take about 1 s of processor time on the first call. Cost grows with the square of the number of times.
+
+**What the result does not say.**
+
+- Whether the aquifer is infinite. Once a sealed outer limit is felt, the influx is too high. A sealed aquifer with an outer radius 5 to 20 times the inner one has taken in 1 % less from t_D = 0.22 to 0.35 times that ratio squared.
+- What a finite aquifer gives. Use [`forecast`](#forecast) with `ConstantProductivity`. `SealedAquifer` is not accepted here.
+- Influx from below the reservoir or from a linear aquifer.
+- The boundary pressure. An average reservoir pressure is not the pressure at the original boundary.
+- How uncertain the aquifer properties are. Influx is proportional to `influx_constant_m3_per_pa`, and permeability also moves it.
+
+Rejections:
+- An `aquifer` of any other type (`unsupported_aquifer`), or a property that is not above 0, or a fraction or porosity above 1 (`invalid_aquifer`).
+- Times that do not start at 0 or do not increase (`invalid_time`).
+- A negative pressure, or a number of pressures different from the number of times (`invalid_pressure`).
+- An interval under t_D = 1e-8, a time over t_D = 1e6, or a pressure change with c_t·Δp above 0.1 (`invalid_domain`).
+- An aquifer or influx outside floating-point range (`model_range`).
+
+The runnable [example](../../examples/aquifer_influx.py) repeats a published case and then uses a time step ten times shorter.
 
 Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module.

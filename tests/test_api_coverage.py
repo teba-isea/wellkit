@@ -95,7 +95,8 @@ class PublicSurfaceTests(unittest.TestCase):
                           "HorizontalAnisotropic", "HorizontalPartial", "FracturedSlabs",
                           "FracturedRectangle", "ConstantProductivity", "FitStorage",
                           "FitProductivityAndStorage", "InfiniteAquifer", "SealedAquifer",
-                          "RadialScales", "PressureInterval", "TabulatedOptions"),
+                          "RadialScales", "PressureInterval", "TabulatedOptions",
+                          "InfiniteRadialAquifer"),
         }
         names = set()
         for name, symbols in specs.items():

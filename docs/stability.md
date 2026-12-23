@@ -200,6 +200,8 @@ deprecation policy as any other stable API.
 | `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
 | `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
 | `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
+| `wellkit.reservoir.AquiferInflux` | Stable export |
+| `wellkit.reservoir.AquiferInfluxSample` | Stable export |
 | `wellkit.reservoir.AquiferResponse` | Stable export |
 | `wellkit.reservoir.AquiferSample` | Stable export |
 | `wellkit.reservoir.ConstantProductivity` | Stable export |
@@ -211,6 +213,7 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.ForecastState` | Stable export |
 | `wellkit.reservoir.FracturedSlabs` | Stable export |
 | `wellkit.reservoir.InfiniteAquifer` | Stable export |
+| `wellkit.reservoir.InfiniteRadialAquifer` | Stable export |
 | `wellkit.reservoir.PSSState` | Stable export |
 | `wellkit.reservoir.PhysicalFit` | Stable export |
 | `wellkit.reservoir.PressureInterval` | Stable export |
@@ -227,6 +230,7 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.VariablePSSState` | Stable export |
 | `wellkit.reservoir.VerticalDisk` | Stable export |
 | `wellkit.reservoir.VerticalRectangle` | Stable export |
+| `wellkit.reservoir.aquifer_influx` | Stable export |
 | `wellkit.reservoir.aquifer_response` | Stable export |
 | `wellkit.reservoir.fit` | Stable export |
 | `wellkit.reservoir.forecast` | Stable export |

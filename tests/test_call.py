@@ -40,6 +40,9 @@ METHOD = {"missing": "raise"}
 BASIS = mp.GasStandard(14.73, 60)
 WELL = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=0.001,
                                    well_radius_m=0.1, side_x_m=1000, side_y_m=1000, skin=1)
+AQUIFER = reservoir.InfiniteRadialAquifer(
+    permeability_m2=1e-13, porosity=0.2, viscosity_pa_s=0.001, total_compressibility_per_pa=1e-9,
+    thickness_m=10, inner_radius_m=600, circle_fraction=1)
 MEMBERSHIPS = (pt.Membership("C", "A", JAN, None, .75, .1),)
 COMPLETION_VOLUMES = (pt.CompletionVolume(JAN, "C", 100, 200),)
 KEY = pt.PatternKey("S", "A")
@@ -204,6 +207,9 @@ REQUESTS = {
         "options": reservoir.TabulatedOptions(max_evaluations=5000),
     },
     "reservoir.productivity": {"well": WELL},
+    "reservoir.aquifer_influx": {
+        "times_s": (0.0, 2.6e6, 5.2e6), "boundary_pressures_pa": (2e7, 1.99e7, 1.97e7),
+        "initial_pressure_pa": 2e7, "aquifer": AQUIFER},
     "reservoir.aquifer_response": {
         "times_d": (0.0, 0.1, 1.0), "inner_boundary": "pressure_step",
         "exterior": reservoir.SealedAquifer(radius_ratio=2)},
@@ -420,6 +426,8 @@ def test_json_call_matches_python_and_carries_contract(name):
      "invalid_domain", "elapsed_s", ("1e-05 s", "t_D from 0.01")),
     ("reservoir.radial_mean_rate", {"start_time_d": 0.5},
      "invalid_domain", "start_time_d", ("0.5", "1 to 1e6")),
+    ("reservoir.aquifer_influx", {"times_s": [0, 2.6e6, 5.2e15]},
+     "invalid_domain", "times_s[2]", ("5200000000000000.0 s", "at most 1e6", "for this aquifer")),
     ("reservoir.aquifer_response", {"times_d": [200]},
      "invalid_domain", "times_d", ("200", "0.001 to 100")),
     ("ratio_fit.derive_monthly_ratios", {"allow_missing_associated": 1},

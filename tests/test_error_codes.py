@@ -41,6 +41,7 @@ PROMOTED_SOURCES = {
         "productivity", "_productivity", "_warn_well", "_items", "_number",
         "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
         "_observed", "_bounds", "fit", "aquifer_response",
+        "InfiniteRadialAquifer", "aquifer_influx", "_influx_scale",
     },
     "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_items", "_number", "_exhausted", "_out"},
     "_kernels/production_clock.py": {

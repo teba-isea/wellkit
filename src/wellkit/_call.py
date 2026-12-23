@@ -72,6 +72,7 @@ _OPERATIONS = {
     "ratio_fit.derive_monthly_ratios": (ratio_fit.derive_monthly_ratios, 1),
     "ratio_fit.fit_monthly_ratio": (ratio_fit.fit_monthly_ratio, 1),
     "ratio_fit.project_monthly_ratios": (ratio_fit.project_monthly_ratios, 1),
+    "reservoir.aquifer_influx": (reservoir.aquifer_influx, 1),
     "reservoir.aquifer_response": (reservoir.aquifer_response, 1),
     "reservoir.fit": (reservoir.fit, 1),
     "reservoir.forecast": (reservoir.forecast, 1),

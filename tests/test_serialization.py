@@ -131,10 +131,14 @@ SCALES = reservoir.RadialScales(
     bottomhole_pressure_pa=1e7, formation_volume_factor_m3_m3=1.2)
 SEALED = reservoir.aquifer_response([0.1, 1], inner_boundary="constant_rate",
                                     exterior=reservoir.SealedAquifer(radius_ratio=2))
+INFLUX = reservoir.aquifer_influx(
+    [0, 1e6], [2e7, 1.9e7], initial_pressure_pa=2e7, aquifer=reservoir.InfiniteRadialAquifer(
+        permeability_m2=1e-13, porosity=0.2, viscosity_pa_s=0.001,
+        total_compressibility_per_pa=1e-9, thickness_m=10, inner_radius_m=600, circle_fraction=1))
 RADIAL_RECORDS = (
     SCALES, reservoir.radial_rate(2), reservoir.radial_surface_rate(3600, scales=SCALES),
     reservoir.radial_mean_rate(1, 20), SEALED, SEALED.exterior, SEALED.samples[0],
-    reservoir.InfiniteAquifer(),
+    reservoir.InfiniteAquifer(), INFLUX, INFLUX.aquifer, INFLUX.samples[1],
 )
 
 DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,

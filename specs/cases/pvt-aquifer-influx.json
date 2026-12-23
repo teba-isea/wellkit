@@ -1,0 +1,157 @@
+{
+ "description": "Printed values of a published solved case, and expected values from an independent inversion.",
+ "sources": {
+  "mosul_8a": "University of Mosul, reservoir engineering, Tutorial Lec. 8A, https://uomosul.edu.iq/science/wp-content/uploads/sites/12/2025/03/Tutorial-Lec-8A-.docx, read 2026-12-23, SHA-256 a1c8c638a7a27e5660d0f2935a45dd676219bfd88f8efa9480d95a10f8483c6e: Table 4.4 and the images of the worked solution.",
+  "inversion": "Fixed Talbot contour with SciPy Bessel functions, as in evaluation/evaluate_aquifer_influx.py; not Wellkit."
+ },
+ "units": {
+  "md_m2": 9.869233e-16,
+  "ft_m": 0.3048,
+  "psi_pa": 6894.757293168,
+  "bbl_m3": 0.158987294928,
+  "cp_pa_s": 0.001,
+  "day_s": 86400
+ },
+ "mosul_8a": {
+  "permeability_md": 100,
+  "porosity": 0.2,
+  "viscosity_cp": 0.8,
+  "total_compressibility_per_psi": 1e-06,
+  "thickness_ft": 25,
+  "radius_ft": 2000,
+  "circle_fraction": 1,
+  "times_days": [
+   0,
+   182.5,
+   365,
+   547.5,
+   730
+  ],
+  "boundary_pressures_psi": [
+   2500,
+   2490,
+   2472,
+   2444,
+   2408
+  ],
+  "printed_influx_constant_bbl_per_psi": 22.4,
+  "printed_time_d_per_day": 0.9888,
+  "printed_pressure_drops_psi": [
+   5,
+   14,
+   23,
+   32
+  ],
+  "printed_response_d": [
+   69.638,
+   123.69,
+   174,
+   222.14
+  ],
+  "printed_influx_bbl": [
+   7798.56,
+   35691.75,
+   94154.677,
+   193088.47
+  ],
+  "inversion_response_d": [
+   69.467772,
+   123.354342,
+   173.494677,
+   221.464482
+  ],
+  "inversion_influx_bbl": [
+   7774.021,
+   35571.634,
+   93828.245,
+   192400.968
+  ],
+  "printed_table_rows": [
+   [
+    180,
+    69.512
+   ],
+   [
+    185,
+    71.09
+   ]
+  ],
+  "inversion_table_rows": [
+   [
+    180,
+    69.324152
+   ],
+   [
+    185,
+    70.89922
+   ]
+  ]
+ },
+ "steady_decline": {
+  "description": "Exact dimensionless influx for a boundary drawdown equal to t_D: the integral of W_D.",
+  "rows": [
+   [
+    0.01,
+    0.000776895957463
+   ],
+   [
+    0.12,
+    0.034711403476
+   ],
+   [
+    3.6,
+    7.87459459402
+   ],
+   [
+    120,
+    3339.70590495
+   ],
+   [
+    3600,
+    1713661.45715
+   ]
+  ]
+ },
+ "unit_step": [
+  [
+   1e-08,
+   0.000112842916616
+  ],
+  [
+   1e-05,
+   0.003573245265
+  ],
+  [
+   0.01,
+   0.117749607269
+  ],
+  [
+   0.046415888336127795,
+   0.26548221698
+  ],
+  [
+   0.05,
+   0.276391906823
+  ],
+  [
+   0.3,
+   0.756395548903
+  ],
+  [
+   7,
+   5.73729598161
+  ],
+  [
+   250,
+   90.8698320101
+  ],
+  [
+   20000.0,
+   4088.23283573
+  ],
+  [
+   1000000.0,
+   146263.130253
+  ]
+ ]
+}
