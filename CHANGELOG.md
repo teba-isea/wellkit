@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- All of `wellkit.fluids` is now stable: using it no longer emits an `ExperimentalWarning`.
+- `fluids.binary_gas_viscosity` is now stable, with `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity` and `FirstDensityViscosity`, also through `wellkit.call` and as JSON. It takes the data of any pair; only CO2/N2 was checked. Changes from 0.6.0:
+  - **`FirstDensity` takes `pure_co_volumes_m3_per_mol=(b11, b22)` and `cross_co_volume_m3_per_mol=b12`** instead of `co_volumes_m3_per_mol=(b11, b22, b12)`, whose order was easy to mistake.
+  - The density limit is 670 mol/m3 instead of 300.
 - `fluids.gas_from_composition` is now stable, with `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `PRGasVolume` and `CompositionGasState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
   - **A cubic with three real roots is no longer refused outright.** The gas root is used when it has a lower Gibbs energy than the liquid-like root of the same composition, and `root_policy` says so. This is not a flash. Otherwise the code is `gas_root_not_stable`, which replaces `non_unique_root`.
   - **If only the standard conditions lack a gas root**, the reservoir state is returned: `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` are `None` and `standard_unavailable_reason` says why. 0.6.0 raised.

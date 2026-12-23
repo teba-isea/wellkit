@@ -30,6 +30,7 @@ schema = 1
 "fluids.water_solution_gas_mccain" = 1
 "fluids.water_viscosity_kestin" = 1
 "fluids.gas_from_composition" = 1
+"fluids.binary_gas_viscosity" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
 "multiphase.forecast_gas_continuous" = 1
@@ -113,7 +114,7 @@ schema = 1
 "decline" = "stable"
 "typewell" = "stable"
 "series" = "stable"
-"fluids" = "experimental"
+"fluids" = "stable"
 "reservoir" = "experimental"
 "spatial" = "stable"
 "sweep" = "stable"
@@ -164,31 +165,6 @@ schema = 1
 "decline.fit_monthly_rate_transformed" = "experimental"
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
-"fluids.BlackOil" = "stable"
-"fluids.ComponentMolarMass" = "stable"
-"fluids.CompositionGasState" = "stable"
-"fluids.FreeGasVolumeFactor" = "stable"
-"fluids.GasFormationVolumeFactor" = "stable"
-"fluids.GravityGasState" = "stable"
-"fluids.OilState" = "stable"
-"fluids.PRComponent" = "stable"
-"fluids.PRGasVolume" = "stable"
-"fluids.PRInteraction" = "stable"
-"fluids.PseudocriticalProperties" = "stable"
-"fluids.WaterEquilibrium" = "stable"
-"fluids.WaterState" = "stable"
-"fluids.WaterVolumetrics" = "stable"
-"fluids.gas_from_composition" = "stable"
-"fluids.gas_from_gravity" = "stable"
-"fluids.gas_pseudocritical_mccain" = "stable"
-"fluids.gas_volume_factor_from_z" = "stable"
-"fluids.gas_z_kareem" = "stable"
-"fluids.oil" = "stable"
-"fluids.oil_bubblepoint" = "stable"
-"fluids.water" = "stable"
-"fluids.water_saturated_volumetrics_mccain" = "stable"
-"fluids.water_solution_gas_mccain" = "stable"
-"fluids.water_viscosity_kestin" = "stable"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -611,6 +587,12 @@ contracts = [
     "pvt-gas-composition-state",
     "pvt-gas-composition-evidence",
 ]
+
+[workflows.binary_viscosity]
+purpose = "Binary gas viscosity from supplied transport data"
+example = "examples/binary_gas_viscosity.py"
+routes = ["fluids.binary_gas_viscosity"]
+contracts = ["pvt-dilute-gas-mixture-viscosity", "pvt-first-density-gas-viscosity"]
 
 [workflows.black_oil]
 purpose = "Black-oil Pb, Rs, Bo, compressibility and viscosity from correlations"

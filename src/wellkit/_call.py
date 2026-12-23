@@ -32,6 +32,7 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "fluids.binary_gas_viscosity": (fluids.binary_gas_viscosity, 1),
     "fluids.gas_from_composition": (fluids.gas_from_composition, 1),
     "fluids.gas_from_gravity": (fluids.gas_from_gravity, 1),
     "fluids.gas_pseudocritical_mccain": (fluids.gas_pseudocritical_mccain, 1),

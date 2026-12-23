@@ -2,7 +2,7 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-The water and gas-from-gravity correlations are stable, with their records and `wellkit.call` operations: `water`, `water_viscosity_kestin`, `water_saturated_volumetrics_mccain`, `water_solution_gas_mccain`, `gas_from_gravity`, `gas_pseudocritical_mccain`, `gas_z_kareem`, `gas_volume_factor_from_z` and the input record `FreeGasVolumeFactor`. So are `oil`, `oil_bubblepoint` and their records `BlackOil` and `OilState`. The composition functions are experimental.
+Every export of `fluids` is stable, with its records and `wellkit.call` operations.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
@@ -21,7 +21,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
 | Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
-| Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 300 mol/m³ |
+| Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 670 mol/m³; only CO₂/N₂ checked |
 
 `oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations and accept only the intersection of their windows, except that `oil`, `water` and `gas_from_gravity` return `viscosity_cp=None` outside the viscosity data. The other operations expose one correlation each, for cases a state route rejects.
 
@@ -386,14 +386,16 @@ fluids.binary_gas_viscosity(components, *, interaction_viscosity_pa_s, cross_sec
                             temperature_k, model) -> DiluteViscosity | FirstDensityViscosity
 ```
 
-This gives the kinetic-theory viscosity of a binary gas from external transport data (Vogel, Bich and Hellmann 2023). It has two models:
+Stable, also through `wellkit.call`. This gives the kinetic-theory viscosity of a binary gas from transport data you supply (Vogel, Bich and Hellmann 2023). The equations hold for any pair and no species data is built in. **Only CO₂/N₂ was checked against measurements**; for another pair the result is only as good as your data and is unchecked.
 
 | Model | Controls | Result |
 | --- | --- | --- |
 | `DiluteLimit()` | none | `DiluteViscosity`: zero-density viscosity |
-| `FirstDensity(contact_diameters_m, co_volumes_m3_per_mol, molar_density_mol_m3)` | two contact diameters in m, thermal co-volumes (b11, b22, b12) in m³/mol, molar density 0–300 mol/m³ | `FirstDensityViscosity`: μ0 + μ1·ρ, with `zero_density_viscosity_pa_s`, `first_density_coefficient_pa_s_m3_per_mol` and `density_correction_pa_s` |
+| `FirstDensity(contact_diameters_m, pure_co_volumes_m3_per_mol, cross_co_volume_m3_per_mol, molar_density_mol_m3)` | two contact diameters in m and two thermal co-volumes in m³/mol, both in the order of `components`; the co-volume of the unlike pair; molar density 0–670 mol/m³ | `FirstDensityViscosity`: μ0 + μ1·ρ, with `zero_density_viscosity_pa_s`, `first_density_coefficient_pa_s_m3_per_mol`, `density_correction_pa_s` and `co_volumes_m3_per_mol` as (b11, b22, b12) |
 
-The viscosity functions are SI throughout, so molar mass here is `molar_mass_kg_per_mol`, not the g/mol of `ComponentMolarMass`. `components` holds exactly two `DiluteComponent(name, mole_fraction, molar_mass_kg_per_mol, viscosity_pa_s)` records. Each viscosity is the pure gas at the zero-density limit and at `temperature_k`. The fractions must sum to exactly 1. `interaction_viscosity_pa_s` is η12 and `cross_section_ratio` is A*12, both at the same temperature. `gas_from_composition` can supply a molar density as `1 / state.reservoir.molar_volume_m3_mol`. No species data is built in. The first-density model has finite evidence only for a CO₂/N₂ mixture. It does not validate methane-rich gas.
+The viscosity functions are SI throughout, so molar mass here is `molar_mass_kg_per_mol`, not the g/mol of `ComponentMolarMass`. `components` holds exactly two `DiluteComponent(name, mole_fraction, molar_mass_kg_per_mol, viscosity_pa_s)` records. Each viscosity is the pure gas at the zero-density limit and at `temperature_k`. The fractions must sum to exactly 1. `interaction_viscosity_pa_s` is η12 and `cross_section_ratio` is A*12, both at the same temperature. `gas_from_composition` can supply a molar density as `1 / state.reservoir.molar_volume_m3_mol`.
+
+**Measured agreement, CO₂/N₂.** With the transport inputs of Humberg (2020), 253–473 K and up to 2 MPa: the 156 low-pressure viscometer points up to 670 mol/m³ agree within −0.30 to +0.19 %, and 56 viscometer-densimeter points within −0.18 to +0.43 %. Those inputs were fitted to the zero-density values and to the pure and equimolar mixtures of the same campaign, so this is not an independent validation. Above about 1100 mol/m³ the linear term drifts past 1 %, which is why denser states are refused.
 
 Rejections set lowercase codes: `binary_required`, `sum_not_one`, `invalid_domain`, `invalid_model` and others listed in the spec.
 
@@ -403,8 +405,10 @@ rows = [fluids.DiluteComponent(name="A", mole_fraction=0.25, molar_mass_kg_per_m
 common = dict(interaction_viscosity_pa_s=1.5e-5, cross_section_ratio=1.0, temperature_k=350)
 fluids.binary_gas_viscosity(rows, **common, model=fluids.DiluteLimit()).viscosity_pa_s   # 1.78821e-05
 fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
-    contact_diameters_m=(2e-10, 3e-10), co_volumes_m3_per_mol=(4e-5, 6e-5, 5e-5),
-    molar_density_mol_m3=100)).viscosity_pa_s                                                  # 1.79295e-05
+    contact_diameters_m=(2e-10, 3e-10), pure_co_volumes_m3_per_mol=(4e-5, 6e-5),
+    cross_co_volume_m3_per_mol=5e-5, molar_density_mol_m3=100)).viscosity_pa_s                                                  # 1.79295e-05
 ```
+
+Spec: [zero density](../../specs/pvt-dilute-gas-mixture-viscosity.md), [first density and measurements](../../specs/pvt-first-density-gas-viscosity.md).
 
 Spec: [dilute viscosity](../../specs/pvt-dilute-gas-mixture-viscosity.md), [first-density viscosity](../../specs/pvt-first-density-gas-viscosity.md).

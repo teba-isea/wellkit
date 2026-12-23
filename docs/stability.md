@@ -8,7 +8,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.decline` | stable |
 | `wellkit.typewell` | stable |
 | `wellkit.series` | stable |
-| `wellkit.fluids` | experimental |
+| `wellkit.fluids` | stable |
 | `wellkit.reservoir` | experimental |
 | `wellkit.spatial` | stable |
 | `wellkit.sweep` | stable |
@@ -153,31 +153,6 @@ deprecation policy as any other stable API.
 
 | Export | Scope |
 | --- | --- |
-| `wellkit.fluids.BlackOil` | Stable export |
-| `wellkit.fluids.ComponentMolarMass` | Stable export |
-| `wellkit.fluids.CompositionGasState` | Stable export |
-| `wellkit.fluids.FreeGasVolumeFactor` | Stable export |
-| `wellkit.fluids.GasFormationVolumeFactor` | Stable export |
-| `wellkit.fluids.GravityGasState` | Stable export |
-| `wellkit.fluids.OilState` | Stable export |
-| `wellkit.fluids.PRComponent` | Stable export |
-| `wellkit.fluids.PRGasVolume` | Stable export |
-| `wellkit.fluids.PRInteraction` | Stable export |
-| `wellkit.fluids.PseudocriticalProperties` | Stable export |
-| `wellkit.fluids.WaterEquilibrium` | Stable export |
-| `wellkit.fluids.WaterState` | Stable export |
-| `wellkit.fluids.WaterVolumetrics` | Stable export |
-| `wellkit.fluids.gas_from_composition` | Stable export |
-| `wellkit.fluids.gas_from_gravity` | Stable export |
-| `wellkit.fluids.gas_pseudocritical_mccain` | Stable export |
-| `wellkit.fluids.gas_volume_factor_from_z` | Stable export |
-| `wellkit.fluids.gas_z_kareem` | Stable export |
-| `wellkit.fluids.oil` | Stable export |
-| `wellkit.fluids.oil_bubblepoint` | Stable export |
-| `wellkit.fluids.water` | Stable export |
-| `wellkit.fluids.water_saturated_volumetrics_mccain` | Stable export |
-| `wellkit.fluids.water_solution_gas_mccain` | Stable export |
-| `wellkit.fluids.water_viscosity_kestin` | Stable export |
 | `wellkit.multiphase.ConstantRatio` | Stable export |
 | `wellkit.multiphase.ContinuousForecast` | Stable export |
 | `wellkit.multiphase.GasMonthlyVolume` | Stable export |

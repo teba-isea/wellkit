@@ -148,6 +148,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `fluids.water_saturated_volumetrics_mccain` | `WaterVolumetrics` and plain values |
 | `fluids.water` | `WaterState`, `WaterEquilibrium`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
 | `fluids.water_viscosity_kestin` | plain values |
+| `fluids.binary_gas_viscosity` | `DiluteComponent`, `DiluteLimit`, `FirstDensity`, `DiluteViscosity`, `FirstDensityViscosity` |
 | `fluids.gas_from_composition` | `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `CompositionGasState`, `PRGasVolume` |
 
 For Kestin, pass `temperature_c` in °C, `pressure_mpa` in absolute MPa and

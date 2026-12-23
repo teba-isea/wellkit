@@ -21,6 +21,7 @@ from warnings import warn
 from ._errors import _ValueRejection, _number_text
 from ._kernels.pvt.dilute_gas_mixture_viscosity import (
     DiluteComponent, DiluteViscosity, DiluteViscosityError, binary_dilute_viscosity,
+    _number as _viscosity_number,
 )
 from ._kernels.pvt.first_density_gas_viscosity import (
     FirstDensityViscosity, binary_first_density_viscosity,
@@ -44,9 +45,8 @@ from ._kernels.pvt.water_effective_state import effective_state
 from ._kernels.pvt.water_state import water_viscosity_kestin
 
 from ._renamed import _renamed_arguments, _renamed_attribute
-from ._warnings import _warn_on_experimental_exports
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState",
@@ -62,7 +62,8 @@ __all__ = [
     "binary_gas_viscosity",
 ]
 
-for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, PRGasVolume):
+for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, PRGasVolume,
+                     DiluteComponent, DiluteViscosity, FirstDensityViscosity):
     _record_type.__module__ = __name__
     _record_type.__stability__ = "stable"
 del _record_type
@@ -457,13 +458,22 @@ class CompositionGasState:
 class DiluteLimit:
     """Zero-density binary viscosity (Vogel, Bich and Hellmann 2023)."""
 
+    __stability__ = "stable"
+
 
 @dataclass(frozen=True, kw_only=True)
 class FirstDensity:
-    """Zero-density viscosity plus the linear first-density correction."""
+    """Zero-density viscosity plus the linear first-density correction.
+
+    ``contact_diameters_m`` and ``pure_co_volumes_m3_per_mol`` follow the order
+    of ``components``; the co-volume of the unlike pair is given apart.
+    """
+
+    __stability__ = "stable"
 
     contact_diameters_m: tuple[float, float]
-    co_volumes_m3_per_mol: tuple[float, float, float]
+    pure_co_volumes_m3_per_mol: tuple[float, float]
+    cross_co_volume_m3_per_mol: float
     molar_density_mol_m3: float
 
 
@@ -764,10 +774,31 @@ def gas_from_composition(components: Iterable[PRComponent], *,
 gas_from_composition.__stability__ = "stable"
 
 
-def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
-                         cross_section_ratio: float, temperature_k: float,
+def _co_volumes(model: FirstDensity) -> tuple:
+    """The kernel's (b11, b22, b12), each checked under its public name."""
+    pure = model.pure_co_volumes_m3_per_mol
+    if type(pure) not in (list, tuple) or len(pure) != 2:
+        raise DiluteViscosityError("invalid_shape", "pure_co_volumes_m3_per_mol", pure,
+                                   "exactly 2 positive numbers")
+    cross = model.cross_co_volume_m3_per_mol
+    for value in pure:
+        _viscosity_number(value, "pure_co_volumes_m3_per_mol")
+    _viscosity_number(cross, "cross_co_volume_m3_per_mol")
+    return (*pure, cross)
+
+
+def binary_gas_viscosity(components: Iterable[DiluteComponent], *,
+                         interaction_viscosity_pa_s: float, cross_section_ratio: float,
+                         temperature_k: float,
                          model: DiluteLimit | FirstDensity) -> DiluteViscosity | FirstDensityViscosity:
-    """Binary gas viscosity from external pure and pair transport data."""
+    """Binary gas viscosity from the transport data of any pair, which you supply.
+
+    The equations (Vogel, Bich and Hellmann 2023) hold for any binary gas; no
+    species data is built in. Only CO2/N2 was checked against measurements:
+    zero density, and densities up to 670 mol/m3 (253-473 K, up to 2 MPa),
+    within 0.43 % with the inputs of Humberg's 2020 thesis. Other pairs are
+    unchecked. See specs/pvt-first-density-gas-viscosity.md.
+    """
     common = dict(interaction_viscosity_pa_s=interaction_viscosity_pa_s,
                   cross_section_ratio=cross_section_ratio, temperature_k=temperature_k,
                   temperature_unit="K", molar_mass_unit="kg/mol", viscosity_unit="Pa*s",
@@ -777,11 +808,11 @@ def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,
     if isinstance(model, FirstDensity):
         return binary_first_density_viscosity(
             components, contact_diameters_m=model.contact_diameters_m,
-            co_volumes_m3_per_mol=model.co_volumes_m3_per_mol,
+            co_volumes_m3_per_mol=_co_volumes(model),
             molar_density_mol_m3=model.molar_density_mol_m3, density_unit="mol/m3",
             diameter_unit="m", co_volume_unit="m3/mol", regime="first_density_expansion",
             **common)
     raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
 
-_warn_on_experimental_exports(__name__)
+binary_gas_viscosity.__stability__ = "stable"

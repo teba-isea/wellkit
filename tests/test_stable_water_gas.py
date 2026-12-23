@@ -421,7 +421,7 @@ def test_installed_functions_are_silent_and_neighbours_still_warn(tmp_path):
     code = f"""
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids, reservoir
 
 warnings.simplefilter("error", ExperimentalWarning)
 for operation, request in {OPERATIONS!r}.items():
@@ -433,11 +433,11 @@ for operation, request in {OPERATIONS!r}.items():
 for name in ("WaterState", "WaterEquilibrium", "WaterVolumetrics", "GravityGasState",
              "PseudocriticalProperties", "FreeGasVolumeFactor"):
     getattr(fluids, name)
-for name in ("binary_gas_viscosity",):
+for name in ("aquifer_response",):
     try:
-        getattr(fluids, name)
+        getattr(reservoir, name)
     except ExperimentalWarning as error:
-        assert f"wellkit.fluids.{{name}}" in str(error)
+        assert f"wellkit.reservoir.{{name}}" in str(error)
     else:
         raise AssertionError(f"{{name}} did not warn")
 """
