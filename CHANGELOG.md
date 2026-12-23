@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `fluids.gas_from_composition` is now stable, with `PRComponent`, `PRInteraction`, `ComponentMolarMass`, `PRGasVolume` and `CompositionGasState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
+  - **A cubic with three real roots is no longer refused outright.** The gas root is used when it has a lower Gibbs energy than the liquid-like root of the same composition, and `root_policy` says so. This is not a flash. Otherwise the code is `gas_root_not_stable`, which replaces `non_unique_root`.
+  - **If only the standard conditions lack a gas root**, the reservoir state is returned: `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` are `None` and `standard_unavailable_reason` says why. 0.6.0 raised.
+  - The density differs from 8 measured methane binaries by −6.3 % to +4.3 % (kij = 0). Read this before trusting it.
+  - `missing_pair` names the pairs without a `kij`. Rejected component values name the component and field, for example `reservoir.CH4.critical_temperature_k`, instead of the component name alone; a non-positive pressure or temperature names `pressure_kpa` or `temperature_k` instead of `state`.
 - `fluids.oil` and `oil_bubblepoint` are now stable, with `BlackOil` and `OilState`, also through `wellkit.call` and as JSON. Changes from 0.6.0:
   - **`oil_equilibrium` is now part of `oil`**, which takes its `above_bubblepoint_compressibility_per_psi`. The old name works for this version, emits a `DeprecationWarning` and returns an `OilState`; `OilEquilibrium` is gone.
   - `oil` accepts 100–325 °F and 130–7000 psia instead of 100–175 °F and 130–5000 psia.

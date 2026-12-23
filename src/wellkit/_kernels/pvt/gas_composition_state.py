@@ -24,13 +24,14 @@ class ComponentMolarMass:
 @dataclass(frozen=True)
 class CompositionGasState:
     reservoir: PRGasVolume
-    reference: PRGasVolume
+    reference: PRGasVolume | None
     molar_masses: tuple[ComponentMolarMass, ...]
     molar_mass_g_mol: float
     density_kg_m3: float
-    bg_m3_m3: float
+    bg_m3_m3: float | None
     dz_dp_per_kpa: float
     cg_per_kpa: float
+    reference_unavailable_reason: str | None = None
 
     @property
     def z_factor(self):
@@ -38,7 +39,7 @@ class CompositionGasState:
 
     @property
     def reference_z_factor(self):
-        return self.reference.z_factor
+        return None if self.reference is None else self.reference.z_factor
 
 
 def _text(value, field):
@@ -77,16 +78,34 @@ def _volume(components, interactions, pressure, temperature, assumed, prefix):
         ) from exc
 
 
+# Refusals that leave the reference state without a gas root, not bad input.
+_NO_GAS_ROOT = ("gas_root_not_stable", "ambiguous_root", "ill_conditioned_root")
+
+
+def _check_conditioning(label, volume):
+    az, bz, zz = volume.a_reduced, volume.b_reduced, volume.z_factor
+    c1z = az-3.0*bz*bz-2.0*bz
+    slope = math.fsum((3.0*zz*zz, 2.0*(bz-1.0)*zz, c1z))
+    scale = math.fsum((3.0*zz*zz, abs(2.0*(bz-1.0)*zz), abs(c1z)))
+    if slope <= 1e-3*max(1.0, scale):
+        raise GasCompositionStateError(
+            "ill_conditioned_root", label+".root", slope,
+            f'greater than {_number_text(0.001 * max(1.0, scale))}',
+        )
+
+
 def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
                                pressure_kpa, temperature_k,
                                reference_pressure_kpa, reference_temperature_k,
                                gas_phase_assumed, reference_gas_phase_assumed) -> CompositionGasState:
-    """Return Z, density, Bg and fixed-T/composition Cg for two unique PR roots.
+    """Return Z, density, Bg and fixed-T/composition Cg from two PR gas roots.
 
     Every component needs an explicit molar mass and source. Both states use
     identical fractions, component data and temperature-independent kij.
     Reference pressure/temperature and gas assumptions are mandatory. No
     stability/flash, viscosity model, or empirical sour-gas validation implied.
+    A reference state without a gas root leaves reference and Bg as None with
+    ``reference_unavailable_reason``; the reservoir state is still returned.
     All pressure is absolute kPa, temperature K, density kg/m³, Bg m³/m³,
     and pressure derivatives kPa^-1.
     """
@@ -98,8 +117,14 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
             'iterable collections',
         ) from None
     state = _volume(rows, pairs, pressure_kpa, temperature_k, gas_phase_assumed, "reservoir")
-    reference = _volume(rows, pairs, reference_pressure_kpa, reference_temperature_k,
-                        reference_gas_phase_assumed, "reference")
+    reference, reason = None, None
+    try:
+        reference = _volume(rows, pairs, reference_pressure_kpa, reference_temperature_k,
+                            reference_gas_phase_assumed, "reference")
+    except GasCompositionStateError as exc:
+        if exc.code not in _NO_GAS_ROOT:
+            raise
+        reason = str(exc)
     by_name = {}
     for row in masses:
         if not isinstance(row, ComponentMolarMass):
@@ -124,16 +149,12 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
 
     # Both roots need a conditioning margin; the reference affects Bg even
     # though its derivative is not returned.
-    for label, volume in (("reservoir", state), ("reference", reference)):
-        az, bz, zz = volume.a_reduced, volume.b_reduced, volume.z_factor
-        c1z = az-3.0*bz*bz-2.0*bz
-        slope = math.fsum((3.0*zz*zz, 2.0*(bz-1.0)*zz, c1z))
-        scale = math.fsum((3.0*zz*zz, abs(2.0*(bz-1.0)*zz), abs(c1z)))
-        if slope <= 1e-3*max(1.0, scale):
-            raise GasCompositionStateError(
-                "ill_conditioned_root", label+".root", slope,
-                f'greater than {_number_text(0.001 * max(1.0, scale))}',
-            )
+    _check_conditioning("reservoir", state)
+    if reference is not None:
+        try:
+            _check_conditioning("reference", reference)
+        except GasCompositionStateError as exc:
+            reference, reason = None, str(exc)
     a, b, z, p = state.a_reduced, state.b_reduced, state.z_factor, state.pressure_kpa
     # F(Z,A,B)=0, A and B proportional to p at fixed T, y and kij.
     c1 = a-3.0*b*b-2.0*b
@@ -154,14 +175,15 @@ def gas_state_peng_robinson1976(components, *, interactions, molar_masses,
     try:
         mass = math.fsum(r.mole_fraction*by_name[r.name].molar_mass_g_mol for r in state.components)
         density = mass/state.molar_volume_m3_mol/1000.0
-        bg = state.molar_volume_m3_mol/reference.molar_volume_m3_mol
+        bg = (None if reference is None
+              else state.molar_volume_m3_mol/reference.molar_volume_m3_mol)
     except (OverflowError, ZeroDivisionError):
         raise GasCompositionStateError(
             "numeric_range", "mass/density/bg", (state, reference),
             'representable mass, density and Bg',
         ) from None
     for field, value in (("molar_mass_g_mol", mass), ("density_kg_m3", density), ("bg_m3_m3", bg)):
-        if not math.isfinite(value) or value <= 0.0:
+        if value is not None and (not math.isfinite(value) or value <= 0.0):
             raise GasCompositionStateError("numeric_range", field, value, 'finite and representable')
     return CompositionGasState(state, reference, tuple(by_name[n] for n in sorted(by_name)),
-                      mass, density, bg, dz_dp, cg)
+                      mass, density, bg, dz_dp, cg, reason)

@@ -273,11 +273,11 @@ assert response["ok"] and from_dict(response["result"]) == state, response
 response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(oil))})
 assert response["ok"] and from_dict(response["result"]) == pb, response
 try:
-    fluids.gas_from_composition
+    fluids.binary_gas_viscosity
 except ExperimentalWarning:
     pass
 else:
-    raise AssertionError("gas_from_composition did not warn")
+    raise AssertionError("binary_gas_viscosity did not warn")
 """
 
 

@@ -234,6 +234,12 @@ REQUESTS = {
     "fluids.water_viscosity_kestin": {
         "temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5,
     },
+    "fluids.gas_from_composition": {
+        "components": (fluids.PRComponent("C1", "hydrocarbon", 1.0, 190.564, 4599.2, 0.01142, "s"),),
+        "interactions": (), "molar_masses": (fluids.ComponentMolarMass("C1", 16.0428, "s"),),
+        "pressure_kpa": 5000, "temperature_k": 320, "standard_pressure_kpa": 101.325,
+        "standard_temperature_k": 288.15,
+    },
     "production.compare_monthly": MONTHLY,
     "production.compare_monthly_or_persistence": MONTHLY,
     "production.forecast_monthly": MONTHLY,
@@ -379,7 +385,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
-    ("fluids.gas_from_composition", {}, "unknown_operation", None),
+    ("fluids.binary_gas_viscosity", {}, "unknown_operation", None),
     (["series.shift_date"], {}, "unknown_operation", None),
     ("series.shift_date", [], "invalid_request", 1),
     ("series.shift_date", {"at": JAN}, "invalid_request", 1),

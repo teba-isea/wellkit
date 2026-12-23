@@ -29,6 +29,7 @@ schema = 1
 "fluids.water_saturated_volumetrics_mccain" = 1
 "fluids.water_solution_gas_mccain" = 1
 "fluids.water_viscosity_kestin" = 1
+"fluids.gas_from_composition" = 1
 "multiphase.forecast_gas" = 1
 "multiphase.forecast_oil" = 1
 "multiphase.forecast_gas_continuous" = 1
@@ -164,14 +165,20 @@ schema = 1
 "decline.fit_monthly_rate_window" = "experimental"
 "decline.fit_rate_time_window" = "experimental"
 "fluids.BlackOil" = "stable"
+"fluids.ComponentMolarMass" = "stable"
+"fluids.CompositionGasState" = "stable"
 "fluids.FreeGasVolumeFactor" = "stable"
 "fluids.GasFormationVolumeFactor" = "stable"
 "fluids.GravityGasState" = "stable"
 "fluids.OilState" = "stable"
+"fluids.PRComponent" = "stable"
+"fluids.PRGasVolume" = "stable"
+"fluids.PRInteraction" = "stable"
 "fluids.PseudocriticalProperties" = "stable"
 "fluids.WaterEquilibrium" = "stable"
 "fluids.WaterState" = "stable"
 "fluids.WaterVolumetrics" = "stable"
+"fluids.gas_from_composition" = "stable"
 "fluids.gas_from_gravity" = "stable"
 "fluids.gas_pseudocritical_mccain" = "stable"
 "fluids.gas_volume_factor_from_z" = "stable"
@@ -593,6 +600,16 @@ contracts = [
     "pvt-gas-gravity",
     "pvt-gas-explicit-z",
     "pvt-gas-transport",
+]
+
+[workflows.composition_gas]
+purpose = "Gas Z, density, Bg and Cg from a known composition"
+example = "examples/composition_gas.py"
+routes = ["fluids.gas_from_composition"]
+contracts = [
+    "pvt-gas-composition-eos",
+    "pvt-gas-composition-state",
+    "pvt-gas-composition-evidence",
 ]
 
 [workflows.black_oil]

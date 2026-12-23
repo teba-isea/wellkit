@@ -11,7 +11,7 @@ as every source prints it. It only forms a ratio of absolute temperatures::
 
     temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r
 """
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from fractions import Fraction
@@ -62,8 +62,10 @@ __all__ = [
     "binary_gas_viscosity",
 ]
 
-BlackOil.__module__ = __name__
-BlackOil.__stability__ = "stable"
+for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, PRGasVolume):
+    _record_type.__module__ = __name__
+    _record_type.__stability__ = "stable"
+del _record_type
 
 # The correlation water() uses for viscosity, and the range of its public function.
 _KESTIN = dict(
@@ -418,16 +420,24 @@ class WaterState:
 
 @dataclass(frozen=True, kw_only=True)
 class CompositionGasState:
-    """Peng-Robinson state at reservoir and standard conditions."""
+    """Peng-Robinson state at reservoir and standard conditions.
+
+    When the standard conditions have no gas root, ``standard`` and
+    ``formation_volume_factor_m3_m3`` are None and
+    ``standard_unavailable_reason`` says why.
+    """
+
+    __stability__ = "stable"
 
     reservoir: PRGasVolume
-    standard: PRGasVolume
+    standard: PRGasVolume | None
     molar_masses: tuple[ComponentMolarMass, ...]
     molar_mass_g_mol: float
     density_kg_m3: float
-    formation_volume_factor_m3_m3: float
+    formation_volume_factor_m3_m3: float | None
     dz_dp_per_kpa: float
     compressibility_per_kpa: float
+    standard_unavailable_reason: str | None
 
     @property
     def z_factor(self):
@@ -435,7 +445,7 @@ class CompositionGasState:
 
     @property
     def standard_z_factor(self):
-        return self.standard.z_factor
+        return None if self.standard is None else self.standard.z_factor
 
     reference = _renamed_attribute("reference", "standard")
     reference_z_factor = _renamed_attribute("reference_z_factor", "standard_z_factor")
@@ -720,10 +730,23 @@ gas_volume_factor_from_z.__stability__ = "stable"
 @_renamed_arguments(
     reference_pressure_kpa=("standard_pressure_kpa", None),
     reference_temperature_k=("standard_temperature_k", None))
-def gas_from_composition(components, *, interactions, molar_masses, pressure_kpa: float,
+def gas_from_composition(components: Iterable[PRComponent], *,
+                         interactions: Iterable[PRInteraction],
+                         molar_masses: Iterable[ComponentMolarMass], pressure_kpa: float,
                          temperature_k: float, standard_pressure_kpa: float,
                          standard_temperature_k: float) -> CompositionGasState:
-    """Peng-Robinson (1976) Z, density, Bg and Cg for a homogeneous gas of known composition."""
+    """Peng-Robinson (1976) Z, density, Bg and Cg for a homogeneous gas of known composition.
+
+    You state that the fluid is gas. With three roots above B the largest is
+    used only when its Gibbs energy is below that of the smallest at the same
+    composition; otherwise the call raises ``gas_root_not_stable``. That is not
+    a phase split (flash) or a phase-stability test, and a single root can be
+    liquid-like. Every pair needs its ``kij``; none is assumed to be zero.
+
+    Measured error of the density: against 8 published methane binary points
+    (N2, CO2 or H2S) with kij = 0, 293-313 K and 3.0-8.0 MPa, it is -6.3 % to
+    +4.3 % (mean 3.1 %), and 7 of the 8 exceed the measurement uncertainty. See specs/pvt-gas-composition-evidence.md.
+    """
     with _public_names():
         result = gas_state_peng_robinson1976(
             components, interactions=interactions, molar_masses=molar_masses,
@@ -731,8 +754,14 @@ def gas_from_composition(components, *, interactions, molar_masses, pressure_kpa
             reference_pressure_kpa=standard_pressure_kpa,
             reference_temperature_k=standard_temperature_k,
             gas_phase_assumed=True, reference_gas_phase_assumed=True)
+    reason = result.reference_unavailable_reason
     return _record(CompositionGasState, result, standard=result.reference,
-                   compressibility_per_kpa=result.cg_per_kpa)
+                   compressibility_per_kpa=result.cg_per_kpa,
+                   standard_unavailable_reason=None if reason is None
+                   else reason.replace(": reference.", ": standard."))
+
+
+gas_from_composition.__stability__ = "stable"
 
 
 def binary_gas_viscosity(components, *, interaction_viscosity_pa_s: float,

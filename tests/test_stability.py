@@ -429,7 +429,7 @@ assert loads(dumps(viscosity)) == viscosity
 response = json.loads(json.dumps(call("fluids.water_viscosity_kestin", request)))
 assert response["ok"], response
 assert from_dict(response["result"]) == viscosity
-for name in ("gas_from_composition", "binary_gas_viscosity"):
+for name in ("binary_gas_viscosity",):
     try:
         getattr(fluids, name)
     except ExperimentalWarning as error:

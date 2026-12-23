@@ -433,7 +433,7 @@ for operation, request in {OPERATIONS!r}.items():
 for name in ("WaterState", "WaterEquilibrium", "WaterVolumetrics", "GravityGasState",
              "PseudocriticalProperties", "FreeGasVolumeFactor"):
     getattr(fluids, name)
-for name in ("gas_from_composition", "binary_gas_viscosity"):
+for name in ("binary_gas_viscosity",):
     try:
         getattr(fluids, name)
     except ExperimentalWarning as error:

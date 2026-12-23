@@ -20,7 +20,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
 | Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
-| Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | Unique gas root |
+| Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 300 mol/m³ |
 
 `oil`, `water`, `gas_from_gravity` and `gas_from_composition` are the checked state routes. They compose several correlations and accept only the intersection of their windows, except that `oil`, `water` and `gas_from_gravity` return `viscosity_cp=None` outside the viscosity data. The other operations expose one correlation each, for cases a state route rejects.
@@ -332,7 +332,15 @@ fluids.gas_from_composition(components, *, interactions, molar_masses, pressure_
                             standard_temperature_k) -> CompositionGasState
 ```
 
-This solves the original Peng–Robinson (1976) EOS at the state and at standard conditions for a homogeneous gas whose composition you supply. It returns Z, density, Bg and Cg at fixed temperature and composition. CO₂, H₂S and N₂ enter as ordinary components with their own constants. There is no empirical sour-gas correction. The operation does no flash and no stability test. It assumes a single gas phase at both states and rejects any state whose cubic has more than one real root.
+Stable, also through `wellkit.call`. This solves the original Peng–Robinson (1976) EOS at the state and at standard conditions for a homogeneous gas whose composition you supply. It returns Z, density, Bg and Cg at fixed temperature and composition. CO₂, H₂S and N₂ enter as ordinary components with their own constants. There is no empirical sour-gas correction.
+
+> **Measured error of the density.** Against 8 published methane binary points (with N₂, CO₂ or H₂S) with kij = 0, 293–313 K and 3.0–8.0 MPa, it is **−6.3 % to +4.3 %** (mean 3.1 %), and 7 of the 8 exceed the measurement uncertainty. Elsewhere it is unmeasured. Bg and Cg are not compared with measurements. See the [comparisons](../../specs/pvt-gas-composition-evidence.md).
+
+**Which root.** You state that the fluid is gas. When the cubic has three roots above B, the largest (gas) root is used only if it has a lower Gibbs energy than the smallest at the same composition; otherwise the call raises `gas_root_not_stable`. This compares two roots of one composition. It is **not** a phase split (flash) or a stability test: a mixture that separates can still pass. A single root is returned even when it is liquid-like (Z far below 1). `reservoir.root_policy` says which case applied.
+
+**Standard state.** If only the standard conditions lack a gas root, the reservoir results are returned with `standard`, `standard_z_factor` and `formation_volume_factor_m3_m3` as `None` and the reason in `standard_unavailable_reason`. This is common for gases rich in butane or heavier.
+
+The 1976 paper was not read; the constants are those of its reprints, rounded to 0.45724 and 0.07780 (0.001 % and 0.005 % above the exact values, under 0.001 % in the measured densities).
 
 Inputs:
 
@@ -340,11 +348,11 @@ Inputs:
 - `interactions`: one `PRInteraction(component_1, component_2, kij, source)` for every unordered pair, zeros included, with kij in −1–1.
 - `molar_masses`: one `ComponentMolarMass(name, molar_mass_g_mol, source)` per component.
 
-Window: component reduced temperature 0.2–5, mixture A 1e-5–5, B 1e-5–0.5, and a unique, well-conditioned real root at both states.
+Window: component reduced temperature 0.2–5, mixture A 1e-5–5, B 1e-5–0.5, and a well-conditioned gas root.
 
 `CompositionGasState` fields: `reservoir` and `standard` (each a `PRGasVolume` with `z_factor`, `molar_volume_m3_mol`, `a_reduced`, `b_reduced` and the sorted inputs), `molar_masses`, `molar_mass_g_mol`, `density_kg_m3`, `formation_volume_factor_m3_m3`, `dz_dp_per_kpa` and `compressibility_per_kpa`. The properties `z_factor` and `standard_z_factor` read the two roots.
 
-Main rejections: `sum_not_one`, `missing_pair`, `molar_mass_names_mismatch`, `non_unique_root`, `ambiguous_root`, `ill_conditioned_root` and `invalid_domain`. `error.field` starts with `reservoir.` or `standard.` when one state fails.
+Main rejections: `sum_not_one`, `missing_pair`, `molar_mass_names_mismatch`, `gas_root_not_stable`, `ambiguous_root`, `ill_conditioned_root` and `invalid_domain`. `error.field` starts with `reservoir.` or `standard.` when one state fails.
 
 ```python
 components = [

@@ -2,22 +2,22 @@
 
 ## Status and scope
 
-API: `wellkit.fluids.gas_from_composition`.
+API: `wellkit.fluids.gas_from_composition`, stable, also through `wellkit.call`.
 It composes the accepted [Peng–Robinson 1976](pvt-gas-composition-eos.md) EOS with
 component molar masses and an explicit reference state. It returns Z, density,
 volume factor Bg, dZ/dp and isothermal compressibility Cg.
 Both states are homogeneous gas **assumed by the caller**; stability, equilibrium
-or flash are not computed. A unique root does not prove a gas phase.
+or flash are not computed. A unique root does not prove a gas phase. With three
+roots above B each state uses the gas root only when it has the lower Gibbs
+energy of the two outer roots ([root rule](pvt-gas-composition-eos.md)).
 
 ## Sources and decisions
 
 Peng and Robinson, *A New Two-Constant Equation of State*, I&EC Fundamentals
-15(1), 59–64 (1976), [DOI](https://doi.org/10.1021/i160057a011),
-[visual copy of the original, p.60](https://www.slideshare.net/slideshow/peng-amp-robinson-1976/67750123):
-Eq. 5 (cubic), 6–8 (A, B, Z), 9–10, 12–13, 17–18 and 20–22 (parameters and
-mixing). The [official NIST specification](https://trc.nist.gov/TDE/Help/TDE103b/Model_Fitting_Control_Center/Activity_Coefficient_Model_Fitting/BinaryEOS-Peng-Robinson.htm)
-confirms the dimensional EOS, original coefficients and symmetric quadratic
-mixing. Kay, Wichert–Aziz, Kareem or Lee are not used.
+15(1), 59–64 (1976), [DOI](https://doi.org/10.1021/i160057a011). **The original
+was not read** (paywalled); constants and mixing rule come from the reprints
+listed in the [EOS specification](pvt-gas-composition-eos.md), which also states
+the constants used. Kay, Wichert–Aziz, Kareem or Lee are not used.
 
 The following relations are algebraic derivations of that EOS, not a new empirical
 correlation. At constant T and composition, with component properties and k_ij
@@ -95,7 +95,7 @@ assert abs(state.compressibility_per_kpa - 0.0010086844820427683) < 2e-15
 
 Each state must separately pass the base EOS domain: 1–32 components, w in
 [-0.5,0.5], k_ij in [-1,1], T/Tc_i in [0.2,5], positive alpha root, A in
-[1e-5,5], B in [1e-5,0.5], well-separated unique-root discriminant, Z>B and
+[1e-5,5], B in [1e-5,0.5], no coinciding roots, a stable gas root, Z>B and
 residual checks. These limits are an implemented numeric envelope, **not
 experimental acid-gas validation ranges**.
 
@@ -105,14 +105,20 @@ This composition adds a stricter margin on **both** roots:
 F_Z > 1e-3*max(1, 3Z² + abs(2(B-1)Z) + abs(A-3B²-2B))
 ```
 
-The whole state is rejected if either root fails, including the reference one.
+A reservoir state that fails is rejected. A standard state without a usable gas
+root (`gas_root_not_stable`, `ambiguous_root` or `ill_conditioned_root`) does not
+discard the reservoir state: `standard`, `standard_z_factor` and
+`formation_volume_factor_m3_m3` are None and `standard_unavailable_reason`
+repeats the refusal. A heavy gas can be stable hot and at pressure but not at
+standard conditions. Invalid standard conditions still raise.
 No derivative is returned near degeneracy nor Bg supported by an ill-conditioned
 root. Finite dZ/dp, no underflow of a non-zero result, finite positive Cg and
 representable finite positive M/rho/Bg are required. Success at every point of
 the envelope is not promised.
 
 `GasCompositionStateError(ValueError)` exposes `code` and `field`. Errors inherited
-from EOS keep their code with prefix `reservoir.` or `standard.` in the field.
+from EOS keep their code with prefix `reservoir.` or `standard.` in the field,
+for example `gas_root_not_stable` in `reservoir.root`.
 Own codes: `invalid_collection`, `invalid_text`, `invalid_number`,
 `invalid_domain`, `invalid_molar_mass`, `duplicate_molar_mass`,
 `molar_mass_names_mismatch`, `ill_conditioned_root`, `numeric_range`,
@@ -140,11 +146,15 @@ those cases, not a uniform empirical error guarantee. Identity Bg=1 in equal
 states, mass consistency and g/kg conversion, and generators/permutations are
 verified.
 
-The item `Gas properties by composition, with impurities in the compared ranges.`
-remains **partial**. No empirical range for Z, rho, Bg or Cg of real acid mixtures
-with calibrated component/k_ij data has been compared. Acid viscosity still lacks
-verified source/cases/experimental range: this API returns no viscosity nor
-accepts a value to present it as a correlation. There is no stability, flash,
-equilibrium composition or validated field suitability. Synthetic data verify
-implementation and units; they are not experimental data nor reproduce legacy
-material.
+## Measured error against real mixtures
+
+Against eight published densities of methane binaries with N2, CO2 or H2S,
+k_ij = 0, 293–313 K and 3.0–8.0 MPa, the density error is **−6.3 % to +4.3 %**
+(mean absolute 3.1 %) and 7 of the 8 exceed the measurement uncertainty. Details
+and sources: [independent comparisons](pvt-gas-composition-evidence.md). Outside
+those systems, ranges and k_ij = 0 the error is unmeasured. Bg, Cg and dZ/dp are
+not compared with measurements. No acid viscosity is returned. There is no
+flash, equilibrium composition or validated field suitability. A published
+three-root n-butane/n-pentane vapour
+([Chemical Engineering Education 35(2), 2001, pp. 112–113](https://journals.flvc.org/cee/article/view/122983/121996))
+checks the equation and the root choice, not accuracy.
