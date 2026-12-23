@@ -73,7 +73,7 @@ A hit at a month boundary leaves out the following month. A fractional hit
 retains the integral up to that instant in the final row. Crossings and ties
 at boundaries use a resolution of $10^{-9}$ days.
 
-Rows use `MonthlyForecastRow`. Each present phase gives interval volume,
+Rows use `PhaseForecastRow`. Each present phase gives interval volume,
 volume divided by the month's full calendar day count, and cumulative
 forecast-window volume. Phase units are STB for oil, scf for gas, and bbl
 for condensate and water. The nonproduced hydrocarbon primary counterpart
