@@ -3,7 +3,7 @@
 import json
 import warnings
 from datetime import date
-from math import isclose
+from math import exp, expm1, isclose
 
 from wellkit import ExperimentalWarning
 
@@ -109,7 +109,102 @@ def check_rectangle():
         check_route("reservoir.productivity", result, {"well": to_dict(well)})
 
 
+def check_forecast():
+    # Fetkovich finite aquifer, University of Mosul reservoir engineering tutorial
+    # (Lec. 9, images 27-29), a teaching reprint of the method and not the 1971 paper.
+    # We_max 211.9e6 bbl, p_i 2740 psi, J 62.2 bbl/(day psi), 365-day steps.
+    barrel, psi, year = 0.158987294928, 6894.757293168, 365 * 86400.0
+    encroachable, initial = 211.9e6, 2740
+    storage = encroachable * barrel / (initial * psi)
+    well = reservoir.ConstantProductivity(
+        productivity_m3_per_pa_s=62.2 * barrel / 86400 / psi)
+
+    def barrels(times, **arguments):
+        arguments = dict(well=well, times_s=times, storage_m3_per_pa=storage, **arguments)
+        result = reservoir.forecast(**arguments)
+        check_route("reservoir.forecast", result, {
+            key: to_dict(value) if key == "well" else [
+                to_dict(item) for item in value] if key == "bottomhole_pressure_pa"
+            and type(value) is tuple else list(value) if type(value) is tuple else value
+            for key, value in arguments.items()})
+        return [state.cumulative_m3 / barrel for state in result.states]
+
+    # One step: the printed pressures and volume of each step. The tutorial prints its
+    # factor 1 - exp(-J p_i dt / We_max) as 0.25439 (exact 0.254399, 3.5e-5 relative).
+    # Step 4 multiplies its own factors to 9,659,654 and prints 9,660,727 (1.1e-4).
+    for aquifer, pressure, printed, tolerance in (
+            (2740, 2620, 2_360_811, 5e-5), (2709, 2395, 6_177_456, 5e-5),
+            (2629.6, 2199, 8_471_378.4, 5e-5), (2520, 2029, 9_660_727, 1.5e-4)):
+        volume, = barrels((year,), initial_pressure_pa=aquifer * psi,
+                          bottomhole_pressure_pa=pressure * psi)
+        assert isclose(volume, printed, rel_tol=tolerance), (volume, printed)
+
+    # Four steps in one call. The tutorial restarts each step from an aquifer pressure
+    # rounded to 1 psi or better, which can move each later increment by 0.5 psi.
+    steps = tuple(reservoir.PressureInterval(k * year, (k + 1) * year, p * psi, p * psi)
+                  for k, p in enumerate((2620, 2395, 2199, 2029)))
+    volumes = barrels((year, 2 * year, 3 * year, 4 * year), initial_pressure_pa=initial * psi,
+                      bottomhole_pressure_pa=steps)
+    factor = -expm1(-62.2 * initial * 365 / encroachable)
+    rounding = 0.5 * encroachable / initial * factor
+    total = 0.0
+    for index, (volume, printed, pressure) in enumerate(zip(
+            volumes, (2_360_811, 8_538_267, 17_009_645, 26_670_372), (2620, 2395, 2199, 2029))):
+        assert abs(volume - printed) <= 1.5e-4 * printed + index * rounding
+        # Exact solution of the same steps in the tutorial's units.
+        total += encroachable / initial * (initial * (1 - total / encroachable) - pressure) * factor
+        assert isclose(volume, total, rel_tol=1e-12)
+
+
+def check_forecast_tabulated():
+    # OpenStax Calculus Volume 2, section 4.4: deer population, K 1,072,764,
+    # P0 900,000, r 0.2311. With x = K - P, S = 1 and J(x) = r (K - x) / K the
+    # tank obeys the same logistic equation, and cumulative volume is P - P0.
+    capacity, start, growth, floor = 1_072_764.0, 900_000.0, 0.2311, 1e6
+    head = capacity - start
+    table = tuple(reservoir.ConstitutivePoint(floor + x, 1.0, growth / capacity * (capacity - x))
+                  for x in (0.0, head))
+    model = dict(table=table, initial_pressure_pa=floor + head, bottomhole_pressure_pa=floor,
+                 inventory_reference_pressure_pa=floor)
+    result = reservoir.forecast_tabulated((3.0, 33.0), **model)
+    population = [start + state.cumulative_m3 for state in result.states]
+    # The book prints P(3) as about 978,830 deer, a whole ten.
+    assert abs(population[0] - 978_830) <= 5
+    for time, value in zip((3.0, 33.0), population):
+        exact = capacity * exp(growth * time) / (head / start + exp(growth * time))
+        assert isclose(value, exact, rel_tol=1e-10)
+    check_route("reservoir.forecast_tabulated", result, {
+        "times_s": [3.0, 33.0], **model, "table": [to_dict(row) for row in table]})
+
+
+def check_fit():
+    # NIST StRD Misra1a, y = b1 (1 - exp(-b2 x)). These are dental adsorption data,
+    # not well data; x is read as seconds and y as cumulative m3.
+    rows = ((77.6, 10.07), (114.9, 14.73), (141.1, 17.94), (190.8, 23.93), (239.9, 29.61),
+            (289.0, 35.18), (332.8, 40.02), (378.4, 44.82), (434.8, 50.76), (477.3, 55.05),
+            (536.8, 61.01), (593.1, 66.40), (689.1, 75.47), (760.0, 81.78))
+    drawdown = 1e7
+    arguments = dict(
+        observations=tuple(reservoir.CumulativeObservation(x, y) for x, y in rows),
+        well=reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-8),
+        parameters=reservoir.FitProductivityAndStorage(
+            productivity_bounds_m3_per_pa_s=(1e-9, 1e-7), storage_bounds_m3_per_pa=(1e-6, 1e-3)),
+        initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7, fit_start_s=0, fit_stop_s=1e4)
+    result = reservoir.fit(**arguments)
+    # Certified b1, b2 and residual sum of squares.
+    assert isclose(result.storage_m3_per_pa * drawdown, 238.94212918, rel_tol=1e-8)
+    assert isclose(result.decay_per_s, 5.5015643181e-4, rel_tol=1e-8)
+    assert isclose(result.sse, 0.12455138894, rel_tol=1e-9)
+    check_route("reservoir.fit", result, {
+        key: [to_dict(row) for row in value] if key == "observations"
+        else to_dict(value) if key in ("well", "parameters") else value
+        for key, value in arguments.items()})
+
+
 if __name__ == "__main__":
     check_phases()
     check_times()
     check_rectangle()
+    check_forecast()
+    check_forecast_tabulated()
+    check_fit()

@@ -36,7 +36,8 @@ def _d(value):
 def _out(value):
     result = float(value)
     if not isfinite(result) or (value != 0 and result == 0):
-        raise WellkitError("result_out_of_range")
+        raise _rejection("result_out_of_range", "a result is outside floating-point range; "
+                         "rescale the table", "table")
     return result
 
 
@@ -84,25 +85,25 @@ class _Stop(Exception):
 def _exhausted(code, t, solved, total, max_evaluations, max_depth, max_iter):
     progress = f"at {t} s, after solving {solved} of {total} distinct times"
     if code == "evaluation_limit":
-        return _rejection(code, f"used all {max_evaluations} evaluations {progress}; raise "
+        return _rejection("evaluation_limit", f"used all {max_evaluations} evaluations {progress}; raise "
                           "options.max_evaluations or request fewer times",
                           "options.max_evaluations", time_s=t, limit=max_evaluations)
     if code == "quadrature_limit":
-        return _rejection(code, f"quadrature reached depth {max_depth} {progress}; raise "
+        return _rejection("quadrature_limit", f"quadrature reached depth {max_depth} {progress}; raise "
                           "options.max_depth (at most 40) or loosen options.time_rtol",
                           "options.max_depth", time_s=t, limit=max_depth)
     if code == "root_limit":
-        return _rejection(code, f"the time inversion used {max_iter} iterations {progress}; raise "
+        return _rejection("root_limit", f"the time inversion used {max_iter} iterations {progress}; raise "
                           "options.max_iter or loosen the tolerances", "options.max_iter",
                           time_s=t, limit=max_iter)
     if code == "unattainable_tolerance":
-        return _rejection(code, f"the tolerances ask for more than 30 digits {progress}; loosen "
+        return _rejection("unattainable_tolerance", f"the tolerances ask for more than 30 digits {progress}; loosen "
                           "options.time_rtol or options.pressure_rtol", "options", time_s=t)
     if code == "domain_boundary_ambiguous":
-        return _rejection(code, f"{t} s is within the quadrature error of the solver or table "
+        return _rejection("domain_boundary_ambiguous", f"{t} s is within the quadrature error of the solver or table "
                           "boundary; request an earlier time or tighten options.time_rtol",
                           "times_s", time_s=t)
-    return _rejection(code, f"the state {progress} cannot be resolved in binary64; request an "
+    return _rejection("precision_limit", f"the state {progress} cannot be resolved in binary64; request an "
                       "earlier time or loosen the tolerances", "times_s", time_s=t)
 
 
@@ -117,7 +118,8 @@ def variable_pss(times_s, *, table, initial_pressure_pa, bottomhole_pressure_pa,
     tank conversion. All requested states or none on numerical/domain failure.
     """
     if (pressure_unit, volume_unit, time_unit, volume_basis) != ("Pa", "m3", "s", "reservoir"):
-        raise WellkitError("unsupported_units_or_basis")
+        raise WellkitError("unsupported_units_or_basis",
+                           code="unsupported_units_or_basis")
     p0 = _number(initial_pressure_pa, "initial_pressure_pa", "Pa")
     pwf = _number(bottomhole_pressure_pa, "bottomhole_pressure_pa", "Pa")
     reference = _number(inventory_reference_pressure_pa, "inventory_reference_pressure_pa", "Pa")

@@ -184,7 +184,7 @@ exports = {
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     ratio_fit: ("fit_monthly_ratio", "project_monthly_ratios"),
-    reservoir: ("forecast", "forecast_tabulated"),
+    reservoir: ("radial_rate", "aquifer_response"),
 }
 for module, names in exports.items():
     for name in names:
@@ -196,7 +196,7 @@ for module, names in exports.items():
             raise AssertionError(name)
 
 for name in ("VerticalDisk", "HorizontalIsotropic", "HorizontalAnisotropic", "HorizontalPartial",
-             "FracturedSlabs", "FracturedRectangle", "ConstantProductivity"):
+             "FracturedSlabs", "FracturedRectangle"):
     # Exercise dispatch with a previously obtained input, independently of export access.
     record = vars(reservoir)[name]
     well = record(**{field.name: 1 for field in fields(record)})
@@ -206,6 +206,23 @@ for name in ("VerticalDisk", "HorizontalIsotropic", "HorizontalAnisotropic", "Ho
         assert name in str(exc)
     else:
         raise AssertionError(name)
+    for operation, arguments in (
+        (reservoir.forecast, ([0],)),
+        (reservoir.fit, ()),
+    ):
+        options = dict(initial_pressure_pa=2, bottomhole_pressure_pa=1)
+        if operation is reservoir.forecast:
+            options.update(storage_m3_per_pa=1)
+            call = (well, *arguments)
+        else:
+            options.update(well=well, parameters=None, fit_start_s=0, fit_stop_s=1)
+            call = ([],)
+        try:
+            operation(*call, **options)
+        except ExperimentalWarning as exc:
+            assert name in str(exc) and operation.__name__ in str(exc)
+        else:
+            raise AssertionError(name)
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 

@@ -25,7 +25,12 @@ PROMOTED_SOURCES = {
         "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",
     },
     "ratio_fit.py": {"derive_monthly_ratios", "_phase_volumes", "_intervals"},
-    "reservoir.py": {"productivity"},
+    "reservoir.py": {
+        "productivity", "_productivity", "_warn_well", "_number",
+        "PressureInterval", "forecast", "_intervals", "_scheduled", "forecast_tabulated",
+        "_observed", "_bounds", "fit",
+    },
+    "_kernels/pvt/pss_variable.py": {"ConstitutivePoint", "variable_pss", "_number", "_exhausted", "_out"},
     "_kernels/production_clock.py": {
         "prepare_interval_history", "prepare_monthly_history", "_reports_at_release",
         "_monthly_through", "_covered_report_data", "_nonnegative", "_divide",
@@ -45,6 +50,7 @@ FORMATTED_CODES = {
     },
 }
 RECTANGLE_KERNEL_SETUP = {"unsupported_context", "unsupported_units"}
+TABULATED_KERNEL_SETUP = {"unsupported_units_or_basis"}
 
 # These helpers forward their code argument. Check defaults and callers below.
 FORWARDING = {
@@ -58,6 +64,8 @@ FORWARDING = {
     "multiphase.py": {"_number": 2},
     "numerics.py": {"_number": 1},
     "production_clock.py": {"_nonnegative": 2},
+    "pss_variable.py": {"_rejection": 0},
+    "reservoir.py": {"_rejection": 0, "_number": 1},
     "ratio_fit.py": {"_number": 2},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
 }
@@ -127,6 +135,8 @@ def test_stable_error_codes_match_documentation():
         if path.endswith("vertical_rectangle_pss.py"):
             # The public adapter supplies fixed units and context to the kernel.
             codes -= RECTANGLE_KERNEL_SETUP
+        if path.endswith("pss_variable.py"):
+            codes -= TABULATED_KERNEL_SETUP
         actual.update(codes)
     text = CATALOG.read_text(encoding="utf-8")
     documented = re.findall(r"^\| `([a-z][a-z0-9_]*)` \|", text, re.MULTILINE)

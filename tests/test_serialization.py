@@ -72,11 +72,31 @@ INTERVAL, = clock.prepare_interval_history(
 RECTANGLE = reservoir.VerticalRectangle(permeability_m2=1e-12, thickness_m=10,
                                          viscosity_pa_s=0.001, well_radius_m=0.1,
                                          side_x_m=1000, side_y_m=2000, skin=1)
+STEP = reservoir.PressureInterval(0, 10, 1e7, 1e7)
+TANK = reservoir.forecast(RECTANGLE, [1, 10], initial_pressure_pa=2e7,
+                          bottomhole_pressure_pa=[STEP], storage_m3_per_pa=1e-6)
+POINT = reservoir.ConstitutivePoint(5e6, 8e-4, 2e-9)
+TABULATED = reservoir.forecast_tabulated(
+    [10], table=[POINT, reservoir.ConstitutivePoint(3e7, 1e-3, 3e-9)], initial_pressure_pa=2e7,
+    bottomhole_pressure_pa=1e7, inventory_reference_pressure_pa=5e6)
+RATE_ROWS = [reservoir.RateObservation(100.0*i, 0.1/i) for i in range(1, 5)]
+STORAGE = reservoir.FitStorage(storage_bounds_m3_per_pa=(1e-7, 1e-4))
+FITTED = reservoir.fit(RATE_ROWS, well=RECTANGLE, parameters=STORAGE, initial_pressure_pa=2e7,
+                       bottomhole_pressure_pa=1e7, fit_start_s=0, fit_stop_s=1000)
+TANK_RECORDS = (
+    reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9), STEP, TANK, TANK.states[0],
+    POINT, reservoir.TabulatedOptions(), TABULATED, TABULATED.states[0], RATE_ROWS[0],
+    reservoir.PressureObservation(1, None), reservoir.CumulativeObservation(1, 2.0, False),
+    STORAGE, reservoir.FitProductivityAndStorage(productivity_bounds_m3_per_pa_s=(1e-10, 1e-8),
+                                                 storage_bounds_m3_per_pa=(1e-7, 1e-4)),
+    FITTED, FITTED.modeled_states[0],
+)
 
 SAMPLES = (
     BASIS, GAS, GOR, MONTHLY_RATIO, WOR, PHASE_FORECAST, PHASE_FORECAST.rows[0],
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
+    *TANK_RECORDS,
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),

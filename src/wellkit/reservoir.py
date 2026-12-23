@@ -394,18 +394,15 @@ def _scheduled(times, intervals, initial, storage, productivity, allow_injection
             kind="linear", queries=queries, units=ScheduleUnits("m3", "s", "Pa"),
             flow_mode="signed" if allow_injection else "production_only")
     except WellkitError as exc:
-        messages = {
-            "negative_differential": (
-                "the bottomhole pressure rises above the tank pressure; lower it or set "
-                "allow_injection=true", "bottomhole_pressure_pa"),
-            "scaled_duration_out_of_range": (
-                "an interval is longer than 10000 S/J; shorten or split it",
-                "bottomhole_pressure_pa"),
-            "result_out_of_range": ("a result is outside floating-point range; rescale the inputs",
-                                    "bottomhole_pressure_pa"),
-        }
-        message, field = messages[str(exc)]
-        raise _rejection(str(exc), message, field) from None
+        reason, field = str(exc), "bottomhole_pressure_pa"
+        if reason == "negative_differential":
+            raise _rejection("negative_differential", "the bottomhole pressure rises above the "
+                             "tank pressure; lower it or set allow_injection=true", field) from None
+        if reason == "scaled_duration_out_of_range":
+            raise _rejection("scaled_duration_out_of_range", "an interval is longer than 10000 "
+                             "S/J; shorten or split it", field, limit=10000) from None
+        raise _rejection("result_out_of_range", "a result is outside floating-point range; "
+                         "rescale the inputs", field) from None
     return tuple(ForecastState(state.time, state.reservoir_pressure, state.rate,
                                state.cumulative, state.flowing_pressure)
                  for state in result.states)
@@ -657,11 +654,15 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
             residuals, unit, sse, rmse, observable = (r.residuals, r.residual_unit, r.sse,
                                                       r.rmse, r.observable)
     except WellkitError as exc:
-        if exc.code not in ("numerical_domain", "metric_range", "model_range"):
-            raise
-        raise _rejection(exc.code, "the observations, pressures and bounds give numbers outside "
-                         "floating-point range; narrow the storage and productivity bounds or "
-                         "rescale the data", "parameters") from None
+        advice = ("floating-point range; narrow the storage and productivity bounds or rescale "
+                  "the data")
+        if exc.code == "metric_range":
+            raise _rejection("metric_range", "the squared residuals are outside " + advice,
+                             "observations") from None
+        if exc.code in ("numerical_domain", "model_range"):
+            raise _rejection("numerical_domain", "the observations, pressures and bounds give "
+                             "numbers outside " + advice, "parameters") from None
+        raise
     fitted_well = replace(well, **scaled_inputs(kernel, r.productivity_m3_per_pa_s)) if joint else well
     return PhysicalFit(
         observable=observable, fitted_parameters=("J", "S") if joint else ("S",),

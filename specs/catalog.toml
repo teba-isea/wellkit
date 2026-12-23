@@ -34,6 +34,9 @@ schema = 1
 "production_clock.prepare_interval_history" = 1
 "production_clock.prepare_monthly_history" = 1
 "ratio_fit.derive_monthly_ratios" = 1
+"reservoir.fit" = 1
+"reservoir.forecast" = 1
+"reservoir.forecast_tabulated" = 1
 "reservoir.productivity" = 1
 "series.average_daily_rate" = 1
 "series.bourdet_derivative" = 1
@@ -158,8 +161,26 @@ schema = 1
 "ratio_fit.RatioHistory" = "stable"
 "ratio_fit.RatioObservation" = "stable"
 "ratio_fit.derive_monthly_ratios" = "stable"
+"reservoir.ConstantProductivity" = "stable"
+"reservoir.ConstitutivePoint" = "stable"
+"reservoir.CumulativeObservation" = "stable"
+"reservoir.FitProductivityAndStorage" = "stable"
+"reservoir.FitStorage" = "stable"
+"reservoir.Forecast" = "stable"
+"reservoir.ForecastState" = "stable"
+"reservoir.PSSState" = "stable"
+"reservoir.PhysicalFit" = "stable"
+"reservoir.PressureInterval" = "stable"
+"reservoir.PressureObservation" = "stable"
 "reservoir.Productivity" = "stable"
+"reservoir.RateObservation" = "stable"
+"reservoir.TabulatedOptions" = "stable"
+"reservoir.VariablePSSResult" = "stable"
+"reservoir.VariablePSSState" = "stable"
 "reservoir.VerticalRectangle" = "stable"
+"reservoir.fit" = "stable"
+"reservoir.forecast" = "stable"
+"reservoir.forecast_tabulated" = "stable"
 "reservoir.productivity" = "stable"
 "statistical_decline.Loss" = "stable"
 "statistical_decline.Noise" = "stable"
@@ -186,7 +207,9 @@ schema = 1
 "production.compare_monthly" = ["FreeB"]
 "production.compare_monthly_or_persistence" = ["FreeB"]
 "production.forecast_monthly" = ["FreeB"]
-"reservoir.productivity" = ["ConstantProductivity","FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"reservoir.fit" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"reservoir.forecast" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
+"reservoir.productivity" = ["FracturedRectangle","FracturedSlabs","HorizontalAnisotropic","HorizontalIsotropic","HorizontalPartial","VerticalDisk"]
 "statistical_decline.objective" = ["Prior"]
 
 [superseded]
@@ -398,9 +421,10 @@ routes = [
     "reservoir.HorizontalIsotropic",
     "reservoir.HorizontalAnisotropic",
     "reservoir.HorizontalPartial",
-    "reservoir.schedule",
+    "reservoir.PressureInterval",
     "reservoir.ConstantProductivity",
     "reservoir.forecast_tabulated",
+    "reservoir.TabulatedOptions",
     "reservoir.fit",
     "decline.fit_late",
     "decline.late_from_match",
