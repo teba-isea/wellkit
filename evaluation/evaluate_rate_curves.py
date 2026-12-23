@@ -6,15 +6,15 @@ Expected values live in specs/cases/. Cases with source "blind" were derived bef
 contract was read and are stored verbatim; the unit and normalization conversions to the
 contract are done here. Cases with source "post_contract" were written after reading it.
 
-``transformed``, ``duong`` and ``comparison`` use the public wrapper when present and
-otherwise the kernel module named by the contract, so each builder can run its own part.
-``all`` accepts only the public wrappers in ``wellkit.decline`` and adds the checks that
-need both builders. A capability that is absent is reported as MISSING and fails the run.
+``transformed`` and ``duong`` run the kernel fits that the comparison runs and repeat
+through the public functions every call those can express. ``comparison`` uses the
+public wrapper in ``wellkit.decline``. ``all`` adds the checks that need both. A capability that is absent is reported as MISSING and fails the run.
 """
 
 import importlib
 import json
 import sys
+import warnings
 from calendar import monthrange
 from datetime import date, timedelta
 from math import exp, expm1, isclose, isfinite, log, log1p, sqrt
@@ -22,7 +22,7 @@ from pathlib import Path
 from statistics import median
 
 import wellkit
-from wellkit import WellkitError, decline
+from wellkit import ExperimentalWarning, WellkitError, decline
 from wellkit.production_clock import MonthlyReport
 
 CASE_DIR = Path(__file__).resolve().parents[1] / "specs/cases"
@@ -47,12 +47,61 @@ def near(got, expected, rel, abs_tol, label):
             f"{label}: got {got!r}, expected {expected!r} (rel {rel:g}, abs {abs_tol:g})")
 
 
+PUBLIC_KEYS = {"b", "b_bounds", "b_grid", "window_start", "window_stop", "start_rule", "weights"}
+PUBLIC_CHECKED = []
+
+
+def check_public(fitted, public, reports, keywords, **passed):
+    """Where the public function can express a kernel call, it must give the same curve.
+
+    Selection by age, last_n, recency or base weights and the solver starts exist only in
+    the comparison, so those calls are left to the kernel. The public function gives no
+    model for a free b that is on a bound or not identified.
+    """
+    given = {key: value for key, value in keywords.items() if value is not None}
+    if set(given) - PUBLIC_KEYS or ("weights" in given and "start_rule" in given):
+        return
+    if "weights" in given:
+        months = [o.month for o in fitted.observations]
+        months += [month for month, reason in fitted.exclusions if reason == "zero_weight"]
+        given["weights"] = [(month, given["weights"].get(month, 1)) for month in sorted(months)]
+    for old, new in (("window_start", "start"), ("window_stop", "stop")):
+        if old in given:
+            given[new] = given.pop(old)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ExperimentalWarning)
+        result = public(reports, **passed, **given)
+    PUBLIC_CHECKED.append(public.__name__)
+    if getattr(result, "model", None) is None:
+        assert "b_bounds" in given, (fitted.model, result)
+        return
+    for name, value in vars(fitted.model).items():
+        other = getattr(result.model, name)
+        if isinstance(value, float):
+            assert isclose(other, value, rel_tol=1e-9, abs_tol=1e-12), (name, value, other)
+        else:
+            assert other == value, (name, value, other)
+
+
+PUBLIC = {"transformed": "fit_monthly_rate_window", "duong": "fit_monthly_rate_duong"}
+
+
+def with_public(kernel, public):
+    def run(reports, *, history_start, cutoff, options, **kwargs):
+        fitted = kernel(reports, history_start=history_start, cutoff=cutoff, options=options,
+                        **kwargs)
+        check_public(fitted, public, reports, kwargs, history_start=history_start,
+                     cutoff=cutoff, options=options)
+        return fitted
+    return run
+
+
 # ---------------------------------------------------------------- capability lookup
 
 ROUTES = {
-    "transformed": ("transformed_rate", "fit_monthly_rate_transformed", "fit",
+    "transformed": ("transformed_rate", None, "fit",
                     ("TransformedRateOptions",)),
-    "duong": ("duong_rate_fit", "fit_monthly_rate_duong", "fit", ("DuongRateOptions",)),
+    "duong": ("duong_rate_fit", None, "fit", ("DuongRateOptions",)),
     "comparison": ("rate_curve_comparison", "compare_monthly_rate_curves", "compare",
                    ("ArpsRateCandidate", "TransformedRateCandidate", "DuongRateCandidate")),
 }
@@ -67,11 +116,11 @@ class Api:
         if part in self.routes:
             return self.routes[part]
         module_name, wrapper, function, classes = ROUTES[part]
-        entry = getattr(decline, wrapper, None)
+        entry = None if wrapper is None else getattr(decline, wrapper, None)
         names, route = {}, f"wellkit.decline.{wrapper}"
         holder = decline
         if entry is None:
-            if self.public_only:
+            if self.public_only and wrapper is not None:
                 raise Missing(f"public wrapper wellkit.decline.{wrapper} is absent")
             path = f"wellkit._kernels.decline.{module_name}"
             try:
@@ -88,6 +137,9 @@ class Api:
             if value is None:
                 raise Missing(f"{name} is absent from {holder.__name__}")
             names[name] = value
+        if part in PUBLIC:
+            entry = with_public(entry, getattr(decline, PUBLIC[part]))
+            route += f" and wellkit.decline.{PUBLIC[part]}"
         self.routes[part] = (entry, names, route)
         return self.routes[part]
 
@@ -1023,6 +1075,7 @@ def main(argv):
           f"{other_part} checks belong to other parts; {not_applicable} blind cases do not apply.")
     if counts["FAIL"] or counts["MISSING"] or not counts["PASS"]:
         return 1
+    print(f"{len(PUBLIC_CHECKED)} calls repeated through the public functions")
     print(f"PASS: 5AD {choice} expectations through {location.parent}")
     return 0
 
