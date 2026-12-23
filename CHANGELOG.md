@@ -17,8 +17,9 @@
 - `Weights` no longer has defaults. Pass `Weights(half_life=None, availability_power=2)` for the values used before. `FitOptions` still uses them.
 - Standardize rejection codes in `fluids`, `spatial` and `reservoir.aquifer_response`
   on lowercase snake case, and report the rejected field, value, units and applicable
-  limits. All of these codes belong to experimental functions or to Kestin. Codes of
-  functions that were already stable do not change. Update handlers as follows:
+  limits. All of these codes belong to experimental functions or to Kestin. This
+  change leaves the codes of already stable functions as they were. Update handlers
+  as follows:
   - Uppercase codes are now the same name in lowercase (`CRS_MISMATCH` is now
     `crs_mismatch`), except the ones below.
   - `OUTSIDE_DOMAIN` is now `invalid_domain`.
@@ -41,8 +42,8 @@
   - In `spatial`, a coordinate, value, level or numeric parameter that is not a
     finite number, including a boolean, is now `invalid_number`. An object that is
     not a `Grid` is now `invalid_grid` in every operation.
-- Errors with a rejected field and value can be pickled, so a job in a process pool
-  returns its own error instead of breaking the pool.
+- Library errors can be pickled, so a rejected job in a process pool returns its own
+  error instead of breaking the pool.
 
 - `fluids.water_viscosity_kestin` is stable and no longer emits `ExperimentalWarning`.
   Its results match 0.6.0. It is new in `wellkit.call`, which 0.6.0 did not offer

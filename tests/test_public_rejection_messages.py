@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, _kernels, call, fluids, reservoir, spatial
+import wellkit
+from wellkit import WellkitError, call, decline, fluids, multiphase, reservoir, series, spatial
 from wellkit._errors import _ValueRejection
 
 
@@ -175,13 +176,40 @@ def test_public_rejection_survives_pickle(operation):
     assert_round_trips(caught.value)
 
 
-def test_every_rejection_class_survives_pickle():
-    for module in pkgutil.walk_packages(_kernels.__path__, _kernels.__name__ + "."):
+def library_errors(cls=WellkitError):
+    yield cls
+    for subclass in cls.__subclasses__():
+        if subclass.__module__.startswith("wellkit."):
+            yield from library_errors(subclass)
+
+
+def test_every_library_error_class_survives_pickle():
+    for module in pkgutil.walk_packages(wellkit.__path__, "wellkit."):
         importlib.import_module(module.name)
-    classes = [_ValueRejection, *_ValueRejection.__subclasses__()]
-    assert len(classes) > 10
+    classes = set(library_errors())
+    assert len(classes) > 40
     for cls in classes:
-        assert_round_trips(cls("invalid_domain", "pressure_mpa", 31.0, "from 1 to 30, inclusive"))
+        # The constructors differ, so fill the shared state directly.
+        error = cls.__new__(cls)
+        WellkitError.__init__(error, "rejected", code="invalid_domain", field="pressure_mpa",
+                              context={"month": "2024-01-01"})
+        assert_round_trips(error)
+
+
+@pytest.mark.parametrize("operation", [
+    lambda: series.log_time_grid(start=0, stop=1, count=3),
+    lambda: reservoir.productivity(reservoir.VerticalRectangle(
+        permeability_m2=-1, thickness_m=10, viscosity_pa_s=0.001, well_radius_m=0.1,
+        side_x_m=100, side_y_m=100, skin=0)),
+    lambda: decline.convert_decline(
+        0.1, from_period_days=30, to_period_days=365, from_convention="other",
+        to_convention="nominal", b=0, from_unit="fraction", to_unit="fraction"),
+    lambda: multiphase.water_cut(oil_bbl=-1, water_bbl=1),
+])
+def test_promoted_operation_rejection_survives_pickle(operation):
+    with pytest.raises(WellkitError) as caught:
+        operation()
+    assert_round_trips(caught.value)
 
 
 def test_unpicklable_rejected_value_keeps_the_rest_of_the_error():
