@@ -62,7 +62,13 @@ _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
 
 @dataclass(frozen=True, kw_only=True)
 class VerticalDisk:
-    """Vertical well at the center of a sealed disk, finite well radius."""
+    """Vertical well at the center of a sealed disk, finite well radius.
+
+    A negative ``skin`` may widen the well, ``well_radius_m * exp(-skin)``, to at
+    most 0.1 of ``drainage_radius_m``. J is pseudo-steady: at constant bottomhole
+    pressure ``forecast`` and ``fit`` decline up to 22 % faster than the true
+    late decline.
+    """
     __stability__ = "stable"
 
     permeability_m2: float
@@ -75,7 +81,13 @@ class VerticalDisk:
 
 @dataclass(frozen=True, kw_only=True)
 class VerticalRectangle:
-    """Small-radius vertical well at the center of a sealed rectangle, aspect 1 to 4."""
+    """Small-radius vertical well at the center of a sealed rectangle, aspect 1 to 4.
+
+    A negative ``skin`` may widen the well, ``well_radius_m * exp(-skin)``, to at
+    most 0.1 of the equal-area radius. J is pseudo-steady: at constant bottomhole
+    pressure the forecast declines faster than the true late decline: 18 % at
+    aspect 4 with the widest well accepted.
+    """
     __stability__ = "stable"
 
     permeability_m2: float
@@ -132,7 +144,11 @@ class HorizontalPartial:
 
 @dataclass(frozen=True, kw_only=True)
 class FracturedSlabs:
-    """Infinite-conductivity fracture between two equal closed linear slabs."""
+    """Infinite-conductivity fracture between two equal closed linear slabs.
+
+    J is pseudo-steady: at constant bottomhole pressure ``forecast`` and ``fit``
+    decline 21.6 % faster than the true late decline.
+    """
     __stability__ = "stable"
 
     permeability_m2: float
@@ -315,6 +331,11 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
     A bottomhole pressure above the tank pressure is rejected unless
     ``allow_injection`` is true. At a time where the pressure steps, ``at_steps``
     picks the rate just ``"after"`` or just ``"before"`` it.
+
+    J from a well geometry is pseudo-steady. At constant bottomhole pressure the
+    forecast declines faster than the true late decline: up to 22 % for
+    ``VerticalDisk`` and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle``
+    of aspect 4 with the widest well accepted.
     """
     _warn_well("forecast", well)
     j = _productivity(well)
@@ -577,6 +598,10 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
 
     The observation type picks rate, average reservoir pressure or cumulative
     volume. ``parameters`` picks S alone, with J from the well, or J and S.
+
+    The model keeps the pseudo-steady J at constant bottomhole pressure, where it
+    declines faster than the true late decline: up to 22 % for ``VerticalDisk``
+    and ``FracturedSlabs``. Fitted values carry that bias.
     """
     _warn_well("fit", well)
     fitted = type(parameters)

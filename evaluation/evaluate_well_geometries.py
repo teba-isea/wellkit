@@ -1,16 +1,21 @@
-"""Independent numerical check of the disk and two-slab well geometries.
+"""Independent numerical check of the disk, rectangle and two-slab well geometries.
 
-Finite volumes on the flow domain, in units with k = mu = h = 1 (disk) or
-k = mu = A = L = 1 (one slab). Nothing here uses the library formulas. It
+Finite volumes or differences on the flow domain, in units with k = mu = h = 1
+(disk, rectangle) or k = mu = A = L = 1 (one slab). Nothing here uses the library formulas. It
 measures two errors through the installed public API:
 
-* J against the numerical pseudo-steady solution it is defined by;
+* J against the numerical pseudo-steady solution it is defined by, and for a
+  negative skin against a well of radius rw*exp(-s);
 * the constant-J tank against the numerical transient solution at constant
   bottomhole pressure, from a uniform initial pressure.
 
 Run with the library installed: python evaluation/evaluate_well_geometries.py
 """
-from math import exp, log, pi
+from math import exp, log, pi, sqrt
+
+import numpy as np
+from scipy.sparse import coo_matrix, diags
+from scipy.sparse.linalg import eigsh, spsolve
 
 from wellkit import reservoir
 
@@ -21,8 +26,9 @@ NO_SKIN = {1e-6: (1.0009, 0.0008), 1e-4: (1.0021, 0.0018), 1e-3: (1.0039, 0.0034
            0.9: (1.2038, 0.1091), 0.999: (1.2157, 0.1131)}
 # and J ratio, decline ratio and recovery gap by r_eff/re for negative skin.
 NEGATIVE_SKIN = {0.001: (1.0, 1.0039, 0.0034), 0.01: (1.0002, 1.0100, 0.0081),
-                 0.1: (1.0269, 1.0594, 0.0297), 0.3: (1.4416, 1.4395, 0.0970),
-                 0.4: (2.7263, 2.5656, 0.2749)}
+                 0.1: (1.0269, 1.0594, 0.0297)}
+# specs/pvt-vertical-rectangle.md: J ratio and decline ratio by aspect, at the skin limit.
+RECTANGLE_LIMIT = {1: (1.0268, 1.0724), 2: (1.0261, 1.1034), 4: (1.0243, 1.1754)}
 
 
 def annulus(rw: float, cells: int):
@@ -123,6 +129,55 @@ def disk_case(rw: float, skin: float = 0.0):
     return j, grid
 
 
+def rectangle(aspect: float, radius: float, cells: int = 200):
+    """Flow matrix of a quarter of a 1 by ``aspect`` rectangle around a circular well.
+
+    Finite differences with the well at the corner, ``cells`` across half the
+    short side; a link cut by the well is shortened to the circle.
+    """
+    h = 0.5 / cells
+    x = (np.arange(int(round(aspect * cells))) + 0.5) * h
+    y = (np.arange(cells) + 0.5) * h
+    X, Y = np.meshgrid(x, y, indexing="ij")
+    inside = X ** 2 + Y ** 2 > radius ** 2
+    index = -np.ones(X.shape, int)
+    index[inside] = np.arange(inside.sum())
+    diagonal = np.zeros(inside.sum())
+    rows, columns = [], []
+    for axis, (along, across) in enumerate(((X, Y), (Y, X))):
+        low = index.take(range(index.shape[axis] - 1), axis)
+        high = index.take(range(1, index.shape[axis]), axis)
+        both = (low >= 0) & (high >= 0)
+        i, j = low[both], high[both]
+        np.add.at(diagonal, i, 1.0)
+        np.add.at(diagonal, j, 1.0)
+        rows += [i, j]
+        columns += [j, i]
+        cut = (low < 0) & (high >= 0)
+        nodes = [value.take(range(1, index.shape[axis]), axis)[cut] for value in (along, across)]
+        theta = (nodes[0] - np.sqrt(radius ** 2 - nodes[1] ** 2)) / h
+        np.add.at(diagonal, high[cut], 1 / np.maximum(theta, 1e-6))
+    rows, columns = np.concatenate(rows), np.concatenate(columns)
+    flow = coo_matrix((-np.ones(rows.size), (rows, columns)), shape=(diagonal.size,) * 2)
+    return (flow + diags(diagonal)).tocsc(), h * h
+
+
+def rectangle_case(aspect: float):
+    """Library J over the finite-well J, and tank decline over true late decline."""
+    radius = 0.1 * sqrt(aspect / pi)  # 0.1 of the equal-area radius
+    rw = 1e-4
+    j = reservoir.productivity(reservoir.VerticalRectangle(
+        permeability_m2=1.0, thickness_m=1.0, viscosity_pa_s=1.0, well_radius_m=rw,
+        side_x_m=1.0, side_y_m=aspect, skin=log(rw) - log(radius) + 1e-12,
+    )).productivity_m3_per_pa_s
+    flow, cell = rectangle(aspect, radius)
+    area = aspect - pi * radius ** 2
+    size = flow.shape[0]
+    pressure = spsolve(flow, np.full(size, cell / area))  # total rate 1
+    decay = eigsh(flow, k=1, M=diags(np.full(size, cell)).tocsc(), sigma=0)[0][0]
+    return j * pressure.mean(), j / area / decay
+
+
 def main():
     print("VerticalDisk, J against the numerical pseudo-steady solution")
     worst = 0.0
@@ -152,7 +207,7 @@ def main():
     print("VerticalDisk, negative skin against a well of radius rw*exp(-s)")
     for rw in (1e-6, 1e-4):
         for effective, expected in NEGATIVE_SKIN.items():
-            j, _ = disk_case(rw, -log(effective / rw))
+            j, _ = disk_case(rw, -log(effective / rw) + 1e-12)
             decay = j / (pi * (1 - rw * rw))
             measured = (j * pss_resistance(annulus(effective, 4000)),
                         decay / late_decay(annulus(effective, 4000)),
@@ -160,6 +215,12 @@ def main():
             print(f"  rw/re {rw:g} r_eff/re {effective:g}: J ratio {measured[0]:.4f}, "
                   f"decline ratio {measured[1]:.4f}, recovery gap {measured[2]:.4f}")
             assert all(abs(a - b) < 2e-4 for a, b in zip(measured, expected)), (rw, effective)
+
+    print("VerticalRectangle at the skin limit, against a finite well of radius rw*exp(-s)")
+    for aspect, expected in RECTANGLE_LIMIT.items():
+        measured = rectangle_case(aspect)
+        print(f"  aspect {aspect}: J ratio {measured[0]:.4f}, decline ratio {measured[1]:.4f}")
+        assert all(abs(a - b) < 3e-4 for a, b in zip(measured, expected)), (aspect, measured)
 
     print("FracturedSlabs (A = L = 1 per side, two sides in parallel)")
     j = reservoir.productivity(reservoir.FracturedSlabs(

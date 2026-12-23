@@ -27,8 +27,8 @@ A well spec is a frozen keyword-only record. `Well` is the union of the eight sp
 
 | Spec | Fields | Domain |
 | --- | --- | --- |
-| `VerticalDisk` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, drainage_radius_m, skin` | Centered well in a sealed disk; `drainage_radius_m > well_radius_m`; total resistance > 0 |
-| `VerticalRectangle` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, side_x_m, side_y_m, skin` | Centered line source; long/short side ≤ 4; `well_radius_m / short side ≤ 1e-3` |
+| `VerticalDisk` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, drainage_radius_m, skin` | Centered well in a sealed disk; `drainage_radius_m > well_radius_m`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 `drainage_radius_m` |
+| `VerticalRectangle` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, side_x_m, side_y_m, skin` | Centered line source; long/short side ≤ 4; `well_radius_m / short side ≤ 1e-3`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 equal-area radius |
 | `HorizontalIsotropic` | `permeability_m2, viscosity_pa_s, box_x_m, box_y_m, thickness_m, well_length_m, well_radius_m` | Babu-Odeh full penetration: `well_length_m == box_y_m`; 5 ≤ a/h ≤ 20; b/h ≥ 10; 1e-6 ≤ rw/h ≤ 1e-3 |
 | `HorizontalAnisotropic` | `permeability_x_m2, permeability_z_m2`, then as `HorizontalIsotropic` without `permeability_m2` | Full penetration; 1 ≤ kx/kz ≤ 100; scaled aspect, length and radius in the isotropic window. pwf is the mean of the perimeter extrema |
 | `HorizontalPartial` | as `HorizontalIsotropic` | Babu-Odeh Case 1: 0.5 ≤ L/b ≤ 1; a ≥ 0.75 b. pwf is at the well midpoint |
@@ -64,8 +64,7 @@ See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 For these two wells, `forecast` and `fit` use the pseudo-steady J at constant
 bottomhole pressure, so the forecast declines faster than the true late decline:
 by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
-goes from 1e-6 to 1, and by 21.6% for the two slabs. A strongly negative disk skin
-can make the error much larger.
+goes from 1e-6 to 1, and by 21.6% for the two slabs.
 See the measured errors in the contracts.
 
 For `VerticalRectangle`, `Productivity.terms` contains these entries.
@@ -79,7 +78,17 @@ For `VerticalRectangle`, `Productivity.terms` contains these entries.
 | `geometric_resistance` | Dimensionless | PSS flow resistance from the geometry |
 | `total_resistance` | Dimensionless | Geometric resistance plus skin |
 
-Main rejections: a domain bound above is violated (`aspect_domain`, `unsupported_aspect_ratio`, `penetration_domain`, `conductivity_domain`, and similar), a nonpositive total resistance, or J that cannot be represented. Each carries `field` and, where there is one, the value, unit and limit in `context`. An unknown spec type raises `unsupported_well`.
+Main rejections: a domain bound above is violated (`aspect_domain`, `unsupported_aspect_ratio`, `penetration_domain`, `conductivity_domain`, and similar), a skin below its limit (`skin_domain`), or J that cannot be represented. Each carries `field` and, where there is one, the value, unit and limit in `context`. An unknown spec type raises `unsupported_well`.
+
+`VerticalDisk` and `VerticalRectangle` add skin to the resistance of the real
+well radius, which drifts from a well of radius `well_radius_m * exp(-skin)` as
+that radius grows. A negative skin is therefore accepted only while that radius
+is at most 0.1 of the drainage (disk) or equal-area (rectangle) radius; a lower
+skin raises `skin_domain` with the lowest accepted value. At the limit J is 2.4%
+to 2.7% above the wider well's, and at constant bottomhole pressure the decline
+is faster by 5.9% for the disk and by 7% (square) to 18% (4:1) for the
+rectangle. See the [disk](../../specs/pvt-vertical-pss.md#skin-limit) and
+[rectangle](../../specs/pvt-vertical-rectangle.md#skin-limit) measurements.
 
 ## `forecast`
 

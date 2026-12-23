@@ -1,6 +1,6 @@
 """One shape for the rejections of the well closures."""
 from fractions import Fraction
-from math import inf, isfinite
+from math import inf, isfinite, log
 
 from ..._errors import WellkitError
 from ..._validation import shown
@@ -46,3 +46,18 @@ def number(value, error, name: str, unit: str, *, positive: bool = True) -> floa
         raise error(code, f"{name} must be {requirement}, got {value}", field=name,
                     value=finite(value), unit=unit, limit=limit)
     return value
+
+
+def check_skin(error, skin: float, log_radius_ratio: float, reference: str) -> None:
+    """``skin_domain`` when a negative skin widens the well past the measured range.
+
+    ``log_radius_ratio`` is ln(rw / reference radius). The effective radius
+    rw*exp(-skin) of a negative skin may be at most 0.1 of that radius.
+    """
+    lowest = min(0.0, log_radius_ratio + log(10))
+    if skin < lowest:
+        code = 'skin_domain'
+        raise error(code,
+                    f'skin must be at least {lowest} for this well, so that '
+                    f'well_radius_m * exp(-skin) is at most 0.1 of {reference}, got {skin}',
+                    field='skin', value=skin, unit='dimensionless', limit=lowest)

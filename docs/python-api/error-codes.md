@@ -226,7 +226,6 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `non_finite_value` | [call](serialization.md#call-with-json-values), [serialization](serialization.md) |
 | `non_positive_fit` | [decline](decline.md) |
 | `nonpositive_rate` | [decline](decline.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
-| `nonpositive_resistance` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
 | `numeric_range` | [decline](decline.md), [fluids](fluids.md), [production](production.md), [series](series.md), [transformed monthly rate fitting](decline.md#transformed-monthly-rate-fitting), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data) |
@@ -260,6 +259,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `scaled_duration_out_of_range` | [closed tank](reservoir.md#rejections) |
 | `scaled_time_out_of_range` | [decline](decline.md) |
 | `single_phase_requires_exponential` | [decline](decline.md) |
+| `skin_domain` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#skin-limit), [disk well](../../specs/pvt-vertical-pss.md#skin-limit) |
 | `source_unit_mismatch` | [series](series.md) |
 | `time_before_anchor` | [decline](decline.md) |
 | `time_domain_limit` | [closed tank](reservoir.md#rejections) |

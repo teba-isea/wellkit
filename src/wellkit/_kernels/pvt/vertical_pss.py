@@ -4,7 +4,7 @@ from fractions import Fraction
 from math import expm1, fsum, isfinite, log, log1p, pi
 
 from .pss_material_balance import pss_material_balance
-from .well_rejection import WellRejection, finite, number
+from .well_rejection import WellRejection, check_skin, number
 
 
 class VerticalPSSError(WellRejection):
@@ -42,6 +42,7 @@ class VerticalPSS:
             raise VerticalPSSError('invalid_radii',
                 f'drainage_radius_m must be above well_radius_m = {rw} m, got {re} m',
                 field='drainage_radius_m', value=re, unit='m', limit=rw)
+        check_skin(VerticalPSSError, skin, log(rw)-log(re), 'drainage_radius_m')
         relative_gap = (re-rw)/rw
         logarithm = log1p(relative_gap) if isfinite(relative_gap) else log(re)-log(rw)
         z = -expm1(-2*logarithm)  # z = 1-(rw/re)**2, including close radii.
@@ -51,10 +52,6 @@ class VerticalPSS:
         else:
             geometric = (logarithm-z/2-z*z/4)/(z*z)
         total = float(Fraction(geometric)+Fraction(skin))
-        if not isfinite(total) or total <= 0:
-            raise VerticalPSSError('nonpositive_resistance',
-                f'geometric resistance plus skin must be finite and > 0, got {total}',
-                field='skin', value=finite(total), unit='dimensionless', limit=0.0)
         exact_j = (Fraction(2*pi)*Fraction(self.permeability_m2)*Fraction(self.thickness_m)
                    / (Fraction(self.viscosity_pa_s)*Fraction(total)))
         try:

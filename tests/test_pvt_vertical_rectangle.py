@@ -113,7 +113,7 @@ class RectangleTests(unittest.TestCase):
         self.assertAlmostEqual(model(permeability_m2=2e-12).productivity_m3_per_pa_s/m.productivity_m3_per_pa_s,2)
         self.assertAlmostEqual(model(viscosity_pa_s=.002).productivity_m3_per_pa_s/m.productivity_m3_per_pa_s,.5)
         self.assertGreater(model(skin=-1).productivity_m3_per_pa_s,m.productivity_m3_per_pa_s)
-        with self.assertRaisesRegex(RectanglePSSError,"nonpositive_resistance"):
+        with self.assertRaisesRegex(RectanglePSSError,"skin_domain"):
             model(skin=-100)
         with self.assertRaisesRegex(RectanglePSSError,"unsupported_aspect_ratio"):
             model(side_y_m=4001)

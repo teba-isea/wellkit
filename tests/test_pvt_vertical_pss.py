@@ -85,9 +85,10 @@ class VerticalTests(unittest.TestCase):
         self.assertEqual(2*model.productivity_m3_per_pa_s,replace(model,permeability_m2=2e-12).productivity_m3_per_pa_s)
         self.assertEqual(model.productivity_m3_per_pa_s/2,replace(model,viscosity_pa_s=.002).productivity_m3_per_pa_s)
         self.assertLess(self.make(skin=2).productivity_m3_per_pa_s,model.productivity_m3_per_pa_s)
-        self.assertEqual(2*model.productivity_m3_per_pa_s,replace(model,skin=-model.geometric_resistance/2).productivity_m3_per_pa_s)
+        narrow=self.make(well_radius_m=.1,drainage_radius_m=1000,skin=0)
+        self.assertEqual(2*narrow.productivity_m3_per_pa_s,replace(narrow,skin=-narrow.geometric_resistance/2).productivity_m3_per_pa_s)
         for skin in (-model.geometric_resistance,-100):
-            with self.assertRaisesRegex(VerticalPSSError,'nonpositive_resistance'):
+            with self.assertRaisesRegex(VerticalPSSError,'skin_domain'):
                 replace(model,skin=skin)
         # Extreme radius ratio is handled without forming re/rw or radii squared.
         extreme=self.make(well_radius_m=1e-300,drainage_radius_m=1e300)

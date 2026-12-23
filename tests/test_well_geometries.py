@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import replace
-from math import log, pi, sqrt
+from math import inf, log, nextafter, pi, sqrt
 
 import pytest
 
@@ -122,3 +122,68 @@ def test_call_refuses_complete_experimental_wells(name):
         reply = call(operation, {"well": well, **request})
         assert not reply["ok"] and reply["error"]["code"] == "invalid_envelope", reply
         assert reply["error"]["field"] == "well", reply
+
+
+# Negative skin may widen the well to 0.1 of the drainage or equal-area radius.
+EDGE_WELLS = {
+    "disk": (DISK, DISK.drainage_radius_m),
+    "rectangle": (reservoir.VerticalRectangle(
+        permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001, well_radius_m=0.1,
+        side_x_m=200, side_y_m=800, skin=0), sqrt(200 * 800 / pi)),
+}
+
+
+@pytest.mark.parametrize("name", EDGE_WELLS)
+def test_skin_limit_on_both_sides(name):
+    well, radius = EDGE_WELLS[name]
+    with pytest.raises(WellkitError) as caught:
+        reservoir.productivity(replace(well, skin=-100))
+    lowest = caught.value.context["limit"]
+    assert lowest == pytest.approx(log(well.well_radius_m / (0.1 * radius)), rel=1e-12)
+    assert str(lowest) in str(caught.value)
+
+    edge = replace(well, skin=lowest)
+    j = reservoir.productivity(edge).productivity_m3_per_pa_s
+    tank = dict(initial_pressure_pa=3e7, bottomhole_pressure_pa=1e7)
+    storage = 1e-3
+    forecast = reservoir.forecast(edge, [storage / j], storage_m3_per_pa=storage, **tank)
+    rows = [reservoir.RateObservation(time_s=i * storage / j,
+                                      rate_m3_per_s=forecast.states[0].rate_m3_per_s)
+            for i in (1, 2, 3, 4)]
+    fitting = dict(
+        parameters=reservoir.FitProductivityAndStorage(
+            productivity_bounds_m3_per_pa_s=(j / 4, 4 * j),
+            storage_bounds_m3_per_pa=(storage / 4, 4 * storage)),
+        fit_start_s=0, fit_stop_s=5 * storage / j, **tank)
+    fitted = reservoir.fit(rows, well=edge, **fitting)
+    assert fitted.well.skin == lowest  # A fit scales permeability, never the skin.
+    reservoir.productivity(fitted.well)
+
+    beyond = replace(well, skin=nextafter(lowest, -inf))
+    for operation in (
+            lambda: reservoir.productivity(beyond),
+            lambda: reservoir.forecast(beyond, [1], storage_m3_per_pa=storage, **tank),
+            lambda: reservoir.fit(rows, well=beyond, **fitting)):
+        with pytest.raises(WellkitError) as caught:
+            operation()
+        error = caught.value
+        assert (error.code, error.field) == ("skin_domain", "skin")
+        assert error.context == {"value": beyond.skin, "unit": "dimensionless", "limit": lowest}
+    reply = call("reservoir.productivity", {"well": to_dict(beyond)})
+    assert not reply["ok"] and reply["error"]["code"] == "skin_domain"
+
+
+def test_a_well_already_wider_than_the_limit_takes_no_negative_skin():
+    wide = replace(DISK, well_radius_m=200)
+    reservoir.productivity(wide)
+    with pytest.raises(WellkitError) as caught:
+        reservoir.productivity(replace(wide, skin=-1e-9))
+    assert (caught.value.code, caught.value.context["limit"]) == ("skin_domain", 0.0)
+
+
+@pytest.mark.parametrize(("sides", "field"), [((100, 500), "side_y_m"), ((500, 100), "side_x_m")])
+def test_aspect_rejection_names_the_long_side(sides, field):
+    well = replace(EDGE_WELLS["rectangle"][0], side_x_m=sides[0], side_y_m=sides[1])
+    with pytest.raises(WellkitError) as caught:
+        reservoir.productivity(well)
+    assert (caught.value.code, caught.value.field) == ("unsupported_aspect_ratio", field)

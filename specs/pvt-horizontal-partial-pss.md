@@ -165,6 +165,7 @@ compared cases.` remains **partial**.
 `reservoir.HorizontalPartial` stays experimental: no published case inside its
 accepted range was found. The closest one, Example 3 (after Economides et al.,
 1996) on the PetroWiki page "Estimating horizontal well productivity" (read from an archived copy), has
-a/h = 200, b/h = 100 and rw/h = 0.02, outside the bounds on a/h and rw/h. Those
+a = aH = 4000 ft across the well, b = bH = 2000 ft along it (Lw/b = 0.75) and
+h = 20 ft, so a/h = 200 (b/h is 100), and rw/h = 0.02, outside the bounds on a/h and rw/h. Those
 bounds were chosen for this implementation, not taken from the method. Widening
 them needs an independent solution and a measured error over the wider range.

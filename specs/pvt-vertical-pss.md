@@ -170,7 +170,7 @@ positive parameters in order k/h/mu/rw/re, skin, radius order, resistance and J.
 | invalid_well_radius_m, invalid_drainage_radius_m | Non-finite radius/wrong type or non-positive |
 | invalid_skin | Non-finite skin or wrong type |
 | invalid_radii | re<=rw |
-| nonpositive_resistance | F+skin non-positive/non-finite |
+| skin_domain | negative skin with rw*exp(-s) above 0.1 re |
 | productivity_range | J outside positive finite float domain |
 
 Public MaterialBalanceError errors of #59 propagate from forecast without retry
@@ -251,21 +251,24 @@ well.
 These rows have no skin. A positive skin lowers both errors: with skin 5 the
 ratio stays at or below 1.0024.
 
-A negative skin needs care. The library keeps the resistance F(rw)+s, which is
-not the resistance of a wider well of radius `r_eff = rw*exp(-s)`. The next
-table compares it with the finite-volume annulus of radius r_eff, for rw/re of
-1e-6 and 1e-4, which give the same rows.
+### Skin limit
+
+The library keeps the resistance F(rw)+s, which for a negative skin is not the
+resistance of a wider well of radius `r_eff = rw*exp(-s)`. A negative skin is
+therefore accepted only up to `r_eff/re = 0.1`, that is `s >= ln(10*rw/re)`, and
+never below 0 when rw/re already exceeds 0.1. Past that the two diverge without
+bound, because the additive resistance reaches zero near r_eff/re = 0.47. A
+lower skin is rejected with `skin_domain`, whose `limit` is the lowest skin
+accepted. This is a limit chosen by Wellkit.
+
+The next table compares the library with the finite-volume annulus of radius
+r_eff, for rw/re of 1e-6 and 1e-4, which give the same rows. At the limit J is
+2.7% high and the forecast declines 5.9% faster than the wider well.
 
 | r_eff/re | J / J of the wider well | Decline ratio | Recovery difference |
 | --- | --- | --- | --- |
 | 0.001 | 1.0000 | 1.0039 | 0.0034 |
 | 0.01 | 1.0002 | 1.0100 | 0.0081 |
 | 0.1 | 1.0269 | 1.0594 | 0.0297 |
-| 0.3 | 1.4416 | 1.4395 | 0.0970 |
-| 0.4 | 2.7263 | 2.5656 | 0.2749 |
-
-The total resistance reaches zero near r_eff/re = 0.47, and both errors grow
-without bound as it does. Such inputs are accepted, because the formula is
-defined by an additive skin, but they do not describe a wider well.
 
 No field uncertainty is stated: J is conditional on the supplied properties.

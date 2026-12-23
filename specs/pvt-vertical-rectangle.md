@@ -147,7 +147,7 @@ RectanglePSSError(ValueError) exposes `.code` with stable text:
 unsupported_context, unsupported_units, invalid_permeability_m2,
 invalid_thickness_m, invalid_viscosity_pa_s, invalid_well_radius_m,
 invalid_side_x_m, invalid_side_y_m, invalid_skin, unsupported_aspect_ratio,
-well_not_small, area_range, nonpositive_resistance, productivity_range.
+well_not_small, skin_domain, area_range, productivity_range.
 MaterialBalanceError of #59 propagates from forecast. There is no partial output.
 
 ## Independent Neumann oracle and tabulated references
@@ -199,6 +199,26 @@ Then J = 2πkh/(μ(F+s)) ≈ 7.05993327e−9 m³/(Pa·s). The check allows 0.001
 relative error to account for the difference in the shape factor. The
 productivity remains conditional on the prescribed fluid and rock properties,
 geometry and skin. The shape-factor check supplies no field uncertainty interval.
+
+## Skin limit
+
+The resistance F(rw)+s of a negative skin is not that of a wider well of radius
+`r_eff = rw*exp(-s)`. A negative skin is accepted only while r_eff is at most 0.1
+of the equal-area radius sqrt(A/pi); a lower skin is rejected with `skin_domain`,
+whose `limit` is the lowest skin accepted. This is a limit chosen by Wellkit.
+
+`evaluation/evaluate_well_geometries.py` solves the rectangle around a circular
+well of radius r_eff with finite differences and no library formula. At the
+limit:
+
+| Long/short side | J / J of the wider well | Tank decline / true late decline |
+| --- | --- | --- |
+| 1 | 1.0268 | 1.0724 |
+| 2 | 1.0261 | 1.1034 |
+| 4 | 1.0243 | 1.1754 |
+
+The decline ratio is the constant-J tank over the numerical late decline at
+constant bottomhole pressure.
 
 ## Delivery and pending limits
 

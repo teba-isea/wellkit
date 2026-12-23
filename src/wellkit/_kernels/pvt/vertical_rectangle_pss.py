@@ -6,7 +6,7 @@ from math import exp, fsum, inf, isfinite, log, pi, sqrt, ulp
 from sys import float_info
 
 from .pss_material_balance import pss_material_balance
-from .well_rejection import WellRejection, finite, number
+from .well_rejection import WellRejection, check_skin, finite, number
 
 __all__ = ["RectanglePSSError", "CenteredRectanglePSS"]
 _EULER = 0.5772156649015328606
@@ -69,6 +69,7 @@ class CenteredRectanglePSS:
         if ratio > 4:
             raise RectanglePSSError("unsupported_aspect_ratio",
                                     f"long side divided by short side must be <= 4, got {long / short:g}",
+                                    field="side_x_m" if self.side_x_m == long else "side_y_m",
                                     value=finite(long / short), unit="dimensionless", limit=4)
         radius_ratio = self.well_radius_m / short
         if radius_ratio > 1e-3:
@@ -76,6 +77,9 @@ class CenteredRectanglePSS:
                                     f"well radius divided by short side must be <= 0.001, got {radius_ratio:g}",
                                     field="well_radius_m", value=radius_ratio,
                                     unit="dimensionless", limit=1e-3)
+        check_skin(RectanglePSSError, skin,
+                   log(self.well_radius_m) - .5*(log(short)+log(long)-log(pi)),
+                   "the equal-area radius of the rectangle")
         aspect = float(ratio)
         area = _positive_result(Fraction(short)*Fraction(long), "area_range", "area_m2", "m2")
         # Centered specialization of the published rectangular influence function.
@@ -85,11 +89,6 @@ class CenteredRectanglePSS:
         ca = exp(log_ca)
         geometric = .5*(log(4)+log(short)+log(long)-_EULER-log_ca-2*log(self.well_radius_m))
         total = float(Fraction(geometric)+Fraction(skin))
-        if not isfinite(total) or total <= 0:
-            raise RectanglePSSError("nonpositive_resistance",
-                                    f"geometric resistance plus skin must be finite and > 0, got {total}",
-                                    field="skin", value=finite(total), unit="dimensionless",
-                                    limit=0.0)
         exact = (Fraction(2*pi)*Fraction(self.permeability_m2)*Fraction(self.thickness_m)
                  / (Fraction(self.viscosity_pa_s)*Fraction(total)))
         productivity = _positive_result(exact, "productivity_range", "productivity_m3_per_pa_s",

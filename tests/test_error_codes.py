@@ -38,7 +38,7 @@ PROMOTED_SOURCES = {
     "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_positive_result"},
     "_kernels/pvt/vertical_pss.py": {"VerticalPSS"},
     "_kernels/pvt/fractured_linear_pss.py": {"FracturedLinearPSS", "_representable"},
-    "_kernels/pvt/well_rejection.py": {"number"},
+    "_kernels/pvt/well_rejection.py": {"check_skin", "number"},
     "_kernels/statistical_loss.py": None,
     "_kernels/statistical_curve.py": {"number", "vector", "finite", "_exponential"},
 }
