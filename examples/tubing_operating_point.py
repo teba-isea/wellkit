@@ -5,7 +5,7 @@ as a laboratory would report them: the library does not estimate an emulsion.
 """
 from datetime import date
 
-from wellkit import tubing, well
+from wellkit import pcp, tubing, well
 
 DEPTH_FT = 3000
 WELLHEAD_PSIA = 150
@@ -45,11 +45,22 @@ errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=400,
               reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=30,
               rate_uncertainty_fraction=0.05)
 
-# The pump at one speed, in stock-tank barrels, from the user's own curve.
-pump = [tubing.PumpPoint(added_pressure_psi=added, liquid_rate_stb_per_d=rate,
-                         liquid_rate_low_stb_per_d=0.93 * rate,
-                         liquid_rate_high_stb_per_d=1.04 * rate)
-        for added, rate in ((0, 330), (1000, 310), (2000, 270), (3000, 190))]
+# Bench tests of the pump with two liquids, and what one stock-tank barrel of liquid takes at the
+# intake, free gas included, which you declare for the intake pressure of the answer.
+SPEED_RPM = 200
+DISPLACEMENT = 1.7
+INTAKE_BBL_PER_STB = 1.04
+bench = tuple(pcp.PumpCurve(viscosity, tuple(
+    pcp.CurvePoint(speed, added, DISPLACEMENT * speed - slip * added)
+    for speed in (100, 300) for added in (0, 1000, 2000)))
+    for viscosity, slip in ((100, 0.03), (1000, 0.01)))
+pump = []
+for added in (0, 500, 1000, 1500, 2000):
+    read = pcp.curve_rate(bench, displacement_bbl_per_d_per_rpm=DISPLACEMENT, speed_rpm=SPEED_RPM,
+                          differential_pressure_psi=added, viscosity_cp=420)
+    low, high = (rate / INTAKE_BBL_PER_STB
+                 for rate in (read.rate_low_bbl_per_d, read.rate_high_bbl_per_d))
+    pump.append(tubing.PumpPoint(added, 0.5 * (low + high), low, high))
 
 answer = tubing.operating_points(
     well.calibrate_inflow(tests, **errors), curve, inflow_to_node_psi=0,
