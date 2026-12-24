@@ -15,8 +15,6 @@
         "swcw_per_million_psi": 0.868,
         "cf_per_million_psi": 4.95,
         "printed_million_stb": 270.6,
-        "fitted_million_stb": 269.9,
-        "fitted_from_printed_bo_million_stb": 282.7,
         "rows": [
           ["4-1-58", 3680.0, 20.481, 0.0, 1.3104, 26.838, 11.02, 93.0],
           ["1-1-59", 3676.0, 34.75, 0.0, 1.3104, 45.536, 11.03, 168.0],
@@ -41,8 +39,6 @@
         "swcw_per_million_psi": 0.842,
         "cf_per_million_psi": 5.5,
         "printed_million_stb": 72.6,
-        "fitted_million_stb": 71.3,
-        "fitted_from_printed_bo_million_stb": 72.1,
         "rows": [
           ["10-1-59", 3645.0, 15.889, 0.0, 1.355, 21.53, 11.98, 182.0],
           ["1-1-60", 3639.0, 22.673, 0.0, 1.355, 30.722, 11.99, 304.0],
@@ -124,7 +120,6 @@
       [0.1654, 23.644, 142.95, 13.37, 21.06, 48.37]
     ],
     "printed_million_stb": 27,
-    "fitted_million_stb": 29.9,
     "note": "The printed answer is 'about 27 million', the intercept of a drawn line. The corrections are Wellkit's reading: each transposes two digits and reproduces the printed F."
   }
 }
