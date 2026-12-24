@@ -42,7 +42,7 @@ Read `connectivity` first. None means the data do not support a value, and `reas
 | Code | Cause |
 | --- | --- |
 | `invalid_period`, `history_limit` | Period lengths not positive, fewer than 2 or more than 1200 |
-| `invalid_well`, `duplicate_well` | Not an `Injector` or `Producer`, no name, more than 64, repeated name |
+| `invalid_well`, `duplicate_well` | Not an `Injector` or `Producer`, no name, more than 64 or more than 400 pairs, repeated name |
 | `invalid_rate`, `invalid_coordinate`, `length_mismatch` | Negative or non-finite value, or wrong number of values |
 | `injection_gap` | A missing injection rate |
 | `converted_well` | One name is both injector and producer |
@@ -58,25 +58,40 @@ truth is the steady-state allocation of an independent finite-difference reservo
 differently. Nothing here is validated on field data.
 
 **The 95 % limits.** Over 40 histories for each of 18 combinations of field, length and noise, they
-contained the truth for 96.6 % to 99.6 % of pairs, so they are wider than they need to be. Where the
-truth is exactly 0 or 1 (a sealing barrier), they contained it for 98.6 % to 99.8 %. Values were
-withheld often when the data were thin: from 36 months of the two-streak field, about half.
+contained the truth for 96.8 % to 99.6 % of all pairs. A pair without a value has wide or 0 to 1
+limits, so read the share among returned values too: 94.3 % to 99.9 %. Where the truth is exactly 0
+or 1 (a sealing barrier), the limits contained it for 98.9 % to 99.8 %.
 
-**Returned values can still be wrong.** Among returned values, up to 5.3 % were more than 0.1 from
-the truth (homogeneous field, 36 months, 10 % noise).
+**Values are often withheld.** From the two-streak field, 36 months return about 15 % to 22 % of the
+pairs and 100 months about 32 % to 48 %. The homogeneous and sealed fields return 80 % to 100 %,
+except 36 homogeneous months at 10 % noise, which return 52 %.
+
+**Returned values can still be wrong.** Among returned values, up to 9.3 % were more than 0.1 from
+the truth (two-streak field, 36 months).
 
 **Slow responses.** This is the main limit of the method. The limits leave out the error of one lag
 per producer, and that error grows as the response slows against the sampling. So no value is given
-when a fitted time constant is over 3 periods, which is about 3 months for monthly data. Fields
-slower than that get no connectivity from this function. Just under the threshold the limits are
-already optimistic. On the homogeneous field with more storage, monthly data and 2 % noise:
+when the upper 95 % limit of a time constant is over 3 periods, which is about 3 months for monthly
+data. Fields that respond more slowly than that get no connectivity from this function. Just under
+the threshold the limits are already optimistic. The table shows returned values on the homogeneous
+field, 2 % noise, with more storage, and what they would be without this refusal. "Weekly" is 240
+weeks with the injection changing every week or every 4 weeks.
 
-| Storage, times the reference | Periods | Limits contain truth, returned values | Values returned |
-| --- | --- | --- | --- |
-| 2 | 36 / 100 | 92.0 % / 96.5 % | 100 % / 100 % |
-| 3 | 36 / 100 | 88.9 % / 92.5 % | 99.5 % / 100 % |
-| 5 | 36 / 100 | 79.7 % / 70.0 % | 34.5 % / 10 % |
-| 8 | 36 / 100 | none / none | 0 % / 0 % |
+| Case | Truth inside limits / values returned | The same without the refusal |
+| --- | --- | --- |
+| Monthly, storage x2, 36 / 100 months | 92.0 % / 100 %, 97.0 % / 100 % | the same |
+| Monthly, storage x3, 36 / 100 months | 88.5 % / 82.5 %, 93.0 % / 100 % | 89.4 % / 99.5 %, 93.0 % / 100 % |
+| Monthly, storage x5, 36 / 100 months | none returned | 84.5 % / 87 %, 86.0 % / 100 % |
+| Monthly, storage x8, 36 / 100 months | none returned | 78.6 % / 58.5 %, 76.0 % / 100 % |
+| Monthly, storage x22, 36 / 100 months | none returned | 50.0 % / 2 %, 59.7 % / 69.5 % |
+| Weekly, storage x1, every 1 / 4 weeks | 85.2 % / 67.5 %, 91.8 % / 55 % | 87.0 % / 100 %, 94.0 % / 100 % |
+| Weekly, storage x3, every 1 / 4 weeks | none returned | 62.5 % / 100 %, 81.5 % / 100 % |
+
+The refusal also withholds good values: on the two-streak field it lowers the returned share from
+49 % to 78 % down to 22 % to 48 %, where the values it removes were mostly right.
+
+**Size.** At most 400 injector-producer pairs. One fit took 3.4 s for 10 by 8 wells and about 45 s
+for 25 by 16, on a laptop that was busy with other work.
 
 **Injectors that move together.** With one injector following another at 80 % to 100 %, the pairs of
 those two were withheld and no returned value was off by more than 0.1. With every injector
@@ -90,7 +105,7 @@ refused. Replacing those zeros by None is wrong. On a homogeneous field with 60 
 | 0 | 0.009 | 0.009 | 100 % |
 | 1 | 0.009 | 0.009 | 100 % |
 | 3 | 0.015 | 0.023 | 70 % |
-| 6 | 0.033 | 0.062 | 8 % |
+| 6 | 0.033 | 0.062 | 7.8 % |
 
 **Changes of bottomhole pressure or pump speed.** The model assumes each producer's bottomhole
 pressure is constant. Changing one producer's pressure halfway (step) or steadily (ramp), as a share
@@ -100,9 +115,9 @@ of its drawdown, with 60 months and 2 % noise:
 | --- | --- | --- |
 | 5 % | 96.5 % / 96.8 % | 0.010 / 0.009 |
 | 20 % | 93.2 % / 93.0 % | 0.026 / 0.017 |
-| 50 % | 89.5 % / 87.0 % | 0.066 / 0.040 |
+| 50 % | 89.8 % / 87.0 % | 0.066 / 0.040 |
 
-A large change also leaves confident wrong values (4.4 % of returned values off by more than 0.1 for
+A large change also leaves confident wrong values (4.2 % of returned values off by more than 0.1 for
 the 50 % step). The result gives no sign of it. For pumped wells whose speed changes, fit a window
 between changes.
 
@@ -124,18 +139,20 @@ pyResToolbox 3.10.3 on the same monthly data: 100 months, the last 20 held out, 
 Error is the absolute difference from the true connectivity. Seconds are for one fit on one laptop;
 Wellkit's include the limits.
 
-| Case | Library | Mean / max error | Largest injector sum | Fit RMSE | Held-out RMSE | Seconds |
+| Case | Library | Mean / max error | Largest injector sum | Fit / held-out RMSE | Seconds | Time constants of P01 to P04, days |
 | --- | --- | --- | --- | --- | --- | --- |
-| Homogeneous, 5 % | Wellkit | 0.011 / 0.027 | 1.000 | 12.4 | 13.8 | 0.28 |
-| | pywaterflood | 0.018 / 0.042 | 1.047 | 14.1 | 15.3 | 0.23 |
-| | pyResToolbox | 0.015 / 0.034 | 1.000 | 13.5 | 15.1 | 0.13 |
-| Two streaks, 5 % | Wellkit | 0.031 / 0.111 | 1.000 | 29.5 | 32.4 | 0.37 |
-| | pywaterflood | 0.052 / 0.192 | 1.273 | 28.7 | 32.5 | 0.14 |
-| | pyResToolbox | 0.036 / 0.138 | 1.000 | 29.0 | 31.3 | 0.16 |
+| Homogeneous, 5 % | Wellkit | 0.011 / 0.027 | 1.000 | 12.4 / 13.8 | 0.63 | 20, 20, 19, 18 |
+| | pywaterflood | 0.018 / 0.042 | 1.047 | 14.1 / 15.3 | 0.45 | 38, 37, 37, 36 |
+| | pyResToolbox | 0.015 / 0.034 | 1.000 | 13.5 / 15.1 | 0.27 | 37, 37, 36, 36 |
+| Two streaks, 5 % | Wellkit | 0.031 / 0.111 | 1.000 | 29.5 / 32.4 | 0.91 | 8, 66, 75, 29 |
+| | pywaterflood | 0.052 / 0.192 | 1.273 | 28.7 / 32.5 | 0.25 | 22, 0, 0, 46 |
+| | pyResToolbox | 0.036 / 0.138 | 1.000 | 29.0 / 31.3 | 0.28 | 24, 92, 197, 48 |
+
+Errors are over every pair, including those Wellkit would withhold.
 
 Both libraries read a rate as the value at an instant, and Wellkit reads it as the average of the
 period. With monthly averages this makes their time constants about half a month longer on the
-homogeneous field (37 days against 19). pywaterflood's `up-to one` limits each gain, not the sum of
+homogeneous field (37 days against 19). On the streaks pywaterflood returned 0 for two producers. pywaterflood's `up-to one` limits each gain, not the sum of
 an injector's gains. Neither gives limits for the connectivities or withholds a value.
 pyResToolbox is GPL-3.0 and pywaterflood is BSD-2-Clause; neither is a dependency and no code was
 copied from them.

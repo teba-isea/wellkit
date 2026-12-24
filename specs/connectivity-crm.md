@@ -15,6 +15,7 @@ water, optimise injection, model bottomhole pressure changes or decide anything.
 ## Inputs
 
 - `period_days`: the lengths of consecutive periods in days, greater than 0, at least 2 and at most 1200.
+- At most 400 injector-producer pairs, the largest joint fit timed.
 - `injectors`: 1 to 64 `Injector(name, water_rm3_per_day, x_m, y_m)`. One average rate per period
   in reservoir m3 per calendar day, finite and at least 0. 0 means the well did not inject. No
   value may be missing.
@@ -64,7 +65,7 @@ producer on. A name in both lists, a conversion, is refused.
 ### Limits
 
 The 95 % limits of each `f_ij` are a profile likelihood (Wieland et al., 2021, Eq. 7): every value
-that some `tau_j`, `q_0` and other non-negative connectivities of the same producer reach with
+that some `tau_j` (searched on the grid and on 25 points between the two crossings nearest the fit), `q_0` and other non-negative connectivities of the same producer reach with
 
 ```text
 RSS ≤ RSS_min (1 + c F(0.95; 1, n - p) / (n - p))
@@ -78,9 +79,10 @@ constant support.
 
 The limits are statistical. They leave out the error of the model itself, one first-order lag per
 producer. When a response is slow against the sampling, a distant producer answers late in a way
-that lag cannot follow. On a simulated field with monthly data and time constants of about 440 days,
-the profile limits of 100 months contained the truth for 70.5 % of pairs. Above 3 periods the limits
-are therefore 0 and 1 and no value is given.
+that lag cannot follow. On a simulated field with 22 times the storage (time constants near 440
+days) and 100 monthly periods, the profile limits contained the truth for 65.5 % of pairs. So when
+the upper limit of a time constant is over 3 periods, the limits of that producer are 0 and 1 and no
+value is given.
 
 ### When no value is given
 
@@ -93,7 +95,7 @@ are therefore 0 and 1 and no value is given.
 | `injectors_move_together` | variance inflation factor above 10 among the lagged injection rates |
 | `too_few_periods` | fewer than 4 observed periods per parameter, injectors + 1 (Eq. 28) |
 | `short_history` | fitted history shorter than 3 time constants |
-| `slow_response` | fitted time constant over 3 median periods |
+| `slow_response` | upper 95 % limit of the time constant over 3 median periods |
 | `wide_interval` | 95 % limits more than 0.3 apart |
 
 ### Held-out periods
@@ -132,18 +134,24 @@ All are `WellkitError` with a code, a field and, where a number is at fault, its
 - Rejections.
 
 No open source was found that prints both the rate history and the fitted answer. The published
-report prints well positions, permeabilities and answers, and only plots its injection rates. So
+report prints well positions, permeabilities, compressibilities and answers, and only plots its
+injection rates. So
 Wellkit's own finite-difference reservoir
 ([connectivity_reservoir.py](../evaluation/connectivity_reservoir.py)) and its own injection rates
-reproduce the published connectivities. Porosity and viscosity are not printed. The one unprinted
-group, total compressibility, was set so that fitted time constants match the printed streak ones;
-the printed connectivities were not used to choose it.
+reproduce the published connectivities. The report's text gives 40 ft cells and 800 ft between the
+nearest wells, but its figure has them 10 cells apart; the 800 ft is kept. Porosity, viscosity and
+saturations are not printed. Storage is therefore a tuning number: it was set so that fitted time
+constants match the printed streak ones, and is several times the printed compressibilities. The
+printed connectivities were not used to choose it. The homogeneous table was fitted with one time
+constant per pair, the streak table with one per producer. Differences are over every pair,
+including those the function withholds.
 
 | Comparison | Largest difference | Mean difference |
 | --- | --- | --- |
 | Homogeneous: steady state of the simulator against the printed table | 0.0009 | - |
 | Homogeneous: fit against the printed table, 3 injection histories | 0.0102 | 0.0041 |
-| Streaks: fit against the printed table, 3 injection histories | 0.147 | 0.047 |
+| Streaks: steady state of the simulator against the printed table | 0.2174 | - |
+| Streaks: fit against the printed table, 3 injection histories | 0.147 | 0.0494 |
 
 The printed tables came from another simulator with five layers and other rates, so the tests hold the
 homogeneous fit to 0.02, and the streak fit to a mean of 0.06 with the same strongest producer for

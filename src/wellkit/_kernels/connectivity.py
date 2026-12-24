@@ -160,7 +160,7 @@ def _fixed(r, z, column, value):
 def limits(producer):
     """Profile-likelihood limits of each f and of tau for one producer.
 
-    A value belongs to the interval when some tau and some non-negative other parameters
+    A value belongs to the interval when some tau (on the grid or near the fit) and some non-negative other parameters
     reach an objective within F(LEVEL; 1, dof) residual variances of the best one. The
     variance is inflated by (1 + r) / (1 - r) for a positive lag-one residual correlation r.
     Ignoring the other producers can only widen the interval.
