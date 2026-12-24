@@ -1,0 +1,81 @@
+{
+  "oracle": "Code pairs: daily rates in bbl/d, one per month from January 2024, times the days of each month. With six months at 90 bbl/d before the last, the limit of last_month_low is 90/1.5 = 60 bbl/d. Eight reports end in August, so as_of in October is two months later and in November three. The two sides of a pair differ in one input. Fallback volumes: with a missing April the base is the median of 10 and 20 bbl/d and the excess of the last rate is 55 bbl/d, so June is 30*(15+55*(1+(13/7)*61/365.25)/(1+(13/7)*91.5/365.25)) = 1923440/999 bbl. With two reports the last rate is repeated, 31*10 bbl. When the last rate is at or below the base it is repeated too, 30*10 bbl. saved_result was written by hand from the field table of the specification.",
+  "code_pairs": [
+    {
+      "code": "last_report_zero",
+      "shared": {"as_of_month": 8, "months": 1},
+      "raises": {"rates": [90, 90, 90, 90, 90, 90, 90, 0]},
+      "does_not": {"rates": [90, 90, 90, 90, 90, 90, 90, 1]}
+    },
+    {
+      "code": "last_month_low",
+      "shared": {"as_of_month": 8, "months": 1},
+      "raises": {"rates": [90, 90, 90, 90, 90, 90, 90, 59.9]},
+      "does_not": {"rates": [90, 90, 90, 90, 90, 90, 90, 60]}
+    },
+    {
+      "code": "last_report_old",
+      "shared": {"rates": [90, 90, 90, 90, 90, 90, 90, 90], "months": 1},
+      "raises": {"as_of_month": 11},
+      "does_not": {"as_of_month": 10}
+    },
+    {
+      "code": "beyond_tested_horizon",
+      "shared": {"rates": [90, 90, 90, 90, 90, 90, 90, 90], "as_of_month": 8},
+      "raises": {"months": 7},
+      "does_not": {"months": 6}
+    },
+    {
+      "code": "kept_fixed_fit",
+      "shared": {"rates": [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], "as_of_month": 12, "months": 3},
+      "raises": {"second_solve": "refused"},
+      "does_not": {"second_solve": "solved"}
+    }
+  ],
+  "exponential_rates_bbl_day": [3, 1000],
+  "fallback": [
+    {"rates": [10, 20, 100, null, 70], "source": "assumed_decline", "failure": "missing_month", "volume_bbl": [1923440, 999]},
+    {"rates": [20, 10], "source": "last_rate", "failure": "insufficient_data", "volume_bbl": [310, 1]},
+    {"rates": [20, 100, 10], "source": "last_rate", "failure": "insufficient_data", "volume_bbl": [300, 1]}
+  ],
+  "saved_result": {
+    "type": "production.MonthlyFallbackForecast",
+    "wellkit": "0.7.0",
+    "data": {
+      "as_of": "2024-12-31",
+      "method": "lease_scaled",
+      "source": "fit",
+      "last_observed": {
+        "type": "decline.MonthlyVolume",
+        "wellkit": "0.7.0",
+        "data": {"month": "2024-11-01", "volume_bbl": 900.0, "complete": true}
+      },
+      "months_since_last_observation": 1,
+      "forecast": [{"type": "production.ScenarioVolume", "wellkit": "0.7.0", "data": {"month_end": "2025-01-31", "volume_bbl": 880.0}}],
+      "fit_failure_code": null,
+      "fit_failure_message": null,
+      "diagnostics": ["last_month_low"],
+      "curve_parameters": [["q0_bbl_day", 60.0], ["final_b", 0.5]],
+      "parameters_at_bound": [["final_b", "lower"]]
+    }
+  },
+  "sealed_test": {
+    "source": "Wellkit Lab, research/default-test-results.md and research/default-test-run at commit 3eb53fd, private repository. Method lease_scaled, six months.",
+    "sha256": {
+      "forecast-1.json": "f772d697f37225b2395b647143ce46b3950ce0fa56c93c4fe02ca67a4ee30816",
+      "history-1.json": "5ce576acbedd14af2f3da6c7f700a73f3f799bac9507aaa08ff5b0028cc46d65",
+      "targets.json": "1675bffb316387926891f5041c7a5b9d302d000b51b2316274e63d824eb52e89"
+    },
+    "drawn": 30000,
+    "scored": 26855,
+    "bias_percent": -7.98,
+    "kept_fixed_fit": 1,
+    "groups": {
+      "all": {"scored": 26855, "with_oil": 21293, "median_percent": 31.78, "rounding": 0.005},
+      "last_report_zero": {"scored": 6514, "with_oil": 1224, "median_percent": 100.0, "rounding": 0.05},
+      "last_month_low": {"scored": 3820, "with_oil": 3491, "median_percent": 59.5, "rounding": 0.05},
+      "last month even": {"scored": 20641, "with_oil": 15498, "median_percent": 24.8, "rounding": 0.05},
+      "under 1 bbl/d": {"scored": 9366, "with_oil": 3951, "median_percent": 74.9, "rounding": 0.05}
+    }
+  }
+}
