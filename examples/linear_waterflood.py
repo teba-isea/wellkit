@@ -10,7 +10,7 @@ curves = tuple(
         oil=0.9 * (1 - i / 40) ** 2)
     for i in range(41))
 
-for oil_viscosity_cp in (2.0, 300.0):
+for oil_viscosity_cp in (1.0, 300.0):
     result = waterflood.linear_waterflood(
         curves, relative_permeability_source="estimated",
         initial_water_saturation=0.2, free_gas_saturation=0.0,

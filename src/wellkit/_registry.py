@@ -160,11 +160,6 @@ _FALLBACK_METHOD = Option(
     ("production.AverageParts",))
 _STARTING_RATE_RANGE = _given("starting_rate_range", "a supplied value", "With `starting_rate_range`")
 
-
-def _power_ratio(*fields):
-    return _record(fields, "multiphase.PowerRatio", scope="With `PowerRatio`")
-
-
 # Stable records that no stable operation takes or returns yet. Python code calls their methods.
 STABLE_RECORDS = ("decline.SegmentedTHM", "decline.THMExponentialTerminal",
     "decline.THMHyperbolicTerminal")
@@ -355,17 +350,17 @@ OPERATIONS: dict[str, Operation] = {
     "multiphase.forecast_gas": stable("ConstantRatio", "GasMonthlyVolume", "GasStandard",
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume"),
     "multiphase.forecast_gas_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
-        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PrimaryCurve",
+        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_power_ratio("cgr", "wgr"), _THM_CURVE)),
+        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.forecast_oil": stable(*_MONTHLY_FITS, "ConstantRatio", "GasStandard",
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume",
         "decline.ForecastRow", "production.AvailabilityForecast", "production.MonthlyForecast",
         "production.ScenarioVolume"),
     "multiphase.forecast_oil_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
-        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PrimaryCurve",
+        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_power_ratio("gor", "wor"), _THM_CURVE)),
+        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.water_cut": stable(),
     "ratio_fit.compare_monthly_ratio_fits": stable("RatioCandidate", "RatioComparison",
         "RatioCurveOutcome", "RatioEvaluationMonth", "RatioExclusion", "RatioFit",
@@ -424,7 +419,7 @@ OPERATIONS: dict[str, Operation] = {
     "diluent.net_crude": stable("ErrorPart", "NetCrude"),
     "connectivity.fit_connectivity": trial("ConnectivityFit", "HoldoutError", "Injector",
         "PairConnectivity", "Producer", "ProducerFit"),
-    "waterflood.linear_waterflood": trial("FloodEstimate", "FloodPoint", "LinearWaterflood",
+    "waterflood.linear_waterflood": stable("FloodEstimate", "FloodPoint", "LinearWaterflood",
         "RelativePermeabilityPoint"),
 }
 

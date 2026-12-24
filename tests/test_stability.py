@@ -20,10 +20,9 @@ from wellkit.serialize import _RECORDS
 
 
 STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
-          "diagnostics", "well", "diluent", "pcp")
-EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
-                "production_clock", "statistical_decline", "statistical_batch", "tubing",
-                "connectivity", "waterflood")
+          "diagnostics", "well", "diluent", "pcp", "multiphase", "ratio_fit", "waterflood")
+EXPERIMENTAL = ("reservoir", "production_clock", "statistical_decline", "statistical_batch", "tubing",
+                "connectivity")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
 
@@ -59,8 +58,7 @@ for name in ("decline", "production", "series", "serialize", "typewell"):
     subprocess.run([sys.executable, "-I", "-W", "error", "-c", code], check=True)
 
 
-# Every ratio_fit export is stable; the module keeps its tier for names added later.
-@pytest.mark.parametrize("name", [name for name in EXPERIMENTAL if name != "ratio_fit"])
+@pytest.mark.parametrize("name", EXPERIMENTAL)
 def test_experimental_export_warns_once_per_module(name):
     code = """
 import importlib
@@ -177,12 +175,11 @@ def test_neighbours_of_promoted_operations_warn():
     code = """
 from dataclasses import fields
 import warnings
-from wellkit import ExperimentalWarning, multiphase, production_clock, reservoir
+from wellkit import ExperimentalWarning, production_clock, reservoir
 from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
-    multiphase: ("PowerRatio",),
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     reservoir: ("FracturedRectangle", "HorizontalPartial"),
@@ -351,7 +348,7 @@ def test_operations_declare_the_experimental_records_their_code_accepts():
             return getattr(referenced(node.value, namespace), node.attr, None)
         return None
 
-    from wellkit.multiphase import _PrimaryCurve as PrimaryCurve
+    from wellkit.multiphase import PrimaryCurve
 
     for name, function in functions.items():
         hints = get_type_hints(function)

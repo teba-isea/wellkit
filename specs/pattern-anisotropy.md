@@ -225,3 +225,18 @@ checked against analytic fields, but no original source with a published solved
 case was found for anisotropic streamlines. It warns when first accessed and on
 its first call, and `wellkit.call` rejects it with `experimental_operation`.
 `PermeabilityTensor` is stable as part of the trace result.
+
+The search of 2026-12-24 found no source that prints an anisotropic streamline, breakthrough time
+or areal sweep that Wellkit can reproduce:
+
+- Mortada and Nabor (1961), the solved case wanted here, and Landrum and Crawford (1960), sweep of
+  a pattern against the direction of permeability, were not read. OneMine and OnePetro refused
+  automated access.
+- [An Atlantis Press paper](https://download.atlantis-press.com/article/10892.pdf) gives its
+  anisotropic results as small curves, for two-phase flow in fractured nine-spots. Its one
+  table of sweep is isotropic.
+
+**What is missing:** one solved case with printed numbers, or permission to read either paper. A
+line drive along the principal axes equals the isotropic one in stretched coordinates, which checks
+the transform but is not a published case. `Anisotropic`, with its use in `sweep.trace` and
+`sweep.fronts`, is planned to move unchanged to a separate preview package before 1.0.

@@ -141,12 +141,14 @@ envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
 The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`. `pcp.operating_check` is experimental and refused.
 
-The JSON boundary also covers these stable operations in experimental modules.
+`waterflood.linear_waterflood` takes a list of `waterflood.RelativePermeabilityPoint` envelopes and plain values.
+
+The JSON boundary also covers these stable operations.
 
 | Operation | Registered inputs and results |
 | --- | --- |
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
-| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; `PowerRatio` and THM curves are refused |
+| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `PowerRatio`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; THM curves are refused |
 | `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `decline.compare_monthly_rate_curves` | `MonthlyReport`, `ArpsRateCandidate`, `RateTimeOptions`, `TransformedRateOptions`, `RateCurveComparison`, `RateEvaluationMonth`, `RateCurveOutcome`, `RatePrediction`, `MonthlyRateFit`, `ErrorMeasures`, `ComparisonFailure` |

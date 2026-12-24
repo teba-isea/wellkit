@@ -56,6 +56,8 @@ def test_dake_viscosity_ratios(case):
     assert result.end_point_mobility_ratio.value == pytest.approx(
         case["end_point_mobility_ratio"], rel=1e-12)
     assert result.stability == case["stability"]
+    assert result.recovery_reading == ("estimate" if case["stability"] == "stable"
+                                       else "upper_bound")
 
 
 def test_surface_water_cut_uses_the_volume_factors_of_the_printed_case():
@@ -171,7 +173,7 @@ def test_before_breakthrough_only_oil_is_produced():
     point = run(pore_volumes_injected=(0.2,)).points[0]
     assert point.oil_recovered_pore_volumes.value == 0.2
     assert point.water_cut.value == point.surface_water_cut.value == 0.0
-    assert point.recovery_reading == "estimate"
+    assert point.recovery_reading == "upper_bound"
 
 
 def test_errors_give_the_range_of_the_worst_combinations():
@@ -194,6 +196,11 @@ def test_errors_give_the_range_of_the_worst_combinations():
 
 
 def test_stability_is_the_worst_over_the_errors():
+    light = dict(oil_viscosity_cp=0.4, water_viscosity_cp=1.0)
+    assert run(**light).recovery_reading == "estimate"
+    # The end-point ratio of 0.15 rises above 1 if the oil is 90 % thicker and the water 90 % thinner.
+    worst = run(**light, oil_viscosity_relative_error=0.9, water_viscosity_relative_error=0.9)
+    assert (worst.stability, worst.recovery_reading) == ("disputed", "upper_bound")
     assert run().stability == "disputed"
     assert run(oil_viscosity_relative_error=0.5).stability == "unstable"
     assert run(oil_viscosity_relative_error=0.5).recovery_reading == "upper_bound"

@@ -18,7 +18,9 @@ from wellkit import (fluids,
 )
 from wellkit._registry import OPERATIONS
 from wellkit.serialize import _export
-from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, well
+from wellkit import (
+    diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, waterflood, well,
+)
 
 from .test_call import REQUESTS
 
@@ -298,6 +300,7 @@ _BLEND = diluent.diluent_for_api(**REQUESTS["diluent.diluent_for_api"])
 _NET_CRUDE = diluent.net_crude(**REQUESTS["diluent.net_crude"])
 _BLEND_VISCOSITY = diluent.blend_viscosity(**REQUESTS["diluent.blend_viscosity"])
 _VISCOSITY_DOSE = diluent.diluent_for_viscosity(**REQUESTS["diluent.diluent_for_viscosity"])
+_FLOOD = waterflood.linear_waterflood(**REQUESTS["waterflood.linear_waterflood"])
 _AVAILABILITY = clock.MonthlyAvailability(START, 0.5)
 _OUTAGE = clock.Interruption(START, END)
 SAMPLES += (
@@ -308,6 +311,9 @@ SAMPLES += (
     pcp.curve_rate(**REQUESTS["pcp.curve_rate"]),
     _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
     _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
+    REQUESTS["waterflood.linear_waterflood"]["relative_permeability"][0],
+    _FLOOD, _FLOOD.points[0], _FLOOD.breakthrough_pore_volumes,
+    mp.PowerRatio("GOR", START, 45, 600, -0.3, 0.7, 500, 900),
     _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
     _HALL_PLOT, _HALL_PLOT.points[0],
     diagnostics.hall_slope(**REQUESTS["diagnostics.hall_slope"]),

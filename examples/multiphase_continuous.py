@@ -1,6 +1,6 @@
 """Integrate surface ratios against synthetic primary curves.
 
-The last forecast uses the experimental PowerRatio and warns.
+The last forecast uses a PowerRatio, a gas-oil ratio that changes with age between two limits.
 """
 
 from datetime import date
@@ -45,4 +45,4 @@ growing = mp.forecast_oil_continuous(
     wor=mp.ConstantRatio("WOR", 0.15),
     gas_basis=basis,
 )
-print(f"Growing GOR, experimental: {growing.rows[-1].gas.cumulative:.0f} scf cumulative gas")
+print(f"GOR that changes with age: {growing.rows[-1].gas.cumulative:.0f} scf cumulative gas")
