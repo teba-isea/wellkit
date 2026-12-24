@@ -772,7 +772,8 @@ and [runnable example](../../examples/classic_production.py).
 
 ## Fractional-day segmented THM
 
-Stable, as Python records. `SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
+Stable. The [continuous oil and gas forecasts](multiphase.md) accept it, also through
+`wellkit.call`. `SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
 keyword arguments. Initial rate and nominal daily decline are positive.
 `final_b` is dimensionless and lies in [0, 2]. `telf_days` is positive.
 

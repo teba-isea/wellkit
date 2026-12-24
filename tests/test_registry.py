@@ -13,7 +13,7 @@ import pytest
 
 from wellkit import call, dumps, loads
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, STABLE_RECORDS, _full, records_of, tier_of
+from wellkit._registry import OPERATIONS, _full, records_of, tier_of
 from wellkit.serialize import _export
 
 from .saved_files import RANSAC, REFUSED, REFUSED_SINCE, _candidate, envelope, refused_requests
@@ -50,7 +50,6 @@ def test_every_public_function_and_record_has_an_entry():
     named = {record for name, entry in OPERATIONS.items()
              for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
     assert named == set(RECORDS.values())
-    assert not records_of("stable").intersection(STABLE_RECORDS)
 
 
 def test_every_operation_with_a_saved_reply_is_still_stable():

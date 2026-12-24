@@ -229,8 +229,8 @@ schema = 1
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
-"multiphase.forecast_gas_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
-"multiphase.forecast_oil_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
+"multiphase.forecast_gas_continuous" = ["With `SmoothTHM`"]
+"multiphase.forecast_oil_continuous" = ["With `SmoothTHM`"]
 "statistical_decline.objective" = ["With `Prior`"]
 # end generated stability
 

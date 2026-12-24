@@ -24,7 +24,7 @@ class Option:
 
     ``find`` takes the JSON request and returns the field and value that select the option, or
     None. ``scope`` is its row in docs/stability.md. ``records`` are the records that only this
-    option brings in, experimental unless STABLE_RECORDS names them. ``find=None`` leaves the refusal to the codec, which does not know
+    option brings in, experimental unless a stable operation takes them. ``find=None`` leaves the refusal to the codec, which does not know
     those records and answers ``invalid_envelope``. ``decoded`` waits until every argument has been
     read, so an unreadable argument is reported first.
     """
@@ -69,7 +69,7 @@ def _given(field, shown, scope):
     return Option(scope, lambda request: (field, shown) if request.get(field) is not None else None)
 
 
-def _record(fields, *records, scope, also=(), decoded=False):
+def _record(fields, *records, scope, decoded=False):
     """Refuse the named records in any of the fields. A dot enters the field of a record."""
     def find(request):
         for path in fields:
@@ -81,7 +81,7 @@ def _record(fields, *records, scope, also=(), decoded=False):
                 return path, _kind(value).rpartition(".")[2]
         return None
 
-    return Option(scope, find, (*records, *also), decoded=decoded)
+    return Option(scope, find, records, decoded=decoded)
 
 
 def _free_b(request):
@@ -140,10 +140,7 @@ _DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
 _CANDIDATE_OPTIONS = Option(
     "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`",
     _candidate_options, decoded=True)
-_THM_CURVE = _record(
-    ("primary.curve",), "decline.SegmentedTHM", "decline.SmoothTHM",
-    scope="With `SegmentedTHM` or `SmoothTHM`",
-    also=("decline.THMExponentialTerminal", "decline.THMHyperbolicTerminal"))
+_THM_CURVE = _record(("primary.curve",), "decline.SmoothTHM", scope="With `SmoothTHM`")
 _PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
@@ -154,10 +151,6 @@ _FALLBACK_METHOD = Option(
     lambda request: ("method", request["method"]) if request.get("method") in ("average", "auto", "fixed") else None,
     ("production.AverageParts",))
 _STARTING_RATE_RANGE = _given("starting_rate_range", "a supplied value", "With `starting_rate_range`")
-
-# Stable records that no stable operation takes or returns yet. Python code calls their methods.
-STABLE_RECORDS = ("decline.SegmentedTHM", "decline.THMExponentialTerminal",
-    "decline.THMHyperbolicTerminal")
 
 # Experimental records that have a JSON form. A minor release may stop loading their files.
 SAVED_TRIALS = ("decline.RansacControls", "sweep.Anisotropic")
@@ -345,6 +338,7 @@ OPERATIONS: dict[str, Operation] = {
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume"),
     "multiphase.forecast_gas_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
         "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
+        "decline.SegmentedTHM", "decline.THMExponentialTerminal", "decline.THMHyperbolicTerminal",
         "production_clock.ForecastClock", "production_clock.Interruption",
         "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.forecast_oil": stable(*_MONTHLY_FITS, "ConstantRatio", "GasStandard",
@@ -353,6 +347,7 @@ OPERATIONS: dict[str, Operation] = {
         "production.ScenarioVolume"),
     "multiphase.forecast_oil_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
         "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
+        "decline.SegmentedTHM", "decline.THMExponentialTerminal", "decline.THMHyperbolicTerminal",
         "production_clock.ForecastClock", "production_clock.Interruption",
         "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.water_cut": stable(),
@@ -436,7 +431,7 @@ def tier_of(name: str) -> Tier | None:
     """Tier of a public function or record, or None when no entry names it."""
     if name in OPERATIONS:
         return OPERATIONS[name].tier
-    if name in records_of("stable") or name in STABLE_RECORDS:
+    if name in records_of("stable"):
         return "stable"
     refused = (option.records for operation in OPERATIONS.values() for option in operation.refuses)
     return "experimental" if name in records_of("experimental").union(*refused) else None
@@ -444,7 +439,7 @@ def tier_of(name: str) -> Tier | None:
 
 def saved_records() -> frozenset[str]:
     """Full names of the records with a JSON form."""
-    return records_of("stable").union(STABLE_RECORDS, SAVED_TRIALS)
+    return records_of("stable").union(SAVED_TRIALS)
 
 
 # Key of the field metadata that added_later returns.

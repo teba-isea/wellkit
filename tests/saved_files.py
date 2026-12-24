@@ -67,7 +67,6 @@ REFUSED = [
     ("decline.fit_monthly_rate_window", {"b": None, "b_bounds": [0, 1], "options": _spec(**SOFT)}),
     ("decline.fit_rate_time", {**_POINTS, "b": .5, "spec": RANSAC}),
     ("decline.fit_rate_time", {**_POINTS, "b_bounds": [0, 1], "spec": _spec(**SOFT)}),
-    ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SegmentedTHM")}),
     ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SmoothTHM")}),
     ("multiphase.forecast_gas_continuous", {"primary": _curve("decline.SmoothTHM")}),
     *((name, {"well": envelope(f"reservoir.{well}", _WELL)})

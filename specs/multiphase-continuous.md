@@ -3,7 +3,8 @@
 Status: `forecast_oil_continuous` and `forecast_gas_continuous` in
 `wellkit.multiphase` are stable in Python and `wellkit.call`, with
 `ConstantRatio` or `PowerRatio` ratios, with or without a
-[`ForecastClock`](production-clock.md#forecast). THM primary curves are experimental.
+[`ForecastClock`](production-clock.md#forecast). A `SmoothTHM`
+primary curve is experimental.
 
 ## Model and sources
 
@@ -116,7 +117,7 @@ basis. It supplies no statistical interval, phase behavior or economics.
 | `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid ratio, incorrect kind, or nonpositive start age |
 | `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity limit |
 | `invalid_clock`, `invalid_clock_age` | Invalid clock |
-| `experimental_operation` | `wellkit.call` with a THM curve |
+| `experimental_operation` | `wellkit.call` with a `SmoothTHM` curve |
 | `numeric_range`, `integration_limit` | Range or resolution failure |
 
 ## Evidence
@@ -146,7 +147,21 @@ through both forecasts, in
   22,611. The text also gives the rate as 2.7655 once, and its hyperbolic
   case (b = 0.00002) is not used here.
 
-`ArpsProfile`, `ProductionCurve` and the other curves are checked against their
+`SegmentedTHM`: [the evaluator](../evaluation/evaluate_thm_phase_forecast.py) runs these cases
+through `wellkit.call`. The sources and their limits are in
+[the THM options contract](petbox-decline-options.md).
+
+- The printed cases in [decline-promotion.json](cases/decline-promotion.json) give a rate, and the
+  volume and time to reach it. With that rate as the limit, the forecast stops at the printed time
+  with the printed volume. The author's workbook agrees to a relative $10^{-11}$, plus the
+  $10^{-9}$ day of the crossing. The Rfour Energy cases agree within their printed rounding.
+- Month by month, oil and gas volumes agree to $10^{-11}$ with the closed integral of each segment
+  in 40-digit decimals, with and without a terminal. All segment changes fall inside months, and
+  one forecast starts a month after the anchor.
+- A GOR that grows with age agrees to $10^{-11}$ with a Gauss-Legendre rule on the decimal rates.
+- An outage under each clock gives the volume at the ages that the clock leaves.
+
+The other curves are checked against their
 own public `volume` methods.
 
 `PowerRatio`: the ratio is a definition and the volume is the integral of its product with the
