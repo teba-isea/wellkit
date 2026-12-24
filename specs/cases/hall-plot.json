@@ -7,8 +7,10 @@
   "reading_error": "The summed rate readings give 3.8 % more volume than the Hall plot axis shows. Overlapping marks hide the daily scatter. The curve is about 10 pixels wide, plus or minus 13,000 psi-days.",
   "fitted": "The report does not state the reservoir pressure or how it got bottomhole pressure. One constant is added to the tubing pressure so that the integral matches the published curve at 2,200,000 bbl.",
   "fit_volume_bbl": 2200000,
-  "relative_tolerance": 0.15,
-  "tolerance_from_volume_bbl": 200000,
+  "relative_tolerance": 0.03,
+  "tolerance_from_volume_bbl": 1500000,
+  "slope_window_bbl": [1500000, 2200000],
+  "slope_relative_tolerance": 0.04,
   "start": "2018-08-01",
   "period_days": 10,
   "period_columns": [
@@ -197,6 +199,46 @@
    [2000000, 1299300.0],
    [2100000, 1355700.0],
    [2200000, 1410700.0]
+  ]
+ },
+ "published_derivative": {
+  "source": "Arnold, R. (2021), proceedings of the Joint Convention Bandung 2021, well TK-0195, Fig. 5 (Hall integral HI and derivative DHI)",
+  "url": "https://www.iagi.or.id/web/digital/52/JCB-2021-Paper-41.pdf",
+  "method": "Read from a 400 dpi rendering. HI from the pixels of its line where the DHI marks and labels leave it visible, plus the origin and the line end. DHI as the median of the red marks within 250,000 bbl of each volume.",
+  "reading_error": "About 2 pixels in HI, plus or minus 50,000 psi-days, which is 9 % of the rise over 1,000,000 bbl. The DHI marks scatter about their median by more than that.",
+  "relative_tolerance": 0.2,
+  "step_bbl": 100000,
+  "integral_columns": [
+   "cumulative_volume_bbl",
+   "pressure_integral_psi_days"
+  ],
+  "integral": [
+   [0, 0],
+   [2000000, 1380000],
+   [3250000, 2370000],
+   [3500000, 2530000],
+   [3750000, 2810000],
+   [4000000, 3010000],
+   [4250000, 3210000],
+   [4500000, 3540000],
+   [4750000, 3740000],
+   [5250000, 4130000],
+   [6300000, 5200000]
+  ],
+  "derivative_columns": [
+   "cumulative_volume_bbl",
+   "derivative_psi_days"
+  ],
+  "derivative": [
+   [1000000, 650000],
+   [1500000, 1040000],
+   [2000000, 1500000],
+   [2500000, 2150000],
+   [3000000, 2340000],
+   [3500000, 3230000],
+   [4000000, 3640000],
+   [4500000, 4660000],
+   [5000000, 4370000]
   ]
  },
  "hand_worked": {"note": "Periods of 10 days; reservoir pressure 1000 psi. A shut-in adds nothing. A missing pressure or report adds to neither axis.", "volume": [1000, 2000, 0, 3000, null, 1000], "injecting_days": [10, 10, 0, 5, null, 10], "pressure_psi": [1100, 1300, null, 1600, 1600, null], "reservoir_pressure_psi": 1000, "points": [[10, 1000, 1000], [20, 3000, 4000], [40, 6000, 7000]], "excluded": [[30, "closed"], [50, "missing_report"], [60, "missing_pressure"]], "omitted_reference_integral": [11000, 24000, 32000]},

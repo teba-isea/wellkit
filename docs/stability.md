@@ -274,7 +274,7 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
-  `statistical_batch`, `well` and `sweep`, the first access to an experimental export emits
+  `statistical_batch`, `well`, `sweep` and `diagnostics`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and

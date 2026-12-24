@@ -232,6 +232,78 @@ def test_hall_published_field_case():
         if volume >= case["tolerance_from_volume_bbl"]:
             assert math.isclose(integral(fitted, volume), value,
                                 rel_tol=case["relative_tolerance"]), volume
+    start, stop = case["slope_window_bbl"]
+    inside = [(volume, value) for volume, value in case["curve"] if start <= volume <= stop]
+    mean_x, mean_y = (sum(column) / len(inside) for column in zip(*inside))
+    slope = (sum((x - mean_x) * (y - mean_y) for x, y in inside)
+             / sum((x - mean_x) ** 2 for x, _ in inside))
+    assert math.isclose(
+        hall_slope(fitted, start_volume=start, stop_volume=stop).slope_psi_days_per_volume,
+        slope, rel_tol=case["slope_relative_tolerance"])
+
+
+def test_hall_published_derivative_figure():
+    """Arnold 2021, Fig. 5: the plotted derivative from the plotted Hall integral."""
+    case = HALL["published_derivative"]
+    step = case["step_bbl"]
+
+    def integral(volume):
+        for (a, u), (b, v) in zip(case["integral"], case["integral"][1:]):
+            if a <= volume <= b:
+                return u + (v - u) * (volume - a) / (b - a)
+        raise AssertionError(volume)
+
+    count = case["integral"][-1][0] // step
+    # One day per step: the pressure-day of a step is the rise of the integral over it.
+    plot = hall_plot(history([step] * count, days=1),
+                     [integral(step * (k + 1)) - integral(step * k) for k in range(count)],
+                     reservoir_pressure_psi="omitted", prior_volume=0, smoothing_decades=0.05)
+    points = {point.cumulative_volume: point for point in plot.points}
+    for volume, printed in case["derivative"]:
+        assert math.isclose(points[volume].derivative_psi_days, printed,
+                            rel_tol=case["relative_tolerance"]), volume
+
+
+def test_producing_clock_survives_shut_ins_and_choke_changes():
+    """WOR is (producing days / 100) squared; the total rate changes and the well closes."""
+    closed = {12, 13, 14, 30}
+    active = [0 if k in closed else 10 for k in range(60)]
+    ages, producing = [], 0
+    for days in active:
+        ages.append(producing + days / 2)
+        producing += days
+
+    def run(rates, gaps="bridge", clock="producing"):
+        oil = [q * d for q, d in zip(rates, active)]
+        water = [o * (age / 100) ** 2 for o, age in zip(oil, ages)]
+        return chan_diagnostic(history(oil, active=active), history(water, active=active),
+                               clock=clock, gaps=gaps, smoothing_decades=0)
+
+    steady = run([100] * 60)
+    choked = run([100 if k < 20 else 40 if k < 40 else 160 for k in range(60)])
+    for a, b in zip(steady.points, choked.points):
+        assert math.isclose(a.water_oil_ratio, b.water_oil_ratio)
+        assert math.isclose(a.water_oil_ratio_derivative_per_day,
+                            b.water_oil_ratio_derivative_per_day)
+    assert [e.reason for e in choked.excluded] == ["closed"] * 4
+    for point in choked.points:
+        if point.window_complete and point.age_days > 100:
+            assert math.isclose(point.water_oil_ratio_derivative_per_day,
+                                2 * point.age_days / 100 ** 2, rel_tol=0.01)
+    # On the calendar clock the closed time passes, so the same ratios give lower slopes.
+    calendar = run([100] * 60, clock="calendar")
+    assert calendar.points[-1].age_days == steady.points[-1].age_days + 40
+    # "split" ends the stencil at each shut-in; "bridge" reaches across it.
+    split = run([100] * 60, gaps="split")
+    assert not split.points[11].window_complete and steady.points[11].window_complete
+
+
+def test_hall_noise_and_smoothing():
+    """The figures the Hall spec quotes for 200 psi of pressure noise."""
+    rows = {(noise, smoothing): (derivative, slope)
+            for noise, smoothing, derivative, slope in EVALUATION["hall_sweep"]()}
+    assert rows[200, 0.0][0] > 0.3 > 0.15 > rows[200, 0.1][0]
+    assert rows[200, 0.1][1] < 0.12
 
 
 def test_closed_forms():

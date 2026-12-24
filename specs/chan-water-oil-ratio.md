@@ -8,7 +8,7 @@ It is experimental because Chan's paper was not read, because the published chec
 
 ## Inputs
 
-- `oil_history`, `water_history`: rows of `production_clock.prepare_monthly_history` or `prepare_interval_history`, over the same periods, in one volume unit. No period may be removed from a history. The history should start at first production, because ages count from its start.
+- `oil_history`, `water_history`: rows of `production_clock.prepare_monthly_history` or `prepare_interval_history`, over the same periods, in one volume unit. No period may be removed from a history. Ages count from its start, so it should start at first production. For the calendar clock, periods before the first known data can be left without reports. The producing clock cannot be recovered that way: without exposure from the first day it is unknown.
 - `clock`: `"calendar"` or `"producing"`. Required.
 - `gaps`: `"split"` or `"bridge"`. Required.
 - `smoothing_decades`: smoothing length of the derivative in log10 cycles of age, 0 or more. Required.
@@ -40,7 +40,7 @@ The derivative is dWOR/dt = (dWOR/dln t) / t, per day. dWOR/dln t comes from `se
 - Hand-worked periods with zero water, zero oil, a missing report and unknown exposure.
 - Seright 1997, Fig. 14: WOR and WOR' digitised from the figure. The WOR readings, interpolated in log-log coordinates onto 10-day periods with smoothing 0.05 decades, give the plotted WOR' within 25 %. The measured median ratio is 1.03 and the range 0.90 to 1.13. The reading error of a value is 5 %, and a derivative from two readings carries about 20 %.
 
-`evaluation/evaluate_water_diagnostics.py` checks a power law against its analytic derivative, within 1 % for WOR proportional to t squared on 10-day periods.
+`evaluation/evaluate_water_diagnostics.py` checks a power law against its analytic derivative, within 1 % for WOR proportional to t squared on 10-day periods. A synthetic well with four shut-in periods and two choke changes recovers the same derivative on the producing clock.
 
 ## When the derivative stops being informative
 
@@ -65,7 +65,7 @@ A change of choke, pump speed or lift changes drawdown and can change the ratio 
 
 ## Sources and decisions
 
-- Seright, R. S. (1997), Improved Methods for Water Shutoff, annual technical progress report, U.S. DOE, [OSTI 555333](https://www.osti.gov/servlets/purl/555333). Read: chapter 2.
+- Seright, R. S. (1997), Improved Methods for Water Shutoff, annual technical progress report, U.S. DOE, [OSTI 555333](https://www.osti.gov/servlets/purl/555333). Read: the water/oil ratio diagnostic section of chapter 2 in part and its Figs. 11 to 14, by OCR of the scan. No formula for its WOR' was found, so its differencing scheme is unknown.
 - Chan, K. S. (1995), Water Control Diagnostic Plots, SPE 30775, doi:10.2118/30775-MS. Not read (paywalled). The method is taken as Seright reports it: WOR and its time derivative against time on logarithmic axes.
 - Wellkit decisions: the period midpoint as age, the Bourdet stencil and its smoothing, the gap rules and the exclusions.
-- Open libraries checked on 2026-12-24: pyResToolbox 3.10.3 (ratio fits of WOR in its decline and CRM modules, no Chan series or derivative) and pywaterflood (capacitance-resistance and Buckley-Leverett, no diagnostic).
+- Open code checked on 2026-12-24. pyResToolbox 3.10.3 (ratio fits of WOR in its decline and CRM modules) and pywaterflood 0.4.0 (capacitance-resistance, Buckley-Leverett) have no Chan series. [wellcast](https://github.com/olaflaitinen/wellcast) (MPL-2.0, commit ce324eb) has one: calendar days, medians in 40 logarithmic bins and a central difference, dropping periods without both oil and water; it also names a mechanism. On daily WOR proportional to t squared with 5 % noise its median error was 2 %, because each bin takes the median of many days.
