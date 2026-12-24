@@ -14,8 +14,11 @@ survey = well.FluidLevel(
     casing_pressure_psi=10, casing_pressure_basis="gauge",
     atmospheric_pressure_psia=ATMOSPHERE)
 # The casing pressure does not build up when the casing is closed: no gas in the column.
+# The source prints no gas gravity or temperature: these are assumed.
+gas = well.AnnulusGas(gas_specific_gravity=0.8, surface_temperature_f=80, deep_temperature_f=152,
+                      deep_temperature_tvd_ft=4800)
 intake = well.annulus_pressure(
-    survey, depth_tvd_ft=4800, intake_tvd_ft=4800, oil_gradient_psi_per_ft=0.333,
+    survey, gas=gas, depth_tvd_ft=4800, intake_tvd_ft=4800, oil_gradient_psi_per_ft=0.333,
     effective_oil_fraction=1)
 print(f"producing pressure  {intake.pressure_psia - ATMOSPHERE:6.0f} psig (published 311)")
 print(f"one foot of level   {intake.psi_per_ft_of_level:6.3f} psi")
