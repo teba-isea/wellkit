@@ -6,6 +6,7 @@ liquid, or for liquid with gas by Beggs and Brill. ``operating_points`` crosses 
 including the viscosity of an emulsion and the temperature along the well. Nothing here designs
 a lift system or recommends a change.
 """
+from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from itertools import product
@@ -14,8 +15,8 @@ from typing import TYPE_CHECKING, Literal
 
 from . import well as _well
 from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradient,
-                              beggs_brill_gradient, concave_roots, inflow_pressure_psia,
-                              liquid_gradient, velocity_ft_per_s)
+                              beggs_brill_gradient, bisect, concave_top,
+                              inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
 from ._kernels.well import drawdown_shape_psi
 from ._validation import _iterable
 from ._warnings import _warn_on_experimental_exports
@@ -45,6 +46,9 @@ _BEGGS_BRILL_EVIDENCE = (
 )
 _FIRST_STEP_FT = 200.0
 _HALVINGS = 10
+# A switch of equations is located to this share of the step, at most this many times in one step.
+_SWITCH_SHARE = 1e-9
+_SWITCHES = 20
 
 
 def _records(values, kind: type, field: str, code: str, minimum: int) -> tuple:
@@ -157,7 +161,8 @@ class TubingPressure:
     and 4000, and ``bottom_pressure_low_psia`` takes laminar friction there: no equation is
     established in between. They are equal when no part of the tubing is in that zone.
     ``step_error_psi`` is the larger change of the last two halvings of the step, down to
-    ``step_ft``. ``gas_length_ft`` is the length with free gas. ``diagnostics`` names each range
+    ``step_ft``; steps end where the equations change, and specs/tubing-flow.md gives how it
+    compares with the true error of the integration. ``gas_length_ft`` is the length with free gas. ``diagnostics`` names each range
     of the gas and liquid evidence that the well leaves, and ``transition_zone``.
     """
 
@@ -184,6 +189,7 @@ class _Flow:
     gas_density: float
     gas_viscosity: float
     tension: float
+    cell: tuple[int, int]
 
 
 class _FluidGrid:
@@ -238,7 +244,8 @@ class _FluidGrid:
             density=sum(w * p.liquid_density_lb_per_ft3 for p, w in cells),
             viscosity=exp(sum(w * log(p.liquid_viscosity_cp) for p, w in cells)),
             free_gas=free_gas, gas_density=gas_density, gas_viscosity=gas_viscosity,
-            tension=tension)
+            tension=tension, cell=(bisect_right(self.temperatures, temperature),
+                                   bisect_right(self.pressures, pressure)))
 
 
 @dataclass(frozen=True)
@@ -309,7 +316,7 @@ class _March:
         self.wellhead, self.outside = wellhead, outside
 
     def gradient(self, interval: _Interval, md: float, pressure: float,
-                 laminar_limit: float) -> tuple[Gradient, frozenset[str]]:
+                 laminar_limit: float) -> tuple[Gradient, frozenset[str], tuple]:
         fluid = self.grid.at(interval.temperature(md), pressure)
         size = interval.section
         diameter, rod = size.inner_diameter_in / 12.0, size.rod_diameter_in / 12.0
@@ -326,7 +333,7 @@ class _March:
                                  f"the Reynolds number around the rods is {state.reynolds:.4g} at "
                                  f"{md:.6g} ft; only laminar flow around rods is covered",
                                  value=state.reynolds, limit=LAMINAR_LIMIT)
-            return state, frozenset()
+            return state, frozenset(), (fluid.cell, state.branch)
         if rod:
             raise _rejection("gas_with_rods", "rod_diameter_in",
                              f"there is free gas around the rods at {md:.6g} ft; no equation "
@@ -345,7 +352,7 @@ class _March:
             raise _rejection("critical_flow", "liquid_rate_stb_per_d",
                              f"gas and liquid reach critical flow at {md:.6g} ft: this rate does "
                              "not pass at this wellhead pressure", value=self.rate, unit="STB/d")
-        return state, names
+        return state, names, (fluid.cell, state.branch)
 
     def _outside(self, md: float, *values: float) -> frozenset[str]:
         """Names of the ranges of the evidence that this state leaves."""
@@ -366,32 +373,64 @@ class _March:
             names.add(f"{name}_outside_gas_evidence")
         return frozenset(names)
 
+    def step(self, interval: _Interval, md: float, pressure: float, length: float, start,
+             laminar_limit: float):
+        """One midpoint step from ``start``, the gradient at its top."""
+        middle = self.gradient(interval, md + 0.5 * length,
+                               pressure + 0.5 * length * sum(start[0][:3]), laminar_limit)
+        end_pressure = pressure + length * sum(middle[0][:3])
+        end = self.gradient(interval, md + length, end_pressure, laminar_limit)
+        return middle, end_pressure, end
+
+    def step_to_switch(self, interval: _Interval, md: float, pressure: float, length: float,
+                       start, laminar_limit: float):
+        """The whole step, or the shortest one that ends past the first change of equations."""
+        taken = self.step(interval, md, pressure, length, start, laminar_limit)
+        if start[2] == taken[0][2] == taken[2][2]:
+            return length, taken
+        inside, past = 0.0, length
+        while past - inside > _SWITCH_SHARE * length:
+            trial = 0.5 * (inside + past)
+            attempt = self.step(interval, md, pressure, trial, start, laminar_limit)
+            if start[2] == attempt[0][2] == attempt[2][2]:
+                inside = trial
+            else:
+                past, taken = trial, attempt
+        return past, taken
+
     def run(self, step_ft: float, laminar_limit: float) -> "_Run":
         pressure = self.wellhead
         parts, gas_length, notes, profile = [0.0, 0.0, 0.0], 0.0, set(), []
         for interval in self.intervals:
             count = max(1, ceil(interval.length / step_ft))
-            step = interval.length / count
+            whole = interval.length / count
+            top = interval.top.md_ft
+            start = self.gradient(interval, top, pressure, laminar_limit)
+            profile.append(_profile_point(interval.top, pressure, start[0]))
             for i in range(count):
-                md = interval.top.md_ft + i * step
-                start, outside = self.gradient(interval, md, pressure, laminar_limit)
-                if i == 0:
-                    profile.append(_profile_point(interval.top, pressure, start))
-                middle = pressure + 0.5 * step * sum(start[:3])
-                notes |= outside
-                state, outside = self.gradient(interval, md + 0.5 * step, middle, laminar_limit)
-                notes |= outside
-                if any(LAMINAR_LIMIT < s.reynolds < TURBULENT_LIMIT for s in (start, state)):
-                    notes.add("transition_zone")
-                if state.pattern != "liquid":
-                    gas_length += step
-                for part in range(3):
-                    parts[part] += step * state[part]
-                pressure += step * sum(state[:3])
-        end, _ = self.gradient(self.intervals[-1], self.intervals[-1].bottom.md_ft, pressure,
-                               laminar_limit)
-        profile.append(_profile_point(self.intervals[-1].bottom, pressure, end))
+                done, switches = 0.0, 0
+                while done < whole:
+                    left = whole - done
+                    advance = self.step_to_switch if switches < _SWITCHES else self.whole_step
+                    length, (middle, pressure, end) = advance(
+                        interval, top + i * whole + done, pressure, left, start, laminar_limit)
+                    for state, outside, _ in (start, middle):
+                        notes |= outside
+                        if LAMINAR_LIMIT < state.reynolds < TURBULENT_LIMIT:
+                            notes.add("transition_zone")
+                    if middle[0].pattern != "liquid":
+                        gas_length += length
+                    for part in range(3):
+                        parts[part] += length * middle[0][part]
+                    done = whole if length == left else done + length
+                    start = end
+                    switches += 1
+        profile.append(_profile_point(self.intervals[-1].bottom, pressure, start[0]))
         return _Run(pressure, tuple(parts), gas_length, frozenset(notes), tuple(profile))
+
+    def whole_step(self, interval: _Interval, md: float, pressure: float, length: float, start,
+                   laminar_limit: float):
+        return length, self.step(interval, md, pressure, length, start, laminar_limit)
 
     def converge(self, tolerance_psi: float, laminar_limit: float) -> tuple["_Run", float, float]:
         """Halve the step until two halvings in a row change the answer by the tolerance or less."""
@@ -560,7 +599,8 @@ class Crossing:
     """A rate at which inflow, pump and tubing balance.
 
     ``stability`` is ``stable`` when a small rise in rate leaves the well short of pressure, so
-    the rate falls back; ``unstable`` when it leaves a surplus; ``neutral`` when the curves touch.
+    the rate falls back; ``unstable`` when it leaves a surplus; ``neutral`` when the curves touch
+    within the pressure tolerance.
     ``node_pressure_psia`` is the pressure at the end of the tubing, or at the pump intake.
     The crossing is interpolated between outflow points at the two ``outflow_rate`` values.
     """
@@ -600,11 +640,13 @@ class OperatingPoints:
     ``status`` is ``crossing``, ``outflow_above_inflow`` when the tubing needs more pressure
     than the well and pump give at every rate searched, or ``inflow_above_outflow`` when it needs
     less at every one, so that any balance lies outside the rates or pressures supplied.
+    ``gap_in_searched_rates`` means that the side changes across rates the curves do not cover.
     ``diagnostics`` holds ``inflow_errors_not_in_range`` when the inflow has declared errors and
     no alternatives were passed.
     """
 
-    status: Literal["crossing", "outflow_above_inflow", "inflow_above_outflow"]
+    status: Literal["crossing", "outflow_above_inflow", "inflow_above_outflow",
+                    "gap_in_searched_rates"]
     crossings: tuple[Crossing, ...]
     searched_rate_low_stb_per_d: float
     searched_rate_high_stb_per_d: float
@@ -649,57 +691,81 @@ class _Balance:
 
 def _balance(inflow: Inflow, below_node: float, outflow: Knots,
              pump: Knots | None) -> tuple[_Balance, list[tuple[float, float]]]:
-    """The balance and the cells of its parameter that both curves cover."""
-    reach = 0.0
-    if inflow.reservoir_pressure_psia > below_node:
+    """The balance and the cells of its parameter that both curves cover.
+
+    A cell of no length is a single common rate.
+    """
+    reach = -1.0
+    if inflow.reservoir_pressure_psia >= below_node:
         reach = inflow.productivity_index_stb_per_d_per_psi * drawdown_shape_psi(
             inflow.reservoir_pressure_psia, inflow.bubblepoint_pressure_psia, below_node)
     low, high = outflow[0][0], min(outflow[-1][0], reach)
+    slack = 1e-12 * max(high, 1.0)
+    if low - slack <= high < low:
+        high = low
     rates = {low, high} | {q for q, _ in outflow if low < q < high}
     if pump is None:
-        knots = sorted(rates)
         balance = _Balance(inflow, below_node, outflow, lambda q: q, lambda q: 0.0)
-        return balance, list(zip(knots, knots[1:])) if low < high else []
+        if low >= high:
+            return balance, [(low, low)] if low == high else []
+        knots = sorted(rates)
+        return balance, list(zip(knots, knots[1:]))
     balance = _Balance(inflow, below_node, outflow, lambda dp: _linear(pump, dp), lambda dp: dp)
-    cells = []
+    cells, ends = [], set()
     for (p0, q0), (p1, q1) in zip(pump, pump[1:]):
         inside = [p0 + (p1 - p0) * (q - q0) / (q1 - q0) for q in rates
                   if min(q0, q1) < q < max(q0, q1)] if q0 != q1 else []
         knots = sorted({p0, p1, *inside})
-        slack = 1e-12 * max(high, 1.0)
+        ends |= set(knots)
         cells += [(a, b) for a, b in zip(knots, knots[1:])
                   if low - slack <= _linear(pump, 0.5 * (a + b)) <= high + slack]
-    return balance, cells
+    cells += [(p, p) for p in ends if low - slack <= _linear(pump, p) <= high + slack
+              and not any(a <= p <= b for a, b in cells)]
+    return balance, sorted(cells)
 
 
-def _solve(balance: _Balance, cells) -> list[tuple[float, str]]:
-    """Parameters where the surplus is zero, each with its stability."""
-    roots: list[float] = []
-    for low, high in cells:
-        for root in concave_roots(balance.surplus, low, high):
-            if all(abs(root - other) > 1e-9 * max(1.0, abs(root)) for other in roots):
-                roots.append(root)
-    roots.sort()
-    if not roots:
-        return []
-    edges = [cells[0][0], *roots, cells[-1][1]]
-    near = 1e-3 * (edges[-1] - edges[0])
-    found = []
-    for i, root in enumerate(roots, start=1):
-        before = _sign(balance.surplus(root - min(near, 0.5 * (root - edges[i - 1]))))
-        after = _sign(balance.surplus(root + min(near, 0.5 * (edges[i + 1] - root))))
-        if root == edges[0]:
-            before = -after
-        if root == edges[-1]:
-            after = -before
-        cell = next((a, b) for a, b in cells if a <= root <= b)
-        falling = balance.rate_of(cell[1]) <= balance.rate_of(cell[0])
-        if before == after:
-            stability = "neutral"
-        else:
-            stability = "stable" if (after < before) != falling else "unstable"
-        found.append((root, stability))
-    return found
+def _solve(balance: _Balance, cells, tolerance: float) -> tuple[list[tuple[float, str]], set[int]]:
+    """Parameters where the surplus is zero, each with its stability, and the signs it takes.
+
+    The surplus is monotonic between ``nodes``. Values within ``tolerance`` of zero count as
+    zero, so curves that touch within it give one neutral crossing.
+    """
+    found, signs = [], set()
+    while cells:
+        size = next((i for i in range(1, len(cells)) if cells[i][0] != cells[i - 1][1]), len(cells))
+        joined, cells = cells[:size], cells[size:]
+        nodes = sorted({x for low, high in joined
+                        for x in (low, concave_top(balance.surplus, low, high), high)})
+        values = [balance.surplus(x) for x in nodes]
+        marks = [0 if abs(value) <= tolerance else _sign(value) for value in values]
+        signs |= set(marks) - {0}
+        outer = [i for i, mark in enumerate(marks) if mark]
+        for left, right in zip([-1, *outer], [*outer, len(nodes)]):
+            before = marks[left] if left >= 0 else 0
+            after = marks[right] if right < len(nodes) else 0
+            near = range(left + 1, right)
+            if before * after < 0:
+                low, high = nodes[left], nodes[right]
+                root = bisect(balance.surplus, *((low, high) if before < 0 else (high, low)))
+            elif not near:
+                continue
+            elif before == after and before:
+                # The curves touch: the point where they come closest, or cross by the most.
+                root = nodes[max(near, key=lambda i: -before * values[i])]
+            else:
+                # The searched rates end within the tolerance.
+                root = nodes[min(near, key=lambda i: abs(values[i]))]
+            found.append((root, _stability(balance, joined, root, before, after)))
+    return found, signs
+
+
+def _stability(balance: _Balance, cells, root: float, before: int, after: int) -> str:
+    """From the sign of the surplus on each side, 0 where the searched rates end."""
+    if before == after:
+        return "neutral"
+    low, high = next((a, b) for a, b in cells if a <= root <= b)
+    falling = balance.rate_of(high) <= balance.rate_of(low)
+    return "stable" if (after < before) != falling else "unstable"
 
 
 def _sign(value: float) -> int:
@@ -728,7 +794,8 @@ def _increasing(points, x: str, unit: str, field: str, code: str) -> None:
 
 
 def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
-                     inflow_to_node_psi: float, pump: Iterable[PumpPoint] | None = None,
+                     inflow_to_node_psi: float, pressure_tolerance_psi: float,
+                     pump: Iterable[PumpPoint] | None = None,
                      inflow_alternatives: Iterable[Inflow] = ()) -> OperatingPoints:
     """Where the well, and the pump if there is one, give the pressure the tubing needs.
 
@@ -737,7 +804,9 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
     between two points is missed if the curve dips there, so supply close rates.
     ``inflow_to_node_psi`` is the pressure at the depth of the inflow minus the pressure at
     the end of the tubing or the pump intake, 0 when they are the same depth. It is held at every
-    rate. ``pump`` gives rate against added pressure at one speed. The answer is steady state
+    rate. ``pressure_tolerance_psi`` is the error of the outflow pressures as calculated: use the
+    ``step_tolerance_psi`` they were made with. Curves that come within it without passing
+    beyond it give one neutral crossing. ``pump`` gives rate against added pressure at one speed. The answer is steady state
     at today's inflow: it does not say that the pump can turn, fill or last there.
     """
     if type(inflow) is not Inflow:
@@ -747,6 +816,11 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
     curve = _records(outflow, OutflowPoint, "outflow", "invalid_outflow", 2)
     _increasing(curve, "liquid_rate_stb_per_d", "STB/d", "outflow", "invalid_outflow")
     below = _number(inflow_to_node_psi, "invalid_pressure", "inflow_to_node_psi", "psi", minimum=0)
+    tolerance = _number(pressure_tolerance_psi, "invalid_tolerance", "pressure_tolerance_psi",
+                        "psi", above=0)
+    # Not below the rounding of the pressures themselves.
+    tolerance = max(tolerance, 1e-13 * max(inflow.reservoir_pressure_psia, *(
+        point.pressure_psia for point in curve)))
     outflows = _cases(curve, "pressure_psia", "liquid_rate_stb_per_d")
     pumps: tuple[Knots | None, ...] = (None,)
     if pump is not None:
@@ -760,22 +834,23 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
                          "the inflow, the outflow and the pump share no range of rates, or the "
                          "pressure from the inflow to the node leaves no rate that reaches it",
                          value=float(curve[0].liquid_rate_stb_per_d), unit="STB/d")
+    roots, signs = _solve(balance, cells, tolerance)
     crossings = tuple(sorted(
         (_crossing(balance, parameter, stability)
-         for parameter, stability in _solve(balance, cells)),
+         for parameter, stability in roots),
         key=lambda crossing: crossing.liquid_rate_stb_per_d))
     status = "crossing"
     if not crossings:
-        middle = 0.5 * sum(cells[0])
-        status = ("inflow_above_outflow" if balance.surplus(middle) > 0
-                  else "outflow_above_inflow")
+        status = ("gap_in_searched_rates" if len(signs) == 2 else
+                  "inflow_above_outflow" if 1 in signs else "outflow_above_inflow")
     ends = [balance.rate_of(edge) for cell in cells for edge in cell]
 
     settled, count = [], 0
     for case in product((inflow, *alternatives), outflows, pumps):
         count += 1
         trial, trial_cells = _balance(case[0], below, case[1], case[2])
-        stable = [trial.rate_of(parameter) for parameter, stability in _solve(trial, trial_cells)
+        stable = [trial.rate_of(parameter)
+                  for parameter, stability in _solve(trial, trial_cells, tolerance)[0]
                   if stability == "stable"]
         if stable:
             settled.append((max(stable), trial.bottomhole(max(stable))))

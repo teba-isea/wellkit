@@ -9,6 +9,7 @@ from wellkit import tubing, well
 
 DEPTH_FT = 3000
 WELLHEAD_PSIA = 150
+TOLERANCE_PSI = 0.1
 
 # Two legs: vertical to 1000 ft, then deviated. The flowing temperatures are declared.
 stations = [tubing.Station(md_ft=0, tvd_ft=0, temperature_degf=95),
@@ -26,7 +27,7 @@ def outflow(rate, viscosity_factor):
         liquid_viscosity_cp=viscosity * viscosity_factor)
         for temperature, viscosity in ((95, 1800), (130, 420)) for pressure in (100, 6000)]
     return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_per_d=rate,
-                                  wellhead_pressure_psia=WELLHEAD_PSIA, step_tolerance_psi=0.1)
+                                  wellhead_pressure_psia=WELLHEAD_PSIA, step_tolerance_psi=TOLERANCE_PSI)
 
 
 curve = []
@@ -51,7 +52,8 @@ pump = [tubing.PumpPoint(added_pressure_psi=added, liquid_rate_stb_per_d=rate,
         for added, rate in ((0, 330), (1000, 310), (2000, 270), (3000, 190))]
 
 answer = tubing.operating_points(
-    well.calibrate_inflow(tests, **errors), curve, inflow_to_node_psi=0, pump=pump,
+    well.calibrate_inflow(tests, **errors), curve, inflow_to_node_psi=0,
+    pressure_tolerance_psi=TOLERANCE_PSI, pump=pump,
     inflow_alternatives=tubing.inflow_corners(tests, **errors))
 print(answer.status)
 for point in answer.crossings:

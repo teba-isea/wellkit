@@ -390,7 +390,7 @@
   ]
  },
  "forties_wells": {
-  "source": "Louisiana State University for BOEM, 2016 report, Tables 12 and 13: three wells of the Forties field",
+  "source": "Louisiana State University for BOEM, 2016 report, Tables 12 and 13: three wells of the Forties field, after Asheim (1986)",
   "inner_diameter_in": 6.184,
   "fluid_note": "The tables give oil and gas gravity, not the fluid at each pressure. Any comparison needs PVT correlations, so it does not judge the flow correlation alone.",
   "wells": [

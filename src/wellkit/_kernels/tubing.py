@@ -18,7 +18,10 @@ TURBULENT_LIMIT = 4000.0
 
 
 class Gradient(NamedTuple):
-    """psi per ft of pipe, with the state that produced it."""
+    """psi per ft of pipe, with the state that produced it.
+
+    ``branch`` names the equations used: the gradient can jump where it changes.
+    """
 
     gravity: float
     friction: float
@@ -26,6 +29,7 @@ class Gradient(NamedTuple):
     reynolds: float
     liquid_holdup: float
     pattern: str
+    branch: tuple
 
 
 def _darcy_friction(reynolds: float, relative_roughness: float, laminar_limit: float) -> float:
@@ -62,7 +66,8 @@ def liquid_gradient(*, velocity_ft_per_s: float, density: float, viscosity_cp: f
     else:
         factor = _darcy_friction(reynolds, relative_roughness, laminar_limit)
     friction = factor * density * velocity_ft_per_s**2 / (2.0 * GC * hydraulic) / 144.0
-    return Gradient(density * rise / 144.0, friction, 0.0, reynolds, 1.0, "liquid")
+    return Gradient(density * rise / 144.0, friction, 0.0, reynolds, 1.0, "liquid",
+                    ("liquid", reynolds > laminar_limit))
 
 
 # a, b, c of the horizontal holdup and d, e, f, g of the uphill inclination correction.
@@ -132,7 +137,8 @@ def beggs_brill_gradient(*, liquid_velocity_ft_per_s: float, gas_velocity_ft_per
     kinetic = density * mixture * gas_velocity_ft_per_s / (GC * 144.0 * pressure_psia)
     acceleration = ((gravity + friction) * kinetic / (1.0 - kinetic)
                     if kinetic < 1.0 else float("inf"))
-    return Gradient(gravity, friction, acceleration, reynolds, holdup, pattern)
+    return Gradient(gravity, friction, acceleration, reynolds, holdup, pattern,
+                    (pattern, reynolds > laminar_limit, ratio > 1.0, ratio >= 1.2))
 
 
 def velocity_ft_per_s(volume_ft3_per_d: float, diameter_ft: float, rod_diameter_ft: float) -> float:
@@ -146,12 +152,14 @@ def inflow_pressure_psia(reservoir_psia: float, bubblepoint_psia: float,
     below = shape_psi - (reservoir_psia - knee)
     if below <= 0.0:
         return reservoir_psia - shape_psi
+    if knee == 0.0:
+        return 0.0
     room = max(0.0, 1.0 - 1.8 * below / knee)
     return knee * (sqrt(0.04 + 3.2 * room) - 0.2) / 1.6
 
 
-def concave_roots(function: Callable[[float], float], low: float, high: float) -> list[float]:
-    """Every root of a concave function on ``[low, high]``: none, one or two."""
+def concave_top(function: Callable[[float], float], low: float, high: float) -> float:
+    """Where a concave function is largest on ``[low, high]``."""
     left, right = low, high
     for _ in range(200):
         third = (right - left) / 3.0
@@ -161,16 +169,11 @@ def concave_roots(function: Callable[[float], float], low: float, high: float) -
             left += third
         else:
             right -= third
-    top = max((low, high, 0.5 * (left + right)), key=function)
-    peak = function(top)
-    if peak < 0.0:
-        return []
-    if peak == 0.0:
-        return [top]
-    return [_bisect(function, end, top) for end in (low, high) if function(end) <= 0.0]
+    return max((low, high, 0.5 * (left + right)), key=function)
 
 
-def _bisect(function: Callable[[float], float], negative: float, positive: float) -> float:
+def bisect(function: Callable[[float], float], negative: float, positive: float) -> float:
+    """The root between a point where the function is negative and one where it is positive."""
     while True:
         middle = 0.5 * (negative + positive)
         if middle in (negative, positive):

@@ -223,6 +223,18 @@ def test_free_gas_starts_where_the_fluid_states_it():
     assert result.step_error_psi <= 0.01
 
 
+def test_the_step_error_holds_where_the_flow_pattern_switches():
+    fluid = [tubing.FluidPoint(100, p, 1.0, 55.0, 2.0, 30 * (1200 - p) / p if p < 1200 else 0,
+                               0.004 * p, 0.015, 30)
+             for p in (50, 200, 600, 1000, 1190, 1200, 1210, 2000, 4000)]
+    section = [tubing.TubingSection(3000, 2.441, 0.0018)]
+    reported, fine = (_solve(_straight(3000), section, fluid, rate=800, tolerance=tolerance,
+                             outside_gas_evidence="reject") for tolerance in (0.01, 1e-4))
+    # The limit of a plain midpoint march in steps of 0.05 ft that does not locate the switch.
+    assert fine.bottom_pressure_psia == pytest.approx(505.1243, abs=1e-4)
+    assert abs(reported.bottom_pressure_psia - fine.bottom_pressure_psia) <= reported.step_error_psi
+
+
 def test_heavy_oil_with_gas_is_refused_or_flagged():
     heavy = _gas(viscosity=2000.0)
     section = [tubing.TubingSection(3000, 2.992, 0.0018)]
@@ -317,6 +329,7 @@ def _curve(*rows):
 
 def _operate(inflow, outflow, **extra):
     extra.setdefault("inflow_to_node_psi", 0)
+    extra.setdefault("pressure_tolerance_psi", 0.01)
     return tubing.operating_points(inflow, outflow, **extra)
 
 
@@ -355,6 +368,68 @@ def test_a_touching_curve_is_neutral():
     assert [(row.liquid_rate_stb_per_d, row.stability) for row in result.crossings] == [
         (pytest.approx(500), "neutral")]
     assert result.declared_range.cases_without_stable_crossing == 1
+
+
+@pytest.mark.parametrize("touch, last", [(600, 900), (200, 500)])
+@pytest.mark.parametrize("offset, expected", [
+    (0, ["neutral"]), (0.009, ["neutral"]), (-0.009, ["neutral"]),
+    (0.011, []), (-0.011, ["unstable", "stable"]), (1, []), (-1, ["unstable", "stable"])])
+def test_a_smooth_touch_within_the_tolerance_is_one_neutral_crossing(touch, last, offset, expected):
+    # Vogel with Pr = 2000 and J = 1.125, and the line tangent to it at the rate ``touch``.
+    index, reservoir = 1.125, 2000.0
+    ratio = (-0.2 + (0.04 + 3.2 * (1 - touch * 1.8 / (index * reservoir)))**0.5) / 1.6
+    slope = 1.8 / (index * (-0.2 - 1.6 * ratio))
+    start = ratio * reservoir - slope * touch + offset
+    inflow = well.calibrate_inflow(
+        [_test()], reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=reservoir,
+        reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
+        rate_uncertainty_fraction=0)
+    result = _operate(inflow, _curve((0, start), (last, start + slope * last)))
+    assert [row.stability for row in result.crossings] == expected
+    if expected == ["neutral"]:
+        assert result.crossings[0].liquid_rate_stb_per_d == pytest.approx(touch, abs=0.01)
+    if not expected:
+        assert result.status == "outflow_above_inflow"
+
+
+def test_a_touch_from_above_and_curves_that_coincide_are_neutral():
+    # Pwf = 2000 - q stays above the outflow except at its corner at q = 500.
+    above = _operate(_inflow(), _curve((0, 1500), (500, 1500), (1000, 500)))
+    assert [(row.liquid_rate_stb_per_d, row.stability) for row in above.crossings] == [
+        (pytest.approx(500), "neutral")]
+    same = _operate(_inflow(), _curve((0, 2000), (1000, 1000)))
+    assert [row.stability for row in same.crossings] == ["neutral"]
+
+
+def test_a_crossing_at_a_point_of_the_outflow_is_one_crossing():
+    result = _operate(_inflow(), _curve((0, 1000), (500, 1500), (1000, 2000)))
+    assert [(row.liquid_rate_stb_per_d, row.stability) for row in result.crossings] == [
+        (pytest.approx(500), "stable")]
+
+
+def test_a_straight_line_inflow_is_read_up_to_its_maximum_rate():
+    # Rounding can take the last rate a hair past the reservoir pressure.
+    for reservoir in range(1000, 1200):
+        inflow = _inflow(index=0.7, reservoir=reservoir + 0.1)
+        result = _operate(inflow, _curve((0, 5000), (5000, 5000)))
+        assert result.status == "outflow_above_inflow"
+
+
+def test_one_common_rate_is_enough():
+    # At q = 1500 the inflow leaves 500 psia, all of it taken below the node.
+    alone = _operate(_inflow(), _curve((1500, 0), (3000, 400)), inflow_to_node_psi=500)
+    assert [row.liquid_rate_stb_per_d for row in alone.crossings] == [pytest.approx(1500)]
+    short = _operate(_inflow(), _curve((1500, 100), (3000, 400)), inflow_to_node_psi=500)
+    assert short.status == "outflow_above_inflow"
+    assert short.searched_rate_low_stb_per_d == short.searched_rate_high_stb_per_d
+
+
+def test_a_side_that_changes_across_a_gap_is_said():
+    # The pump passes the outflow rates, 100 to 200, once going up and once coming back.
+    pump = [tubing.PumpPoint(0, 100), tubing.PumpPoint(100, 200), tubing.PumpPoint(200, 900),
+            tubing.PumpPoint(3000, 200), tubing.PumpPoint(3100, 100)]
+    result = _operate(_inflow(), _curve((100, 3500), (200, 3500)), pump=pump)
+    assert result.status == "gap_in_searched_rates" and result.crossings == ()
 
 
 def test_no_crossing_says_which_side_is_above():
@@ -430,6 +505,8 @@ def test_invalid_operating_inputs():
     _rejects("invalid_pump", tubing.PumpPoint, -1, 100, field="added_pressure_psi")
     _rejects("invalid_pump", _operate, inflow, outflow, pump=[tubing.PumpPoint(0, 100)])
     _rejects("invalid_pressure", _operate, inflow, outflow, inflow_to_node_psi=-5)
+    _rejects("invalid_tolerance", _operate, inflow, outflow, pressure_tolerance_psi=0,
+             field="pressure_tolerance_psi")
     _rejects("no_common_rates", _operate, inflow, _curve((2500, 1200), (3000, 1300)))
     _rejects("no_common_rates", _operate, inflow, outflow, inflow_to_node_psi=2500)
     _rejects("invalid_test", tubing.inflow_corners, [], reservoir_pressure_psia=2000,

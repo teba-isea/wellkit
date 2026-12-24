@@ -27,7 +27,7 @@ Those ranges end at 6.6 cP. A heavy oil with gas is outside them, and the error 
 - `OutflowPoint` is the pressure the tubing needs at one rate, with optional low and high ends. Build it from `tubing_pressure` or from your own curve.
 - `PumpPoint` is the rate that a pump delivers while it adds one pressure, with optional ends. The rate is in stock-tank barrels. Divide a curve in barrels at pump conditions by the volume of fluid at the intake per stock-tank barrel, free gas included.
 - `inflow_corners` takes the arguments of `well.calibrate_inflow` and returns the inflow at each combination of the ends of your declared errors.
-- `operating_points(inflow, outflow, *, inflow_to_node_psi, pump=None, inflow_alternatives=())` returns `OperatingPoints`: every `Crossing` with its stability, or the status that says why there is none, and an `OperatingRange` over your declared errors.
+- `operating_points(inflow, outflow, *, inflow_to_node_psi, pressure_tolerance_psi, pump=None, inflow_alternatives=())` returns `OperatingPoints`: every `Crossing` with its stability, or the status that says why there is none, and an `OperatingRange` over your declared errors. `pressure_tolerance_psi` is the error of the outflow as calculated: pass the `step_tolerance_psi` you used. Curves that touch within it give one neutral crossing.
 
 An unstable crossing is a balance the well does not hold: a small change of rate moves it away. When `cases_without_stable_crossing` is above 0, your declared errors include a well that does not settle inside the rates searched.
 
@@ -43,7 +43,7 @@ An unstable crossing is a balance the well does not hold: a small change of rate
 | Three gassy light oil wells, pressure drop | 1.5 to 6.1 % high, with assumed fluid correlations |
 | Field wells of a published thesis, by its author | 24 % mean absolute |
 
-With gas, expect errors of tens of percent. They are largest where little liquid flows slowly under fast gas, which `"reject"` does not refuse. Below 0.65 ft/s of liquid in the 3.82 in pipe, the calculated gradient was 32 % low on average. `step_error_psi` covers none of this. It is the error of the integration alone and also leaves out a fluid grid that is too coarse.
+With gas, expect errors of tens of percent. They are largest where little liquid flows slowly under fast gas, which `"reject"` does not refuse. In the 3.82 in pipe, with liquid below 0.65 ft/s and gas above 3.3 ft/s, the calculated gradient was 32 % low on average. `step_error_psi` covers none of this. It is the error of the integration alone and also leaves out a fluid grid that is too coarse.
 
 [The evaluation](../../evaluation/evaluate_tubing_flow.py) reproduces the table and runs the same measurements through pyResToolbox.
 

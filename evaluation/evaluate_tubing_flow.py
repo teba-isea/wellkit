@@ -7,6 +7,7 @@ To run the same measured cases with pyResToolbox, use an environment that has it
 
 import argparse
 import json
+import random
 import warnings
 from math import cos, exp, log, pi, radians
 from pathlib import Path
@@ -183,6 +184,58 @@ def heavy_oil_steps():
           f"{rods.friction_psi / exact:.2f} times")
 
 
+def switching_steps(wells):
+    """True over reported step error in random gassy wells that change of flow pattern.
+
+    The truth for each tolerance is the same march at a tolerance ten times finer. The pattern
+    of each well is read at the stations of a separate coarse run.
+    """
+    from wellkit import WellkitError, tubing
+
+    draw = random.Random(51)
+    ratios, left_out, tried = {0.1: [], 0.01: []}, {}, 0
+    while tried < wells:
+        depth, bubblepoint = draw.uniform(1000, 4000), draw.uniform(600, 3500)
+        gas_volume, viscosity = draw.uniform(5, 40), exp(draw.uniform(log(0.3), log(6)))
+        density, inner = draw.uniform(45, 62), draw.choice((1.995, 2.441, 2.992, 3.958))
+        rate, wellhead, rise = draw.uniform(100, 3000), draw.uniform(60, 500), draw.uniform(0.6, 1)
+        pressures = sorted({50.0, bubblepoint, 12000.0,
+                            *(50 * (bubblepoint / 50)**(i / 8) for i in range(1, 8))})
+        fluid = [tubing.FluidPoint(
+            100, p, 1.0, density, viscosity, gas_volume * max(bubblepoint - p, 0) / p, 0.004 * p,
+            0.015, 25) for p in pressures]
+
+        def solve(tolerance, depths):
+            return tubing.tubing_pressure(
+                [tubing.Station(md, rise * md, 100) for md in depths],
+                [tubing.TubingSection(depth, inner, 0.0018)], fluid, liquid_rate_stb_per_d=rate,
+                wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance,
+                outside_gas_evidence="report")
+
+        try:
+            coarse = solve(5.0, [depth * i / 40 for i in range(40)] + [depth])
+        except WellkitError:
+            continue
+        if not {"distributed", "intermittent"} <= {row.flow_pattern for row in coarse.profile}:
+            continue
+        tried += 1
+        for tolerance, found in ratios.items():
+            try:
+                result, truth = (solve(t, (0, depth)) for t in (tolerance, tolerance / 10))
+            except WellkitError as error:
+                key = tolerance, error.code
+                left_out[key] = left_out.get(key, 0) + 1
+                continue
+            found.append(abs(result.bottom_pressure_psia - truth.bottom_pressure_psia)
+                         / result.step_error_psi)
+    print(f"{tried} random wells that pass from distributed to intermittent flow")
+    for tolerance, found in ratios.items():
+        print(f"  tolerance {tolerance:g} psi, {len(found)} wells: true over reported step error, "
+              f"median {sorted(found)[len(found) // 2]:.2f}, worst {max(found):.2f}")
+    for (tolerance, code), count in left_out.items():
+        print(f"  tolerance {tolerance:g} psi, {count} wells left out: {code}")
+
+
 def pyrestoolbox_errors():
     from pyrestoolbox import nodal, oil
 
@@ -225,12 +278,16 @@ def pyrestoolbox_errors():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", choices=("wellkit", "pyrestoolbox"), default="wellkit")
+    parser.add_argument("--wells", type=int, default=40,
+                        help="random wells for the step error; the specification uses 250")
     warnings.simplefilter("ignore")
-    if parser.parse_args().library == "pyrestoolbox":
+    options = parser.parse_args()
+    if options.library == "pyrestoolbox":
         pyrestoolbox_errors()
         return
     smooth_pipe()
     heavy_oil_steps()
+    switching_steps(options.wells)
     wellkit_errors()
 
 

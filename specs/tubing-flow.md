@@ -60,7 +60,7 @@ Properties are linear in temperature and pressure, with viscosity linear in its 
 
 ### Integration
 
-The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. This error is that of the arithmetic only. It leaves out the error of a coarse fluid grid, which matters across the bubblepoint and where the viscosity of a heavy oil changes fast with temperature.
+The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The gradient jumps where the equations change, and bends where the well passes a node of the fluid grid. A step that holds such a switch is cut there: its end is located to 1e-9 of the step and the march goes on from it. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. Over 250 random wells that pass from distributed to intermittent flow, against the same march at a tolerance ten times finer, the true error was at most 0.28 of the reported one at a tolerance of 0.1 psi and 0.16 at 0.01 psi. Of those wells, 2 and 15 are left out because one of the two marches did not reach its tolerance. This is a measurement and not a proof. This error is that of the arithmetic only. It leaves out the error of a coarse fluid grid, which matters across the bubblepoint and where the viscosity of a heavy oil changes fast with temperature.
 
 ### Operating points
 
@@ -70,9 +70,9 @@ The node is the lower end of the tubing or the pump intake. With pi the inflow p
 surplus(q) = pi(q) - d + a - po(q)
 ```
 
-A crossing has no surplus. It is stable when the surplus falls as the rate rises, unstable when it grows and neutral when the curves touch. A pump is a curve of rate against added pressure, so one of constant rate is valid. Outflow and pump are linear between points. The inflow is concave in rate, so each interval has at most two crossings and both are found. A dip of the true outflow between two supplied points is missed.
+A crossing has no surplus. It is stable when the surplus falls as the rate rises, unstable when it grows and neutral when the curves touch. The caller declares `pressure_tolerance_psi`, the error of the outflow as calculated, normally the step tolerance it was made with. A surplus within it counts as zero. Curves that come that close without passing beyond it on the other side give one neutral crossing at their closest point, and so do curves that coincide. Curves that pass beyond it give none or two. The tolerance is never taken below the rounding of the pressures. A pump is a curve of rate against added pressure, so one of constant rate is valid. Outflow and pump are linear between points. The inflow is concave in rate, so each interval has at most two crossings and both are found. A dip of the true outflow between two supplied points is missed.
 
-With no crossing the status says which side is above: `outflow_above_inflow` or `inflow_above_outflow`, over the rates searched.
+With no crossing the status says which side is above: `outflow_above_inflow` or `inflow_above_outflow`, over the rates searched. `gap_in_searched_rates` says that the side changes across rates that the curves do not cover, which a pump curve that turns back can do. A single common rate is searched too.
 
 The declared range solves every combination of the nominal inflow and its alternatives with the nominal, low and high outflow and pump. It takes the stable crossing of largest rate in each and counts the combinations that have none. `inflow_corners` supplies the alternatives, one for each combination of the ends of the reservoir pressure, tested pressure and tested rate errors. The range covers what was declared and is not a probability.
 
@@ -86,7 +86,7 @@ The declared range solves every combination of the nominal inflow and its altern
 
 ## Cases and acceptance
 
-[Published cases](cases/tubing-flow.json) hold printed inputs, answers and measurements, and the reason for each tolerance. [The tests](../tests/test_tubing.py) run them, with constructed curves whose crossings are known by hand. [The evaluation](../evaluation/evaluate_tubing_flow.py) measures the errors below.
+[Published cases](cases/tubing-flow.json) hold printed inputs, answers and measurements, and the reason for each tolerance. [The tests](../tests/test_tubing.py) run them, with constructed curves whose crossings are known by hand. [The evaluation](../evaluation/evaluate_tubing_flow.py) measures the errors below, with `--wells 250` for the step.
 
 | Case | Result |
 | --- | --- |
@@ -99,6 +99,7 @@ The declared range solves every combination of the nominal inflow and its altern
 | Vertical air and water, 11.7 in, 63 runs | mean +14 %, mean absolute 25 %, largest 53 % |
 | Three Forties wells, pressure drop with assumed fluid correlations | +1.5 to +6.1 % |
 | Natural flow example after Mach and coauthors | 872 STB/d, as printed |
+| Step error where the flow pattern switches, 250 random wells | true error at most 0.28 of the reported one |
 | Synthetic heavy oil, liquid only, against a closed form | true error below the reported step error |
 
 The worked example of Beggs and Brill is horizontal. The vertical measurements check the inclination correction only as part of the total gradient. The report prints neither the pressure nor the fluid properties of those runs. The comparison takes the gradient at 14.7 psia, with water and air at 60 degF.
@@ -127,12 +128,12 @@ Not verified: heavy oil with gas, any well of a progressing cavity pump, rods in
 - P. Ricco, [arXiv 2607.22171](https://arxiv.org/abs/2607.22171), Eq. 3.6: the laminar annulus. J. P. du Plessis and M. R. Collins, [R&D Journal, 1992](https://scielo.org.za/pdf/rd/v8/02.pdf), Table 2: printed values after Shah and London.
 - Princeton University, [Superpipe data](https://smits.princeton.edu/superpipe-turbulence-data/): smooth pipe friction. J. Nikuradse, [NACA TM 1292](https://ntrs.nasa.gov/citations/19930093938), from the [Princeton table](https://smits.princeton.edu/nikuradse-data/): rough pipe.
 - University of Aberdeen, Upstream Process Engineering EG5099, multiphase flow notes, slides 100 to 104: the equations of Beggs and Brill and the worked example. [pengtools](https://wiki.pengtools.com/index.php?title=Beggs_and_Brill_correlation): the same equations with the acceleration term.
-- Louisiana State University for the US Bureau of Ocean Energy Management, final reports of [31 December 2016](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-12-31-16.pdf), Tables 12 and 13, and [29 August 2018](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-08-29-18.pdf), Table A.1.
+- Louisiana State University for the US Bureau of Ocean Energy Management, final reports of [31 December 2016](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-12-31-16.pdf), Tables 12 and 13, which take the Forties wells from Asheim (1986), and [29 August 2018](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-08-29-18.pdf), Table A.1.
 - Li, Colorado School of Mines thesis, 2013, Tables 5.1 and 5.2: Beggs and Brill against upward data and field wells. Its mean absolute error on field wells was 23.8 %.
 - pengtools, [Well nodal analysis](https://wiki.pengtools.com/index.php?title=Well_Nodal_Analysis), after J. Mach, E. Proano and K. E. Brown, SPE 8025: the natural flow example.
 - RFour Energy, [Nodal analysis](https://rfourenergy.com/blog/nodal-analysis): the stability rule.
 
-Not opened, for lack of a readable authorised copy: Beggs and Brill, JPT, 1973; Hagedorn and Brown, JPT, 1965; Brill and Mukherjee, Multiphase Flow in Wells; Economides and coauthors, Petroleum Production Systems.
+Not opened, for lack of a readable authorised copy: H. Asheim, "MONA, an accurate two-phase well flow model based on phase slippage", SPE Production Engineering, 1986, the origin of the Forties data; Beggs and Brill, JPT, 1973; Hagedorn and Brown, JPT, 1965; Brill and Mukherjee, Multiphase Flow in Wells; Economides and coauthors, Petroleum Production Systems.
 
 Two readings of the sources are ours. Table A.1 heads the liquid and gas velocities in exchanged order: the text of the report gives liquid up to 4.35 m/s and gas up to 30 m/s, which fits only the other order. The second Forties well prints 197500 STB/d, taken as 19750 because the printed value gives a tenth of the gas-oil ratio of its neighbours.
 
