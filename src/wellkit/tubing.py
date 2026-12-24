@@ -902,6 +902,4 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
         neutral_rate_high_stb_day=touch and touch[1])
 
 
-inflow_corners.__stability__ = "stable"
-
 _warn_on_experimental_exports(__name__)

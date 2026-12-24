@@ -8,7 +8,7 @@ from itertools import pairwise
 from math import isfinite
 from typing import Literal, TypedDict
 
-from .._errors import WellkitError
+from .._errors import WellkitError, _naming
 from .._validation import _iterable, shown
 from ..production import _availability_fraction
 from .decline.arps_monthly import _next
@@ -184,7 +184,8 @@ def _monthly_through(report, following):
 
 
 def _report_data(report, following):
-    return _covered_report_data(report, report.month, _monthly_through(report, following))
+    with _naming(report.month):
+        return _covered_report_data(report, report.month, _monthly_through(report, following))
 
 
 def _covered_report_data(report, start, through):
@@ -339,7 +340,7 @@ def prepare_interval_history(
 
     edges = ((period.start, period.stop) for period in grid.values())
     return tuple(IntervalHistoryRow(period=grid[left], **values)
-                 for left, _, values in _history_rows(edges, start, latest.get))
+                 for left, _, values in _history_rows(edges, start, latest.get, key="period from"))
 
 
 class _HistoryFields(TypedDict):
@@ -359,12 +360,16 @@ class _HistoryFields(TypedDict):
     incomplete_coverage: bool
 
 
-def _history_rows(edges, start, selected_report):
+def _history_rows(edges, start, selected_report, *, key="month"):
     cumulative = Fraction(0)
     for left, end in edges:
         selected = selected_report(left)
         report, through = selected if selected else (None, None)
-        covered, volume, active = _covered_report_data(report, left, through) if selected else (0, None, None)
+        with _naming(left, key):
+            covered, volume, active = _covered_report_data(report, left, through) if selected else (0, None, None)
+            calendar_rate = None if volume is None else _divide(volume, covered)
+            active_rate = _divide(volume, active) if volume is not None and active else None
+            availability = None if active is None else _divide(active, covered)
         days = (end - left).days
         complete = covered == days
         if active is None or not complete:
@@ -376,9 +381,7 @@ def _history_rows(edges, start, selected_report):
             available_on=report.available_on if report else None,
             volume=volume, active_days=active,
             cumulative_active_days=None if cumulative is None else float(cumulative),
-            calendar_rate=None if volume is None else _divide(volume, covered),
-            active_rate=_divide(volume, active) if volume is not None and active else None,
-            availability=None if active is None else _divide(active, covered),
+            calendar_rate=calendar_rate, active_rate=active_rate, availability=availability,
             closed=active == 0, measured_zero=volume == 0,
             missing_volume=volume is None, missing_exposure=active is None,
             incomplete_coverage=not complete,
@@ -431,11 +434,14 @@ def _availability_segments(clock, start, horizon, uniform):
             if not isinstance(item, MonthlyAvailability) or type(item.month) is not date:
                 raise WellkitError("expected dated MonthlyAvailability", code="invalid_availability")
             if item.month not in months or item.month in fractions:
-                raise WellkitError("monthly availability must uniquely cover forecast months",
+                raise WellkitError(f"monthly availability must uniquely cover forecast months, got {item.month}",
                                    code="invalid_availability")
-            fractions[item.month] = _availability_fraction(item.fraction)
+            with _naming(item.month):
+                fractions[item.month] = _availability_fraction(item.fraction)
         if fractions.keys() != months.keys():
-            raise WellkitError("missing availability for a forecast month", code="invalid_availability")
+            missing = min(months.keys() - fractions.keys())
+            raise WellkitError(f"missing availability for forecast month {missing}",
+                               code="invalid_availability")
         for month, end in months.items():
             yield month, (max(month, start) - start).days, (end - start).days, fractions[month]
         return

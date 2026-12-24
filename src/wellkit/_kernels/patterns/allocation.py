@@ -4,7 +4,7 @@ See specs/pattern-allocation.md for the independent contract and limits.
 """
 from ..._validation import _iterable, shown
 from collections.abc import Iterable
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _naming
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
@@ -86,9 +86,10 @@ class CompletionVolume:
 
     def __post_init__(self):
         _date(self.month, "month", month=True)
-        _identifier(self.completion_id, "completion_id")
-        _number(self.production, "production")
-        _number(self.injection, "injection")
+        with _naming(self.month):
+            _identifier(self.completion_id, "completion_id")
+            _number(self.production, "production")
+            _number(self.injection, "injection")
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,7 @@ def allocate_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable[
             for value in (production, injection):
                 if value is not None and not isfinite(value):
                     _fail("nonfinite_result",
-                          f"allocation of completion {shown(observation.completion_id)} in "
+                          f"allocation of completion {shown(observation.completion_id)} for {observation.month} in "
                           f"{volume_unit} is not representable as a finite number", "volumes")
             rows.append(AllocatedVolume(observation.month, observation.completion_id,
                                         m.pattern_id, production, injection, volume_unit,

@@ -9,7 +9,7 @@ from math import isfinite
 from typing import Literal
 
 from . import decline, production
-from ._errors import WellkitError, _ValueRejection
+from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
@@ -58,8 +58,6 @@ def _checked(value, field, code, expected, *, unit="", **limits):
 class GasStandard:
     """Shared gas reporting conditions, in psia and degrees Fahrenheit."""
 
-    __stability__ = "stable"
-
     pressure_psia: float
     temperature_f: float
 
@@ -67,8 +65,6 @@ class GasStandard:
 @dataclass(frozen=True)
 class GasMonthlyVolume:
     """Surface gas in scf for the full month beginning on month."""
-
-    __stability__ = "stable"
 
     month: date
     volume_scf: float
@@ -78,8 +74,6 @@ class GasMonthlyVolume:
 class ConstantRatio:
     """One effective ratio for all forecast months, in the units of kind."""
 
-    __stability__ = "stable"
-
     kind: _RatioKind
     value: float
 
@@ -88,8 +82,6 @@ class ConstantRatio:
 class MonthlyRatio:
     """Effective ratio for the full month beginning on month."""
 
-    __stability__ = "stable"
-
     month: date
     value: float
 
@@ -97,8 +89,6 @@ class MonthlyRatio:
 @dataclass(frozen=True)
 class MonthlyRatios:
     """Effective ratios keyed by their unique first-of-month dates."""
-
-    __stability__ = "stable"
 
     kind: _RatioKind
     values: tuple[MonthlyRatio, ...] | list[MonthlyRatio]
@@ -112,8 +102,6 @@ class ProjectedMonthlyRatios(MonthlyRatios):
     depend on it. primary_volumes holds (month, volume) pairs for a fit on
     cumulative production, in primary_volume_unit, and is None for a fit on time.
     """
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard | None = field(default=None, repr=False)
     primary_volumes: tuple[tuple[date, float], ...] | None = field(default=None, repr=False)
@@ -133,10 +121,12 @@ class ProjectedMonthlyRatios(MonthlyRatios):
             if type(pair) not in (tuple, list) or len(pair) != 2:
                 raise _ValueRejection("invalid_primary", "primary_volumes", _given(pair), "(month, volume) pairs",
                                       unit="")
-            pairs.append((_monthly_label(pair[0]),
-                          _checked(pair[1], "primary_volumes", "invalid_primary",
-                                   f"a finite volume of 0 or more in {self.primary_volume_unit}",
-                                   unit=self.primary_volume_unit)))
+            month = _monthly_label(pair[0])
+            with _naming(month):
+                volume = _checked(pair[1], "primary_volumes", "invalid_primary",
+                                  f"a finite volume of 0 or more in {self.primary_volume_unit}",
+                                  unit=self.primary_volume_unit)
+            pairs.append((month, volume))
         object.__setattr__(self, "primary_volumes", tuple(pairs))
 
 
@@ -147,8 +137,6 @@ ProjectedMonthlyRatios.__module__ = "wellkit.ratio_fit"
 class PhaseVolume:
     """Interval volume, mean calendar-day rate, and forecast cumulative volume."""
 
-    __stability__ = "stable"
-
     volume: float
     average_rate: float
     cumulative: float
@@ -158,8 +146,6 @@ class PhaseVolume:
 @dataclass(frozen=True)
 class PhaseForecastRow:
     """Surface forecast for one month, with an absent oil or condensate phase."""
-
-    __stability__ = "stable"
 
     month: date
     days: int
@@ -172,8 +158,6 @@ class PhaseForecastRow:
 @dataclass(frozen=True)
 class PhaseForecast:
     """Time-ordered forecasts at the declared gas reporting conditions."""
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard
     rows: tuple[PhaseForecastRow, ...]
@@ -213,10 +197,6 @@ def forecast_gas(
     return _forecast(volumes, cgr, wgr, gas_basis, is_gas=True)
 
 
-for _operation in (water_cut, forecast_oil, forecast_gas):
-    vars(_operation)["__stability__"] = "stable"
-
-
 _PrimaryShape = (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE | decline.Duong
                  | decline.LateBDF | decline.ArpsProfile | decline.ProductionCurve
                  | decline.SegmentedTHM | decline.SmoothTHM)
@@ -232,8 +212,6 @@ class PrimaryCurve:
     curve declares scf/day. anchor dates elapsed day zero of a THM curve,
     which has no date of its own, and is refused for every other curve.
     """
-
-    __stability__ = "stable"
 
     curve: _PrimaryShape
     rate_unit: Literal["STB/day", "scf/day"]
@@ -261,8 +239,6 @@ class PrimaryCurve:
 class PowerRatio:
     """Clipped power law with two slopes and a shared anchor at positive age."""
 
-    __stability__ = "experimental"
-
     kind: _RatioKind
     origin: date
     anchor_days: float
@@ -276,8 +252,6 @@ class PowerRatio:
 @dataclass(frozen=True)
 class ContinuousForecast:
     """Phase volumes and first-stop offset in calendar days from forecast start."""
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard
     rows: tuple[PhaseForecastRow, ...]
@@ -316,10 +290,6 @@ def forecast_gas_continuous(
                     minimum_rate_scf_day, clock=clock, is_gas=True)
 
 
-for _operation in (forecast_oil_continuous, forecast_gas_continuous):
-    vars(_operation)["__stability__"] = "stable"
-
-
 def _warn_experimental_inputs(primary, ratios):
     used = []
     if isinstance(primary, _PrimaryCurve) and isinstance(primary.curve, _THM):
@@ -348,7 +318,7 @@ def _oil_months(primary):
             raise WellkitError("invalid oil forecast row", code="invalid_primary")
         end = row.month_end
         if type(end) is not date or end.day != monthrange(end.year, end.month)[1]:
-            raise WellkitError("forecast row must close at month end", code="invalid_month")
+            raise WellkitError(f"forecast row must close at month end, got {end!r}", code="invalid_month")
         yield decline.MonthlyVolume(end.replace(day=1), row.volume_bbl)
 
 
@@ -359,11 +329,12 @@ def _reported_volumes(records, row_type, volume_field, *, phase):
         if not isinstance(row, row_type):
             raise WellkitError(f"{phase} row has the wrong phase or record type", code=code)
         if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
-            raise WellkitError(f"{phase} volume must cover the full month", code=code)
+            raise WellkitError(f"{phase} volume must cover the full month {row.month}", code=code)
         month = _monthly_label(row.month)
         if month in volumes:
             raise WellkitError(f"{phase} month {month} appears more than once", code="duplicate_month")
-        volumes[month] = _number(getattr(row, volume_field), volume_field, code)
+        with _naming(month):
+            volumes[month] = _number(getattr(row, volume_field), volume_field, code)
     return volumes
 
 
@@ -399,7 +370,8 @@ def _ratio_values(spec, kind, primary, basis):
         month = _monthly_label(row.month)
         if month in values:
             raise WellkitError(f"{kind} month {month} appears more than once", code="duplicate_month")
-        values[month] = _number(row.value, kind, "invalid_ratio")
+        with _naming(month):
+            values[month] = _number(row.value, kind, "invalid_ratio")
     if values.keys() != primary.keys():
         missing = sorted(primary.keys() - values.keys())
         extra = sorted(values.keys() - primary.keys())
@@ -462,13 +434,14 @@ def _forecast(primary, hydrocarbon, water, gas_basis, *, is_gas):
     rows = []
     for month, volume in primary.items():
         primary_volume = Fraction(volume)
-        volumes = (
-            volume,
-            _rounded(primary_volume * Fraction(hydro_ratios[month]) / divisor,
-                     "associated hydrocarbon volume"),
-            _rounded(primary_volume * Fraction(water_ratios[month]) / divisor, "water volume"),
-        )
-        rows.append(_monthly_row(month, volumes, cumulative, is_gas=is_gas))
+        with _naming(month):
+            volumes = (
+                volume,
+                _rounded(primary_volume * Fraction(hydro_ratios[month]) / divisor,
+                         "associated hydrocarbon volume"),
+                _rounded(primary_volume * Fraction(water_ratios[month]) / divisor, "water volume"),
+            )
+            rows.append(_monthly_row(month, volumes, cumulative, is_gas=is_gas))
     return PhaseForecast(basis, tuple(rows))
 
 

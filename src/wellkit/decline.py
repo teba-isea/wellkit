@@ -77,7 +77,7 @@ from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
 from ._kernels.series.calendar import Period
 from ._validation import _iterable
-from ._warnings import _warn_experimental
+from ._warnings import _mark_tiers, _warn_experimental
 
 __stability__ = "stable"
 
@@ -189,9 +189,6 @@ def fit_monthly_rate_duong(
     return _monthly_rate.fit_duong(
         reports, history_start=history_start, cutoff=cutoff, options=options, start=start,
         stop=stop, weights=weights, start_rule=start_rule)
-
-
-fit_monthly_rate_duong.__stability__ = "experimental"
 
 
 def compare_monthly_rate_curves(
@@ -796,3 +793,6 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
         result["objective_value"], result["rate_sse"], tuple(result["fitted_rates_bbl_day"]),
         tuple(result["residuals_bbl_day"]), tuple(result.get("active_constraints", ())),
         tuple(name for name, flag in result["diagnostic_underflow"].items() if flag))
+
+
+_mark_tiers(__name__)

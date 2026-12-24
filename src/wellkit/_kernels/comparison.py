@@ -5,7 +5,7 @@ from datetime import date
 from math import fsum, hypot, sqrt
 from typing import Literal
 
-from .._errors import WellkitError, _ValueRejection
+from .._errors import WellkitError, _naming, _ValueRejection
 
 _DEFINITION = (
     "d = predicted - observed at each test month and w = its test weight; "
@@ -20,8 +20,6 @@ class ErrorMeasures:
     ``months`` counts the test months with a positive weight. With one month,
     rmse and mae equal its absolute difference.
     """
-
-    __stability__ = "stable"
 
     quantity: Literal["associated_volume", "ratio", "active_rate"]
     unit: str
@@ -39,8 +37,6 @@ class ComparisonFailure:
     ``months`` lists the test months a fitted curve could not predict. It is
     empty for a failed fit. ``context`` holds (name, JSON value) pairs.
     """
-
-    __stability__ = "stable"
 
     stage: Literal["fit", "prediction"]
     code: str
@@ -115,15 +111,16 @@ def _test_weights(weights, scored, test_start, test_stop):
                    name=name)
         if month in factors:
             reject(month, "each month only once", name=name)
-        if type(weight) not in (int, float):
-            reject(type(weight).__name__, "a finite number of 0 or more", name=name)
-        try:
-            number = float(weight)
-        except OverflowError:
-            reject(f"an integer with {weight.bit_length()} bits", "a number within floating-point range",
-                   code="numeric_range", name=name)
-        if not 0 <= number < float("inf"):
-            reject(number, "a finite number of 0 or more", name=name)
+        with _naming(month):
+            if type(weight) not in (int, float):
+                reject(type(weight).__name__, "a finite number of 0 or more", name=name)
+            try:
+                number = float(weight)
+            except OverflowError:
+                reject(f"an integer with {weight.bit_length()} bits", "a number within floating-point range",
+                       code="numeric_range", name=name)
+            if not 0 <= number < float("inf"):
+                reject(number, "a finite number of 0 or more", name=name)
         factors[month] = number
     if factors.keys() != set(scored):
         missing = sorted(set(scored) - factors.keys())

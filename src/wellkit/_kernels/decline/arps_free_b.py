@@ -6,7 +6,7 @@ from ..._errors import WellkitError
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from .arps_general import Arps
-from .arps_monthly import Prepared, _finite_number, _next, prepare
+from .arps_monthly import Prepared, _finite_number, _first_zero, _next, prepare
 from .rate_time_window import _got
 
 __all__ = ["FitError", "FreeBMonthlyFit", "fit"]
@@ -96,8 +96,9 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         raise WellkitError("data must be Prepared from arps_monthly.prepare", code="invalid_observation")
     if prepare(data.observations, start=data.anchor) != data:
         raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
-    if any(o.volume_bbl == 0 for o in data.observations):
-        raise FitError("measured_zero", "zero measured volume in fit window")
+    zero = _first_zero(data.observations)
+    if zero is not None:
+        raise FitError("measured_zero", f"zero measured volume in fit window, first in {zero}")
     n = len(data.observations)
     if n < 4:
         raise FitError("insufficient_data", "at least four positive monthly observations required", observations=n)

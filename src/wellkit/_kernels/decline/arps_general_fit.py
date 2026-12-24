@@ -5,7 +5,7 @@ from math import fsum, isfinite, sqrt
 
 from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import Prepared, _finite_number, _FitInputs, _next, prepare
+from .arps_monthly import Prepared, _finite_number, _first_zero, _FitInputs, _next, prepare
 
 __all__ = ["FitError", "MonthlyFit", "fit"]
 
@@ -63,8 +63,9 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
     if checked != data:
         raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
     data = prepare(data.observations, start=data.anchor if start is None else start, stop=stop)
-    if any(o.volume_bbl == 0 for o in data.observations):
-        raise FitError("measured_zero", "measured zero inside fit window")
+    zero = _first_zero(data.observations)
+    if zero is not None:
+        raise FitError("measured_zero", f"measured zero inside fit window, first in {zero}")
     if len(data.observations) < 3:
         raise FitError("insufficient_data", "at least three positive monthly observations required")
     intervals = [(obs.month, _next(obs.month)) for obs in data.observations]

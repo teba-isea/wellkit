@@ -6,36 +6,28 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from functools import cache
+from importlib import import_module
 from math import isfinite
+from sys import modules
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, diagnostics, diluent, fluids, multiphase, patterns, pcp
-from . import production, production_clock, ratio_fit, reservoir, series, spatial
-from . import statistical_decline, sweep, typewell, well
+from . import __version__, decline, typewell
 from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
-from ._warnings import _export_stability
+from ._registry import ADDED_LATER, release_number, saved_records
 
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
-_MODULES = (production, decline, typewell, series, multiphase, production_clock, ratio_fit, reservoir,
-            statistical_decline, fluids, patterns, sweep, spatial, pcp, diluent, diagnostics,
-            well)
+
+def _export(name):
+    """A public function or record by its registry name, without the warning of its module."""
+    module, _, export = name.partition(".")
+    return vars(import_module(f"{__package__}.{module}"))[export]
 
 
-def _module_records(module):
-    return {
-        f"{module.__name__.split('.')[-1]}.{name}": record
-        for name in module.__all__
-        if (module.__stability__ == "stable" or _export_stability(module, name) == "stable")
-        and isinstance(record := vars(module)[name], type) and is_dataclass(record)
-        and not getattr(record, "__python_only__", False)
-    }
-
-
-_RECORDS = {name: record for module in _MODULES for name, record in _module_records(module).items()}
+_RECORDS = {name: _export(name) for name in sorted(saved_records())}
 _NAMES = {record: name for name, record in _RECORDS.items()}
 _ATOMS = {date: date.fromisoformat, datetime: datetime.fromisoformat,
           Decimal: Decimal, Fraction: Fraction}
@@ -50,6 +42,31 @@ def _envelope(name, data):
 
 def _mismatch(message):
     return WellkitError(message, code="invalid_envelope")
+
+
+def _checked_fields(name, record, payload, written_by):
+    """The fields of a stored record, completed with the ones added after it was written."""
+    expected = _record_fields(record).keys()
+    if type(payload) is not dict:
+        raise _mismatch(f"{name} needs an object with its fields")
+    if unknown := sorted(payload.keys() - expected, key=str):
+        raise _mismatch(f"unexpected fields for {name}: {', '.join(map(repr, unknown))}. Wellkit {written_by} "
+                        f"wrote them and this is {__version__}. Update Wellkit if that version is newer")
+    added = {field.name: field.metadata[ADDED_LATER] for field in fields(record)
+             if ADDED_LATER in field.metadata}
+    computed = {field.name for field in fields(record) if not field.init}
+    release = release_number(written_by)
+    old, missing = {}, []
+    for key in sorted(expected - payload.keys()):
+        since, meaning = added.get(key, (None, None))
+        if since is not None and release is not None and release < since:
+            if key not in computed:
+                old[key] = meaning
+        else:
+            missing.append(key)
+    if missing:
+        raise _mismatch(f"missing fields for {name}: {', '.join(map(repr, missing))}")
+    return old
 
 
 @cache
@@ -97,6 +114,20 @@ def _finite(value):
     return value
 
 
+def _plain(value):
+    """A NumPy boolean or real number as the equal Python value; anything else unchanged.
+
+    NumPy is not imported: without it there is no NumPy number to convert.
+    """
+    numpy = modules.get("numpy")
+    if (numpy is not None and isinstance(value, (numpy.bool_, numpy.integer, numpy.floating))
+            and not isinstance(value, numpy.timedelta64)):
+        number = value.item()
+        if type(number) in (bool, int, float):
+            return number
+    return value
+
+
 def _encode(value, hint=None):
     kind = type(value)
     if kind in (bool, int, float, str, type(None)):
@@ -131,6 +162,8 @@ def _encode(value, hint=None):
         return _envelope("dict", items) if wrapped else items
     if isinstance(value, WellkitError):
         return _envelope("WellkitError", value.to_dict())
+    if (number := _plain(value)) is not value:
+        return _finite(number)
     raise WellkitError(f"unsupported value type: {kind.__name__}", code="unsupported_serialization")
 
 
@@ -173,6 +206,7 @@ def _decode(value, hint=None, *, envelope=True):
 
 def to_dict(obj: object) -> dict:
     """Encode a supported value as a strict JSON-safe envelope."""
+    obj = _plain(obj)
     encoded = _encode(obj)
     if type(obj) is dict:
         data = encoded["data"] if obj.keys() == _ENVELOPE_KEYS else encoded
@@ -206,14 +240,13 @@ def from_dict(data: dict) -> object:
     if name in _RECORDS:
         record = _RECORDS[name]
         hints = _record_fields(record)
-        if type(payload) is not dict or payload.keys() != hints.keys():
-            raise _mismatch(f"unexpected fields for {name}")
-        values = {key: _decode(payload[key], hint) for key, hint in hints.items()}
+        old = _checked_fields(name, record, payload, data["wellkit"])
+        values = {key: _decode(payload[key], hint) for key, hint in hints.items() if key in payload}
         if record is typewell.P50Forecast:
             values["fit_data"] = Prepared(values.pop("fit_observations"), values.pop("fit_start"))
         derived = {field.name: values.pop(field.name) for field in fields(record)
                    if not field.init and field.name in values}
-        result = record(**values)
+        result = record(**values, **old)
         if any(type(value) is not type(getattr(result, key)) or value != getattr(result, key)
                for key, value in derived.items()):
             raise _mismatch(f"unexpected computed field for {name}")

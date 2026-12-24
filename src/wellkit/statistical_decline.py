@@ -272,10 +272,7 @@ def forecast_paths(fit: Fit, *, horizon: date, seed: int, simulations: int = 100
 
 for _record in (Observation, Noise, PowerLoss, Weights, Loss):
     _record.__module__ = __name__
-    _record.__stability__ = "stable"
-objective.__stability__ = "stable"
 Prior.__module__ = __name__
-Prior.__stability__ = "experimental"
 
 # Internal imports bypass the warning at the public boundary.
 _Fit = Fit

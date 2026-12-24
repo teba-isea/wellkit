@@ -1,6 +1,6 @@
 """Explicit calendar-month alignment and fixed-factor scaling; no imputation."""
-from ..._validation import _iterable
-from ..._errors import WellkitError
+from ..._validation import _iterable, shown
+from ..._errors import WellkitError, _naming
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
@@ -21,7 +21,7 @@ def _fail(code, message):
 
 def _month(value):
     if type(value) is not date or value.day != 1:
-        _fail("invalid_month", "expected datetime.date on first calendar day")
+        _fail("invalid_month", f"expected datetime.date on first calendar day, got {shown(value)}")
     return value
 
 
@@ -76,10 +76,11 @@ def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
         _month(obs.month)
         key = (obs.completion_id, obs.month)
         if key in seen:
-            _fail("duplicate_month", "duplicate completion/month pair")
+            _fail("duplicate_month", f"duplicate completion/month pair {shown(obs.completion_id)}, {obs.month}")
         seen.add(key)
         if obs.value is not None:
-            _number(obs.value)
+            with _naming(obs.month):
+                _number(obs.value)
         grouped.setdefault(obs.completion_id, []).append(obs)
     if not grouped:
         _fail("empty_input", "at least one monthly observation required")
@@ -112,7 +113,7 @@ def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
         for obs in rows:
             normalized = None if obs.value is None else obs.value / factor
             if normalized is not None and not isfinite(normalized):
-                _fail("normalization_overflow", "normalized value is not finite")
+                _fail("normalization_overflow", f"normalized value is not finite in {obs.month}")
             offset = (obs.month.year - anchor.year) * 12 + obs.month.month - anchor.month
             result.append(AlignedObservation(completion_id, obs.month, anchor,
                                              offset, obs.value, normalized, factor))

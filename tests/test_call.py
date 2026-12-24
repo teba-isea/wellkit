@@ -1,13 +1,9 @@
 """Exercise every stable JSON route through its installed entry point."""
 
-import importlib
-import inspect
 import json
-import tomllib
 from dataclasses import is_dataclass, replace
 from datetime import date
 from fractions import Fraction
-from pathlib import Path
 
 import pytest
 
@@ -17,8 +13,8 @@ from wellkit import (
     diagnostics, pcp, well,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
-from wellkit._call import _OPERATIONS
-from wellkit._warnings import _export_stability
+from wellkit._registry import OPERATIONS
+from wellkit.serialize import _export
 
 
 JAN = date(2024, 1, 1)
@@ -413,28 +409,16 @@ def _wire(value, *, tagged_dates=False):
     return value
 
 
-def test_registry_catalog_and_requests_cover_every_stable_function():
-    with (Path(__file__).resolve().parents[1] / "specs" / "catalog.toml").open("rb") as file:
-        catalog = tomllib.load(file)
-    modules = [importlib.import_module(f"wellkit.{name}") for name in catalog["stability"]["modules"]]
-    expected = {
-        f"{module.__name__.removeprefix('wellkit.')}.{name}": vars(module)[name]
-        for module in modules
-        for name in module.__all__
-        if inspect.isfunction(vars(module)[name]) and _export_stability(module, name) == "stable"
-    }
-    contracts = catalog["operations"]
-    assert _OPERATIONS == {name: (function, contracts[name]) for name, function in expected.items()}
-    assert set(REQUESTS) == set(contracts) == set(expected)
-    assert all(type(contract) is int and contract >= 1 for contract in contracts.values())
+def test_every_stable_operation_has_a_request():
+    assert set(REQUESTS) == {name for name, entry in OPERATIONS.items() if entry.tier == "stable"}
 
 
 @pytest.mark.parametrize("name", sorted(REQUESTS))
 def test_json_call_matches_python_and_carries_contract(name):
     arguments = REQUESTS[name]
     request = _wire(arguments, tagged_dates=name == "series.pearson")
-    function, contract = _OPERATIONS[name]
-    expected = function(**arguments)
+    contract = OPERATIONS[name].contract
+    expected = _export(name)(**arguments)
     reply = call(name, request)
     assert reply["ok"], reply
     assert reply["operation"] == {"id": name, "contract": contract}

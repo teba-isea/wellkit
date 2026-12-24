@@ -11,6 +11,7 @@ from ._kernels.diagnostics import (
     hall_plot,
     hall_slope,
 )
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -28,3 +29,6 @@ __all__ = [
 
 for _record in (ChanDiagnostic, ChanPoint, ExcludedPeriod, HallPlot, HallPoint, HallSlope):
     _record.__module__ = __name__
+
+
+_mark_tiers(__name__)

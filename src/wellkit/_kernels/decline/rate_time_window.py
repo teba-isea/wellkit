@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from math import exp, expm1, isfinite, log, log1p, sqrt
 
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _naming
 from ..._validation import _iterable
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
@@ -15,8 +15,6 @@ from .arps_monthly import _finite_number
 
 @dataclass(frozen=True, kw_only=True)
 class RansacControls:
-    __stability__ = "experimental"
-
     seed: int
     threshold_bbl_day: float
     trials: int
@@ -503,10 +501,11 @@ def _weights(weights, dates):
             raise WellkitError(f"{field} must be a (datetime.date, weight) pair", code=code,
                                field=field)
         at, value = pair
-        weight = _number(value, field, code)
-        if weight < 0:
-            raise WellkitError(f"{field} must be 0 or more (dimensionless), got {weight!r}",
-                               code=code, field=field)
+        with _naming(at, "date"):
+            weight = _number(value, field, code)
+            if weight < 0:
+                raise WellkitError(f"{field} must be 0 or more (dimensionless), got {weight!r}",
+                                   code=code, field=field)
         if at in given:
             raise WellkitError(f"{field} repeats the date {at}", code=code, field=field)
         given[at] = weight

@@ -19,9 +19,6 @@ from .rate_time_window import _bounds, _number
 class DuongRateOptions:
     """Physical bounds and same-rate loss for a declared origin and anchor."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     origin: date
     anchor: date
     rate_bounds_bbl_day: tuple[float, float]
@@ -35,9 +32,6 @@ class DuongRateOptions:
 @dataclass(frozen=True)
 class DuongRateFit:
     """Screened fit with its measured sample, start attempts and rate errors."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     model: Duong
     history_start: date

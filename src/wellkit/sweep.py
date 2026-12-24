@@ -76,8 +76,6 @@ class Isotropic:
 class Anisotropic:
     """Homogeneous SPD permeability; tracing runs in its metric frame about ``origin``."""
 
-    __stability__ = "experimental"
-
     tensor: PermeabilityTensor
     origin: tuple[float, float]
 

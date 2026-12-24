@@ -6,7 +6,7 @@ from datetime import date
 from math import exp, expm1, fsum, inf, isfinite, log, sqrt
 from typing import Literal
 
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _naming
 from ..._validation import _iterable
 from ._least_squares import _finite_result, _run, dependencies
 from .arps_general import Arps, _log_ratio, _rate_at_scaled_age
@@ -111,14 +111,17 @@ def _explicit_weights(weights, eligible, cutoff):
             raise WellkitError("weight keys must be month boundaries", code="invalid_weights")
         if month >= cutoff:
             continue
-        factor = _number(value, "weight", "invalid_weights")
-        if value < 0:
-            raise WellkitError("weights must be nonnegative", code="invalid_weights")
-        if factor == 0 and value != 0:
-            raise WellkitError("positive explicit weight is below floating-point range", code="numeric_range")
+        with _naming(month):
+            factor = _number(value, "weight", "invalid_weights")
+            if value < 0:
+                raise WellkitError("weights must be nonnegative", code="invalid_weights")
+            if factor == 0 and value != 0:
+                raise WellkitError("positive explicit weight is below floating-point range", code="numeric_range")
         factors[month] = factor
     if factors.keys() != eligible:
-        raise WellkitError("weights must match eligible months in the date or age interval",
+        detail = (f"no weight for {min(missing)}" if (missing := eligible - factors.keys())
+                  else f"{min(factors.keys() - eligible)} is not eligible")
+        raise WellkitError(f"weights must match eligible months in the date or age interval: {detail}",
                            code="invalid_weights")
     return factors
 

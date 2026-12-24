@@ -32,9 +32,6 @@ def _quadrature(fn, end, points):
 class SmoothTHM(_THMInputs):
     """Smooth transient hyperbolic decline with initial nominal daily decline."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     q0_bbl_day: float
     decline_per_day: float
     final_b: float

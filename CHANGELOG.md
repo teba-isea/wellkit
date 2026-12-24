@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Saved records can gain fields: a file written before a field existed still loads when the record declares what older files mean. Every other missing field, and a field from a newer version, is refused by name. No record has such a field yet.
+- Records holding NumPy integers, floats or booleans now save as plain JSON values, and load equal to the original.
+- **Correction:** `wellkit.call` refuses an experimental option, such as `ransac`, sent inside a plain-value envelope. 0.7.0 ran it without saying so.
+- Refusals about one month of a history now name the month. Codes and what is refused do not change.
 - **Now stable, in Python and `wellkit.call`:** `pcp.displacement_from_geometry` and `volumetric_efficiency`, `diluent.blend_density` and `diluent_for_api`, `diagnostics.chan_diagnostic`, `hall_plot` and `hall_slope`, with their input and result records, `wellkit.well` with every function and record, `tubing.inflow_corners`, and `production_clock.ForecastClock` with `MonthlyAvailability` and `Interruption`. The continuous oil and gas forecasts now accept a clock as stable input, without a warning. No result of a stable function changes. `ForecastClock` keeps `monthly` and `interruptions` as tuples.
 - **The experimental `production.forecast_monthly_with_fallback` changes its default numbers, its option and its result.** The new option `method` is `"recommended"` by default, which is `"lease_scaled"` for every well today: it bounds the starting rate by the well's own highest rate. A history whose fit is refused, or that has passed 10,000 bbl/d, keeps the same forecast. Pass `method="auto"` for the default of 0.7.0. `"auto"`, `"fixed"` and `"lease_scaled"` give the same numbers as before.
   - `starting_rate_range=` still takes its former values, with a `DeprecationWarning`. So do the members `fitted`, `starting_rate_range` and `notice` of the result. Use `method`, `source` and `diagnostics`.

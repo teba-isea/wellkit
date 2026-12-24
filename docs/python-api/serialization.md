@@ -23,7 +23,14 @@ An envelope has three keys. `wellkit` is the installed package version,
 `type` names a supported public type and `data` contains its encoded value.
 Public record names use the module and qualified name, such as
 `decline.MonthlyVolume`. The reader uses the registered type and validates the
-shape. It can read an envelope from another version when that shape still matches.
+shape. It can read an envelope from another version:
+
+- **A field added after the file was written** takes the value that older files mean, when the record
+  declares the version that added it. A field missing without that declaration, or missing from a file
+  of that version or later, is refused by name with `invalid_envelope`. Versions compare as numbers:
+  0.9 is older than 0.10, which equals 0.10.0. A pre-release of 0.10.0 counts as 0.10.0.
+- **A field this version does not know**, as in a file from a newer Wellkit, is refused by name with
+  `invalid_envelope`, never dropped. Read the file with the version in its `wellkit` key or a later one.
 
 ```json
 {"data":{"complete":true,"month":"2024-01-01","volume_bbl":900},"type":"decline.MonthlyVolume","wellkit":"0.5.0"}
@@ -47,6 +54,9 @@ the fit start in `fit_start` and the selected public monthly volumes in
 fields. The prepared kernel record stays out of the payload and loading does
 not refit the curve. For `decline.Schedule`, the constructor rebuilds
 the derived models from the stored segments.
+
+NumPy integers, floats and booleans are saved as plain JSON numbers and booleans with the same value,
+and load as Python values. NumPy arrays, durations and `longdouble` are refused with `unsupported_serialization`.
 
 The codec rejects NaN and infinities with `non_finite_value`, including
 nonfinite decimals. Missing values remain JSON `null`. `dumps` writes sorted
@@ -120,7 +130,7 @@ records are registered under the same names, for example `sweep.WellField` or
 
 The `spatial` operations are stable module functions too, with records such as
 `spatial.Grid` or `spatial.IDW`. `interpolate` takes `method` as an envelope,
-and every field of a record envelope must be present, `max_neighbors` included.
+and every field of a record envelope must be present unless it was added later, `max_neighbors` included.
 
 The `diagnostics` operations are stable module functions, with records such as `diagnostics.HallPlot`, and so are the `well` operations, with records such as `well.FluidLevel` and `well.Inflow`.
 `chan_diagnostic` and `hall_plot` take the prepared history rows of `production_clock` as

@@ -91,7 +91,6 @@ def water_viscosity_kestin(*, temperature_c: float, pressure_mpa: float,
 
 
 water_viscosity_kestin.__module__ = "wellkit.fluids"
-water_viscosity_kestin.__stability__ = "stable"
 
 
 @dataclass(frozen=True)

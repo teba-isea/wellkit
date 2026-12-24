@@ -13,7 +13,7 @@ from sys import float_info
 from typing import Literal
 
 from . import decline
-from ._errors import WellkitError
+from ._errors import WellkitError, _naming
 from ._kernels.decline.arps_free_b import FitError as _FreeBFitError
 from ._kernels.decline.arps_general_fit import FitError as _HyperbolicFitError
 from ._kernels.decline.arps_monthly import FitError as _ExponentialFitError
@@ -39,6 +39,7 @@ from ._kernels.decline.monthly_modular import (
 from ._kernels.decline.segmented_thm import _Segment
 from ._renamed import _deprecated, _renamed_arguments
 from ._validation import _iterable
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -106,9 +107,6 @@ def forecast_monthly_modular(
         history, model, as_of=as_of, months=months, objective=objective, window=window,
         zeros=zeros, fallback=fallback, max_nfev=max_nfev,
     )
-
-
-forecast_monthly_modular.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)
@@ -218,7 +216,7 @@ def compare_monthly(
     last_fitted_bbl = curve.volume(month, month + timedelta(days=observed_days))
     if not isfinite(last_fitted_bbl) or last_fitted_bbl <= 0:
         raise WellkitError(
-            "last fitted monthly volume must be finite and positive",
+            f"last fitted monthly volume must be finite and positive (month {month})",
             code="numeric_range",
         )
     scale_factor = observed_bbl / last_fitted_bbl
@@ -246,7 +244,7 @@ def compare_monthly(
         volumes = (row.volume_bbl, rescaled_bbl, persistence_bbl)
         if not all(isfinite(value) and value > 0 for value in volumes):
             raise WellkitError(
-                "comparison volumes must be finite and positive", code="numeric_range"
+                f"comparison volumes must be finite and positive (month {begin})", code="numeric_range"
             )
         rows.append(MonthlyComparisonRow(row.month_end, *volumes))
     return MonthlyComparison(
@@ -366,7 +364,7 @@ def _persistence_forecast(
         volume = _persisted_volume(observed_bbl, observed_days, (end - begin).days)
         if not isfinite(volume) or (volume == 0 and last_observed.volume_bbl > 0):
             raise WellkitError(
-                "persistence volume is outside the numeric range", code="numeric_range"
+                f"persistence volume is outside the numeric range (month {begin})", code="numeric_range"
             )
         rows.append(PersistenceRow(end - timedelta(days=1), volume))
         begin = end
@@ -507,24 +505,25 @@ def forecast_monthly_with_availability(
         if active is not None:
             if not _finite_number(active) or not 0 <= active <= calendar_hours:
                 raise WellkitError(
-                    "hours must fit the calendar month", code="invalid_availability"
+                    f"hours must fit the calendar month {obs.month}", code="invalid_availability"
                 )
             if active == 0 and obs.volume_bbl > 0:
                 raise WellkitError(
-                    "positive volume with zero hours", code="invalid_availability"
+                    f"positive volume with zero hours in {obs.month}", code="invalid_availability"
                 )
         if active is None or active == 0:
             omitted.append(obs.month)
             continue
-        volume_bbl = _nonnegative_float(obs.volume_bbl)
-        known_hours = _nonnegative_float(active)
+        with _naming(obs.month):
+            volume_bbl = _nonnegative_float(obs.volume_bbl)
+            known_hours = _nonnegative_float(active)
         try:
             volume = float(
                 Fraction(volume_bbl) * calendar_hours / Fraction(known_hours)
             )
         except OverflowError as exc:
             raise WellkitError(
-                "normalized volume exceeds floating-point range", code="numeric_range"
+                f"normalized volume of {obs.month} exceeds floating-point range", code="numeric_range"
             ) from exc
         normalized.append(decline.MonthlyVolume(obs.month, volume))
 
@@ -545,7 +544,7 @@ def forecast_monthly_with_availability(
             )
         if volume == 0 and fraction > 0:
             raise WellkitError(
-                "scenario volume is below floating-point range", code="numeric_range"
+                f"scenario volume of {row.month_end.replace(day=1)} is below floating-point range", code="numeric_range"
             )
         rows.append(ScenarioVolume(row.month_end, volume))
     return AvailabilityForecast(fitted, tuple(omitted), fraction, tuple(rows))
@@ -562,15 +561,17 @@ def project_monthly_from_recent_rates(
     data = _prepare((previous, latest))
     if _next(previous.month) != latest.month:
         raise WellkitError(
-            "expected consecutive previous and latest months", code="invalid_window"
+            f"expected consecutive previous and latest months, got {previous.month} and {latest.month}", code="invalid_window"
         )
     fraction = _availability_fraction(last_on_stream_fraction)
-    prior_volume, last_volume = (
-        _nonnegative_float(row.volume_bbl) for row in data.observations
-    )
+    volumes = []
+    for row in data.observations:
+        with _naming(row.month):
+            volumes.append(_nonnegative_float(row.volume_bbl))
+    prior_volume, last_volume = volumes
     if fraction == 0 and last_volume > 0:
         raise WellkitError(
-            "positive volume with zero availability", code="invalid_availability"
+            f"positive volume with zero availability in {latest.month}", code="invalid_availability"
         )
     weights = tuple(
         _iterable(coefficients, "coefficients", code="invalid_coefficients")
@@ -608,11 +609,11 @@ def project_monthly_from_recent_rates(
             volume = float(exact_volume)
         except OverflowError as exc:
             raise WellkitError(
-                "projected volume exceeds floating-point range", code="numeric_range"
+                f"projected volume of {begin} exceeds floating-point range", code="numeric_range"
             ) from exc
         if not isfinite(volume) or (volume == 0 and exact_volume > 0):
             raise WellkitError(
-                "projected volume is outside floating-point range", code="numeric_range"
+                f"projected volume of {begin} is outside floating-point range", code="numeric_range"
             )
         rows.append(ScenarioVolume(end - timedelta(days=1), volume))
         begin = end
@@ -622,9 +623,6 @@ def project_monthly_from_recent_rates(
 @dataclass(frozen=True)
 class AssumedDeclineForecast:
     """Experimental volumes from an assumed decline of the rate above an earlier base."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     as_of: date
     last_observed: decline.MonthlyVolume
@@ -749,15 +747,9 @@ def forecast_monthly_assumed_decline(
     )
 
 
-forecast_monthly_assumed_decline.__stability__ = "experimental"
-
-
 @dataclass(frozen=True)
 class AverageParts:
     """Experimental: the two forecasts that an average gives equal weight, month by month."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     fit: "MonthlyFallbackForecast"
     fallback: "MonthlyFallbackForecast"
@@ -791,8 +783,6 @@ class MonthlyFallbackForecast:
     ``kept_fixed_fit_reason`` stays out too: after loading, only the code ``kept_fixed_fit`` says
     whether there was a reason.
     """
-
-    __stability__ = "experimental"
 
     as_of: date
     method: Literal["lease_scaled", "average", "fixed"]
@@ -1019,9 +1009,6 @@ def _fallback(
     return "last_rate", forecast, reference
 
 
-forecast_monthly_with_fallback.__dict__["__stability__"] = "experimental"
-
-
 def _reported_rate_over(rows: tuple[decline.MonthlyVolume, ...], as_of: date, limit: float) -> bool:
     return any(
         float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] > limit
@@ -1161,3 +1148,6 @@ def volume_prediction_interval(
             code="numeric_range",
         )
     return VolumeInterval(lower, upper, float(coverage), n, rank)
+
+
+_mark_tiers(__name__)

@@ -72,7 +72,6 @@ __all__ = [
 for _record_type in (BlackOil, PRComponent, PRInteraction, ComponentMolarMass, PRGasVolume,
                      DiluteComponent, DiluteViscosity, FirstDensityViscosity):
     _record_type.__module__ = __name__
-    _record_type.__stability__ = "stable"
 del _record_type
 
 # The correlation water() uses for viscosity, and the range in which water()
@@ -235,7 +234,6 @@ class FreeGasVolumeFactor:
     standard_pressure_psia: float = 14.65
     standard_temperature_f: float = 60.0
 
-    __stability__ = "stable"
     bg_rb_scf = _renamed_attribute("bg_rb_scf", "formation_volume_factor_rb_scf")
 
 
@@ -246,8 +244,6 @@ FreeGasVolumeFactor.__init__ = _renamed_arguments(  # type: ignore[method-assign
 @dataclass(frozen=True, kw_only=True)
 class GasFormationVolumeFactor:
     """Gas-law Bg with the state, the Z values and the standard conditions used."""
-
-    __stability__ = "stable"
 
     pressure_psia: float
     temperature_f: float
@@ -268,8 +264,6 @@ class GasFormationVolumeFactor:
 class PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature of a dry hydrocarbon gas."""
 
-    __stability__ = "stable"
-
     pseudocritical_pressure_psia: float
     pseudocritical_temperature_r: float
 
@@ -280,8 +274,6 @@ class PseudocriticalProperties:
 @dataclass(frozen=True, kw_only=True)
 class GravityGasState:
     """Dry sweet gas state from specific gravity (specs/pvt-gas-state.md)."""
-
-    __stability__ = "stable"
 
     pressure_psia: float
     temperature_f: float
@@ -330,9 +322,6 @@ class SourGasState:
     out. ``dumps`` does not write this record.
     """
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     pressure_psia: float
     temperature_f: float
     gas_specific_gravity: float
@@ -373,8 +362,6 @@ class OilState:
     1991, eqs. 7-8). Below Pb it leaves out the free gas, so it is not the
     density of the oil and gas mixture. It carries the errors of Rs and Bo.
     """
-
-    __stability__ = "stable"
 
     phase: str
     pressure_psia: float
@@ -422,9 +409,6 @@ class HeavyOilState:
     with its dissolved gas, without free gas. ``dumps`` does not write this record.
     """
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     phase: str
     pressure_psia: float
     temperature_f: float
@@ -450,8 +434,6 @@ class HeavyOilState:
 class WaterVolumetrics:
     """McCain gas-saturated brine volume factor and densities."""
 
-    __stability__ = "stable"
-
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
     stock_tank_density_lbm_ft3: float
@@ -464,8 +446,6 @@ class WaterVolumetrics:
 @dataclass(frozen=True, kw_only=True)
 class WaterEquilibrium:
     """Brine volume factor, densities and solution gas at one state."""
-
-    __stability__ = "stable"
 
     formation_volume_factor_rb_stb: float
     density_lbm_ft3: float
@@ -501,8 +481,6 @@ class WaterState:
     viscosity_molality_range_mol_kg: tuple[float, float]
     viscosity_unavailable_reason: str | None
 
-    __stability__ = "stable"
-
     bubble_point_psia = _renamed_attribute("bubble_point_psia", "bubblepoint_pressure_psia")
 
 
@@ -514,8 +492,6 @@ class CompositionGasState:
     ``formation_volume_factor_m3_m3`` are None and
     ``standard_unavailable_reason`` says why.
     """
-
-    __stability__ = "stable"
 
     reservoir: PRGasVolume
     standard: PRGasVolume | None
@@ -545,8 +521,6 @@ class CompositionGasState:
 class DiluteLimit:
     """Zero-density binary viscosity (Vogel, Bich and Hellmann 2023)."""
 
-    __stability__ = "stable"
-
 
 @dataclass(frozen=True, kw_only=True)
 class FirstDensity:
@@ -555,8 +529,6 @@ class FirstDensity:
     ``contact_diameters_m`` and ``pure_co_volumes_m3_per_mol`` follow the order
     of ``components``; the co-volume of the unlike pair is given apart.
     """
-
-    __stability__ = "stable"
 
     contact_diameters_m: tuple[float, float]
     pure_co_volumes_m3_per_mol: tuple[float, float]
@@ -619,9 +591,6 @@ def oil_bubblepoint(fluid: BlackOil) -> float:
     return bubblepoint_pressure(black_oil_fluid(fluid))
 
 
-oil_bubblepoint.__stability__ = "stable"
-
-
 def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
         | GravityGasState | None = None,
@@ -658,9 +627,6 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
                        "negative_log_bo_derivative_per_psi"])
 
 
-oil.__stability__ = "stable"
-
-
 def heavy_oil(fluid: BlackOil, *, pressure_psia: float, correlation_set: str,
               dead_oil_viscosity_cp: float | None = None,
               above_bubblepoint_compressibility_per_psi: float | None = None) -> HeavyOilState:
@@ -695,9 +661,6 @@ def heavy_oil(fluid: BlackOil, *, pressure_psia: float, correlation_set: str,
     return _record(HeavyOilState, _standard(result))
 
 
-heavy_oil.__stability__ = "experimental"
-
-
 def oil_dead_viscosity(*, stock_tank_api: float, temperature_f: float, correlation: str) -> float:
     """Experimental: dead-oil viscosity in cP from the correlation you name.
 
@@ -712,9 +675,6 @@ def oil_dead_viscosity(*, stock_tank_api: float, temperature_f: float, correlati
     """
     return dead_oil_viscosity(correlation, temperature_f=temperature_f,
                               stock_tank_api=stock_tank_api)
-
-
-oil_dead_viscosity.__stability__ = "experimental"
 
 
 # The 0.6.0 name, outside __all__, kept for one version.
@@ -766,9 +726,6 @@ def water(*, temperature_f: float, pressure_psia: float, salinity_weight_percent
                        formation_volume_factor_model=state.bw_model))
 
 
-water.__stability__ = "stable"
-
-
 def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: float,
                                        salinity_weight_percent: float) -> WaterVolumetrics:
     """McCain Bw and density of gas-saturated brine (eqs. 49-52)."""
@@ -777,9 +734,6 @@ def water_saturated_volumetrics_mccain(*, temperature_f: float, pressure_psia: f
                                     salinity_weight_percent=salinity_weight_percent,
                                     gas_saturated=True)
     return _record(WaterVolumetrics, result)
-
-
-water_saturated_volumetrics_mccain.__stability__ = "stable"
 
 
 @_renamed_arguments(bubble_point_psia=("bubblepoint_pressure_psia", None))
@@ -791,9 +745,6 @@ def water_solution_gas_mccain(*, temperature_f: float, pressure_psia: float,
         return solution_gas_mccain(temperature_f=temperature_f, pressure_psia=pressure_psia,
                                    salinity_weight_percent=salinity_weight_percent,
                                    bubble_point_psia=bubblepoint_pressure_psia)
-
-
-water_solution_gas_mccain.__stability__ = "stable"
 
 
 @_renamed_arguments(
@@ -830,9 +781,6 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
             result.viscosity_outside, temperature_f=temperature,
             pressure_psia=result.pressure_psia, molar_mass_g_mol=result.molar_mass_g_mol),
         pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
-
-
-gas_from_gravity.__stability__ = "stable"
 
 
 def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_fraction: float,
@@ -886,9 +834,6 @@ def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_
         viscosity_unavailable_reason="; ".join(reasons) or None)
 
 
-sour_gas.__stability__ = "experimental"
-
-
 @_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))
 def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalProperties:
     """Sutton pseudocritical pressure and temperature as printed by McCain (eqs. 24-25)."""
@@ -900,16 +845,10 @@ def gas_pseudocritical_mccain(*, gas_specific_gravity: float) -> PseudocriticalP
         pseudocritical_temperature_r=result.temperature_rankine)
 
 
-gas_pseudocritical_mccain.__stability__ = "stable"
-
-
 def gas_z_kareem(*, pressure_reduced: float, temperature_reduced: float) -> float:
     """Kareem, Iwalewa and Al-Marhoun (2016) explicit Z for a dry hydrocarbon gas."""
     return z_kareem(pressure_reduced=pressure_reduced, temperature_reduced=temperature_reduced,
                     dry_hydrocarbon_gas=True)
-
-
-gas_z_kareem.__stability__ = "stable"
 
 
 @_renamed_arguments(
@@ -940,9 +879,6 @@ def gas_volume_factor_from_z(*, pressure_psia: float, temperature_f: float,
         standard_z_factor=result.standard_z_factor,
         formation_volume_factor_rcf_scf=result.bg_rcf_scf,
         formation_volume_factor_rb_scf=result.bg_rb_scf)
-
-
-gas_volume_factor_from_z.__stability__ = "stable"
 
 
 @_renamed_arguments(
@@ -977,9 +913,6 @@ def gas_from_composition(components: Iterable[PRComponent], *,
                    compressibility_per_kpa=result.cg_per_kpa,
                    standard_unavailable_reason=None if reason is None
                    else reason.replace(": reference.", ": standard."))
-
-
-gas_from_composition.__stability__ = "stable"
 
 
 def _co_volumes(model: FirstDensity) -> tuple:
@@ -1022,7 +955,5 @@ def binary_gas_viscosity(components: Iterable[DiluteComponent], *,
             **common)
     raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
-
-binary_gas_viscosity.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)

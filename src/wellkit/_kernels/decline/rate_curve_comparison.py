@@ -36,9 +36,6 @@ class ArpsRateCandidate:
 class DuongRateCandidate:
     """One ``fit_monthly_rate_duong`` request."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     label: str
     options: DuongRateOptions
 

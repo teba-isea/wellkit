@@ -11,7 +11,7 @@ from math import fsum, isfinite, log10, sqrt
 from numbers import Real
 from typing import Literal
 
-from .._errors import WellkitError
+from .._errors import WellkitError, _naming
 from .._validation import _iterable, shown
 from .production_clock import IntervalHistoryRow, MonthlyHistoryRow
 from .series.log_time import bourdet_derivative
@@ -119,14 +119,18 @@ def _rows(history, field):
             raise WellkitError(f"{field}[{index}] must be a prepared history row, got {type(row).__name__}",
                                code="invalid_history", field=f"{field}[{index}]")
         if previous is not None and row.elapsed_days - row.calendar_days != previous.elapsed_days:
-            raise WellkitError(f"{field}[{index}] must follow the period before it, with no period "
-                               "removed or repeated", code="invalid_history", field=f"{field}[{index}]")
+            raise WellkitError(f"{field}[{index}] starts {_start(row)} and must follow the period "
+                               "before it, with no period removed or repeated", code="invalid_history", field=f"{field}[{index}]")
         previous = row
     return rows
 
 
 def _period(row):
     return row.month if isinstance(row, MonthlyHistoryRow) else row.period
+
+
+def _start(row):
+    return row.month if isinstance(row, MonthlyHistoryRow) else row.period.start
 
 
 def _derivative(abscissae, values, smoothing):
@@ -193,11 +197,12 @@ def chan_diagnostic(
     for index, (oil, water) in enumerate(zip(oil_rows, water_rows)):
         field = f"water_history[{index}]"
         if type(oil) is not type(water) or _period(oil) != _period(water):
-            raise WellkitError(f"{field} covers another period than oil_history[{index}]",
+            raise WellkitError(f"{field} starts {_start(water)} and covers another period "
+                               f"than oil_history[{index}], from {_start(oil)}",
                                code="shape_mismatch", field=field)
         if None not in (oil.active_days, water.active_days) and oil.active_days != water.active_days:
             raise WellkitError(f"{field} reports {water.active_days} active days and oil reports "
-                               f"{oil.active_days}", code="conflicting_history", field=field)
+                               f"{oil.active_days} for the period from {_start(oil)}", code="conflicting_history", field=field)
         reason = _chan_exclusion(oil, water, clock)
         if reason:
             excluded.append(ExcludedPeriod(oil.elapsed_days, reason))
@@ -206,7 +211,8 @@ def chan_diagnostic(
                 current = []
             continue
         age = oil.calendar_age_days if clock == "calendar" else oil.productive_age_days
-        ratio = _representable(water.volume / oil.volume, f"water_history[{index}].volume")
+        with _naming(_start(oil), "period from"):
+            ratio = _representable(water.volume / oil.volume, f"water_history[{index}].volume")
         current.append((oil.elapsed_days, float(age), ratio))
     if current:
         runs.append(current)
@@ -296,7 +302,7 @@ def hall_plot(
             point = (row.elapsed_days, float(row.active_days), float(volume), difference,
                      float(integral), omitted, row.volume > 0)
         except OverflowError as exc:
-            raise WellkitError("cumulative values exceed floating-point range", code="numeric_range",
+            raise WellkitError(f"cumulative values exceed floating-point range in the period from {_start(row)}", code="numeric_range",
                                field=f"injection_history[{index}]") from exc
         values.append(point)
     if not values:

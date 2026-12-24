@@ -5,7 +5,7 @@ from math import exp, expm1, fsum, hypot, log, sqrt, ulp
 
 from ..._errors import WellkitError
 from .arps_general import Arps
-from .arps_monthly import FitError, Prepared, _finite_number, _FitInputs, _next
+from .arps_monthly import FitError, Prepared, _finite_number, _first_zero, _FitInputs, _next
 
 
 @dataclass(frozen=True)
@@ -28,8 +28,9 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
             "half_life_months is below floating-point range", code="invalid_model"
         )
     observations = data.observations
-    if any(row.volume_bbl == 0 for row in observations):
-        raise FitError("measured zero inside fit window", code="measured_zero")
+    zero = _first_zero(observations)
+    if zero is not None:
+        raise FitError(f"measured zero inside fit window, first in {zero}", code="measured_zero")
     if len(observations) < 3:
         raise FitError(
             "at least three positive monthly observations required",
@@ -57,13 +58,12 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
         (row.volume_bbl / scale) * weight
         for row, weight in zip(observations, root_weights, strict=True)
     ]
-    if any(
-        weight and value == 0 for weight, value in zip(root_weights, y, strict=True)
-    ):
-        raise FitError(
-            "positive weighted volume is below floating-point range",
-            code="numeric_range",
-        )
+    for row, weight, value in zip(observations, root_weights, y, strict=True):
+        if weight and value == 0:
+            raise FitError(
+                f"positive weighted volume of {row.month} is below floating-point range",
+                code="numeric_range",
+            )
     if _on_fit_inputs is not None:
         _on_fit_inputs(observations, root_weights)
 

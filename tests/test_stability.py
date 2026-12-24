@@ -6,7 +6,6 @@ import inspect
 import re
 import subprocess
 import sys
-import tomllib
 from collections.abc import Iterable
 from dataclasses import is_dataclass
 from pathlib import Path
@@ -16,6 +15,7 @@ from typing import Union, get_args, get_origin, get_type_hints
 import pytest
 
 from wellkit._warnings import _export_stability
+from wellkit._registry import OPERATIONS
 from wellkit.serialize import _RECORDS
 
 
@@ -26,7 +26,6 @@ EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
                 "pcp", "diluent", "connectivity", "waterflood")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
-CATALOG = tomllib.loads((ROOT / "specs" / "catalog.toml").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("name", ["wellkit", *(f"wellkit.{name}" for name in STABLE)])
@@ -105,7 +104,8 @@ assert "docs/stability.md" in str(warning.message), warning
     assert result.stderr == ""
 
 
-def test_stable_operation_in_experimental_module(tmp_path):
+def test_one_registry_entry_adds_or_promotes_an_operation(tmp_path):
+    """The module below declares no tier for its functions and records; the entries do."""
     (tmp_path / "mixed_fixture.py").write_text(
         """
 from dataclasses import dataclass
@@ -116,18 +116,14 @@ __all__ = ["Result", "ExperimentalOption", "stable", "neighbour"]
 
 @dataclass(frozen=True)
 class Result:
-    __stability__ = "stable"
     value: int
 
 @dataclass(frozen=True)
 class ExperimentalOption:
-    __stability__ = "experimental"
     offset: int = 1
 
 def stable(value: int, *, option: ExperimentalOption | None = ExperimentalOption()) -> Result:
     return Result(value + option.offset if option else value)
-
-stable.__stability__ = "stable"
 
 def neighbour():
     return -1
@@ -140,22 +136,24 @@ _warn_on_experimental_exports(__name__)
 import sys
 import warnings
 
-from wellkit import ExperimentalWarning, call, from_dict
-from wellkit._call import _OPERATIONS
-from wellkit.serialize import _NAMES, _RECORDS, _module_records
+from wellkit import ExperimentalWarning
+from wellkit._registry import OPERATIONS, Option, stable as stable_entry, trial
+
+# This is all that a trial operation and a promoted one need.
+OPERATIONS["mixed_fixture.neighbour"] = trial()
+OPERATIONS["mixed_fixture.stable"] = stable_entry(
+    "Result", refuses=(Option("With `ExperimentalOption`", None, ("mixed_fixture.ExperimentalOption",)),))
 
 sys.path.insert(0, sys.argv[1])
 with warnings.catch_warnings():
     warnings.simplefilter("error", ExperimentalWarning)
     import mixed_fixture
     from mixed_fixture import Result, stable
-    assert stable(3, option=None) == Result(3)
+    sys.modules["wellkit.mixed_fixture"] = mixed_fixture
+    from wellkit import call, dumps, from_dict, loads
+    assert stable(3, option=None) == Result(3) == loads(dumps(Result(3)))
+    assert stable.__stability__ == Result.__stability__ == "stable"
 
-    records = _module_records(mixed_fixture)
-    assert records == {"mixed_fixture.Result": Result}
-    _RECORDS.update(records)
-    _NAMES[Result] = "mixed_fixture.Result"
-    _OPERATIONS["mixed_fixture.stable"] = (stable, 1)
     reply = call("mixed_fixture.stable", {"value": 3, "option": None})
     assert from_dict(reply["result"]) == Result(3)
     assert call("mixed_fixture.stable", {"value": 3})["error"]["code"] == "experimental_operation"
@@ -164,7 +162,7 @@ with warnings.catch_warnings():
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always", ExperimentalWarning)
     from mixed_fixture import neighbour
-    assert neighbour() == -1
+    assert neighbour() == -1 and neighbour.__stability__ == "experimental"
 assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
 assert "mixed_fixture.neighbour" in str(caught[0].message), caught
 """
@@ -312,23 +310,9 @@ def test_stability_metadata_matches_policy():
     assert dict(rows) == expected
     actual = {name: importlib.import_module(name).__stability__ for name in expected}
     assert actual == expected
-    assert CATALOG["stability"]["modules"] == {
-        name.removeprefix("wellkit."): tier for name, tier in actual.items()
-    }
 
 
-def test_code_catalog_and_policy_agree_for_every_public_name():
-    rows = re.findall(
-        r"^\| `wellkit\.(\w+\.\w+(?:\.\w+)?)` \| "
-        r"(Entire export|Entire member|Stable export|With `\w+`(?: or `\w+`)*) \|$",
-        POLICY,
-        re.MULTILINE,
-    )
-    documented = set(rows)
-    assert len(rows) == len(documented)
-
-    exports = {}
-    members = {}
+def test_operations_declare_the_experimental_records_their_code_accepts():
     options = {}
     models = set()
     functions = {}
@@ -340,18 +324,12 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
             name = f"{module_name}.{export}"
             tier = _export_stability(module, export)
             assert tier in {"stable", "experimental"}, name
-            if tier != module.__stability__:
-                exports[name] = tier
             if tier == "experimental" and inspect.isclass(value):
                 models.add(value)
             elif tier == "stable" and inspect.isfunction(value):
                 functions[name] = value
-            elif tier == "stable" and inspect.isclass(value):
-                if is_dataclass(value):
-                    assert _RECORDS.get(name) is value, name
-                for member, method in inspect.getmembers(value):
-                    if not member.startswith("_") and getattr(method, "__stability__", None) == "experimental":
-                        members[f"{name}.{member}"] = "experimental"
+            elif tier == "stable" and inspect.isclass(value) and is_dataclass(value):
+                assert _RECORDS.get(name) is value, name
 
     def mentioned(annotation):
         found = set()
@@ -405,21 +383,12 @@ def test_code_catalog_and_policy_agree_for_every_public_name():
         if accepted:
             assert all(getattr(model, "__stability__", None) == "experimental"
                        for model in accepted), (name, accepted)
-            options[name] = sorted(model.__name__ for model in accepted)
+            options[name] = {f"{model.__module__.removeprefix('wellkit.')}.{model.__name__}" for model in accepted}
 
-    assert documented == (
-        {(name, "Stable export" if tier == "stable" else "Entire export")
-         for name, tier in exports.items()}
-        | {(name, "Entire member") for name in members}
-        | {(name, "With " + " or ".join(f"`{option}`" for option in variants))
-           for name, variants in options.items()}
-    )
-    assert CATALOG["stability"] == {
-        "modules": CATALOG["stability"]["modules"],
-        "exports": exports,
-        "members": members,
-        "options": options,
-    }
+    declared = {name: set().union(*(option.records for option in entry.refuses))
+                for name, entry in OPERATIONS.items()}
+    assert {name: records - declared[name] for name, records in options.items() if records - declared[name]} == {}
+    assert len(options) >= 9  # The walk above still finds the options it is meant to check.
 
 
 def test_kestin_is_stable_and_experimental_neighbours_still_warn(tmp_path):

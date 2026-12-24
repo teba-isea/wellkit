@@ -2,6 +2,7 @@
 
 Each public module declares its tier in `__stability__`.
 
+<!-- begin generated modules: run python docs/render_stability.py -->
 | Module | Tier |
 | --- | --- |
 | `wellkit.production` | stable |
@@ -25,6 +26,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.diluent` | experimental |
 | `wellkit.connectivity` | experimental |
 | `wellkit.waterflood` | experimental |
+<!-- end generated modules -->
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
@@ -47,24 +49,9 @@ incompatibly. For example, an API deprecated in 0.5.0 can be removed in
 
 ### Experimental API in stable modules
 
-The following exports may change in any minor release. Fully experimental
-exports declare `__stability__ = "experimental"`. Shared entry points are
-experimental only when called with the listed model. These export and
-option marks describe compatibility in the stable modules.
-
-| Export | Experimental scope |
-| --- | --- |
-| `wellkit.sweep.Anisotropic` | Entire export |
-| `wellkit.sweep.fronts` | With `Anisotropic` |
-| `wellkit.sweep.trace` | With `Anisotropic` |
-| `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
-| `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
-| `wellkit.fluids.heavy_oil` | Entire export |
-| `wellkit.fluids.HeavyOilState` | Entire export |
-| `wellkit.fluids.oil_dead_viscosity` | Entire export |
-| `wellkit.fluids.sour_gas` | Entire export |
-| `wellkit.fluids.SourGasState` | Entire export |
-| `wellkit.fluids.oil` | When `dead_oil_viscosity_cp` is given |
+Some exports, members and options of the stable modules may change in any minor release.
+[One table](#tiers-that-differ-from-the-module) lists them all. An operation listed there with an
+option is experimental only when you use that option.
 
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
 `Anisotropic` warns when first accessed and on its first call, and
@@ -129,34 +116,9 @@ stable. Neither comparison ranks its candidates.
 
 ### Experimental decline and modular monthly fitting
 
-These exports are available through Python and may change in any minor
+The THM and Duong records of `decline`, `fit_monthly_rate_duong`, and the modular, assumed-decline
+and fallback forecasts of `production` are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
-
-| Export | Experimental scope |
-| --- | --- |
-| `wellkit.decline.SegmentedTHM` | Entire export |
-| `wellkit.decline.SmoothTHM` | Entire export |
-| `wellkit.decline.THMExponentialTerminal` | Entire export |
-| `wellkit.decline.THMHyperbolicTerminal` | Entire export |
-| `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
-| `wellkit.decline.DuongRateCandidate` | Entire export |
-| `wellkit.decline.DuongRateFit` | Entire export |
-| `wellkit.decline.DuongRateOptions` | Entire export |
-| `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.production.MonthlyExponential` | Entire export |
-| `wellkit.production.MonthlyTHM` | Entire export |
-| `wellkit.production.THMRecipeP` | Entire export |
-| `wellkit.production.MonthlyObjective` | Entire export |
-| `wellkit.production.MonthlyWindow` | Entire export |
-| `wellkit.production.MonthlyFitDiagnostics` | Entire export |
-| `wellkit.production.ModularMonthlyForecast` | Entire export |
-| `wellkit.production.forecast_monthly_modular` | Entire export |
-| `wellkit.production.AssumedDeclineForecast` | Entire export |
-| `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
-| `wellkit.production.forecast_monthly_with_fallback` | Entire export |
-| `wellkit.production.MonthlyFallbackForecast` | Entire export |
-| `wellkit.production.AverageParts` | Entire export |
 
 `forecast_monthly_with_fallback` stays experimental while its result and codes are tried. Its
 `MonthlyFallbackForecast` can be saved as JSON, but any minor release may change its fields and
@@ -168,18 +130,6 @@ These fractional-age methods warn on first call. The parameter constructors
 `PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`
 are stable.
 See the [decline API](python-api/decline.md#fractional-decline-ages).
-
-| Member | Experimental scope |
-| --- | --- |
-| `wellkit.decline.PLE.cumulative_at_age` | Entire member |
-| `wellkit.decline.PLE.rate_at_age` | Entire member |
-| `wellkit.decline.PLE.volume_between_ages` | Entire member |
-| `wellkit.decline.SEPD.cumulative_at_age` | Entire member |
-| `wellkit.decline.SEPD.rate_at_age` | Entire member |
-| `wellkit.decline.SEPD.volume_between_ages` | Entire member |
-| `wellkit.decline.Duong.cumulative_at_age` | Entire member |
-| `wellkit.decline.Duong.rate_at_age` | Entire member |
-| `wellkit.decline.Duong.volume_between_ages` | Entire member |
 
 ## Experimental modules
 
@@ -195,61 +145,66 @@ Every export of `wellkit.ratio_fit` is stable, including
 `compare_monthly_ratio_fits`: the module keeps its experimental tier only for
 names added later.
 
-Each export inherits its module tier unless it declares its own
-`__stability__`. Stable overrides are listed as `Stable export`. A stable export in an experimental module has the same
-deprecation policy as any other stable API.
+### Tiers that differ from the module
 
-| Export | Scope |
+An export that is not in this table has the tier of its module. A stable export in an experimental
+module has the same deprecation policy as any other stable API. `wellkit.call` refuses every row that
+starts with "With" with `experimental_operation`, except the reservoir wells: they have no JSON form,
+so it answers `invalid_envelope`. In Python, `__stability__` on a function or record gives its tier.
+
+<!-- begin generated tiers: run python docs/render_stability.py -->
+| API | Scope |
 | --- | --- |
-| `wellkit.diluent.BlendDensity` | Stable export |
-| `wellkit.diluent.DiluentForApi` | Stable export |
-| `wellkit.diluent.blend_density` | Stable export |
-| `wellkit.diluent.diluent_for_api` | Stable export |
-| `wellkit.multiphase.ConstantRatio` | Stable export |
-| `wellkit.multiphase.ContinuousForecast` | Stable export |
-| `wellkit.multiphase.GasMonthlyVolume` | Stable export |
-| `wellkit.multiphase.GasStandard` | Stable export |
-| `wellkit.multiphase.MonthlyRatio` | Stable export |
-| `wellkit.multiphase.MonthlyRatios` | Stable export |
-| `wellkit.multiphase.PhaseForecastRow` | Stable export |
-| `wellkit.multiphase.PhaseForecast` | Stable export |
-| `wellkit.multiphase.PhaseVolume` | Stable export |
-| `wellkit.multiphase.PrimaryCurve` | Stable export |
-| `wellkit.multiphase.forecast_gas` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | Stable export |
-| `wellkit.multiphase.forecast_oil` | Stable export |
-| `wellkit.multiphase.forecast_oil_continuous` | Stable export |
-| `wellkit.multiphase.water_cut` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | With `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.multiphase.forecast_oil_continuous` | With `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.pcp.IntakeFluid` | Stable export |
-| `wellkit.pcp.PumpDisplacement` | Stable export |
-| `wellkit.pcp.VolumetricEfficiency` | Stable export |
-| `wellkit.pcp.displacement_from_geometry` | Stable export |
-| `wellkit.pcp.volumetric_efficiency` | Stable export |
-| `wellkit.production_clock.IntervalHistoryRow` | Stable export |
-| `wellkit.production_clock.IntervalReport` | Stable export |
-| `wellkit.production_clock.MonthlyHistoryRow` | Stable export |
-| `wellkit.production_clock.MonthlyReport` | Stable export |
-| `wellkit.production_clock.prepare_interval_history` | Stable export |
-| `wellkit.production_clock.prepare_monthly_history` | Stable export |
-| `wellkit.production_clock.ForecastClock` | Stable export |
-| `wellkit.production_clock.Interruption` | Stable export |
-| `wellkit.production_clock.MonthlyAvailability` | Stable export |
-| `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
-| `wellkit.ratio_fit.RatioCandidate` | Stable export |
-| `wellkit.ratio_fit.RatioComparison` | Stable export |
-| `wellkit.ratio_fit.RatioCurveOutcome` | Stable export |
-| `wellkit.ratio_fit.RatioEvaluationMonth` | Stable export |
-| `wellkit.ratio_fit.RatioExclusion` | Stable export |
-| `wellkit.ratio_fit.RatioFit` | Stable export |
-| `wellkit.ratio_fit.RatioHistory` | Stable export |
-| `wellkit.ratio_fit.RatioObservation` | Stable export |
-| `wellkit.ratio_fit.RatioPrediction` | Stable export |
-| `wellkit.ratio_fit.compare_monthly_ratio_fits` | Stable export |
-| `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
-| `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
-| `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
+| `wellkit.production.AssumedDeclineForecast` | Entire export |
+| `wellkit.production.AverageParts` | Entire export |
+| `wellkit.production.ModularMonthlyForecast` | Entire export |
+| `wellkit.production.MonthlyExponential` | Entire export |
+| `wellkit.production.MonthlyFallbackForecast` | Entire export |
+| `wellkit.production.MonthlyFitDiagnostics` | Entire export |
+| `wellkit.production.MonthlyObjective` | Entire export |
+| `wellkit.production.MonthlyTHM` | Entire export |
+| `wellkit.production.MonthlyWindow` | Entire export |
+| `wellkit.production.THMRecipeP` | Entire export |
+| `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
+| `wellkit.production.forecast_monthly_modular` | Entire export |
+| `wellkit.production.forecast_monthly_with_fallback` | Entire export |
+| `wellkit.decline.Duong.cumulative_at_age` | Entire member |
+| `wellkit.decline.Duong.rate_at_age` | Entire member |
+| `wellkit.decline.Duong.volume_between_ages` | Entire member |
+| `wellkit.decline.DuongRateCandidate` | Entire export |
+| `wellkit.decline.DuongRateFit` | Entire export |
+| `wellkit.decline.DuongRateOptions` | Entire export |
+| `wellkit.decline.PLE.cumulative_at_age` | Entire member |
+| `wellkit.decline.PLE.rate_at_age` | Entire member |
+| `wellkit.decline.PLE.volume_between_ages` | Entire member |
+| `wellkit.decline.RansacControls` | Entire export |
+| `wellkit.decline.SEPD.cumulative_at_age` | Entire member |
+| `wellkit.decline.SEPD.rate_at_age` | Entire member |
+| `wellkit.decline.SEPD.volume_between_ages` | Entire member |
+| `wellkit.decline.SegmentedTHM` | Entire export |
+| `wellkit.decline.SmoothTHM` | Entire export |
+| `wellkit.decline.THMExponentialTerminal` | Entire export |
+| `wellkit.decline.THMHyperbolicTerminal` | Entire export |
+| `wellkit.decline.compare_monthly_rate_curves` | With `start_rule="latest_peak"` |
+| `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
+| `wellkit.decline.compare_monthly_rate_curves` | With a candidate that uses `b_grid`, transformed `"soft_l1"` or `"soft_l1"` with `b_bounds` |
+| `wellkit.decline.eur_sensitivity` | With `method="soft_l1"` or `"ransac"` |
+| `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
+| `wellkit.decline.fit_interval_rate` | With transformed rates and `method="soft_l1"` |
+| `wellkit.decline.fit_interval_rate` | With `method="soft_l1"` and `b_bounds` |
+| `wellkit.decline.fit_monthly_rate_duong` | Entire export |
+| `wellkit.decline.fit_monthly_rate_window` | With `start_rule="latest_peak"` |
+| `wellkit.decline.fit_monthly_rate_window` | With `b_grid` |
+| `wellkit.decline.fit_monthly_rate_window` | With transformed rates and `method="soft_l1"` |
+| `wellkit.decline.fit_monthly_rate_window` | With `method="soft_l1"` and `b_bounds` |
+| `wellkit.decline.fit_rate_time` | With `method="ransac"` |
+| `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
+| `wellkit.fluids.HeavyOilState` | Entire export |
+| `wellkit.fluids.SourGasState` | Entire export |
+| `wellkit.fluids.heavy_oil` | Entire export |
+| `wellkit.fluids.oil` | With `dead_oil_viscosity_cp` |
+| `wellkit.fluids.oil_dead_viscosity` | Entire export |
+| `wellkit.fluids.sour_gas` | Entire export |
 | `wellkit.reservoir.AquiferInflux` | Stable export |
 | `wellkit.reservoir.AquiferInfluxSample` | Stable export |
 | `wellkit.reservoir.AquiferResponse` | Stable export |
@@ -283,15 +238,60 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.aquifer_influx` | Stable export |
 | `wellkit.reservoir.aquifer_response` | Stable export |
 | `wellkit.reservoir.fit` | Stable export |
+| `wellkit.reservoir.fit` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.forecast` | Stable export |
+| `wellkit.reservoir.forecast` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
+| `wellkit.reservoir.productivity` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.radial_mean_rate` | Stable export |
 | `wellkit.reservoir.radial_rate` | Stable export |
 | `wellkit.reservoir.radial_surface_rate` | Stable export |
-| `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
-| `wellkit.reservoir.forecast` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
-| `wellkit.reservoir.productivity` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
+| `wellkit.sweep.Anisotropic` | Entire export |
+| `wellkit.sweep.fronts` | With `Anisotropic` |
+| `wellkit.sweep.trace` | With `Anisotropic` |
+| `wellkit.multiphase.ConstantRatio` | Stable export |
+| `wellkit.multiphase.ContinuousForecast` | Stable export |
+| `wellkit.multiphase.GasMonthlyVolume` | Stable export |
+| `wellkit.multiphase.GasStandard` | Stable export |
+| `wellkit.multiphase.MonthlyRatio` | Stable export |
+| `wellkit.multiphase.MonthlyRatios` | Stable export |
+| `wellkit.multiphase.PhaseForecast` | Stable export |
+| `wellkit.multiphase.PhaseForecastRow` | Stable export |
+| `wellkit.multiphase.PhaseVolume` | Stable export |
+| `wellkit.multiphase.PrimaryCurve` | Stable export |
+| `wellkit.multiphase.forecast_gas` | Stable export |
+| `wellkit.multiphase.forecast_gas_continuous` | Stable export |
+| `wellkit.multiphase.forecast_gas_continuous` | With `PowerRatio` |
+| `wellkit.multiphase.forecast_gas_continuous` | With `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.forecast_oil` | Stable export |
+| `wellkit.multiphase.forecast_oil_continuous` | Stable export |
+| `wellkit.multiphase.forecast_oil_continuous` | With `PowerRatio` |
+| `wellkit.multiphase.forecast_oil_continuous` | With `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.water_cut` | Stable export |
+| `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
+| `wellkit.ratio_fit.RatioCandidate` | Stable export |
+| `wellkit.ratio_fit.RatioComparison` | Stable export |
+| `wellkit.ratio_fit.RatioCurveOutcome` | Stable export |
+| `wellkit.ratio_fit.RatioEvaluationMonth` | Stable export |
+| `wellkit.ratio_fit.RatioExclusion` | Stable export |
+| `wellkit.ratio_fit.RatioFit` | Stable export |
+| `wellkit.ratio_fit.RatioHistory` | Stable export |
+| `wellkit.ratio_fit.RatioObservation` | Stable export |
+| `wellkit.ratio_fit.RatioPrediction` | Stable export |
+| `wellkit.ratio_fit.compare_monthly_ratio_fits` | Stable export |
+| `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
+| `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
+| `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
+| `wellkit.production_clock.ForecastClock` | Stable export |
+| `wellkit.production_clock.Interruption` | Stable export |
+| `wellkit.production_clock.IntervalHistoryRow` | Stable export |
+| `wellkit.production_clock.IntervalReport` | Stable export |
+| `wellkit.production_clock.MonthlyAvailability` | Stable export |
+| `wellkit.production_clock.MonthlyHistoryRow` | Stable export |
+| `wellkit.production_clock.MonthlyReport` | Stable export |
+| `wellkit.production_clock.prepare_interval_history` | Stable export |
+| `wellkit.production_clock.prepare_monthly_history` | Stable export |
 | `wellkit.statistical_decline.Loss` | Stable export |
 | `wellkit.statistical_decline.Noise` | Stable export |
 | `wellkit.statistical_decline.Observation` | Stable export |
@@ -300,6 +300,16 @@ deprecation policy as any other stable API.
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
 | `wellkit.tubing.inflow_corners` | Stable export |
+| `wellkit.pcp.IntakeFluid` | Stable export |
+| `wellkit.pcp.PumpDisplacement` | Stable export |
+| `wellkit.pcp.VolumetricEfficiency` | Stable export |
+| `wellkit.pcp.displacement_from_geometry` | Stable export |
+| `wellkit.pcp.volumetric_efficiency` | Stable export |
+| `wellkit.diluent.BlendDensity` | Stable export |
+| `wellkit.diluent.DiluentForApi` | Stable export |
+| `wellkit.diluent.blend_density` | Stable export |
+| `wellkit.diluent.diluent_for_api` | Stable export |
+<!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable
 with a `VerticalRectangle`, `VerticalDisk`, `FracturedSlabs` or
@@ -380,7 +390,19 @@ supported modes can qualify separately.
 The English specification cites the evidence and documents units,
 assumptions, limits and uncertainty. The stable route accepts plain data
 and returns deterministic, serializable results with diagnostics and a
-versioned method contract. Record the scope in code, the catalog and this
-policy. Register stable functions in `wellkit.call` and their public
-records in the serialization API. Methods are covered by their record's
+versioned method contract. Methods are covered by their record's
 Python API contract.
+
+### Registry entry
+
+Each public function has one entry in `src/wellkit/_registry.py`: its tier, the records it accepts and
+returns, the experimental options that `wellkit.call` refuses and its contract number. The JSON codec,
+`wellkit.call`, `__stability__`, the catalog and the tables above read it.
+
+- **New trial operation:** add a `trial(...)` entry with its records.
+- **Promotion:** change `trial` to `stable`, and declare in `refuses` each option that stays experimental.
+- **New experimental option:** declare it in `refuses` and make it warn in Python with
+  `_warn_experimental`. If its declaration is forgotten, `wellkit.call` still refuses a result that warned.
+
+Then run `python docs/render_stability.py`, which rewrites the tables, and add a request to
+`tests/test_call.py` and a sample of each new record to `tests/test_serialization.py`.

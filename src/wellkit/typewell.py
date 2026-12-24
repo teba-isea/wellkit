@@ -27,6 +27,7 @@ from ._kernels.typewell.statistics import (
     fit_normal_cdf,
     monthly_percentiles,
 )
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -107,7 +108,7 @@ def cohort_volumes(observations: Iterable[MonthlyValue], anchor: Anchor, *,
             target_days = monthrange(target.year, target.month)[1]
             value *= target_days / source_days
             if not isfinite(value):
-                raise ForecastError("invalid_value", "rebased volume exceeds float range")
+                raise ForecastError("invalid_value", f"rebased volume of {row.month} exceeds float range")
         rows.append(OffsetValue(row.completion_id, row.offset_months, value))
     return tuple(rows)
 
@@ -154,3 +155,6 @@ def fill_events(events: Iterable[NumericEvent], method: FillMethod, *,
     fallback = method.fallback if isinstance(method, Linear) else "none"
     return _events.fill_events(events, queries, completion_ids=completion_ids, mode=mode,
                                linear_fallback=fallback)
+
+
+_mark_tiers(__name__)

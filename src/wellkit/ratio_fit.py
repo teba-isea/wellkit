@@ -10,7 +10,7 @@ from sys import float_info
 from typing import Literal
 
 from . import decline, production
-from ._errors import WellkitError, _ValueRejection
+from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
@@ -65,8 +65,6 @@ _Forecast = Iterable[decline.MonthlyVolume] | Iterable[GasMonthlyVolume] | (
 class RatioObservation:
     """Effective ratio and the two coordinates of its historical interval."""
 
-    __stability__ = "stable"
-
     month: date
     time_days: float
     cumulative_primary: float
@@ -77,8 +75,6 @@ class RatioObservation:
 class RatioExclusion:
     """One month and the reason its ratio was excluded."""
 
-    __stability__ = "stable"
-
     month: date
     reason: Literal["missing_associated", "zero_primary", "no_production",
                     "outside_window", "zero_ratio"]
@@ -87,8 +83,6 @@ class RatioExclusion:
 @dataclass(frozen=True)
 class RatioHistory:
     """Derived observations on one reporting basis, in chronological order."""
-
-    __stability__ = "stable"
 
     kind: _RatioKind
     gas_basis: GasStandard
@@ -107,8 +101,6 @@ class RatioFit:
     linear fit. A power fit has intercept = ln(ratio at reference, in
     ratio_unit) and a dimensionless slope.
     """
-
-    __stability__ = "stable"
 
     kind: _RatioKind
     gas_basis: GasStandard
@@ -147,8 +139,6 @@ class RatioFit:
 class RatioCandidate:
     """One declared ratio equation and coordinate."""
 
-    __stability__ = "stable"
-
     label: str
     domain: _Domain
     method: _Method
@@ -162,8 +152,6 @@ class RatioEvaluationMonth:
     the ratio kind's unit. ``scored`` says the month's volumes are usable: it is False when
     ``exclusions`` is not empty.
     """
-
-    __stability__ = "stable"
 
     month: date
     primary_available_on: date | None
@@ -179,8 +167,6 @@ class RatioEvaluationMonth:
 class RatioPrediction:
     """Ratio in the ratio kind's unit and associated volume, in STB or scf, for one test month."""
 
-    __stability__ = "stable"
-
     month: date
     ratio: float
     associated_volume: float
@@ -189,8 +175,6 @@ class RatioPrediction:
 @dataclass(frozen=True)
 class RatioCurveOutcome:
     """One candidate. A failed candidate has no predictions, test months or errors."""
-
-    __stability__ = "stable"
 
     label: str
     domain: _Domain
@@ -212,8 +196,6 @@ class RatioComparison:
     test_start up to test_stop. test_weights has one (month, weight) pair for
     each usable test month, and scored_months counts them, zero weights included.
     """
-
-    __stability__ = "stable"
 
     kind: _RatioKind
     history_start: date
@@ -254,9 +236,6 @@ def compare_monthly_ratio_fits(
         test_start=test_start, test_stop=test_stop, candidates=candidates,
         test_weights=test_weights, prior_primary_volume=prior_primary_volume,
     )
-
-
-compare_monthly_ratio_fits.__stability__ = "stable"
 
 
 def derive_monthly_ratios(
@@ -310,19 +289,17 @@ def derive_monthly_ratios(
         if secondary is None:
             exclusions.append(RatioExclusion(month, "missing_associated"))
         elif main:
-            value = _rounded(Fraction(secondary) * multiplier / Fraction(main), kind)
+            with _naming(month):
+                value = _rounded(Fraction(secondary) * multiplier / Fraction(main), kind)
         elif not secondary:
             exclusions.append(RatioExclusion(month, "no_production"))
         elif allow_zero_primary:
             exclusions.append(RatioExclusion(month, "zero_primary"))
         else:
-            raise WellkitError(f"associated volume {secondary} must be zero when primary volume is zero",
+            raise WellkitError(f"associated volume {secondary} must be zero when primary volume is zero (month {month})",
                                code="zero_primary", context={"month": month})
         observations.append(RatioObservation(month, days, cumulative, value))
     return RatioHistory(kind, basis, prior, tuple(observations), balance, tuple(exclusions))
-
-
-derive_monthly_ratios.__stability__ = "stable"
 
 
 def _phase_volumes(records, is_gas, *, phase, allow_gaps=False):
@@ -336,9 +313,10 @@ def _intervals(volumes, origin, balance):
     for month, volume in volumes.items():
         days = (month - origin).days + monthrange(month.year, month.month)[1] / 2
         exact_volume = Fraction(volume)
-        midpoint = _rounded(balance + exact_volume / 2, "mid-interval primary cumulative")
-        balance += exact_volume
-        _rounded(balance, "closing primary cumulative")
+        with _naming(month):
+            midpoint = _rounded(balance + exact_volume / 2, "mid-interval primary cumulative")
+            balance += exact_volume
+            _rounded(balance, "closing primary cumulative")
         yield month, days, midpoint, balance
 
 
@@ -454,10 +432,11 @@ def _validate_history(history):
         ):
             reject(f"{name}.month", row.month, f"the month after {previous}")
         previous = row.month
-        number(row.time_days, f"{name}.time_days", "days")
-        number(row.cumulative_primary, f"{name}.cumulative_primary", volume_unit)
-        if row.value is not None:
-            number(row.value, f"{name}.value", _RATIO_UNITS[history.kind])
+        with _naming(row.month):
+            number(row.time_days, f"{name}.time_days", "days")
+            number(row.cumulative_primary, f"{name}.cumulative_primary", volume_unit)
+            if row.value is not None:
+                number(row.value, f"{name}.value", _RATIO_UNITS[history.kind])
     closing = history.closing_primary_volume
     if not isinstance(closing, Fraction) or closing < 0:
         reject("history.closing_primary_volume", closing, "a nonnegative Fraction")
@@ -609,10 +588,6 @@ def project_monthly_ratios(
     required_basis = basis if fit.kind != "WOR" else None
     required_primary = tuple(volumes.items()) if fit.domain == "cumulative" else None
     return ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)
-
-
-for _operation in (fit_monthly_ratio, project_monthly_ratios):
-    vars(_operation)["__stability__"] = "stable"
 
 
 _warn_on_experimental_exports(__name__)
