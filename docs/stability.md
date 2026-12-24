@@ -211,8 +211,15 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.reservoir.Forecast` | Stable export |
 | `wellkit.reservoir.ForecastState` | Stable export |
 | `wellkit.reservoir.FracturedSlabs` | Stable export |
+| `wellkit.reservoir.GasMaterialBalance` | Stable export |
+| `wellkit.reservoir.GasMaterialBalancePoint` | Stable export |
+| `wellkit.reservoir.GasMaterialBalanceRow` | Stable export |
 | `wellkit.reservoir.InfiniteAquifer` | Stable export |
 | `wellkit.reservoir.InfiniteRadialAquifer` | Stable export |
+| `wellkit.reservoir.KnownInflux` | Stable export |
+| `wellkit.reservoir.MaterialBalancePoint` | Stable export |
+| `wellkit.reservoir.MaterialBalanceRow` | Stable export |
+| `wellkit.reservoir.OilMaterialBalance` | Stable export |
 | `wellkit.reservoir.PSSState` | Stable export |
 | `wellkit.reservoir.PhysicalFit` | Stable export |
 | `wellkit.reservoir.PressureInterval` | Stable export |
@@ -223,6 +230,7 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.reservoir.RadialScales` | Stable export |
 | `wellkit.reservoir.RadialSurfaceRate` | Stable export |
 | `wellkit.reservoir.RateObservation` | Stable export |
+| `wellkit.reservoir.ScaledInflux` | Stable export |
 | `wellkit.reservoir.SealedAquifer` | Stable export |
 | `wellkit.reservoir.TabulatedOptions` | Stable export |
 | `wellkit.reservoir.VariablePSSResult` | Stable export |
@@ -236,6 +244,8 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.reservoir.forecast` | Stable export |
 | `wellkit.reservoir.forecast` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
+| `wellkit.reservoir.gas_material_balance` | Stable export |
+| `wellkit.reservoir.oil_material_balance` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
 | `wellkit.reservoir.productivity` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.radial_mean_rate` | Stable export |

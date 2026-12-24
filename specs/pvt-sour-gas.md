@@ -32,6 +32,9 @@ storage and safety.
 CO₂ and H₂S together stay within 0.557, and the three gases within 0.583. No fraction has a
 default: pass 0 to state that a gas is absent.
 
+With H₂S, the compressibility rests on only six points, all from the set of measurements that is in
+doubt ([Cases and acceptance](#cases-and-acceptance)).
+
 These limits are the extremes of the measurements that the function answers, except for
 pressure and CO₂, which are those of Wichert and Aziz as PetroWiki prints them (154 to 7026
 psia, CO₂ below 54.4 %). They allow H₂S to 73.8 %, but there the reduced temperature of every
@@ -145,6 +148,8 @@ A gas with 64 to 67 % CO₂ is refused. The same equations would be 1 to 6 % low
 **Compressibility.** Cg against the slope of the measured Z between neighbouring pressures of the two
 methane sets: with CO₂, 66 points, mean absolute 1.1 %, −3.3 to +2.2 %; with N₂, 14 points, 1.4 %,
 +0.3 to +2.3 %. The set with H₂S, in doubt, gives 6 points: 3.5 %, +0.4 to +5.6 %.
+Each slope is a parabola through three neighbouring points at least 100 psi apart and at most 1200 psi
+in all.
 
 ### Viscosity was removed
 

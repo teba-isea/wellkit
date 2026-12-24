@@ -797,12 +797,12 @@ def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_
 
     It answers inside the measurements only: CO2 to 0.545, H2S to 0.514, both together
     to 0.557, N2 to 0.252, all three to 0.583, 40-300 degF, 154-7026 psia, Tpr 1.15-3 and
-    Ppr 0.2-15. Z was 1.3 % off on average over 805 measured points, within 2.9 % on nine
+    Ppr 0.2-15. With H2S, ``compressibility_per_psi`` rests on only six points, from a doubtful
+    set of measurements. Z was 1.3 % off on average over 805 measured points, within 2.9 % on nine
     in ten, and from 22.6 % low to 6.4 % high at worst. The worst points lie at or below
-    100 degF. One doubtful set of methane with H2S is 5.9 % off on average and up to 13 %.
+    100 degF. That doubtful set, methane with H2S, is 5.9 % off on average and up to 13 %.
     Density and Bg follow from Z by the gas law and carry its error. Cg was within 3.3 % of
-    80 slopes measured on methane with CO2 or N2, and up to 5.6 % high on the 6 that the
-    doubtful set gives with H2S.
+    80 slopes measured on methane with CO2 or N2, and up to 5.6 % high on the six with H2S.
 
     It gives no viscosity: the equation was up to 16 % low on gas with CO2 or N2, and
     no measurement with H2S was found. The result does not say whether liquid drops out,

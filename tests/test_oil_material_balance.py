@@ -1,21 +1,17 @@
 """Oil material balance through the installed public API: published cases and known answers."""
 import json
 import runpy
-import warnings
 from dataclasses import replace
 from datetime import datetime
-from math import isclose, isfinite, pi
+from math import isclose, pi
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError
-
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
-    from wellkit.reservoir import (InfiniteRadialAquifer, KnownInflux, MaterialBalancePoint,
-                                   ScaledInflux, aquifer_influx, oil_material_balance)
+from wellkit import WellkitError
+from wellkit.reservoir import (InfiniteRadialAquifer, KnownInflux, MaterialBalancePoint,
+                               ScaledInflux, aquifer_influx, oil_material_balance)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "specs/cases/oil-material-balance.json").read_text(encoding="utf-8"))
@@ -45,17 +41,16 @@ def seconds(first, last):
 def virginia_hills(zone, *, printed_bo=False, **changes):
     start = zone["initial_pressure_psig"]
     initial = MaterialBalancePoint(
-        time_s=0, pressure_pa=start * PSI + ATMOSPHERE, cumulative_oil_m3=0,
+        pressure_pa=start * PSI + ATMOSPHERE, cumulative_oil_m3=0,
         cumulative_net_gas_m3=None, cumulative_net_water_m3=0,
         oil_volume_factor_m3_m3=zone["initial_bo"],
         solution_gas_ratio_m3_m3=None, gas_volume_factor_m3_m3=None)
     points = [initial]
-    for date, pressure, oil, water, bo, _, compressibility, _ in zone["rows"]:
+    for _, pressure, oil, water, bo, _, compressibility, _ in zone["rows"]:
         from_compressibility = zone["initial_bo"] * (
             1 + compressibility * 1e-6 * (start - pressure))
         points.append(replace(
-            initial, time_s=seconds(zone["initial_date"], date),
-            pressure_pa=pressure * PSI + ATMOSPHERE, cumulative_oil_m3=oil * 1e3 * BARREL,
+            initial, pressure_pa=pressure * PSI + ATMOSPHERE, cumulative_oil_m3=oil * 1e3 * BARREL,
             cumulative_net_water_m3=water * 1e3 * BARREL,
             oil_volume_factor_m3_m3=bo if printed_bo else from_compressibility))
     saturation = zone["connate_water"]
@@ -69,15 +64,17 @@ def virginia_hills(zone, *, printed_bo=False, **changes):
 def test_virginia_hills(zone):
     result = virginia_hills(zone)
     million = result.oil_in_place_m3 / MILLION
-    assert isclose(million, zone["fitted_million_stb"], abs_tol=0.06)
+    # The least squares of the printed F on the printed expansion, with the misprint of 3470 psig.
+    printed = [(row[5] / 1e3, (3772 if row[7] == 37771 else row[7]) * zone["initial_bo"] / 1e6)
+               for row in zone["rows"]]
+    fitted = sum(f * e for f, e in printed) / sum(e * e for _, e in printed)
+    assert isclose(million, fitted, rel_tol=2e-3)
     # The paper reads its slopes from drawn lines.
     assert isclose(million, zone["printed_million_stb"], rel_tol=0.02)
     low, high = result.oil_in_place_interval_m3
-    assert 2 * result.oil_in_place_m3 - high < zone["printed_million_stb"] * MILLION < high
-    # An equilibrium aquifer would look the same in an undersaturated reservoir.
-    assert low is None
-    assert result.status == "conditional"
-    assert "missing_drive_not_excluded" in result.reasons
+    assert low < zone["printed_million_stb"] * MILLION < high
+    assert result.diagnostics == ("undeclared_drives_not_excluded",)
+    assert result.degrees_of_freedom == len(zone["rows"]) - 1 and result.r_squared > 0.98
     for row, printed in zip(result.rows, zone["rows"], strict=True):
         assert isclose(row.withdrawal_m3 / BARREL / 1e3, printed[5], rel_tol=2e-3)
         expansion = (row.oil_expansion_m3_m3 + row.rock_water_expansion_m3_m3) / zone["initial_bo"]
@@ -89,17 +86,20 @@ def test_virginia_hills(zone):
 def test_virginia_hills_printed_volume_factors(zone):
     # Four decimals of Bo are coarse for so small an expansion, and disagree with the printed co.
     result = virginia_hills(zone, printed_bo=True)
-    assert isclose(result.oil_in_place_m3 / MILLION, zone["fitted_from_printed_bo_million_stb"],
-                   abs_tol=0.06)
-    assert result.status == "conditional"
+    rock_water = ((zone["swcw_per_million_psi"] + zone["cf_per_million_psi"]) * 1e-6
+                  / (1 - zone["connate_water"]))
+    printed = [(row[5] / 1e3, row[4] - zone["initial_bo"]
+                + zone["initial_bo"] * rock_water * (zone["initial_pressure_psig"] - row[1]))
+               for row in zone["rows"]]
+    fitted = sum(f * e for f, e in printed) / sum(e * e for _, e in printed)
+    assert isclose(result.oil_in_place_m3 / MILLION, fitted, rel_tol=2e-3)
 
 
-def test_hope_creek_is_refused_when_the_pressures_are_declared_better():
+def test_hope_creek_bends_when_the_pressures_are_declared_better():
     # Its apparent oil in place climbs from 57 to 72 million STB as it is produced.
     zone = DATA["virginia_hills"]["zones"][1]
     result = virginia_hills(zone, pressure_error_pa=5 * PSI, initial_pressure_error_pa=5 * PSI)
-    assert result.status == "not_determined"
-    assert result.reasons == ("residual_trend", "scatter_above_errors")
+    assert result.trend_probability < 0.1 and result.error_probability < 0.01
 
 
 # Guico: gas cap, influx and injection. Table 1 gives Bt, so Rs is held at Rsi.
@@ -113,7 +113,6 @@ def guico(corrected=True, **changes):
             row |= {key: fixes[row["date"], key] for key in row if (row["date"], key) in fixes}
         ratio = CUBIC_FOOT / BARREL
         points.append(MaterialBalancePoint(
-            time_s=seconds(GUICO["rows"][0][0], row["date"]),
             pressure_pa=row["pressure_psig"] * PSI + ATMOSPHERE,
             cumulative_oil_m3=row["np_million_stb"] * MILLION,
             cumulative_net_gas_m3=row["np_million_stb"] * MILLION * row["rp_scf_stb"] * ratio,
@@ -138,13 +137,12 @@ def test_guico_terms_and_answer():
                        + GUICO["gas_cap_ratio"] * row.gas_cap_expansion_m3_m3, printed[0],
                        abs_tol=6e-5)
         assert isclose(row.withdrawal_m3 / MILLION, printed[1], rel_tol=2e-4)
-    # The paper itself shows that N depends on the aquifer chosen.
-    assert result.status == "conditional"
-    assert result.reasons[0] == "missing_drive_not_excluded"
-    assert isclose(result.oil_in_place_m3 / MILLION, GUICO["fitted_million_stb"], abs_tol=0.06)
+    # The least squares of the printed F on the printed expansion and influx.
+    expansion, withdrawal, influx = np.array([row[:4] for row in GUICO["table_2"]]).T[[0, 1, 3]]
+    fitted = np.linalg.lstsq(np.column_stack([expansion, expansion * influx]), withdrawal)[0][0]
+    assert isclose(result.oil_in_place_m3 / MILLION, fitted, rel_tol=5e-3)
     low, high = result.oil_in_place_interval_m3
-    assert low is None
-    assert 2 * result.oil_in_place_m3 - high < GUICO["printed_million_stb"] * MILLION < high
+    assert low < GUICO["printed_million_stb"] * MILLION < high
     # Uncorrected, the two rows miss the printed F, and the answer barely moves.
     raw = guico(corrected=False)
     missed = [index for index, (row, printed) in enumerate(zip(raw.rows, GUICO["table_2"]))
@@ -153,21 +151,18 @@ def test_guico_terms_and_answer():
     assert isclose(raw.oil_in_place_m3, result.oil_in_place_m3, rel_tol=0.01)
 
 
-def test_guico_refuses_the_wrong_drives():
-    alone = guico(influx=None)
-    assert alone.status == "not_determined" and "residual_trend" in alone.reasons
+def test_guico_with_the_wrong_drives():
+    assert guico().trend_probability > 0.1
+    assert guico(influx=None).trend_probability < 0.01
     # The gas cap cannot stand in for the aquifer, and both cannot be fitted together.
-    assert "unphysical_estimate" in guico(influx=None, gas_cap_ratio=None).reasons
-    both = guico(gas_cap_ratio=None)
-    assert both.status == "not_determined" and "unphysical_estimate" in both.reasons
-    assert both.oil_in_place_m3 is both.gas_cap_ratio is both.influx_multiplier is None
+    for wrong in (guico(influx=None, gas_cap_ratio=None), guico(gas_cap_ratio=None)):
+        assert "unphysical_estimate" in wrong.diagnostics
 
 
 @pytest.mark.parametrize("column", [4, 5])
-def test_guico_refuses_the_aquifers_whose_plots_bend(column):
+def test_guico_bends_with_the_aquifers_whose_plots_bend(column):
     # Fig. 1 of the paper bends up for re/rw = 15 with tD = 0.3t and down for re/rw = 75.
-    result = guico(influx=guico_influx(column))
-    assert result.status == "not_determined" and "residual_trend" in result.reasons
+    assert guico(influx=guico_influx(column)).trend_probability < 0.1
 
 
 def test_guico_influx_from_aquifer_influx():
@@ -186,7 +181,7 @@ def test_guico_influx_from_aquifer_influx():
     for index, (volume, printed) in enumerate(zip(shape, GUICO["table_2"], strict=True)):
         if index != 3:  # 4-30-48: the printed sum is that of 30 November 1948.
             assert isclose(volume / unit / printed[0], printed[5], rel_tol=5e-3)
-    # With wide errors the bend is not clear enough to refuse, and both sums agree.
+    # Both sums give the same line.
     wide = dict(pressure_error_pa=20 * PSI, initial_pressure_error_pa=20 * PSI)
     answer = guico(influx=ScaledInflux(cumulative_shape=(0, *shape)), **wide)
     printed = guico(influx=guico_influx(5), **wide)
@@ -216,7 +211,7 @@ def exact(gas_cap, constant):
         producing = 110 + 9 * index
         oil = withdrawal / (bo + (producing - rs) * bg)
         points.append(MaterialBalancePoint(
-            time_s=3e7 * index, pressure_pa=pressure, cumulative_oil_m3=oil,
+            pressure_pa=pressure, cumulative_oil_m3=oil,
             cumulative_net_gas_m3=producing * oil, cumulative_net_water_m3=water,
             oil_volume_factor_m3_m3=bo,
             solution_gas_ratio_m3_m3=rs, gas_volume_factor_m3_m3=bg))
@@ -239,7 +234,8 @@ def known(points, **changes):
 ])
 def test_exact_histories_return_what_made_them(gas_cap, constant, ratio, influx):
     result = known(exact(gas_cap, constant), gas_cap_ratio=ratio, influx=influx)
-    assert result.status != "not_determined", result.reasons
+    assert result.diagnostics == ("undeclared_drives_not_excluded",)
+    assert isclose(result.r_squared, 1, rel_tol=1e-9)
     assert isclose(result.oil_in_place_m3, N, rel_tol=1e-6)
     assert isclose(result.gas_cap_ratio, gas_cap, rel_tol=1e-5, abs_tol=1e-12)
     assert (result.gas_cap_ratio_interval is None) == (ratio is not None)
@@ -270,17 +266,26 @@ def test_shared_errors_move_the_interval_by_hand():
     assert isclose((high - low) / 2, 2.3646 * 0.1 * slope, rel_tol=1e-3)
 
 
-def test_a_missing_drive_is_refused_and_a_hidden_one_is_marked():
-    ignored = known(exact(0, 1), pressure_error_pa=5e4)
-    assert ignored.status == "not_determined" and "residual_trend" in ignored.reasons
-    assert ignored.oil_in_place_m3 is None and ignored.rows[0].residual_m3 is None
-    assert known(exact(M, 0), pressure_error_pa=5e4).status == "not_determined"
+def test_an_ignored_drive_makes_the_line_too_high_with_limits_that_miss():
+    for ignored in (known(exact(0, 1), pressure_error_pa=5e4), known(exact(M, 0))):
+        low, _ = ignored.oil_in_place_interval_m3
+        assert low > N and ignored.r_squared > 0.98
+        assert ignored.diagnostics == ("undeclared_drives_not_excluded",)
 
 
-def test_small_drop_and_few_points():
+def test_a_missing_drive_with_a_steady_decline_leaves_a_straight_line():
+    points, _, _, *errors = EVALUATION["history"](
+        np.random.default_rng(0), saturated=True, drop=4e6, count=7, water=0.6,
+        aquifer="linear", curve=0.95, noise=1)
+    result = EVALUATION["balance"](points, None, *errors)
+    assert result.oil_in_place_m3 > 1.3 * EVALUATION["OIL"] and result.r_squared > 0.99
+
+
+def test_large_errors_and_few_points():
     points = exact(0, 0)
     vague = known(points, pressure_error_pa=2e6)
-    assert vague.status == "not_determined" and "small_pressure_drop" in vague.reasons
+    low, high = vague.oil_in_place_interval_m3
+    assert low < 0.7 * N and high > 1.3 * N
     with pytest.raises(WellkitError) as caught:
         known(points[:4])
     assert caught.value.code == "insufficient_observations"
@@ -291,59 +296,17 @@ def test_gas_cap_that_expands_like_the_aquifer_is_inseparable():
     points = exact(M, 0)
     shape = [0, *(row.gas_cap_expansion_m3_m3 + row.rock_water_expansion_m3_m3
                   for row in known(points, gas_cap_ratio=M).rows)]
-    result = known(points, gas_cap_ratio=None, influx=ScaledInflux(cumulative_shape=shape))
-    assert result.status == "not_determined" and result.reasons == ("inseparable_terms",)
-    assert result.error_probability is None and len(result.rows) == 8
-
-
-def test_a_hidden_aquifer_with_a_steady_decline_is_never_a_confident_answer():
-    # The pressures fall so evenly that the influx follows the expansion of the oil: the line
-    # looks straight and its N is over half too high.
-    estimate = EVALUATION["balance"]
-    for seed in range(5):
-        points, _, *errors = EVALUATION["history"](
-            np.random.default_rng(seed), saturated=True, drop=4e6, count=7, water=0.6,
-            aquifer="linear", curve=0.95, noise=1)
-        result = estimate(points, None, *errors)
-        assert result.status != "estimated"
-        if result.status == "conditional":
-            assert result.oil_in_place_m3 > 1.3 * EVALUATION["OIL"]
-            low, _ = result.oil_in_place_interval_m3
-            assert low is None or low < EVALUATION["OIL"]
-
-
-@pytest.mark.parametrize("hidden", ["linear", "radial", "sealed", "radial and gas cap"])
-def test_the_lower_limit_allows_for_drives_left_out(hidden):
-    rng, answers = np.random.default_rng(31), 0
-    for _ in range(40):
-        points, _, *errors = EVALUATION["history"](rng, **EVALUATION["random_world"](rng, hidden))
-        result = EVALUATION["balance"](points, None, *errors)
-        assert result.status != "estimated"
-        if result.status == "conditional":
-            answers += 1
-            low, _ = result.oil_in_place_interval_m3
-            assert low is None or low < EVALUATION["OIL"]
-    assert answers
-
-
-def test_an_accurate_history_gives_a_lower_limit_and_an_estimate():
-    result = known(exact(0, 0))
-    low, high = result.oil_in_place_interval_m3
-    assert result.status == "estimated" and result.reasons == ()
-    assert N / 1.25 < low < N < high
+    with pytest.raises(WellkitError) as caught:
+        known(points, gas_cap_ratio=None, influx=ScaledInflux(cumulative_shape=shape))
+    assert (caught.value.code, caught.value.field) == ("dependent_terms", "points")
 
 
 def test_synthetic_histories_with_errors():
     rows = EVALUATION["measure"](20, seed=7)
-    for name, row in rows.items():
-        # A confident answer that misses the truth and is off by more than 10 %.
-        assert row["wrong"] <= 0.1, name
-    for name in ("solution gas", "known gas cap 0.4", "scaled influx"):
-        assert rows[name]["answered"] >= 0.95 and rows[name]["covered"] >= 0.85, name
+    for name in ("undersaturated", "solution gas", "known gas cap 0.4", "scaled influx"):
+        assert rows[name]["covered"] >= 0.85 and abs(rows[name]["median"]) < 5, name
     for name in ("influx 0.5 ignored", "influx 1.0 ignored", "gas cap 0.4 ignored"):
-        assert rows[name]["answered"] <= 0.1, name
-    hidden = rows["equilibrium aquifer 0.5 ignored, undersaturated"]
-    assert hidden["conditional"] == hidden["answered"]
+        assert rows[name]["covered"] == 0 and rows[name]["median"] > 30, name
 
 
 POINTS = exact(0, 0)
@@ -358,11 +321,9 @@ def swap(index, **values):
 @pytest.mark.parametrize(("points", "changes", "code", "field"), [
     (5, {}, "invalid_observation", "points"),
     ([*POINTS[:4], None, *POINTS[5:]], {}, "invalid_observation", "points[4]"),
-    ([replace(POINTS[0], time_s=index) for index in range(1025)], {}, "history_limit", "points"),
+    ([POINTS[0] for index in range(1025)], {}, "history_limit", "points"),
     (swap(2, pressure_pa=0), {}, "invalid_observation", "points[2].pressure_pa"),
     (swap(2, pressure_pa=float("nan")), {}, "invalid_observation", "points[2].pressure_pa"),
-    (swap(0, time_s=1), {}, "invalid_observation", "points[0].time_s"),
-    (swap(4, time_s=9e7), {}, "invalid_time", "points[4].time_s"),
     (swap(3, gas_volume_factor_m3_m3=None), {}, "invalid_observation", "points[3]"),
     ([NO_GAS[0], *POINTS[1:]], {}, "invalid_observation", "points[1]"),
     (swap(0, cumulative_oil_m3=1), {}, "invalid_observation", "points[0].cumulative_oil_m3"),
@@ -394,11 +355,10 @@ def test_rejections(points, changes, code, field):
     assert str(caught.value).startswith(f"{code}: ")
 
 
-def test_flat_history_gives_a_reason_and_no_number():
+def test_flat_history_is_refused():
     flat = [replace(point, pressure_pa=25e6, oil_volume_factor_m3_m3=1.33,
                     solution_gas_ratio_m3_m3=110, gas_volume_factor_m3_m3=0.0045)
             for point in POINTS]
-    result = known(flat)
-    assert result.status == "not_determined"
-    assert set(result.reasons) == {"small_pressure_drop", "inseparable_terms"}
-    assert all(isfinite(row.withdrawal_m3) for row in result.rows)
+    with pytest.raises(WellkitError) as caught:
+        known(flat)
+    assert caught.value.code == "dependent_terms"

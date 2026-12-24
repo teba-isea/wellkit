@@ -259,6 +259,23 @@ REQUESTS = {
         "options": reservoir.TabulatedOptions(max_evaluations=5000),
     },
     "reservoir.productivity": {"well": WELL},
+    "reservoir.oil_material_balance": {
+        "points": tuple(reservoir.MaterialBalancePoint(
+            pressure_pa=2.5e7 - 1e6 * i, cumulative_oil_m3=1e4 * i, cumulative_net_gas_m3=1.2e6 * i,
+            cumulative_net_water_m3=0, oil_volume_factor_m3_m3=1.3 - 0.01 * i,
+            solution_gas_ratio_m3_m3=110 - 5 * i, gas_volume_factor_m3_m3=0.0045 + 2e-4 * i)
+            for i in range(7)),
+        "water_volume_factor_m3_m3": 1.0, "connate_water_saturation": 0.2,
+        "water_compressibility_per_pa": 4e-10, "rock_compressibility_per_pa": 6e-10,
+        "gas_cap_ratio": 0, "pressure_error_pa": 5e4, "initial_pressure_error_pa": 5e4,
+        "production_relative_error": 0.01, "influx": reservoir.ScaledInflux(
+            cumulative_shape=(0, 10, 30, 70, 130, 200, 290))},
+    "reservoir.gas_material_balance": {
+        "points": tuple(reservoir.GasMaterialBalancePoint(
+            pressure_pa=pressure, z_factor=z, cumulative_gas_m3=gas)
+            for pressure, z, gas in ((2.5e7, 0.91, 0), (2.2e7, 0.89, 3e7), (1.9e7, 0.88, 6.2e7))),
+        "pressure_error_pa": 1e5, "initial_pressure_error_pa": 1e5,
+        "production_relative_error": 0.01, "z_relative_error": 0.005},
     "reservoir.aquifer_influx": {
         "times_s": (0.0, 2.6e6, 5.2e6), "boundary_pressures_pa": (2e7, 1.99e7, 1.97e7),
         "initial_pressure_pa": 2e7, "aquifer": AQUIFER},

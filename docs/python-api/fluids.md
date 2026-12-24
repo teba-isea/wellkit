@@ -441,6 +441,8 @@ Z, volume factor, density and compressibility of a gas with CO₂, H₂S or N₂
 
 It answers only inside the measurements: CO₂ to 0.545, H₂S to 0.514, both together to 0.557, N₂ to 0.252, the three to 0.583, 40–300 °F, 154–7026 psia, Tpr 1.15–3 and Ppr 0.2–15. Gas with much H₂S below about 80 °F is refused by its Tpr.
 
+**With H₂S, `compressibility_per_psi` rests on only six points, from a doubtful set of measurements.** Z has far more evidence, in the table below.
+
 Error of Z against published measurements:
 
 | Gases | Points | Mean absolute | Extremes |
@@ -459,7 +461,7 @@ The first five rows are probably the data of the method itself. They leave out o
 
 **The published adjustment has a disputed sign.** In the corrected pressure, [PetroWiki](https://petrowiki.spe.org/Real_gases) prints a minus before B(1 − B)ε. A [lecture of King Saud University](https://faculty.ksu.edu.sa/sites/default/files/pge_362_lecture6_0.pdf), with a solved example, and a [thesis of Texas Tech](https://web.archive.org/web/2018/https://ttu-ir.tdl.org/bitstream/handle/2346/15386/NeerajKumarMastersThesis.pdf) print a plus. The original paper was not read. Wellkit uses the plus: above 30 % H₂S its mean absolute error of Z is 1.70 %, against 1.93 % with the minus.
 
-Density and volume factor follow from Z by the gas law and carry its error. Compressibility was within 3.3 % of 80 slopes measured on methane with CO₂ or N₂. The doubtful set gives the only 6 slopes with H₂S: there it was 0.4 to 5.6 % high.
+Density and volume factor follow from Z by the gas law and carry its error. Compressibility was within 3.3 % of 80 slopes measured on methane with CO₂ or N₂. With H₂S it was 0.4 to 5.6 % high on the only six slopes, from the doubtful set, read from pressures at least 100 psi apart.
 
 **It gives no viscosity.** The equation of `gas_from_gravity` was 7 % low on average with N₂ and 11 % low with 10 % CO₂, at worst 16 %, and no open measurement with H₂S was found. Use a measured viscosity. The value of `gas_from_gravity` is for sweet gas.
 
