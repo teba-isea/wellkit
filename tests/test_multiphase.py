@@ -5,7 +5,7 @@ from sys import float_info
 
 import pytest
 
-from wellkit import WellkitError, call, decline, multiphase as mp, production
+from wellkit import WellkitError, decline, multiphase as mp, production
 
 
 JAN = date(2024, 1, 1)
@@ -163,12 +163,3 @@ def test_numeric_range_errors_for_inputs_intervals_rates_and_cumulative(primary,
     with pytest.raises(WellkitError) as caught:
         mp.forecast_oil(primary, gor=gor, wor=mp.ConstantRatio("WOR", 0), gas_basis=BASIS)
     assert caught.value.code == "numeric_range"
-
-
-@pytest.mark.parametrize("request_part,field", [
-    ({"primary": {"wellkit": "0", "type": "multiphase.PrimaryCurve", "data": {
-        "curve": {"wellkit": "0", "type": "decline.SmoothTHM", "data": {}}}}}, "primary.curve"),
-])
-def test_experimental_continuous_options_are_refused_by_call(request_part, field):
-    error = call("multiphase.forecast_oil_continuous", request_part)["error"]
-    assert (error["code"], error["field"]) == ("experimental_operation", field)

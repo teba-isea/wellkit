@@ -10,7 +10,7 @@ from logging import getLogger
 from math import exp, isfinite
 from statistics import median
 from sys import float_info
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, NoReturn
 
 from . import decline
 from ._errors import WellkitError, _naming
@@ -26,90 +26,40 @@ from ._kernels.decline.arps_monthly import (
 )
 from ._kernels.decline.arps_monthly import prepare as _prepare
 from ._kernels.decline.conventions import effective_to_nominal as _effective_to_nominal
-from ._kernels.decline.monthly_modular import (
-    ModularMonthlyForecast,
-    MonthlyExponential,
-    MonthlyFitDiagnostics,
-    MonthlyObjective,
-    MonthlyTHM,
-    MonthlyWindow,
-    THMRecipeP,
-    _workflow as _modular_forecast,
-)
+from ._kernels.decline.monthly_thm import MonthlyTHMFit as _MonthlyTHMFit
+from ._kernels.decline.monthly_thm import fit_first_peak as _fit_first_peak
 from ._kernels.decline.segmented_thm import _Segment
-from ._renamed import _deprecated, _renamed_arguments
+from ._removed import refuse_removed_attribute as _refuse_removed_attribute
+from ._removed import refuse_removed_member as _refuse_removed_member
+from ._removed import refuse_removed_method as _refuse_removed_method
+from ._removed import refuses_removed_arguments as _refuses_removed_arguments
 from ._validation import _iterable
 from ._warnings import _experimental_property, _mark_tiers
 
 __stability__ = "stable"
 
 __all__ = [
-    "AssumedDeclineForecast",
     "AvailabilityForecast",
     "AvailabilityVolume",
-    "AverageParts",
-    "ModularMonthlyForecast",
     "MonthlyComparison",
     "MonthlyComparisonRow",
-    "MonthlyExponential",
     "MonthlyFallbackForecast",
-    "MonthlyFitDiagnostics",
     "MonthlyForecast",
-    "MonthlyObjective",
-    "MonthlyTHM",
-    "MonthlyWindow",
     "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
     "ScenarioVolume",
-    "THMRecipeP",
     "VolumeCalibration",
     "VolumeInterval",
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
-    "forecast_monthly_assumed_decline",
-    "forecast_monthly_modular",
     "forecast_monthly_with_availability",
     "forecast_monthly_with_fallback",
     "persist_monthly",
     "project_monthly_from_recent_rates",
     "volume_prediction_interval",
 ]
-
-
-for _record in (ModularMonthlyForecast, MonthlyExponential, MonthlyFitDiagnostics,
-                MonthlyObjective, MonthlyTHM, MonthlyWindow, THMRecipeP):
-    _record.__module__ = __name__
-
-
-def forecast_monthly_modular(
-    history: Iterable[decline.MonthlyVolume],
-    model: MonthlyExponential | MonthlyTHM | THMRecipeP,
-    *,
-    as_of: date,
-    months: int,
-    objective: MonthlyObjective | None = None,
-    window: MonthlyWindow | None = None,
-    zeros: Literal["retain", "reject"] | None = None,
-    fallback: Literal["raise", "persistence"] = "raise",
-    max_nfev: int | None = None,
-) -> ModularMonthlyForecast:
-    """Fit complete monthly average rates and integrate future calendar months.
-
-    The first selected midpoint is age zero. NumPy and SciPy are direct
-    dependencies imported only when a fit is solved.
-    Pass THMRecipeP to select its fixed window, objective and zero policy.
-    Set MonthlyTHM.gaps to "skip" to fit available observations on the
-    original calendar midpoint clock.
-
-    Deprecated. The next minor release removes this function and its records.
-    """
-    _deprecated("forecast_monthly_modular", "forecast_monthly_with_fallback")
-    return _modular_forecast(
-        history, model, as_of=as_of, months=months, objective=objective, window=window,
-        zeros=zeros, fallback=fallback, max_nfev=max_nfev,
-    )
 
 
 @dataclass(frozen=True)
@@ -623,97 +573,23 @@ def project_monthly_from_recent_rates(
     return tuple(rows)
 
 
-@dataclass(frozen=True)
-class AssumedDeclineForecast:
-    """Experimental volumes from an assumed decline of the rate above an earlier base."""
-
-    as_of: date
-    last_observed: decline.MonthlyVolume
-    peak_month: date
-    peak_rate_bbl_day: float
-    base_rate_bbl_day: float
-    base_used_months: tuple[date, ...]
-    excess_rate_bbl_day: float
-    first_year_loss: float
-    b: float
-    base_months: int
-    status: Literal["assumed_decline", "persistence"]
-    reason: Literal["last_rate_at_or_below_base"] | None
-    forecast: tuple[ScenarioVolume, ...]
-    fitted: Literal[False] = field(default=False, init=False)
-    notice: str = field(
-        default="Assumed-decline fallback, not a fitted curve. The cause of the jump is not verified.",
-        init=False,
-    )
-    volume_unit: str = field(default="bbl", init=False)
-    rate_unit: str = field(default="bbl/d", init=False)
-    volume_basis: str = field(default="surface", init=False)
-
-    @property
-    def months_since_last_observation(self) -> int:
-        """Calendar distance from the last reported month to the cutoff."""
-        month = self.last_observed.month
-        return (self.as_of.year - month.year) * 12 + self.as_of.month - month.month
-
-
-def forecast_monthly_assumed_decline(
-    history: Iterable[decline.MonthlyVolume],
-    *,
-    as_of: date,
-    months: int,
-    first_year_loss: float = 0.65,
-    b: float = 1.0,
-    base_months: int = 12,
-) -> AssumedDeclineForecast:
-    """Experimental forecast after a recent jump: an assumed decline, not a fitted curve.
-
-    The base is the median rate of up to base_months reported months before the
-    latest highest rate. The part of the last rate above the base declines from
-    that peak month and loses first_year_loss, a fraction in (0, 1), in one year
-    with Arps exponent b in [0, 1]. The base stays flat. A last rate at or below
-    the base is repeated. The history needs three positive months.
-
-    as_of selects production months. The function does not know when a volume was
-    published or revised. For a historical forecast, supply only the volumes and
-    revisions available at that cutoff.
-
-    The 0.65 default is the middle of the 60 to 70 % first-year decline that EIA
-    reported for Eagle Ford wells in 2014. It was not tuned.
-
-    Deprecated. The next minor release removes this function and its record.
-    """
-    _deprecated("forecast_monthly_assumed_decline", "forecast_monthly_with_fallback")
-    return _assumed_decline(history, as_of=as_of, months=months, first_year_loss=first_year_loss,
-                            b=b, base_months=base_months)
+# The assumed decline: loss of the rate above the base in the first year, Arps b and months of the base.
+_FIRST_YEAR_LOSS = 0.65
+_ASSUMED_B = 1.0
+_BASE_MONTHS = 12
 
 
 def _assumed_decline(
-    history: Iterable[decline.MonthlyVolume],
-    *,
-    as_of: date,
-    months: int,
-    first_year_loss: float,
-    b: float,
-    base_months: int,
-) -> AssumedDeclineForecast:
+    history: Iterable[decline.MonthlyVolume], *, as_of: date, months: int
+) -> tuple[Literal["assumed_decline", "last_rate"], tuple[ScenarioVolume, ...]]:
+    """Decline the part of the last rate above an earlier base, or repeat a last rate at the base.
+
+    The base is the median rate of up to 12 reported months before the latest highest rate. The part
+    above it declines from that peak month and loses 65 % in one year with b = 1: the middle of the
+    60 to 70 % first-year decline that EIA reported for Eagle Ford wells in 2014. It was not tuned.
+    """
     stop = _forecast_start(as_of, months)
-    if not _finite_number(first_year_loss) or not 0 < first_year_loss < 1:
-        raise WellkitError(
-            "first_year_loss must be a fraction between zero and one",
-            code="invalid_effective",
-            field="first_year_loss",
-        )
-    if not _finite_number(b) or not 0 <= b <= 1:
-        raise WellkitError("b must be between zero and one", code="invalid_b", field="b")
-    if type(base_months) is not int or base_months < 1:
-        raise WellkitError(
-            "base_months must be a positive integer", code="invalid_window", field="base_months"
-        )
     rows = _prepare(history, stop=stop).observations
-    if sum(row.volume_bbl > 0 for row in rows) < 3:
-        raise WellkitError(
-            "an assumed decline needs three positive months", code="insufficient_data"
-        )
     rates = tuple(
         float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] for row in rows
     )
@@ -721,65 +597,39 @@ def _assumed_decline(
         raise WellkitError("monthly average rate rounds to zero", code="numeric_range")
 
     peak = max(range(len(rates)), key=lambda index: (rates[index], index))
-    first = max(0, peak - base_months)
-    base = median(rates[first:peak]) if peak else 0.0
+    base = median(rates[max(0, peak - _BASE_MONTHS):peak]) if peak else 0.0
     excess = rates[-1] - base
     last = rows[-1]
-    if excess > 0:
-        status, reason = "assumed_decline", None
-        nominal = _effective_to_nominal(first_year_loss, interval=365.25, b=b)
-        curve = _Segment(0, nominal, float(b))
-        origin = _month_middle(rows[peak].month)
-        last_decay, _ = curve.state(_month_middle(last.month) - origin)
-        projected = []
-        begin = stop
-        for _ in range(months):
-            end = _next(begin)
-            decay, _ = curve.state(_month_middle(begin) - origin)
-            volume = (base + excess * exp(last_decay - decay)) * (end - begin).days
-            if not isfinite(volume) or volume == 0:
-                raise WellkitError(
-                    "projected volume is outside floating-point range", code="numeric_range"
-                )
-            projected.append(ScenarioVolume(end - timedelta(days=1), volume))
-            begin = end
-    else:
-        status, reason = "persistence", "last_rate_at_or_below_base"
-        reference = _persistence_forecast(
-            last, as_of=as_of, forecast_start=stop, months=months
-        )
-        projected = [ScenarioVolume(row.month_end, row.persistence_bbl) for row in reference.rows]
-    return AssumedDeclineForecast(
-        as_of=as_of,
-        last_observed=last,
-        peak_month=rows[peak].month,
-        peak_rate_bbl_day=rates[peak],
-        base_rate_bbl_day=base,
-        base_used_months=tuple(row.month for row in rows[first:peak]),
-        excess_rate_bbl_day=excess,
-        first_year_loss=float(first_year_loss),
-        b=float(b),
-        base_months=base_months,
-        status=status,
-        reason=reason,
-        forecast=tuple(projected),
-    )
+    if excess <= 0:
+        return "last_rate", _last_rate(last, as_of=as_of, forecast_start=stop, months=months)
+
+    curve = _Segment(0, _effective_to_nominal(_FIRST_YEAR_LOSS, interval=365.25, b=_ASSUMED_B), _ASSUMED_B)
+    origin = _month_middle(rows[peak].month)
+    last_decay, _ = curve.state(_month_middle(last.month) - origin)
+    projected = []
+    begin = stop
+    for _ in range(months):
+        end = _next(begin)
+        decay, _ = curve.state(_month_middle(begin) - origin)
+        volume = (base + excess * exp(last_decay - decay)) * (end - begin).days
+        if not isfinite(volume) or volume == 0:
+            raise WellkitError("projected volume is outside floating-point range", code="numeric_range")
+        projected.append(ScenarioVolume(end - timedelta(days=1), volume))
+        begin = end
+    return "assumed_decline", tuple(projected)
 
 
-@dataclass(frozen=True)
-class AverageParts:
-    """Experimental: the two forecasts that an average gives equal weight, month by month."""
-
-    fit: "MonthlyFallbackForecast"
-    fallback: "MonthlyFallbackForecast"
+def _last_rate(last: decline.MonthlyVolume, **request) -> tuple[ScenarioVolume, ...]:
+    rows = _persistence_forecast(last, **request).rows
+    return tuple(ScenarioVolume(row.month_end, row.persistence_bbl) for row in rows)
 
 
 @dataclass(frozen=True)
 class MonthlyFallbackForecast:
     """Monthly surface oil volumes, the method that produced them and reasons to doubt them.
 
-    ``source`` says what issued the volumes: ``fit``, one fitted curve; ``average``, the mean of
-    a fitted curve and a fallback; ``assumed_decline`` or ``last_rate``, a fallback alone.
+    ``source`` says what issued the volumes: ``fit``, one fitted curve; ``assumed_decline`` or
+    ``last_rate``, a fallback without a curve.
     Later releases may add methods, sources and codes, so handle a value you do not know.
 
     ``diagnostics`` names reasons to doubt the answer. The first three describe the history,
@@ -794,16 +644,15 @@ class MonthlyFallbackForecast:
     - ``kept_fixed_fit``: the lease-scaled fit failed and Recipe P supplied the curve.
 
     ``curve_parameters`` and ``parameters_at_bound`` describe the fitted curve only, and are empty
-    without one. With any ``source`` other than ``fit`` that curve is one part of the forecast, so
-    its parameters do not reproduce the volumes. They never carry the date of age zero.
+    without one. They do not carry the date of age zero.
 
     The record does not say how wrong the forecast can be. The fields are stable. The wording of
-    ``fit_failure_message`` is not. Every property is experimental and stays out of JSON.
+    ``fit_failure_message`` is not. ``kept_fixed_fit_reason`` is experimental and stays out of JSON.
     """
 
     as_of: date
-    method: Literal["lease_scaled", "average", "fixed"]
-    source: Literal["average", "fit", "assumed_decline", "last_rate"]
+    method: Literal["lease_scaled"]
+    source: Literal["fit", "assumed_decline", "last_rate"]
     last_observed: decline.MonthlyVolume
     months_since_last_observation: int
     forecast: tuple[ScenarioVolume, ...]
@@ -812,7 +661,6 @@ class MonthlyFallbackForecast:
     diagnostics: tuple[str, ...]
     curve_parameters: tuple[tuple[str, float], ...]
     parameters_at_bound: tuple[tuple[str, Literal["lower", "upper"]], ...]
-    _detail: object = field(default=None, repr=False, compare=False)
     _kept_fixed_fit_reason: str | None = field(default=None, repr=False, compare=False)
 
     def __setstate__(self, state: dict) -> None:
@@ -823,75 +671,22 @@ class MonthlyFallbackForecast:
             )
         self.__dict__.update(state)
 
-    @_experimental_property
-    def detail(
-        self,
-    ) -> AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast | None:
-        """Deprecated. Original record of what issued the volumes. None on a result loaded from JSON."""
-        _deprecated("detail", "source, curve_parameters and diagnostics")
-        return self._detail
+    def __getattr__(self, name: str) -> NoReturn:
+        _refuse_removed_member(name)
 
     @_experimental_property
     def kept_fixed_fit_reason(self) -> str | None:
         """Experimental. Why the lease-scaled fit was not used. A result loaded from JSON keeps only the code."""
         return self._kept_fixed_fit_reason
 
-    @_experimental_property
-    def fitted(self) -> bool:
-        """Deprecated. Use source."""
-        _deprecated("fitted", 'source == "fit"')
-        return self.source == "fit"
 
-    @_experimental_property
-    def starting_rate_range(self) -> Literal["fixed", "lease_scaled"] | None:
-        """Deprecated. Use method and the kept_fixed_fit code."""
-        _deprecated("starting_rate_range", "method and the kept_fixed_fit code in diagnostics")
-        if self.source != "fit":
-            return None
-        return "fixed" if self.method == "fixed" or "kept_fixed_fit" in self.diagnostics else "lease_scaled"
-
-    @_experimental_property
-    def notice(self) -> str:
-        """Deprecated. Use source and diagnostics."""
-        _deprecated("notice", "source and diagnostics")
-        scope = "Added wells are not forecast."
-        if self.source == "fit":
-            return scope
-        if self.source == "average":
-            text = (
-                "Mean of a fitted curve and a fallback forecast, not a decline curve. "
-                f"It has no parameters or ultimate recovery. {scope}"
-            )
-            if len(self.forecast) > 12:
-                text += (
-                    " Its sealed test covers six months. At 24 months or more, the fitted "
-                    "curve alone had a lower total error in recent periods. Use lease_scaled."
-                )
-            return text
-        return f"Fallback forecast, not a fitted curve. {scope}"
-
-
-class _FormerChoice(str):
-    """A method given through starting_rate_range, which has already warned."""
-
-
-def _former_choice(value: object) -> _FormerChoice:
-    if not isinstance(value, str) or value not in ("lease_scaled", "average", "auto", "fixed"):
-        raise WellkitError(
-            "starting_rate_range must be 'lease_scaled', 'average', 'auto' or 'fixed'",
-            code="invalid_starting_rate_range",
-            field="starting_rate_range",
-        )
-    return _FormerChoice(value)
-
-
-@_renamed_arguments(starting_rate_range=("method", _former_choice))
+@_refuses_removed_arguments("production.forecast_monthly_with_fallback")
 def forecast_monthly_with_fallback(
     history: Iterable[decline.MonthlyVolume],
     *,
     as_of: date,
     months: int,
-    method: Literal["recommended", "lease_scaled", "average", "auto", "fixed"] = "recommended",
+    method: Literal["recommended", "lease_scaled"] = "recommended",
 ) -> MonthlyFallbackForecast:
     """Fit a decline curve, or issue an assumed decline or the last rate after a fit refusal.
 
@@ -904,15 +699,10 @@ def forecast_monthly_with_fallback(
     release, with a changelog entry. lease_scaled always keeps its calculation.
 
     lease_scaled bounds the starting rate by the highest reported rate. It tries
-    that second fit only after Recipe P succeeds, and keeps Recipe P if the
-    second fit fails.
-
-    average, auto and fixed are experimental and deprecated. The next minor
-    release removes them. average is the mean of the lease_scaled curve and the
-    fallback, month by month, and not a decline curve. fixed is Recipe P. auto
-    uses lease_scaled only when the highest reported calendar-day rate through
-    as_of is over 10,000 bbl/d, the upper starting-rate bound of Recipe P, and
-    otherwise fixed.
+    that second fit only after Recipe P, a fit with a starting rate of 10 to
+    10,000 bbl/d, succeeds, and keeps Recipe P if the second fit fails. After a
+    refusal of Recipe P, the last rate above an earlier base loses 65 % in its
+    first year, or the last rate is repeated.
 
     One sealed test covers the default: Texas oil leases, six months ahead. The
     median error of a lease was 31.8 % and the total was 8.0 % low. Under 1 bbl/d
@@ -922,71 +712,31 @@ def forecast_monthly_with_fallback(
     The function gives no range of error, does not know whether the well will
     keep producing, and does not forecast added wells.
     """
-    if not isinstance(method, str) or method not in (
-        "recommended", "lease_scaled", "average", "auto", "fixed"
-    ):
-        raise WellkitError(
-            "method must be 'recommended', 'lease_scaled', 'average', 'auto' or 'fixed'",
-            code="invalid_method",
-            field="method",
-        )
-    if method == "recommended":
-        method = "lease_scaled"
-    if method != "lease_scaled" and not isinstance(method, _FormerChoice):
-        # One frame more than usual: the wrapper that accepts the former option name.
-        _deprecated(f"method={method!r}", "method='lease_scaled'", stacklevel=4)
-    method = str(method)
+    if not isinstance(method, str) or method not in ("recommended", "lease_scaled"):
+        _refuse_removed_method(method)
+        raise WellkitError("method must be 'recommended' or 'lease_scaled'",
+                           code="invalid_method", field="method")
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
-    recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
     try:
-        fit = _modular_forecast(
-            rows, recipe, as_of=as_of, months=months, objective=None, window=None, zeros=None,
-            fallback="raise", max_nfev=400,
-        )
+        fit = _fit_first_peak(rows, as_of=as_of, months=months)
     except WellkitError as error:
         if error.code not in ("insufficient_data", "fit_failed", "numeric_range", "missing_month"):
             raise
-        source, forecast, detail = _fallback(rows, as_of, months)
-        return _fallback_result(
-            rows, _resolved(method, rows, as_of), source, forecast, detail, as_of=as_of,
-            failure_code=error.code, failure_message=str(error),
-        )
-
-    method = _resolved(method, rows, as_of)
-    kept = None
-    if method != "fixed":
-        fit, kept = _lease_scaled_fit(rows, fit)
+        source, forecast = _fallback(rows, as_of, months)
+        return _fallback_result(rows, source, forecast, as_of=as_of, failure=error)
+    fit, kept = _lease_scaled_fit(rows, fit, as_of=as_of, months=months)
     forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
-    if method != "average":
-        return _fallback_result(rows, method, "fit", forecast, fit, as_of=as_of, kept=kept)
-    curve = _fallback_result(rows, "lease_scaled", "fit", forecast, fit, as_of=as_of, kept=kept)
-    parts = AverageParts(curve, _fallback_result(
-        rows, method, *_fallback(rows, as_of, months), as_of=as_of
-    ))
-    # Halving each part first cannot overflow.
-    mean = tuple(
-        ScenarioVolume(one.month_end, one.volume_bbl / 2 + other.volume_bbl / 2)
-        for one, other in zip(parts.fit.forecast, parts.fallback.forecast, strict=True)
-    )
-    return _fallback_result(rows, method, "average", mean, parts, as_of=as_of, kept=kept)
-
-
-def _resolved(method: str, rows: tuple[decline.MonthlyVolume, ...], as_of: date) -> str:
-    if method != "auto":
-        return method
-    return "lease_scaled" if _reported_rate_over(rows, as_of, 10_000) else "fixed"
+    return _fallback_result(rows, "fit", forecast, as_of=as_of, fit=fit, kept=kept)
 
 
 def _fallback_result(
     rows: tuple[decline.MonthlyVolume, ...],
-    method: str,
-    source: str,
+    source: Literal["fit", "assumed_decline", "last_rate"],
     forecast: tuple[ScenarioVolume, ...],
-    detail: AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast,
     *,
     as_of: date,
-    failure_code: str | None = None,
-    failure_message: str | None = None,
+    fit: _MonthlyTHMFit | None = None,
+    failure: WellkitError | None = None,
     kept: str | None = None,
 ) -> MonthlyFallbackForecast:
     """Describe volumes already issued from a history that the issuing method validated."""
@@ -1003,77 +753,46 @@ def _fallback_result(
         ("beyond_tested_horizon", len(forecast) > 6),
         ("kept_fixed_fit", kept is not None),
     ) if applies)
-    curve = detail.fit._detail if isinstance(detail, AverageParts) else detail
-    fit = curve.fit if isinstance(curve, ModularMonthlyForecast) else None
     return MonthlyFallbackForecast(
         as_of=as_of,
-        method=method,
+        method="lease_scaled",
         source=source,
         last_observed=last,
         months_since_last_observation=elapsed,
         forecast=forecast,
-        fit_failure_code=failure_code,
-        fit_failure_message=failure_message,
+        fit_failure_code=failure.code if failure else None,
+        fit_failure_message=str(failure) if failure else None,
         diagnostics=diagnostics,
         curve_parameters=fit.parameters if fit else (),
         parameters_at_bound=fit.active_bounds if fit else (),
-        _detail=detail,
         _kept_fixed_fit_reason=kept,
     )
 
 
 def _fallback(
     rows: tuple[decline.MonthlyVolume, ...], as_of: date, months: int
-) -> tuple[str, tuple[ScenarioVolume, ...], AssumedDeclineForecast | PersistenceForecast]:
+) -> tuple[Literal["assumed_decline", "last_rate"], tuple[ScenarioVolume, ...]]:
     if sum(row.volume_bbl > 0 for row in rows if row.month <= as_of) >= 3:
         try:
-            assumed = _assumed_decline(
-                rows, as_of=as_of, months=months, first_year_loss=0.65, b=1.0, base_months=12
-            )
+            return _assumed_decline(rows, as_of=as_of, months=months)
         except WellkitError as error:
             if error.code != "numeric_range":
                 raise
-        else:
-            source = "assumed_decline" if assumed.status == "assumed_decline" else "last_rate"
-            return source, assumed.forecast, assumed
-
-    reference = persist_monthly(rows, as_of=as_of, months=months)
-    forecast = tuple(ScenarioVolume(row.month_end, row.persistence_bbl) for row in reference.rows)
-    return "last_rate", forecast, reference
-
-
-def _reported_rate_over(rows: tuple[decline.MonthlyVolume, ...], as_of: date, limit: float) -> bool:
-    return any(
-        float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] > limit
-        for row in rows if row.month <= as_of
-    )
+    stop = _forecast_start(as_of, months)
+    last = _prepare(rows, stop=stop).observations[-1]
+    return "last_rate", _last_rate(last, as_of=as_of, forecast_start=stop, months=months)
 
 
 def _lease_scaled_fit(
-    rows: tuple[decline.MonthlyVolume, ...], fixed: ModularMonthlyForecast
-) -> tuple[ModularMonthlyForecast, str | None]:
+    rows: tuple[decline.MonthlyVolume, ...], fixed: _MonthlyTHMFit, *, as_of: date, months: int
+) -> tuple[_MonthlyTHMFit, str | None]:
     try:
         highest = max(
             row.volume_bbl / monthrange(row.month.year, row.month.month)[1]
-            for row in rows if row.month <= fixed.as_of
+            for row in rows if row.month <= as_of
         )
-        candidate = _modular_forecast(
-            rows,
-            MonthlyTHM(
-                q0_bounds_bbl_day=(0.01 * highest, 10 * highest),
-                annual_secant_bounds=(1e-6, 0.8),
-                final_b_bounds=(0.5, 1.5),
-                telf_bounds_days=(5, 50),
-            ),
-            as_of=fixed.as_of,
-            months=len(fixed.forecast),
-            window=MonthlyWindow(mode="first_peak"),
-            objective=MonthlyObjective(
-                residual="log", loss="soft_l1", scale=0.35, log_offset_bbl_day=1e-6,
-            ),
-            zeros="retain",
-            fallback="raise",
-            max_nfev=400,
+        candidate = _fit_first_peak(
+            rows, as_of=as_of, months=months, q0_bounds_bbl_day=(0.01 * highest, 10 * highest)
         )
     except WellkitError as error:
         return fixed, error.code or "wellkit_error"
@@ -1181,6 +900,11 @@ def volume_prediction_interval(
             code="numeric_range",
         )
     return VolumeInterval(lower, upper, float(coverage), n, rank)
+
+
+if not TYPE_CHECKING:
+    def __getattr__(name):
+        _refuse_removed_attribute(__name__, name)
 
 
 _mark_tiers(__name__)

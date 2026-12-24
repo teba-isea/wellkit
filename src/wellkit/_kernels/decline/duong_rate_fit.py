@@ -38,7 +38,6 @@ class DuongRateFit:
     cutoff: date
     window_start: date
     window_stop: date
-    proposed_start: date | None
     exclusions: tuple[tuple[date, str], ...]
     observations: tuple[HistoricalRateObservation, ...]
     options: DuongRateOptions
@@ -204,13 +203,13 @@ def _rate_errors(residuals, weights):
 
 
 def fit(reports, *, history_start, cutoff, options, window_start=None, window_stop=None,
-        age_window_days=None, last_n=None, start_rule=None, weights=None, half_life_months=None,
+        age_window_days=None, last_n=None, weights=None, half_life_months=None,
         base_weight="uniform", primary=FitStart(), alternatives=()) -> DuongRateFit:
     """Fit anchored Duong rates to a release-isolated monthly window."""
     from ..production_clock import prepare_monthly_history
 
     left, right, age_window = _window_request(
-        history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
+        history_start, cutoff, window_start, window_stop, age_window_days, last_n)
     options = _options(options)
     bounds = (options.rate_bounds_bbl_day, options.a_bounds, options.m_bounds)
     starts = _starts(primary, alternatives, bounds)
@@ -221,9 +220,9 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
     history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
-    rows, factors, start, stop, proposed, exclusions = _select(
+    rows, factors, start, stop, exclusions = _select(
         history, left=left, right=right, age_window=age_window, cutoff=cutoff,
-        weights=weights, last_n=last_n, rule=start_rule)
+        weights=weights, last_n=last_n)
     required = max(4, last_n or 0)
     context = {
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
@@ -231,7 +230,6 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         "window_stop": stop.isoformat() if stop else None,
         "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
         "age_window_days": list(age_window) if age_window is not None else None,
-        "proposed_start": proposed.isoformat() if proposed else None,
         "exclusions": [[month.isoformat(), reason] for month, reason in exclusions],
         "required": required, "retained": len(rows),
     }
@@ -261,6 +259,6 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         for row, age, rate, weight in zip(rows, ages, rates, effective, strict=True)
     )
     residuals = tuple(o.predicted_rate_bbl_day - o.observed_rate_bbl_day for o in observations)
-    return DuongRateFit(model, history_start, cutoff, start, stop, proposed, exclusions, observations,
+    return DuongRateFit(model, history_start, cutoff, start, stop, exclusions, observations,
                         options, base_weight, half_life_months, attempts,
                         attempts[-1].objective_bbl_day2, *_rate_errors(residuals, effective))

@@ -14,9 +14,6 @@ from itertools import pairwise
 from math import e, isclose
 from pathlib import Path
 from runpy import run_path
-from unittest.mock import patch
-
-import scipy.optimize
 
 from wellkit import decline, dumps, loads, production
 
@@ -32,19 +29,6 @@ STABLE_FIELDS = ("as_of", "method", "source", "last_observed", "months_since_las
 
 def month_end(year, month):
     return date(year, month, monthrange(year, month)[1])
-
-
-def fail_second_solve():
-    """Let the first fit solve and refuse the lease-scaled one."""
-    solve, calls = scipy.optimize.least_squares, []
-
-    def least_squares(*args, **options):
-        calls.append(None)
-        if len(calls) == 2:
-            raise ValueError("synthetic solver refusal")
-        return solve(*args, **options)
-
-    return patch("scipy.optimize.least_squares", least_squares)
 
 
 def forecast(history, **request):
@@ -69,7 +53,7 @@ def check_codes():
                 request = {"as_of": month_end(2024, inputs["as_of_month"]), "months": inputs["months"],
                            "method": method}
                 if inputs.get("second_solve") == "refused":
-                    with fail_second_solve():
+                    with THM["refused_second_solve"]():
                         result = forecast(history, **request)
                 else:
                     result = forecast(history, **request)

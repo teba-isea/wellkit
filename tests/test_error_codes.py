@@ -23,6 +23,7 @@ SOURCES = [
 ]
 
 PROMOTED_SOURCES = {
+    "_removed.py": {"removed"},
     "multiphase.py": {
         "water_cut", "forecast_oil", "forecast_gas", "_oil_months", "_reported_volumes",
         "_monthly_label", "_primary_volumes", "_ratio_values", "_number", "_rounded", "_gas_standard",

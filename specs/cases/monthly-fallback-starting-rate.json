@@ -1,24 +1,21 @@
 {
-  "oracle": "Integrate q(t) = q0 exp(-Dt) over calendar intervals in days. The forecast uses fitted THM, so the tolerance covers the difference between the exponential history and the fitted family. Synthetic reported zeros are kept as observations. The very_large case integrates a three-segment decline of the fitted family by adaptive Simpson quadrature of a rate written from the loss ratio, outside the library.",
-  "start": "2021-01-01",
-  "as_of": "2024-12-31",
-  "history_months": 46,
-  "forecast_months": 6,
-  "decline_per_day": 0.0005,
-  "small_bbl_day": 3,
-  "large_bbl_day": 1000,
-  "relative_truth_tolerance": 0.10,
-  "reported_zero_relative_truth_tolerance": 0.06,
-  "large_relative_change_limit": 0.015,
-  "automatic_limit_bbl_day": 10000,
-  "very_large": {
-    "q0_bbl_day": 30000,
-    "scale_factor": 10,
-    "decline_per_day": 0.004,
-    "final_b": 1,
-    "telf_days": 30,
-    "relative_truth_tolerance": 0.01,
-    "relative_scale_tolerance": 0.001,
-    "fixed_relative_error_minimum": 0.25
-  }
+ "oracle": "Integrate q(t) = q0 exp(-Dt) over calendar intervals in days. The forecast uses fitted THM, so the tolerance covers the difference between the exponential history and the fitted family. Synthetic reported zeros are kept as observations. The very_large case integrates a three-segment decline of the fitted family by adaptive Simpson quadrature of a rate written from the loss ratio, outside the library.",
+ "start": "2021-01-01",
+ "as_of": "2024-12-31",
+ "history_months": 46,
+ "forecast_months": 6,
+ "decline_per_day": 0.0005,
+ "small_bbl_day": 3,
+ "large_bbl_day": 1000,
+ "relative_truth_tolerance": 0.1,
+ "reported_zero_relative_truth_tolerance": 0.06,
+ "very_large": {
+  "q0_bbl_day": 30000,
+  "scale_factor": 10,
+  "decline_per_day": 0.004,
+  "final_b": 1,
+  "telf_days": 30,
+  "relative_truth_tolerance": 0.01,
+  "relative_scale_tolerance": 0.001
+ }
 }

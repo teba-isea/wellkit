@@ -14,7 +14,7 @@ to try multiple methods on a shared history.
 | How does emphasizing recent history change the forecast? | `decline.WeightedExponential` | Declare a half-life in months and evaluate on reserved data. |
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
-| What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental, deprecated) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
+| What if production jumped recently and the fit is refused? | `production.forecast_monthly_with_fallback` | With `source="assumed_decline"` it assumes a decline and fits nothing. Read the [rule and its limits](../specs/monthly-assumed-decline.md#evidence-and-limits). |
 | How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` | Read `source` and `diagnostics` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
 | What volume does a declared uptime imply? | `production.forecast_monthly_with_availability` | Fit equivalent volumes, declare future availability and check the quality of the hours. |
 | How can I apply coefficients learned on comparable wells? | `production.project_monthly_from_recent_rates` | Declare a triple per month. Record the origin, well age and horizon of the coefficients. |
@@ -31,7 +31,7 @@ with its review code.
 In Wellkit Lab's final comparison on Texas oil leases, the fallback policy
 forecast 12 % below reported production at 6 months and 14 % below at
 12 months. Recipe P fit coverage was 82 %. These figures belong to
-`method="fixed"` and not to [the current default](#which-monthly-forecast-to-use). The policy does not forecast
+Recipe P as the only fit and not to [the current default](#which-monthly-forecast-to-use). The policy does not forecast
 added wells. These are aggregate results from one field comparison, and its
 inputs and runner are not in this repository. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
@@ -47,11 +47,12 @@ decline curve whose starting rate is bounded by the well's own highest rate. Its
 months ahead. A minor release may move `"recommended"` to a better method, with a changelog entry. Pass
 `"lease_scaled"` to keep the same calculation in every release.
 
-`"average"` is the mean, month by month, of that curve and the fallback. It is experimental and deprecated,
-and the next minor release removes it. It was a little closer at six months. In recent
-cut-offs its total error was higher from 24 months on.
+The tables below name two methods that Wellkit no longer has. `"auto"` used the starting-rate range
+of `"lease_scaled"` only for leases that had passed 10,000 bbl/d, and 10 to 10,000 bbl/d for the
+others. `"average"` was the mean, month by month, of the `"lease_scaled"` curve and the fallback. It was a
+little closer at six months. In recent cut-offs its total error was higher from 24 months on.
 
-Wellkit Lab compared them in one sealed test on 30,000 Texas oil leases that no study had used.
+Wellkit Lab compared the three in one sealed test on 30,000 Texas oil leases that no study had used.
 The rules, the forecasts and their hashes were fixed before the reported volumes were opened.
 The history ended in October 2025 and the forecast months were January to June 2026. The data
 and the runner are not public.
@@ -115,8 +116,8 @@ you ask for.
 
 ## Starting-rate range for small oil leases
 
-This earlier study compared the `"lease_scaled"` curve with the `"fixed"` one. The
-default is now the first of them. The study defined small as under
+This earlier study compared the `"lease_scaled"` curve with Recipe P, whose starting rate lies
+between 10 and 10,000 bbl/d. The default is now the first of them. The study defined small as under
 10 bbl/d on average across the last three reported months, and it gives no reason to
 prefer the scaled range on large leases.
 
@@ -130,6 +131,6 @@ and 32.29 %. Forecasts for the small leases still came out 21 % low in total.
 A rehearsal on earlier leases failed the total-bias condition because two
 very large leases moved the total further below reported production. The
 test covered six months of Texas oil leases, with simulated reporting delays.
-[Starting-rate options and result fields](python-api/production.md#monthly-forecast-with-fallback).
+[Method and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
 [Python reference](python-api/production.md) · [Contract and synthetic cases](../specs/monthly-forecast-methods.md)

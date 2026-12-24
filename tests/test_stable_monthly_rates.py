@@ -17,7 +17,6 @@ from scipy.optimize import least_squares
 import wellkit
 from wellkit import ExperimentalWarning, WellkitError, decline, production
 from wellkit._kernels.decline import historical_rate_window as history_fit
-from wellkit._warnings import _warned
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import dumps, loads, to_dict
 from wellkit.series import Period
@@ -253,22 +252,6 @@ def test_transformed_stable_route_reports_a_vanishing_curve_instead_of_refusing(
     assert fit.status == "solved" and fit.model is not None
 
 
-@pytest.mark.parametrize("arguments, field", [
-    ({"start_rule": "latest_peak"}, "start_rule"),
-    ({"b": None, "b_grid": (0, 0.5, 1), "options": transformed()}, "b_grid"),
-    ({"b": None, "b_bounds": (0, 1),
-      "options": options(method="soft_l1", loss_scale_bbl_day=5)}, "options.method"),
-])
-def test_each_experimental_option_warns_alone_and_is_refused_by_call(arguments, field, monkeypatch):
-    monkeypatch.setattr("wellkit._warnings._warned", set())
-    request = {"history_start": ORIGIN, "cutoff": month(24), "options": options(), "b": 0.5,
-               **arguments}
-    with pytest.warns(ExperimentalWarning):
-        decline.fit_monthly_rate_window(reports(noisy()), **request)
-    reply = call(MONTHLY, reports=reports(noisy()), **request)
-    assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", field)
-
-
 def test_duong_is_still_experimental():
     assert decline.fit_monthly_rate_duong.__stability__ == "experimental"
     spec = decline.DuongRateOptions(
@@ -330,46 +313,3 @@ def test_free_b_monthly_volume_routes_are_stable(function):
                      as_of=date(2002, 12, 31), months=3)
     assert loads(dumps(result)) == result
     assert reply["ok"] and reply["result"] == to_dict(result), reply
-
-
-@pytest.mark.parametrize("change", [dict(b_grid=(0, 0.5, 1)), dict(start_rule="latest_peak")])
-def test_experimental_option_warning_points_at_the_caller(change):
-    rows = reports(noisy())
-    chosen = transformed() if "b_grid" in change else options()
-    exponent = {} if "b_grid" in change else dict(b=0.5)
-    candidate = decline.ArpsRateCandidate(label="c", options=chosen, **exponent,
-                                          **{k: v for k, v in change.items() if k == "b_grid"})
-    rule = {k: v for k, v in change.items() if k == "start_rule"}
-    calls = (
-        lambda: decline.fit_monthly_rate_window(
-            rows, history_start=ORIGIN, cutoff=month(20), options=chosen, **exponent, **change),
-        lambda: decline.compare_monthly_rate_curves(
-            rows, history_start=ORIGIN, test_start=month(20), test_stop=month(24),
-            candidates=[candidate], **rule),
-    )
-    for run in calls:
-        _warned.clear()
-        with warnings.catch_warnings(record=True) as seen:
-            warnings.simplefilter("always")
-            run()
-        (warning,) = [w for w in seen if issubclass(w.category, ExperimentalWarning)]
-        assert (warning.filename, warning.lineno) == (__file__, run.__code__.co_firstlineno)
-
-
-def test_interval_fit_warning_points_at_the_caller():
-    rows = [IntervalReport(r.month, r.through, r.available_on, r.volume, r.active_days)
-            for r in reports(noisy(12))]
-    periods = [Period(month(i), month(i + 1)) for i in range(12)]
-    spec = options(method="soft_l1", loss_scale_bbl_day=5)
-
-    def run():
-        decline.fit_interval_rate(rows, periods=periods, history_start=ORIGIN, cutoff=month(12),
-                                  options=spec, b_bounds=(0, 1))
-
-    _warned.clear()
-    with warnings.catch_warnings(record=True) as seen:
-        warnings.simplefilter("always")
-        run()
-    (warning,) = [w for w in seen if issubclass(w.category, ExperimentalWarning)]
-    assert warning.filename == __file__
-    assert warning.lineno == run.__code__.co_firstlineno + 1

@@ -3,8 +3,7 @@
 Status: `forecast_oil_continuous` and `forecast_gas_continuous` in
 `wellkit.multiphase` are stable in Python and `wellkit.call`, with
 `ConstantRatio` or `PowerRatio` ratios, with or without a
-[`ForecastClock`](production-clock.md#forecast). A `SmoothTHM`
-primary curve is experimental.
+[`ForecastClock`](production-clock.md#forecast).
 
 ## Model and sources
 
@@ -34,14 +33,14 @@ to use the supplied ratio and the realized primary volume for that month.
 ## Inputs
 
 - `PrimaryCurve(curve, rate_unit, *, anchor=None)` accepts Arps, Schedule,
-  SEPD, PLE, Duong, LateBDF, `ArpsProfile`, `ProductionCurve`, `SegmentedTHM`
-  and `SmoothTHM` curves from `wellkit.decline`, and refuses anything else when
+  SEPD, PLE, Duong, LateBDF, `ArpsProfile`, `ProductionCurve` and
+  `SegmentedTHM` curves from `wellkit.decline`, and refuses anything else when
   it is created. It evaluates each curve at fractional elapsed days. The curve
   field names say `bbl_day` because the curves were written for oil.
   `rate_unit` states what the numbers are: `STB/day` for oil, `scf/day` for
   gas. No conversion is performed. This wrapper is why the curves are not
   passed directly: no curve type says that its rate is gas.
-- THM curves count elapsed days and carry no date. For them only, `anchor` is
+- `SegmentedTHM` counts elapsed days and carries no date. For it only, `anchor` is
   the date of elapsed day 0.
 - `forecast_oil_continuous(primary, *, start, horizon, gor, wor, gas_basis,
   availability=1, minimum_rate_bbl_day=None, clock=None)` accepts GOR in
@@ -117,7 +116,6 @@ basis. It supplies no statistical interval, phase behavior or economics.
 | `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid ratio, incorrect kind, or nonpositive start age |
 | `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity limit |
 | `invalid_clock`, `invalid_clock_age` | Invalid clock |
-| `experimental_operation` | `wellkit.call` with a `SmoothTHM` curve |
 | `numeric_range`, `integration_limit` | Range or resolution failure |
 
 ## Evidence

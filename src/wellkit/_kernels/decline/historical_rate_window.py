@@ -66,7 +66,6 @@ class HistoricalRateFit:
     cutoff: date
     window_start: date
     window_stop: date
-    proposed_start: date | None
     exclusions: tuple[tuple[date, str], ...]
     observations: tuple[HistoricalRateObservation, ...]
     options: RateTimeOptions
@@ -81,7 +80,7 @@ def _month_boundary(value):
     return type(value) is date and value.day == 1
 
 
-def _window_request(history_start, cutoff, window_start, window_stop, age_window, last_n, rule):
+def _window_request(history_start, cutoff, window_start, window_stop, age_window, last_n):
     if not (_month_boundary(history_start) and _month_boundary(cutoff) and history_start < cutoff):
         raise WellkitError("history needs ordered month boundaries", code="invalid_window")
     if age_window is not None:
@@ -94,9 +93,8 @@ def _window_request(history_start, cutoff, window_start, window_stop, age_window
     right = cutoff if window_stop is None else window_stop
     if not (_month_boundary(left) and _month_boundary(right) and history_start <= left < right <= cutoff):
         raise WellkitError("window needs ordered month boundaries within the history", code="invalid_window")
-    if ((rule is not None and (type(rule) is not str or rule != "latest_peak"))
-            or (last_n is not None and (type(last_n) is not int or last_n < 1 or rule is not None))):
-        raise WellkitError("choose a positive last_n or the latest_peak rule", code="invalid_window")
+    if last_n is not None and (type(last_n) is not int or last_n < 1):
+        raise WellkitError("last_n must be a positive integer", code="invalid_window")
     return left, right, age_window
 
 
@@ -126,7 +124,7 @@ def _explicit_weights(weights, eligible, cutoff):
     return factors
 
 
-def _select(history, *, left, right, age_window, cutoff, weights, last_n, rule):
+def _select(history, *, left, right, age_window, cutoff, weights, last_n):
     exclusions = {}
     interval, eligible = [], []
     for row in history:
@@ -147,20 +145,13 @@ def _select(history, *, left, right, age_window, cutoff, weights, last_n, rule):
             selected.append(row)
         else:
             exclusions[row.month] = "zero_weight"
-    proposed = None
     start = interval[0] if interval else None
     stop = _next(interval[-1]) if interval else None
-    if rule == "latest_peak" and selected:
-        peak = max(selected, key=lambda row: (row.active_rate, row.month))
-        proposed = start = peak.month
-        split = selected.index(peak)
-        exclusions.update((row.month, "before_proposed_start") for row in selected[:split])
-        selected = selected[split:]
-    elif last_n is not None and len(selected) >= last_n:
+    if last_n is not None and len(selected) >= last_n:
         exclusions.update((row.month, "before_last_n") for row in selected[:-last_n])
         selected = selected[-last_n:]
         start = selected[0].month
-    return selected, factors, start, stop, proposed, tuple(sorted(exclusions.items()))
+    return selected, factors, start, stop, tuple(sorted(exclusions.items()))
 
 
 def _effective_weights(rows, factors, base_weight, half_life):
@@ -402,10 +393,8 @@ def _optimize(ages_days, rates, weights, *, bounds, starts, options, b, b_bounds
     return tuple(attempts), None
 
 
-def _fit_controls(options, b, b_bounds, primary, alternatives, label):
+def _fit_controls(options, b, b_bounds, primary, alternatives):
     options = _options(options)
-    if options.ransac is not None:
-        raise WellkitError(f"{label} support ordinary and soft_l1", code="invalid_options")
     b, b_bounds = _exponents(b, b_bounds)
     bounds = [options.rate_bounds_bbl_day, options.decline_bounds_per_day]
     if b_bounds is not None:
@@ -419,15 +408,15 @@ def _midpoint_rate(model, age):
 
 
 def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, window_start=None,
-        window_stop=None, age_window_days=None, last_n=None, start_rule=None, weights=None,
+        window_stop=None, age_window_days=None, last_n=None, weights=None,
         half_life_months=None, base_weight="uniform", primary=FitStart(), alternatives=()):
     # History preparation depends on production, which imports the public decline module.
     from ..production_clock import prepare_monthly_history
 
     left, right, age_window = _window_request(
-        history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
+        history_start, cutoff, window_start, window_stop, age_window_days, last_n)
     options, b, b_bounds, bounds, starts = _fit_controls(
-        options, b, b_bounds, primary, alternatives, "historical monthly rates")
+        options, b, b_bounds, primary, alternatives)
     if type(base_weight) is not str or base_weight not in ("uniform", "volume", "exposure"):
         raise WellkitError("unknown base weight", code="invalid_weights")
     if half_life_months is not None:
@@ -435,9 +424,9 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
     history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
-    rows, factors, start, stop, proposed, exclusions = _select(
+    rows, factors, start, stop, exclusions = _select(
         history, left=left, right=right, age_window=age_window, cutoff=cutoff,
-        weights=weights, last_n=last_n, rule=start_rule)
+        weights=weights, last_n=last_n)
     required = max(len(bounds) + 1, last_n or 0)
     context = {
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
@@ -445,7 +434,7 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         "window_stop": stop.isoformat() if stop else None,
         "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
         "age_window_days": list(age_window) if age_window is not None else None,
-        "proposed_start": proposed.isoformat() if proposed else None,
+        "proposed_start": None,  # The error of a stable fit has always had this key.
         "exclusions": [[month.isoformat(), why] for month, why in exclusions],
         "required": required, "retained": len(rows),
     }
@@ -471,6 +460,6 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         _midpoint_rate(model, row.calendar_age_days),
         weight,
     ) for row, weight in zip(rows, effective, strict=True))
-    return HistoricalRateFit(model, history_start, cutoff, start, stop, proposed, exclusions,
+    return HistoricalRateFit(model, history_start, cutoff, start, stop, exclusions,
                              observations, options, b_bounds, base_weight, half_life_months,
                              attempts, attempts[-1].objective_bbl_day2)

@@ -35,9 +35,7 @@ def test_fit_uses_declared_anchor_and_original_indices():
     assert result.model.q0_bbl_day == pytest.approx(120)
     assert result.model.decline_per_day == pytest.approx(.02)
     assert result.selected_indices == result.fit_indices == (1, 2, 3, 4, 5, 6)
-    assert result.consensus_indices is None
     assert result.predicted_rates_bbl_day == pytest.approx([row.rate_bbl_day for row in points()])
-    assert result.trials_attempted == result.hypotheses_solved == 0
 
 
 def test_declared_active_bounds_and_free_b_domain():
@@ -69,24 +67,13 @@ def test_invalid_observations(rows):
     ({"b": 0}, options(rate_bounds_bbl_day=(0, 200)), "invalid_options"),
     ({"b": 0}, options(method="soft_l1"), "invalid_options"),
     ({"b": 0}, options(method="ordinary", loss_scale_bbl_day=1), "invalid_options"),
-    ({"b": 0}, options(method="ransac", ransac=decline.RansacControls(
-        seed=0, threshold_bbl_day=0, trials=10)), "invalid_options"),
+    ({"b": 0}, options(method="ransac"), "removed_api"),
     ({"b": 0}, options(max_nfev=0), "invalid_options"),
 ])
 def test_rejects_invalid_controls(spec, settings, code):
     with pytest.raises(WellkitError) as error:
         fit(points(), options=settings, **spec)
     assert error.value.code == code
-
-
-def test_ransac_rejects_inadequate_consensus():
-    rows = [decline.RatePoint(at(day), rate)
-            for day, rate in enumerate((143, 138, 126, 101, 98, 60, 36, 33, 15))]
-    settings = options(method="ransac", ransac=decline.RansacControls(
-        seed=3, threshold_bbl_day=1e-6, trials=20))
-    with pytest.raises(WellkitError) as error:
-        fit(rows, b=0, options=settings)
-    assert error.value.code == "no_consensus"
 
 
 def sensitivity(threshold, **overrides):

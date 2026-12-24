@@ -11,19 +11,17 @@ through the public form.
 
 Keywords `start` and `stop` select months with start <= month < stop inside
 `[history_start, cutoff)`; both are first days of months. `weights` are (month,
-weight) pairs, exactly one per usable month in that window, before any
-`latest_peak` trim. A weight is finite and 0 or more; 0 excludes the month and
+weight) pairs, exactly one per usable month in that window. A weight is finite and 0 or more; 0 excludes the month and
 None means all 1. The loss is `sum(w_i L(r_i))` with the weights as given. The
 solver scales them to a mean of 1 and the reported objectives are scaled back.
-`start_rule="latest_peak"` is [deprecated](../docs/stability.md#deprecated-decline-options): pass `start`.
+To fit from the peak, pass its month as `start`.
 
 For `b_bounds` with the ordinary loss, the 95 % profile interval of b is the one
 of the [rate-time fits](decline-rate-time-refinement.md): refit q0 and D with b
 held and keep every b whose weighted sum of squares stays within
 `loss (1 + F(0.95; 1, n-3) / (n-3))`. A model is returned only when no parameter
 rests on a bound and the interval reaches neither b bound. It assumes
-independent errors of equal variance after weighting. With `soft_l1` and free b,
-which is deprecated, no interval is computed.
+independent errors of equal variance after weighting. `soft_l1` needs a declared b.
 
 ### Evidence
 
@@ -35,7 +33,7 @@ c within 0.001. These are curve-fitting data, not well data. Weighted, windowed
 and soft-L1 fits are compared with an independent SciPy optimum from several
 starts: the parameters agree to 2e-5 and the loss to 1e-8. NIST Bennett5 for
 free b is run through [interval fits](interval-rate-fit.md), which share the
-solver and the interval. `latest_peak` has no published case.
+solver and the interval.
 
 ## Selection and solver
 
@@ -54,7 +52,7 @@ must start and end on month boundaries.
 ## Window and exclusions
 
 This section states selection with the names of the kernel. The public function
-takes `start`, `stop`, `weights` and `start_rule` only, reports the applied
+takes `start`, `stop` and `weights` only, reports the applied
 interval as `start` and `stop`, and has no age window or `last_n`.
 
 Use optional first-of-month `window_start` and `window_stop` within the
@@ -62,17 +60,11 @@ history envelope for a half-open date interval. Omitted dates use the envelope
 bounds. Alternatively use `age_window_days=(lower, upper)`, selecting midpoints
 with lower ≤ t < upper and 0 ≤ lower < upper ≤ the envelope length in days. Supply
 `last_n` to keep exactly the last N eligible positive-weight observations in
-that interval. Alternatively request `start_rule="latest_peak"` to propose
-and use the month with the largest eligible positive-weight active rate.
-This is the only automatic start rule. Use the latest month on a tie. Keep
-that month and the interval after it.
-The peak can be a transient or an outlier. Inspect the proposal and choose
-explicit dates when the peak does not represent a decline regime. The rule
-neither scores windows nor changes the age origin.
+that interval. No rule proposes a start. The month of the peak can be a transient or an
+outlier, so inspect it before you pass it.
 
 The result reports `history_start`, `cutoff`, `window_start` and
-`window_stop` (the calendar-month envelope of the applied interval),
-`proposed_start` (only for the peak rule), and chronological
+`window_stop` (the calendar-month envelope of the applied interval), and chronological
 `exclusions` as (month, reason) pairs for every omitted month in the history
 envelope. Apply reason precedence in this order:
 
@@ -81,10 +73,10 @@ envelope. Apply reason precedence in this order:
    `closed`, `measured_zero`, `incomplete_coverage`, `missing_volume`,
    `missing_exposure`).
 3. `zero_weight` for an eligible row assigned an explicit zero.
-4. `before_last_n` or `before_proposed_start` for the optional left trim.
+4. `before_last_n` for the optional left trim.
 
 Explicit age bounds translate to the envelope of midpoint-selected months.
-Last N trims to the oldest retained month. Peak trims to its proposed month.
+Last N trims to the oldest retained month.
 The right edge stays at the end of the date/age selection, even if some final
 months lack valid observations. Months outside the history envelope are
 outside the audit. Invalid selections raise `invalid_window`. A fixed-b fit
@@ -103,7 +95,7 @@ Here D is nominal decline per day and q0 is in bbl/day at history_start.
 [Arps (1945)](https://doi.org/10.2118/945228-G).
 
 `weights` is an optional mapping keyed by first-of-month dates. For eligible
-measurements inside the explicit date or age interval, before last N or peak
+measurements inside the explicit date or age interval, before last N
 trimming, the keys must cover exactly those months. Keys for months starting
 at/after cutoff are ignored with their values. All other extra keys, missing
 keys, negative or nonfinite values, and nonnumeric values raise
@@ -128,7 +120,7 @@ in (bbl/day)². Ordinary uses `L(r)=r²`. Soft-L1 uses
 the loss by w after applying robustness at the shared physical scale s.
 This keeps the robust transition independent of the weight. Use
 `RateTimeOptions` for the bounds, loss and default evaluation budget. The
-calendar window route rejects RANSAC and 5V statistical options as
+calendar window route rejects 5V statistical options as
 `invalid_options`. 5V already scales innovations by exposure and applies
 weights to conditional log densities. A zero weight on a conditional term
 would also need an explicit decision about lag state. This route models
@@ -242,8 +234,8 @@ explicit start, and noisy, flat, increasing and bound-limited controls.
 ## Relation to earlier work
 
 Wellkit already has exact monthly-volume fits including a recency-weighted
-exponential, instantaneous rate-time date windows with ordinary, soft-L1
-and RANSAC losses, 5U/5AB release selection and exposure, and 5V conditional
+exponential, instantaneous rate-time date windows with ordinary and soft-L1
+losses, 5U/5AB release selection and exposure, and 5V conditional
 log-rate weighting and an optimizer status. Those entry points retain their
 contracts. 5AC combines 5AB selection and the bounded raw-rate Arps approach
 in an opt-in monthly-rate route.

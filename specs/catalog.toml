@@ -13,17 +13,17 @@ schema = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
-"decline.compare_monthly_rate_curves" = 1
+"decline.compare_monthly_rate_curves" = 2
 "decline.convert_decline" = 1
 "decline.effective_to_nominal" = 1
-"decline.eur_sensitivity" = 1
-"decline.fit_cumulative_time" = 1
-"decline.fit_interval_rate" = 1
+"decline.eur_sensitivity" = 2
+"decline.fit_cumulative_time" = 2
+"decline.fit_interval_rate" = 2
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1
-"decline.fit_monthly_rate_window" = 1
+"decline.fit_monthly_rate_window" = 2
 "decline.fit_rate_cumulative" = 1
-"decline.fit_rate_time" = 1
+"decline.fit_rate_time" = 2
 "decline.forecast" = 1
 "decline.forecast_to_limits" = 1
 "decline.late_from_match" = 1
@@ -168,22 +168,9 @@ schema = 1
 "waterflood" = "stable"
 
 [stability.exports]
-"production.AssumedDeclineForecast" = "experimental"
-"production.AverageParts" = "experimental"
-"production.ModularMonthlyForecast" = "experimental"
-"production.MonthlyExponential" = "experimental"
-"production.MonthlyFitDiagnostics" = "experimental"
-"production.MonthlyObjective" = "experimental"
-"production.MonthlyTHM" = "experimental"
-"production.MonthlyWindow" = "experimental"
-"production.THMRecipeP" = "experimental"
-"production.forecast_monthly_assumed_decline" = "experimental"
-"production.forecast_monthly_modular" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
-"decline.RansacControls" = "experimental"
-"decline.SmoothTHM" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
 "fluids.heavy_oil" = "experimental"
@@ -213,24 +200,12 @@ schema = 1
 "pcp.operating_check" = "experimental"
 
 [stability.members]
-"production.MonthlyFallbackForecast.detail" = "experimental"
-"production.MonthlyFallbackForecast.fitted" = "experimental"
 "production.MonthlyFallbackForecast.kept_fixed_fit_reason" = "experimental"
-"production.MonthlyFallbackForecast.notice" = "experimental"
-"production.MonthlyFallbackForecast.starting_rate_range" = "experimental"
 
 [stability.options]
-"production.forecast_monthly_with_fallback" = ["With `method=\"average\"`, `\"auto\"` or `\"fixed\"`", "With `starting_rate_range`"]
-"decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`"]
-"decline.eur_sensitivity" = ["With `method=\"ransac\"`"]
-"decline.fit_cumulative_time" = ["With a free b (`b=None`)"]
-"decline.fit_interval_rate" = ["With `method=\"soft_l1\"` and `b_bounds`"]
-"decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
+"decline.compare_monthly_rate_curves" = ["With `DuongRateCandidate`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
-"multiphase.forecast_gas_continuous" = ["With `SmoothTHM`"]
-"multiphase.forecast_oil_continuous" = ["With `SmoothTHM`"]
 "statistical_decline.objective" = ["With `Prior`"]
 # end generated stability
 
@@ -242,8 +217,6 @@ purpose = "Forecast monthly oil production"
 example = "examples/production_forecast.py"
 routes = [
     "production.forecast_monthly",
-    "production.forecast_monthly_modular",
-    "production.forecast_monthly_assumed_decline",
     "production.forecast_monthly_with_fallback",
     "production.compare_monthly",
     "production.compare_monthly_or_persistence",
@@ -270,7 +243,6 @@ routes = [
     "decline.scale_to_monthly_volume",
     "decline.Schedule",
     "decline.SegmentedTHM",
-    "decline.SmoothTHM",
     "decline.THMExponentialTerminal",
     "decline.THMHyperbolicTerminal",
     "decline.Segment",
@@ -282,7 +254,6 @@ contracts = [
     "monthly-forecast-methods",
     "monthly-assumed-decline",
     "monthly-segmented-thm",
-    "smooth-thm-log-time",
     "petbox-decline-options",
     "arps-monthly",
     "arps-general",
@@ -349,7 +320,7 @@ routes = ["production_clock.prepare_interval_history", "decline.fit_interval_rat
 contracts = ["interval-history", "interval-rate-fit"]
 
 [workflows.transformed-monthly-rate]
-purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms and optional b-grid selection"
+purpose = "Fit release-isolated monthly active rates with certified logarithmic, reciprocal or power transforms"
 example = "examples/compare_rate_curves.py"
 routes = ["decline.fit_monthly_rate_window"]
 contracts = ["transformed-monthly-rate"]
@@ -785,7 +756,7 @@ contracts = [
     "series-comparison",
     "series-interpolation",
     "series-numerics",
-    "smooth-thm-log-time",
+    "log-time-derivative",
     "series-polynomial-fit",
     "series-discount",
 ]

@@ -53,12 +53,10 @@ STAGED = d.ProductionCurve(START, 10, .02, .5, ramp=RAMP, plateau=PLATEAU,
                            terminal_decline_per_day=.01)
 SEGMENT = d.ArpsSegment(5, q0_bbl_day=0)
 PROFILE = d.ArpsProfile(START, 10, .02, .5, segments=(SEGMENT,), end_days=90)
-RANSAC = d.RansacControls(seed=42, threshold_bbl_day=1, trials=16)
-RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1),
-                               method="ransac", ransac=RANSAC)
+RATE_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1))
 WINDOW_FIT = d.WindowedRateTimeFit(
     d.Arps(START, 10, .1, .5), END, None, RATE_OPTIONS, (0, 1, 2), (0, 1, 2),
-    (0, 1, 2), (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (), 16, 16,
+    (10., 8., 7.), (0., 0., 0.), 0., 1., 1, 5, (),
 )
 EUR_SCENARIO = d.EURScenario(.5, WINDOW_FIT, 0., 0., 100., None, None)
 HISTORICAL_OPTIONS = d.RateTimeOptions(rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1))
@@ -69,15 +67,15 @@ HISTORICAL_ATTEMPT = d.HistoricalRateAttempt(
 TRANSFORMED_OPTIONS = d.TransformedRateOptions(
     rate_bounds_bbl_day=(1, 20), decline_bounds_per_day=(0, 1), method="ordinary")
 TRANSFORMED_TRIAL = d.TransformedRateTrial(
-    .5, CURVE, 0., 0., 0., 0., 0., 1e-9, 0., .01, (), (), False)
+    .5, CURVE, 0., 0., 0., 0., 0., 1e-9, 0., .01, (), ())
 INTERVAL_OBSERVATION = d.IntervalRateObservation(s.Period(START, END), END, 15.5, 10., 10., 1.)
 INTERVAL_FIT = d.IntervalRateFit(
     "solved", CURVE, "rate_residual_sse", 0., (), (), START, END, START, END, None,
     HISTORICAL_OPTIONS, ((s.Period(START, END), "closed"),), (INTERVAL_OBSERVATION,), 0.,
     (HISTORICAL_ATTEMPT,), None)
 MONTHLY_RATE_FIT = d.MonthlyRateFit(
-    "solved", CURVE, "transformed_residual_sse", 0., (), (), START, END, START, END, None, None,
-    TRANSFORMED_OPTIONS, ((START, "closed"),), (HISTORICAL_OBSERVATION,), 0., (), None, 10.,
+    "solved", CURVE, "transformed_residual_sse", 0., (), (), START, END, START, END, None,
+    TRANSFORMED_OPTIONS, ((START, "closed"),), (HISTORICAL_OBSERVATION,), 0., (), 10.,
     (TRANSFORMED_TRIAL,), None)
 WATER = fluids.water(temperature_f=220, pressure_psia=3500, salinity_weight_percent=10,
                      bubblepoint_pressure_psia=2500)
@@ -219,7 +217,7 @@ SAMPLES = (
                      decline_bounds_per_day=(0, 1)),
     d.RateTimeFreeB(reference_rate_bbl_day=10, rate_bounds_bbl_day=(1, 10),
                     decline_bounds_per_day=(0, 1), b_bounds=(0, 1)),
-    d.RefinementControls(), RANSAC, RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
+    d.RefinementControls(), RATE_OPTIONS, WINDOW_FIT, EUR_SCENARIO,
     d.fit_rate_time([d.RatePoint(date(2024, 1, t), 100.0 / t) for t in (1, 2, 3, 4)],
                     d.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 10)),
                     origin=date(2024, 1, 1), b=1,
@@ -403,20 +401,10 @@ PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "decline.SmoothTHM",
     "fluids.HeavyOilState",
     "pcp.CurveBalance",
     "pcp.OperatingCheck",
     "pcp.ReadingEffect",
-    "production.AssumedDeclineForecast",
-    "production.AverageParts",
-    "production.ModularMonthlyForecast",
-    "production.MonthlyExponential",
-    "production.MonthlyFitDiagnostics",
-    "production.MonthlyObjective",
-    "production.MonthlyTHM",
-    "production.MonthlyWindow",
-    "production.THMRecipeP",
     "tubing.GasFluidPoint",
     "tubing.GasProfilePoint",
     "tubing.GasTubingPressure",

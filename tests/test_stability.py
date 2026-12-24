@@ -333,7 +333,9 @@ def test_operations_declare_the_experimental_records_their_code_accepts():
     declared = {name: set().union(*(option.records for option in entry.refuses))
                 for name, entry in OPERATIONS.items()}
     assert {name: records - declared[name] for name, records in options.items() if records - declared[name]} == {}
-    assert len(options) >= 6  # The walk above still finds the options it is meant to check.
+    # The walk above still finds the options it is meant to check.
+    assert options.keys() == {"decline.compare_monthly_rate_curves", "statistical_decline.objective",
+                              "sweep.fronts", "sweep.trace"}
 
 
 def test_kestin_is_stable(tmp_path):

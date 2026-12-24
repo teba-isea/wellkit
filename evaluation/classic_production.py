@@ -108,31 +108,29 @@ def check_projection():
 def check_fit():
     days = (0, 20, 45, 90, 150, 240, 360)
     datum = 987
-    # Harmonic Arps for the endpoint, and a hand-derived half-b primitive for free b.
-    for fixed_b, actual_b, cumulative in (
-        (1, 1, lambda t: 8000 * log1p(.01 * t)),
-        (None, .5, lambda t: 80 * t / (1 + .005 * t)),
-        (0, 0, lambda t: -8000 * expm1(-.01 * t)),
+    # Harmonic Arps for the endpoint, and a hand-derived primitive for b = 0.5.
+    for b, cumulative in (
+        (1, lambda t: 8000 * log1p(.01 * t)),
+        (.5, lambda t: 80 * t / (1 + .005 * t)),
+        (0, lambda t: -8000 * expm1(-.01 * t)),
     ):
         points = [decline.CumulativeTimePoint(ORIGIN + timedelta(days=t), datum + cumulative(t))
                   for t in days]
         fit = fit_cumulative(points, origin=ORIGIN, cumulative_origin_bbl=datum,
-                             basis="surface", b=fixed_b, decline_bounds_per_day=(0, .05))
+                             basis="surface", b=b, decline_bounds_per_day=(0, .05))
         assert fit.status == "converged" and fit.identification == "identified"
         close(fit.model.q0_bbl_day, 80, rel=2e-6)
         close(fit.model.decline_per_day, .01, rel=2e-6)
-        close(fit.model.b, actual_b, rel=2e-6)
+        close(fit.model.b, b, rel=2e-6)
         for actual, residual, day in zip(fit.fitted_incremental_bbl, fit.residuals_bbl, days):
             close(actual, cumulative(day), rel=2e-6)
             close(residual, cumulative(day) - actual)
         assert fit.evaluations > 0 and fit.rmse_bbl < .002
     points = [decline.CumulativeTimePoint(ORIGIN + timedelta(days=t), 80 * t) for t in days]
     options = dict(origin=ORIGIN, cumulative_origin_bbl=0, basis="surface",
-                   b=None, decline_bounds_per_day=(0, .05))
-    flat = fit_cumulative(points, **options)
-    # A line has zero decline, so b cannot be identified: no model is returned.
-    assert flat.model is None and flat.status == "bound_limited" and flat.identification == "weak"
-    assert "decline_lower" in flat.active_constraints
+                   b=.5, decline_bounds_per_day=(0, .05))
+    # A line has zero decline.
+    assert "decline_lower" in fit_cumulative(points, **options).active_constraints
     reject("invalid_basis", fit_cumulative, points, **(options | {"basis": "reservoir"}))
     reject("fit_not_converged", fit_cumulative, points, **options, max_iterations=1)
 

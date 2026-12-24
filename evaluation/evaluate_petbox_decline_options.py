@@ -2,14 +2,13 @@
 
 import argparse
 from datetime import date
-from math import e, exp, isclose, log, nextafter
+from math import e, exp, isclose, log
 from pathlib import Path
 
-from scipy.integrate import quad, solve_ivp
-from scipy.optimize import brentq
+from scipy.integrate import quad
 
 import wellkit
-from wellkit import decline, production
+from wellkit import decline
 
 
 def near(actual, expected, tolerance=3e-8):
@@ -159,112 +158,6 @@ def segmented(source=None):
                     near(ours(t), value)
 
 
-def smooth(source=None):
-    for mode in ("none", "hyperbolic", "floor", "never"):
-        bi, bf, telf, annual, q0 = 1.7, .65, 38., .74, 540.
-        if mode == "never":
-            bf = 0.
-        d0 = ((1 - annual) ** -bi - 1) / (bi * 365.25)
-        c = exp(.5772156649015329) / (1.5 * telf)
-
-        def b(t):
-            return bi - (bi - bf) * exp(-exp(c * (2.5 * telf - t)))
-
-        def integrate(lo, hi, initial, exponent):
-            def rhs(t, y):
-                reciprocal, logq, _ = y
-                return exponent(t), -1 / reciprocal, exp(logq)
-            solution = solve_ivp(rhs, (lo, hi), initial, method="DOP853",
-                                 dense_output=True, rtol=2e-12, atol=1e-12)
-            assert solution.success
-            return solution.sol
-
-        initial = (1 / d0, log(q0), 0)
-        transient = integrate(0, 2400, initial, b)
-        if mode == "hyperbolic":
-            knot, terminal_b = 120.25, .2
-            term = decline.THMHyperbolicTerminal(at_days=knot, b=terminal_b)
-            source_args = (terminal_b, knot / 365.25)
-        elif mode in ("floor", "never"):
-            sec = .24 if mode == "floor" else .01
-            floor = -log(1 - sec) / 365.25
-            knot = brentq(lambda t: transient(t)[0] - 1/floor, 0, 2400) if mode == "floor" else None
-            terminal_b = 0.
-            term = decline.THMExponentialTerminal(annual_tangent=sec)
-            source_args = (sec, 0.)
-        else:
-            knot = term = None
-            source_args = (0., 0.)
-        if knot is not None:
-            tail = integrate(knot, 2400, transient(knot), lambda t: terminal_b)
-        curve = decline.SmoothTHM.from_annual_secant(
-            q0_bbl_day=q0, annual_secant=annual, initial_b=bi, final_b=bf,
-            telf_days=telf, terminal=term,
-        )
-        if knot is None:
-            assert curve.terminal_start_days is None
-        else:
-            near(curve.terminal_start_days, knot)
-            assert curve.b(curve.terminal_start_days) == terminal_b
-            assert curve.b(nextafter(curve.terminal_start_days, 0)) > terminal_b
-        ages = sorted({0., 1.25, 75., 160., 360., 2100.,
-                       *((knot - .05, knot + .05) if knot is not None else ())})
-        for t in ages:
-            after = knot is not None and t >= knot
-            reciprocal, logq, cum = (tail if after else transient)(t)
-            for method, val in (("rate", exp(logq)), ("D", 1/reciprocal),
-                                ("beta", t/reciprocal), ("b", terminal_b if after else b(t)),
-                                ("cumulative", cum)):
-                near(getattr(curve, method)(t), val)
-        if knot is not None:
-            s, t = knot - 1.25, knot + 15.5
-            near(curve.volume(s, t), tail(t)[2] - transient(s)[2])
-        else:
-            s, t = 20.25, 150.75
-        if source:
-            other = source.THM(q0, annual, bi, bf, telf, *source_args)
-            for method, ref in (("rate", "rate"), ("cumulative", "cum"),
-                                ("D", "D"), ("beta", "beta"), ("b", "b")):
-                options = {"n_grid": 30000} if ref in ("rate", "cum") else {}
-                for t, value in zip(ages, getattr(other, f"transient_{ref}")(ages, **options), strict=True):
-                    near(getattr(curve, method)(t), value, 2e-6 if options else 3e-8)
-            values = other.transient_cum([s, t], n_grid=30000)
-            near(curve.volume(s, t), values[1] - values[0], 2e-6)
-
-
-def gaps():
-    months = (date(2024, 1, 1), date(2024, 2, 1), date(2024, 4, 1),
-              date(2024, 5, 1), date(2024, 7, 1), date(2024, 8, 1))
-    days = (31, 29, 30, 31, 31, 31)
-    ages = tuple((m - months[0]).days + (n - days[0]) / 2 for m, n in zip(months, days, strict=True))
-    q0, annual, b, telf = 430., .76, .85, 28.
-    boundaries = (0., (e - 1) * telf, (e + 1) * telf)
-    bs = (2., 2 - (2 - b) / e, b)
-
-    def rate(t):
-        q, reciprocal = q0, 2 * 365.25 / ((1 - annual)**-2 - 1)
-        for i, (start, exponent) in enumerate(zip(boundaries, bs, strict=True)):
-            if start >= t:
-                break
-            width = min(t, boundaries[i+1]) - start if i < 2 else t - start
-            q *= (1 + exponent * width / reciprocal) ** (-1 / exponent)
-            reciprocal += exponent * width
-        return q
-
-    history = tuple(decline.MonthlyVolume(m, rate(t) * n) for m, n, t in zip(months, days, ages, strict=True))
-    opts = dict(q0_bounds_bbl_day=(350, 500), annual_secant_bounds=(.65, .85),
-                final_b_bounds=(.6, 1.4), telf_bounds_days=(20, 42))
-    wf = production.forecast_monthly_modular
-    kwargs = dict(as_of=date(2024, 9, 30), months=1)
-    for model in (production.MonthlyTHM(**opts), production.THMRecipeP(seed=0, perturbation_stddev=0)):
-        rejects("missing_month", lambda: wf(history, model, **kwargs))
-    result = wf(history, production.MonthlyTHM(**opts, gaps="skip"), **kwargs)
-    assert result.used_months == months and result.midpoint_days == ages and result.zero_months == ()
-    assert result.fit.cost < 1e-12, result.fit
-    a = (date(2024, 10, 1) - months[0]).days - 15.5
-    near(result.forecast[0].volume_bbl, quad(rate, a, a + 31)[0], 5e-8)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--petbox", action="store_true")
@@ -274,8 +167,7 @@ def main():
         from petbox import dca as source
         print(f"Petbox source: {source.__file__}")
     print(f"Wellkit: {Path(wellkit.__file__).resolve()}")
-    checks = [("P.arps", lambda: arps(source)), ("P.thm curve", lambda: segmented(source)),
-              ("P.thm gaps", gaps), ("P.smooth", lambda: smooth(source))]
+    checks = [("P.arps", lambda: arps(source)), ("P.thm curve", lambda: segmented(source))]
     failures = []
     for label, check in checks:
         try:

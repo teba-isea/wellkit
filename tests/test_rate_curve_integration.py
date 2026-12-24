@@ -43,7 +43,7 @@ def candidates():
         a_bounds=(0.1, 10), m_bounds=(1.01, 2), method="ordinary",
     )
     return (
-        decline.ArpsRateCandidate(label="grid", options=transformed, b_grid=(0.2, 0.5, 0.8)),
+        decline.ArpsRateCandidate(label="half", options=transformed, b=0.5),
         decline.ArpsRateCandidate(label="harmonic", options=decline.RateTimeOptions(**BOUNDS), b=1),
         decline.ArpsRateCandidate(label="log", options=transformed, b=0),
         decline.DuongRateCandidate(label="duong", options=duong),
@@ -58,7 +58,7 @@ def test_four_families_share_the_real_history(reports, candidates):
     assert tuple(o.label for o in result.outcomes) == tuple(c.label for c in candidates)
     assert result.outcomes[0].fit == decline.fit_monthly_rate_window(
         reports, history_start=START, cutoff=HOLDOUT, options=candidates[0].options,
-        b_grid=candidates[0].b_grid)
+        b=candidates[0].b)
     assert result.outcomes[-1].fit == decline.fit_monthly_rate_duong(
         reports, history_start=START, cutoff=HOLDOUT, options=candidates[-1].options)
 
@@ -93,7 +93,7 @@ def test_test_stop_isolates_revisions_and_future_months(reports, candidates):
 
 def test_test_months_reach_no_fit(reports, candidates):
     def compare(sample):
-        return _compare(sample, candidates, start_rule="latest_peak")
+        return _compare(sample, candidates)
 
     training_revision = replace(reports[2], available_on=HOLDOUT + timedelta(days=1),
                                 volume=reports[2].volume * 1.1)

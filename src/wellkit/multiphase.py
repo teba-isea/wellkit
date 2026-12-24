@@ -13,7 +13,7 @@ from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
-from ._warnings import _mark_tiers, _warn_experimental
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -199,9 +199,7 @@ def forecast_gas(
 
 _PrimaryShape = (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE | decline.Duong
                  | decline.LateBDF | decline.ArpsProfile | decline.ProductionCurve
-                 | decline.SegmentedTHM | decline.SmoothTHM)
-# THM curves have no calendar anchor of their own.
-_THM = (decline.SegmentedTHM, decline.SmoothTHM)
+                 | decline.SegmentedTHM)
 
 
 @dataclass(frozen=True)
@@ -221,12 +219,12 @@ class PrimaryCurve:
         if not isinstance(self.curve, _PrimaryShape):
             raise _ValueRejection(
                 "invalid_primary", "curve", type(self.curve).__name__,
-                "an Arps, Schedule, SEPD, PLE, Duong, LateBDF, ArpsProfile, ProductionCurve, "
-                "SegmentedTHM or SmoothTHM curve", unit="")
+                "an Arps, Schedule, SEPD, PLE, Duong, LateBDF, ArpsProfile, ProductionCurve "
+                "or SegmentedTHM curve", unit="")
         if type(self.rate_unit) is not str or self.rate_unit not in ("STB/day", "scf/day"):
             raise _ValueRejection("invalid_rate_unit", "rate_unit", _given(self.rate_unit),
                                   "'STB/day' or 'scf/day'", unit="")
-        if isinstance(self.curve, _THM):
+        if isinstance(self.curve, decline.SegmentedTHM):
             if type(self.anchor) is not date:
                 raise _ValueRejection("invalid_primary", "anchor", _given(self.anchor),
                                       "the datetime.date of elapsed day 0 of the THM curve", unit="")
@@ -281,7 +279,6 @@ def forecast_oil_continuous(
     """
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_curve(primary)
     return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
                     minimum_rate_bbl_day, clock=clock, is_gas=False)
 
@@ -295,15 +292,8 @@ def forecast_gas_continuous(
     """Integrate standard gas with CGR and WGR in bbl/MMscf."""
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_curve(primary)
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
                     minimum_rate_scf_day, clock=clock, is_gas=True)
-
-
-def _warn_experimental_curve(primary):
-    if isinstance(primary, PrimaryCurve) and isinstance(primary.curve, decline.SmoothTHM):
-        _warn_experimental("A continuous forecast with a SmoothTHM curve is experimental and may change "
-                           "in any minor release.", once="multiphase continuous a SmoothTHM curve", stacklevel=4)
 
 
 def _oil_months(primary):

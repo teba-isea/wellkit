@@ -5,8 +5,7 @@
 The API is `wellkit.decline.fit_rate_time(points, options, *, origin,
 start=None, stop=None, weights=None, b=None, b_bounds=None)` with a
 `RateTimeOptions`. It is stable with `method="ordinary"`, and with `"soft_l1"`
-for a declared b; `"ransac"`, and `"soft_l1"` with `b_bounds`, are
-[deprecated](../docs/stability.md#deprecated-decline-options).
+for a declared b. `"soft_l1"` with `b_bounds` is refused with `removed_api`.
 It returns `RateTimeResidualFit`. `eur_sensitivity`
 is stable with `method="ordinary"` and `"soft_l1"`.
 
@@ -47,51 +46,34 @@ physical D = 0 boundary, raises `non_declining_fit`.
   Σ w 2s²(√(1 + (r/s)²) − 1), the `soft_l1` loss of
   [SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)
   with `f_scale=s`.
-- `ransac` requires `RansacControls(seed=..., threshold_bbl_day=..., trials=...)`.
-  A seeded PCG64 samples two distinct rows for fixed b or three for free b
-  per trial. Fit the bounded ordinary objective to each sample. A candidate
-  row agrees if |r| ≤ the positive rate threshold. Require a strict majority
-  and at least one more point than the parameter count. Rank by the number
-  of agreements, then agreement SSE, then first draw. Refit once with the
-  ordinary objective on the winning agreement set. Recompute agreement for
-  the final curve and require the same minimum count. There is no fallback.
-  [Fischler and Bolles (1981)](https://doi.org/10.1145/358669.358692).
 
 Weights are `(date, weight)` pairs, exactly one for each selected row,
 dimensionless, finite and nonnegative; none are filled in, and `weights=None`
 is weight 1 for every row. w multiplies the loss of the row, not the residual,
 so s keeps its meaning. A zero weight removes the row from the fit, from RMSE
 and from R², which are otherwise weighted means; the row is still predicted.
-`ransac` takes no weights.
 
 With free b the solver also starts from b at one tenth and nine tenths of its
 bounds and keeps the best. `status` is `"converged"`, or `"bound_limited"` or
 `"b_unidentified"` with `model` None. The result carries the candidate and the
 approximate 95 % interval of b in `free_b`; status, equation, source and limits
 are in the [API reference](../docs/python-api/decline.md#free-b). The sum of
-squares there is the weighted one. With `soft_l1` and free b, which is
-deprecated, the fit is refitted at the two b bounds and each must raise the
-objective by more than `4 σ² / sqrt(1 + (σ/s)²) * n/(n - 3)` times the mean
-weight of the fitted points, with `σ = 1.4826 median|r|`. No published rule
-supports this, so no interval is reported and `wellkit.call` rejects it.
+squares there is the weighted one.
 
 `RateTimeOptions.max_nfev` caps each nonlinear solve and defaults to 500.
-RANSAC performs at most `trials + 1` solves. Repeatability is for the same
+Repeatability is for the same
 input order, options and numerical environment. The result includes a
-composable `Arps` model, controls, selected and fit-support indices, final
-consensus indices for RANSAC, predictions, residuals, all-window RMSE and R²,
-final solver status, final solve evaluations, active bounds, attempted
-trials, and successfully fitted hypotheses. Indices refer to the original
+composable `Arps` model, controls, selected and fit-support indices,
+predictions, residuals, all-window RMSE and R², solver status, solve evaluations and active bounds. Indices refer to the original
 zero-based input order. R² can be negative. A solver that exhausts its budget
 or cannot produce a finite converged solution raises `fit_failed`.
-Successful trial fits with no adequate agreement raise `no_consensus`.
 A reported boundary or converged local fit does not establish parameter
 identifiability or a global optimum.
 
 Other fit rejections use `invalid_window`, `invalid_observation`,
 `invalid_options`, `invalid_b`, `insufficient_data`, `numeric_range` or
 `missing_dependency` on `WellkitError`. Invalid options include use of a
-loss scale or RANSAC controls with a different method. NumPy and SciPy load
+loss scale with `ordinary`. NumPy and SciPy load
 when a solve is needed. `RateTimeFixedB` keeps its transformed objective and
 outputs, which differ from this one at the same b. These records support Wellkit JSON envelopes.
 
@@ -109,10 +91,10 @@ relative, cover it. Against the optimum of the rounded data the fit is within
 3e-7.
 
 soft_l1 and weighted fits have no published case. On 16 synthetic rates with
-and without three gross outliers, b fixed and free, unweighted and weighted,
-eleven of the twelve fits agree with an optimum computed from the equations by
+and without three gross outliers, soft_l1 and weighted soft_l1 with a declared b, and
+weighted least squares with b declared and free, seven of the eight fits agree with an optimum computed from the equations by
 Nelder-Mead from five starts to 9e-7 relative in the parameters and 4e-13 in the
-objective ([evaluator](../evaluation/evaluate_decline_fits.py)). The twelfth,
+objective ([evaluator](../evaluation/evaluate_decline_fits.py)). The eighth,
 ordinary weighted least squares with free b on the outliers, ends on a bound of b
 in both and returns no model. That is the error of the
 numerical method, not of a forecast. No parameter uncertainty is estimated.
@@ -151,8 +133,7 @@ range. The range has no probability or confidence interpretation.
 ### Stable scope, evidence and uncertainty
 
 `wellkit.call("decline.eur_sensitivity", request)` is method contract version 1.
-It accepts `method="ordinary"` and `"soft_l1"`. A request with `"ransac"` is
-rejected with `experimental_operation`, field `options.method`. Each scenario is
+It accepts `method="ordinary"` and `"soft_l1"`. Each scenario is
 the stable `fit_rate_time` with that declared b, so `"soft_l1"` needs no other
 evidence of its own. The [evaluator](../evaluation/evaluate_decline_promotion.py)
 checks that the two agree.
@@ -188,9 +169,7 @@ from the fitted origin. [Pinned DCA source](https://github.com/mwburgoyne/pyResT
 [Shared regression](https://github.com/mwburgoyne/pyResToolbox/blob/575c783bfa78b4eb1beaefa352455a64d76a15d2/pyrestoolbox/shared_fns/shared_fns.py#L300-L402)
 [Pinned tests](https://github.com/mwburgoyne/pyResToolbox/blob/575c783bfa78b4eb1beaefa352455a64d76a15d2/pyrestoolbox/tests/test_dca.py#L803-L1117).
 
-Wellkit's 5L modular monthly flow already offers bounded soft-L1 with
-optional log residuals and an offset. It fits monthly mean rates, including
-the explicit P recipe. This API uses the existing bounded solver behavior
+The [monthly THM fit](monthly-segmented-thm.md#calendar-fitting) uses bounded soft-L1 on log
+residuals of monthly mean rates. This API uses the existing bounded solver behavior
 and the existing Arps model, with instantaneous observations and a common
-raw-rate residual for fitting and consensus. The threshold, fit window,
-selection criteria and EUR accounting above define Wellkit behavior.
+raw-rate residual. The fit window, selection criteria and EUR accounting above define Wellkit behavior.

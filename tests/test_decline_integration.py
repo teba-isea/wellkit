@@ -3,6 +3,8 @@
 from calendar import monthrange
 from datetime import date, timedelta
 from math import expm1, log1p
+from pathlib import Path
+from runpy import run_path
 
 import pytest
 
@@ -13,24 +15,23 @@ from wellkit.serialize import dumps, loads
 JANUARY = date(2024, 1, 1)
 FEBRUARY = date(2024, 2, 1)
 MARCH = date(2024, 3, 1)
+REFUSED_SECOND_SOLVE = run_path(str(
+    Path(__file__).resolve().parents[1] / "evaluation/evaluate_segmented_thm.py"))["refused_second_solve"]
 GAS_BASIS = multiphase.GasStandard(14.73, 60)
 
 
-def test_robust_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
-    # Harmonic Arps at a known nominal decline, with one gross rate outlier.
+def test_an_arps_fit_can_supply_a_profile_and_continuous_phase_forecast():
+    # Harmonic Arps at a known nominal decline.
     q0, nominal = 100, .02
     points = tuple(
-        decline.RatePoint(JANUARY + timedelta(days=day),
-                          900 if day == 14 else q0 / (1 + nominal * day))
+        decline.RatePoint(JANUARY + timedelta(days=day), q0 / (1 + nominal * day))
         for day in (0, 3, 7, 14, 20, 27)
     )
     options = decline.RateTimeOptions(
         rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .2),
-        method="ransac", ransac=decline.RansacControls(seed=42, threshold_bbl_day=1e-4, trials=64),
     )
     fit = decline.fit_rate_time(points, options, origin=JANUARY, start=JANUARY, stop=FEBRUARY, b=1)
     assert loads(dumps(fit)) == fit
-    assert fit.consensus_indices == (0, 1, 2, 4, 5)
 
     arps = fit.model
     loss = decline.convert_decline(arps.decline_per_day, from_period_days=1, to_period_days=29,
@@ -87,12 +88,9 @@ def test_recipe_p_months_can_feed_monthly_phase_forecast(july_rate, expected_bbl
     rates = (75, 105, 105, 89, 86, 78, july_rate, 73, 68, 63, 65, 59)
     history = tuple(decline.MonthlyVolume(date(2024, month, 1), rate * monthrange(2024, month)[1])
                     for month, rate in enumerate(rates, 1))
-    fit = production.forecast_monthly_modular(
-        history, production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6),
-        as_of=date(2024, 12, 31), months=3,
-    )
-    assert fit.status == "fitted"
-    assert fit.zero_months == ((date(2024, 7, 1),) if july_rate == 0 else ())
+    with REFUSED_SECOND_SOLVE():
+        fit = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3)
+    assert (fit.source, fit.diagnostics) == ("fit", ("kept_fixed_fit",))
 
     volumes = tuple(decline.MonthlyVolume(row.month_end.replace(day=1), row.volume_bbl)
                     for row in fit.forecast)

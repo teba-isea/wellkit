@@ -1,11 +1,9 @@
 # General Arps and terminal THM options
 
 Synthetic single-stream surface oil, forward elapsed days, rate in bbl/day
-and volume in bbl. On segmented THM the options described here are stable. Smooth THM is
-[deprecated](../docs/stability.md#deprecated-decline-options). They extend
-[Arps profiles](arps-profiles.md), [segmented THM](monthly-segmented-thm.md)
-and [smooth THM](smooth-thm-log-time.md). Their existing defaults and
-JSON contracts still apply. Numerical accuracy on synthetic cases does
+and volume in bbl. The options described here are stable. They extend
+[Arps profiles](arps-profiles.md) and [segmented THM](monthly-segmented-thm.md). Their
+existing defaults and JSON contracts still apply. Numerical accuracy on synthetic cases does
 not quantify reservoir, parameter or forecast uncertainty.
 
 ## General fractional Arps
@@ -19,50 +17,36 @@ using `convert_decline` if adapting those inputs.
 
 ## THM inputs and terminals
 
-Both THM curves accept keyword-only `initial_b=2` and `terminal=None`.
+`SegmentedTHM` accepts keyword-only `initial_b=2` and `terminal=None`.
 Inputs require `0 <= bf <= bi <= 2`, positive rate, nominal daily
 initial decline and transition age. `from_annual_secant(q0_bbl_day=...,
 annual_secant=..., initial_b=..., final_b=..., telf_days=..., terminal=...)`
 converts an effective fraction in (0,1) via
 `D0=expm1(-bi*log1p(-annual_secant))/(bi*365.25)`. At bi=0 use
 `-log1p(-annual_secant)/365.25`. The divisor is 365.25 fixed days.
-This conversion uses the declared bi, including for the smooth law whose
-instantaneous b at zero can differ.
+This conversion uses the declared bi.
 
 - `THMHyperbolicTerminal(at_days=..., b=...)` requires at_days >= T and
   0 <= b <= bf. Convert source terminal years by multiplying by 365.25.
-  The segmented model requires `at_days >= (e+1)*T`, where its last segment
+  It also requires `at_days >= (e+1)*T`, where the last segment
   starts, and otherwise raises `invalid_terminal` with that limit.
-  A coincident third knot contains the new exponent once. The smooth
-  model uses the requested age. Both inherit q and D at the active knot.
+  A coincident third knot contains the new exponent once. The terminal
+  inherits q and D at its knot.
 - `THMExponentialTerminal(annual_tangent=...)` uses a fraction in (0,1)
-  converted as `floor=-log1p(-annual_tangent)/365.25`. Segmented THM
+  converted as `floor=-log1p(-annual_tangent)/365.25`. The curve
   starts the exponential when the last hyperbolic segment would first
   reach the floor. A floor above the decline at the third knot raises
   `invalid_terminal_decline` with that decline as the limit. With bf=0 the
   decline stays constant after the third knot, so a lower floor is never
-  reached and changes nothing. Smooth THM follows the floor at the first
-  finite intersection, using the unmodified transient before that age.
-  A floor equal to D0 takes effect at zero. A floor above D0 is rejected
-  with `invalid_terminal_decline` to preserve the specified initial D.
-  A floor at or below a smooth asymptote is never active at finite age,
-  except when equal to D0. Other malformed terminal options use
+  reached and changes nothing. Other malformed terminal options use
   `invalid_terminal`.
 
 Segmented exponents are (bi, bi-(bi-bf)/e, bf). Use the same segment
 equations as the three-branch approximation, with the actual terminal
 phase included in `knots_days`. `D`, `beta` and `b` report local
-decline, global age times decline, and exponent. Smooth THM replaces 2
-with bi in the Gompertz law in [SPE-167242, equations 5–7][spe] and
-integrates D for rate and rate for volume. `terminal_start_days`
-reports the active smooth knot or `None`. Diagnostics select the
+decline, global age times decline, and exponent. They select the
 right-hand exponent at the terminal knot. q, D, beta and cumulative
-are continuous; an exponent can jump. Compare smooth outputs with
-Petbox's `transient_*` methods. Its inherited interval volume uses the
-segmented cumulative, so transient interval volume is compared against
-differences of `transient_cum`. The pinned smooth hyperbolic exponent
-switches strictly after its knot; this library uses the right-hand value
-at the exact knot. Positive T is required for both Wellkit families.
+are continuous; an exponent can jump. Positive T is required.
 
 ### Terminals before the last segment
 
@@ -95,17 +79,6 @@ workbook curve its rate is 5 to 10 % lower from day 188.
 
 [SPE-167242][spe] was not read. The equations come from the author's workbook,
 its code and the open Petbox source.
-
-## Calendar fit
-
-`production.MonthlyTHM(..., gaps="skip")` opts into missing selected months,
-including missing manual endpoint months. Fit the observed calendar
-midpoints with the first actually used midpoint as age zero. Missing
-months add elapsed time, contribute no residual and are distinct from
-measured zeros. The default `gaps="reject"` and `THMRecipeP` still reject
-gaps, with the fixed P objective, perturbation and selection unchanged.
-Gap handling belongs to the monthly adapter. Terminal options belong to
-curve construction, with no new terminal parameters estimated by the fit.
 
 ## Verification
 

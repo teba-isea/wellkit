@@ -7,13 +7,15 @@ from datetime import date
 from fractions import Fraction
 from math import isclose
 from pathlib import Path
+from runpy import run_path
 from unittest.mock import patch
 
-from wellkit import WellkitError, decline, production
+from wellkit import decline, production
 
 CASES = json.loads(
     (Path(__file__).resolve().parents[1] / "specs/cases/monthly-fallback-forecast.json").read_text()
 )["cases"]
+REFUSED_SECOND_SOLVE = run_path(str(Path(__file__).with_name("evaluate_segmented_thm.py")))["refused_second_solve"]
 
 
 def check_case(case):
@@ -30,54 +32,25 @@ def check_case(case):
         "as_of": date(year, cutoff_month, monthrange(year, cutoff_month)[1]),
         "months": len(case["forecast"]),
     }
-    solver = (
-        patch("scipy.optimize.least_squares", side_effect=ValueError("synthetic solver refusal"))
-        if case["failure"] == "fit_failed"
-        else nullcontext()
-    )
+    default = production.forecast_monthly_with_fallback(iter(history), **request)
+    assert default == production.forecast_monthly_with_fallback(history, method="lease_scaled", **request)
+    if case["failure"] == "fit_failed":
+        solver = patch("scipy.optimize.least_squares", side_effect=ValueError("synthetic solver refusal"))
+    elif case["source"] == "fit":
+        solver = REFUSED_SECOND_SOLVE()  # The known volumes are those of the first fit.
+    else:
+        solver = nullcontext()
     with solver:
-        result = production.forecast_monthly_with_fallback(iter(history), method="auto", **request)
-        default = production.forecast_monthly_with_fallback(iter(history), **request)
-        try:
-            reference = production.forecast_monthly_modular(
-                history, production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6),
-                max_nfev=400, **request,
-            )
-        except WellkitError as error:
-            assert error.code == case["failure"]
-            assert result.fit_failure_message == str(error)
-        else:
-            assert case["failure"] is None
-            assert result.fit_failure_message is None
+        result = production.forecast_monthly_with_fallback(iter(history), **request)
 
     assert result.source == case["source"]
     assert result.fit_failure_code == case["failure"]
-    if result.source != "fit":
-        assert result.curve_parameters == result.parameters_at_bound == ()
-        if case["detail"] == "AssumedDeclineForecast":
-            reference = production.forecast_monthly_assumed_decline(
-                history, first_year_loss=0.65, b=1.0, base_months=12, **request
-            )
-        else:
-            reference = production.persist_monthly(history, **request)
-    assert type(result.detail).__name__ == case["detail"]
-    assert result.detail == reference
-
-    actual = [(row.month_end, row.volume_bbl) for row in result.forecast]
-    if isinstance(reference, production.PersistenceForecast):
-        expected = [(row.month_end, row.persistence_bbl) for row in reference.rows]
-    else:
-        expected = [(row.month_end, row.volume_bbl) for row in reference.forecast]
-    assert actual == expected
-    for (end, volume), (known_end, known_volume) in zip(actual, case["forecast"], strict=True):
-        assert end.isoformat() == known_end
-        assert isclose(volume, float(Fraction(known_volume)),
+    assert (result.fit_failure_message is None) is (case["failure"] is None)
+    assert bool(result.curve_parameters) is (result.source == "fit")
+    for row, (known_end, known_volume) in zip(result.forecast, case["forecast"], strict=True):
+        assert row.month_end.isoformat() == known_end
+        assert isclose(row.volume_bbl, float(Fraction(known_volume)),
                        rel_tol=case.get("relative_tolerance", 2e-12))
-
-    assert default.source == result.source
-    if result.source != "fit":
-        assert default.forecast == result.forecast
-        assert default.detail == result.detail
 
 
 if __name__ == "__main__":

@@ -66,8 +66,7 @@ curve, their readings and what was found when the pump was pulled would promote 
 `wellkit.decline.fit_rate_time` with `RateTimeOptions` is stable with
 `method="ordinary"`, and with `method="soft_l1"` for a declared `b`.
 `wellkit.decline.eur_sensitivity` is stable with both methods, because it always
-declares `b`. `wellkit.decline.fit_cumulative_time` is stable with a declared `b`.
-The other options are [deprecated](#deprecated-decline-options).
+declares `b`. `wellkit.decline.fit_cumulative_time` is stable and takes a declared `b`.
 
 `wellkit.fluids.heavy_oil` warns when first accessed. Independent measurements of
 heavy-oil viscosity were found for few oils, and none of bubblepoint below 10 °API
@@ -78,8 +77,7 @@ inside the data. More of either would promote it.
 `wellkit.decline.fit_monthly_rate_window` and `fit_interval_rate` are stable for
 least squares on rates with `RateTimeOptions`: `method="ordinary"` with `b` or
 `b_bounds`, and `"soft_l1"` with `b`. `fit_monthly_rate_window` is also stable with
-`TransformedRateOptions` and `b`, for both methods. `start_rule`, `b_grid` and
-`"soft_l1"` with `b_bounds` are [deprecated](#deprecated-decline-options).
+`TransformedRateOptions` and `b`, for both methods.
 
 `fit_monthly_rate_duong` is experimental: no published solved case of a Duong
 least-squares fit was found, and exact data from its curve do not replace one.
@@ -87,44 +85,48 @@ least-squares fit was found, and exact data from its curve do not replace one.
 ### Comparisons on reserved months
 
 `wellkit.decline.compare_monthly_rate_curves` is stable over `ArpsRateCandidate`
-with the stable options of the monthly rate fit above. `DuongRateCandidate` is
+with the options of the monthly rate fit above. `DuongRateCandidate` is
 experimental: it warns when used directly and `wellkit.call` refuses it with
-`experimental_operation`. The deprecated options do the same here.
+`experimental_operation`.
 `wellkit.ratio_fit.compare_monthly_ratio_fits` is stable. Neither comparison ranks its candidates.
 
-### Deprecated decline options
+### Removed API
 
-These options are experimental and the next minor release removes them. Until then each gives the
-same numbers as before and emits a `DeprecationWarning` that names its replacement.
-`wellkit.call` refuses the options with `experimental_operation`.
+The names and options of the table do not exist any more. A Python function, `wellkit.call` and the JSON
+codec refuse a removed option with the code `removed_api`, and the message says what to use. The codec
+refuses a removed record in the same way. Reading a removed name of `wellkit.decline` or
+`wellkit.production`, or a removed member of the forecast, raises an `AttributeError` that says the same. All of them were experimental, except the fields of the last row.
 
-| Deprecated | Use |
+| Removed | Use |
 | --- | --- |
-| `SmoothTHM` | `SegmentedTHM` |
-| `method="ransac"` with `RansacControls`, in `fit_rate_time` and `eur_sensitivity` | `method="soft_l1"` with a declared `b` |
-| `method="soft_l1"` with `b_bounds`, in every fit and in the comparison | a declared `b`, or `method="ordinary"` with `b_bounds` |
+| `production.forecast_monthly_modular`, `production.forecast_monthly_assumed_decline` and their records | `production.forecast_monthly_with_fallback` |
+| `method="average"`, `"auto"` and `"fixed"` and `starting_rate_range` of `forecast_monthly_with_fallback` | `method="lease_scaled"` |
+| The members `detail`, `fitted`, `notice` and `starting_rate_range` of its result, and the record `AverageParts` | `source`, `method`, `diagnostics`, `curve_parameters` and `parameters_at_bound` |
+| `decline.SmoothTHM` | `decline.SegmentedTHM` |
+| `method="ransac"` and `decline.RansacControls` | `method="soft_l1"` with a declared `b` |
+| `method="soft_l1"` with `b_bounds` | A declared `b`, or `method="ordinary"` with `b_bounds` |
 | `b_grid` | `b_bounds` with `RateTimeOptions(method="ordinary")` |
-| `fit_cumulative_time(b=None)` | a declared `b`, or fit `b` on rates with `fit_interval_rate` or `fit_rate_time` |
-| `start_rule="latest_peak"`, in `fit_monthly_rate_window` and the comparison | `start`, the first month to fit |
+| `decline.fit_cumulative_time(b=None)` | A declared `b`, or fit b on rates with `fit_interval_rate` or `fit_rate_time` |
+| `start_rule="latest_peak"` of `fit_monthly_rate_window`, `fit_monthly_rate_duong` and `compare_monthly_rate_curves` | `start`, the first month to fit |
+| The fields `proposed_start` and `b_grid` of `MonthlyRateFit`, `tied` of `TransformedRateTrial`, `free_b` of `CumulativeTimeFit`, and `consensus_indices`, `trials_attempted` and `hypotheses_solved` of `RateTimeResidualFit` and `WindowedRateTimeFit` | Nothing. Only the removed options filled them |
 
-`start` with the `proposed_start` of the old result gives the same fit. The other replacements are other
+`start` with the `proposed_start` of an old result gives the same fit. The other replacements are other
 methods, so their numbers differ.
 
-### Experimental decline and modular monthly fitting
+Files with stable records and options still load. A result that only a removed option could have written is
+refused. An option that is null asks for nothing and is ignored. A removed field of an old file is ignored
+when it is empty, and refused with `removed_api` when it is not.
+
+### Segmented THM and Duong fit
 
 `SegmentedTHM`, `THMExponentialTerminal` and `THMHyperbolicTerminal` are stable. The continuous
-forecasts of `multiphase` take them, and `decline.forecast` does not. The records of the Duong fit, `fit_monthly_rate_duong`, and the modular and assumed-decline
-forecasts of `production` are available through Python and may change in any minor
+forecasts of `multiphase` take them, and `decline.forecast` does not. The records of the Duong fit and
+`fit_monthly_rate_duong` are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
-
-`production.forecast_monthly_modular` and `forecast_monthly_assumed_decline` are deprecated, with the
-records that only they use. Each call emits a `DeprecationWarning`. The next minor release removes them. Use
-`forecast_monthly_with_fallback`.
 
 ### Monthly forecast with fallback
 
-`production.forecast_monthly_with_fallback` is stable with `method="recommended"` and
-`method="lease_scaled"`, and so are the fields of `MonthlyFallbackForecast`.
+`production.forecast_monthly_with_fallback` is stable, and so are the fields of `MonthlyFallbackForecast`.
 
 - **A named method never moves.** `"lease_scaled"` always means the same calculation: the first fit that decides
   whether to use the fallback, the second fit, the order of the fallback and its constants. The
@@ -134,10 +136,7 @@ records that only they use. Each call emits a `DeprecationWarning`. The next min
 - **New values can appear** in `method`, `source` and `diagnostics`. Handle a value that you do not know.
   The wording of `fit_failure_message` can change.
 
-The methods `"average"`, `"auto"` and `"fixed"`, the former option `starting_rate_range` and the member
-`detail` are experimental and deprecated. They emit a `DeprecationWarning`, and the next minor release
-removes them. `wellkit.call` refuses the methods and the option with `experimental_operation`, and `detail` is
-not in its result. The member `kept_fixed_fit_reason` is experimental too.
+The member `kept_fixed_fit_reason` is experimental and stays out of the result of `wellkit.call`.
 [What was measured and where the default is weak](production-methods.md#which-monthly-forecast-to-use).
 
 ## Experimental modules
@@ -155,48 +154,17 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 <!-- begin generated tiers: run python docs/render_stability.py -->
 | API | Scope |
 | --- | --- |
-| `wellkit.production.AssumedDeclineForecast` | Entire export |
-| `wellkit.production.AverageParts` | Entire export |
-| `wellkit.production.ModularMonthlyForecast` | Entire export |
-| `wellkit.production.MonthlyExponential` | Entire export |
-| `wellkit.production.MonthlyFallbackForecast.detail` | Entire member |
-| `wellkit.production.MonthlyFallbackForecast.fitted` | Entire member |
 | `wellkit.production.MonthlyFallbackForecast.kept_fixed_fit_reason` | Entire member |
-| `wellkit.production.MonthlyFallbackForecast.notice` | Entire member |
-| `wellkit.production.MonthlyFallbackForecast.starting_rate_range` | Entire member |
-| `wellkit.production.MonthlyFitDiagnostics` | Entire export |
-| `wellkit.production.MonthlyObjective` | Entire export |
-| `wellkit.production.MonthlyTHM` | Entire export |
-| `wellkit.production.MonthlyWindow` | Entire export |
-| `wellkit.production.THMRecipeP` | Entire export |
-| `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
-| `wellkit.production.forecast_monthly_modular` | Entire export |
-| `wellkit.production.forecast_monthly_with_fallback` | With `method="average"`, `"auto"` or `"fixed"` |
-| `wellkit.production.forecast_monthly_with_fallback` | With `starting_rate_range` |
 | `wellkit.decline.DuongRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateFit` | Entire export |
 | `wellkit.decline.DuongRateOptions` | Entire export |
-| `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.SmoothTHM` | Entire export |
-| `wellkit.decline.compare_monthly_rate_curves` | With `start_rule="latest_peak"` |
 | `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
-| `wellkit.decline.compare_monthly_rate_curves` | With a candidate that uses `b_grid` or `"soft_l1"` with `b_bounds` |
-| `wellkit.decline.eur_sensitivity` | With `method="ransac"` |
-| `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
-| `wellkit.decline.fit_interval_rate` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.decline.fit_monthly_rate_window` | With `start_rule="latest_peak"` |
-| `wellkit.decline.fit_monthly_rate_window` | With `b_grid` |
-| `wellkit.decline.fit_monthly_rate_window` | With `method="soft_l1"` and `b_bounds` |
-| `wellkit.decline.fit_rate_time` | With `method="ransac"` |
-| `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.fluids.HeavyOilState` | Entire export |
 | `wellkit.fluids.heavy_oil` | Entire export |
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
-| `wellkit.multiphase.forecast_gas_continuous` | With `SmoothTHM` |
-| `wellkit.multiphase.forecast_oil_continuous` | With `SmoothTHM` |
 | `wellkit.production_clock.ForecastClock` | Stable export |
 | `wellkit.production_clock.Interruption` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
@@ -228,9 +196,7 @@ with every well of the module. `reservoir.forecast_tabulated` takes no well and 
 
 `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
 with `ConstantRatio` or `PowerRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
-ArpsProfile, ProductionCurve or SegmentedTHM primary, with or without a `ForecastClock`. A
-`SmoothTHM` primary warns on the first call that uses it, and `wellkit.call` rejects it with
-`experimental_operation`.
+ArpsProfile, ProductionCurve or SegmentedTHM primary, with or without a `ForecastClock`.
 
 `statistical_decline.objective` is stable without a prior. Passing a `Prior`
 warns on its first call, even when the caller already holds the record.
@@ -239,13 +205,12 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `production_clock`, `statistical_decline`,
-  `statistical_batch`, `tubing`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
+  `statistical_batch`, `tubing`, `pcp` and `sweep`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
-  so is a direct call to `fit_monthly_rate_duong`. `forecast_monthly_modular` and
-  `forecast_monthly_assumed_decline` emit only their `DeprecationWarning`.
-  `wellkit.call` has no operation for these three and answers `unknown_operation`.
+  so is a direct call to `fit_monthly_rate_duong`. `wellkit.call` has no operation for it
+  and answers `unknown_operation`.
 - The options, methods and record choices that the sections above say "warn" do
   so when they are used, in any module.
 
@@ -260,15 +225,9 @@ from wellkit import ExperimentalWarning
 warnings.filterwarnings("ignore", category=ExperimentalWarning)
 ```
 
-`wellkit.pcp.displacement_from_geometry` and `volumetric_efficiency` are stable, with their
-records. The rest of `wellkit.pcp` is experimental: no field well or progressing cavity pump case
-with free gas has checked it, measured torque did not confirm its formula, and its interpolation
-between readings is a choice of Wellkit.
-
-`wellkit.diluent.blend_density` and `diluent_for_api` are stable, with their records. The rest
-of `wellkit.diluent` is experimental: its viscosity mixing rules were checked on measured blends of Canadian
-heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
-and no published solved case of net crude was found.
+`wellkit.pcp` is stable except [`operating_check` and its three records](#experimental-free-b-api-in-stable-modules).
+`wellkit.diluent` is stable, with every function and record. Read [what the evidence of the pump](python-api/pcp.md)
+and [of the mixing rules](python-api/diluent.md) does not cover.
 
 `wellkit.tubing.gas_tubing_pressure` warns when first accessed, and so do its three records. The rest
 of `wellkit.tubing` is stable. With free gas the measurements come from separate sets of data, and one

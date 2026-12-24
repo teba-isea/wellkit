@@ -5,8 +5,6 @@ their curves are Arps curves and their least-squares solutions are certified.
 """
 
 import json
-import subprocess
-import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -189,26 +187,6 @@ def cumulative(noise, days=(0, *DAYS)):
         for i, t in enumerate(days)]
 
 
-@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
-@pytest.mark.parametrize("noise, status", [(0.005, "converged"), (0.03, "b_unidentified")])
-def test_cumulative_free_b_carries_the_candidate_and_interval(noise, status):
-    points = cumulative(noise)
-    fit = decline.fit_cumulative_time(points=points, origin=ORIGIN,
-                      cumulative_origin_bbl=0, basis="surface", b=None,
-                      decline_bounds_per_day=(0, 1))
-    assert fit.status == status and (fit.model is None) == (status != "converged")
-    assert fit.identification == ("identified" if status == "converged" else "weak")
-    assert loads(dumps(fit)) == fit
-    free = fit.free_b
-    q0, d, b = free.candidate_q0_bbl_day, free.candidate_decline_per_day, free.candidate_b
-    residuals = [q0 / (d * (1 - b)) * (1 - (1 + b * d * age)**(-(1 - b) / b)) - p.cumulative_bbl
-                 for p in points for age in [(p.at - ORIGIN).days]]
-    rmse = (sum(r**2 for r in residuals) / len(residuals))**0.5
-    assert fit.rmse_bbl == pytest.approx(rmse, rel=1e-6)
-    assert free.degrees_of_freedom == 4  # the age-zero observation says nothing
-    assert free.b_interval[0] <= b <= free.b_interval[1]
-
-
 def test_no_degrees_of_freedom_is_said():
     # Three rates and three parameters: the curve is exact and b has no interval.
     fit = decline.fit_rate_time(harmonic((0, 20, 75)), decline.RateTimeFreeB(**RATE, b_bounds=(0, 1)),
@@ -224,59 +202,6 @@ def test_bennett5_interval_matches_an_independent_profile():
     fit = decline.fit_rate_time(bennett5(), decline.RateTimeFreeB(**FREE), origin=ORIGIN)
     assert fit.free_b.b_interval == pytest.approx((0.8921001678, 0.9722729267), abs=1e-6)
     assert fit.free_b.degrees_of_freedom == 151
-
-
-@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
-def test_misra1b_rests_on_b_and_shows_the_interval():
-    points = [decline.CumulativeTimePoint(day(round(10 * x)), y)
-              for y, x in CASES["Misra1b"]["data"]]
-    fit = decline.fit_cumulative_time(points, origin=ORIGIN, cumulative_origin_bbl=0,
-                                      basis="surface", b=None, decline_bounds_per_day=(0, 1))
-    assert (fit.status, fit.model, fit.free_b.candidate_b) == ("bound_limited", None, 1)
-    assert fit.free_b.b_interval == pytest.approx((0.8225812630, 1), abs=1e-6)
-
-
-def test_soft_l1_free_b_has_no_call_route():
-    spec = to_dict(options(method="soft_l1", loss_scale_bbl_day=1.0))
-    response = wellkit.call("decline.fit_rate_time", {
-        "points": [to_dict(point) for point in harmonic()], "spec": spec,
-        "origin": ORIGIN.isoformat(), "b_bounds": [0, 1]})
-    assert response["error"]["code"] == "experimental_operation"
-    assert response["error"]["field"] == "spec.method"
-    assert "soft_l1 with b_bounds" in response["error"]["message"]
-
-
-def test_cumulative_free_b_has_no_call_route():
-    response = wellkit.call("decline.fit_cumulative_time", {
-        "points": [to_dict(point) for point in cumulative(0)], "origin": ORIGIN.isoformat(),
-        "cumulative_origin_bbl": 0, "basis": "surface", "b": None,
-        "decline_bounds_per_day": [0, 1]})
-    assert (response["error"]["code"], response["error"]["field"]) == ("experimental_operation", "b")
-    assert "fit rates" in response["error"]["message"]
-    assert "Declare b" in response["error"]["message"]
-
-
-def test_a_direct_cumulative_free_b_call_warns_and_a_declared_b_does_not():
-    code = """
-import warnings
-from datetime import date, timedelta
-from wellkit import ExperimentalWarning, decline
-points = [decline.CumulativeTimePoint(date(2024, 1, 1) + timedelta(days=t),
-                                      4000 * (1 - 1 / (1 + 0.025 * t)))
-          for t in (0, 3, 7, 12, 20, 31, 45, 70)]
-options = dict(origin=date(2024, 1, 1), cumulative_origin_bbl=0, basis="surface",
-               decline_bounds_per_day=(0, 1))
-with warnings.catch_warnings():
-    warnings.simplefilter("error", ExperimentalWarning)
-    decline.fit_cumulative_time(points, b=0.5, **options)
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    fit = decline.fit_cumulative_time(points, b=None, **options)
-assert sorted(item.category.__name__ for item in caught) == ["DeprecationWarning", "ExperimentalWarning"], caught
-assert {item.filename for item in caught} == {"<string>"}, caught
-assert fit.status == "converged"
-"""
-    subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
 def test_converged_does_not_mean_precise():
@@ -307,27 +232,6 @@ def test_a_search_that_stops_short_is_caught_by_the_profile(route):
     assert fit.free_b.level is None
 
 
-def test_a_direct_soft_l1_free_b_call_warns_and_a_fixed_b_call_does_not():
-    # A new process: the warning is given once per process.
-    code = """
-import warnings
-from datetime import date, timedelta
-from wellkit import ExperimentalWarning, decline
-day = lambda n: date(2024, 1, 1) + timedelta(days=n)
-points = [decline.RatePoint(day(t), 100 / (1 + 0.04 * t)) for t in (0, 5, 11, 20, 33, 50, 75)]
-options = decline.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 1),
-                                  method="soft_l1", loss_scale_bbl_day=1)
-with warnings.catch_warnings():
-    warnings.simplefilter("error", ExperimentalWarning)
-    decline.fit_rate_time(points, options, origin=day(0), b=1)
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    decline.fit_rate_time(points, options, origin=day(0), b_bounds=(0, 1))
-assert sorted(item.category.__name__ for item in caught) == ["DeprecationWarning", "ExperimentalWarning"], caught
-"""
-    subprocess.run([sys.executable, "-I", "-c", code], check=True)
-
-
 def test_free_b_on_a_bound_returns_no_model():
     for spec, extra in ((decline.RateTimeFreeB(**RATE, b_bounds=(0, 1)), {}),
                         (options(), {"b_bounds": (0, 1)})):
@@ -349,15 +253,6 @@ def test_free_b_that_the_data_cannot_separate_returns_no_model():
     free = decline.fit_rate_time(points, decline.RateTimeFreeB(**RATE, b_bounds=(0.1, 0.9)),
                                  origin=ORIGIN)
     assert free.status in ("b_unidentified", "bound_limited") and free.model is None
-
-
-@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
-def test_cumulative_free_b_on_a_bound_returns_no_model():
-    points = [decline.CumulativeTimePoint(day(t), 80 * t) for t in (0, 20, 45, 90, 150, 240)]
-    fit = decline.fit_cumulative_time(points=points, origin=ORIGIN,
-                      cumulative_origin_bbl=0, basis="surface", b=None,
-                      decline_bounds_per_day=(0, 0.05))
-    assert (fit.status, fit.model) == ("bound_limited", None)
 
 
 def test_window_keeps_positions_and_leaves_the_other_specs_unchanged():
@@ -441,15 +336,6 @@ def test_free_b_refusals_name_the_field(changes, code, field):
     assert (error.value.code, error.value.field) == (code, field)
 
 
-def test_ransac_has_no_call_route():
-    spec = to_dict(options())
-    spec["data"]["method"] = "ransac"
-    response = wellkit.call("decline.fit_rate_time", {
-        "points": [to_dict(point) for point in harmonic()], "spec": spec,
-        "origin": ORIGIN.isoformat(), "b": 1})
-    assert response["error"]["code"] == "experimental_operation"
-
-
 def interior():
     return [decline.RatePoint(day(t), 100 * (1 + 0.5 * 0.05 * t)**-2)
             for t in (0, 3, 7, 12, 20, 31, 45, 70)]
@@ -467,20 +353,6 @@ def test_interior_free_b_runs_directly_stored_and_through_call():
 
 
 SCATTER = (100, 97.2, 98.9, 95.1, 96.8, 93.9, 95.0, 92.5)
-
-
-@pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
-@pytest.mark.parametrize("outlier", [False, True])
-@pytest.mark.parametrize("weighted", [False, True])
-def test_soft_l1_free_b_still_refuses_data_that_cannot_separate_b(outlier, weighted):
-    rates = list(SCATTER)
-    if outlier:
-        rates[3] = 300
-    points = [decline.RatePoint(day(2 * i), q) for i, q in enumerate(rates)]
-    weights = [(p.at, 0.5 + i / 8) for i, p in enumerate(points)] if weighted else None
-    fit = decline.fit_rate_time(points, options(method="soft_l1", loss_scale_bbl_day=1.0),
-                                origin=ORIGIN, b_bounds=(0.1, 0.9), weights=weights)
-    assert fit.status in ("b_unidentified", "bound_limited") and fit.model is None
 
 
 @pytest.mark.parametrize("changes, points, code, field", [

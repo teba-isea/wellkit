@@ -5,6 +5,7 @@ from datetime import date
 from math import exp, expm1, isfinite, log, log1p, sqrt
 
 from ..._errors import WellkitError, _naming
+from ..._removed import refuse_ransac, refuse_soft_free_b, refuses_removed_arguments
 from ..._validation import _iterable
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
@@ -13,31 +14,22 @@ from .arps_general import Arps, _rate_at_scaled_age
 from .arps_monthly import _finite_number
 
 
-SOFT_FREE_B_REPLACEMENT = "a declared b, or method='ordinary' with b_bounds"
-RANSAC_REPLACEMENT = "method='soft_l1' with a declared b"
-
-
-@dataclass(frozen=True, kw_only=True)
-class RansacControls:
-    seed: int
-    threshold_bbl_day: float
-    trials: int
-
-
 @dataclass(frozen=True, kw_only=True)
 class RateTimeOptions:
     """Bounds and estimator for least squares on rates.
 
-    ``"ordinary"`` is stable, and so is ``"soft_l1"`` for a declared b. ``"ransac"`` and
-    ``"soft_l1"`` with a free b are experimental and deprecated: the next minor release removes them.
+    ``method`` is ``"ordinary"``, or ``"soft_l1"`` for a declared b.
     """
 
     rate_bounds_bbl_day: tuple[float, float]
     decline_bounds_per_day: tuple[float, float]
     method: str = "ordinary"
     loss_scale_bbl_day: float | None = None
-    ransac: RansacControls | None = None
     max_nfev: int = 500
+
+
+RateTimeOptions.__init__ = refuses_removed_arguments("decline.RateTimeOptions")(  # type: ignore[method-assign]
+    RateTimeOptions.__init__)
 
 
 @dataclass(frozen=True)
@@ -48,7 +40,6 @@ class WindowedRateTimeFit:
     options: RateTimeOptions
     selected_indices: tuple[int, ...]
     fit_indices: tuple[int, ...]
-    consensus_indices: tuple[int, ...] | None
     predicted_rates_bbl_day: tuple[float, ...]
     residuals_bbl_day: tuple[float, ...]
     rmse_bbl_day: float
@@ -56,8 +47,6 @@ class WindowedRateTimeFit:
     solver_status: int
     nfev: int
     active_bounds: tuple[tuple[str, str], ...]
-    trials_attempted: int
-    hypotheses_solved: int
 
 
 @dataclass(frozen=True)
@@ -83,15 +72,12 @@ class RateTimeResidualFit:
     weights: tuple[float, ...] | None
     selected_indices: tuple[int, ...]
     fit_indices: tuple[int, ...]
-    consensus_indices: tuple[int, ...] | None
     predicted_rates_bbl_day: tuple[float, ...]
     residuals_bbl_day: tuple[float, ...]
     rmse_bbl_day: float
     r_squared: float
     solver_status: int
     nfev: int
-    trials_attempted: int
-    hypotheses_solved: int
     free_b: FreeBEvidence | None
 
 
@@ -164,38 +150,22 @@ def _options(options):
     if type(options.max_nfev) is not int or options.max_nfev <= 0:
         raise WellkitError(f"max_nfev must be a positive integer, got {_got(options.max_nfev)}",
                            code=code, field="options.max_nfev")
-    if type(options.method) is not str or options.method not in ("ordinary", "soft_l1", "ransac"):
-        raise WellkitError("method must be 'ordinary', 'soft_l1' or 'ransac', got "
+    if type(options.method) is not str or options.method not in ("ordinary", "soft_l1"):
+        refuse_ransac(options.method)
+        raise WellkitError("method must be 'ordinary' or 'soft_l1', got "
                            f"{_got(options.method)}", code=code, field="options.method")
-    scale, ransac = options.loss_scale_bbl_day, options.ransac
+    scale = options.loss_scale_bbl_day
     if (scale is not None) != (options.method == "soft_l1"):
         raise WellkitError("only soft_l1 takes a loss scale, and requires one: got method "
                            f"{options.method!r} with loss_scale_bbl_day {_got(scale)}",
                            code=code, field="options.loss_scale_bbl_day")
-    if (ransac is not None) != (options.method == "ransac"):
-        raise WellkitError("only ransac takes RansacControls, and requires them: got method "
-                           f"{options.method!r} with ransac {type(ransac).__name__}",
-                           code=code, field="options.ransac")
     if scale is not None:
         scale = _number(scale, "options.loss_scale_bbl_day", code)
         if scale <= 0:
             raise WellkitError(f"loss_scale_bbl_day must be above 0 bbl/day, got {scale!r}",
                                 code=code, field="options.loss_scale_bbl_day")
-    if ransac is not None:
-        if type(ransac) is not RansacControls:
-            raise WellkitError(f"ransac must be RansacControls, got {type(ransac).__name__}",
-                               code=code, field="options.ransac")
-        for name, value, floor in (("seed", ransac.seed, 0), ("trials", ransac.trials, 1)):
-            if type(value) is not int or value < floor:
-                raise WellkitError(f"RANSAC {name} must be an integer of at least {floor}, "
-                                   f"got {_got(value)}", code=code, field=f"options.ransac.{name}")
-        threshold = _number(ransac.threshold_bbl_day, "options.ransac.threshold_bbl_day", code)
-        if threshold <= 0:
-            raise WellkitError(f"RANSAC threshold_bbl_day must be above 0 bbl/day, got {threshold!r}",
-                               code=code, field="options.ransac.threshold_bbl_day")
-        ransac = replace(ransac, threshold_bbl_day=threshold)
     return replace(options, rate_bounds_bbl_day=rates, decline_bounds_per_day=declines,
-                   loss_scale_bbl_day=scale, ransac=ransac)
+                   loss_scale_bbl_day=scale)
 
 
 def _exponents(b, b_bounds):
@@ -226,34 +196,6 @@ def _observations(rows):
         dates.append(at)
         rates.append(rate)
     return tuple(indices), dates, rates
-
-
-def _consensus(np, n, parameters, solve_subset, residuals, controls, rate_scale):
-    rng = np.random.Generator(np.random.PCG64(controls.seed))
-    minimum = max(n // 2 + 1, parameters + 1)
-    threshold = controls.threshold_bbl_day / rate_scale
-    best_indices, best_rank, solved = None, None, 0
-    for _ in range(controls.trials):
-        sample = np.sort(rng.choice(n, parameters, replace=False))
-        try:
-            trial = solve_subset(sample)
-        except WellkitError as error:
-            if error.code not in ("fit_failed", "non_declining_fit"):
-                raise
-            continue
-        solved += 1
-        errors = residuals(trial.x)
-        agreement = np.flatnonzero(np.abs(errors) <= threshold)
-        if len(agreement) >= minimum:
-            rank = (-len(agreement), float(np.linalg.norm(errors[agreement])))
-            if best_rank is None or rank < best_rank:
-                best_rank, best_indices = rank, agreement
-    if solved == 0:
-        raise WellkitError("no RANSAC hypothesis converged to a positive decline", code="fit_failed")
-    if best_indices is None:
-        raise WellkitError("RANSAC found no adequate consensus", code="no_consensus")
-    opt = solve_subset(best_indices)
-    return opt, best_indices, solved, threshold, minimum
 
 
 def _initial_rate_time(times, rates, b_bounds):
@@ -323,28 +265,27 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
     if scale <= 0 or not isfinite(scale):
         raise WellkitError("scaled loss scale is outside the numerical range", code="numeric_range")
 
-    def run(subset, initial, box):
-        times, selected = ages[subset], y[subset]
-        rho, factor = loss, 1.0
-        if weighting is not None:
-            if loss == "soft_l1":
-                rho = _weighted_soft_l1(np, relative[subset])
-            else:
-                factor = weighting[subset]
-        return solve(np, least_squares, lambda values: factor * (predict(values, times) - selected),
+    rho, factor = loss, 1.0
+    if weighting is not None:
+        if loss == "soft_l1":
+            rho = _weighted_soft_l1(np, relative)
+        else:
+            factor = weighting
+
+    def run(initial, box):
+        return solve(np, least_squares, lambda values: factor * (predict(values, ages) - y),
                      np.clip(initial, *box), box, label="rate-time fit",
                      loss=rho, scale=scale, max_nfev=options.max_nfev, tolerance=1e-11)
 
-    def solve_subset(subset):
-        # The seed uses the selected rates only, including for each RANSAC hypothesis.
-        initial = _initial_rate_time(ages[subset], y[subset], b_bounds)
-        opt = run(subset, initial, (lower, upper))
+    def solve_all():
+        initial = _initial_rate_time(ages, y, b_bounds)
+        opt = run(initial, (lower, upper))
         # A free-b fit reported as a RateTimeResidualFit also searches from both ends of b.
-        if extra is not None and b_bounds is not None and options.ransac is None:
+        if extra is not None and b_bounds is not None:
             for share in (0.1, 0.9):
                 initial[2] = b_bounds[0] + share * (b_bounds[1] - b_bounds[0])
                 try:
-                    other = run(subset, initial, (lower, upper))
+                    other = run(initial, (lower, upper))
                 except WellkitError as error:
                     if error.code != "fit_failed":
                         raise
@@ -355,19 +296,10 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
             raise WellkitError("fit reached the zero-decline boundary", code="non_declining_fit")
         return opt
 
-    attempted, solved, consensus = 0, 0, None
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
             y = observed / rate_scale
-            if options.ransac is None:
-                support = np.arange(len(rates))
-                opt = solve_subset(support)
-            else:
-                attempted = options.ransac.trials
-                opt, support, solved, threshold, minimum = _consensus(
-                    np, len(rates), parameters, solve_subset,
-                    lambda values: predict(values, ages) - y, options.ransac, rate_scale,
-                )
+            opt = solve_all()
             q0 = float(opt.x[0]) * rate_scale
             decline = float(opt.x[1]) / span
             if not isfinite(q0) or q0 == 0 or decline == 0:
@@ -376,10 +308,6 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
             predicted = tuple(model.rate(at) for at in dates)
             errors = np.asarray(predicted) - observed
             normalized = errors / rate_scale
-            if options.ransac is not None:
-                consensus = tuple(indices[i] for i in np.flatnonzero(np.abs(normalized) <= threshold))
-                if len(consensus) < minimum:
-                    raise WellkitError("RANSAC refit lost consensus", code="no_consensus")
             if relative is None:
                 mse = float(np.mean(normalized**2))
                 variance = float(np.var(y))
@@ -401,9 +329,8 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
             selected_indices=columns[0], predicted=all_predicted,
             residuals=tuple(p - q for p, q in zip(all_predicted, columns[2])),
         )
-        size = np.abs(errors[support]) if options.ransac is not None else np.abs(errors)
+        size = np.abs(errors)
         given = np.ones(len(rates)) if weights is None else np.asarray([weights[i] for i in kept])
-        given = given[support]
         if loss == "soft_l1":
             c = options.loss_scale_bbl_day
             cost = 2 * c * c * (np.hypot(1.0, size / c) - 1)
@@ -423,16 +350,9 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
 
             def held(value):
                 def shape(values):
-                    return predict((values[0], values[1], value), ages[support])
-                chosen = y[support]
-                rho, factor = loss, 1.0
-                if weighting is not None:
-                    if loss == "soft_l1":
-                        rho = _weighted_soft_l1(np, relative[support])
-                    else:
-                        factor = weighting[support]
+                    return predict((values[0], values[1], value), ages)
                 try:
-                    other = solve(np, least_squares, lambda v: factor * (shape(v) - chosen),
+                    other = solve(np, least_squares, lambda v: factor * (shape(v) - y),
                                   warm[0], (lower[:2], upper[:2]), label="rate-time profile",
                                   loss=rho, scale=scale, max_nfev=options.max_nfev,
                                   tolerance=1e-11)
@@ -443,29 +363,14 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
                 warm[0] = other.x
                 return 2 * float(other.cost)  # least_squares reports half the sum
 
-            count = len(support)
+            count = len(rates)
             best = float(opt.x[2])
-            energy = y[support]**2 * (1.0 if relative is None else relative[support])
+            energy = y**2 * (1.0 if relative is None else relative)
             floor = LOSS_FLOOR * float(np.sum(energy))
-            interval, level, degrees = None, None, count - parameters
-            if loss == "soft_l1":
-                # Experimental: an unpublished median-based scatter, so no interval is claimed.
-                sigma = 1.4826 * float(np.median(np.abs(errors[support]))) / rate_scale
-                share = 1.0 if relative is None else float(np.mean(relative[support]))
-                identified = degrees > 0
-                if identified:
-                    rise = 4 * share * sigma**2 / sqrt(1 + (sigma / scale)**2) * count / degrees
-                    target = 2 * float(opt.cost) + max(floor, rise)
-                    ends = [held(value) for value in b_bounds]
-                    identified = all(end is not None and end > target for end in ends)
-            else:
-                interval, degrees, extra["problem"] = profile_interval(
-                    held, best, b_bounds, 2 * float(opt.cost), count, parameters, floor)
-                identified = b_identified(interval, b_bounds)
-                if options.method == "ransac":
-                    interval = None  # The consensus set was chosen by the data.
-                elif interval is not None:
-                    level = LEVEL
+            interval, degrees, extra["problem"] = profile_interval(
+                held, best, b_bounds, 2 * float(opt.cost), count, parameters, floor)
+            identified = b_identified(interval, b_bounds)
+            level = None if interval is None else LEVEL
             extra["identified"] = identified
             extra["free_b"] = FreeBEvidence(q0, decline, best, interval, level, degrees,
                                             extra["problem"])
@@ -473,9 +378,9 @@ def _fit(data, *, start, stop, b, b_bounds, options, weights=None, extra=None):
     active = tuple((name, "lower" if flag < 0 else "upper")
                    for name, flag in zip(names, opt.active_mask, strict=True) if flag)
     return WindowedRateTimeFit(
-        model, stop, b_bounds, options, indices, tuple(indices[i] for i in support), consensus,
+        model, stop, b_bounds, options, indices, indices,
         predicted, tuple(map(float, errors)), rmse, r_squared, int(opt.status), int(opt.nfev),
-        active, attempted, solved,
+        active,
     )
 
 
@@ -527,9 +432,8 @@ def fit_record(rows, *, anchor, start, stop, b, b_bounds, options, weights):
     b, b_bounds = _exponents(b, b_bounds)
     data = _observations(rows)
     options = _options(options)
+    refuse_soft_free_b(options, b_bounds)
     if weights is not None:
-        if options.method == "ransac":
-            raise WellkitError("ransac takes no weights", code="invalid_weights", field="weights")
         weights = _weights(weights, data[1])
     extra = {}
     core = _fit(data, start=anchor, stop=stop, b=b, b_bounds=b_bounds, options=options,
@@ -547,9 +451,9 @@ def fit_record(rows, *, anchor, start, stop, b, b_bounds, options, weights):
         status, core.model if status in ("solved", "converged") else None,
         "rate_residual_soft_l1" if options.method == "soft_l1" else "rate_residual_sse",
         extra["loss"], extra["active"], diagnostics, start, stop, b_bounds, options, weights,
-        extra["selected_indices"], core.fit_indices, core.consensus_indices, extra["predicted"],
+        extra["selected_indices"], core.fit_indices, extra["predicted"],
         extra["residuals"], core.rmse_bbl_day, core.r_squared, core.solver_status, core.nfev,
-        core.trials_attempted, core.hypotheses_solved, extra["free_b"])
+        extra["free_b"])
 
 
 def _remaining(model, as_of, limit):
