@@ -6,7 +6,6 @@ from wellkit import ExperimentalWarning, WellkitError, fluids, reservoir
 warnings.simplefilter("ignore", ExperimentalWarning)
 
 PSI, SCF = 6894.757293168, 0.028316846592
-YEAR = 365.25 * 86400
 
 
 def gas(pressure_psia):
@@ -21,12 +20,12 @@ print(f"4000 psia, 200 degF: Z = {state.z_factor:.4f}, "
       f"density = {state.density_lbm_ft3:.2f} lbm/ft3")
 print(f"  viscosity = {state.viscosity_cp}: {state.viscosity_unavailable_reason}")
 
-# Years, average reservoir pressure in psia after a long shut-in, and Bscf produced.
-history = [(0, 4000, 0), (1, 3800, 5.0), (2, 3590, 10.5), (3.5, 3215, 21.0), (5, 2870, 31.0),
-           (7, 2430, 44.5), (9, 2020, 57.5)]
+# Average reservoir pressure in psia after a long shut-in, and Bscf produced.
+history = [(4000, 0), (3800, 5.0), (3590, 10.5), (3215, 21.0), (2870, 31.0),
+           (2430, 44.5), (2020, 57.5)]
 points = [reservoir.GasMaterialBalancePoint(
-    time_s=years * YEAR, pressure_pa=pressure * PSI, z_factor=gas(pressure).z_factor,
-    cumulative_gas_m3=produced * 1e9 * SCF) for years, pressure, produced in history]
+    pressure_pa=pressure * PSI, z_factor=gas(pressure).z_factor,
+    cumulative_gas_m3=produced * 1e9 * SCF) for pressure, produced in history]
 
 
 def balance(points):
@@ -39,14 +38,11 @@ def balance(points):
 billion = 1e9 * SCF
 for count in (2, 4, 7):
     result = balance(points[:count])
-    print(f"{count - 1} points after the initial one: {result.status}, "
-          f"{', '.join(result.reasons + result.diagnostics)}")
-    if result.gas_in_place_m3 is not None:
-        low, high = (limit / billion for limit in result.gas_in_place_interval_m3)
-        lowest = result.lowest_gas_in_place_m3
-        print(f"  G = {result.gas_in_place_m3 / billion:.0f} Bscf if volumetric, "
-              f"{low:.0f} to {high:.0f}; with a missing drive at least "
-              + ("the gas produced" if lowest is None else f"{lowest / billion:.0f}"))
+    low, high = (limit / billion for limit in result.gas_in_place_interval_m3)
+    print(f"{count - 1} points after the initial one: G = {result.gas_in_place_m3 / billion:.0f} "
+          f"Bscf, {low:.0f} to {high:.0f} if the reservoir is volumetric. "
+          f"R2 = {result.r_squared:.4f}")
+print(f"The points cannot settle: {', '.join(result.diagnostics)}")
 
 # A gas richer in H2S than any measurement the function answers is refused.
 try:

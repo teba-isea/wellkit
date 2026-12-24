@@ -8,7 +8,7 @@ import numpy as np
 from scipy.linalg import solve_triangular
 from scipy.stats import chi2, norm, t as student
 
-from .oil_material_balance import _aquifer_shapes, _lowest_oil, _slopes
+from .oil_material_balance import _slopes
 
 __all__ = ["Fit", "fit_line"]
 
@@ -18,19 +18,19 @@ class Fit:
     """The line through the initial point: depletion = slope * production.
 
     ``limits`` are the 95 % limits of the slope, 1/G, for a volumetric reservoir.
-    ``lowest_gas`` is the 95 % lower limit of G when influx or expansion of rock and
-    water could be missing, or None when the data set no limit above the gas produced.
+    ``r_squared`` is measured from the initial point, where the line is fixed.
     The probabilities are None where too few points are left to test anything.
     """
 
     slope: float
     limits: tuple[float, float]
+    degrees_of_freedom: int
+    r_squared: float
     error_probability: float | None
     trend_probability: float | None
-    lowest_gas: float | None
 
 
-def fit_line(time, pressure, z_factor, gas, *, pressure_error, initial_pressure_error,
+def fit_line(pressure, z_factor, gas, *, pressure_error, initial_pressure_error,
              production_error, z_error):
     """Least squares of 1 - (p/z)/(pi/zi) on cumulative gas, over the points after the first.
 
@@ -62,10 +62,8 @@ def fit_line(time, pressure, z_factor, gas, *, pressure_error, initial_pressure_
 
     square, free = judged(produced[:, None])
     error_probability = float(chi2.sf(square, free)) if free else None
-    # The declared errors are taken as known unless the scatter refutes them.
-    reach = float(norm.ppf(0.975))
-    if free and error_probability < 0.01:
-        reach = max(reach, float(student.ppf(0.975, free)) * np.sqrt(square / free))
+    # Scatter above the declared errors widens the limits (Birge ratio).
+    reach = float(norm.ppf(0.975)) * max(1.0, square / free if free else 0.0) ** 0.5
     half = reach * float(np.sqrt(inverse @ covariance @ inverse))
 
     trend_probability = None
@@ -74,18 +72,7 @@ def fit_line(time, pressure, z_factor, gas, *, pressure_error, initial_pressure_
         gain = max(0.0, square - left) / max(1.0, left / rest)
         trend_probability = float(2 * student.sf(np.sqrt(gain), rest))
 
-    lowest = None
-    if free and slope > 0:
-        # In volumes, Gp = G x + (influx) (p/z)/(pi/zi), and rock and water expansion has the
-        # shape of an aquifer in equilibrium, so one search covers them.
-        drives = [shape * ratio[1:] for shape in _aquifer_shapes(time, pressure)]
-        scale = white / slope
-        try:
-            lowest = _lowest_oil(
-                solve_triangular(scale, depletion[:, None], lower=True),
-                [solve_triangular(scale, drive, lower=True) for drive in drives if drive.any()],
-                solve_triangular(scale, produced, lower=True), produced[-1], reach)
-        except RuntimeError:    # nnls did not converge, so no limit is claimed
-            pass
-    return Fit(slope, (slope - half, slope + half), error_probability, trend_probability,
-               lowest)
+    residuals = depletion - slope * produced
+    r_squared = float(1 - residuals @ residuals / (depletion @ depletion))
+    return Fit(slope, (slope - half, slope + half), free, r_squared, error_probability,
+               trend_probability)

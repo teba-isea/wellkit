@@ -13,8 +13,8 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 | [`radial_rate`, `radial_surface_rate`, `radial_mean_rate`](#radial-transient) | Constant-pwf radial rate, infinite exterior | [fetkovich-radial](../../specs/fetkovich-radial.md) |
 | [`aquifer_response`](#aquifer_response) | Dimensionless Wd or pD, infinite or sealed exterior | [pvt-aquifer-coverage-contract](../../specs/pvt-aquifer-coverage-contract.md) |
 | [`aquifer_influx`](#aquifer_influx) | Water influx under a boundary pressure history, infinite radial aquifer | [pvt-aquifer-influx](../../specs/pvt-aquifer-influx.md) |
-| [`oil_material_balance`](#oil_material_balance) | Oil originally in place and drive shares, experimental | [oil-material-balance](../../specs/oil-material-balance.md) |
-| [`gas_material_balance`](#gas_material_balance) | Gas originally in place from p/z, experimental | [gas-material-balance](../../specs/gas-material-balance.md) |
+| [`oil_material_balance`](#oil_material_balance) | Oil originally in place and drive shares | [oil-material-balance](../../specs/oil-material-balance.md) |
+| [`gas_material_balance`](#gas_material_balance) | Gas originally in place from p/z | [gas-material-balance](../../specs/gas-material-balance.md) |
 
 Units are SI (Pa, m3, s, m2, Pa*s).
 
@@ -22,9 +22,7 @@ Units are SI (Pa, m3, s, m2, Pa*s).
 `VerticalDisk`, `HorizontalWell`, `FracturedSlabs` or `ConstantProductivity` well.
 `FracturedRectangle` warns on its first call: no published case inside its accepted
 range has been checked.
-`forecast_tabulated`, the three radial transient functions, `aquifer_response` and
-`aquifer_influx` are stable. `oil_material_balance`,
-`gas_material_balance` and their records are experimental.
+The other functions of the module are stable.
 See [API stability](../stability.md).
 
 ## Well specs
@@ -349,9 +347,9 @@ oil_material_balance(points, *, water_volume_factor_m3_m3, connate_water_saturat
                      production_relative_error) -> OilMaterialBalance
 ```
 
-Oil originally in place from the straight line of Havlena and Odeh. Experimental: the limits that decide when there is no number are Wellkit's own.
+Oil originally in place from the straight line of Havlena and Odeh, fitted by least squares. Stable in Python and JSON.
 
-Each `MaterialBalancePoint` has a time, the average reservoir pressure, the cumulative volumes and the fluid properties at that pressure. The first point is the initial state, with every cumulative at 0. The properties can come from the laboratory or from [`fluids`](fluids.md), and the volumes are in standard m³.
+Each `MaterialBalancePoint` has the average reservoir pressure, the cumulative volumes and the fluid properties at that pressure. The first point is the initial state, with every cumulative at 0. The properties can come from the laboratory or from [`fluids`](fluids.md), and the volumes are in standard m³.
 
 | From field units | To the field of the point |
 | --- | --- |
@@ -367,42 +365,37 @@ Each `MaterialBalancePoint` has a time, the average reservoir pressure, the cumu
 | Injection | subtract it in `cumulative_net_gas_m3` and `cumulative_net_water_m3` |
 | Errors | standard deviations. The intervals are only as good as these |
 
-Read `status` before the number. With normal measurement errors it is almost never `"estimated"`: what is useful is `oil_in_place_m3`, its upper limit and the reason `residual_trend`, which warns when the data do not follow the line of the drives you declared.
-
-| `status` | Meaning |
+| Result | Meaning |
 | --- | --- |
-| `"estimated"` | The data determine N: even with aquifers or a gas cap you did not declare, N is at most 1.25 times its lower limit. This needs accurate data and is rare |
-| `"conditional"` | There is a number, and it holds only if no drive is missing. With an aquifer left out it can be far too high, about 50 % in one measured case. Check it against a volumetric estimate |
-| `"not_determined"` | Every estimate is None. `reasons` says why |
+| `oil_in_place_m3`, `gas_cap_ratio`, `influx_multiplier` | The fitted line, or the gas cap ratio you gave |
+| `oil_in_place_interval_m3` and the other intervals | 95 % limits from the errors you declared, widened when the scatter is larger. **They do not cover a missing drive** |
+| `r_squared` | Share of F − We that the line explains, measured from the initial point |
+| `error_probability` | Chance of a scatter this large from the errors you declared. Near 0: the errors are larger than you said, or the line is wrong |
+| `trend_probability` | Chance of a bend this large, with production, about a true line. Near 0: look for an aquifer, a gas cap or another form of the influx |
+| `diagnostics` | `undeclared_drives_not_excluded` on every result. `unphysical_estimate` when N is not above the oil produced, or a fitted ratio or multiplier is negative |
 
-| Reason | What to do |
-| --- | --- |
-| `small_pressure_drop`, `wide_interval` | Wait for more pressure drop, or measure pressure better |
-| `inseparable_terms` | Give the gas cap ratio or the influx from another source |
-| `residual_trend` | Look for an aquifer, a gas cap or a wrong aquifer model |
-| `unphysical_estimate` | The declared drives do not fit the history. Check the units first |
-| `missing_drive_not_excluded` | The data could hide an aquifer or a gas cap, or more influx than you declared. Almost every history gives this one |
-| `scatter_above_errors` | The scatter is larger than the errors you declared, and the intervals are already widened |
+**Compare N with a volumetric estimate before you use it.** Wellkit gives the line and does not judge it. In simulated histories with an aquifer nobody declared, N was typically twice the true one, the limits missed it in more than nine of ten, and R² was usually above 0.99. A low `trend_probability` is a warning, but a high one proves nothing: more than half of the histories with an aquifer in equilibrium showed no bend. With the right drives declared, the limits held N in 97 to 100 % of the histories.
 
-`oil_in_place_interval_m3` is `(lower, upper)`. The lower limit allows for aquifers and a gas cap you did not declare. It is None when the data set no lower limit, and then the oil could be much less than `oil_in_place_m3`. The upper limit takes your declared drives as right. If you know from other evidence that no drive is missing, the lower limit is `2 * oil_in_place_m3 - upper`.
+Give the gas cap ratio or the influx from another source when you can. Fitting both at once failed even on histories made with both: N came out negative in almost all of them, with `unphysical_estimate`.
 
 `rows` has F, the expansions of oil, gas cap, and rock and water, the influx, the residual and the share of each drive.
 
 **What the result does not say.**
 
-- Whether a drive is missing. It says how low N could be if one is.
+- Whether a drive is missing, or how much lower N would be with it.
 - How errors in the fluid properties, in the compressibilities, in a given gas cap ratio or in the form of the influx change N. Repeat the call with other values to see it.
 - How much oil can be recovered, or what the reservoir will produce.
 - Anything about volatile oil, or about compartments at different pressures.
 
 Rejections:
-- A point with a wrong type, a number outside its domain, gas fields in some points only, a cumulative that does not start at 0, or no oil production (`invalid_observation`), or times that do not increase (`invalid_time`).
+- A point with a wrong type, a number outside its domain, gas fields in some points only, a cumulative that does not start at 0 or that falls for oil, or no oil production (`invalid_observation`).
 - Too few points for the unknowns (`insufficient_observations`), or over 1024 (`history_limit`).
 - A negative gas cap ratio, or a gas cap without gas properties (`invalid_gas_cap`).
 - Water or rock properties outside their domain (`invalid_rock_water`), an influx without one value per point or not starting at 0 (`invalid_influx`), or an error that is negative, or 0 for `pressure_error_pa` (`invalid_error`).
+- Points that cannot tell the free terms apart, such as a flat history (`dependent_terms`).
 - A balance outside floating-point range (`model_range`).
 
-The runnable [example](../../examples/oil_material_balance.py) solves a published case, then a synthetic reservoir with properties from `fluids` and an aquifer from `aquifer_influx`. The [specification](../../specs/oil-material-balance.md) has the equations, the limits and the measured error rates.
+The runnable [example](../../examples/oil_material_balance.py) solves a published case, then a synthetic reservoir with properties from `fluids` and an aquifer from `aquifer_influx`. The [specification](../../specs/oil-material-balance.md) has the equations, the cases and the measured error rates.
 
 ## `gas_material_balance`
 
@@ -411,45 +404,42 @@ gas_material_balance(points, *, pressure_error_pa, initial_pressure_error_pa,
                      production_relative_error, z_relative_error) -> GasMaterialBalance
 ```
 
-Gas originally in place from the line of p/z against cumulative gas, for a volumetric reservoir of dry gas. Experimental: the limits that decide what the line proves are Wellkit's own.
+Gas originally in place from the line of p/z against cumulative gas, for a volumetric reservoir of dry gas. The line passes through the initial point. Stable in Python and JSON.
 
 **The pressure is the average pressure of the reservoir.** It comes from shut-ins long enough to reach it, taken to the reservoir datum, or from a simulation of the well. A flowing or wellhead pressure is not it, and gives a wrong G that nothing here can detect.
 
-Each `GasMaterialBalancePoint` has `time_s`, `pressure_pa`, `z_factor` and `cumulative_gas_m3`. The first is the initial state, with time and gas at 0. Z is yours: measured, or from [`gas_from_gravity`](fluids.md#gas_from_gravity) or [`sour_gas`](fluids.md#sour_gas). Bscf times 28 316 846.592 gives m³.
+Each `GasMaterialBalancePoint` has `pressure_pa`, `z_factor` and `cumulative_gas_m3`. The first is the initial state, with no gas produced. Z is yours: measured, or from [`gas_from_gravity`](fluids.md#gas_from_gravity) or [`sour_gas`](fluids.md#sour_gas). Bscf times 28 316 846.592 gives m³.
 
 The errors are standard deviations. `z_relative_error` is only the part of the error of Z that changes with pressure, because a constant one cancels. It matters most early: 1 % moves G by about 10 % when 10 % of the gas is out.
 
-Read `status` before the number:
-
-| `status` | Meaning |
+| Result | Meaning |
 | --- | --- |
-| `"consistent_with_volumetric"` | If the pressures are right, a drive you did not consider could lower G by a fifth at most. It needs many accurate points and is rare. It is not an endorsement: short shut-ins give it too |
-| `"conditional"` | There is a number, and it holds only if the reservoir is volumetric and normally pressured. Check it against a volumetric estimate |
-| `"not_determined"` | The estimates are None. `reasons` says why |
+| `gas_in_place_m3` | G, where the line reaches zero |
+| `gas_in_place_interval_m3` | 95 % limits from the errors you declared, widened when the scatter is larger, for a volumetric reservoir. The upper one is None when p/z has not fallen enough to set it |
+| `r_squared` | Share of the falls of p/z that the line explains, measured from the initial point |
+| `error_probability` | Chance of a scatter this large from the errors you declared. None with one point after the first |
+| `trend_probability` | Chance of a bend this large about a true line. Near 0: look for an aquifer, abnormal pressure or bad pressures. None with fewer than three points after the first |
 
-| Reason | What to do |
+`diagnostics` says on every result what nothing in the points can settle:
+
+| Code | Meaning |
 | --- | --- |
-| `small_pressure_drop`, `wide_interval` | Wait for more depletion, or measure pressure better |
-| `residual_trend` | The points bend. Look for an aquifer, abnormal pressure or bad pressures |
-| `unphysical_estimate` | p/z does not fall, or the line ends before the gas already produced. Check the units and the pressures |
-| `too_few_points` | Fewer than four points after the first. They cannot show a bend |
-| `missing_drive_not_excluded` | Water influx, or rock and water expansion, could explain the points with less gas. Most histories give this one |
-| `scatter_above_errors` | The scatter is larger than the errors you declared, and the limits are already widened |
+| `undeclared_drives_not_excluded` | Water influx, or the expansion of rock and water in an abnormally pressured reservoir, makes G too high and can leave the line straight |
+| `pressures_not_verified_as_reservoir_average` | If short shut-ins make every fall of p/z read half as much again as the true one, the line stays perfectly straight and G is 33 % too low. Check the buildup of each test |
+| `unphysical_estimate` | Only when G is not above the gas already produced |
 
-**Every result carries `pressures_not_verified_as_reservoir_average` in `diagnostics`.** The pressures were taken as reservoir averages and nothing in the points can confirm it. If short shut-ins make every fall of p/z read half as much again as the true one, the line stays perfectly straight and G is 33 % too low, with no reason given. Check the buildup of each test.
+**Compare G with a volumetric estimate before you use it.** The limits cover neither of the first two.
 
-`gas_in_place_interval_m3` has 95 % limits for a volumetric reservoir. They cover only the errors you declared. `lowest_gas_in_place_m3` allows for influx and expansion. When it is None the points set no such limit, and the gas could be much less.
-
-**A straight line is not proof.** In simulated reservoirs with an aquifer, between 74 and 100 % of the lines had R² of 0.99 or more once 30 % of the gas was out, and their G was typically 33 to 63 % too high. In a published abnormally pressured field the line looked straight until a third of the gas was out, with G 34 % too high. Of the simulated volumetric reservoirs with good pressures, 95 % had the true G inside the limits.
+**A straight line is not proof.** In simulated reservoirs with an aquifer, G was typically half too high, and in more than three of four the limits missed the true G with R² of 0.99 or more. In a published abnormally pressured field the line looked straight until a third of the gas was out, with G 34 % too high. Of the simulated volumetric reservoirs with good pressures, 96 % had the true G inside the limits.
 
 **What the result does not say.**
 
 - How much water entered, or G with influx or abnormal pressure. No published case that could be read supports either.
-- Whether the shut-ins were too short. That makes G too low, and no status shows it: in simulations 7 % of such histories came as `"consistent_with_volumetric"`, and most of those had the true G outside the limits.
+- Whether the shut-ins were too short. That makes G too low: in simulations by 8 % typically, with the true G outside the limits in four of five.
 - How much gas can be recovered.
 - Anything about condensate, or about compartments at different pressures.
 
-Rejections: `invalid_observation`, `invalid_time`, `insufficient_observations` (fewer than two points), `history_limit` (over 1024), `invalid_error` and `model_range`, each with the field.
+Rejections: `invalid_observation`, `insufficient_observations` (fewer than two points), `history_limit` (over 1024), `invalid_error`, `no_depletion` (p/z does not fall along the line, so it never reaches zero) and `model_range`, each with the field.
 
 The runnable [example](../../examples/gas_in_place.py) goes from a sour gas to its gas in place. The [specification](../../specs/gas-material-balance.md) has the cases and the measured error rates.
 

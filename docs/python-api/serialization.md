@@ -157,6 +157,8 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.radial_surface_rate` | `RadialScales`, `RadialSurfaceRate`, `RadialRate` |
 | `reservoir.radial_rate`, `reservoir.radial_mean_rate` | `RadialRate`, `RadialMeanRate` |
 | `reservoir.aquifer_influx` | `InfiniteRadialAquifer`, `AquiferInflux`, `AquiferInfluxSample` |
+| `reservoir.oil_material_balance` | `MaterialBalancePoint`, `KnownInflux`, `ScaledInflux`, `OilMaterialBalance`, `MaterialBalanceRow` |
+| `reservoir.gas_material_balance` | `GasMaterialBalancePoint`, `GasMaterialBalance`, `GasMaterialBalanceRow` |
 | `reservoir.aquifer_response` | `InfiniteAquifer`, `SealedAquifer`, `AquiferResponse`, `AquiferSample` |
 | `reservoir.fit` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |

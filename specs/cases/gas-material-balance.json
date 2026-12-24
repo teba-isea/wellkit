@@ -16,5 +16,14 @@
   "columns": ["cumulative_gas_bscf", "p_over_z_psia"],
   "rows": [[0.00, 7649.733], [9.92, 7422.809], [28.62, 7251.969], [53.60, 6957.143], [77.67, 6698.438], [101.42, 6427.642], [120.36, 6191.275], [145.01, 5933.276], [160.63, 5693.405], [182.34, 5375.461], [197.73, 5117.313], [215.66, 4840.271], [235.74, 4477.612], [245.90, 4220.648]],
   "published_gas_in_place_bscf": [470.0, 497.5, 441.6]
+ },
+ "nist": {
+  "source": "NIST Statistical Reference Datasets, linear regression through the origin, NoInt1 and NoInt2, certified values",
+  "url": "https://www.itl.nist.gov/div898/strd/lls/lls.shtml",
+  "columns": ["y", "x"],
+  "cases": [
+   {"name": "NoInt1", "rows": [[130, 60], [131, 61], [132, 62], [133, 63], [134, 64], [135, 65], [136, 66], [137, 67], [138, 68], [139, 69], [140, 70]], "slope": 2.07438016528926, "residual_standard_deviation": 3.56753034006338, "r_squared": 0.999365492298663, "degrees_of_freedom": 10},
+   {"name": "NoInt2", "rows": [[3, 4], [4, 5], [4, 6]], "slope": 0.727272727272727, "residual_standard_deviation": 0.369274472937998, "r_squared": 0.993348115299335, "degrees_of_freedom": 2}
+  ]
  }
 }

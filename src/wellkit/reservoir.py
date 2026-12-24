@@ -951,11 +951,9 @@ class MaterialBalancePoint:
     Net volumes are produced minus injected, at standard conditions. The volume
     factors are reservoir m3 per standard m3: oil equals RB/STB and gas equals
     rcf/scf. ``solution_gas_ratio_m3_m3`` is scf/STB times 0.178108. The three gas
-    fields are all None when every gas volume stayed dissolved in the oil. ``time_s`` is
-    0 at the initial point. Only the search for a missing aquifer uses the times.
+    fields are all None when every gas volume stayed dissolved in the oil.
     """
 
-    time_s: float
     pressure_pa: float
     cumulative_oil_m3: float
     cumulative_net_gas_m3: float | None
@@ -992,9 +990,9 @@ class MaterialBalanceRow:
     """Balance terms of one point after the first.
 
     The expansions are per m3 of oil in place at standard conditions, without the
-    gas cap ratio. The residual and the shares are None when no estimate is given,
-    and so is an influx known only up to its multiplier. The shares are fractions of
-    the withdrawal, and do not add to 1 where a residual remains.
+    gas cap ratio. The residual is the withdrawal less the line. The shares are fractions
+    of the withdrawal, do not add to 1 where a residual remains, and are None where the
+    withdrawal is not positive.
     """
 
     pressure_pa: float
@@ -1002,8 +1000,8 @@ class MaterialBalanceRow:
     oil_expansion_m3_m3: float
     gas_cap_expansion_m3_m3: float
     rock_water_expansion_m3_m3: float
-    influx_m3: float | None
-    residual_m3: float | None
+    influx_m3: float
+    residual_m3: float
     oil_share: float | None
     gas_cap_share: float | None
     rock_water_share: float | None
@@ -1012,34 +1010,39 @@ class MaterialBalanceRow:
 
 @dataclass(frozen=True, kw_only=True)
 class OilMaterialBalance:
-    """Oil in place with its 95 % limits, or the reasons why there is none.
+    """The fitted line: oil in place, the free drives, their 95 % limits and the fit statistics.
 
-    With ``status`` ``"not_determined"`` every estimate is None and ``reasons`` says why.
-    ``"conditional"`` means that N holds only if no drive is missing and the influx given has
-    the right form. Check it against another source.
+    It holds only if no drive is missing and the influx given has the right form, so
+    ``diagnostics`` always has ``undeclared_drives_not_excluded``. A missing aquifer or gas
+    cap makes ``oil_in_place_m3`` too high, by an amount that depends on that drive, and the true value
+    can be outside ``oil_in_place_interval_m3``: the limits cover the declared errors and no
+    missing drive.
 
-    The lower limit of ``oil_in_place_interval_m3`` allows for undeclared aquifers and a gas
-    cap. It is None when the data set no lower limit: the oil could be much less than
-    ``oil_in_place_m3``. The upper limit, and the other intervals, take the declared drives
-    as right.
-    The reason ``scatter_above_errors`` can go with any status: the scatter is larger than
-    the declared errors, and the intervals are widened to it.
+    ``diagnostics`` also has ``unphysical_estimate`` when the oil in place is not above the oil
+    produced, or a fitted gas cap ratio or influx multiplier is negative.
+
+    ``r_squared`` is 1 less the sum of squared residuals over that of F - We, both from the
+    initial point. A value near 1 does not show that the drives are right.
+    ``error_probability`` is the chance of a scatter this large from the declared errors.
+    ``trend_probability`` is the chance of a bend this large, with production, about a true line,
+    None if the points cannot show one. An interval is None for a gas cap ratio you gave.
     """
 
-    status: Literal["estimated", "conditional", "not_determined"]
-    reasons: tuple[str, ...]
-    oil_in_place_m3: float | None
-    oil_in_place_interval_m3: tuple[float | None, float] | None
-    gas_cap_ratio: float | None
+    oil_in_place_m3: float
+    oil_in_place_interval_m3: tuple[float, float]
+    gas_cap_ratio: float
     gas_cap_ratio_interval: tuple[float, float] | None
     influx_multiplier: float | None
     influx_multiplier_interval: tuple[float, float] | None
-    error_probability: float | None
+    degrees_of_freedom: int
+    r_squared: float
+    error_probability: float
     trend_probability: float | None
+    diagnostics: tuple[str, ...]
     rows: tuple[MaterialBalanceRow, ...]
 
 
-_POINT_UNITS = {"time_s": "s", "pressure_pa": "Pa", "cumulative_oil_m3": "m3",
+_POINT_UNITS = {"pressure_pa": "Pa", "cumulative_oil_m3": "m3",
                 "cumulative_net_gas_m3": "m3", "cumulative_net_water_m3": "m3",
                 "oil_volume_factor_m3_m3": "m3/m3",
                 "solution_gas_ratio_m3_m3": "m3/m3", "gas_volume_factor_m3_m3": "m3/m3"}
@@ -1075,15 +1078,11 @@ def _balance_points(points, free: int) -> tuple[dict[str, list[float]], bool]:
                 positive=name in ("pressure_pa", "oil_volume_factor_m3_m3",
                                   "gas_volume_factor_m3_m3"),
                 minimum=None if signed else 0))
-            if index == 0 and name.startswith(("cumulative", "time")) and columns[name][0] != 0:
+            if index == 0 and name.startswith("cumulative") and columns[name][0] != 0:
                 raise _rejection("invalid_observation", f"points[0] is the initial state, so "
                                  f"{name} must be 0 there, got {value} {unit}", f"{label}.{name}",
                                  value=value, unit=unit, limit=0.0)
-        time, oil = columns["time_s"], columns["cumulative_oil_m3"]
-        if index and time[-1] <= time[-2]:
-            raise _rejection("invalid_time", f"{label}.time_s must be above the {time[-2]} s of the "
-                             f"point before it, got {time[-1]} s", f"{label}.time_s",
-                             value=time[-1], unit="s", limit=time[-2])
+        oil = columns["cumulative_oil_m3"]
         if index and oil[-1] < oil[-2]:
             raise _rejection("invalid_observation", f"{label}.cumulative_oil_m3 must not fall "
                              f"below the {oil[-2]} m3 of the point before it, got {oil[-1]} m3",
@@ -1116,24 +1115,21 @@ def oil_material_balance(points: tuple[MaterialBalancePoint, ...], *,
     """Oil originally in place from the straight line of Havlena and Odeh (1964).
 
     F = N [Eo + m Eg + (1 + m) Efw] + We, fitted by least squares on F.
-    ``points[0]`` is the initial state and the rest follow in time.
+    ``points[0]`` is the initial state and the rest follow in order of production.
     ``gas_cap_ratio`` is m, the reservoir volume of the initial gas cap over that of
     the initial oil, or None to fit it. ``influx`` is None for no aquifer.
 
     The errors are standard deviations. ``pressure_error_pa`` is independent at each
     point after the first. ``initial_pressure_error_pa`` and
     ``production_relative_error`` move all the points together. The 95 % intervals
-    follow from them and from the scatter about the line. The lower limit of N also allows
-    for drives you did not declare, and is None when the data set no lower limit.
+    follow from them, and widen when the scatter about the line is larger than they explain.
 
-    No estimate is given when the upper limit of N is over half of N above it,
-    the pressure fell less than five times its error, the residuals bend with
-    production, or a fitted value is not physical.
-
-    A drive you did not declare makes N too high, and pressures and production can seldom
-    exclude one. The status is then ``"conditional"``.
+    The line is returned whatever it shows. Read its limits and statistics, and compare N with
+    a volumetric estimate. A drive you did not declare makes N too high, and pressures and
+    production can seldom exclude one. The limits do not cover it.
     The intervals leave out errors in the fluid properties, in the compressibilities,
-    in a given gas cap ratio and in the form of the influx. N is the oil in pressure
+    in a given gas cap ratio and in the form of the influx. A line whose free terms the points
+    cannot tell apart is refused with ``dependent_terms``. N is the oil in pressure
     communication with the wells, not the recoverable oil. Volatile oil is out of scope.
     """
     if influx is not None and type(influx) not in (KnownInflux, ScaledInflux):
@@ -1190,7 +1186,7 @@ def _balance(columns, gas_cap_ratio, known, shape, settings) -> OilMaterialBalan
     with np.errstate(all="ignore"):
         try:
             terms, fitted = fit_terms(
-                column["time_s"], pressure,
+                pressure,
                 (column["oil_volume_factor_m3_m3"], column["solution_gas_ratio_m3_m3"],
                  column["gas_volume_factor_m3_m3"]),
                 gas_cap_ratio=gas_cap_ratio, influx=np.array(known)[1:],
@@ -1201,29 +1197,31 @@ def _balance(columns, gas_cap_ratio, known, shape, settings) -> OilMaterialBalan
             pass
     checked = () if terms is None else (terms.withdrawal, terms.oil, terms.gas_cap,
                                         terms.rock_water)
+    if checked and fitted is None and all(np.isfinite(values).all() for values in checked):
+        raise _rejection("dependent_terms", "the points cannot tell the free terms apart: the "
+                         "pressures or the fluid properties do not change, or a free gas cap or "
+                         "influx follows the oil expansion", "points")
     if fitted is not None:
-        checked += fitted.coefficients, fitted.covariance
-    if not checked or not all(np.isfinite(values).all() for values in checked):
+        checked += fitted.coefficients, fitted.covariance, np.array(fitted.r_squared)
+    if (fitted is None or not fitted.coefficients[0]
+            or not all(np.isfinite(values).all() for values in checked)):
         raise _rejection("model_range", "the balance is outside floating-point range; check the "
                          "units of the points and of the influx", "points")
 
-    drop = float(np.max(pressure[0] - pressure))
-    error = float(np.hypot(settings["pressure_error"], settings["initial_pressure_error"]))
-    estimates = {} if fitted is None else _balance_estimates(fitted, gas_cap_ratio,
-                                                             shape is not None)
-    status, reasons = _balance_verdict(fitted, estimates, drop < 5 * error, columns)
-    if status == "not_determined":
-        estimates = {} if gas_cap_ratio is None else {"gas_cap_ratio": (gas_cap_ratio, None)}
+    estimates = _balance_estimates(fitted, gas_cap_ratio, shape is not None)
     oil, ratio, multiplier = (estimates.get(name, (None, None)) for name in (
         "oil_in_place", "gas_cap_ratio", "influx_multiplier"))
-    influx = known if shape is None else [
-        None if multiplier[0] is None else multiplier[0] * value for value in shape]
+    influx = known if shape is None else [multiplier[0] * value for value in shape]
+    unphysical = (oil[0] <= columns["cumulative_oil_m3"][-1] or ratio[0] < 0
+                  or (multiplier[0] or 0) < 0)
     return OilMaterialBalance(
-        status=status, reasons=reasons, oil_in_place_m3=oil[0], oil_in_place_interval_m3=oil[1],
+        oil_in_place_m3=oil[0], oil_in_place_interval_m3=oil[1],
         gas_cap_ratio=ratio[0], gas_cap_ratio_interval=ratio[1],
         influx_multiplier=multiplier[0], influx_multiplier_interval=multiplier[1],
-        error_probability=None if fitted is None else fitted.error_probability,
-        trend_probability=None if fitted is None else fitted.trend_probability,
+        degrees_of_freedom=fitted.degrees_of_freedom, r_squared=fitted.r_squared,
+        error_probability=fitted.error_probability, trend_probability=fitted.trend_probability,
+        diagnostics=("undeclared_drives_not_excluded",
+                     *(["unphysical_estimate"] if unphysical else [])),
         rows=tuple(_balance_row(pressure_pa, influx_m3, oil[0], ratio[0], *map(float, row))
                    for pressure_pa, influx_m3, *row in zip(
                        columns["pressure_pa"][1:], influx[1:], *checked[:4])))
@@ -1241,9 +1239,7 @@ def _balance_estimates(fitted, gas_cap_ratio, scaled: bool) -> dict:
         half = reach * float(np.sqrt(variance))
         return float(value), (float(value) - half, float(value) + half)
 
-    amount, (low, high) = interval(values[0], covariance[0, 0])
-    lowest = None if fitted.lowest_oil is None else min(low, fitted.lowest_oil)
-    estimates = {"oil_in_place": (amount, (lowest, high)),
+    estimates = {"oil_in_place": interval(values[0], covariance[0, 0]),
                  "gas_cap_ratio": (gas_cap_ratio, None)}
     if gas_cap_ratio is None:
         ratio = values[1] / values[0]
@@ -1254,51 +1250,15 @@ def _balance_estimates(fitted, gas_cap_ratio, scaled: bool) -> dict:
     return estimates
 
 
-def _balance_verdict(fitted, estimates, small_drop: bool, columns) -> tuple[str, tuple[str, ...]]:
-    """The status and its reasons, by the limits in specs/oil-material-balance.md."""
-    import numpy as np
-
-    refusals = ["small_pressure_drop"] if small_drop else []
-    if fitted is None:
-        return "not_determined", (*refusals, "inseparable_terms")
-    scatter = fitted.error_probability < 0.01
-    amount, (lowest, high) = estimates["oil_in_place"]
-    others = [estimates[name][0] for name in ("gas_cap_ratio", "influx_multiplier")
-              if name in estimates]
-    if amount <= columns["cumulative_oil_m3"][-1] or min(others) < 0:
-        refusals.append("unphysical_estimate")
-    if high - amount > 0.5 * abs(amount):
-        deviation = np.sqrt(np.diag(fitted.covariance))
-        linked = np.abs(fitted.covariance[0, 1:]) / (deviation[0] * deviation[1:]) > 0.9
-        refusals.append("inseparable_terms" if linked.any() else "wide_interval")
-    # A missing drive also inflates the scatter that the trend is judged against.
-    if fitted.trend_probability < (0.1 if scatter else 0.01):
-        refusals.append("residual_trend")
-    conditions = []
-    if not refusals:
-        if lowest is None or amount > 1.25 * lowest:
-            conditions.append("missing_drive_not_excluded")
-        if fitted.trend_probability < 0.1:
-            conditions.append("residual_trend")
-    status = "not_determined" if refusals else "conditional" if conditions else "estimated"
-    return status, (*refusals, *conditions, *(["scatter_above_errors"] if scatter else []))
-
-
 def _balance_row(pressure, influx, amount, ratio, withdrawal, oil, gas_cap,
                  rock_water) -> MaterialBalanceRow:
-    drives = (None,) * 4
-    residual = None
-    if amount is not None:
-        drives = (amount * oil, amount * ratio * gas_cap, amount * (1 + ratio) * rock_water,
-                  influx)
-        residual = withdrawal - sum(drives)
-    shares = [None if amount is None or withdrawal <= 0 else part / withdrawal
-              for part in drives]
+    drives = (amount * oil, amount * ratio * gas_cap, amount * (1 + ratio) * rock_water, influx)
+    shares = [None if withdrawal <= 0 else part / withdrawal for part in drives]
     return MaterialBalanceRow(
         pressure_pa=pressure, withdrawal_m3=withdrawal, oil_expansion_m3_m3=oil,
         gas_cap_expansion_m3_m3=gas_cap, rock_water_expansion_m3_m3=rock_water,
-        influx_m3=influx, residual_m3=residual, oil_share=shares[0], gas_cap_share=shares[1],
-        rock_water_share=shares[2], influx_share=shares[3])
+        influx_m3=influx, residual_m3=withdrawal - sum(drives), oil_share=shares[0],
+        gas_cap_share=shares[1], rock_water_share=shares[2], influx_share=shares[3])
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1308,10 +1268,8 @@ class GasMaterialBalancePoint:
     ``pressure_pa`` is absolute and is the average of the reservoir, from a shut-in long
     enough to reach it and taken to the reservoir datum. A flowing or wellhead pressure is
     not it. ``cumulative_gas_m3`` is produced minus injected gas at standard conditions.
-    ``time_s`` is 0 at the initial point. Only the search for a missing drive uses the times.
     """
 
-    time_s: float
     pressure_pa: float
     z_factor: float
     cumulative_gas_m3: float
@@ -1319,46 +1277,47 @@ class GasMaterialBalancePoint:
 
 @dataclass(frozen=True, kw_only=True)
 class GasMaterialBalanceRow:
-    """One point on the plot of p/z. The line and the residual are None without a line."""
+    """One point on the plot of p/z, the line there and the point less the line."""
 
     cumulative_gas_m3: float
     p_over_z_pa: float
-    line_p_over_z_pa: float | None
-    residual_pa: float | None
+    line_p_over_z_pa: float
+    residual_pa: float
 
 
 @dataclass(frozen=True, kw_only=True)
 class GasMaterialBalance:
-    """Gas in place with the limits its declared errors give, or the reasons why there is none.
+    """The p/z line: gas in place, its 95 % limits and the fit statistics.
 
-    ``diagnostics`` holds ``pressures_not_verified_as_reservoir_average`` on every result,
-    whatever the ``status``: the pressures were taken as average reservoir pressures, and
-    nothing in the points can confirm it. Shut-ins too short can leave a perfectly straight
-    line with G a third too low, outside every limit here and without any other sign.
+    ``diagnostics`` always has two codes, because nothing in the points can settle either:
 
-    With ``status`` ``"not_determined"`` the estimates are None and ``reasons`` says why.
-    ``"conditional"`` means that G holds only if the reservoir is volumetric and at normal
-    pressure. Check that against another source. ``"consistent_with_volumetric"`` means only
-    that influx or expansion could lower G by a fifth at most, if the pressures are right.
+    - ``undeclared_drives_not_excluded``: water influx, or the expansion of rock and water in an
+      abnormally pressured reservoir, can leave a straight line whose G is too high.
+    - ``pressures_not_verified_as_reservoir_average``: shut-ins too short can leave a perfectly
+      straight line with G a third too low.
 
-    ``gas_in_place_interval_m3`` has 95 % limits that cover only the errors you declared, for a
-    volumetric reservoir. ``lowest_gas_in_place_m3`` allows for water influx and for the
-    expansion of rock and water. It is None when the data set no such limit: the gas could be much less than
-    ``gas_in_place_m3``. The reason ``scatter_above_errors`` can go with any status.
+    ``gas_in_place_interval_m3`` covers the errors you declared, for a volumetric reservoir, and
+    neither of those two. Its upper limit is None when the points set none. ``diagnostics`` also
+    has ``unphysical_estimate`` when the gas in place is not above the gas produced.
+
+    ``r_squared`` is 1 less the sum of squared residuals over that of the falls of p/z, both from
+    the initial point. A value near 1 does not show that the reservoir is volumetric.
+    ``error_probability`` is the chance of a scatter this large from the declared errors, None
+    with one point after the initial one. ``trend_probability`` is the chance of a bend this
+    large about a true line, None with fewer than three.
     """
 
-    status: Literal["consistent_with_volumetric", "conditional", "not_determined"]
-    reasons: tuple[str, ...]
-    diagnostics: tuple[str, ...]
-    gas_in_place_m3: float | None
-    gas_in_place_interval_m3: tuple[float, float] | None
-    lowest_gas_in_place_m3: float | None
+    gas_in_place_m3: float
+    gas_in_place_interval_m3: tuple[float, float | None]
+    degrees_of_freedom: int
+    r_squared: float
     error_probability: float | None
     trend_probability: float | None
+    diagnostics: tuple[str, ...]
     rows: tuple[GasMaterialBalanceRow, ...]
 
 
-_GAS_POINT_UNITS = {"time_s": "s", "pressure_pa": "Pa", "z_factor": "dimensionless",
+_GAS_POINT_UNITS = {"pressure_pa": "Pa", "z_factor": "dimensionless",
                     "cumulative_gas_m3": "m3"}
 
 
@@ -1381,17 +1340,13 @@ def _gas_points(points) -> dict[str, list[float]]:
                             positive=name in ("pressure_pa", "z_factor"), minimum=0)
             before = columns[name][-1] if index else None
             columns[name].append(value)
-            if name not in ("time_s", "cumulative_gas_m3"):
+            if name != "cumulative_gas_m3":
                 continue
             if index == 0 and value != 0:
                 raise _rejection("invalid_observation", f"points[0] is the initial state, so "
                                  f"{name} must be 0 there, got {value} {unit}", f"{label}.{name}",
                                  value=value, unit=unit, limit=0.0)
-            if name == "time_s" and index and value <= before:
-                raise _rejection("invalid_time", f"{label}.time_s must be above the {before} s "
-                                 f"of the point before it, got {value} s", f"{label}.time_s",
-                                 value=value, unit="s", limit=before)
-            if name == "cumulative_gas_m3" and index and value < before:
+            if index and value < before:
                 raise _rejection("invalid_observation", f"{label}.{name} must not fall below the "
                                  f"{before} m3 of the point before it, got {value} m3",
                                  f"{label}.{name}", value=value, unit="m3", limit=before)
@@ -1409,8 +1364,8 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
     """Gas originally in place from the straight line of p/z against cumulative gas.
 
     p/z = (pi/zi) (1 - Gp/G) for a volumetric reservoir of dry gas. The line passes through
-    ``points[0]``, the initial state, and the rest follow in time. The pressures must be
-    average reservoir pressures: a flowing or wellhead pressure gives a wrong G, and nothing
+    ``points[0]``, the initial state, and the rest follow in order of production. The pressures
+    must be average reservoir pressures: a flowing or wellhead pressure gives a wrong G, and nothing
     here can detect it. Z is yours, for example from ``fluids.sour_gas``.
 
     The errors are standard deviations. ``pressure_error_pa`` is independent at each point
@@ -1418,14 +1373,14 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
     ``z_relative_error``, the error of Z relative to the initial Z, move all of them together.
     The limits cover these errors and no other.
 
-    No estimate is given when the pressure fell less than five times its error, the 95 %
-    limit above G is over half of G away, the points bend, or G is not above the gas produced.
+    The line is returned whatever it shows, except that a p/z that does not fall along it is
+    refused with ``no_depletion``: it never reaches zero. Read the limits and the statistics,
+    and compare G with a volumetric estimate.
 
     A straight line is not proof of a volumetric reservoir. Water influx, and rock and water
-    expansion in an abnormally pressured one, can leave a straight line whose G is too high,
-    so the status is then ``"conditional"``. Shut-ins too short to reach the average pressure
-    make G too low and leave the line straight, so ``diagnostics`` says on every result that
-    the pressures were not verified. Neither influx nor abnormal pressure is estimated.
+    expansion in an abnormally pressured one, can leave a straight line whose G is too high.
+    Shut-ins too short to reach the average pressure make G too low and leave the line straight.
+    Neither influx nor abnormal pressure is estimated.
     Condensate and several tanks in communication are out of scope.
     """
     columns = _gas_points(points)
@@ -1446,7 +1401,7 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
     with np.errstate(all="ignore"):
         ratio = pressure / z
         try:
-            fitted = fit_line(np.array(columns["time_s"]), pressure, z, gas, pressure_error=error,
+            fitted = fit_line(pressure, z, gas, pressure_error=error,
                               initial_pressure_error=initial, production_error=production,
                               z_error=z_error)
         except (np.linalg.LinAlgError, ValueError):
@@ -1454,54 +1409,24 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
     if fitted is None or not np.isfinite([fitted.slope, *fitted.limits, *ratio]).all():
         raise _rejection("model_range", "the balance is outside floating-point range; check the "
                          "units of the points and of the errors", "points")
-
-    # The combined error of two values of p/z, as a fraction of the initial one.
-    noise = float(np.hypot(np.hypot(error, initial) / pressure[0], z_error))
-    small = 1 - float(np.min(ratio)) / float(ratio[0]) < 5 * noise
-    status, reasons = _gas_verdict(fitted, small, columns["cumulative_gas_m3"])
-    amount = interval = lowest = None
-    lines = [None] * len(gas)
-    if status != "not_determined":
-        amount = 1 / fitted.slope
-        interval = 1 / fitted.limits[1], 1 / fitted.limits[0]
-        lowest = None if fitted.lowest_gas is None else min(interval[0], fitted.lowest_gas)
-        lines = [float(value) for value in ratio[0] * (1 - fitted.slope * gas)]
+    if fitted.slope <= 0:
+        raise _rejection("no_depletion", "p/z does not fall along the line, so the line has no gas "
+                         "in place; check the pressures and Z", "points")
+    low, high = fitted.limits
+    amount = 1 / fitted.slope
+    lines = [float(value) for value in ratio[0] * (1 - fitted.slope * gas)]
     return GasMaterialBalance(
-        status=status, reasons=reasons,
-        diagnostics=("pressures_not_verified_as_reservoir_average",), gas_in_place_m3=amount,
-        gas_in_place_interval_m3=interval,
-        lowest_gas_in_place_m3=lowest, error_probability=fitted.error_probability,
-        trend_probability=fitted.trend_probability,
+        gas_in_place_m3=amount, gas_in_place_interval_m3=(1 / high, 1 / low if low > 0 else None),
+        degrees_of_freedom=fitted.degrees_of_freedom, r_squared=fitted.r_squared,
+        error_probability=fitted.error_probability, trend_probability=fitted.trend_probability,
+        diagnostics=("undeclared_drives_not_excluded",
+                     "pressures_not_verified_as_reservoir_average",
+                     *(["unphysical_estimate"] if amount <= columns["cumulative_gas_m3"][-1]
+                       else [])),
         rows=tuple(GasMaterialBalanceRow(
             cumulative_gas_m3=float(produced), p_over_z_pa=float(value), line_p_over_z_pa=line,
-            residual_pa=None if line is None else float(value) - line)
+            residual_pa=float(value) - line)
             for produced, value, line in zip(gas, ratio, lines)))
-
-
-def _gas_verdict(fitted, small_drop: bool, gas) -> tuple[str, tuple[str, ...]]:
-    """The status and its reasons, by the limits in specs/gas-material-balance.md."""
-    refusals = ["small_pressure_drop"] if small_drop else []
-    scatter = fitted.error_probability is not None and fitted.error_probability < 0.01
-    trend = 1.0 if fitted.trend_probability is None else fitted.trend_probability
-    if fitted.slope * gas[-1] >= 1 or fitted.slope <= 0:
-        refusals.append("unphysical_estimate")
-    # 1/limit - G over G/2, written without dividing by a limit that can be 0.
-    elif fitted.limits[0] * 1.5 < fitted.slope:
-        refusals.append("wide_interval")
-    # A missing drive also inflates the scatter that the trend is judged against.
-    if trend < (0.1 if scatter else 0.01):
-        refusals.append("residual_trend")
-    conditions = []
-    if not refusals:
-        if len(gas) < 5:
-            conditions.append("too_few_points")
-        if fitted.lowest_gas is None or 1 / fitted.slope > 1.25 * fitted.lowest_gas:
-            conditions.append("missing_drive_not_excluded")
-        if trend < 0.1:
-            conditions.append("residual_trend")
-    status = "not_determined" if refusals else (
-        "conditional" if conditions else "consistent_with_volumetric")
-    return status, (*refusals, *conditions, *(["scatter_above_errors"] if scatter else []))
 
 
 _warn_on_experimental_exports(__name__)

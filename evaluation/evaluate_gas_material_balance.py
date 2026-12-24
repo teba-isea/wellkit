@@ -1,4 +1,4 @@
-"""How far wrong a straight p/z line can be, and what ``gas_material_balance`` says about it.
+"""How far wrong a straight p/z line can be, and how often its limits hold the true gas.
 
 The histories come from a reservoir model written here, stepped in time. It shares no code
 with the function: gas balance, an aquifer that lags behind, an infinite linear aquifer,
@@ -7,13 +7,10 @@ sees pressures with errors and Z at those pressures.
 Run: python evaluation/evaluate_gas_material_balance.py [histories per case] [seed]
 """
 import sys
-import warnings
 
 import numpy as np
 
-from wellkit import ExperimentalWarning, fluids, reservoir
-
-warnings.simplefilter("ignore", ExperimentalWarning)
+from wellkit import WellkitError, fluids, reservoir
 
 PSI = 6894.757293168
 STEPS = 240
@@ -68,7 +65,8 @@ def simulate(case, count, rng):
 
 
 def answer(pressure, final, count, error, case, rng):
-    """The result for ``count`` points evenly spaced after the initial one, and R2."""
+    """The result for ``count`` points evenly spaced after the initial one, or None, and the
+    R2 and gas in place of an ordinary line with a free intercept."""
     steps = np.rint(np.linspace(0, STEPS, count + 1)).astype(int)
     seen = pressure[steps] + rng.normal(0, error, count + 1)
     if case == "short shut-ins":
@@ -78,12 +76,16 @@ def answer(pressure, final, count, error, case, rng):
     z[1:] *= 1 + rng.normal(0, 0.005)
     ratio = seen / z
     points = [reservoir.GasMaterialBalancePoint(
-        time_s=float(step) * 1e6, pressure_pa=float(p) * PSI, z_factor=float(factor),
+        pressure_pa=float(p) * PSI, z_factor=float(factor),
         cumulative_gas_m3=float(produced) * 1e9)
-        for step, p, factor, produced in zip(steps, seen, z, gas)]
-    result = reservoir.gas_material_balance(
-        points, pressure_error_pa=error * PSI, initial_pressure_error_pa=error * PSI,
-        production_relative_error=0.01, z_relative_error=0.005)
+        for p, factor, produced in zip(seen, z, gas)]
+    try:
+        result = reservoir.gas_material_balance(
+            points, pressure_error_pa=error * PSI, initial_pressure_error_pa=error * PSI,
+            production_relative_error=0.01, z_relative_error=0.005)
+    except WellkitError as refused:
+        assert refused.code == "no_depletion"
+        result = None
     slope, intercept = np.polyfit(gas, ratio, 1)
     straight = np.corrcoef(gas, ratio)[0, 1] ** 2
     return result, straight, -intercept / slope if slope < 0 else np.inf
@@ -101,36 +103,32 @@ def main(histories=1000, seed=20261224):
     plain = []
     for case in CASES:
         pressure, final = simulate(case, histories, rng)
-        tally = {"consistent_with_volumetric": 0, "conditional": 0, "not_determined": 0}
-        wrong = missed = inside = numbers = low_bad = lows = 0
-        errors = []
+        errors, inside, tight, opened, refused = [], 0, 0, 0, 0
+        bent = tested = 0
         for index in range(histories):
             points = int(rng.integers(1, 21))
             result, straight, drawn = answer(pressure[:, index], final[index], points,
                                              rng.uniform(10, 50), case, rng)
-            tally[result.status] += 1
             plain.append((case, points, final[index], straight, drawn - 1))
-            if result.gas_in_place_m3 is None:
+            if result is None:
+                refused += 1
                 continue
-            numbers += 1
-            error = result.gas_in_place_m3 / 1e9 - 1
-            errors.append(error)
-            wrong += result.status == "consistent_with_volumetric" and abs(error) > 0.25
+            errors.append(result.gas_in_place_m3 / 1e9 - 1)
             low, high = result.gas_in_place_interval_m3
-            inside += low <= 1e9 <= high
-            missed += result.status == "consistent_with_volumetric" and not low <= 1e9 <= high
-            if result.lowest_gas_in_place_m3 is not None:
-                lows += 1
-                low_bad += result.lowest_gas_in_place_m3 > 1e9
-        fits = tally["consistent_with_volumetric"]
+            holds = low <= 1e9 and (high is None or 1e9 <= high)
+            inside += holds
+            opened += high is None
+            tight += not holds and result.r_squared >= 0.99
+            if result.trend_probability is not None:
+                tested += 1
+                bent += result.trend_probability < 0.05
         spread = np.percentile(errors, (5, 50, 95)) * 100
-        print(f"{case}\n  consistent {percent(fits, histories)}  conditional "
-              f"{percent(tally['conditional'], histories)}  no number "
-              f"{percent(tally['not_determined'], histories)}\n  error of G, 5th, 50th and 95th "
-              f"percentile: {spread[0]:+.0f} {spread[1]:+.0f} {spread[2]:+.0f} %\n  volumetric "
-              f"limits hold the true G {percent(inside, numbers)}; consistent and over 25 % wrong "
-              f"{wrong}, consistent with G outside its limits "
-              f"{missed} of {fits}; lower limit above the true G {low_bad} of {lows}")
+        print(f"{case}\n  error of G, 5th, 50th and 95th percentile: {spread[0]:+.0f} "
+              f"{spread[1]:+.0f} {spread[2]:+.0f} %\n  limits hold the true G "
+              f"{percent(inside, len(errors))}, no upper limit {percent(opened, len(errors))}, "
+              f"refused {refused}\n  limits miss G with r_squared of 0.99 or more "
+              f"{percent(tight, len(errors))}, trend_probability below 0.05 "
+              f"{percent(bent, tested)}")
 
     print("\nThe ordinary p/z line, no rule applied, three points or more after the initial one."
           "\nCells: share with R2 of 0.99 or more; of those, median and 95th percentile error")
