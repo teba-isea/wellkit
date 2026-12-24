@@ -80,14 +80,20 @@ constant support.
 The limits are statistical. They leave out the error of the model itself, one first-order lag per
 producer. When a response is slow against the sampling, a distant producer answers late in a way
 that lag cannot follow. On a simulated field with 22 times the storage (time constants near 440
-days) and 100 monthly periods, the profile limits contained the truth for 65.5 % of pairs. So when
-the upper limit of a time constant is over 3 periods, the limits of that producer are 0 and 1 and no
-value is given.
+days) and 100 monthly periods, the profile limits contained the truth for 65.5 % of all pairs, and for 59.7 % of those that would have
+been given a value. So when
+the upper limit of a time constant is over 3 periods, the limits of that producer are 0 and 1.
+
+The value is still given, marked `slow_response`: an estimate the data do not bound. On a simulated
+homogeneous field with 2 % noise it was more than 0.1 from the truth in 12.1 % of cases at 5 times
+the reference storage with 36 months, and in up to 41 % in slower fields; on a field with two
+high-permeability streaks, 20 % to 40 % at 5 times, on a handful of values. It suggests where to look and is not a basis for
+changing an injection rate. The function does not rank or add connectivities.
 
 ### When no value is given
 
-`connectivity` is None, with `reasons`, in these cases. The thresholds are Wellkit's, except the
-4 periods per parameter.
+`connectivity` is None, with `reasons`, in the cases below, except that `slow_response` on its own
+keeps the value. The thresholds are Wellkit's, except the 4 periods per parameter.
 
 | Reason | Condition |
 | --- | --- |
@@ -95,7 +101,7 @@ value is given.
 | `injectors_move_together` | variance inflation factor above 10 among the lagged injection rates |
 | `too_few_periods` | fewer than 4 observed periods per parameter, injectors + 1 (Eq. 28) |
 | `short_history` | fitted history shorter than 3 time constants |
-| `slow_response` | upper 95 % limit of the time constant over 3 median periods |
+| `slow_response` | upper 95 % limit of the time constant over 3 median periods; the value is kept, the limits are 0 and 1 |
 | `wide_interval` | 95 % limits more than 0.3 apart |
 
 ### Held-out periods
@@ -107,12 +113,15 @@ injection, so the comparison favours the other two. A forecast needs an injectio
 
 ## Outputs
 
-`ConnectivityFit(pairs, producers, holdout, fitted_periods)`. Pairs are ordered by producer, then
+`ConnectivityFit(pairs, producers, holdout, fitted_periods, diagnostics)`. `diagnostics` always holds
+`bottomhole_pressure_not_checked`: constant bottomhole pressures are assumed and cannot be checked. Pairs are ordered by producer, then
 injector. Each pair has `connectivity` or None, `lower`, `upper` and `reasons`. Each producer has its
 time constant with limits in days, the fitted starting rate, the root mean square error and the fitted
 rates of every fitted period. `holdout` is None without held-out periods; its
 `distance_rmse_rm3_per_day` is None when any well lacks coordinates, and then `distance_reason`
 is `missing_coordinates`.
+
+Distances under 1 m count as 1 m in the comparison by distance.
 
 The result does not say where the injected water flows, how much oil it moves or when it breaks
 through. It assumes constant bottomhole pressures, no aquifer and no unlisted well.

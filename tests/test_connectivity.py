@@ -153,13 +153,42 @@ def test_history_short_against_the_time_constant():
     assert all(p.connectivity is None and "short_history" in p.reasons for p in result.pairs)
 
 
-def test_slow_response_gives_no_value():
-    # Twenty-two times the storage: time constants near 440 days on monthly data.
-    result = EVALUATION["fit"](EVALUATION["case"](
-        "homogeneous", 100, 0, noise=0.02, storage=22 * EVALUATION["STORAGE_PER_PA"]))
+def slow_case(factor, months, seed):
+    return EVALUATION["case"]("homogeneous", months, seed, noise=0.02,
+                              storage=factor * EVALUATION["STORAGE_PER_PA"])
+
+
+def test_slow_response_gives_an_estimate_without_limits():
+    # Five times the storage: time constants of about 3 periods.
+    data = slow_case(5, 100, 0)
+    result = EVALUATION["fit"](data)
+    value = EVALUATION["matrix"](result, "connectivity")
     for pair in result.pairs:
-        assert pair.connectivity is None and "slow_response" in pair.reasons
+        assert pair.reasons == ("slow_response",)
         assert (pair.lower, pair.upper) == (0.0, 1.0)
+    assert np.abs(value - data.truth).max() <= 0.1
+
+
+def test_slow_response_does_not_hide_the_other_reasons():
+    # Twenty-two times the storage: the profile is also wide, so those values stay withheld.
+    result = EVALUATION["fit"](slow_case(22, 36, 0))
+    for pair in result.pairs:
+        assert "slow_response" in pair.reasons
+        assert (pair.connectivity is None) == (pair.reasons != ("slow_response",))
+    assert any(pair.connectivity is None for pair in result.pairs)
+
+
+def test_marked_values_are_not_ranked_above_the_others():
+    result = EVALUATION["fit"](EVALUATION["case"]("streaks", 100, 0, noise=0.02))
+    assert any("slow_response" in pair.reasons for pair in result.pairs)
+    assert any(pair.connectivity is not None and not pair.reasons for pair in result.pairs)
+    assert [(p.producer, p.injector) for p in result.pairs] == [
+        (producer, injector) for producer in EVALUATION["PRODUCERS"]
+        for injector in EVALUATION["INJECTORS"]]
+
+
+def test_the_pressure_assumption_is_reported_as_unchecked():
+    assert fit_exact().diagnostics == ("bottomhole_pressure_not_checked",)
 
 
 @pytest.mark.parametrize("kind", ["homogeneous", "streaks"])

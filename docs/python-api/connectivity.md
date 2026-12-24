@@ -32,10 +32,23 @@ Rates are averages over the calendar days of the period, in reservoir m3 per day
 water and oil with their formation volume factors before calling. Using surface volumes instead
 assumes factors of 1 and biases the connectivities of oil-rich producers low.
 
-Read `connectivity` first. None means the data do not support a value, and `reasons` says why:
-`injector_not_varying`, `injectors_move_together`, `too_few_periods`, `short_history`,
-`slow_response` or `wide_interval`. `lower` and `upper` are still given; they are 0 and 1 for
-`injector_not_varying` and `slow_response`.
+Read `connectivity` together with `reasons`. None means the data do not support a value, and the
+reasons say why: `injector_not_varying`, `injectors_move_together`, `too_few_periods`,
+`short_history` or `wide_interval`. A value can also come with the reason `slow_response`, with
+limits 0 and 1: see [slow responses](#slow-responses). `lower` and `upper` are always given.
+
+**A value marked `slow_response` suggests where to look. It is not a basis for changing an
+injection rate.** On the simulated homogeneous field with 2 % noise it was more than 0.1 from the
+truth in 12.1 % of cases at 5 times the reference storage with 36 months, and in up to 41 % in slower
+fields. On the two-streak field at 5 times the storage it was 20 % to 40 %, on a handful of values.
+
+Pairs come in the order of the producers, then of the injectors. They are not ranked and not added
+up. Do not rank or add marked values with unmarked ones as if they were as good.
+
+`result.diagnostics` always holds `bottomhole_pressure_not_checked`. The model assumes constant
+producer bottomhole pressures, takes no pressure or pump speed data and cannot tell from the rates
+that they changed. A change biases the connectivities, as
+[measured below](#changes-of-bottomhole-pressure-or-pump-speed).
 
 The held-out rows compare with repeating the last rate and with sharing by inverse distance. Without
 coordinates on every well, `distance_rmse_rm3_per_day` is None and `distance_reason` is
@@ -65,49 +78,88 @@ truth is the steady-state allocation of an independent finite-difference reservo
 4 producers and monthly data. Fields with other geometry, heterogeneity or fluids can behave
 differently. Nothing here is validated on field data.
 
-**The 95 % limits.** Over 40 histories for each of 18 combinations of field, length and noise, they
+### The 95 % limits
+
+Over 40 histories for each of 18 combinations of field, length and noise, they
 contained the truth for 96.8 % to 99.6 % of all pairs. A pair without a value has wide or 0 to 1
 limits, so read the share among returned values too: 94.3 % to 99.9 %. Where the truth is exactly 0
 or 1 (a sealing barrier), the limits contained it for 98.9 % to 99.8 %.
 
-**Values are often withheld.** From the two-streak field, 36 months return about 15 % to 22 % of the
-pairs and 100 months about 32 % to 48 %. The homogeneous and sealed fields return 80 % to 100 %,
-except 36 homogeneous months at 10 % noise, which return 52 %.
+### Values that are withheld
 
-**Returned values can still be wrong.** Among returned values, up to 9.3 % were more than 0.1 from
-the truth (two-streak field, 36 months).
+From the two-streak field, 36 months return a value for 46 % to
+55 % of the pairs and 100 months for 72 % to 82 %. About a third of all pairs there have a value
+marked `slow_response`. The homogeneous and sealed fields return 80 % to 100 %, except 36
+homogeneous months at 10 % noise, which return 52 %.
 
-**Slow responses.** This is the main limit of the method. The limits leave out the error of one lag
-per producer, and that error grows as the response slows against the sampling. So no value is given
-when the upper 95 % limit of a time constant is over 3 periods, which is about 3 months for monthly
-data. Fields that respond more slowly than that get no connectivity from this function. Just under
-the threshold the limits are already optimistic. The table shows returned values on the homogeneous
-field, 2 % noise, with more storage, and what they would be without this refusal. "Weekly" is 240
-weeks with the injection changing every week or every 4 weeks.
+### Returned values can still be wrong
 
-| Case | Truth inside limits / values returned | The same without the refusal |
+Among values with limits, up to 9.3 % were more than 0.1
+from the truth at the reference storage (two-streak field, 36 months). On the two-streak field with
+2 to 5 times the storage, where few pairs keep limits, up to 43 % were.
+
+### Slow responses
+
+This is the main limit of the method. The limits leave out the error of one lag per producer, and
+that error grows as the response slows against the sampling. So when the upper 95 % limit of a time
+constant is over 3 periods, about 3 months for monthly data, the pairs of that producer keep their
+value, marked `slow_response`, with limits 0 and 1. The other reasons still withhold the value.
+
+Homogeneous field, 2 % noise, with more storage than the reference. "Weekly" is 240 weeks with the
+injection changing every week or every 4 weeks. The last column is what the limits would contain
+without the rule, as a share of the values that would have had limits, which is why the rule hides
+them.
+
+| Case | With limits: pairs / truth inside | Marked: pairs / over 0.1 off / mean error | Inside limits without the rule |
+| --- | --- | --- | --- |
+| Monthly x2, 36 months | 100 % / 92.0 % | 0 % | 92.0 % |
+| Monthly x2, 100 months | 100 % / 97.0 % | 0 % | 97.0 % |
+| Monthly x3, 36 months | 82.5 % / 88.5 % | 17 % / 0 % / 0.032 | 89.4 % |
+| Monthly x3, 100 months | 100 % / 93.0 % | 0 % | 93.0 % |
+| Monthly x5, 36 months | 0 % | 87 % / **12.1 %** / 0.047 | 84.5 % |
+| Monthly x5, 100 months | 0 % | 100 % / 0 % / 0.023 | 86.0 % |
+| Monthly x8, 36 months | 0 % | 58.5 % / **17.9 %** / 0.060 | 78.6 % |
+| Monthly x8, 100 months | 0 % | 100 % / 2.5 % / 0.035 | 76.0 % |
+| Monthly x16, 36 months | 0 % | 11 % / **40.9 %** / 0.095 | 59.1 % |
+| Monthly x16, 100 months | 0 % | 92.5 % / **17.3 %** / 0.061 | 68.1 % |
+| Monthly x22, 36 months | 0 % | 2 % / **25 %** / 0.079 | 50.0 % |
+| Monthly x22, 100 months | 0 % | 69.5 % / **28.1 %** / 0.075 | 59.7 % |
+| Weekly x1, every 1 week | 67.5 % / 85.2 % | 32.5 % / 0 % / 0.013 | 87.0 % |
+| Weekly x1, every 4 weeks | 55 % / 91.8 % | 45 % / 0 % / 0.007 | 94.0 % |
+| Weekly x3, every 1 week | 0 % | 100 % / 0.5 % / 0.032 | 62.5 % |
+| Weekly x3, every 4 weeks | 0 % | 100 % / 0 % / 0.019 | 81.5 % |
+
+The marked values of the two-streak field, as pairs marked / over 0.1 off / mean error. Rows with
+few marked pairs rest on a handful of values.
+
+| Storage, months | 2 % noise | 10 % noise |
 | --- | --- | --- |
-| Monthly, storage x2, 36 / 100 months | 92.0 % / 100 %, 97.0 % / 100 % | the same |
-| Monthly, storage x3, 36 / 100 months | 88.5 % / 82.5 %, 93.0 % / 100 % | 89.4 % / 99.5 %, 93.0 % / 100 % |
-| Monthly, storage x5, 36 / 100 months | none returned | 84.5 % / 87 %, 86.0 % / 100 % |
-| Monthly, storage x8, 36 / 100 months | none returned | 78.6 % / 58.5 %, 76.0 % / 100 % |
-| Monthly, storage x22, 36 / 100 months | none returned | 50.0 % / 2 %, 59.7 % / 69.5 % |
-| Weekly, storage x1, every 1 / 4 weeks | 85.2 % / 67.5 %, 91.8 % / 55 % | 87.0 % / 100 %, 94.0 % / 100 % |
-| Weekly, storage x3, every 1 / 4 weeks | none returned | 62.5 % / 100 %, 81.5 % / 100 % |
+| x1, 36 | 38.5 % / 1.3 % / 0.024 | 27.5 % / 0 % / 0.024 |
+| x1, 100 | 30 % / 0 % / 0.020 | 35 % / 0 % / 0.023 |
+| x2, 36 | 23.5 % / 0 % / 0.025 | 21.5 % / 2.3 % / 0.023 |
+| x2, 100 | 44.5 % / 0 % / 0.019 | 45 % / 1.1 % / 0.023 |
+| x3, 36 | 12 % / **12.5 %** / 0.039 | 9 % / 0 % / 0.025 |
+| x3, 100 | 42 % / 0 % / 0.021 | 41.5 % / 1.2 % / 0.023 |
+| x5, 36 | 2.5 % / **20 %** / 0.045 | 2.5 % / **40 %** / 0.065 |
+| x5, 100 | 32.5 % / 3.1 % / 0.028 | 27.5 % / 1.8 % / 0.025 |
 
-The refusal also withholds good values: on the two-streak field it lowers the returned share from
-49 % to 78 % down to 22 % to 48 %, where the values it removes were mostly right.
+### Size and time
 
-**Size.** At most 400 injector-producer pairs and 64 wells of each kind. One fit took 3.4 s for 10
-injectors by 8 producers over 120 months and about 45 s for 25 by 16. Over 300 months it took 62 s
-for 64 by 6, 137 s for 6 by 64 and 125 to 150 s for 25 by 16 with 10 % noise. These are times on a
+At most 400 injector-producer pairs, 64 wells of each kind and 1200 periods. One fit took
+3.4 s for 10 injectors by 8 producers over 120 months and about 45 s for 25 by 16. Over 300 months it
+took 62 s for 64 by 6, 137 s for 6 by 64 and 125 to 150 s for 25 by 16 with 10 % noise. At 1200
+periods it took 13 s for 5 by 4, 141 s for 25 by 16 and 212 s for 6 by 64. These are times on a
 laptop that was busy with other work.
 
-**Injectors that move together.** With one injector following another at 80 % to 100 %, the pairs of
+### Injectors that move together
+
+With one injector following another at 80 % to 100 %, the pairs of
 those two were withheld and no returned value was off by more than 0.1. With every injector
 constant, or 12 months for 5 injectors, nothing is returned.
 
-**A shut-in treated as missing months.** A producer that was off must be given as 0, which is
+### A shut-in treated as missing months
+
+A producer that was off must be given as 0, which is
 refused. Replacing those zeros by None is wrong. On a homogeneous field with 60 months:
 
 | Months off, dropped | Mean error, all pairs | Mean error, that producer | Values returned |
@@ -115,9 +167,11 @@ refused. Replacing those zeros by None is wrong. On a homogeneous field with 60 
 | 0 | 0.009 | 0.009 | 100 % |
 | 1 | 0.009 | 0.009 | 100 % |
 | 3 | 0.015 | 0.023 | 70 % |
-| 6 | 0.033 | 0.062 | 7.8 % |
+| 6 | 0.033 | 0.062 | 8.3 % |
 
-**Changes of bottomhole pressure or pump speed.** The model assumes each producer's bottomhole
+### Changes of bottomhole pressure or pump speed
+
+The model assumes each producer's bottomhole
 pressure is constant. Changing one producer's pressure halfway (step) or steadily (ramp), as a share
 of its drawdown, with 60 months and 2 % noise:
 
@@ -131,7 +185,9 @@ A large change also leaves confident wrong values (4.2 % of returned values off 
 the 50 % step). The result gives no sign of it. For pumped wells whose speed changes, fit a window
 between changes.
 
-**Held-out months.** Mean error of the last 20 of 100 months, in reservoir m3/d. The model and the
+### Held-out months
+
+Mean error of the last 20 of 100 months, in reservoir m3/d. The model and the
 distance allocation are given the injection really made in those months; repeating the last rate has
 no such information. A real forecast needs an injection plan.
 

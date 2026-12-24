@@ -5,7 +5,7 @@ connectivity_reservoir.py, never a capacitance-resistance model. Run all studies
 ``python evaluation/evaluate_connectivity.py``; name studies to run some of them.
 """
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -110,13 +110,23 @@ class Tally:
     given_far: int = 0
     edge: int = 0
     edge_covered: int = 0
+    marked: int = 0
+    marked_far: int = 0
+    marked_error: float = 0.0
 
     def add(self, result, truth):
         low, high = matrix(result, "lower"), matrix(result, "upper")
         value = matrix(result, "connectivity")
         # 0.001 is far below any use of a connectivity and above the simulator's leakage.
         inside = (truth >= low - 1e-3) & (truth <= high + 1e-3)
-        given = ~np.isnan(value)
+        slow = np.array(["slow_response" in p.reasons for p in result.pairs])
+        slow = slow.reshape(SHAPE[1], SHAPE[0]).T
+        marked = ~np.isnan(value) & slow              # a value without trusted limits
+        given = ~np.isnan(value) & ~slow              # a value with limits
+        gap = np.abs(value - truth)
+        self.marked += int(marked.sum())
+        self.marked_far += int((gap[marked] > 0.1).sum())
+        self.marked_error += float(gap[marked].sum())
         edge = (truth < 1e-6) | (truth > 1 - 1e-6)
         self.pairs += truth.size
         self.covered += int(inside.sum())
@@ -128,11 +138,13 @@ class Tally:
 
     def row(self, label):
         share = lambda a, b: f"{a / b:6.1%}" if b else "     -"
-        print(f"  {label:44s} covered {share(self.covered, self.pairs)}  given "
-              f"{share(self.given, self.pairs)}  covered if given "
-              f"{share(self.given_covered, self.given)}  off>0.1 if given "
+        mean = f"{self.marked_error / self.marked:.3f}" if self.marked else "    -"
+        print(f"  {label:44s} covered {share(self.covered, self.pairs)}  with limits "
+              f"{share(self.given, self.pairs)}  covered among them "
+              f"{share(self.given_covered, self.given)}  off>0.1 "
               f"{share(self.given_far, self.given)}  covered at 0 or 1 "
-              f"{share(self.edge_covered, self.edge)}")
+              f"{share(self.edge_covered, self.edge)}  marked slow {share(self.marked, self.pairs)}"
+              f"  off>0.1 {share(self.marked_far, self.marked)}  mean error {mean}")
 
 
 def fitted_values(data):
@@ -146,8 +158,8 @@ def fitted_values(data):
 
 
 @contextmanager
-def without_slow_refusal():
-    """The limits and values as they would be if slow responses were not refused."""
+def without_slow_rule():
+    """The limits and values as they would be without the slow_response rule."""
     threshold = library._SLOW_RESPONSE_PERIODS
     library._SLOW_RESPONSE_PERIODS = float("inf")
     try:
@@ -258,12 +270,12 @@ def weekly(factor, hold, seed):
 
 
 def slow(seeds=10):
-    print("slower responses (storage times the reference), 2 % noise; first as the function "
-          "answers, then without the slow_response refusal")
-    for refused in (True, False):
-        print(f"  slow responses {'refused' if refused else 'NOT refused'}")
-        with without_slow_refusal() if not refused else contextmanager(lambda: iter([None]))():
-            for factor in (1, 2, 3, 5, 8, 22):
+    print("slower responses (storage times the reference), 2 % noise unless stated; first as "
+          "the function answers, then the limits it would report without the slow_response rule")
+    for rule in (True, False):
+        print(f"  slow_response rule {'on' if rule else 'off'}")
+        with nullcontext() if rule else without_slow_rule():
+            for factor in (1, 2, 3, 5, 8, 16, 22):
                 for periods in (36, 100):
                     study(f"monthly x{factor} n={periods}", seeds, lambda s: case(
                         "homogeneous", periods, s, noise=0.02, storage=factor * STORAGE_PER_PA))
@@ -273,10 +285,12 @@ def slow(seeds=10):
                     for seed in range(seeds):
                         tally.add(*weekly(factor, hold, seed))
                     tally.row(f"weekly x{factor}, injection held {hold}")
-            for noise in (0.02, 0.1):
-                for periods in (36, 100):
-                    study(f"streaks n={periods} noise={noise}", seeds, lambda s: case(
-                        "streaks", periods, s, noise=noise))
+            for factor in (1, 2, 3, 5):
+                for noise in (0.02, 0.1):
+                    for periods in (36, 100):
+                        study(f"streaks x{factor} n={periods} noise={noise}", seeds,
+                              lambda s: case("streaks", periods, s, noise=noise,
+                                             storage=factor * STORAGE_PER_PA))
 
 
 STUDIES = {f.__name__: f for f in (published, holdout, coverage, poor_data, shut_in, pressure,

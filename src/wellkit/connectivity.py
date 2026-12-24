@@ -59,9 +59,18 @@ class PairConnectivity:
     """Share of one injector's water that supports one producer.
 
     ``connectivity`` is None when the data do not support a value; ``reasons`` says why.
-    ``lower`` and ``upper`` are the 95 % profile-likelihood limits, given also when there is no
-    value; they are 0 and 1 for an injector whose rate hardly changed and for a producer with
-    a slow response.
+    A value can also come with the reason ``slow_response``: it is then an estimate that the
+    data do not bound, and its limits are 0 and 1. On a simulated homogeneous field with 2 %
+    noise such a value was more than 0.1 from the truth in 12.1 % of cases at 5 times the
+    reference storage with 36 months, and in up to 41 % in slower fields; on a field with two
+    high-permeability streaks, 20 % to 40 % at 5 times, on a handful of values. A marked value
+    suggests where to look. It is not a basis for changing an injection rate. Do not rank or
+    add it with unmarked values as if it were as good.
+
+    ``lower`` and ``upper`` are profile-likelihood limits, given also when there is no value.
+    They are 0 and 1 for an injector whose rate hardly changed and for a slow response.
+    Their 95 % level is nominal: on simulated fields they contained the truth for 85 % to
+    100 % of the returned values that had limits, and they leave out the error of the model.
     """
 
     injector: str
@@ -106,12 +115,21 @@ class HoldoutError:
 
 @dataclass(frozen=True, kw_only=True)
 class ConnectivityFit:
-    """Every injector-producer pair, every producer and the held-out comparison."""
+    """Every injector-producer pair, every producer and the held-out comparison.
+
+    ``pairs`` are in the order of the producers, then of the injectors. They are not ranked,
+    and no total of connectivities is given.
+
+    ``diagnostics`` always holds ``"bottomhole_pressure_not_checked"``: the model assumes
+    constant producer bottomhole pressures, takes no pressure or pump speed data, and
+    cannot tell from the rates that they changed. A change biases the connectivities.
+    """
 
     pairs: tuple[PairConnectivity, ...]
     producers: tuple[ProducerFit, ...]
     holdout: tuple[HoldoutError, ...] | None
     fitted_periods: int
+    diagnostics: tuple[str, ...]
 
 
 def _rejection(code: str, message: str, field: str, **context) -> WellkitError:
@@ -247,9 +265,10 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
     A connectivity is None, with its reasons, when the injector's rate hardly changed
     (``injector_not_varying``), its response moves with other injectors
     (``injectors_move_together``), the history has under 4 periods per parameter
-    (``too_few_periods``) or under 3 time constants (``short_history``), the upper limit of the
-    time constant is over 3 periods (``slow_response``), or the 95 % limits are more than 0.3 apart
-    (``wide_interval``).
+    (``too_few_periods``) or under 3 time constants (``short_history``), or the 95 % limits
+    are more than 0.3 apart (``wide_interval``). When the upper limit of the time constant is
+    over 3 periods (``slow_response``) the value is still given, unless another reason applies,
+    with limits 0 and 1. Distances under 1 m count as 1 m in the comparison by distance.
 
     What the result does not tell you:
 
@@ -316,10 +335,6 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
                 # A constant rate cannot be told from any other constant support.
                 low, high = 0.0, 1.0
                 reasons.append("injector_not_varying")
-            if slow:
-                # One lag cannot follow a slow response, and the limits assume it can.
-                low, high = 0.0, 1.0
-                reasons.append("slow_response")
             if not steady[i] and factors[i] > _MAX_INFLATION:
                 reasons.append("injectors_move_together")
             if few:
@@ -328,8 +343,13 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
                 reasons.append("short_history")
             if high - low > _MAX_WIDTH:
                 reasons.append("wide_interval")
+            withheld = bool(reasons)
+            if slow:
+                # One lag cannot follow a slow response, and the limits assume it can.
+                low, high = 0.0, 1.0
+                reasons.append("slow_response")
             pairs.append(PairConnectivity(
-                injector=injector, producer=name, connectivity=None if reasons else value,
+                injector=injector, producer=name, connectivity=None if withheld else value,
                 lower=low, upper=high, reasons=tuple(reasons)))
         fitted = responses(days[:n], water[:n], [fit.tau])[0] @ fit.theta
         matches.append(ProducerFit(
@@ -370,7 +390,7 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
                 predicted_rm3_per_day=tuple(predicted.tolist())))
         holdout = tuple(rows)
     return ConnectivityFit(pairs=tuple(pairs), producers=tuple(matches), holdout=holdout,
-                           fitted_periods=n)
+                           fitted_periods=n, diagnostics=("bottomhole_pressure_not_checked",))
 
 
 _warn_on_experimental_exports(__name__)
