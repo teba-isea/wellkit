@@ -155,10 +155,13 @@ def _opened(value):
     return {key: _opened(item) for key, item in value.items()}
 
 
-def _refuse_options(options, request):
-    """Raise for the first declared experimental option that the opened request selects."""
+def _refuse_options(options, request, opened):
+    """Raise for the first declared experimental option that the request selects, as sent or opened.
+
+    As sent, an option given as an enveloped null still counts as given.
+    """
     for option in options:
-        if option.find is not None and (found := option.find(request)):
+        if option.find is not None and (found := option.find(request) or option.find(opened)):
             if option.message is not None:
                 raise WellkitError(option.message, code="experimental_operation", field=found[0])
             raise _experimental_option(*found)
@@ -199,7 +202,7 @@ def call(operation_id: str, request: dict) -> dict:
                 raise WellkitError("diagnostics must be a boolean", code="invalid_request",
                                    field="diagnostics")
         opened = _opened(request_args) if operation.refuses else {}
-        _refuse_options((option for option in operation.refuses if not option.decoded), opened)
+        _refuse_options((option for option in operation.refuses if not option.decoded), request_args, opened)
         # The codec would only say "unexpected fields"; name the missing one.
         if (name in ("spatial.interpolate", "spatial.kriging_variance")
                 and _lacks_neighbor_count(request_args.get("method"))):
@@ -210,7 +213,7 @@ def call(operation_id: str, request: dict) -> dict:
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
                      for key, value in bound.arguments.items()}
-        _refuse_options((option for option in operation.refuses if option.decoded), opened)
+        _refuse_options((option for option in operation.refuses if option.decoded), request_args, opened)
         # The registry should have refused these. Its tests fail if a record gets this far.
         for key, parameter in parameters.parameters.items():
             value = arguments.get(key, parameter.default)

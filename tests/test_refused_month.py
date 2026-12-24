@@ -7,6 +7,7 @@ import pytest
 
 import wellkit
 from tests.test_call import REQUESTS
+from wellkit import decline, production
 from wellkit.serialize import _export
 
 MONTH = date(2024, 2, 1)
@@ -51,6 +52,29 @@ def test_duplicate_month_is_named(operation):
         _export(operation)(**{**REQUESTS[operation], argument: (*rows, rows[1])})
     assert caught.value.code == "duplicate_month"
     assert str(rows[1].month) in str(caught.value)
+
+
+HISTORY = tuple(decline.MonthlyVolume(date(2024, month, 1), 3000.0 / month) for month in range(1, 8))
+
+
+@pytest.mark.parametrize("model", [
+    decline.Exponential(), decline.WeightedExponential(half_life_months=6), decline.Hyperbolic(b=0.5),
+    decline.FreeB(b_bounds=(0.1, 0.9), decline_bounds_per_day=(0, 1)),
+])
+def test_every_monthly_model_names_the_first_zero_month(model):
+    rows = tuple(replace(row, volume_bbl=0) if row.month.month in (4, 6) else row for row in HISTORY)
+    with pytest.raises(wellkit.WellkitError, match="2024-04-01") as caught:
+        decline.fit_monthly(rows, model)
+    assert caught.value.code == "measured_zero"
+
+
+@pytest.mark.parametrize("hours", [0, -1, 721])
+def test_unusable_hours_name_their_month(hours):
+    rows = [production.AvailabilityVolume(row, hours if row.month.month == 4 else 600) for row in HISTORY]
+    with pytest.raises(wellkit.WellkitError, match="2024-04-01") as caught:
+        production.forecast_monthly_with_availability(
+            rows, as_of=date(2024, 7, 31), months=1, future_fraction=1)
+    assert caught.value.code == "invalid_availability"
 
 
 def test_pattern_volume_names_its_month():

@@ -103,6 +103,11 @@ def test_call_does_not_know_a_trial_operation(name):
     assert (reply["error"]["code"], reply["operation"]["contract"]) == ("unknown_operation", None)
 
 
+NULL = envelope("NoneType", None)
+SOFT_POINTS = {key: value for case in REFUSED if case[0] == "decline.fit_rate_time" and "b_bounds" in case[1]
+               for key, value in case[1].items()}
+
+
 def _enveloped(value):
     """The same value with every string, null, list and plain dictionary in its own envelope."""
     if type(value) is dict and value.keys() == {"data", "type", "wellkit"}:
@@ -124,6 +129,18 @@ def test_call_refuses_every_experimental_option(index):
     reply = call(name, wrapped)
     assert (reply["error"]["code"], reply["error"]["field"]) == (
         saved["reply"]["error"]["code"], saved["reply"]["error"]["field"])
+
+
+@pytest.mark.parametrize("name, changes, field", [
+    ("decline.compare_monthly_rate_curves", {"start_rule": NULL}, "start_rule"),
+    ("decline.fit_monthly_rate_window", {"start_rule": NULL}, "start_rule"),
+    ("decline.fit_monthly_rate_window", {"b_grid": NULL}, "b_grid"),
+    ("decline.fit_rate_time", {**SOFT_POINTS, "b": .5, "b_bounds": NULL}, "spec.method"),
+    ("fluids.oil", {"dead_oil_viscosity_cp": NULL}, "dead_oil_viscosity_cp"),
+])
+def test_an_option_given_as_an_enveloped_null_is_refused_as_before(name, changes, field):
+    reply = call(name, _wire(REQUESTS[name] | changes))
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", field)
 
 
 def test_every_declared_option_has_a_refused_request():
