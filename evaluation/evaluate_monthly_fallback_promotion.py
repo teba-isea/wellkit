@@ -1,7 +1,7 @@
 """Acceptance cases of the monthly forecast with fallback, through the installed Python API.
 
 The expected codes follow the rules in specs/monthly-assumed-decline.md, worked by hand. The
-expected volumes are an integrated exponential decline and a harmonic decline in closed form.
+expected volumes are integrated three-segment and exponential declines and a harmonic decline in closed form.
 
 The leases of the sealed test are not public. Whoever holds the lab's records can pass their folder
 to recompute the published figures and to repeat a sample of the sealed forecasts:
@@ -12,9 +12,10 @@ to recompute the published figures and to repeat a sample of the sealed forecast
 import json
 import sys
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
-from math import fsum, isclose
+from itertools import pairwise
+from math import e, fsum, isclose
 from pathlib import Path
 from runpy import run_path
 from statistics import median
@@ -27,6 +28,7 @@ from wellkit import decline, dumps, loads, production
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "specs/cases/monthly-fallback-promotion.json").read_text(encoding="utf-8"))
 CURVES = run_path(str(ROOT / "evaluation/evaluate_monthly_starting_rate.py"))
+THM = run_path(str(ROOT / "evaluation/evaluate_segmented_thm.py"))
 METHODS = ("recommended", "lease_scaled")
 STABLE_FIELDS = ("as_of", "method", "source", "last_observed", "months_since_last_observation",
                  "forecast", "fit_failure_code", "fit_failure_message", "diagnostics",
@@ -80,6 +82,35 @@ def check_codes():
                 assert len(result.forecast) == inputs["months"]
     assert [case["code"] for case in CASES["code_pairs"]] == [
         "last_report_zero", "last_month_low", "last_report_old", "beyond_tested_horizon", "kept_fixed_fit"]
+
+
+def check_recovered_curve():
+    """Rates taken from a known three-segment decline give back its integrated volumes.
+
+    The fit places each average rate at the middle of its month, so the true parameters leave no
+    residual. The reference rate and its quadrature are outside the library.
+    """
+    case = CASES["recovered_curve"]
+    d0, final_b, telf = case["decline_per_day"], case["final_b"], case["telf_days"]
+    knots = ((e - 1) * telf, (e + 1) * telf)
+    starts = [CURVES["add_months"](date.fromisoformat(case["start"]), index)
+              for index in range(case["history_months"] + case["forecast_months"] + 1)]
+    days = [(after - month).days for month, after in pairwise(starts)]
+    ages = [(month - starts[0]).days - days[0] / 2 for month in starts]
+    count = case["history_months"]
+    for q0 in case["rates_bbl_day"]:
+        def rate(age):
+            return THM["reference_rate"](age, q0, d0, final_b, telf)
+
+        history = [decline.MonthlyVolume(starts[index], rate(ages[index] + days[index] / 2) * days[index])
+                   for index in range(count)]
+        truth = [THM["quadrature"](rate, ages[index], ages[index + 1], knots) for index in range(count, len(days))]
+        for method in METHODS:
+            result = forecast(history, as_of=starts[count] - timedelta(days=1), months=len(truth), method=method)
+            assert (result.source, result.diagnostics) == ("fit", ())
+            errors = [abs(row.volume_bbl / expected - 1)
+                      for row, expected in zip(result.forecast, truth, strict=True)]
+            assert max(errors) <= case["relative_tolerance"], (q0, method, max(errors))
 
 
 def check_volumes():
@@ -176,8 +207,9 @@ def check_sealed_test(run, every=100):
 
 if __name__ == "__main__":
     check_codes()
+    check_recovered_curve()
     check_volumes()
     check_saved_file()
-    print("Monthly forecast with fallback: five code pairs, volumes and a saved file passed.")
+    print("Monthly forecast with fallback: five code pairs, a recovered curve, volumes and a saved file passed.")
     if len(sys.argv) > 1:
         check_sealed_test(Path(sys.argv[1]))

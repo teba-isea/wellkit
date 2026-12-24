@@ -357,7 +357,8 @@ the integrated exponential and a harmonic decline in closed form.
 
 The [acceptance cases](cases/monthly-fallback-promotion.json) run through the
 [installed API](../evaluation/evaluate_monthly_fallback_promotion.py). They pair each code with a request
-that differs in one input, load a result written by hand, and hold the figures of the sealed test that
+that differs in one input, recover a known three-segment decline within the tolerance of the
+fit case, load a result written by hand, and hold the figures of the sealed test that
 the script recomputes for whoever has the lab's records.
 
 The [diagnostic cases](cases/monthly-fallback-diagnostics.json) give rates and

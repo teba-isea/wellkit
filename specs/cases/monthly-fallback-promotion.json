@@ -32,6 +32,10 @@
       "does_not": {"second_solve": "solved"}
     }
   ],
+  "recovered_curve": {
+    "start": "2021-01-01", "history_months": 46, "forecast_months": 6, "rates_bbl_day": [3, 1000],
+    "decline_per_day": 0.004, "final_b": 1, "telf_days": 30, "relative_tolerance": 0.0002
+  },
   "exponential_rates_bbl_day": [3, 1000],
   "fallback": [
     {"rates": [10, 20, 100, null, 70], "source": "assumed_decline", "failure": "missing_month", "volume_bbl": [1923440, 999]},
