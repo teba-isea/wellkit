@@ -7,7 +7,7 @@ every result comes from ``wellkit.call`` of the installed package and goes throu
 import json
 import warnings
 from itertools import product
-from math import isclose, sqrt
+from math import isclose, pi, sqrt
 from pathlib import Path
 
 from wellkit import ExperimentalWarning
@@ -133,11 +133,51 @@ def check_removed_rule():
     assert (error["code"], error["field"]) == ("unknown_rule", "rule")
 
 
+def hydraulic_torque(displacement, intake, discharge):
+    load = run("pcp.pump_load", {
+        "displacement_bbl_day_per_rpm": displacement, "intake_pressure_psia": intake,
+        "discharge_pressure_psia": discharge})
+    assert load.diagnostics == ("not_shaft_torque", "not_for_sizing_alone")
+    return load
+
+
+def check_pump_load():
+    cases = case("pcp-performance")
+    printed, exact = cases["hydraulic_torque"], 1000 / (1440 * 2 * pi)
+    for row in printed["cases"]:
+        displacement, pressure = row["displacement_m3_per_d_per_rpm"], 13274
+        load = hydraulic_torque(displacement / 0.158987294928, 100, 100 + pressure / 6.894757293168)
+        rounding = (printed["printed_constant"] - exact) * displacement * pressure
+        near(load.hydraulic_torque_not_shaft_lbf_ft * 1.3558179483314, row["torque_nm"],
+             0.5 + rounding)
+
+    # Two sources print the total with a constant friction, which is taken off here.
+    rows = [(case_["displacement_bbl_day_per_rpm"], case_["intake_pressure_psia"],
+             case_["discharge_pressure_psia"],
+             case_["total_torque_lbf_ft"][0] - case_["friction_torque_lbf_ft"], 0.0005)
+            for case_ in cases["pump_torque"]]
+    bench = cases["bench"]
+    rows += [(bench["torque_displacement_bbl_day_per_rpm"], 0, row["differential_pressure_psi"],
+              row["torque_lbf_ft"] - bench["friction_torque_lbf_ft"], 0.01)
+             for row in bench["points"] if row["speed_rpm"] == 100]
+    for displacement, intake, discharge, torque, half in rows:
+        # Both use 0.0897, where the units give 0.0893576.
+        load = hydraulic_torque(displacement, intake, discharge)
+        near(load.hydraulic_torque_not_shaft_lbf_ft, torque,
+             half + (0.0897 - 0.0893576) * displacement * (discharge - intake))
+
+    for row in cases["bench_torque_rise"]["cases"]:
+        load = hydraulic_torque(row["displacement_bbl_day_per_rpm"], 0, row["pressure_rise_psi"])
+        ratio = row["torque_rise_lbf_ft"] / load.hydraulic_torque_not_shaft_lbf_ft
+        assert round(ratio, 1) == row["ratio"], ratio
+
+
 def main():
     check_net_crude()
     check_double_log()
     check_shu()
     check_removed_rule()
+    check_pump_load()
 
 
 if __name__ == "__main__":

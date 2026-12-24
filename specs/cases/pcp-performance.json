@@ -228,6 +228,26 @@
    ]
   }
  ],
+ "hydraulic_torque": {
+  "source": "Petroleum Engineering Handbook, chapter Progressing Cavity Pumping Systems, Eq. 15.8 and the design example, as published by PetroWiki, https://petrowiki.spe.org/PEH:Progressing_Cavity_Pumping_Systems",
+  "note": "Hydraulic torque alone, without friction. The source rounds the constant to 0.111 N m per m3/d/rpm and kPa, where the units give 0.110524. The tolerance is half a printed unit plus that difference.",
+  "printed_constant": 0.111,
+  "differential_pressure_kpa": 13274,
+  "cases": [
+   {"pump": "C", "displacement_m3_per_d_per_rpm": 0.45, "torque_nm": 663},
+   {"pump": "D", "displacement_m3_per_d_per_rpm": 0.70, "torque_nm": 1026},
+   {"pump": "E", "displacement_m3_per_d_per_rpm": 1.00, "torque_nm": 1470}
+  ]
+ },
+ "bench_torque_rise": {
+  "source": "E. Chaparro Fonseca, thesis, Industrial University of Santander, 2008, annex B, PDF pages 140, 145 and 150: water at 300 rpm",
+  "note": "Not an expected value. It is why the result is not shaft torque: the rise of the reported torque over the hydraulic torque for the same rise of pressure. The reports give a percentage of the drive torque.",
+  "cases": [
+   {"displacement_bbl_day_per_rpm": 1.391, "pressure_rise_psi": 1060, "torque_rise_lbf_ft": 294, "ratio": 2.2},
+   {"displacement_bbl_day_per_rpm": 2.608, "pressure_rise_psi": 1660, "torque_rise_lbf_ft": 348, "ratio": 0.9},
+   {"displacement_bbl_day_per_rpm": 5.797, "pressure_rise_psi": 1580, "torque_rise_lbf_ft": 411, "ratio": 0.5}
+  ]
+ },
  "differential_pressure": {
   "source": "Buitrago Esparza and Masias Manquillo, Universidad Industrial de Santander thesis, well 25 of the Castilla field: pump intake and discharge pressures",
   "intake_pressure_psia": 148,
