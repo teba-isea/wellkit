@@ -358,7 +358,9 @@ parameter on a limit was set by Wellkit's range and not by the data.
 The result does not tell you how wrong the forecast can be, whether the well will keep
 producing, or why its rate changed. It does not forecast added wells.
 
-The fields can be [saved as JSON](serialization.md). `detail` and
+The fields can be [saved as JSON](serialization.md) if the history holds plain Python numbers. A NumPy
+volume such as `numpy.float64` gives the same forecast, but saving it raises `unsupported_serialization`.
+Convert it with `float()` first. `detail` and
 `kept_fixed_fit_reason` are Python members and stay out. The function always sets `detail`, so
 `None` means that the result was loaded from JSON. A later minor release may not load a
 file saved while this API is experimental. Results pickled with 0.7.0 do not load. Run the forecast again.
