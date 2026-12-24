@@ -69,10 +69,9 @@ decline in inverse days. `method="ordinary"` minimizes `sum(w r^2)` and
 `method="soft_l1"` with `loss_scale_bbl_day=s` minimizes
 `sum(w 2 s^2 (sqrt(1 + (r/s)^2) - 1))`, where `r` is predicted minus observed
 rate in bbl/day. Both are stable with a declared `b`; with `b_bounds`, only
-`"ordinary"` is. `method="ransac"` with
-`RansacControls(seed=..., threshold_bbl_day=..., trials=...)` is experimental,
-takes no weights and is rejected by `wellkit.call`; used directly from Python it
-emits no warning.
+`"ordinary"` is. `"soft_l1"` with `b_bounds`, and `method="ransac"` with
+`RansacControls(seed=..., threshold_bbl_day=..., trials=...)`, are
+[deprecated](../stability.md#deprecated-decline-options) and rejected by `wellkit.call`.
 
 `eur_sensitivity(points, *, start, stop, b_scenarios, as_of, historical_bbl,
 minimum_rate_bbl_day, options)` refits each declared exponent. Supply measured
@@ -82,9 +81,8 @@ returned limits span successful scenarios and the result retains each
 scenario failure. The range describes sensitivity to the supplied exponents
 and cutoff. It carries no probability or confidence level.
 
-`eur_sensitivity` is stable with `method="ordinary"` and available through
-`wellkit.call`. With `"soft_l1"` or `"ransac"` it remains experimental and
-`wellkit.call` rejects it with `experimental_operation`.
+`eur_sensitivity` is stable with `method="ordinary"` and `"soft_l1"`, also through
+`wellkit.call`. `"ransac"` is [deprecated](../stability.md#deprecated-decline-options).
 
 See the [worked example](../../examples/robust_rate_time.py) and
 [specification](../../specs/decline-rate-time-robust.md) for the objectives,
@@ -117,9 +115,9 @@ fit = decline.fit_monthly_rate_window(
 | `options` | Loss | Shape |
 | --- | --- | --- |
 | `RateTimeOptions`, `method="ordinary"` | squared rate residual, (bbl/day)² | `b` or `b_bounds` in [0, 1] |
-| `RateTimeOptions`, `method="soft_l1"` | soft L1 with `loss_scale_bbl_day` | `b`; `b_bounds` is experimental |
-| `TransformedRateOptions`, `method="ordinary"` | squared residual of the transformed rate: log at b = 0, Box–Cox power above | `b`; `b_grid` is experimental |
-| `TransformedRateOptions`, `method="soft_l1"` | experimental | |
+| `RateTimeOptions`, `method="soft_l1"` | soft L1 with `loss_scale_bbl_day` | `b`; `b_bounds` is deprecated |
+| `TransformedRateOptions`, `method="ordinary"` | squared residual of the transformed rate: log at b = 0, Box–Cox power above | `b`; `b_grid` is deprecated |
+| `TransformedRateOptions`, `method="soft_l1"` | soft L1 of the transformed residual, with `transform_scale` | `b`; `b_grid` is deprecated |
 
 - `start` and `stop` keep the months in [start, stop); the default is the whole
   history.
@@ -129,8 +127,8 @@ fit = decline.fit_monthly_rate_window(
   month, None means all 1, and weights multiply the loss. A recency half-life H
   in months is `2 ** (-months_back / H)`; exposure weighting is
   `row.availability`; volume weighting is `row.volume`.
-- `start_rule="latest_peak"` is experimental: it starts at the month with the
-  largest rate among the weighted months.
+- `start_rule="latest_peak"` is [deprecated](../stability.md#deprecated-decline-options):
+  it starts at the month with the largest rate among the weighted months. Pass that month as `start`.
 - With `b_bounds` the rule of [free b](#free-b) applies: `status` is
   `"converged"` with a model only when nothing rests on a bound and the 95 %
   profile interval of b reaches neither b bound.
@@ -175,7 +173,7 @@ dates that do not cut a declared period. `weights` are (period start, weight)
 pairs, one per usable period; weights proportional to active days are
 `[(row.period.start, row.active_days) for row in usable]`. Long intervals or
 uneven exposure can bias a midpoint fit. `"soft_l1"` with `b_bounds` is
-experimental. A free b that is not accepted returns `model=None`, as described
+deprecated. A free b that is not accepted returns `model=None`, as described
 for [monthly rate windows](#historical-monthly-rate-windows), where `fit_monthly`
 raises. See the [contract](../../specs/interval-rate-fit.md) and
 [example](../../examples/interval_rate.py).
@@ -211,7 +209,7 @@ Candidates are fitted on the months before `test_start`, with shared `start`,
 (month, weight) pair per usable test month; `None` weighs every month 1. Choose
 bounds, loss scales, b grids and the Duong origin before inspecting the test
 months. It is stable, also through `wellkit.call`, with `ArpsRateCandidate`.
-`DuongRateCandidate` and the options that are experimental in the fits warn, and
+`DuongRateCandidate` and the options that are deprecated in the fits warn, and
 `wellkit.call` refuses them.
 
 Each `RateCurveOutcome` keeps request order and gives `label`, `family`,
@@ -233,8 +231,8 @@ One test period gives one trial of forecast performance.
 
 ## Fractional decline ages
 
-PLE, SEPD and Duong expose experimental Python methods for finite, fractional
-days. They stay experimental until a published solved value confirms them. PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
+PLE, SEPD and Duong have stable Python methods for finite, fractional days.
+PLE and SEPD count days from `anchor`. Duong counts days from `origin`,
 including positive ages before its rate anchor.
 
 | Method | Result |
@@ -242,6 +240,11 @@ including positive ages before its rate anchor.
 | `model.rate_at_age(age_days)` | Instantaneous bbl/day. Duong requires a positive age. |
 | `model.cumulative_at_age(age_days)` | bbl from model age zero. This is a modeled primitive. |
 | `model.volume_between_ages(start_days, stop_days)` | Direct bbl over a positive-width interval. The calculation resolves short late intervals without subtracting rounded cumulative totals. |
+
+The methods evaluate the parameters you give. They do not say whether the curve
+fits the well or how far ahead it holds, and they carry no range of error.
+Duong's rate rises from zero to a peak before it falls, and its cumulative counts
+that rise from day 0.
 
 The three parameter constructors are stable.
 `PLE.from_loss_ratio` accepts the coefficient of `t**(n-1)` in the instantaneous
@@ -473,7 +476,7 @@ where n counts the fitted observations (weight above 0; in the cumulative fit, t
 
 Read it with these limits:
 
-- It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Each error of a cumulative volume carries into the next, so for `fit_cumulative_time` the interval is too narrow; a free b is experimental there.
+- It is approximate, and assumes independent errors of equal variance, or weights that are inversely proportional to the variances. Recency or preference weights are not variances. Each error of a cumulative volume carries into the next, so for `fit_cumulative_time` the interval is too narrow; a free b is deprecated there.
 - The allowed rise of the sum of squares is never below a floor of 1e-12 times the sum of squares of the data (weighted; in the cumulative fit, of the volume increments), so that rounding does not decide it. On data that follow the curve almost exactly this floor, not the F quantile, sets the width: a narrow interval there reflects numerical tolerance, not a confidence level. On eight rates computed from an Arps curve with b = 0.5 it is about 0.5 ± 0.00001.
 - It is cut at the declared b range. An end equal to a bound says that the bound is not excluded; it is not a confidence limit. The calibration is weaker when the estimate itself rests on a bound.
 - It runs from the lowest to the highest accepted b, even across a rejected gap.
@@ -493,7 +496,7 @@ fit.model.b           # 0.56
 fit.free_b.b_interval  # (0.23, 0.93)
 ```
 
-With `soft_l1` and free b, which is experimental, there is no interval: `b_interval` is None and the status rests on a screen of Wellkit's own at the two b bounds. A direct call emits `ExperimentalWarning` and `wellkit.call` rejects it with `experimental_operation`. An exponential or harmonic history fitted with `b_bounds=(0, 1)` ends on a bound: declare `b` instead.
+With `soft_l1` and free b, which is [deprecated](../stability.md#deprecated-decline-options), there is no interval: `b_interval` is None and the status rests on a screen of Wellkit's own at the two b bounds. `wellkit.call` rejects it with `experimental_operation`. An exponential or harmonic history fitted with `b_bounds=(0, 1)` ends on a bound: declare `b` instead.
 
 **The numbers are always shown.** `free_b` holds a `FreeBEvidence`, also when `model` is None. These are candidate values, not an accepted curve; `free_b` itself is None for fixed b, and when `RateTimeFreeB` or `LateFreeB` found no solution.
 
@@ -736,11 +739,10 @@ and [runnable example](../../examples/classic_production.py).
   decline_bounds_per_day, max_iterations=128)` fits dated
   `CumulativeTimePoint(at, cumulative_bbl)` observations. Pass `basis="surface"`
   and specify b, which is stable. Passing `b=None` to estimate it in [0, 1] is
-  **experimental**: it emits `ExperimentalWarning` and `wellkit.call` rejects it
-  with `experimental_operation`. In cumulative data each error carries into the
-  next, so the interval of b that decides the status comes out too narrow.
-  Declare b, or fit rates with [`fit_rate_time`](#fit_rate_time). A published
-  interval for correlated errors, or field data, would promote it.
+  [deprecated](../stability.md#deprecated-decline-options) and `wellkit.call`
+  rejects it with `experimental_operation`. In cumulative data each error carries
+  into the next, so the interval of b that decides the status comes out too narrow.
+  Declare b, or fit rates with [`fit_rate_time`](#fit_rate_time).
   `CumulativeTimeFit` returns an Arps model (None for a free b whose status is
   `"bound_limited"` or `"b_unidentified"`, as in [free b](#free-b)), the supplied
   datum and basis, fitted incremental bbl, residuals in bbl (observed minus model),
@@ -770,7 +772,7 @@ and [runnable example](../../examples/classic_production.py).
 
 ## Fractional-day segmented THM
 
-`SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
+Stable, as Python records. `SegmentedTHM(q0_bbl_day, decline_per_day, final_b, telf_days)` takes
 keyword arguments. Initial rate and nominal daily decline are positive.
 `final_b` is dimensionless and lies in [0, 2]. `telf_days` is positive.
 
@@ -793,7 +795,14 @@ rate, nominal decline and cumulative production at the transitions. Use
 to elapsed time. See the [scientific contract](../../specs/monthly-segmented-thm.md)
 for equations, sources, limits and numerical checks.
 
+The curve evaluates the parameters you give. It does not fit them, does not say
+whether the well has left transient flow, and carries no range of error. Without a
+terminal and with `final_b` of 1 or more, the volume grows without limit: state the
+age or the rate at which you stop.
+
 ## Smooth transient hyperbolic decline
+
+[Deprecated](../stability.md#deprecated-decline-options). Use `SegmentedTHM`.
 
 `SmoothTHM(q0_bbl_day=..., decline_per_day=..., final_b=..., telf_days=...)`
 uses the same elapsed-day units and rate, cumulative and interval-volume
@@ -803,7 +812,7 @@ the dimensionless negative log-rate slope against log-time, and
 `b(days)` for the local exponent. The transition's inflection is
 at 2.5 times `telf_days`. The final exponent lies in [0, 2].
 
-This experimental curve is evaluable from supplied parameters. It uses
+The curve is evaluated from supplied parameters. It uses
 the exponential integral for the loss ratio and adaptive quadrature for
 rate and volume. SciPy loads on demand. Quadrature targets a relative
 tolerance of 2e-10 per integral. The physical accuracy depends on the
@@ -818,5 +827,8 @@ Use `SegmentedTHM.from_annual_secant(...)` or
 on a fixed 365.25-day basis in place of nominal daily decline. Pass
 `THMHyperbolicTerminal(at_days=..., b=...)` for a timed tail, or
 `THMExponentialTerminal(annual_tangent=...)` for a decline threshold.
-Inspect `knots_days` on segmented THM and `terminal_start_days` on smooth
-THM for the realized switch. See the [terminal timing and decline rules](../../specs/petbox-decline-options.md#thm-inputs-and-terminals).
+`SegmentedTHM` refuses a terminal that would start before its last segment, at
+`(e + 1) * telf_days`: a timed tail with `invalid_terminal`, and a yearly decline
+above the curve's own decline there with `invalid_terminal_decline`. The error
+gives the limit. Inspect `knots_days` on segmented THM and `terminal_start_days`
+on smooth THM for the realized switch. See the [terminal timing and decline rules](../../specs/petbox-decline-options.md#thm-inputs-and-terminals).

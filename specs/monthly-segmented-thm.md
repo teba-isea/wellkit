@@ -2,6 +2,8 @@
 
 ## Curve
 
+Stable, with its [terminals and their published evidence](petbox-decline-options.md#published-evidence-of-the-terminals).
+
 `decline.SegmentedTHM(q0_bbl_day=Q, decline_per_day=D, final_b=B, telf_days=T)`
 evaluates the three-segment approximation at real elapsed days. It exposes
 `knots_days`, `rate(days)` in surface bbl/d, `cumulative(days)` in surface bbl
@@ -128,6 +130,6 @@ unique parameters or field accuracy. These are deterministic point forecasts
 with no calibrated uncertainty bands, pressure corrections, or uptime
 adjustments. Documented optimizer diagnostics are descriptive.
 
-The new routes are experimental Python API. The THM curve uses Python's
-standard library. NumPy and SciPy are runtime dependencies of the wheel
+The monthly fit is experimental Python API. The THM curve is stable and uses
+Python's standard library. NumPy and SciPy are runtime dependencies of the wheel
 and are imported only when solving a modular fit.

@@ -2,10 +2,8 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
-from functools import wraps
-from sys import modules
+from sys import _getframe, modules
 from types import FunctionType, ModuleType
-from typing import Callable, ParamSpec, TypeVar
 from warnings import warn
 
 from ._registry import tier_of
@@ -17,8 +15,6 @@ class ExperimentalWarning(UserWarning):
 
 _warned: set[str] = set()
 _used: ContextVar[list[str] | None] = ContextVar("wellkit_experimental_use", default=None)
-_P = ParamSpec("_P")
-_R = TypeVar("_R")
 
 
 def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
@@ -35,6 +31,18 @@ def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
         stacklevel=stacklevel,
     )
     _warned.add(once)
+
+
+def _caller_level() -> int:
+    """The ``stacklevel`` with which a helper called by the current function names the user's line.
+
+    It is the first line outside Wellkit, however deep the call came from.
+    """
+    level, frame = 2, _getframe(1)
+    # The globals name the module also for the __init__ that dataclass writes, which has no file.
+    while frame is not None and frame.f_globals.get("__name__", "").partition(".")[0] == "wellkit":
+        level, frame = level + 1, frame.f_back
+    return level
 
 
 @contextmanager
@@ -84,20 +92,3 @@ class _ExperimentalModule(ModuleType):
 def _warn_on_experimental_exports(module: str) -> None:
     _mark_tiers(module)
     modules[module].__class__ = _ExperimentalModule
-
-
-def _experimental_method(method: Callable[_P, _R]) -> Callable[_P, _R]:
-    receiver_name = method.__code__.co_varnames[0]
-
-    @wraps(method)
-    def wrapped(*args: _P.args, **kwargs: _P.kwargs) -> _R:
-        receiver = args[0] if args else kwargs.get(receiver_name)
-        if receiver is None:
-            return method(*args, **kwargs)
-        cls = receiver if isinstance(receiver, type) else type(receiver)
-        name = f"{cls.__module__}.{cls.__name__}.{method.__name__}"
-        _warn_experimental(f"{name} is experimental and may change in any minor release.", once=name)
-        return method(*args, **kwargs)
-
-    vars(wrapped)["__stability__"] = "experimental"
-    return wrapped

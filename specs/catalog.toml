@@ -179,10 +179,7 @@ schema = 1
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
 "decline.RansacControls" = "experimental"
-"decline.SegmentedTHM" = "experimental"
 "decline.SmoothTHM" = "experimental"
-"decline.THMExponentialTerminal" = "experimental"
-"decline.THMHyperbolicTerminal" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
 "fluids.SourGasState" = "experimental"
@@ -290,22 +287,13 @@ schema = 1
 "pcp.operating_check" = "experimental"
 
 [stability.members]
-"decline.Duong.cumulative_at_age" = "experimental"
-"decline.Duong.rate_at_age" = "experimental"
-"decline.Duong.volume_between_ages" = "experimental"
-"decline.PLE.cumulative_at_age" = "experimental"
-"decline.PLE.rate_at_age" = "experimental"
-"decline.PLE.volume_between_ages" = "experimental"
-"decline.SEPD.cumulative_at_age" = "experimental"
-"decline.SEPD.rate_at_age" = "experimental"
-"decline.SEPD.volume_between_ages" = "experimental"
 
 [stability.options]
-"decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid`, transformed `\"soft_l1\"` or `\"soft_l1\"` with `b_bounds`"]
-"decline.eur_sensitivity" = ["With `method=\"soft_l1\"` or `\"ransac\"`"]
+"decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`"]
+"decline.eur_sensitivity" = ["With `method=\"ransac\"`"]
 "decline.fit_cumulative_time" = ["With a free b (`b=None`)"]
-"decline.fit_interval_rate" = ["With transformed rates and `method=\"soft_l1\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With transformed rates and `method=\"soft_l1\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
+"decline.fit_interval_rate" = ["With `method=\"soft_l1\"` and `b_bounds`"]
+"decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "fluids.oil" = ["With `dead_oil_viscosity_cp`"]
 "reservoir.fit" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]

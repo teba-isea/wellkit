@@ -1,7 +1,8 @@
 # General Arps and terminal THM options
 
 Synthetic single-stream surface oil, forward elapsed days, rate in bbl/day
-and volume in bbl. The THM options described here are experimental and extend
+and volume in bbl. On segmented THM the options described here are stable. Smooth THM is
+[deprecated](../docs/stability.md#deprecated-decline-options). They extend
 [Arps profiles](arps-profiles.md), [segmented THM](monthly-segmented-thm.md)
 and [smooth THM](smooth-thm-log-time.md). Their existing defaults and
 JSON contracts still apply. Numerical accuracy on synthetic cases does
@@ -30,17 +31,17 @@ instantaneous b at zero can differ.
 
 - `THMHyperbolicTerminal(at_days=..., b=...)` requires at_days >= T and
   0 <= b <= bf. Convert source terminal years by multiplying by 365.25.
-  The segmented model uses the declared age at or after (e+1)T, and 7T
-  when the declared age is earlier, following Petbox's segmented convention.
+  The segmented model requires `at_days >= (e+1)*T`, where its last segment
+  starts, and otherwise raises `invalid_terminal` with that limit.
   A coincident third knot contains the new exponent once. The smooth
   model uses the requested age. Both inherit q and D at the active knot.
 - `THMExponentialTerminal(annual_tangent=...)` uses a fraction in (0,1)
   converted as `floor=-log1p(-annual_tangent)/365.25`. Segmented THM
   starts the exponential when the last hyperbolic segment would first
-  reach the floor. If the floor is already met or exceeded at the third
-  knot, or bf=0, it starts there with the inherited D. This reproduces
-  the source's continuity-preserving collapse and the declared floor can
-  differ from that inherited D. Smooth THM follows the floor at the first
+  reach the floor. A floor above the decline at the third knot raises
+  `invalid_terminal_decline` with that decline as the limit. With bf=0 the
+  decline stays constant after the third knot, so a lower floor is never
+  reached and changes nothing. Smooth THM follows the floor at the first
   finite intersection, using the unmodified transient before that age.
   A floor equal to D0 takes effect at zero. A floor above D0 is rejected
   with `invalid_terminal_decline` to preserve the specified initial D.
@@ -62,6 +63,38 @@ segmented cumulative, so transient interval volume is compared against
 differences of `transient_cum`. The pinned smooth hyperbolic exponent
 switches strictly after its knot; this library uses the right-hand value
 at the exact knot. Positive T is required for both Wellkit families.
+
+### Terminals before the last segment
+
+The author's two programs disagree on a timed terminal that starts before
+(e+1)T: the workbook's code ignores it, and Petbox 2.3.1 moves it to 7T.
+Petbox also accepts a floor above the decline at the third knot and starts
+the exponential there with the inherited decline, so the declared floor does
+not hold. No source read settles either case, so the segmented curve refuses
+both instead of changing what was declared.
+
+### Published evidence of the terminals
+
+The values are in [the case file](cases/decline-promotion.json).
+
+- The [author's workbook](https://github.com/dsfulf/thm-excel) stores the rate and
+  cumulative of a curve with bi = 2, bf = 1.38, T = 31 days and a timed terminal
+  with b = 0 at 5.7 years. The curve agrees within 1.2e-14 on all 200 rows. Eight
+  rows are kept as cases. The workbook covers no other terminal.
+- [Rfour Energy, Example 2](https://rfourenergy.com/blog/arps-dca-practical-guide)
+  prints 378 bbl/d and an EUR of 696,000 bbl for b = 2 changing to 0.5 at one
+  year. Example 4 and Table 6 print the switch to 8 % per year, the EUR and the
+  life for b = 0.5, 0.9 and 1.3. These are the worked values of a company page,
+  not of a reviewed paper, and use a single hyperbolic segment before the terminal.
+
+[A comparison](../evaluation/compare_decline_promotion.py) runs petbox-dca 2.3.1
+and pyResToolbox 3.10.3 on these cases. petbox-dca agrees with the workbook rows
+as closely as Wellkit, and both libraries agree with Wellkit on the printed EURs.
+pyResToolbox joins two segments at T instead of the author's three, so on the
+workbook curve its rate is 5 to 10 % lower from day 188.
+
+[SPE-167242][spe] was not read. The equations come from the author's workbook,
+its code and the open Petbox source.
 
 ## Calendar fit
 

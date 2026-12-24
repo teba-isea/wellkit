@@ -23,8 +23,8 @@ class Option:
     """An experimental option of a stable operation, which ``wellkit.call`` refuses.
 
     ``find`` takes the JSON request and returns the field and value that select the option, or
-    None. ``scope`` is its row in docs/stability.md. ``records`` are the experimental records that
-    only this option brings in. ``find=None`` leaves the refusal to the codec, which does not know
+    None. ``scope`` is its row in docs/stability.md. ``records`` are the records that only this
+    option brings in, experimental unless STABLE_RECORDS names them. ``find=None`` leaves the refusal to the codec, which does not know
     those records and answers ``invalid_envelope``. ``decoded`` waits until every argument has been
     read, so an unreadable argument is reported first.
     """
@@ -104,13 +104,6 @@ def _soft_free_b(field):
     return find
 
 
-def _soft_transformed(request):
-    options = request.get("options")
-    if _kind(options) == "decline.TransformedRateOptions" and _data(options).get("method") == "soft_l1":
-        return "options.method", "soft_l1 transformed rates"
-    return None
-
-
 def _candidates(request):
     candidates = request.get("candidates")
     return enumerate(candidates if type(candidates) is list else ())
@@ -126,7 +119,7 @@ def _candidate_options(request):
         fields = _data(candidate)
         if fields.get("b_grid") is not None:
             return f"candidates[{index}].b_grid", "a grid of b"
-        if found := _soft_transformed(fields) or _soft_free_b("options")(fields):
+        if found := _soft_free_b("options")(fields):
             return f"candidates[{index}].{found[0]}", found[1]
     return None
 
@@ -134,13 +127,11 @@ def _candidate_options(request):
 _START_RULE = _given("start_rule", "latest_peak", 'With `start_rule="latest_peak"`')
 _B_GRID = _given("b_grid", "a grid of b", "With `b_grid`")
 _DEAD_OIL_VISCOSITY = _given("dead_oil_viscosity_cp", "a supplied value", "With `dead_oil_viscosity_cp`")
-_SOFT_TRANSFORMED = Option('With transformed rates and `method="soft_l1"`', _soft_transformed)
 _SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("options"))
 _SPEC_SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("spec"))
 _RANSAC = Option('With `method="ransac"`', _method("spec", "ransac"), ("decline.RansacControls",))
-_EUR_METHOD = Option(
-    'With `method="soft_l1"` or `"ransac"`', _method("options", "soft_l1", "ransac"),
-    ("decline.RansacControls",), "only method='ordinary' has a stable call contract", decoded=True)
+_EUR_RANSAC = Option('With `method="ransac"`', _method("options", "ransac"), ("decline.RansacControls",),
+    "method='ransac' has no stable call contract. Use 'ordinary' or 'soft_l1'", decoded=True)
 _FREE_B = Option(
     "With a free b (`b=None`)", _free_b,
     message="experimental_operation: b = null (free b) has no stable call contract. "
@@ -148,7 +139,7 @@ _FREE_B = Option(
 _DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
     "decline.DuongRateCandidate", "decline.DuongRateFit", "decline.DuongRateOptions"))
 _CANDIDATE_OPTIONS = Option(
-    "With a candidate that uses `b_grid`, transformed `\"soft_l1\"` or `\"soft_l1\"` with `b_bounds`",
+    "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`",
     _candidate_options, decoded=True)
 _THM_CURVE = _record(
     ("primary.curve",), "decline.SegmentedTHM", "decline.SmoothTHM",
@@ -166,6 +157,10 @@ _TRIAL_WELLS = Option(
 def _power_ratio(*fields):
     return _record(fields, "multiphase.PowerRatio", scope="With `PowerRatio`")
 
+
+# Stable records that no stable operation takes or returns yet. Python code calls their methods.
+STABLE_RECORDS = ("decline.SegmentedTHM", "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal")
 
 # Experimental records that have a JSON form. A minor release may stop loading their files.
 SAVED_TRIALS = ("decline.RansacControls", "production.MonthlyFallbackForecast", "sweep.Anisotropic")
@@ -220,13 +215,12 @@ OPERATIONS: dict[str, Operation] = {
     "decline.convert_decline": stable(),
     "decline.effective_to_nominal": stable(),
     "decline.eur_sensitivity": stable("Arps", "EURScenario", "EURSensitivity", "RatePoint",
-        "RateTimeOptions", "WindowedRateTimeFit", refuses=(_EUR_METHOD,)),
+        "RateTimeOptions", "WindowedRateTimeFit", refuses=(_EUR_RANSAC,)),
     "decline.fit_cumulative_time": stable("Arps", "CumulativeTimeFit", "CumulativeTimePoint",
         "FreeBEvidence", refuses=(_FREE_B,)),
     "decline.fit_interval_rate": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "IntervalRateFit", "IntervalRateObservation", "RateTimeOptions",
-        "production_clock.IntervalReport", "series.Period", refuses=(_SOFT_TRANSFORMED,
-        _SOFT_FREE_B)),
+        "production_clock.IntervalReport", "series.Period", refuses=(_SOFT_FREE_B,)),
     "decline.fit_late": stable("FreeBEvidence", "FreeBLateFit", "LateBDF", "LateFit", "LateFreeB",
         "RatePoint", "RateTimeFixedB", "RefinementControls"),
     "decline.fit_monthly": stable(*_MONTHLY_MODELS, *_MONTHLY_FITS),
@@ -235,7 +229,7 @@ OPERATIONS: dict[str, Operation] = {
     "decline.fit_monthly_rate_window": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateTimeOptions", "TransformedRateOptions",
         "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_START_RULE, _B_GRID,
-        _SOFT_TRANSFORMED, _SOFT_FREE_B)),
+        _SOFT_FREE_B)),
     "decline.fit_rate_cumulative": stable("CumulativePoint", "RateCumulativeBounds",
         "RateCumulativeFit"),
     "decline.fit_rate_time": stable("Arps", "FreeBEvidence", "FreeBRateTimeFit", "RatePoint",
@@ -446,7 +440,7 @@ def tier_of(name: str) -> Tier | None:
     """Tier of a public function or record, or None when no entry names it."""
     if name in OPERATIONS:
         return OPERATIONS[name].tier
-    if name in records_of("stable"):
+    if name in records_of("stable") or name in STABLE_RECORDS:
         return "stable"
     refused = (option.records for operation in OPERATIONS.values() for option in operation.refuses)
     return "experimental" if name in records_of("experimental").union(*refused) else None
@@ -454,7 +448,7 @@ def tier_of(name: str) -> Tier | None:
 
 def saved_records() -> frozenset[str]:
     """Full names of the records with a JSON form."""
-    return records_of("stable").union(SAVED_TRIALS)
+    return records_of("stable").union(STABLE_RECORDS, SAVED_TRIALS)
 
 
 # Key of the field metadata that added_later returns.

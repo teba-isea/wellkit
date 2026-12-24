@@ -256,7 +256,6 @@ def test_transformed_stable_route_reports_a_vanishing_curve_instead_of_refusing(
 @pytest.mark.parametrize("arguments, field", [
     ({"start_rule": "latest_peak"}, "start_rule"),
     ({"b": None, "b_grid": (0, 0.5, 1), "options": transformed()}, "b_grid"),
-    ({"options": transformed("soft_l1", transform_scale=0.1, loss_scale_bbl_day=5)}, "options.method"),
     ({"b": None, "b_bounds": (0, 1),
       "options": options(method="soft_l1", loss_scale_bbl_day=5)}, "options.method"),
 ])
