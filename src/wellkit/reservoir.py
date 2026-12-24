@@ -1032,8 +1032,9 @@ class OilMaterialBalance:
 
     It holds only if no drive is missing and the influx given has the right form, so
     ``diagnostics`` always has ``undeclared_drives_not_excluded``. A missing aquifer or gas
-    cap makes ``oil_in_place_m3`` too high, by half or more, and its true value can be outside
-    ``oil_in_place_interval_m3``: the limits cover the declared errors and no missing drive.
+    cap makes ``oil_in_place_m3`` too high, by an amount that depends on that drive, and the true value
+    can be outside ``oil_in_place_interval_m3``: the limits cover the declared errors and no
+    missing drive.
 
     ``diagnostics`` also has ``unphysical_estimate`` when the oil in place is not above the oil
     produced, or a fitted gas cap ratio or influx multiplier is negative.
