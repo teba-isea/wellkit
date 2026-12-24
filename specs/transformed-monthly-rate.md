@@ -3,8 +3,9 @@
 ## Status and scope
 
 Stable for `decline.fit_monthly_rate_window` with
-`TransformedRateOptions(method="ordinary")` and a declared `b`. `b_grid`,
-`method="soft_l1"` and `start_rule` are experimental. That public form takes
+`TransformedRateOptions`, both methods, and a declared `b`. `b_grid` and
+`start_rule` are [deprecated](../docs/stability.md#deprecated-decline-options).
+That public form takes
 `start`, `stop` and `weights` as the
 [rate fit](historical-rate-window.md#public-form) does, and with a declared b it
 reports a vanishing curve in `diagnostics` instead of refusing it: the screen is
@@ -20,7 +21,7 @@ rate-window fitting after the first port.
 - Pass monthly reports and ordered month boundaries `history_start` and
   `cutoff`. Only months before the cutoff and information released on or
   before it can enter the fit.
-- Window dates `start` and `stop`, the `weights` pairs and the experimental
+- Window dates `start` and `stop`, the `weights` pairs and the deprecated
   `start_rule="latest_peak"` follow the
   [historical rate window](historical-rate-window.md). The rates are
   measured monthly volume divided by active days, in bbl/d. The age in days
@@ -230,6 +231,13 @@ The median reference, losses, numerical tolerances, release and grid
 rules and vanishing witness are Wellkit decisions.
 
 ## Evidence
+
+With `method="soft_l1"` and a declared b the fit is a convex problem in two
+parameters on the transformed line. The
+[evaluator](../evaluation/evaluate_decline_promotion.py) compares it with SciPy's
+own `soft_l1` loss on that line, with outliers, at b = 0, 0.5 and 1 and with
+weights: the parameters agree within 1e-6. No published solved case was found.
+It is stable on the same grounds as `"soft_l1"` in `fit_rate_time`.
 
 Data set I of Anscombe (1973), as printed in
 [Wikipedia](https://en.wikipedia.org/wiki/Anscombe%27s_quartet) (the paper was

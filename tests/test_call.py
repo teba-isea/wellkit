@@ -10,7 +10,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    diagnostics, pcp, tubing, well,
+    diagnostics, pcp, tubing, waterflood, well,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._registry import OPERATIONS
@@ -119,6 +119,14 @@ REQUESTS = {
                                 "volume_method": "ideal"},
     "diluent.blend_viscosity": {**HEAVY_OIL_AND_CONDENSATE, "diluent_mass_fraction": 0.06},
     "diluent.diluent_for_viscosity": {**HEAVY_OIL_AND_CONDENSATE, "target_viscosity_cp": 250},
+    "waterflood.linear_waterflood": {
+        "relative_permeability": tuple(waterflood.RelativePermeabilityPoint(*row) for row in (
+            (0.2, 0, 0.8), (0.4, 0.03, 0.3), (0.6, 0.13, 0.08), (0.8, 0.3, 0))),
+        "relative_permeability_source": "measured", "initial_water_saturation": 0.2,
+        "free_gas_saturation": 0, "oil_viscosity_cp": 5, "water_viscosity_cp": 0.5,
+        "oil_volume_factor_bbl_per_stb": 1.1, "water_volume_factor_bbl_per_stb": 1,
+        "oil_viscosity_relative_error": 0.1, "water_viscosity_relative_error": 0,
+        "relative_permeability_ratio_relative_error": 0.2, "pore_volumes_injected": (0.2, 1)},
     "diluent.net_crude": {
         "gross_liquid_stb": 1000, "water_sediment_fraction": 0.3, "water_sediment_basis": "blend",
         "diluent_stb": 650, "interval_days": 1, "crude_api": 14, "diluent_api": 60,
@@ -346,6 +354,13 @@ REQUESTS = {
     "fluids.gas_z_kareem": {"pressure_reduced": 3, "temperature_reduced": 1.6},
     "fluids.oil": {"fluid": BLACK_OIL, "pressure_psia": 4000},
     "fluids.oil_bubblepoint": {"fluid": BLACK_OIL},
+    "fluids.oil_dead_viscosity": {
+        "stock_tank_api": 22, "temperature_f": 137, "correlation": "beggs_robinson_1975",
+    },
+    "fluids.sour_gas": {
+        "gas_specific_gravity": .75, "co2_mole_fraction": .04, "h2s_mole_fraction": .06,
+        "n2_mole_fraction": .01, "pressure_psia": 2000, "temperature_f": 180,
+    },
     "fluids.water": {
         "temperature_f": 220, "pressure_psia": 3500, "salinity_weight_percent": 10,
         "bubblepoint_pressure_psia": 2500,
@@ -382,6 +397,7 @@ REQUESTS = {
         "history": tuple(p.AvailabilityVolume(row, hours) for row, hours in zip(VOLUMES, (744, 696, 744))),
         "as_of": CUTOFF, "months": 1, "future_fraction": 1,
     },
+    "production.forecast_monthly_with_fallback": {"history": VOLUMES, "as_of": CUTOFF, "months": 1},
     "production.persist_monthly": {"history": VOLUMES, "as_of": CUTOFF, "months": 1},
     "production.project_monthly_from_recent_rates": {
         "previous": VOLUMES[0], "latest": VOLUMES[1], "last_on_stream_fraction": 1,

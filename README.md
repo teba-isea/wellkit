@@ -48,14 +48,14 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 - Stable and callable through `wellkit.call`: fluid properties, reservoir wells and aquifers, maps, patterns and streamlines, monthly and interval rate fits with a free b, phase ratios and multiphase forecasts.
 - Upgrading from 0.6.0? Stable names keep working. If you used `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` or `FreeB`, read [Moving from 0.6.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#070): names changed and some answers differ.
-- Experimental forecasts for histories that cannot be fitted have measured limits. A Wellkit Lab study of Texas oil leases (inputs and runner not public) reported that the fallback policy forecast 12% below reported production at six months and 14% below at twelve. The default now scales the starting rate to each well. In one sealed test on 26,855 other Texas oil leases, at six months, it lowered the median error per lease from 36.4% to 31.8%, and it still forecast 8% too little. [Which forecast to use and where it is weak](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use)
+- Forecasts for histories that cannot be fitted have measured limits. A Wellkit Lab study of Texas oil leases (inputs and runner not public) reported that the fallback policy forecast 12% below reported production at six months and 14% below at twelve. The default now scales the starting rate to each well. In one sealed test on 26,855 other Texas oil leases, at six months, it lowered the median error per lease from 36.4% to 31.8%, and it still forecast 8% too little. Under 1 bbl/d the median error was 74.9%, and longer horizons have only exploratory evidence. [Which forecast to use and where it is weak](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use)
 
 ## API stability
 
 | Module tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent`, `tubing` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent`, `multiphase`, `ratio_fit`, `waterflood`, `reservoir`, `tubing` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
 [Black-oil properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#oil),
 [gas from composition](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_composition),
@@ -81,10 +81,7 @@ See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/do
 
 Stable names in the experimental modules include monthly and continuous phase
 forecasts, water cut, ratio fits and their comparison, interval and monthly
-history, the statistical curve objective, radial and aquifer response, water
-influx, pressure
-forecasts and fits, and productivity for centered vertical wells in rectangles
-and disks and full-width fractures between two slabs.
+history, and the statistical curve objective. Every name of `reservoir` is stable.
 See the [Python module references](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) and
 [JSON operations](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/serialization.md#call-with-json-values).
 

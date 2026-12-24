@@ -14,8 +14,8 @@ to try multiple methods on a shared history.
 | How does emphasizing recent history change the forecast? | `decline.WeightedExponential` | Declare a half-life in months and evaluate on reserved data. |
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
-| What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
-| How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` and `diagnostics` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
+| What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental, deprecated) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
+| How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` | Read `source` and `diagnostics` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
 | What volume does a declared uptime imply? | `production.forecast_monthly_with_availability` | Fit equivalent volumes, declare future availability and check the quality of the hours. |
 | How can I apply coefficients learned on comparable wells? | `production.project_monthly_from_recent_rates` | Declare a triple per month. Record the origin, well age and horizon of the coefficients. |
 | How can I estimate variation using past errors? | `production.volume_prediction_interval` | Use comparable expired forecasts and check coverage on a separate sample. Calibrate totals directly. |
@@ -42,12 +42,14 @@ availability you supplied.
 
 ## Which monthly forecast to use
 
-`forecast_monthly_with_fallback` has two choices for new forecasts:
+Use `forecast_monthly_with_fallback` with its default, `"recommended"`. Today that is `"lease_scaled"`, a
+decline curve whose starting rate is bounded by the well's own highest rate. Its sealed test covers six
+months ahead. A minor release may move `"recommended"` to a better method, with a changelog entry. Pass
+`"lease_scaled"` to keep the same calculation in every release.
 
-- **`"lease_scaled"`, which is `"recommended"` today: any horizon.** It is a decline curve whose starting rate is
-  bounded by the well's own highest rate. Its parameters describe the forecast.
-- **`"average"`: up to six months.** It is the mean, month by month, of that curve and the
-  fallback. It is not a curve.
+`"average"` is the mean, month by month, of that curve and the fallback. It is experimental and deprecated,
+and the next minor release removes it. It was a little closer at six months. In recent
+cut-offs its total error was higher from 24 months on.
 
 Wellkit Lab compared them in one sealed test on 30,000 Texas oil leases that no study had used.
 The rules, the forecasts and their hashes were fixed before the reported volumes were opened.
@@ -62,7 +64,9 @@ and the runner are not public.
 
 The error of a lease is the sum of its absolute monthly errors over its reported oil. The
 total error does the same over all leases. A negative bias is a forecast below reported
-production. The median covers the 21,293 leases that reported oil in those months.
+production. The median covers the 21,293 leases that reported oil in those months. On the same leases the
+median of pyResToolbox 3.10.3 was 34.16 % when it repeats the last rate after a failed fit, and 33.42 % when it
+takes Wellkit's fallback.
 
 ### Longer horizons
 
@@ -88,6 +92,9 @@ you ask for.
 
 ### Where the default is weak
 
+- **Beyond six months.** No sealed test covers it. The error was larger in the exploratory study above, and the
+  result has the code `beyond_tested_horizon`.
+- **It has no range of error.** Ranges built from past errors failed their own test, so none is offered.
 - **It forecasts too little.** The bias was -8 % at six months. At 60 and 120 months the total
   ended 18 to 27 % below reported production, on leases that survived.
 - **Under 1 bbl/d.** The median error was 74.9 %, and Equinor DCA had 73.5 %. A quarter of these

@@ -77,8 +77,8 @@ cumulative volumes.
 
 The clock keeps `monthly` and `interruptions` as tuples, so one clock can be reused and
 serialized. Through `wellkit.call`, pass it as the `clock` envelope that `wellkit.to_dict`
-returns. `hydrocarbon_active_days` and `water_active_days` are ages of a `PowerRatio`, which is
-experimental: with constant ratios leave them out. The forecast result does not record the clock,
+returns. `hydrocarbon_active_days` and `water_active_days` are ages of a `PowerRatio`:
+with constant ratios leave them out. The forecast result does not record the clock,
 so keep it with the result. It is a scenario you declare: it does not predict downtime or model
 what happens at a restart.
 

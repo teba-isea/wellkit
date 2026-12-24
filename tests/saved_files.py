@@ -32,9 +32,6 @@ TRANSFORMED = to_dict(d.TransformedRateOptions(
     rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .1), method="soft_l1",
     transform_scale=.1, loss_scale_bbl_day=5))
 RANSAC = _spec("ransac", ransac=d.RansacControls(seed=1, threshold_bbl_day=5, trials=16))
-RATIO = envelope("multiphase.PowerRatio", {
-    "kind": "GOR", "origin": "2024-01-01", "anchor_days": 1, "value": 1, "early_slope": 0,
-    "late_slope": 0, "minimum": 0, "maximum": None})
 
 
 def _curve(name):
@@ -70,13 +67,8 @@ REFUSED = [
     ("decline.fit_monthly_rate_window", {"b": None, "b_bounds": [0, 1], "options": _spec(**SOFT)}),
     ("decline.fit_rate_time", {**_POINTS, "b": .5, "spec": RANSAC}),
     ("decline.fit_rate_time", {**_POINTS, "b_bounds": [0, 1], "spec": _spec(**SOFT)}),
-    ("fluids.oil", {"dead_oil_viscosity_cp": 5}),
-    ("multiphase.forecast_oil_continuous", {"gor": RATIO}),
-    ("multiphase.forecast_oil_continuous", {"wor": RATIO}),
     ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SegmentedTHM")}),
     ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SmoothTHM")}),
-    ("multiphase.forecast_gas_continuous", {"cgr": RATIO}),
-    ("multiphase.forecast_gas_continuous", {"wgr": RATIO}),
     ("multiphase.forecast_gas_continuous", {"primary": _curve("decline.SmoothTHM")}),
     *((name, {"well": envelope(f"reservoir.{well}", _WELL)})
       for name in ("reservoir.fit", "reservoir.forecast", "reservoir.productivity")
@@ -87,10 +79,16 @@ REFUSED = [
         tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))})
       for name in ("sweep.fronts", "sweep.trace")),
 ]
+# Options of operations promoted after both files were written. They have no saved reply.
+REFUSED_SINCE = [
+    *(("production.forecast_monthly_with_fallback", {"method": method}) for method in ("average", "auto", "fixed")),
+    *(("production.forecast_monthly_with_fallback", {"starting_rate_range": value})
+      for value in ("lease_scaled", "auto")),
+]
 
 
-def refused_requests():
-    return [(name, _wire(REQUESTS[name] | changes)) for name, changes in REFUSED]
+def refused_requests(options=REFUSED):
+    return [(name, _wire(REQUESTS[name] | changes)) for name, changes in options]
 
 
 def saved():

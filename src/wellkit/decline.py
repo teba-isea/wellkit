@@ -76,6 +76,7 @@ from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
 from ._kernels.series.calendar import Period
+from ._renamed import _deprecated
 from ._validation import _iterable
 from ._warnings import _mark_tiers, _warn_experimental
 
@@ -154,8 +155,8 @@ def fit_monthly_rate_window(
     in [start, stop). ``weights`` are (month, weight) pairs, one per usable month in
     the window. RateTimeOptions fits rates and takes ``b`` or ``b_bounds``;
     TransformedRateOptions fits transformed rates and takes ``b``. ``start_rule``,
-    ``b_grid``, transformed ``"soft_l1"`` and ``"soft_l1"`` with ``b_bounds`` are
-    experimental.
+    ``b_grid`` and ``"soft_l1"`` with ``b_bounds`` are experimental and deprecated: the
+    next minor release removes them.
     """
     return _monthly_rate.fit_monthly(
         reports, history_start=history_start, cutoff=cutoff, options=options, b=b,
@@ -172,7 +173,8 @@ def fit_interval_rate(
     """Fit Arps to active rates at the midpoints of declared periods of any length.
 
     As ``fit_monthly_rate_window``, with ``weights`` keyed by the period start date.
-    ``"soft_l1"`` with ``b_bounds`` is experimental.
+    ``"soft_l1"`` with ``b_bounds`` is experimental and deprecated: the next minor
+    release removes it.
     """
     return _monthly_rate.fit_interval(
         reports, periods=periods, history_start=history_start, cutoff=cutoff, options=options,
@@ -301,9 +303,11 @@ def eur_sensitivity(points: Iterable[RatePoint], *, start: date, stop: date,
                     options: RateTimeOptions) -> EURSensitivity:
     """Refit each declared b and add the rate-limited tail to common-date history.
 
-    Stable with ``options.method="ordinary"``. ``"soft_l1"`` and ``"ransac"`` are experimental
-    and, called directly from Python, emit no warning.
+    Stable with ``options.method="ordinary"`` and ``"soft_l1"``. ``"ransac"`` is experimental and
+    deprecated: the next minor release removes it.
     """
+    if type(options) is RateTimeOptions and options.method == "ransac":
+        _deprecated("method='ransac'", _windowed.RANSAC_REPLACEMENT)
     return _windowed.sensitivity(
         _window_rate_points(points, start, stop), start=start, stop=stop, b_scenarios=b_scenarios,
         as_of=as_of, historical_bbl=historical_bbl, minimum_rate_bbl_day=minimum_rate_bbl_day,
@@ -589,7 +593,7 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
     RateTimeFreeB the result is a RateTimeFit. With RateTimeOptions the fit is least
     squares on rates, takes ``b`` or ``b_bounds`` and optional ``weights`` as
     (date, weight) pairs, and returns a RateTimeResidualFit. ``"ransac"``, and ``"soft_l1"``
-    with ``b_bounds``, are experimental.
+    with ``b_bounds``, are experimental and deprecated: the next minor release removes them.
     """
     kind = type(spec)
     if kind is RateTimeOptions:
@@ -597,6 +601,9 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
             _warn_experimental("decline.fit_rate_time with method='soft_l1' and free b is "
                                "experimental and may change in any minor release.",
                                once="decline.fit_rate_time soft_l1 free b")
+            _deprecated("method='soft_l1' with b_bounds", _windowed.SOFT_FREE_B_REPLACEMENT)
+        if spec.method == "ransac":
+            _deprecated("method='ransac'", _windowed.RANSAC_REPLACEMENT)
         rows = _points_in_window(points, start, stop)
         if type(origin) is not date:
             raise WellkitError("origin must be datetime.date without time", code="invalid_date",

@@ -4,9 +4,9 @@ Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
 records from stable operations. Those functions continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
-The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting)
-are Python API types. The experimental result `production.MonthlyFallbackForecast` can be stored, without its
-Python members `detail` and `kept_fixed_fit_reason`. A later minor release may not load such a file.
+The [modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting) are experimental
+Python API types. `SegmentedTHM` and its terminals can be stored. `production.MonthlyFallbackForecast` is stored without its experimental
+Python members, such as `detail`.
 
 ```python
 from datetime import date
@@ -122,6 +122,9 @@ An opt-in addition that leaves existing requests and their responses unchanged
 keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
 
+`production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default, or
+`"lease_scaled"`. Its other methods and `starting_rate_range` are refused with `experimental_operation`.
+
 The `patterns` and `sweep` operations are stable module functions. Their
 records are registered under the same names, for example `sweep.WellField` or
 `patterns.Selection`. A `Fraction` boundary travels as its envelope or as a
@@ -138,20 +141,22 @@ envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
 The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`. `pcp.operating_check` is experimental and refused.
 
-The JSON boundary also covers these stable operations in experimental modules.
+`waterflood.linear_waterflood` takes a list of `waterflood.RelativePermeabilityPoint` envelopes and plain values.
+
+The JSON boundary also covers these stable operations.
 
 | Operation | Registered inputs and results |
 | --- | --- |
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
-| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; `PowerRatio` and THM curves are refused |
+| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `PowerRatio`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; THM curves are refused |
 | `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `decline.compare_monthly_rate_curves` | `MonthlyReport`, `ArpsRateCandidate`, `RateTimeOptions`, `TransformedRateOptions`, `RateCurveComparison`, `RateEvaluationMonth`, `RateCurveOutcome`, `RatePrediction`, `MonthlyRateFit`, `ErrorMeasures`, `ComparisonFailure` |
 | `ratio_fit.compare_monthly_ratio_fits` | `MonthlyReport`, `GasStandard`, `RatioCandidate`, `RatioComparison`, `RatioEvaluationMonth`, `RatioCurveOutcome`, `RatioPrediction`, `RatioFit`, `decline.ErrorMeasures`, `decline.ComparisonFailure` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
-| `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
-| `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
+| `reservoir.productivity` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `FracturedRectangle`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
+| `reservoir.forecast` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `FracturedRectangle`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
 | `reservoir.radial_surface_rate` | `RadialScales`, `RadialSurfaceRate`, `RadialRate` |
 | `reservoir.radial_rate`, `reservoir.radial_mean_rate` | `RadialRate`, `RadialMeanRate` |
@@ -159,7 +164,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `reservoir.oil_material_balance` | `MaterialBalancePoint`, `KnownInflux`, `ScaledInflux`, `OilMaterialBalance`, `MaterialBalanceRow` |
 | `reservoir.gas_material_balance` | `GasMaterialBalancePoint`, `GasMaterialBalance`, `GasMaterialBalanceRow` |
 | `reservoir.aquifer_response` | `InfiniteAquifer`, `SealedAquifer`, `AquiferResponse`, `AquiferSample` |
-| `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
+| `reservoir.fit` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `FracturedRectangle`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
 | `fluids.oil` | `BlackOil`, `OilState`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
 | `fluids.oil_bubblepoint` | `BlackOil` and plain values |

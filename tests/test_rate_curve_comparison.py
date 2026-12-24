@@ -141,14 +141,10 @@ def test_stable_through_call_and_json():
 DUONG = decline.DuongRateOptions(
     origin=date(2024, 12, 1), anchor=MONTHS[0], rate_bounds_bbl_day=(1, 4000),
     a_bounds=(0.05, 15), m_bounds=(1.01, 3), method="ordinary")
-_GRID = decline.TransformedRateOptions(
-    method="soft_l1", loss_scale_bbl_day=5, rate_bounds_bbl_day=(1, 1000),
-    decline_bounds_per_day=(0, 0.03))
 
 
 @pytest.mark.parametrize(("changes", "field"), [
     (dict(b=None, b_grid=(0, 1)), "candidates[0].b_grid"),
-    (dict(options=_GRID), "candidates[0].options.method"),
     (dict(b=None, b_bounds=(0, 1), options=replace(OPTIONS, method="soft_l1", loss_scale_bbl_day=5)),
      "candidates[0].options.method"),
 ])

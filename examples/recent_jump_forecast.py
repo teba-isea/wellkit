@@ -3,6 +3,9 @@
 The second fit skips missing months. Exploratory evidence, on data already seen: it gave more wells a
 curve, but the error did not reliably fall. Volumes alone cannot tell a shut-in from an unreported
 month, so use it only when you know that the missing months were produced.
+
+`forecast_monthly_modular` and `forecast_monthly_assumed_decline` are deprecated. The next minor release
+removes them.
 """
 
 from calendar import monthrange

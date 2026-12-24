@@ -29,27 +29,21 @@ def main():
     )
     print(f"weighted: q0={weighted.model.q0_bbl_day:.2f} bbl/day, "
           f"window RMSE={weighted.rmse_bbl_day:.2f} bbl/day")
-    consensus = decline.RateTimeOptions(
-        **bounds, method="ransac",
-        ransac=decline.RansacControls(seed=42, threshold_bbl_day=1, trials=64),
-    )
-    sampled = decline.fit_rate_time(points, consensus, b_bounds=(0, 1), **window)
-    for fitted in (ordinary, robust, sampled):
+    for fitted in (ordinary, robust):
         print(f"{fitted.options.method}: q0={fitted.model.q0_bbl_day:.2f} bbl/day, "
               f"D={fitted.model.decline_per_day:.5f}/day, b={fitted.model.b:.3f}, "
               f"window RMSE={fitted.rmse_bbl_day:.2f} bbl/day")
-    print("Consensus input indices", sampled.consensus_indices)
 
     band = decline.eur_sensitivity(
         points, start=start, stop=as_of, b_scenarios=(.4, .5, .6), as_of=as_of,
-        historical_bbl=13000, minimum_rate_bbl_day=5, options=consensus,
+        historical_bbl=13000, minimum_rate_bbl_day=5, options=robust.options,
     )
-    stable = decline.eur_sensitivity(
+    least_squares = decline.eur_sensitivity(
         points, start=start, stop=as_of, b_scenarios=(.4, .5, .6), as_of=as_of,
         historical_bbl=13000, minimum_rate_bbl_day=5,
         options=decline.RateTimeOptions(**bounds),
     )
-    print(f"Ordinary least squares EUR {stable.eur_min_bbl:.0f} to {stable.eur_max_bbl:.0f} bbl")
+    print(f"Ordinary least squares EUR {least_squares.eur_min_bbl:.0f} to {least_squares.eur_max_bbl:.0f} bbl")
     for row in band.scenarios:
         if row.error_code:
             print(f"b={row.b:.1f}: {row.error_code}")
@@ -57,7 +51,7 @@ def main():
             print(f"b={row.b:.1f}: {row.remaining_bbl:.0f} bbl remaining, "
                   f"{row.eur_bbl:.0f} bbl EUR")
     if band.eur_min_bbl is not None:
-        print(f"EUR sensitivity {band.eur_min_bbl:.0f}–{band.eur_max_bbl:.0f} bbl")
+        print(f"Soft L1 EUR {band.eur_min_bbl:.0f}–{band.eur_max_bbl:.0f} bbl")
 
 
 if __name__ == "__main__":

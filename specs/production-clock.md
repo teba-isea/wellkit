@@ -73,8 +73,7 @@ on. No field data or published solved case is claimed. The
 decline over February 2024 with a ten day outage and with half availability, in both modes,
 through `wellkit.call`. They agree with the closed form to a relative 1e-11. A clock does not say
 which mode a well follows, and the forecast result does not record it.
-`hydrocarbon_active_days` and `water_active_days` apply only to `PowerRatio`, which is
-experimental. `monthly` and `interruptions` accept any iterable and are kept as tuples.
+`hydrocarbon_active_days` and `water_active_days` apply only to `PowerRatio`. `monthly` and `interruptions` accept any iterable and are kept as tuples.
 
 ## References and verification
 

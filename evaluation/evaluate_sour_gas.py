@@ -1,17 +1,15 @@
-"""Errors of ``fluids.sour_gas`` against published measurements of Z and viscosity.
+"""Errors of ``fluids.sour_gas`` against printed adjustments and published measurements.
 
-Every number comes from the installed public API, so a gas outside the measurements the
+Every number goes through ``wellkit.call`` of the installed package, so a gas outside the measurements the
 function accepts is refused and counted, not extrapolated.
 Run: python evaluation/evaluate_sour_gas.py
 """
 import json
 import statistics
-import warnings
+from math import log
 from pathlib import Path
 
-from wellkit import ExperimentalWarning, WellkitError, fluids
-
-warnings.simplefilter("ignore", ExperimentalWarning)
+from wellkit import call, from_dict
 
 DATA = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pvt-sour-gas.json")
                   .read_text(encoding="utf-8"))
@@ -24,12 +22,15 @@ SCREEN = 0.04
 
 
 def state(gravity, co2, h2s, n2, temperature, pressure):
-    try:
-        return fluids.sour_gas(
-            gas_specific_gravity=gravity, co2_mole_fraction=co2, h2s_mole_fraction=h2s,
-            n2_mole_fraction=n2, pressure_psia=pressure, temperature_f=temperature)
-    except WellkitError:
-        return None
+    reply = json.loads(json.dumps(call("fluids.sour_gas", dict(
+        gas_specific_gravity=gravity, co2_mole_fraction=co2, h2s_mole_fraction=h2s,
+        n2_mole_fraction=n2, pressure_psia=pressure, temperature_f=temperature)),
+        allow_nan=False))
+    if reply["ok"]:
+        return from_dict(reply["result"])
+    # Any other refusal is a defect, not a gas outside the measurements.
+    assert reply["error"]["code"] == "invalid_domain", reply
+    return None
 
 
 def compare(rows):
@@ -79,16 +80,39 @@ def binary(other):
     return compare(rows)
 
 
-def viscosity():
-    """Errors of the viscosities of Davani by gas, in percent."""
-    result = {}
-    for co2, n2, temperature, pressure, measured in DATA["viscosity"]["davani"]["rows"]:
-        gravity = (co2 * MOLAR_MASS["co2"] + n2 * MOLAR_MASS["n2"]
-                   + (1 - co2 - n2) * METHANE) / AIR
-        answer = state(gravity, co2, 0.0, n2, temperature, pressure)
-        if answer is not None and answer.viscosity_cp is not None:
-            result.setdefault((co2, n2), []).append(100 * (answer.viscosity_cp / measured - 1))
-    return result
+def adjustments():
+    """Wichert and Aziz epsilon in degR of the two printed examples: computed and printed.
+
+    It depends only on CO2 and H2S. The gravity, pressure and temperature place the call.
+    """
+    return [(state(0.8, co2, h2s, 0.0, 180, 2000).wichert_aziz_adjustment_r, epsilon)
+            for _, _, _, _, co2, h2s, epsilon, _, _ in DATA["adjustment"]["rows"]]
+
+
+def compressibility(other):
+    """Errors against the slope of measured Z along each isotherm, in percent.
+
+    1/p - (dZ/dp)/Z is the slope of ln(p/Z), read by a parabola through three measurements at
+    least 100 psi apart and at most 1200 in all.
+    """
+    isotherms = {}
+    for y, temperature, pressure, z, _ in DATA["binaries"][other]["rows"]:
+        isotherms.setdefault((y, round(temperature / 2)), []).append((pressure, z, temperature))
+    errors = []
+    for (y, _), points in isotherms.items():
+        points.sort()
+        for (p0, z0, _), (p1, z1, t), (p2, z2, _) in zip(points, points[1:], points[2:]):
+            if min(p1 - p0, p2 - p1) < 100 or p2 - p0 > 1200:
+                continue
+            h, k = log(p1 / p0), log(p2 / p1)
+            left, right = log(p1 * z0 / (p0 * z1)) / h, log(p2 * z1 / (p1 * z2)) / k
+            measured = (k * left + h * right) / (h + k) / p1
+            fractions = {"co2": 0.0, "h2s": 0.0, "n2": 0.0} | {other: y}
+            answer = state((y * MOLAR_MASS[other] + (1 - y) * METHANE) / AIR,
+                           fractions["co2"], fractions["h2s"], fractions["n2"], t, p1)
+            if answer is not None:
+                errors.append(100 * (answer.compressibility_per_psi / measured - 1))
+    return errors
 
 
 def ranges(rows, key, limits):
@@ -108,6 +132,9 @@ def show(title, result):
 
 def main():
     print("Percent, calculated minus measured over measured")
+    for computed, printed in adjustments():
+        assert abs(computed - printed) <= 0.0006, (computed, printed)
+        print(f"  epsilon {computed:.4f} degR, printed {printed}")
     every = wichert()
     kept = [row for row in every if not row["shifted"]]
     near = [row for row in every if not row["screened"]]
@@ -146,9 +173,8 @@ def main():
             for y in sorted({row["fraction"] for row in rows})})
         print("  GERG-2008 on the same points: "
               f"{statistics.mean(abs(row['reference_error']) for row in rows):.2f}")
-    show("Viscosity, 5000 to 7000 psia", {
-        f"CO2 {co2:g}, N2 {n2:g}": summary(errors)
-        for (co2, n2), errors in viscosity().items()})
+    show("Compressibility against the slope of measured Z", {
+        f"methane with {other}": summary(compressibility(other)) for other in ("co2", "n2", "h2s")})
 
 
 if __name__ == "__main__":

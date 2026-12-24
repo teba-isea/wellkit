@@ -14,13 +14,13 @@ from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
-from ._warnings import _warn_on_experimental_exports
+from ._warnings import _mark_tiers
 from .multiphase import (
     _SCF_PER_MMSCF,
-    _GasMonthlyVolume as GasMonthlyVolume,
-    _GasStandard as GasStandard,
-    _MonthlyRatio as MonthlyRatio,
-    _MonthlyRatios as MonthlyRatios,
+    GasMonthlyVolume,
+    GasStandard,
+    MonthlyRatio,
+    MonthlyRatios,
     _checked,
     _given,
     _gas_standard,
@@ -33,7 +33,7 @@ from .multiphase import (
     _rounded,
 )
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "RatioCandidate",
@@ -590,4 +590,4 @@ def project_monthly_ratios(
     return ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)
 
 
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

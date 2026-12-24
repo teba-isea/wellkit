@@ -1,6 +1,6 @@
 # Fractured geometry: independent PSS contract
 
-In the public `reservoir` module, `FracturedSlabs` is stable and `FracturedRectangle` is experimental.
+In the public `reservoir` module, `FracturedSlabs` and `FracturedRectangle` are stable.
 
 ## Status and scope
 
@@ -21,7 +21,7 @@ it does not include partial penetration or transient diffusion.
 
 [Vertical geometry](pvt-vertical-pss.md) here designates a **vertical well**;
 a vertical fracture does not turn a fractured well into that radial model.
-[Horizontal geometry](pvt-horizontal-pss.md) designates a **horizontal well**;
+[Horizontal geometry](pvt-horizontal-well.md) designates a **horizontal well**;
 its restricted-entry corrections require their own contract.
 Nor does the [vertical well in a rectangle](pvt-vertical-rectangle.md) certify a
 rectangular fracture by sharing the outline shape.

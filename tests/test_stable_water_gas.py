@@ -420,11 +420,11 @@ def test_absurd_input_is_a_coded_rejection(operation):
             assert not response["ok"] and response["error"]["code"]
 
 
-def test_installed_functions_are_silent_and_neighbours_still_warn(tmp_path):
+def test_installed_functions_are_silent(tmp_path):
     code = f"""
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids, reservoir
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
 
 warnings.simplefilter("error", ExperimentalWarning)
 for operation, request in {OPERATIONS!r}.items():
@@ -436,13 +436,6 @@ for operation, request in {OPERATIONS!r}.items():
 for name in ("WaterState", "WaterEquilibrium", "WaterVolumetrics", "GravityGasState",
              "PseudocriticalProperties", "FreeGasVolumeFactor"):
     getattr(fluids, name)
-for name in ("FracturedRectangle", "HorizontalPartial"):
-    try:
-        getattr(reservoir, name)
-    except ExperimentalWarning as error:
-        assert f"wellkit.reservoir.{{name}}" in str(error)
-    else:
-        raise AssertionError(f"{{name}} did not warn")
 """
     result = subprocess.run(
         [sys.executable, "-I", "-c", code], cwd=tmp_path, capture_output=True, text=True)

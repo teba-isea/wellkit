@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source": "PetroWiki, Estimating horizontal well productivity, Examples 1 and 2, adapted there from Babu and Odeh (1989); archived copy of 2020",
+  "coordinates": "x across the well and y along it, from one corner of the box; z above the base",
+  "printed_units": {"length": "ft", "permeability": "md", "viscosity": "cp", "formation_volume_factor": "RB/STB", "productivity": "STB/D/psi"},
+  "cases": [
+    {
+      "id": "example-1",
+      "inputs": {"box_x": 4000, "box_y": 2000, "thickness": 100, "well_length": 1000, "well_radius": 0.25, "well_x": 1000, "well_y": 750, "well_z": 50, "permeability_x": 200, "permeability_y": 200, "permeability_z": 50, "viscosity": 1, "formation_volume_factor": 1.25},
+      "printed": {"restricted_entry_skin": 11.0}
+    },
+    {
+      "id": "example-2",
+      "note": "The page prints 2,000 ft for the thickness. Its own distances from the well to the base and top, 50 and 150 ft, give 200 ft, and only 200 ft gives its answers.",
+      "inputs": {"box_x": 2000, "box_y": 4000, "thickness": 200, "well_length": 1000, "well_radius": 0.25, "well_x": 1000, "well_y": 1500, "well_z": 50, "permeability_x": 100, "permeability_y": 100, "permeability_z": 20, "viscosity": 1, "formation_volume_factor": 1.25},
+      "printed": {"restricted_entry_skin": 31.7, "productivity": 25.6}
+    }
+  ]
+}

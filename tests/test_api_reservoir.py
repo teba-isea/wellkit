@@ -47,22 +47,6 @@ class WellTests(unittest.TestCase):
             self.assertAlmostEqual(result.productivity_m3_per_pa_s/case["productivity_m3_per_pa_s"], 1, delta=1e-9)
             self.assertAlmostEqual(result.terms["dietz_shape_factor"]/case["shape_factor"], 1, delta=1e-9)
 
-    def test_horizontal_domains_match_coverage_fixture(self):
-        data = load("pvt-horizontal-coverage.json")
-        specs = {"isotropic_full": reservoir.HorizontalIsotropic,
-                 "anisotropic_full": reservoir.HorizontalAnisotropic,
-                 "isotropic_partial_case1": reservoir.HorizontalPartial}
-        for case in data["cases"]:
-            with self.subTest(case=case["id"]):
-                well = specs[case["api"]](**physical(case["inputs"]))
-                result = reservoir.forecast(well, data["times_s"], **data["closure"])
-                first = case["expected"][0]
-                self.assertAlmostEqual(result.productivity.productivity_m3_per_pa_s/float(first["productivity_m3_per_pa_s"]), 1, delta=4e-14)
-                self.assertAlmostEqual(result.productivity.terms["total_resistance"]/float(first["total_resistance"]), 1, delta=4e-14)
-                for state, expected in zip(result.states, case["expected"]):
-                    self.assertAlmostEqual(state.rate_m3_per_s, float(expected["rate_m3_per_s"]), delta=1e-13)
-                serializable(result)
-
     def test_fractured_wells_match_fixtures(self):
         data = load("pvt-fractured-linear-pss.json")
         result = reservoir.forecast(reservoir.FracturedSlabs(**physical(data["geometry"])),
@@ -94,10 +78,7 @@ class WellTests(unittest.TestCase):
         self.assertEqual(result.productivity.terms, {})
 
     def test_rejections(self):
-        data = load("pvt-horizontal-coverage.json")
-        iso = physical(data["cases"][0]["inputs"])
         for call in (
-            lambda: reservoir.productivity(reservoir.HorizontalIsotropic(**(iso | {"well_length_m": 150}))),
             lambda: reservoir.productivity(reservoir.VerticalRectangle(
                 permeability_m2=1e-12, thickness_m=10, viscosity_pa_s=.001, well_radius_m=.1,
                 side_x_m=1000, side_y_m=5000, skin=0)),
@@ -227,16 +208,15 @@ class FitTests(unittest.TestCase):
 
     def test_every_well_fits_every_observable_it_can_identify(self):
         common = dict(viscosity_pa_s=1e-3)
-        box = dict(box_x_m=200, box_y_m=200, thickness_m=20, well_radius_m=.01, **common)
         wells = (
             reservoir.ConstantProductivity(productivity_m3_per_pa_s=1e-9),
             self.disk,
             reservoir.VerticalRectangle(permeability_m2=1e-13, thickness_m=20, well_radius_m=.1,
                                         side_x_m=400, side_y_m=300, skin=.5, **common),
-            reservoir.HorizontalIsotropic(permeability_m2=1e-13, well_length_m=200, **box),
-            reservoir.HorizontalAnisotropic(permeability_x_m2=1.2e-13, permeability_z_m2=1e-13,
-                                            well_length_m=300, **(box | dict(box_y_m=300))),
-            reservoir.HorizontalPartial(permeability_m2=1e-13, well_length_m=120, **box),
+            reservoir.HorizontalWell(permeability_x_m2=1.2e-13, permeability_y_m2=2e-13,
+                                     permeability_z_m2=1e-14, box_x_m=300, box_y_m=200,
+                                     thickness_m=20, well_length_m=120, well_radius_m=.01,
+                                     well_x_m=130, well_y_m=90, well_z_m=6, **common),
             reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=2000,
                                      half_width_m=50, **common),
             reservoir.FracturedRectangle(permeability_m2=1e-14, fracture_conductivity_m3=1e-12,

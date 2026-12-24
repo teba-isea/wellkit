@@ -7,7 +7,6 @@ import pytest
 
 from wellkit import ExperimentalWarning, WellkitError
 from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions, fit
-from wellkit._warnings import _warned
 from wellkit._kernels.decline.historical_rate_window import FitStart
 from wellkit.production_clock import MonthlyReport
 
@@ -20,8 +19,7 @@ OPTIONS = DuongRateOptions(
 )
 
 
-def test_exact_bound_and_fractional_midpoints(monkeypatch):
-    monkeypatch.setattr("wellkit._warnings._warned", _warned - {"wellkit.decline.Duong.rate_at_age"})
+def test_exact_bound_and_fractional_midpoints():
     reports = []
     for month in range(1, 9):
         begin, end = date(2024, month, 1), date(2024, month + 1, 1)
@@ -41,8 +39,7 @@ def test_exact_bound_and_fractional_midpoints(monkeypatch):
     assert result.observations[0].age_days == 15.5
     assert ("q_anchor_bbl_day", "upper") in result.attempts[-1].active_bounds
     assert result.weighted_rmse_bbl_day < 1e-7
-    with pytest.warns(ExperimentalWarning, match=r"Duong\.rate_at_age"):
-        assert result.model.rate_at_age(15.5) == result.observations[0].predicted_rate_bbl_day
+    assert result.model.rate_at_age(15.5) == result.observations[0].predicted_rate_bbl_day
 
 
 def test_late_window_and_tiny_first_weight_preserve_the_two_age_origins():

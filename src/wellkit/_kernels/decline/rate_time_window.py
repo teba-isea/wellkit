@@ -13,6 +13,10 @@ from .arps_general import Arps, _rate_at_scaled_age
 from .arps_monthly import _finite_number
 
 
+SOFT_FREE_B_REPLACEMENT = "a declared b, or method='ordinary' with b_bounds"
+RANSAC_REPLACEMENT = "method='soft_l1' with a declared b"
+
+
 @dataclass(frozen=True, kw_only=True)
 class RansacControls:
     seed: int
@@ -24,9 +28,8 @@ class RansacControls:
 class RateTimeOptions:
     """Bounds and estimator for least squares on rates.
 
-    ``fit_rate_time`` is stable with ``"ordinary"``, and with ``"soft_l1"`` for a declared b;
-    ``eur_sensitivity`` only with ``"ordinary"``. ``"ransac"`` and ``"soft_l1"`` with a
-    free b are experimental.
+    ``"ordinary"`` is stable, and so is ``"soft_l1"`` for a declared b. ``"ransac"`` and
+    ``"soft_l1"`` with a free b are experimental and deprecated: the next minor release removes them.
     """
 
     rate_bounds_bbl_day: tuple[float, float]
