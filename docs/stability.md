@@ -22,7 +22,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.well` | stable |
 | `wellkit.tubing` | experimental |
 | `wellkit.diagnostics` | stable |
-| `wellkit.pcp` | experimental |
+| `wellkit.pcp` | stable |
 | `wellkit.diluent` | stable |
 | `wellkit.connectivity` | experimental |
 | `wellkit.waterflood` | experimental |
@@ -300,13 +300,10 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
 | `wellkit.tubing.inflow_corners` | Stable export |
-| `wellkit.pcp.IntakeFluid` | Stable export |
-| `wellkit.pcp.PumpDisplacement` | Stable export |
-| `wellkit.pcp.PumpLoad` | Stable export |
-| `wellkit.pcp.VolumetricEfficiency` | Stable export |
-| `wellkit.pcp.displacement_from_geometry` | Stable export |
-| `wellkit.pcp.pump_load` | Stable export |
-| `wellkit.pcp.volumetric_efficiency` | Stable export |
+| `wellkit.pcp.CurveBalance` | Entire export |
+| `wellkit.pcp.OperatingCheck` | Entire export |
+| `wellkit.pcp.ReadingEffect` | Entire export |
+| `wellkit.pcp.operating_check` | Entire export |
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable

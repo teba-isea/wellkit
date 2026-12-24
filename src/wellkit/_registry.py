@@ -412,7 +412,7 @@ OPERATIONS: dict[str, Operation] = {
         "ExcludedPeriod"),
     "diagnostics.hall_plot": stable(*_HISTORY_ROWS, "ExcludedPeriod", "HallPlot", "HallPoint"),
     "diagnostics.hall_slope": stable("ExcludedPeriod", "HallPlot", "HallPoint", "HallSlope"),
-    "pcp.curve_rate": trial("CurvePoint", "CurveRate", "PumpCurve"),
+    "pcp.curve_rate": stable("CurvePoint", "CurveRate", "PumpCurve"),
     "pcp.displacement_from_geometry": stable("PumpDisplacement"),
     "pcp.operating_check": trial("CurveBalance", "CurvePoint", "CurveRate", "IntakeFluid",
         "OperatingCheck", "PumpCurve", "ReadingEffect", "VolumetricEfficiency"),

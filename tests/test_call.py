@@ -79,6 +79,9 @@ BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_g
 HEAVY_OIL_AND_CONDENSATE = {
     "temperature_f": 122, "crude_viscosity_cp": 871, "diluent_viscosity_cp": 0.28,
     "crude_density_lbm_ft3": 60.84, "diluent_density_lbm_ft3": 42.01, "rule": "shu"}
+PUMP_CURVES = tuple(pcp.PumpCurve(viscosity, tuple(
+    pcp.CurvePoint(speed, pressure, 4 * speed - slip * pressure)
+    for speed in (100, 300) for pressure in (0, 2000))) for viscosity, slip in ((1, 0.1), (100, 0.05)))
 
 
 REQUESTS = {
@@ -112,6 +115,9 @@ REQUESTS = {
         "water_sediment_error": 0.02, "diluent_relative_error": 0.02},
     "pcp.displacement_from_geometry": {"eccentricity_mm": 10, "rotor_diameter_mm": 40,
                                        "stator_pitch_mm": 300, "radial_clearance_mm": 0},
+    "pcp.curve_rate": {
+        "curves": PUMP_CURVES, "displacement_bbl_day_per_rpm": 4, "speed_rpm": 200,
+        "differential_pressure_psi": 1500, "viscosity_cp": 40},
     "pcp.pump_load": {"displacement_bbl_day_per_rpm": 4, "intake_pressure_psia": 100,
                       "discharge_pressure_psia": 1600},
     "pcp.volumetric_efficiency": {
