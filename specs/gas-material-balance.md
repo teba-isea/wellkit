@@ -2,15 +2,13 @@
 
 ## Status and scope
 
-`reservoir.gas_material_balance` is experimental. It estimates the gas originally in place, G,
-of a volumetric reservoir of dry gas from average reservoir pressures, Z and cumulative
-production, with limits from the errors you declare, and says when the points cannot tell such
-a reservoir from another. `oil_material_balance` has no gas reservoir.
+`reservoir.gas_material_balance` is stable in Python and in `wellkit.call`. It estimates the gas
+originally in place, G, of a volumetric reservoir of dry gas from average reservoir pressures, Z
+and cumulative production. It returns the line, its 95 % limits from the errors you declare
+and its fit statistics. `oil_material_balance` has no gas reservoir.
 
-The line is an exact method with a printed case. The rules that decide what it proves are
-Wellkit's own and have been tried on simulations only, so the
-[stability policy](../docs/stability.md#promotion-to-stable) keeps it experimental. Histories
-of fields whose gas in place was later known would promote it. `wellkit.call` does not offer it.
+The line is an exact method with a printed case. **The function does not judge the line.** Whether
+the reservoir is volumetric is for the reader to settle, with a volumetric estimate.
 
 **Missing, for lack of a readable worked case:** G with water influx, and G of an abnormally
 pressured reservoir. The published cases that were read print neither the pressures nor the
@@ -23,7 +21,6 @@ All inputs are SI. No argument has a default.
 
 | Field of `GasMaterialBalancePoint` | Unit | Domain |
 | --- | --- | --- |
-| `time_s` | s since the initial state | first 0, increasing |
 | `pressure_pa` | Pa, absolute, **average of the reservoir** at its datum | above 0 |
 | `z_factor` | dimensionless, at that pressure and reservoir temperature | above 0 |
 | `cumulative_gas_m3` | m³ at standard conditions, produced minus injected | first 0, not falling |
@@ -55,55 +52,37 @@ form used gave less than 1 %.
 
 **Limits.** They cover the declared errors and no other. The covariance joins the error of each pressure, with Z along its local slope, and
 the three shared errors. The limits of 1/G are 1.96 standard deviations, and those of G their
-inverses. The declared errors are taken as known, so two points are enough for limits. If the
-scatter refutes them at 1 % (χ²), Student's t and the Birge ratio widen the limits.
+inverses. The declared errors are taken as known, so two points are enough for limits. When the
+χ² per degree of freedom is above 1, its square root widens the limits (Birge ratio). The upper
+limit is None when the lower limit of 1/G is not above 0. The own error of a point is taken as at least a
+tenth of the root mean square of all of them.
 
-**Lower limit when a drive is missing**, `lowest_gas_in_place_m3`. It is the smallest G for
-which the points still fit with any non-negative mix of the aquifers of
-[oil in place](oil-material-balance.md). An aquifer in equilibrium has the same shape as rock
-and water with a constant compressibility, so the search covers abnormal pressure of that
-kind. It is None when G could be as low as the gas produced, and with one point after the first.
+**Fit statistics.**
 
-**No number** (`"not_determined"`) when any of these holds:
-
-| Reason | Condition |
+| Field | Definition |
 | --- | --- |
-| `small_pressure_drop` | p/z fell less than 5 times the combined error of two values of it |
-| `wide_interval` | the upper limit is over half of G above it |
-| `unphysical_estimate` | p/z does not fall, or G is not above the gas produced |
-| `residual_trend` | a term in Gp² is significant at 1 %, or at 10 % when the scatter also exceeds the declared errors at 1 % |
+| `degrees_of_freedom` | points after the first, minus 1 |
+| `r_squared` | 1 − Σ residual² / Σ (fall of p/z)², because the line is fixed at the initial point. It is the definition of the NIST data sets below, not that of a line with a free intercept |
+| `error_probability` | probability that χ² is this large when the declared errors are right. None with one point after the first |
+| `trend_probability` | two-sided probability of an added term in Gp², by Student's t on the drop of χ², with the scatter above the declared errors allowed for. None with fewer than three points after the first |
 
-**A number with a condition** (`"conditional"`):
-
-| Reason | Condition |
-| --- | --- |
-| `missing_drive_not_excluded` | G is over 1.25 times the lower limit, or there is none |
-| `too_few_points` | fewer than four points after the initial one |
-| `residual_trend` | the term is significant at 10 % only |
-
-`scatter_above_errors` goes with any status when χ² exceeds the declared errors at 1 %. The
-limits of these rules are those of `oil_material_balance`.
-
-**Always**, whatever the status, `diagnostics` holds `pressures_not_verified_as_reservoir_average`.
-The function takes the pressures as averages of the reservoir and nothing in the points can
-confirm it. When the shortfall of short shut-ins grows with the gas produced, the points stay on a straight
-line: if every fall of p/z reads half as much again as the true one, G is 33 % low, without any reason.
-
-Without refusals or conditions the status is `"consistent_with_volumetric"`. It claims no more
-than its name: a drive that was left out could lower G by a fifth at most, if the pressures are right.
+No limit on any of these numbers is applied.
 
 ## Outputs
 
-`GasMaterialBalance` has `status`, `reasons`, `diagnostics`, G, its limits for a volumetric reservoir, the
-lower limit when a drive is missing, the probabilities of the two tests, and one
-`GasMaterialBalanceRow` per point with p/z, the line and the residual. The estimates and the
-line are None with `"not_determined"`. A probability is None where too few points are left to
-test: two after the first for the scatter, three for the trend.
+`GasMaterialBalance` has G, its limits, the four statistics, `diagnostics`, and one
+`GasMaterialBalanceRow` per point with p/z, the line and the residual.
+
+| Code in `diagnostics` | When |
+| --- | --- |
+| `undeclared_drives_not_excluded` | always. Influx, or rock and water expansion, can leave a straight line whose G is too high |
+| `pressures_not_verified_as_reservoir_average` | always. When the shortfall of short shut-ins grows with the gas produced, the points stay on a straight line: if every fall of p/z reads half as much again as the true one, G is 33 % low |
+| `unphysical_estimate` | G is not above the gas produced |
 
 ## Rejections
 
-`invalid_observation`, `invalid_time`, `insufficient_observations` (fewer than two points),
-`history_limit` (over 1024), `invalid_error`, and `model_range` when the balance leaves
+`invalid_observation`, `insufficient_observations` (fewer than two points),
+`history_limit` (over 1024), `invalid_error`, `no_depletion` when p/z does not fall along the line, and `model_range` when the balance leaves
 floating-point range. Each names the `field`.
 
 ## Cases and acceptance
@@ -115,78 +94,59 @@ through the public API.
 start, 2864 psia and 0.888 after 1.00 × 10⁹ SCF, 213 °F. The book prints a pore volume of 56.17
 MM cu ft. The G here, 10.316 × 10⁹ SCF at 15.025 psia and 60 °F, fills the same volume to
 the last printed digit. With 10 psi and 1 % of production, the limits are 9.63 to 11.11.
-With one point it is conditional. No volumetric case with several points and a
-printed answer was found, so several points are checked on exact and simulated histories only.
+
+
+**Several points.** No volumetric field with several printed points and a printed answer was found in a
+source that could be opened. The fit is therefore checked on two sets of the NIST Statistical Reference Datasets,
+NoInt1 and NoInt2: certified least squares of a line through a fixed point. The falls of p/z take the
+values of y and the gas those of x. The slope, R² and the residual standard deviation agree with the certified
+values to 11 digits.
 
 **Offshore Louisiana**, abnormally pressured (Ramagost and Farshad, data as printed in a Texas A&M
 exercise). Published G: 470, 497.5 and 441.6 Bscf, from methods that include the
-expansion. The exercise prints p/z only, without p, z or dates. The case therefore uses p/z as
-the pressure with Z = 1, and the order of the points as time, so the 50 psi of error is
-an error of p/z:
+expansion. The exercise prints p/z only, without p or z. The case therefore uses p/z as
+the pressure with Z = 1, so the 50 psi of error is an error of p/z:
 
-| Points after the first | Gas produced, Bscf | G, Bscf | Limits | Status |
-| --- | --- | --- | --- | --- |
-| 3 | 53.6 | 571 | 474 to 718 | conditional |
-| 5 | 101.4 | 619 | 557 to 696 | conditional |
-| 8 | 160.6 | 631 | 592 to 676 | conditional |
-| 10 | 197.7 | 618 | 588 to 652 | conditional |
-| 11 | 215.7 | none | | not determined, trend |
-| 13 | 245.9 | none | | not determined, trend |
+| Points after the first | Gas produced, Bscf | G, Bscf | 95 % limits | R² | Bend |
+| --- | --- | --- | --- | --- | --- |
+| 3 | 53.6 | 571 | 468 to 733 | 0.9859 | 0.63 |
+| 5 | 101.4 | 619 | 557 to 696 | 0.9952 | 0.51 |
+| 8 | 160.6 | 631 | 592 to 676 | 0.9985 | 0.97 |
+| 10 | 197.7 | 618 | 585 to 656 | 0.9987 | 0.06 |
+| 11 | 215.7 | 611 | 575 to 651 | 0.9985 | 0.009 |
+| 13 | 245.9 | 590 | 544 to 645 | 0.9971 | 0.00007 |
 
-A third of the gas had been produced, on a line with R² of 0.998, and G was still 34 %
-above 470. No lower limit was given at any stage. This is the case for which the condition exists.
+A third of the gas had been produced, on a line with R² of 0.9985 and no bend, and G was still 34 %
+above 470, with limits that leave all three published answers out.
 
 **Simulated histories** come from `evaluation/evaluate_gas_material_balance.py`, a model that
 shares no code with the function. 2000 histories per case, 1 to 20 points after the first, 5 to
-70 % of the gas produced, pressure errors of 10 to 50 psi, 1 % in production and 0.5 % in Z,
-with a seed not used to choose anything:
+70 % of the gas produced, pressure errors of 10 to 50 psi, 1 % in production and 0.5 % in Z:
 
-| True reservoir | Consistent | Conditional | No number | Error of G, 5th, 50th, 95th percentile | Limits hold G |
-| --- | --- | --- | --- | --- | --- |
-| Volumetric | 9.6 % | 87.7 % | 2.8 % | −6, 0, +6 % | 95.0 % |
-| Lagging aquifer | 0.8 % | 69.6 % | 29.6 % | +6, +39, +250 % | 4.8 % |
-| Infinite linear aquifer | 0.0 % | 78.5 % | 21.6 % | +12, +52, +107 % | 1.8 % |
-| Rock and water, constant compressibility | 0.6 % | 47.5 % | 51.9 % | +3, +17, +42 % | 15.8 % |
-| Rock and water, fading compressibility | 3.4 % | 48.8 % | 47.9 % | 0, +7, +32 % | 43.1 % |
-| Volumetric, short shut-ins | 7.0 % | 85.8 % | 7.1 % | −24, −8, −2 % | 19.4 % |
-
-In these 12 000 histories no `"consistent_with_volumetric"` answer was over 25 % wrong, and no lower limit was
-above the true G. The short shut-ins drawn miss by 1 to 4 % of the initial pressure, and larger ones
-do go over 25 %. **`"consistent_with_volumetric"` does not mean that the limits hold G.** Of its 427 answers, G was
-outside `gas_in_place_interval_m3` in 180: 10 of 191 in volumetric reservoirs, 14 of 16 with
-a lagging aquifer, 10 of 12 and 21 of 67 with rock and water, and 125 of 141 with short shut-ins.
-The price is that a right answer is seldom more than conditional.
-
-**A straight line is not proof.** The ordinary line, without any rule, on the same histories
-with three points or more after the first. Share of lines with R² of 0.99 or more, and the median
-and 95th percentile error of their G:
-
-| True reservoir | 5 to 15 % produced | 15 to 30 % | 30 to 50 % | 50 to 70 % |
+| True reservoir | Limits hold G | Error of G, 5th, 50th, 95th percentile | Bend below 0.05 | Limits miss G with R² ≥ 0.99 |
 | --- | --- | --- | --- | --- |
-| Lagging aquifer, 3 to 6 points | 22 %: +38, +143 % | 54 %: +43, +206 % | 84 %: +39, +185 % | 89 %: +38, +227 % |
-| Lagging aquifer, 7 to 20 points | 6 %: +19, +144 % | 35 %: +31, +110 % | 74 %: +36, +225 % | 86 %: +33, +188 % |
-| Linear aquifer, 3 to 6 points | 20 %: +51, +125 % | 50 %: +61, +119 % | 91 %: +63, +105 % | 100 %: +42, +84 % |
-| Linear aquifer, 7 to 20 points | 6 %: +40, +99 % | 42 %: +49, +115 % | 80 %: +52, +107 % | 99 %: +41, +87 % |
-| Rock and water, constant, 3 to 6 points | 86 %: +25, +44 % | 100 %: +22, +35 % | 100 %: +14, +25 % | 100 %: +9, +16 % |
-| Rock and water, constant, 7 to 20 points | 69 %: +23, +40 % | 100 %: +19, +34 % | 100 %: +14, +26 % | 100 %: +8, +17 % |
-| Volumetric, 3 to 6 points | 56 %: −1, +3 % | 97 %: 0, +5 % | 100 %: 0, +3 % | 100 %: 0, +2 % |
+| Volumetric | 96.5 % | −6, 0, +6 % | 1.9 % | 3.1 % |
+| Lagging aquifer | 6.8 % | +7, +48, +271 % | 23.0 % | 76.8 % |
+| Infinite linear aquifer | 3.8 % | +12, +55, +119 % | 20.0 % | 83.0 % |
+| Rock and water, constant compressibility | 18.1 % | +4, +16, +39 % | 58.1 % | 80.3 % |
+| Rock and water, fading compressibility | 51.3 % | +1, +8, +29 % | 55.8 % | 47.3 % |
+| Volumetric, short shut-ins | 21.1 % | −25, −8, −3 % | 7.8 % | 71.8 % |
 
-Once 30 % of the gas is out, at least 74 % of the lines with an aquifer are straight, and their G is
-typically one to two thirds too high. More points lower that share only early on. The shares depend on the aquifers and compressibilities drawn, which are
-written in the script, and are not a frequency of real fields.
+**A straight line is not proof.** With an aquifer, the limits missed the true G in more than nine of ten
+histories, and four of five showed no bend. The shares depend on the aquifers and compressibilities
+drawn, which are written in the script, and are not a frequency of real fields.
 
 **pyResToolbox 3.10.3**, in its own environment: `gas_matbal` fits a line with a free
-intercept (with 6 points of Offshore Louisiana it leaves out the initial one), gives no limits and no verdict, and returns R², a curvature and a Cole plot to judge
+intercept (with 6 points of Offshore Louisiana it leaves out the initial one), gives no limits, and returns R², a curvature and a Cole plot to judge
 by eye. It gives the same 10.316 for Bell. For Offshore Louisiana it gives 652 Bscf with 9
-points in all and 583 with 14, 24 % above 470, where this function gives no number. It
+points in all and 583 with 14, 24 % above 470, against 590 here with the line held at the initial point. It
 accepts a known influx, which this function does not.
 
 ## Limits
 
 - G is the gas in pressure communication with the wells, not the recoverable gas.
-- Influx and rock and water expansion make G too high. Short shut-ins make it too low, and
-  neither the status nor `lowest_gas_in_place_m3` covers that. `diagnostics` says so on every result.
-- A compressibility that fades as pressure falls is not among the shapes of the search.
+- Influx and rock and water expansion make G too high. Short shut-ins make it too low. The limits
+  cover neither, and `diagnostics` says so on every result.
 - Produced water, condensate and gas dissolved in water are not in the balance.
 
 ## Sources and decisions
@@ -205,8 +165,11 @@ Read:
   High-Pressure Gas Reservoirs*, and its discussion by Walsh: the equation with rock and water
   expansion. Its cases are plots, without a table of pressures and production.
 
+- NIST/ITL, [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/lls/lls.shtml), linear
+  regression, NoInt1 and NoInt2.
+
 Not read: Ramagost and Farshad (1981), behind a paywall. A worked exam solution that states it was
 drafted by a language model was found and not used.
 
-Decisions of this project: the direction of the regression, the shared error of Z, the lower limit
-for missing drives, the reasons and their limits.
+Decisions of this project: the direction of the regression, the shared error of Z, and the codes of
+`diagnostics`.

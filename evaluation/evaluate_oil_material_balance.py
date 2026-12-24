@@ -5,13 +5,10 @@ properties and influx evaluated at those wrong pressures, and volumes with a com
 Run: python evaluation/evaluate_oil_material_balance.py [histories per case]
 """
 import sys
-import warnings
 
 import numpy as np
 
-from wellkit import ExperimentalWarning, reservoir
-
-warnings.simplefilter("ignore", ExperimentalWarning)
+from wellkit import reservoir
 
 OIL, WATER_FACTOR, SATURATION = 5e6, 1.02, 0.22
 WATER_COMPRESSIBILITY, ROCK_COMPRESSIBILITY = 4.5e-10, 6e-10
@@ -58,7 +55,7 @@ def influx_shape(aquifer, time, pressure, permeability):
 
 def history(rng, *, saturated, drop, count, gas_cap=0.0, water=0.0, aquifer="steady", noise=1.0,
             curve=0.8, years=8.0, permeability=1e-13, extra_gas=0.6, uneven=False):
-    """Points seen by the engineer, and the true influx at them.
+    """Points seen by the engineer, the true influx at them, their times and the errors.
 
     ``water`` is the influx at the end over the expansion of the reservoir. The drop follows
     time to the power ``curve``.
@@ -86,7 +83,7 @@ def history(rng, *, saturated, drop, count, gas_cap=0.0, water=0.0, aquifer="ste
     volume = 1 + rng.normal(0, production_error)
     factor, ratio, gas = fluid(seen, bubblepoint)
     points = [reservoir.MaterialBalancePoint(
-        time_s=float(time[i]), pressure_pa=float(seen[i]),
+        pressure_pa=float(seen[i]),
         cumulative_oil_m3=float(produced[i] * volume),
         cumulative_net_gas_m3=float(produced[i] * producing[i] * volume),
         cumulative_net_water_m3=0.0, oil_volume_factor_m3_m3=float(factor[i]),
@@ -96,7 +93,7 @@ def history(rng, *, saturated, drop, count, gas_cap=0.0, water=0.0, aquifer="ste
     if water and aquifer == "steady":
         exact = influx_shape("steady", time, true, None)
         influx = influx[-1] / exact[-1] * influx_shape("steady", time, seen, None)
-    return points, influx, pressure_error, production_error
+    return points, influx, time, pressure_error, production_error
 
 
 def balance(points, influx, pressure_error, production_error, *, ratio=0.0, water=None, rng=None):
@@ -187,84 +184,69 @@ def random_world(rng, name):
                 extra_gas=float(rng.uniform(0, 1)), uneven=True, **drive)
 
 
-def measure_random(histories=500, seed=20270115):
-    """Shares of random histories by status, with no drive or a wrong influx declared.
+def summary(results):
+    """How often the limits hold the true N, and how far N is from it, in per cent."""
+    errors = np.array([result.oil_in_place_m3 / OIL - 1 for result in results]) * 100
+    held = [low <= OIL <= high for low, high in
+            (result.oil_in_place_interval_m3 for result in results)]
+    return dict(
+        covered=float(np.mean(held)),
+        low=float(np.percentile(errors, 5)), median=float(np.median(errors)),
+        high=float(np.percentile(errors, 95)),
+        half_width=float(np.median([np.ptp(r.oil_in_place_interval_m3) / 2 / abs(r.oil_in_place_m3)
+                                    for r in results])),
+        bent=float(np.mean([r.trend_probability < 0.05 for r in results])),
+        straight_miss=float(np.mean([r.r_squared >= 0.99 and not inside
+                                     for r, inside in zip(results, held)])),
+        unphysical=float(np.mean(["unphysical_estimate" in r.diagnostics for r in results])))
 
-    ``far`` is estimated and over 25 % wrong. ``above`` is a lower limit above the true N, and
-    ``open`` an answer with no lower limit.
-    """
+
+def measure_random(histories=500, seed=20270115):
+    """Random histories with no drive or a wrong influx declared."""
     table = {}
     for name, (_, _, declared, factor) in HIDDEN.items():
         rng = np.random.default_rng([seed, len(table)])
-        row = dict(estimated=0, conditional=0, not_determined=0, far=0, above=0, open=0)
+        results = []
         for _ in range(histories):
             world = random_world(rng, name)
-            points, influx, *errors = history(rng, **world)
+            points, influx, time, *errors = history(rng, **world)
             if declared:
-                influx = influx_shape(declared, np.array([point.time_s for point in points]),
+                influx = influx_shape(declared, time,
                                       np.array([point.pressure_pa for point in points]),
                                       world["permeability"] * factor)
-            result = balance(points, influx, *errors, water="scaled" if declared else None)
-            row[result.status] += 1
-            if result.status != "not_determined":
-                low, _ = result.oil_in_place_interval_m3
-                row["open"] += low is None
-                row["above"] += low is not None and low > OIL
-                row["far"] += (result.status == "estimated"
-                               and abs(result.oil_in_place_m3 / OIL - 1) > 0.25)
-        table[name] = {key: value / histories for key, value in row.items()}
+            results.append(balance(points, influx, *errors, water="scaled" if declared else None))
+        table[name] = summary(results)
     return table
 
 
 def measure(histories=200, seed=20261223):
-    """One row per case: how often it answers, covers the truth and answers wrongly."""
+    """One row per case of ``CASES``."""
     table = {}
     for group, cases in CASES.items():
         for name, world, model in cases:
             rng = np.random.default_rng([seed, len(table)])
-            answered = conditional = covered = wrong = 0
-            widths, biases, reasons = [], [], {}
+            results = []
             for _ in range(histories):
-                points, influx, *errors = history(rng, **world)
-                result = balance(points, influx, *errors, rng=rng, **model)
-                for reason in result.reasons:
-                    reasons[reason] = reasons.get(reason, 0) + 1
-                if result.status != "not_determined":
-                    conditional += result.status == "conditional"
-                    low, high = result.oil_in_place_interval_m3
-                    inside = (low is None or low <= OIL) and OIL <= high
-                    answered += 1
-                    covered += inside
-                    bias = result.oil_in_place_m3 / OIL - 1
-                    wrong += result.status == "estimated" and not inside and abs(bias) > 0.1
-                    widths.append(high / result.oil_in_place_m3 - 1)
-                    biases.append(bias)
-            table[name] = dict(
-                group=group, answered=answered / histories, conditional=conditional / histories,
-                covered=covered / answered if answered else None, wrong=wrong / histories,
-                half_width=float(np.median(widths)) if widths else None,
-                bias=float(np.median(biases)) if biases else None,
-                reasons={key: value / histories for key, value in sorted(reasons.items())})
+                points, influx, time, *errors = history(rng, **world)
+                results.append(balance(points, influx, *errors, rng=rng, **model))
+            table[name] = dict(group=group, **summary(results))
     return table
+
+
+def show(title, rows):
+    print(f"\n{title}\n{'case':48s}limits hold N  +-N %   error of N: 5, 50, 95 %   "
+          "bent  missed, R2>=0.99  unphysical")
+    for name, row in rows:
+        print(f"{name:48s}{100 * row['covered']:10.1f} %{100 * row['half_width']:8.1f}"
+              f"{row['low']:+11.0f}{row['median']:+6.0f}{row['high']:+6.0f}"
+              f"{100 * row['bent']:10.1f}{100 * row['straight_miss']:12.1f}"
+              f"{100 * row['unphysical']:14.1f}")
 
 
 if __name__ == "__main__":
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-    print("random histories, with nothing declared unless the name says so")
-    print(f"{'true drives':28s}estimated conditional refused  estimated and over 25 % wrong  "
-          "lower limit: none, above the true N")
-    for name, row in measure_random(5 * count).items():
-        print(f"{name:28s}{row['estimated']:8.3f}{row['conditional']:12.3f}"
-              f"{row['not_determined']:8.3f}{row['far']:16.4f}{row['open']:27.3f}"
-              f"{row['above']:9.4f}")
+    show("random histories, with nothing declared unless the name says so",
+         measure_random(2 * count).items())
     rows = measure(count)
-    shown = ""
-    for name, row in rows.items():
-        if row["group"] != shown:
-            shown = row["group"]
-            print(f"\n{shown}\n{'case':48s}answer  cond. covered wrong  +-N   bias  reasons")
-        numbers = "".join("     - " if row[key] is None else f"{row[key]:7.2f}"
-                          for key in ("answered", "conditional", "covered", "wrong",
-                                      "half_width", "bias"))
-        print(f"{name:48s}{numbers}  " + ", ".join(
-            f"{key} {value:.2f}" for key, value in row["reasons"].items()))
+    for group in CASES:
+        show(group, [(name, row) for name, row in rows.items() if row["group"] == group])
