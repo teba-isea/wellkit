@@ -9,7 +9,9 @@ dead, bubblepoint and live viscosity of a black oil at one pressure. Version 2
 merges the former `oil_equilibrium` into `oil`.
 
 The evidence is published worked examples, chart readings and agreement between
-printed copies of each equation. No field or laboratory sample was compared.
+printed copies of each equation. Viscosity with gas was also compared with 128 laboratory
+samples, from their measured dead oil ([errors](pvt-dead-oil-viscosity.md#measured-error)). No
+other property was compared with a field or laboratory sample.
 The lower contracts [equilibrium](pvt-oil-equilibrium.md) and
 [transport](pvt-oil-transport.md) and their
 [synthetic references](pvt-oil-reference-checks.md) are unchanged.
@@ -164,14 +166,26 @@ gravity is 141.5/166.5 = 0.849850, rho_sto is 53.00344 lbm/ft3 and Pb is
 
 ### Dead-oil viscosity from the caller
 
-Experimental option `dead_oil_viscosity_cp`, positive, in cP and at the temperature of
-the fluid, which the function cannot check. It takes the place of Ng–Egbogah, whose
-name and data then leave `viscosity_model` and `data_ranges`. Beggs–Robinson and
-Vazquez–Beggs apply as before, each inside its data. The data published for
-Beggs–Robinson give no limit on dead viscosity. Without the option, or with `None`,
-the state is unchanged. With the 1.1520 cP that Blasingame A-9 prints at 220 °F, the
-public function gives 0.4072 cP at 2100 psia, 0.3603 at Pb and 0.4169 at 4000 psia; the
-example prints 0.4082, 0.3603 and 0.4165 with a Pb 6.6 psi higher.
+Option `dead_oil_viscosity_cp`, positive, in cP and at the temperature of the fluid, which the
+function cannot check. It takes the place of Ng–Egbogah, whose name and data then leave
+`viscosity_model` and `data_ranges`. Beggs–Robinson and Vazquez–Beggs apply as before, each
+inside its data. Without the option, or with `None`, the numbers are those of Ng–Egbogah.
+
+Two published cases go through the public function. With the 17.44 cP oil of
+[the dead-oil contract](pvt-dead-oil-viscosity.md#published-case) and 90 scf/STB it gives 8.238 cP
+where 8.24 is printed. With the 1.1520 cP that Blasingame A-9 prints at 220 °F it gives 0.4072 cP
+at 2100 psia, 0.3603 at Pb and 0.4169 at 4000 psia; the example prints 0.4082, 0.3603 and 0.4165
+with a Pb 6.6 psi higher.
+
+### Very viscous oil
+
+`diagnostics` holds `viscous_oil_may_read_low` when a viscosity with gas is returned and the dead
+oil, given or correlated, is above 20 cP. On the 24 samples of De Ghetto above that value the
+viscosity at the bubblepoint was low every time, by 32 % on average and up to 69 %. The data
+published for Beggs–Robinson give no limit on viscosity (SPE 110195, Table 1, prints "na"), so 20 cP
+is Wellkit's choice; [its evidence and limits](pvt-dead-oil-viscosity.md#the-code-viscous_oil_may_read_low).
+Otherwise `diagnostics` is empty. It is `None` in a file written before 0.8.0. The operation
+contract of `fluids.oil` in `wellkit.call` is 2 because of this field. No number changes.
 
 Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
 every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig

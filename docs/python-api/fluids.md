@@ -2,7 +2,7 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-The exports of `fluids` are stable, with their records and `wellkit.call` operations, except [`heavy_oil`](#heavy_oil), its `HeavyOilState`, [`oil_dead_viscosity`](#oil_dead_viscosity), [`sour_gas`](#sour_gas), its `SourGasState` and the `dead_oil_viscosity_cp` option of `oil`. These are experimental and `wellkit.call` refuses them.
+The exports of `fluids` are stable, with their records and `wellkit.call` operations, except [`heavy_oil`](#heavy_oil) and its `HeavyOilState`. These are experimental and `wellkit.call` refuses them.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
@@ -17,11 +17,11 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Oil Pb, Rs, Bo, density, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
 | Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–258 °F |
 | Oil below 16.5 °API: Pb, Rs, Bo, density, co and viscosity | [`heavy_oil`](#heavy_oil) (experimental) | 6–10 °API at 147.9–221.7 °F; above 10–22.3 °API at 131.4–250.7 °F |
-| Dead-oil viscosity from a correlation you name | [`oil_dead_viscosity`](#oil_dead_viscosity) (experimental) | Per correlation, up to 295 °F |
+| Dead-oil viscosity from a correlation you name | [`oil_dead_viscosity`](#oil_dead_viscosity) | 70–295 °F, 16–58 °API |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
-| Gas with CO₂, H₂S or N₂ from specific gravity | [`sour_gas`](#sour_gas) (experimental) | CO₂ to 0.545, H₂S to 0.514, N₂ to 0.252, 40–300 °F, 154–7026 psia; no viscosity with H₂S |
+| Gas with CO₂, H₂S or N₂ from specific gravity | [`sour_gas`](#sour_gas) | CO₂ to 0.545, H₂S to 0.514, N₂ to 0.252, 40–300 °F, 154–7026 psia; no viscosity |
 | Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 670 mol/m³; only CO₂/N₂ checked |
@@ -76,7 +76,11 @@ Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` li
 - `viscosity_unavailable_reason`: each viscosity is `None` outside the data of its correlation: dead oil above 176 °F, unless you give it; live oil with Rs under 20 scf/STB; above Pb, under 140.65 psia or above 148 cP. The reason names the correlation, value, unit and limit.
 - `compressibility_unavailable_reason`: no `gas_volume_factor` below Pb, or a compressibility that is not positive. At Pb and above, the derivative fields are `None` with it.
 
-**Your own dead-oil viscosity (experimental).** `dead_oil_viscosity_cp` replaces Ng–Egbogah, also above its 176 °F. Pass a measured value, or one from [`oil_dead_viscosity`](#oil_dead_viscosity). It must be at the `temperature_f` of the fluid; the function cannot check that. Beggs–Robinson then gives the live oil and Vazquez–Beggs the undersaturated oil, each inside its own data: live oil needs at most 295 °F and Rs from 20 scf/STB, and above Pb both viscosities must be within 0.117–148 cP. Beggs–Robinson's published data give no limit for dead viscosity, so a very viscous value is not flagged below Pb. The result keeps your number in `dead_oil_viscosity_cp`, `viscosity_model` starts with `caller_supplied_dead`, and Ng–Egbogah is absent from `data_ranges`. Zero, negative and non-finite values are refused. Without the option every result is the same as in 0.7.0.
+**Your own dead-oil viscosity.** `dead_oil_viscosity_cp` replaces Ng–Egbogah, also above its 176 °F. Pass a measured value, or one from [`oil_dead_viscosity`](#oil_dead_viscosity). It must be at the `temperature_f` of the fluid; the function cannot check that. Beggs–Robinson then gives the live oil and Vazquez–Beggs the undersaturated oil, each inside its own data: live oil needs at most 295 °F and Rs from 20 scf/STB, and above Pb both viscosities must be within 0.117–148 cP. The result keeps your number in `dead_oil_viscosity_cp`, `viscosity_model` starts with `caller_supplied_dead`, and Ng–Egbogah is absent from `data_ranges`. Zero, negative and non-finite values are refused. Without the option every number is the same as in 0.7.0.
+
+With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 % low on average on 104 laboratory samples, with a standard deviation of 41 %.
+
+**Very viscous oil.** `diagnostics` holds `viscous_oil_may_read_low` when the dead oil, yours or correlated, is above 20 cP and a viscosity with gas is returned. On all 24 samples above that value the viscosity at the bubblepoint read low: 32 % on average, up to 69 %. No published limit exists, so 20 cP is Wellkit's choice on those samples. The code changes no number, and its absence is no promise: from 2 to 20 cP the mean is already about 20 % low.
 
 **Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names Rs under 20 scf/STB and a Vazquez–Beggs co under 140.65 psia. The density comes from Rs and Bo, so each of these reasons applies to it. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
 
@@ -99,6 +103,7 @@ Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` li
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `above_bubblepoint_compressibility_per_psi` | 1/psi | The co you passed, or `None` |
 | `outside_data_reasons`, `viscosity_unavailable_reason`, `compressibility_unavailable_reason` | | See above |
+| `diagnostics` | | `("viscous_oil_may_read_low",)`, or empty. `None` in a file written before 0.8.0, which did not check |
 | `data_ranges` | | Data of each correlation used |
 | `standard_pressure_psia`, `standard_temperature_f` | psia, °F | 14.65 and 60 |
 | `contract` | | `pvt-oil-checked-state/v2` |
@@ -214,24 +219,26 @@ Spec: [heavy oil](../../specs/pvt-heavy-oil.md). [Runnable example](../../exampl
 
 ### oil_dead_viscosity
 
-Experimental.
-
 ```python
 fluids.oil_dead_viscosity(*, stock_tank_api, temperature_f, correlation) -> float   # cP
 ```
 
-It returns the viscosity of oil without gas from the correlation you name, and raises outside its data. Use it to compare correlations, or to give `oil` a value above 176 °F.
+It returns the viscosity of oil without gas from the correlation you name, and raises outside its data. The only one is `"beggs_robinson_1975"`, for 70–295 °F and 16–58 °API. Use it to give `oil` a value above 176 °F when you have no measurement.
 
-| `correlation` | Temperature | Gravity |
-| --- | --- | --- |
-| `"ng_egbogah_1983"`, the one `oil` uses | 59–176 °F | 5–58 °API |
-| `"beggs_robinson_1975"` | 70–295 °F | 16–58 °API |
-| `"de_ghetto_1995_heavy"` | 131.4–250.7 °F | above 10–22.3 °API |
-| `"de_ghetto_1995_extra_heavy"` | 147.9–221.7 °F | 6–10 °API |
+**It is a rough estimate.** Against 138 laboratory samples of 16.5 to 45 °API:
 
-**For heavy oil below 131 °F only Ng–Egbogah answers, and it is far too low.** On five bitumens of 7.2 to 8.3 °API at 67 to 131 °F it was 37 to 96 % low, up to 23 times. At 10.4 °API it was 42 % low at 77 and 122 °F. Do not use it there in place of a measurement.
+| Samples | Number | Mean error | Mean absolute |
+| --- | --- | --- | --- |
+| All | 138 | −7 % | 46 %, from −77 % to +522 % |
+| 16.5 to 22.3 °API | 29 | −60 % | 60 %, always low |
+| 22.3 to 31.1 °API | 33 | +28 % | 70 % |
+| 31.1 to 45 °API | 76 | −2 % | 30 % |
+| 70 to 131 °F | 13 | +68 % | 124 % |
+| 176 to 295 °F | 78 | −22 % | 34 % |
 
-Beggs–Robinson was compared with 78 measured oils of 16.5 to 45 °API at 176 to 295 °F that are not in its fit: mean −22 %, mean absolute 34 %, SD 33 %, from −77 % to +70 %. From 16.5 to 22.3 °API it was low on all 17, by 57 % on average.
+The result is a number without its error. It does not tell you whether the crude is waxy or carries water or diluent.
+
+For the Ng–Egbogah value, read `dead_oil_viscosity_cp` of `oil`. For De Ghetto's, read it in the result of `heavy_oil`.
 
 ```python
 dead = fluids.oil_dead_viscosity(stock_tank_api=30, temperature_f=220,
@@ -241,7 +248,7 @@ hot = fluids.BlackOil(temperature_f=220, stock_tank_api=30, gas_specific_gravity
 fluids.oil(hot, pressure_psia=1000, dead_oil_viscosity_cp=dead).viscosity_cp   # 1.13550
 ```
 
-Spec: [heavy oil](../../specs/pvt-heavy-oil.md).
+Spec: [dead-oil viscosity](../../specs/pvt-dead-oil-viscosity.md).
 
 ## Water
 
@@ -401,7 +408,7 @@ heavy.viscosity_cp                  # None
 heavy.viscosity_unavailable_reason  # 'lee_gonzalez_eakin_1966: molar_mass_g_mol = 26.06823 g/mol is outside 16.6 to 22.31 g/mol'
 ```
 
-The Lee fit states 2.69 % standard deviation and 8.99 % maximum on its own gases. A textbook example with Standing pseudocriticals and a chart Z gives 0.0173 cP at gravity 0.72, 2000 psia and 140 °F; this function gives 0.01702 cP, −1.6 %.
+The Lee fit states 2.69 % standard deviation and 8.99 % maximum on its own gases. On 52 other measurements, methane with 5 % propane or butane at 395–4517 psia and 100–303 °F, it was 0.9 % high on average and 5.2 % low at worst. Above about 4500 psia, or for gas heavier than 18.2 g/mol, its accuracy is not settled: on one gas of 22.31 g/mol at 100 °F it was 7 % low. A textbook example with Standing pseudocriticals and a chart Z gives 0.0173 cP at gravity 0.72, 2000 psia and 140 °F; this function gives 0.01702 cP, −1.6 %.
 
 `GravityGasState` fields: `pressure_psia`, `temperature_f`, `gas_specific_gravity`, `air_molar_mass_g_mol`, `molar_mass_g_mol`, `pseudocritical_pressure_psia`, `pseudocritical_temperature_r`, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `standard_pressure_psia`, `standard_temperature_f`, `standard_z_factor`, `viscosity_model`, the three `viscosity_*_range_*` fields and `viscosity_unavailable_reason`.
 
@@ -428,7 +435,7 @@ fluids.sour_gas(*, gas_specific_gravity, co2_mole_fraction, h2s_mole_fraction, n
                 standard_temperature_f=60.0) -> SourGasState
 ```
 
-Experimental. Z, volume factor, density, compressibility and, where it was measured, viscosity of a gas with CO₂, H₂S or N₂. It applies the Wichert and Aziz (1972) adjustment to Sutton's pseudocriticals of the hydrocarbon part, and takes Z from Kareem. With the three fractions at 0 it gives the numbers of `gas_from_gravity`.
+Z, volume factor, density and compressibility of a gas with CO₂, H₂S or N₂. It applies the Wichert and Aziz (1972) adjustment to Sutton's pseudocriticals of the hydrocarbon part, and takes Z from Kareem. With the three fractions at 0 it gives the numbers of `gas_from_gravity`.
 
 `gas_specific_gravity` is that of the whole gas, as a laboratory reports it, with its CO₂, H₂S and N₂. `hydrocarbon_specific_gravity` in the result is what they leave for the rest. If it is outside 0.55 to 1.6 the call is refused, which often means that the gravity and the fractions do not belong together.
 
@@ -446,13 +453,19 @@ Error of Z against published measurements:
 | Independent: gas with 27 to 32 % H₂S | 7 | 2.2 % | −4.6 to −1.4 % |
 | Independent: methane with CO₂, and with N₂ | 206 | 1.3 % | −2.6 to +0.8 % |
 
-The first five rows are probably the data of the method itself. They leave out only 110 of 952 points, which are typing errors in the table, 0.1 too high. Nine in ten of the 805 are within 2.9 %. The extremes come from 21 points that GERG-2008 contradicts too. Without those the figures are 784 points, 1.2 % and −5.0 to +6.4 %, but that disagreement does not prove the measurements wrong. A set of methane with H₂S at 68 °F disagrees by up to 13 %. It contradicts itself, but nothing independent settles it. The spec has every range.
+The first five rows are probably the data of the method itself. They leave out only 110 of 952 points, which are typing errors in the table, 0.1 too high. Nine in ten of the 805 are within 2.9 %. The extremes come from 21 points that GERG-2008 contradicts too. Without those the figures are 784 points, 1.2 % and −5.0 to +6.4 %, but that disagreement does not prove the measurements wrong. The spec has every range.
 
-**`viscosity_cp` is `None` with any H₂S.** No open measurement of such a gas was found. It is also `None` with over 0.1 of CO₂ or N₂, and outside the Lee data. `viscosity_unavailable_reason` says why. Where it is given with CO₂ or N₂, measurements exist only at 5000–7000 psia, and there it is low: 7 % on average with N₂ and 11 % with 10 % CO₂, at worst 16 %.
+**One set of measurements disagrees.** On methane with 13, 18 and 29 % H₂S at 68 °F ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.html), 179 points) Z is 5.9 % off on average and up to 13 % high. That set contradicts itself at one pair of points, but nothing independent settles it, so an error of that size cannot be excluded for such a gas.
+
+**The published adjustment has a disputed sign.** In the corrected pressure, [PetroWiki](https://petrowiki.spe.org/Real_gases) prints a minus before B(1 − B)ε. A [lecture of King Saud University](https://faculty.ksu.edu.sa/sites/default/files/pge_362_lecture6_0.pdf), with a solved example, and a [thesis of Texas Tech](https://web.archive.org/web/2018/https://ttu-ir.tdl.org/bitstream/handle/2346/15386/NeerajKumarMastersThesis.pdf) print a plus. The original paper was not read. Wellkit uses the plus: above 30 % H₂S its mean absolute error of Z is 1.70 %, against 1.93 % with the minus.
+
+Density and volume factor follow from Z by the gas law and carry its error. Compressibility was within 3.3 % of 80 slopes measured on methane with CO₂ or N₂. The doubtful set gives the only 6 slopes with H₂S: there it was 0.4 to 5.6 % high.
+
+**It gives no viscosity.** The equation of `gas_from_gravity` was 7 % low on average with N₂ and 11 % low with 10 % CO₂, at worst 16 %, and no open measurement with H₂S was found. Use a measured viscosity. The value of `gas_from_gravity` is for sweet gas.
 
 The result does not tell you whether liquid drops out, how much water the gas carries, or anything about sulfur, corrosion, hydrates or safety.
 
-`SourGasState` has the inputs and `hydrocarbon_specific_gravity`, `molar_mass_g_mol`, `wichert_aziz_adjustment_r`, `pseudocritical_pressure_psia` and `pseudocritical_temperature_r` after the adjustment, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `viscosity_model` and `viscosity_unavailable_reason`. `dumps` does not write it.
+`SourGasState` has the inputs and `hydrocarbon_specific_gravity`, `molar_mass_g_mol`, `wichert_aziz_adjustment_r`, `pseudocritical_pressure_psia` and `pseudocritical_temperature_r` after the adjustment, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3` and `compressibility_per_psi`.
 
 Rejections: `invalid_domain` and `invalid_number`, with the field. A sum of fractions is named as the sum.
 
@@ -461,7 +474,6 @@ gas = fluids.sour_gas(gas_specific_gravity=0.75, co2_mole_fraction=0.04, h2s_mol
                       n2_mole_fraction=0.01, pressure_psia=4000, temperature_f=200)
 gas.z_factor                         # 0.922233
 gas.formation_volume_factor_rcf_scf  # 0.00428763
-gas.viscosity_cp                     # None
 ```
 
 Spec: [sour gas](../../specs/pvt-sour-gas.md). [Runnable example](../../examples/gas_in_place.py).
