@@ -86,7 +86,7 @@ def test_parameters_at_a_limit():
 
 @pytest.mark.parametrize("method", METHODS)
 @pytest.mark.parametrize("rates", [
-    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10, 100],
+    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10],
 ], ids=["fit", "assumed_decline", "last_rate"])
 def test_json_round_trip(rates, method):
     result = production.forecast_monthly_with_fallback(
@@ -145,7 +145,7 @@ def test_former_members_still_answer_after_loading(method, fitted, used, notice)
 
 
 @pytest.mark.parametrize("rates", [
-    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10, 100],
+    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10],
 ], ids=["fit", "assumed_decline", "last_rate"])
 @pytest.mark.parametrize("options", [{}, {"method": "recommended"}, {"method": "lease_scaled"}])
 def test_call_gives_the_python_result_through_json(rates, options):
@@ -167,7 +167,7 @@ def test_call_refuses_an_unknown_method(method):
 
 
 @pytest.mark.parametrize("rates", [
-    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10, 100],
+    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10],
 ], ids=["fit", "assumed_decline", "last_rate"])
 @pytest.mark.parametrize("method", ["recommended", "lease_scaled"])
 def test_the_methods_that_stay_give_no_warning_and_the_same_volumes_when_warnings_are_errors(rates, method):

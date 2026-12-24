@@ -48,7 +48,8 @@ months ahead. A minor release may move `"recommended"` to a better method, with 
 `"lease_scaled"` to keep the same calculation in every release.
 
 `"average"` is the mean, month by month, of that curve and the fallback. It is experimental and deprecated,
-and the next minor release removes it. It was a little closer at six months and worse from 24 on.
+and the next minor release removes it. It was a little closer at six months. In recent
+cut-offs its total error was higher from 24 months on.
 
 Wellkit Lab compared them in one sealed test on 30,000 Texas oil leases that no study had used.
 The rules, the forecasts and their hashes were fixed before the reported volumes were opened.

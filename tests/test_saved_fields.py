@@ -96,8 +96,7 @@ def test_a_forecast_from_numpy_numbers_is_saved_with_the_same_values(operation, 
                for month, volume in enumerate(HISTORY, 1)]
     result = _export(operation)(history, as_of=date(2023, 12, 31), months=2, **options)
     restored = loads(dumps(result))
-    if operation != "production.forecast_monthly_with_fallback":  # Its JSON leaves out ``detail``.
-        assert restored == result
+    assert restored == result
     assert to_dict(restored) == to_dict(result)
     stored = json.loads(dumps(history[1]))["data"]["volume_bbl"]
     assert stored == number(HISTORY[1]) and type(stored) in (int, float)
