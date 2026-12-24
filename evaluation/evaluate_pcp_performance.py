@@ -113,7 +113,7 @@ for axis, name in ((0, "speed"), (1, "pressure")):
     print(f"{name} left out: largest error {max(errors):.1f} %, {len(errors)} readings")
 
 # The measured extract: do the neighbouring viscosity curves enclose a tested one, and how does
-# slip at 200 rpm and 1180 psi compare with slip proportional to the inverse of viscosity?
+# the rate lost to pressure at 200 rpm compare with inverse viscosity?
 measured = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pcp-performance.json")
                       .read_text(encoding="utf-8"))["measured_bench"]
 pump = measured["displacement_bbl_per_d_per_rpm"]
@@ -146,6 +146,32 @@ for low, middle, high in ((0.5, 68, 180), (68, 180, 600)):
     print(f"{middle} cP between {low} and {high}: {len(outside)} of {compared} readings outside,"
           f" by up to {max(outside, default=0):.1f} %")
 for low, high in ((68, 180), (180, 600)):
-    ratio = (pump * 200 - rate(low, 1180)) / (pump * 200 - rate(high, 1180))
-    print(f"slip at {low} cP over slip at {high} cP: {ratio:.2f}, inverse viscosity "
-          f"{high / low:.2f}")
+    ratios = [(rate(low, 0) - rate(low, p)) / (rate(high, 0) - rate(high, p))
+              for p in (400, 800, 1180, 1590)]
+    print(f"rate lost to pressure at {low} cP over {high} cP: {min(ratios):.2f} to "
+          f"{max(ratios):.2f}, inverse viscosity {high / low:.2f}")
+
+# Water at three speeds: the loss to pressure, and interpolation with readings left out.
+water = curves[0.5].points
+
+
+def on_water(points, speed, difference):
+    return pcp.curve_rate(
+        (pcp.PumpCurve(0.5, points),), displacement_bbl_per_d_per_rpm=pump, speed_rpm=speed,
+        differential_pressure_psi=difference, viscosity_cp=0.5).rate_low_bbl_per_d
+
+
+print("water loss at 1180 psi by speed: " + ", ".join(
+    f"{on_water(water, n, 0) - on_water(water, n, 1180):.0f}" for n in (100, 200, 300)))
+for name in ("speed", "pressure"):
+    errors = []
+    for point in water:
+        speed, difference = point.speed_rpm, point.differential_pressure_psi
+        others = tuple(p for p in water if (p.speed_rpm != speed if name == "speed"
+                                            else p is not point))
+        try:
+            read = on_water(others, speed, difference)
+        except WellkitError:
+            continue
+        errors.append(100 * abs(read / point.rate_bbl_per_d - 1))
+    print(f"measured, {name} left out: largest error {max(errors):.1f} %, {len(errors)} readings")

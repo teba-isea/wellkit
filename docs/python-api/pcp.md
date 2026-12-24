@@ -1,6 +1,6 @@
 # Progressing cavity pumps: `wellkit.pcp`
 
-Experimental. It may change in any minor release: the formulas reproduce printed cases, but no measured torque, field well or progressing cavity pump case with free gas has checked it. The method, sources and rejections are in the [specification](../../specs/pcp-performance.md); [`examples/pcp_performance.py`](../../examples/pcp_performance.py) goes from a fluid level to a check of the pump.
+Experimental. It may change in any minor release: the formulas reproduce printed cases, but no field well or progressing cavity pump case with free gas has checked it, and torque is not verified: the one set of measured reports read gives a drive percentage that does not follow the formula. The method, sources and rejections are in the [specification](../../specs/pcp-performance.md); [`examples/pcp_performance.py`](../../examples/pcp_performance.py) goes from a fluid level to a check of the pump.
 
 Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque lbf ft, power hp. A pump constant in m3/d per rpm is multiplied by 6.2898 to get bbl/d per rpm.
 
@@ -12,7 +12,7 @@ Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque
 
 ## What the curve gives
 
-`CurvePoint(speed_rpm, differential_pressure_psi, rate_bbl_per_d)` and `PumpCurve(viscosity_cp, points)` hold your catalogue or bench readings. `curve_rate(curves, displacement_bbl_per_d_per_rpm=, speed_rpm=, differential_pressure_psi=, viscosity_cp=)` returns `CurveRate`: rate and slip. Between two tested viscosities it returns the two readings as `low` and `high`. They are not sure bounds: on a measured pump, curves of different liquids crossed and a tested viscosity fell just outside its neighbours. It never reads outside the tested speeds, pressures and viscosities.
+`CurvePoint(speed_rpm, differential_pressure_psi, rate_bbl_per_d)` and `PumpCurve(viscosity_cp, points)` hold your catalogue or bench readings. `curve_rate(curves, displacement_bbl_per_d_per_rpm=, speed_rpm=, differential_pressure_psi=, viscosity_cp=)` returns `CurveRate`: rate and slip. Slip is the pump constant times speed minus the rate, so with a nameplate constant it includes the shortfall the pump already has at 0 psi. To see only what pressure takes, pass the bench constant: the rate at 0 psi divided by its speed. Between two tested viscosities it returns the two readings as `low` and `high`. They are not sure bounds: on a measured pump, curves of different liquids crossed and a tested viscosity fell just outside its neighbours. It never reads outside the tested speeds, pressures and viscosities.
 
 ## Torque and power
 

@@ -310,8 +310,8 @@ warnings.filterwarnings("ignore", category=ExperimentalWarning)
 gauge, heavy oil or progressing cavity pump case has checked it, and its names may
 change when tubing flow is added.
 
-`wellkit.pcp` is experimental: no measured torque, field well or progressing cavity
-pump case with free gas has checked it, its interpolation between readings is a choice of
+`wellkit.pcp` is experimental: no field well or progressing cavity pump case with
+free gas has checked it, measured torque did not confirm its formula, its interpolation between readings is a choice of
 Wellkit, and its names may change with tubing flow.
 
 ## Promotion to stable
