@@ -24,12 +24,19 @@ def test_independent_exponential_volumes(group):
     EVAL["check_decline"](CASE[group])
 
 
+@pytest.mark.parametrize("group", ["small_bbl_day", "large_bbl_day"])
+def test_average_of_two_independent_declines(group):
+    EVAL["check_average"](CASE[group])
+
+
 def test_very_large_wells_are_followed_and_scale():
     EVAL["check_very_large"]()
 
 
-def forecast(history, **options):
-    return production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS, **options)
+def forecast(history, starting_rate_range="auto"):
+    return production.forecast_monthly_with_fallback(
+        history, as_of=AS_OF, months=MONTHS, starting_rate_range=starting_rate_range
+    )
 
 
 def recipe_p(history):
@@ -48,21 +55,20 @@ def with_highest_rate(rate):
 
 
 @pytest.mark.parametrize("rate", [3, 1000, CASE["automatic_limit_bbl_day"]])
-def test_default_is_the_fixed_fit_up_to_the_limit(rate):
+def test_auto_is_the_fixed_fit_up_to_the_limit(rate):
     history = with_highest_rate(rate)
-    default = forecast(history)
-    assert default == forecast(history, starting_rate_range="auto")
-    assert default == forecast(history, starting_rate_range="fixed")
-    assert default.detail == recipe_p(history)
-    assert default.starting_rate_range == "fixed"
-    assert default.kept_fixed_fit_reason is None
+    auto = forecast(history)
+    assert auto == forecast(history, starting_rate_range="fixed")
+    assert auto.detail == recipe_p(history)
+    assert auto.starting_rate_range == "fixed"
+    assert auto.kept_fixed_fit_reason is None
 
 
-def test_default_is_the_lease_scaled_fit_just_over_the_limit():
+def test_auto_is_the_lease_scaled_fit_just_over_the_limit():
     history = with_highest_rate(nextafter(CASE["automatic_limit_bbl_day"], inf))
-    default = forecast(history)
-    assert default.starting_rate_range == "lease_scaled"
-    assert default == forecast(history, starting_rate_range="lease_scaled")
+    auto = forecast(history)
+    assert auto.starting_rate_range == "lease_scaled"
+    assert auto == forecast(history, starting_rate_range="lease_scaled")
 
 
 @pytest.mark.parametrize("month", [date(2021, 2, 1), date(2021, 4, 1), date(2021, 5, 1), date(2024, 2, 1)])
@@ -100,15 +106,15 @@ def test_reported_zeros_stay_in_a_very_large_well():
 def test_missing_month_in_a_very_large_well_uses_the_fallback():
     history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
     del history[12]
-    results = [forecast(history, starting_rate_range=choice) for choice in ("auto", "fixed", "lease_scaled")]
-    assert results[0] == results[1] == results[2]
+    results = [forecast(history, starting_rate_range=choice) for choice in ("average", "auto", "fixed", "lease_scaled")]
+    assert results[0] == results[1] == results[2] == results[3]
     assert results[0].source == "assumed_decline"
     assert results[0].fit_failure_code == "missing_month"
     assert results[0].starting_rate_range is None
     assert results[0].kept_fixed_fit_reason is None
 
 
-def test_default_reports_a_refused_second_fit(monkeypatch):
+def test_auto_reports_a_refused_second_fit(monkeypatch):
     history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
     fixed = forecast(history, starting_rate_range="fixed")
     modular = production.forecast_monthly_modular
@@ -205,7 +211,7 @@ def test_fixed_refusal_keeps_existing_fallback(monkeypatch, code):
 def test_candidate_refusal_keeps_the_fixed_fit(monkeypatch, reason):
     history, _ = EVAL["reference"](3)
     request = {"as_of": AS_OF, "months": MONTHS}
-    fixed = production.forecast_monthly_with_fallback(history, **request)
+    fixed = production.forecast_monthly_with_fallback(history, starting_rate_range="fixed", **request)
     modular = production.forecast_monthly_modular
 
     def try_fit(rows, model, **options):
@@ -232,12 +238,16 @@ def test_candidate_refusal_keeps_the_fixed_fit(monkeypatch, reason):
     assert kept.starting_rate_range == "fixed"
     assert kept.fit_failure_code is None
 
+    average = production.forecast_monthly_with_fallback(history, starting_rate_range="average", **request)
+    assert average.source == "average"
+    assert average.detail.fit == kept
+
 
 @pytest.mark.parametrize("volume", [-1, 0], ids=["negative", "zero"])
 def test_candidate_volume_validation(monkeypatch, volume):
     history, _ = EVAL["reference"](3)
     request = {"as_of": AS_OF, "months": MONTHS}
-    fixed = production.forecast_monthly_with_fallback(history, **request)
+    fixed = production.forecast_monthly_with_fallback(history, starting_rate_range="fixed", **request)
     modular = production.forecast_monthly_modular
 
     def replace_candidate_volume(rows, model, **options):
@@ -272,3 +282,57 @@ def test_reported_zero_remains_in_the_fit_window():
     assert [row.volume_bbl for row in result.forecast] == pytest.approx(
         truth, rel=EVAL["CASE"]["reported_zero_relative_truth_tolerance"]
     )
+
+
+@pytest.mark.parametrize("rate", [3, 1000, 50_000])
+def test_default_is_the_lease_scaled_curve(rate):
+    history = with_highest_rate(rate)
+    default = production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS)
+    assert default == forecast(history, starting_rate_range="lease_scaled")
+    assert default.fitted and default.starting_rate_range == "lease_scaled"
+
+
+def test_average_keeps_both_parts_and_is_not_a_curve():
+    history, _ = EVAL["reference"](3)
+    request = {"as_of": AS_OF, "months": MONTHS}
+    result = forecast(history, starting_rate_range="average")
+    assert result.source == "average"
+    assert result.detail.fit == forecast(history, starting_rate_range="lease_scaled")
+    assumed = production.forecast_monthly_assumed_decline(history, **request)
+    fallback = result.detail.fallback
+    assert (fallback.source, fallback.detail, fallback.forecast) == ("assumed_decline", assumed, assumed.forecast)
+    assert fallback.fit_failure_code is fallback.fit_failure_message is None
+    assert [(row.month_end, row.volume_bbl) for row in result.forecast] == [
+        (one.month_end, (one.volume_bbl + other.volume_bbl) / 2)
+        for one, other in zip(result.detail.fit.forecast, fallback.forecast, strict=True)
+    ]
+    assert not result.fitted
+    assert result.starting_rate_range is result.kept_fixed_fit_reason is None
+    assert result.fit_failure_code is result.fit_failure_message is None
+    assert "not a decline curve" in result.notice
+    assert "no parameters or ultimate recovery" in result.notice
+
+
+def test_notice_of_an_average_states_the_tested_horizon():
+    history, _ = EVAL["reference"](3)
+    notices = {}
+    for months in (12, 13):
+        result = production.forecast_monthly_with_fallback(
+            history, as_of=AS_OF, months=months, starting_rate_range="average"
+        )
+        notices[months] = result.notice
+        assert "six months" not in result.detail.fit.notice
+    assert "six months" not in notices[12]
+    assert "sealed test covers six months" in notices[13]
+
+
+def test_average_uses_the_last_rate_when_the_assumed_decline_is_out_of_range(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise WellkitError("synthetic refusal", code="numeric_range")
+
+    monkeypatch.setattr(production, "forecast_monthly_assumed_decline", refuse)
+    history, _ = EVAL["reference"](3)
+    result = forecast(history, starting_rate_range="average")
+    assert result.source == "average"
+    assert result.detail.fallback.source == "last_rate"
+    assert result.detail.fallback.detail == production.persist_monthly(history, as_of=AS_OF, months=MONTHS)
