@@ -46,10 +46,11 @@ errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=400,
               rate_uncertainty_fraction=0.05)
 
 # Bench tests of the pump with two liquids, and what one stock-tank barrel of liquid takes at the
-# intake, free gas included, which you declare for the intake pressure of the answer.
+# intake, free gas included. It holds at one intake pressure, assumed here and checked at the end.
 SPEED_RPM = 200
 DISPLACEMENT = 1.7
 INTAKE_BBL_PER_STB = 1.04
+ASSUMED_INTAKE_PSIA = 575
 bench = tuple(pcp.PumpCurve(viscosity, tuple(
     pcp.CurvePoint(speed, added, DISPLACEMENT * speed - slip * added)
     for speed in (100, 300) for added in (0, 1000, 2000)))
@@ -71,6 +72,8 @@ for point in answer.crossings:
     print(f"{point.stability}: {point.liquid_rate_stb_day:.0f} STB/d of liquid, "
           f"{point.oil_rate_stb_day:.0f} of oil, intake {point.node_pressure_psia:.0f} psia, "
           f"pump adds {point.added_pressure_psi:.0f} psi")
+    if abs(point.node_pressure_psia - ASSUMED_INTAKE_PSIA) > 25:
+        print(f"convert the pump curve again: it assumes {ASSUMED_INTAKE_PSIA} psia at the intake")
 span = answer.declared_range
 print(f"declared errors: {span.liquid_rate_low_stb_day:.0f} to "
       f"{span.liquid_rate_high_stb_day:.0f} STB/d over {span.cases} cases, "

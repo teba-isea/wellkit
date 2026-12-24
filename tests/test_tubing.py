@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from wellkit import WellkitError, tubing, well
+from wellkit._kernels.tubing import beggs_brill_gradient
 
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/tubing-flow.json")
@@ -73,7 +74,7 @@ def _two_phase(case, inner, liquid, gas, pressure, rise, length):
     stations = [tubing.Station(0, 0, fluid["temperature_degf"]),
                 tubing.Station(length, length * rise, fluid["temperature_degf"])]
     return _solve(stations, [tubing.TubingSection(length, inner, case["roughness_in"])], points,
-                  rate=rate, wellhead=pressure, tolerance=1e-6, outside_gas_evidence="report")
+                  rate=rate, wellhead=pressure, tolerance=1e-6)
 
 
 # Liquid
@@ -183,14 +184,23 @@ def test_halving_the_step_changes_the_answer_by_the_reported_error():
 # Gas and liquid
 
 def test_published_beggs_and_brill_example():
+    """The pipe is 16 in, wider than the measurements, so the public function refuses it."""
     case = CASES["beggs_brill_worked"]
-    result = _two_phase(case, case["inner_diameter_in"], case["liquid_velocity_ft_per_s"],
-                        case["gas_velocity_ft_per_s"], case["pressure_psia"], rise=0, length=1)
-    top = result.profile[0]
-    assert top.flow_pattern == case["pattern"]
-    assert top.liquid_holdup == _printed(case["liquid_holdup"])
-    assert top.reynolds == _printed(case["reynolds"])
-    assert result.friction_psi == _printed(case["friction_psi_per_ft"])
+    state = beggs_brill_gradient(
+        diameter_ft=case["inner_diameter_in"] / 12, relative_roughness=0, rise=0,
+        laminar_limit=2100, **{name: case[name] for name in (
+            "liquid_velocity_ft_per_s", "gas_velocity_ft_per_s", "liquid_viscosity_cp",
+            "gas_viscosity_cp", "surface_tension_dyn_per_cm", "pressure_psia")},
+        liquid_density=case["liquid_density_lb_per_ft3"],
+        gas_density=case["gas_density_lb_per_ft3"])
+    assert state.pattern == case["pattern"]
+    assert state.liquid_holdup == _printed(case["liquid_holdup"])
+    assert state.reynolds == _printed(case["reynolds"])
+    assert state.friction == _printed(case["friction_psi_per_ft"])
+    error = _rejects("outside_gas_evidence", _two_phase, case, case["inner_diameter_in"],
+                     case["liquid_velocity_ft_per_s"], case["gas_velocity_ft_per_s"],
+                     case["pressure_psia"], rise=0, length=1, field="inner_diameter")
+    assert error.context["limit"] == 11.7
 
 
 @pytest.mark.parametrize("pipe, count, mean, absolute", [
@@ -215,7 +225,7 @@ def test_free_gas_starts_where_the_fluid_states_it():
              tubing.FluidPoint(100, 1000, 1.05, 53, 1.5),
              tubing.FluidPoint(100, 5000, 1.04, 54, 1.7)]
     result = _solve(_straight(6000), [tubing.TubingSection(6000, 2.441, 0.0018)], fluid,
-                    rate=800, outside_gas_evidence="reject")
+                    rate=800)
     assert 0 < result.gas_length_ft < 6000
     assert result.profile[0].flow_pattern != "liquid"
     assert result.profile[-1].flow_pattern == "liquid"
@@ -228,32 +238,39 @@ def test_the_step_error_holds_where_the_flow_pattern_switches():
                                0.004 * p, 0.015, 30)
              for p in (50, 200, 600, 1000, 1190, 1200, 1210, 2000, 4000)]
     section = [tubing.TubingSection(3000, 2.441, 0.0018)]
-    reported, fine = (_solve(_straight(3000), section, fluid, rate=800, tolerance=tolerance,
-                             outside_gas_evidence="reject") for tolerance in (0.01, 1e-4))
+    reported, fine = (_solve(_straight(3000), section, fluid, rate=800, tolerance=tolerance) for tolerance in (0.01, 1e-4))
     # The limit of a plain midpoint march in steps of 0.05 ft that does not locate the switch.
     assert fine.bottom_pressure_psia == pytest.approx(505.1243, abs=1e-4)
     assert abs(reported.bottom_pressure_psia - fine.bottom_pressure_psia) <= reported.step_error_psi
 
 
-def test_heavy_oil_with_gas_is_refused_or_flagged():
+def test_heavy_oil_with_gas_is_refused():
     heavy = _gas(viscosity=2000.0)
     section = [tubing.TubingSection(3000, 2.992, 0.0018)]
     error = _rejects("outside_gas_evidence", _solve, _straight(3000), section, heavy,
-                     outside_gas_evidence="reject", field="liquid_viscosity")
+                     field="liquid_viscosity")
     assert error.context["limit"] == 6.557 and error.context["unit"] == "cP"
     assert error.context["value"] == pytest.approx(2000)
-    reported = _solve(_straight(3000), section, heavy, outside_gas_evidence="report")
-    assert "liquid_viscosity_outside_gas_evidence" in reported.diagnostics
-    _rejects("gas_choice_required", _solve, _straight(3000), section, heavy)
     _rejects("gas_with_rods", _solve, _straight(3000),
-             [tubing.TubingSection(3000, 2.992, 0.0018, 0.875)], _gas(),
-             outside_gas_evidence="report")
+             [tubing.TubingSection(3000, 2.992, 0.0018, 0.875)], _gas())
+
+
+def test_large_acceleration_is_said():
+    # Near the atmosphere the gas expands fast. Deeper it does not.
+    result = _solve(_straight(1), [tubing.TubingSection(1, 1.995, 0)],
+                    _gas(gas_at_1000=1, pressures=(1.0, 5000.0)), rate=300, wellhead=5)
+    drop = result.bottom_pressure_psia - 5
+    assert result.acceleration_psi > 0.2 * drop
+    assert "large_acceleration" in result.diagnostics
+    deep = _solve(_straight(1), [tubing.TubingSection(1, 1.995, 0)],
+                  _gas(gas_at_1000=1, pressures=(1.0, 5000.0)), rate=300, wellhead=500)
+    assert deep.acceleration_psi < 0.01 * (deep.bottom_pressure_psia - 500)
+    assert "large_acceleration" not in deep.diagnostics
 
 
 def test_critical_flow_has_no_number():
-    _rejects("critical_flow", _solve, _straight(1000), [tubing.TubingSection(1000, 1.0, 0)],
-             _gas(gas_at_1000=50, pressures=(1.0, 5000.0)), rate=2000, wellhead=10,
-             outside_gas_evidence="report")
+    _rejects("critical_flow", _solve, _straight(1000), [tubing.TubingSection(1000, 1.995, 0)],
+             _gas(gas_at_1000=1, pressures=(1.0, 5000.0)), rate=300, wellhead=2)
 
 
 # Rejections
@@ -273,7 +290,6 @@ def test_the_fluid_is_never_extrapolated():
     ("invalid_rate", {"rate": 0}), ("invalid_rate", {"rate": float("nan")}),
     ("invalid_pressure", {"wellhead": -1}), ("invalid_tolerance", {"tolerance": 0}),
     ("invalid_tolerance", {"tolerance": 1.1}),
-    ("invalid_gas_choice", {"outside_gas_evidence": "ignore"}),
     ("step_not_converged", {"tolerance": 1e-14}),
 ])
 def test_invalid_arguments(code, change):
@@ -568,7 +584,7 @@ def test_a_deviated_well_needs_less_pressure_than_a_vertical_one_of_equal_length
     angle = 40
     stations = [tubing.Station(0, 0, 100), tubing.Station(3000, 3000 * cos(radians(angle)), 100)]
     section = [tubing.TubingSection(3000, 2.992, 0.0018)]
-    deviated = _solve(stations, section, _gas(), outside_gas_evidence="reject")
-    vertical = _solve(_straight(3000), section, _gas(), outside_gas_evidence="reject")
+    deviated = _solve(stations, section, _gas())
+    vertical = _solve(_straight(3000), section, _gas())
     assert deviated.gravity_psi < vertical.gravity_psi
     assert deviated.bottom_pressure_psia < vertical.bottom_pressure_psia

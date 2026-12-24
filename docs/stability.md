@@ -20,7 +20,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.statistical_decline` | experimental |
 | `wellkit.statistical_batch` | experimental |
 | `wellkit.well` | stable |
-| `wellkit.tubing` | experimental |
+| `wellkit.tubing` | stable |
 | `wellkit.diagnostics` | stable |
 | `wellkit.pcp` | stable |
 | `wellkit.diluent` | stable |
@@ -313,7 +313,6 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.statistical_decline.Weights` | Stable export |
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
-| `wellkit.tubing.inflow_corners` | Stable export |
 | `wellkit.pcp.CurveBalance` | Entire export |
 | `wellkit.pcp.OperatingCheck` | Entire export |
 | `wellkit.pcp.ReadingEffect` | Entire export |
@@ -340,7 +339,7 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
-  `statistical_batch`, `tubing`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
+  `statistical_batch`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
@@ -371,9 +370,9 @@ of `wellkit.diluent` is experimental: its viscosity mixing rules were checked on
 heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
 and no published solved case of net crude was found.
 
-`wellkit.tubing.inflow_corners` is stable: it repeats `well.calibrate_inflow` at the ends of the
-declared errors. The rest of `wellkit.tubing` is experimental: no measurement of heavy oil with gas
-or of a pumped well has checked it, and the way a pump curve enters may change.
+Every function of `wellkit.tubing` is stable. `tubing_pressure` with free gas answers only inside the
+ranges where its correlation was compared with measurements, which a heavy oil leaves. Measurements of
+heavy oil with gas in a vertical pipe would widen them.
 
 ## Promotion to stable
 

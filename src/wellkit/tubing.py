@@ -1,10 +1,11 @@
 """Flow up the production tubing in field units, and where it meets the inflow of the well.
 
 ``tubing_pressure`` integrates the pressure from the wellhead down to the end of the tubing for
-liquid, or for liquid with gas by Beggs and Brill. ``operating_points`` crosses the inflow of
-``wellkit.well`` with an outflow curve, with or without a pump. You declare every fluid property,
-including the viscosity of an emulsion and the temperature along the well. Nothing here designs
-a lift system or recommends a change.
+liquid, or for liquid with gas by Beggs and Brill inside the ranges where that correlation has been
+compared with measurements. ``operating_points`` crosses the inflow of ``wellkit.well`` with an
+outflow curve, with or without a pump. You declare every fluid property, including the viscosity of
+an emulsion and the temperature along the well. Nothing here designs a lift system or recommends a
+change.
 """
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
@@ -18,10 +19,9 @@ from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradi
                               inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
 from ._kernels.well import drawdown_shape_psi
 from ._validation import _iterable
-from ._warnings import _warn_on_experimental_exports
 from .well import Inflow, WellTest, _number, _rejection, calibrate_inflow
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "Station", "TubingSection", "FluidPoint", "ProfilePoint", "TubingPressure", "tubing_pressure",
@@ -29,13 +29,19 @@ __all__ = [
     "Crossing", "OperatingRange", "OperatingPoints", "operating_points",
 ]
 
-# What the gas and liquid correlation has been compared with: see specs/tubing-flow.md.
+# What the gas and liquid correlation has been compared with: see specs/tubing-flow.md. Outside it
+# the well is refused.
 _BEGGS_BRILL_EVIDENCE = (
     ("liquid_viscosity", 0.0, 6.557, "cP"),
     ("inner_diameter", 1.0, 11.7, "in"),
     ("liquid_velocity", 0.0, 14.3, "ft/s"),
     ("gas_velocity", 0.0, 98.0, "ft/s"),
 )
+# Where the measured error inside those ranges was largest: liquid below 0.2 m/s under gas above
+# 1 m/s, and acceleration above this share of the gradient.
+_SLOW_LIQUID_FT_PER_S = 0.2 / 0.3048
+_FAST_GAS_FT_PER_S = 1.0 / 0.3048
+_ACCELERATION_SHARE = 0.2
 _FIRST_STEP_FT = 200.0
 _HALVINGS = 10
 # A switch of equations is located to this share of the step, at most this many times in one step.
@@ -156,8 +162,11 @@ class TubingPressure:
     established in between. They are equal when no part of the tubing is in that zone.
     ``step_error_psi`` is the larger change of the last two halvings of the step, down to
     ``step_ft``; steps end where the equations change, and specs/tubing-flow.md gives how it
-    compares with the true error of the integration. ``gas_length_ft`` is the length with free gas. ``diagnostics`` names each range
-    of the gas and liquid evidence that the well leaves, and ``transition_zone``.
+    compares with the true error of the integration. ``gas_length_ft`` is the length with free gas.
+
+    ``diagnostics`` holds ``transition_zone``, and two places inside the evidence of the gas and
+    liquid correlation where its measured error was largest: ``slow_liquid_under_fast_gas`` and
+    ``large_acceleration``. Without them a well with gas can still be wrong by tens of percent.
     """
 
     liquid_rate_stb_day: float
@@ -304,10 +313,9 @@ def _intervals(stations, sections) -> tuple[_Interval, ...]:
 class _March:
     """One integration from the wellhead down with a given step and transition friction."""
 
-    def __init__(self, intervals, grid: _FluidGrid, rate: float, wellhead: float,
-                 outside: str | None):
+    def __init__(self, intervals, grid: _FluidGrid, rate: float, wellhead: float):
         self.intervals, self.grid, self.rate = intervals, grid, rate
-        self.wellhead, self.outside = wellhead, outside
+        self.wellhead = wellhead
 
     def gradient(self, interval: _Interval, md: float, pressure: float,
                  laminar_limit: float) -> tuple[Gradient, frozenset[str], tuple]:
@@ -334,7 +342,7 @@ class _March:
                              "for gas and liquid around rods is covered", value=rod * 12.0,
                              unit="in", limit=0.0)
         gas = velocity_ft_per_s(self.rate * fluid.free_gas, diameter, 0.0)
-        names = self._outside(md, fluid.viscosity, size.inner_diameter_in, liquid, gas)
+        self._check_evidence(md, fluid.viscosity, size.inner_diameter_in, liquid, gas)
         state = beggs_brill_gradient(
             liquid_velocity_ft_per_s=liquid, gas_velocity_ft_per_s=gas,
             liquid_density=fluid.density, gas_density=fluid.gas_density,
@@ -346,26 +354,23 @@ class _March:
             raise _rejection("critical_flow", "liquid_rate_stb_day",
                              f"gas and liquid reach critical flow at {md:.6g} ft: this rate does "
                              "not pass at this wellhead pressure", value=self.rate, unit="STB/d")
-        return state, names, (fluid.cell, state.branch)
+        doubts = set()
+        if liquid < _SLOW_LIQUID_FT_PER_S and gas > _FAST_GAS_FT_PER_S:
+            doubts.add("slow_liquid_under_fast_gas")
+        if state.acceleration > _ACCELERATION_SHARE * sum(state[:3]):
+            doubts.add("large_acceleration")
+        return state, frozenset(doubts), (fluid.cell, state.branch)
 
-    def _outside(self, md: float, *values: float) -> frozenset[str]:
-        """Names of the ranges of the evidence that this state leaves."""
-        if self.outside is None:
-            raise _rejection("gas_choice_required", "outside_gas_evidence",
-                             f"there is free gas at {md:.6g} ft: state whether to 'reject' or "
-                             "'report' a well outside the evidence of the correlation")
-        names = set()
+    @staticmethod
+    def _check_evidence(md: float, *values: float) -> None:
+        """Refuse a state outside the measurements the correlation has been compared with."""
         for (name, low, high, unit), value in zip(_BEGGS_BRILL_EVIDENCE, values):
-            if low <= value <= high:
-                continue
-            if self.outside == "reject":
+            if not low <= value <= high:
                 raise _rejection("outside_gas_evidence", name,
                                  f"{name} is {value:.4g} {unit} at {md:.6g} ft, outside the "
                                  f"{low:g} to {high:g} {unit} where the correlation has been "
                                  "compared with measurements", value=value, unit=unit,
                                  limit=low if value < low else high)
-            names.add(f"{name}_outside_gas_evidence")
-        return frozenset(names)
 
     def step(self, interval: _Interval, md: float, pressure: float, length: float, start,
              laminar_limit: float):
@@ -408,8 +413,8 @@ class _March:
                     advance = self.step_to_switch if switches < _SWITCHES else self.whole_step
                     length, (middle, pressure, end) = advance(
                         interval, top + i * whole + done, pressure, left, start, laminar_limit)
-                    for state, outside, _ in (start, middle):
-                        notes |= outside
+                    for state, doubts, _ in (start, middle):
+                        notes |= doubts
                         if LAMINAR_LIMIT < state.reynolds < TURBULENT_LIMIT:
                             notes.add("transition_zone")
                     if middle[0].pattern != "liquid":
@@ -461,18 +466,18 @@ def _profile_point(station: Station, pressure: float, state: Gradient) -> Profil
 
 def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSection],
                     fluid: Iterable[FluidPoint], *, liquid_rate_stb_day: float,
-                    wellhead_pressure_psia: float, step_tolerance_psi: float,
-                    outside_gas_evidence: Literal["reject", "report"] | None = None,
-                    ) -> TubingPressure:
+                    wellhead_pressure_psia: float, step_tolerance_psi: float) -> TubingPressure:
     """Flowing pressure at the end of the tubing for one rate and wellhead pressure.
 
     ``fluid`` is a full grid of temperatures and pressures that covers the well. Liquid alone
     uses 64/Re up to a Reynolds number of 2100 and Colebrook above. Around a rod string only
-    laminar liquid is covered. Liquid with gas uses Beggs and Brill, built on air and water.
-    ``outside_gas_evidence`` is needed when gas is free: ``"reject"`` refuses a well outside the
-    ranges where it was compared with measurements, ``"report"`` calculates it and names each
-    one in ``diagnostics``. A heavy oil with gas is outside them, and that number has no
-    measured error. The rate is steady, and heat exchange is not calculated.
+    laminar liquid is covered. The rate is steady, and heat exchange is not calculated.
+
+    Liquid with gas uses Beggs and Brill, built on air and water. It is refused wherever the liquid
+    viscosity is above 6.557 cP, the tubing outside 1 to 11.7 in, the liquid above 14.3 ft/s or the
+    gas above 98 ft/s, because its error there is not established: a heavy oil with free gas has
+    no answer here. Inside those ranges the pressure drop can be wrong by tens of percent, and
+    ``step_error_psi`` does not include it.
     """
     intervals = _intervals(stations, sections)
     grid = _FluidGrid(_records(fluid, FluidPoint, "fluid", "invalid_fluid", 1))
@@ -482,10 +487,7 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
                        "psia", above=0)
     tolerance = _number(step_tolerance_psi, "invalid_tolerance", "step_tolerance_psi", "psi",
                         above=0, maximum=_TOLERANCE_PSI)
-    if outside_gas_evidence not in (None, "reject", "report"):
-        raise _rejection("invalid_gas_choice", "outside_gas_evidence",
-                         "outside_gas_evidence must be 'reject' or 'report'")
-    march = _March(intervals, grid, rate, wellhead, outside_gas_evidence)
+    march = _March(intervals, grid, rate, wellhead)
     run, step, error = march.converge(tolerance, LAMINAR_LIMIT)
     low = run.pressure
     if "transition_zone" in run.notes:
@@ -542,8 +544,10 @@ class PumpPoint:
     """Rate a pump delivers while it adds one pressure, at one speed, with its declared ends.
 
     The rate is in stock-tank barrels of liquid. A curve in barrels at pump conditions, such as
-    that of ``wellkit.pcp``, must be divided by the volume of fluid at the intake per
-    stock-tank barrel, free gas included.
+    that of ``wellkit.pcp``, must be divided by the volume at the intake of one stock-tank barrel
+    of liquid with its free gas. That volume belongs to one intake pressure, which you assume
+    before the answer is known: compare it with the ``node_pressure_psia`` of the crossing, and
+    convert again at that pressure if they differ.
     """
 
     added_pressure_psi: float
@@ -649,7 +653,8 @@ class OperatingPoints:
     ``gap_in_searched_rates`` means that the side changes across rates the curves do not cover.
     ``pressure_tolerance_psi`` is the tolerance applied to a touch.
     ``diagnostics`` holds ``inflow_errors_not_in_range`` when the inflow has declared errors and
-    no alternatives were passed.
+    no alternatives were passed, and ``pump_curve_not_corrected`` with any pump: its curve was
+    taken as given, so check the intake pressure it was converted at against each crossing.
     ``inflow_diagnostics`` holds the ``diagnostics`` of the ``inflow`` argument, unchanged: read
     them as reasons to doubt every rate here. Those of the alternatives are not included.
     """
@@ -823,8 +828,13 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
     the end of the tubing or the pump intake, 0 when they are the same depth. It is held at every
     rate. ``pressure_tolerance_psi`` is the error of the outflow pressures as calculated: use the
     ``step_tolerance_psi`` they were made with. Curves that come within it without passing
-    beyond it give one neutral crossing. ``pump`` gives rate against added pressure at one speed. The answer is steady state
-    at today's inflow: it does not say that the pump can turn, fill or last there.
+    beyond it give one neutral crossing.
+
+    ``pump`` is the curve of one pump at one speed, for the liquid and the intake volume you
+    converted it with, linear between points and never extended. With it each crossing balances
+    that curve as given: nothing corrects it for the intake pressure found, and
+    ``pump_curve_not_corrected`` says so in ``diagnostics``. The answer is steady state at today's
+    inflow: it does not say that the pump can turn, fill or last there.
     """
     if type(inflow) is not Inflow:
         raise _rejection("invalid_inflow", "inflow",
@@ -874,6 +884,8 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
     pressures = [pressure for _, pressure in settled] or [None]
     errors = (inflow.productivity_index_low_stb_day_per_psi
               != inflow.productivity_index_high_stb_day_per_psi)
+    diagnostics = (("inflow_errors_not_in_range",) if errors and not alternatives else ()) + (
+        ("pump_curve_not_corrected",) if pump is not None else ())
     return OperatingPoints(
         status=status, crossings=crossings, searched_rate_low_stb_day=min(ends),
         searched_rate_high_stb_day=max(ends), pressure_tolerance_psi=tolerance,
@@ -882,7 +894,7 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
             bottomhole_pressure_low_psia=min(pressures),
             bottomhole_pressure_high_psia=max(pressures), cases=count,
             cases_without_stable_crossing=count - len(settled)),
-        diagnostics=("inflow_errors_not_in_range",) if errors and not alternatives else (),
+        diagnostics=diagnostics,
         inflow_diagnostics=inflow.diagnostics)
 
 
@@ -900,6 +912,3 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
         outflow_rate_above_stb_day=min((q for q in known if q >= rate), default=known[-1]),
         neutral_rate_low_stb_day=touch and touch[0],
         neutral_rate_high_stb_day=touch and touch[1])
-
-
-_warn_on_experimental_exports(__name__)

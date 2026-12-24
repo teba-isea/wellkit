@@ -10,7 +10,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    diagnostics, pcp, well,
+    diagnostics, pcp, tubing, well,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._registry import OPERATIONS
@@ -83,8 +83,19 @@ PUMP_CURVES = tuple(pcp.PumpCurve(viscosity, tuple(
     pcp.CurvePoint(speed, pressure, 4 * speed - slip * pressure)
     for speed in (100, 300) for pressure in (0, 2000))) for viscosity, slip in ((1, 0.1), (100, 0.05)))
 
+PIPE = {"stations": (tubing.Station(0, 0, 100), tubing.Station(3000, 2500, 100)),
+        "sections": (tubing.TubingSection(3000, 2.992, 0.0018),),
+        "fluid": tuple(tubing.FluidPoint(100, pressure, 1, 60, 800) for pressure in (50, 6000)),
+        "liquid_rate_stb_day": 300, "wellhead_pressure_psia": 100, "step_tolerance_psi": 0.1}
+CROSSING = {"inflow": well.calibrate_inflow(**INFLOW),
+            "outflow": (tubing.OutflowPoint(0, 2000), tubing.OutflowPoint(1000, 2600, 2500, 2700)),
+            "inflow_to_node_psi": 100, "pressure_tolerance_psi": 0.1,
+            "pump": (tubing.PumpPoint(0, 300, 280, 310), tubing.PumpPoint(2000, 100)),
+            "inflow_alternatives": tubing.inflow_corners(**INFLOW)}
 
 REQUESTS = {
+    "tubing.operating_points": CROSSING,
+    "tubing.tubing_pressure": PIPE,
     "tubing.inflow_corners": INFLOW,
     "well.annulus_pressure": {
         "level": LEVEL, "gas": ANNULUS_GAS, "depth_tvd_ft": 5200, "intake_tvd_ft": 5000,

@@ -53,7 +53,7 @@ PROMOTED_SOURCES = {
     },
     "_kernels/diagnostics.py": None,
     "well.py": None,
-    "tubing.py": {"_records", "inflow_corners"},
+    "tubing.py": None,
     "diluent.py": None,
     "pcp.py": {"_finite", "_displacement", "_speed", "displacement_from_geometry", "IntakeFluid",
                "_rates", "_efficiency", "volumetric_efficiency", "CurvePoint", "PumpCurve",

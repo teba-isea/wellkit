@@ -427,7 +427,7 @@ def check_damaged_inflow():
 
 def main():
     assert well.__stability__ == "stable"
-    assert tubing.inflow_corners.__stability__ == "stable"
+    assert tubing.__stability__ == "stable"
     check_pumping_wells()
     check_deep_gas_wells()
     check_equation_by_hand()
