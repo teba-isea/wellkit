@@ -119,6 +119,7 @@ schema = 1
 "sweep.isolated_radial_partition" = 1
 "sweep.radial_travel_time" = 1
 "sweep.trace" = 1
+"tubing.inflow_corners" = 1
 "typewell.align" = 1
 "typewell.cohort_volumes" = 1
 "typewell.empirical_cdf" = 1
@@ -126,6 +127,10 @@ schema = 1
 "typewell.fit_normal_cdf" = 1
 "typewell.forecast_p50" = 1
 "typewell.monthly_percentiles" = 1
+"well.annulus_pressure" = 1
+"well.annulus_pressure_two_levels" = 1
+"well.calibrate_inflow" = 1
+"well.inflow_rate" = 1
 
 # Defaults apply to every public export. Keys below narrow the scope.
 [stability.modules]
@@ -143,7 +148,7 @@ schema = 1
 "production_clock" = "experimental"
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
-"well" = "experimental"
+"well" = "stable"
 "tubing" = "experimental"
 "diagnostics" = "stable"
 "pcp" = "experimental"
@@ -271,6 +276,7 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+"tubing.inflow_corners" = "stable"
 "sweep.Anisotropic" = "experimental"
 
 [stability.members]
@@ -584,7 +590,7 @@ contracts = ["diluent"]
 [workflows.well_inflow]
 purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
 example = "examples/well_inflow.py"
-routes = ["well.FluidLevel", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
+routes = ["well.FluidLevel", "well.AnnulusGas", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
 contracts = ["well-inflow"]
 
 [workflows.tubing_operating_point]

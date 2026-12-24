@@ -15,9 +15,8 @@ from ._errors import WellkitError
 from ._kernels.well import (FAHRENHEIT_ZERO_R, REDUCED_TEMPERATURES, GasColumn, GasTooDense,
                             drawdown_shape_psi, fit_index, gas_column)
 from ._validation import _iterable
-from ._warnings import _warn_on_experimental_exports
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "FluidLevel", "AnnulusGas", "AnnulusPressure", "annulus_pressure",
@@ -248,7 +247,7 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     pseudocriticals and the Z of Kareem and others, as ``fluids.gas_from_gravity``. Below a reduced
     pressure of 0.2, about 130 psia, Z is a straight line in pressure to 1 at zero pressure.
     Against an equation of state for hydrocarbon gas the column was within 1 % up to 100 psig of
-    casing pressure, 3 % at 300, 6 % at 800 and 10 % at 1500. With 40 % of CO2 it was 15 % high at
+    casing pressure, 3 % at 300, 6 % at 800 and 11 % at 1500. With 40 % of CO2 it was 16 % high at
     800 psig. ``gas`` is required: with the gravity in doubt, compute both ends of its range.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
@@ -544,6 +543,3 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
     return InflowRate(bottomhole_pressure_psia=pressure, liquid_rate_stb_day=liquid,
                       oil_rate_stb_day=liquid * (1.0 - inflow.water_cut),
                       water_rate_stb_day=liquid * inflow.water_cut)
-
-
-_warn_on_experimental_exports(__name__)

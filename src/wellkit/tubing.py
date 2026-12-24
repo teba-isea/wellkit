@@ -11,23 +11,15 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from itertools import product
 from math import ceil, exp, inf, isfinite, log
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
-from . import well as _well
 from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradient,
                               beggs_brill_gradient, bisect, concave_top,
                               inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
 from ._kernels.well import drawdown_shape_psi
 from ._validation import _iterable
 from ._warnings import _warn_on_experimental_exports
-from .well import _number, _rejection
-
-if TYPE_CHECKING:
-    from .well import Inflow, WellTest, calibrate_inflow
-else:
-    # The experimental warning of wellkit.well is for the access of the caller, not for this one.
-    Inflow, WellTest, calibrate_inflow = (
-        vars(_well)[name] for name in ("Inflow", "WellTest", "calibrate_inflow"))
+from .well import Inflow, WellTest, _number, _rejection, calibrate_inflow
 
 __stability__ = "experimental"
 
@@ -909,5 +901,7 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
         neutral_rate_low_stb_day=touch and touch[0],
         neutral_rate_high_stb_day=touch and touch[1])
 
+
+inflow_corners.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)

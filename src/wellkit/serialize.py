@@ -12,7 +12,7 @@ from typing import Union, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, diagnostics, diluent, fluids, multiphase, patterns, pcp
 from . import production, production_clock, ratio_fit, reservoir, series, spatial
-from . import statistical_decline, sweep, typewell
+from . import statistical_decline, sweep, typewell, well
 from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
@@ -21,7 +21,8 @@ from ._warnings import _export_stability
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
 _MODULES = (production, decline, typewell, series, multiphase, production_clock, ratio_fit, reservoir,
-            statistical_decline, fluids, patterns, sweep, spatial, pcp, diluent, diagnostics)
+            statistical_decline, fluids, patterns, sweep, spatial, pcp, diluent, diagnostics,
+            well)
 
 
 def _module_records(module):

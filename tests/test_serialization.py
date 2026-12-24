@@ -16,7 +16,7 @@ from wellkit import (fluids,
     statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
-from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw
+from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, well
 from wellkit._call import _OPERATIONS
 
 from .test_call import REQUESTS
@@ -298,6 +298,13 @@ SAMPLES += (
     _AVAILABILITY, _OUTAGE,
     clock.ForecastClock("productive", monthly=[_AVAILABILITY], interruptions=(_OUTAGE,),
                         primary_active_days=0),
+)
+_LEVEL_CASE, _INFLOW_CASE = REQUESTS["well.annulus_pressure"], REQUESTS["well.inflow_rate"]
+SAMPLES += (
+    _LEVEL_CASE["level"], _LEVEL_CASE["gas"], well.annulus_pressure(**_LEVEL_CASE),
+    well.annulus_pressure_two_levels(**REQUESTS["well.annulus_pressure_two_levels"]),
+    REQUESTS["well.calibrate_inflow"]["tests"][0],
+    _INFLOW_CASE["inflow"], _INFLOW_CASE["inflow"].tests[0], well.inflow_rate(**_INFLOW_CASE),
 )
 
 
