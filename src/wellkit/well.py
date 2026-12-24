@@ -15,7 +15,8 @@ from ._errors import WellkitError
 from ._kernels.well import (FAHRENHEIT_ZERO_R, LEAN_COLDEST_F, LEAN_GRAVITY, LEAN_IMPURITIES,
                             REDUCED_TEMPERATURES, GasColumn, GasTooDense, drawdown_shape_psi,
                             fit_index, gas_column)
-from ._validation import _iterable
+from ._validation import _iterable, shown
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -49,7 +50,7 @@ def _number(value, code: str, field: str, unit: str, *, above: float | None = No
         except OverflowError:
             pass
     if result is None or not isfinite(result):
-        kind = repr(value) if type(value) is float else f"a {type(value).__name__}"
+        kind = shown(value)
         raise _rejection(code, field, f"{field} must be a finite number in {unit}, got {kind}",
                          unit=unit)
     for bound, broken, word in (
@@ -65,7 +66,7 @@ def _number(value, code: str, field: str, unit: str, *, above: float | None = No
 def _date(value, field: str) -> date:
     if type(value) is not date:
         raise _rejection("invalid_date", field,
-                         f"{field} must be a datetime.date, got a {type(value).__name__}")
+                         f"{field} must be a datetime.date, got {shown(value)}")
     return value
 
 
@@ -244,8 +245,13 @@ class AnnulusPressure:
     the effect of the declared fraction is visible. ``psi_per_ft_of_level`` is the change of
     ``pressure_psia`` for one foot of additional level depth: multiply it by the level error.
 
-    ``diagnostics`` may hold ``gas_may_condense``: a usual casing gas of this gravity would be below
-    its dew point somewhere in the column. The number is that of the gas without condensation.
+    ``diagnostics`` may hold two codes, and neither changes a number.
+
+    - ``gas_may_condense``: a usual casing gas of this gravity would be below its dew point somewhere
+      in the column. The number is that of the gas without condensation.
+    - ``level_below_intake``: the fluid level is deeper than the pump intake, so there is no oil over
+      the pump. A pumping well rarely stands like that. It often means that a measured depth was given
+      as a vertical one, for the level or for the intake, or metres for one of them.
     """
 
     date: date
@@ -283,7 +289,8 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     up to 0.62, at most 0.02 of CO2, H2S and N2 together, declared in ``gas``, and no temperature
     below 65 degF.
 
-    A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
+    A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only. If it is also
+    below the intake, ``diagnostics`` holds ``level_below_intake``: check that both depths are vertical.
 
     Above the intake the liquid of a stabilized annulus is oil: pass its gas-free gradient and
     ``effective_oil_fraction``, the gradient of the gaseous column over that gradient (SPE 14254,
@@ -319,7 +326,8 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
         effective_oil_fraction=fraction, pressure_psia=pressure,
         gas_free_pressure_psia=interface + gradient * oil_length + below_psi,
         psi_per_ft_of_level=slope,
-        diagnostics=("gas_may_condense",) if condenses else ())
+        diagnostics=(("gas_may_condense",) if condenses else ())
+        + (("level_below_intake",) if liquid_top > intake else ()))
 
 
 @dataclass(frozen=True)
@@ -328,7 +336,8 @@ class TwoLevelPressure:
 
     The two ``psi_per_ft`` values are the change of ``pressure_psia`` for one foot of additional
     depth of each level. They grow as the two levels get closer: multiply each by its level error.
-    ``diagnostics`` is that of ``AnnulusPressure``, for either survey.
+    ``diagnostics`` may hold ``gas_may_condense``, as in ``AnnulusPressure``, for either survey. A level
+    below the intake is refused here.
     """
 
     depth_datum: str
@@ -587,3 +596,6 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
     return InflowRate(bottomhole_pressure_psia=pressure, liquid_rate_stb_day=liquid,
                       oil_rate_stb_day=liquid * (1.0 - inflow.water_cut),
                       water_rate_stb_day=liquid * inflow.water_cut)
+
+
+_mark_tiers(__name__)

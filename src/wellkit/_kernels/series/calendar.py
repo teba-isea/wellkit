@@ -1,6 +1,7 @@
 """Explicit Gregorian date periods; no inferred observations or time zones."""
-from ..._validation import _iterable, _pairs
-from ._error import SeriesError
+from ..._boundary import plain_number
+from ..._validation import _iterable, _pairs, shown
+from ._error import SeriesError, refused
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -13,7 +14,7 @@ __all__ = ["Period", "PeriodGroup", "CalendarDifference", "ElapsedTime",
 
 def _date(value):
     if type(value) is not date:
-        raise SeriesError("date_required")
+        raise refused("date_required", value, "a datetime.date without time")
     return value
 
 
@@ -27,7 +28,7 @@ class Period:
         _date(self.start)
         _date(self.stop)
         if self.stop <= self.start:
-            raise SeriesError("invalid_period")
+            raise SeriesError("invalid_period", f"invalid_period: stop {self.stop} must be after start {self.start}")
 
     @property
     def days(self):
@@ -49,12 +50,16 @@ def group_observations(observations, *, periods):
     periods = tuple(_iterable(periods, "periods", code="invalid_iterable"))
     for i, period in enumerate(periods):
         if not isinstance(period, Period):
-            raise SeriesError("period_required")
+            raise SeriesError("period_required", f"period_required: periods[{i}] is {shown(period)}. Expected a Period")
         if i and periods[i - 1].stop > period.start:
-            raise SeriesError("unordered_or_overlapping_periods")
+            raise SeriesError("unordered_or_overlapping_periods", f"unordered_or_overlapping_periods: periods[{i}] "
+                              f"starts {period.start}, before {periods[i - 1].stop}")
     rows = []
     for at, value in _pairs(observations, "observations", code="invalid_pairs"):
-        rows.append((_date(at), value))
+        if type(at) is not date:
+            raise SeriesError("date_required", f"date_required: observations[{len(rows)}] has {shown(at)}. "
+                              "Expected a datetime.date without time")
+        rows.append((at, plain_number(value)))
     rows.sort(key=lambda row: row[0])
     grouped = [[] for _ in periods]
     index = 0
@@ -62,7 +67,7 @@ def group_observations(observations, *, periods):
         while index < len(periods) and at >= periods[index].stop:
             index += 1
         if index == len(periods) or at < periods[index].start:
-            raise SeriesError("observation_outside_periods")
+            raise SeriesError("observation_outside_periods", f"observation_outside_periods: no period covers {at}")
         grouped[index].append((at, value))
     return tuple(PeriodGroup(p, tuple(rows)) for p, rows in zip(periods, grouped))
 
@@ -167,12 +172,12 @@ def average_daily_rate(volume: float, *, period: Period,
     if not isinstance(volume_unit, str) or not volume_unit.strip():
         raise SeriesError("volume_unit_required")
     if type(volume) not in (int, float):
-        raise SeriesError("invalid_volume")
+        raise refused("invalid_volume", volume, "a finite number of 0 or more")
     try:
         value = float(volume)
     except OverflowError as exc:
-        raise SeriesError("invalid_volume") from exc
+        raise refused("invalid_volume", volume, "a number within float range") from exc
     if not isfinite(value) or value < 0:
-        raise SeriesError("invalid_volume")
+        raise refused("invalid_volume", volume, "a finite number of 0 or more")
     return AverageDailyRate(period, value, volume_unit, period.days,
                             value / period.days, volume_unit + "/day")

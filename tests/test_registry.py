@@ -207,8 +207,9 @@ def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
 
 
 # Fields and contracts newer than the saved files: name -> (fields of the result, contract).
-ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []}}
-RAISED = {"fluids.oil": 2, **dict.fromkeys((
+ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []},
+         "well.annulus_pressure": {}}
+RAISED = {"fluids.oil": 2, "well.annulus_pressure": 2, **dict.fromkeys((
     # Their results lost the fields of REMOVED_FIELDS.
     "decline.compare_monthly_rate_curves", "decline.eur_sensitivity", "decline.fit_cumulative_time",
     "decline.fit_interval_rate", "decline.fit_monthly_rate_window", "decline.fit_rate_time"), 2)}

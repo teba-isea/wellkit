@@ -5,6 +5,7 @@ from datetime import date
 from math import expm1, fsum, isclose, isfinite, log, log1p
 
 from ..._errors import WellkitError
+from ..._validation import shown
 from .arps_general import Arps, _state_at, _unit_integral
 
 
@@ -12,7 +13,7 @@ def _got(value):
     # repr() of a huge int raises; describe it by size instead.
     if type(value) is int and value.bit_length() > 128:
         return f"a {value.bit_length()}-bit integer"
-    return repr(value) if type(value) in (int, float, type(None)) else type(value).__name__
+    return shown(value)
 
 
 def _number(value, field, *, positive=False):

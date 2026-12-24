@@ -14,6 +14,7 @@ from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
+from ._validation import why_excluded
 from ._warnings import _mark_tiers
 from .multiphase import (
     _SCF_PER_MMSCF,
@@ -57,7 +58,7 @@ _Domain = Literal["time", "cumulative"]
 _Method = Literal["power", "linear"]
 _Volume = decline.MonthlyVolume | GasMonthlyVolume
 _Forecast = Iterable[decline.MonthlyVolume] | Iterable[GasMonthlyVolume] | (
-    production.MonthlyForecast | production.AvailabilityForecast
+    production.MonthlyForecast | production.AvailabilityForecast | production.MonthlyFallbackForecast
 )
 
 
@@ -221,6 +222,7 @@ def compare_monthly_ratio_fits(
     candidates: Iterable[RatioCandidate],
     test_weights: Iterable[tuple[date, float]] | None = None,
     prior_primary_volume: float = 0,
+    as_of: date | None = None,
 ) -> RatioComparison:
     """Fit declared candidates before test_start and report their errors on later months.
 
@@ -228,13 +230,17 @@ def compare_monthly_ratio_fits(
     [test_start, test_stop) as reported by test_stop, with the actual primary
     volume of each month. ``test_weights`` are (month, weight) pairs, one per
     usable test month; None weighs every month 1. Candidates are not ranked.
+    ``as_of``, on or after test_stop, is one last release date for the fits and
+    the errors: use it with reports loaded in bulk. The fits then see revisions
+    published after test_start, so the errors are no longer those of a forecast
+    made on that date.
     """
     from ._kernels.ratio_comparison import compare
 
     return compare(
         kind, primary, associated, gas_basis=gas_basis, history_start=history_start,
         test_start=test_start, test_stop=test_stop, candidates=candidates,
-        test_weights=test_weights, prior_primary_volume=prior_primary_volume,
+        test_weights=test_weights, prior_primary_volume=prior_primary_volume, as_of=as_of,
     )
 
 
@@ -362,8 +368,9 @@ def fit_monthly_ratio(
             included.append(observation)
             ratios.append(value)
     if len(included) < 3:
-        raise _ValueRejection("insufficient_history", "history", len(included),
-                              "at least 3 usable months", unit="months")
+        raise _ValueRejection(
+            "insufficient_history", "history", len(included), "at least 3 usable months"
+            + why_excluded([(exclusion.month, exclusion.reason) for exclusion in exclusions]), unit="months")
     coordinates = [
         observation.time_days if domain == "time" else observation.cumulative_primary
         for observation in included

@@ -1,5 +1,5 @@
 """Monthly exceedance quantiles and sample CDFs; no filling or forecasting."""
-from ..._validation import _iterable, shown
+from ..._validation import _iterable, point_out, shown
 from ..._errors import WellkitError, _naming
 from bisect import bisect_right
 from dataclasses import dataclass
@@ -25,7 +25,7 @@ def _value(value):
     if value is None:
         return None
     if type(value) not in (int, float):
-        _fail("invalid_value", "expected int, float or None, excluding bool")
+        _fail("invalid_value", f"expected int, float or None, excluding bool, got {shown(value)}")
     try:
         return float(value) if isfinite(value) else None
     except OverflowError:
@@ -34,8 +34,12 @@ def _value(value):
 
 def _sample(values):
     sample = []
-    for value in _iterable(values, "values", code="invalid_iterable"):
-        finite = _value(value)
+    for index, value in enumerate(_iterable(values, "values", code="invalid_iterable")):
+        try:
+            finite = _value(value)
+        except StatisticsError as error:
+            point_out(error, f"values[{index}]")
+            raise
         if finite is not None:
             sample.append(finite)
     if not sample:
@@ -45,7 +49,7 @@ def _sample(values):
 
 def _query(value):
     if type(value) not in (int, float):
-        _fail("invalid_query", "expected int or float, excluding bool")
+        _fail("invalid_query", f"expected int or float, excluding bool, got {shown(value)}")
     try:
         value = float(value)
     except OverflowError:
@@ -81,13 +85,15 @@ def monthly_percentiles(observations: Iterable[OffsetValue], *,
     if type(min_count) is not int or min_count < 1:
         _fail("invalid_min_count", "expected positive integer")
     grouped, seen = {}, set()
-    for obs in _iterable(observations, "observations", code="invalid_iterable"):
+    for index, obs in enumerate(_iterable(observations, "observations", code="invalid_iterable")):
         if not isinstance(obs, OffsetValue):
-            _fail("invalid_observation", "expected OffsetValue")
+            _fail("invalid_observation", f"expected OffsetValue, got {shown(obs)} in observations[{index}]")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():
-            _fail("invalid_completion", "expected nonblank completion ID")
+            _fail("invalid_completion", f"expected nonblank completion ID, got {shown(obs.completion_id)} "
+                  f"in observations[{index}]")
         if type(obs.offset_months) is not int:
-            _fail("invalid_month", "expected integer month offset, excluding bool")
+            _fail("invalid_month", f"expected integer month offset, excluding bool, got {shown(obs.offset_months)} "
+                  f"in observations[{index}]")
         key = (obs.completion_id, obs.offset_months)
         if key in seen:
             _fail("duplicate_month", f"duplicate completion/month pair {shown(obs.completion_id)}, {obs.offset_months}")
@@ -95,7 +101,7 @@ def monthly_percentiles(observations: Iterable[OffsetValue], *,
         with _naming(obs.offset_months, "month offset"):
             value = _value(obs.value)
             if value is not None and value < 0:
-                _fail("invalid_value", "monthly values must be nonnegative")
+                _fail("invalid_value", f"monthly values must be nonnegative, got {shown(value)}")
         values = grouped.setdefault(obs.offset_months, [])
         if value is not None:
             values.append(value)

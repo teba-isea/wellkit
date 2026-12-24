@@ -12,6 +12,7 @@ from math import ceil, fsum, hypot, isfinite, tau
 from .streamlines import RadialWell, Streamline
 from .fronts import TimedPoint, TimedPath
 from .sweep_allocation import SeedTermination
+from ..._validation import _each
 
 
 class MultiwellTimeError(WellkitError):
@@ -321,7 +322,7 @@ def seed_outcomes(lines: Iterable[Streamline]) -> tuple[SeedTermination, ...]:
         lines = tuple(lines)
     except TypeError:
         _fail("invalid_line", f"lines = {shown(lines)}. Expected an iterable of Streamline", "lines")
-    return tuple(_outcome(line) for line in lines)
+    return _each(lines, "outcomes", _outcome)
 
 
 def time_streamline(model, line, *, path_id, **integration_settings) -> TimedSweepLine:

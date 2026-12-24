@@ -1,6 +1,6 @@
 """Explicit single-series reductions, without resampling or missing-value filling."""
-from ..._validation import _iterable, _pairs
-from ._error import SeriesError
+from ..._validation import _iterable, _pairs, point_out, shown
+from ._error import SeriesError, refused
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, localcontext
@@ -33,22 +33,27 @@ def _options(operation, min_points, null_policy, normalization, center):
         raise SeriesError("unexpected_dispersion_convention")
 
 
-def _values(values):
+def _values(values, row="values[{}]".format):
+    """``row`` names a position for the refusal of its value."""
     result = []
-    for value in _iterable(values, "values", code="invalid_iterable"):
-        if value is None:
-            result.append(None)
-            continue
-        if type(value) not in (int, float):
-            raise SeriesError("invalid_value")
-        try:
-            finite = isfinite(float(value))
-        except OverflowError as exc:
-            raise SeriesError("invalid_value") from exc
-        if not finite:
-            raise SeriesError("invalid_value")
-        # Preserve integers and the exact supplied binary float, including zeros.
-        result.append(Fraction(value))
+    try:
+        for value in _iterable(values, "values", code="invalid_iterable"):
+            if value is None:
+                result.append(None)
+                continue
+            if type(value) not in (int, float):
+                raise refused("invalid_value", value, "a finite int or float, or None")
+            try:
+                finite = isfinite(float(value))
+            except OverflowError as exc:
+                raise refused("invalid_value", value, "a number within float range") from exc
+            if not finite:
+                raise refused("invalid_value", value, "a finite int or float, or None")
+            # Preserve integers and the exact supplied binary float, including zeros.
+            result.append(Fraction(value))
+    except SeriesError as error:
+        point_out(error, row(len(result)))
+        raise
     return tuple(result)
 
 
@@ -121,9 +126,11 @@ def moving_reduce(values, *, windows, operation, min_points, null_policy):
     for start, stop in _pairs(windows, "windows", code="invalid_pairs"):
         if (type(start) is not int or type(stop) is not int
                 or not 0 <= start <= stop <= len(values)):
-            raise SeriesError("invalid_window")
+            raise SeriesError("invalid_window", f"invalid_window: windows[{len(result)}] = "
+                              f"{shown((start, stop))}. Expected integers with 0 <= start <= stop <= {len(values)}")
         if start < previous[0] or stop < previous[1]:
-            raise SeriesError("unordered_windows")
+            raise SeriesError("unordered_windows", f"unordered_windows: windows[{len(result)}] = "
+                              f"{(start, stop)} goes back from {previous}")
         previous = (start, stop)
         result.append(_reduce(values[start:stop], operation, min_points,
                               null_policy, None, None))
@@ -147,13 +154,15 @@ def reduce_periods(observations, *, periods, operation, min_points, null_policy,
     _options(operation, min_points, null_policy, normalization, center)
     rows = tuple(_pairs(observations, "observations", code="invalid_pairs"))
     previous = date.min
-    for at, value in rows:
+    for index, (at, value) in enumerate(rows):
         if type(at) is not date:
-            raise SeriesError("date_required")
+            raise SeriesError("date_required", f"date_required: observations[{index}] has {shown(at)}. "
+                              "Expected a datetime.date without time")
         if at < previous:
-            raise SeriesError("unordered_observations")
+            raise SeriesError("unordered_observations", f"unordered_observations: observations[{index}] is "
+                              f"from {at}, before {previous}")
         previous = at
-    values = _values(value for at, value in rows)
+    values = _values((value for at, value in rows), lambda index: f"observations[{index}], {rows[index][0]}")
     groups = group_observations(zip((at for at, value in rows), values), periods=periods)
     return tuple(PeriodReduction(group.period,
                                 sum(v is not None for _, v in group.observations),
@@ -175,7 +184,8 @@ def cumulative_reduce(values, *, reset_before, operation, min_points, null_polic
     previous = -1
     for index in resets:
         if type(index) is not int or not 0 <= index < len(values) or index <= previous:
-            raise SeriesError("invalid_reset_indices")
+            raise SeriesError("invalid_reset_indices", f"invalid_reset_indices: got {shown(index)} after "
+                              f"{previous}. Expected increasing positions from 0 to {len(values) - 1}")
         previous = index
     resets = set(resets)
     start = 0

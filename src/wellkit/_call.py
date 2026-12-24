@@ -13,7 +13,7 @@ from ._kernels.decline.arps_monthly_audit import _ledger
 from ._registry import OPERATIONS
 from ._removed import refuse_removed_name, without_removed_arguments
 from ._warnings import _record_experimental_use
-from .serialize import _ENVELOPE_KEYS, _VALUE_TYPES, _decode, _export, to_dict
+from .serialize import _ENVELOPE_KEYS, _VALUE_TYPES, _decode, _export, _say_where, to_dict
 
 # Provide wire hints for parameters whose Python signatures predate annotations.
 # The function still performs domain validation after conversion.
@@ -74,6 +74,7 @@ def _argument(value, hint, field):
     try:
         return _decode(value, hint)
     except WellkitError as exc:
+        _say_where(exc, field)
         if exc.field is None:
             exc.field = field
         raise

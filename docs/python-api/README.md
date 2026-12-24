@@ -32,7 +32,7 @@ The technical specification of each method, with sources, derivations and valida
 
 ## Conventions
 
-**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O and keeps no state between calls. NumPy and SciPy are installed as runtime dependencies. Stable module imports leave them unloaded until a calculation needs them.
+**Plain Python in, frozen records out.** Inputs include numbers, `datetime.date` values, tuples and frozen dataclasses. Stable operations also take NumPy integers, floats (`float32` included) and booleans, and one-dimensional arrays where a list is expected: the answer is that of the plain number of equal value, and results hold plain Python numbers. Text, `Decimal`, a boolean given as a number and an array where one number is expected are not converted. Use [the serialization API](serialization.md) to store and restore stable results and specs, including nested records and ISO dates. The library does no I/O and keeps no state between calls. NumPy and SciPy are installed as runtime dependencies. Stable module imports leave them unloaded until a calculation needs them.
 
 **A model choice is a record.** The caller selects a model or method with a frozen spec record such as `decline.Exponential()` or `spatial.Kriging(...)`. The stable codec stores the public record name, such as `series.Sum`, with its fields. The experimental modules document their own records. Select the model, regime and any missing-data policy explicitly.
 

@@ -12,8 +12,9 @@ and a primary curve or monthly volumes. The module is stable and available throu
 | `forecast_gas(primary, *, cgr, wgr, gas_basis)` | CGR and WGR in bbl/MMscf | Gas (scf), condensate (bbl), water (bbl) |
 
 Supply complete consecutive months with first-of-month labels. For oil, pass
-`decline.MonthlyVolume` records, a `production.MonthlyForecast` or a
-`production.AvailabilityForecast`. A monthly forecast contributes only future
+`decline.MonthlyVolume` records, a `production.MonthlyForecast`, a
+`production.AvailabilityForecast` or the result of
+`production.forecast_monthly_with_fallback`. A monthly forecast contributes only future
 intervals. An availability forecast contributes its scenario volumes directly,
 so availability is counted once. To use the output of `decline.forecast`,
 take `rows[1:]` and convert each row to

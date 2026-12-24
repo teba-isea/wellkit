@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from bisect import bisect_left
 from dataclasses import dataclass
 from math import fsum, isfinite
+from ..._validation import _each
 
 
 class FrontError(WellkitError):
@@ -190,7 +191,7 @@ def fronts_at_times(paths: Iterable[TimedPath], times: Iterable[float], *, coord
         _fail("invalid_path", "paths holds another kind of item. Expected TimedPath records", "paths")
     if len({path.path_id for path in paths}) != len(paths):
         _fail("duplicate_path", "path_id repeats in paths. Expected unique values", "paths")
-    times = tuple(_time(value, "times") for value in times)
+    times = _each(times, "times", lambda value: _time(value, "times"))
     if any(a >= b for a, b in zip(times, times[1:])):
         _fail("nonincreasing_time",
               "times do not increase. Expected strictly increasing times after float conversion", "times")

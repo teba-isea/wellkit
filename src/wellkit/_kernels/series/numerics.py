@@ -1,6 +1,6 @@
 """Bracketed bisection and centered R² on explicitly paired observations."""
-from ..._validation import _pairs
-from ._error import SeriesError
+from ..._validation import _pairs, point_out
+from ._error import SeriesError, refused
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isfinite
@@ -10,12 +10,12 @@ __all__ = ["RootResult", "R2Result", "bisect_root", "r_squared"]
 
 def _number(value, code="invalid_number"):
     if type(value) not in (int, float):
-        raise SeriesError(code)
+        raise refused(code, value, "a finite int or float")
     try:
         if not isfinite(float(value)):
-            raise SeriesError(code)
+            raise refused(code, value, "a finite int or float")
     except OverflowError as exc:
-        raise SeriesError(code) from exc
+        raise refused(code, value, "a finite int or float") from exc
     return Fraction(value)
 
 
@@ -132,18 +132,24 @@ def r_squared(pairs, *, missing, min_pairs):
         raise SeriesError("invalid_missing_policy")
     if type(min_pairs) is not int or min_pairs < 2:
         raise SeriesError("invalid_min_pairs")
-    complete, omitted = [], 0
+    complete, omitted, first_omitted = [], 0, 0
     for observed, predicted in _pairs(pairs, "pairs", code="invalid_pairs"):
-        observed = None if observed is None else _number(observed)
-        predicted = None if predicted is None else _number(predicted)
+        try:
+            observed = None if observed is None else _number(observed)
+            predicted = None if predicted is None else _number(predicted)
+        except SeriesError as error:
+            point_out(error, f"pairs[{len(complete) + omitted}]")
+            raise
         if observed is None or predicted is None:
+            first_omitted = len(complete) + omitted if not omitted else first_omitted
             omitted += 1
         else:
             complete.append((observed, predicted))
     n = len(complete)
     if omitted:
         if missing == "raise":
-            raise SeriesError("incomplete_pair")
+            raise SeriesError("incomplete_pair", f"incomplete_pair: {omitted} of {n + omitted} pairs lack a value, "
+                              f"the first is pairs[{first_omitted}]")
         if missing == "propagate":
             return R2Result(n, omitted, None, "missing_pairs")
     if n < min_pairs:

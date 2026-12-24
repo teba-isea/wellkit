@@ -1,6 +1,6 @@
 """Discount numeric flows at explicit times using one effective rate per period."""
-from ..._validation import _iterable
-from ._error import SeriesError
+from ..._validation import _iterable, point_out
+from ._error import SeriesError, refused
 from dataclasses import dataclass
 from math import copysign, exp, isfinite, log, log1p
 from typing import Iterable
@@ -14,13 +14,13 @@ def _label(value, code):
 
 def _number(value, code):
     if type(value) not in (int, float):
-        raise SeriesError(code)
+        raise refused(code, value, "a finite int or float")
     try:
         value = float(value)
     except OverflowError as exc:
-        raise SeriesError(code) from exc
+        raise refused(code, value, "a finite int or float") from exc
     if not isfinite(value):
-        raise SeriesError(code)
+        raise refused(code, value, "a finite int or float")
     return value
 
 
@@ -64,10 +64,14 @@ def discount_flows(flows: Iterable[CashFlow], *, effective_rate: float,
     for flow in _iterable(flows, "flows", code="invalid_iterable"):
         if not isinstance(flow, CashFlow):
             raise SeriesError("invalid_flow")
-        time = _number(flow.time, "invalid_time")
-        if time < 0:
-            raise SeriesError("invalid_time")
-        amount = None if flow.amount is None else _number(flow.amount, "invalid_amount")
+        try:
+            time = _number(flow.time, "invalid_time")
+            if time < 0:
+                raise refused("invalid_time", time, "0 or more periods")
+            amount = None if flow.amount is None else _number(flow.amount, "invalid_amount")
+        except SeriesError as error:
+            point_out(error, f"flows[{len(result)}]")
+            raise
         if amount is None or amount == 0 or time == 0 or rate == 0:
             present = amount
         else:

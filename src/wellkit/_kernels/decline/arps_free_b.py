@@ -101,7 +101,7 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         raise FitError("measured_zero", f"zero measured volume in fit window, first in {zero}")
     n = len(data.observations)
     if n < 4:
-        raise FitError("insufficient_data", "at least four positive monthly observations required", observations=n)
+        raise FitError("insufficient_data", f"at least four positive monthly observations required, got {n}", observations=n)
     intervals = [(o.month, _next(o.month)) for o in data.observations]
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl/scale for o in data.observations]

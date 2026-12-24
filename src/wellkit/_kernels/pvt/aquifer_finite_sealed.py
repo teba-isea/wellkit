@@ -8,6 +8,7 @@ from ..._errors import _ValueRejection, _number_text
 from dataclasses import dataclass
 from functools import lru_cache
 from math import exp, fsum, isfinite, log, log1p, sqrt
+from ..._validation import _each
 
 __all__ = ['SealedAnnulusError', 'SealedAnnulusSample', 'SealedAnnulusResult',
            'sealed_annulus_response']
@@ -238,7 +239,7 @@ def sealed_annulus_response(times_D, *, radius_ratio, mode, atol=3e-5, rtol=1e-5
             "invalid_budget", 'max_modes', max_modes,
             'an integer from 1 to 128, inclusive',
         )
-    times = tuple(_number(t, "times_d") for t in times_D)
+    times = _each(times_D, "times_d", lambda t: _number(t, "times_d"))
     time = next((t for t in times if t != 0 and not .001 <= t <= 100), None)
     if time is not None:
         raise SealedAnnulusError(

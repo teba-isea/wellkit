@@ -214,7 +214,7 @@ def _source_codes(path, symbols=None):
         elif name == "FitError" and path.name in ("arps_monthly.py", "arps_weighted.py"):
             assert keyword is not None, f"missing code in {path}:{node.lineno}"
             codes.update(_literals(keyword, formatted))
-        elif name == "_ValueRejection":
+        elif name in ("_ValueRejection", "refused"):
             codes.update(_literals(node.args[0], formatted))
         elif name == "AssertionError":
             # One unreachable invariant; any other bare assertion is still a failure.

@@ -3,6 +3,7 @@
 See docs/python-api/decline.md for the contract of each operation.
 """
 from collections.abc import Iterable, Mapping
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING
@@ -77,7 +78,7 @@ from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
 from ._kernels.series.calendar import Period
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
-from ._validation import _iterable
+from ._validation import _iterable, shown
 from ._warnings import _mark_tiers
 
 __stability__ = "stable"
@@ -148,6 +149,7 @@ def fit_monthly_rate_window(
     b_bounds: tuple[float, float] | None = None,
     start: date | None = None, stop: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
+    as_of: date | None = None,
 ) -> MonthlyRateFit:
     """Fit Arps to monthly active rates at calendar midpoints, as released by cutoff.
 
@@ -156,10 +158,15 @@ def fit_monthly_rate_window(
     the window. RateTimeOptions fits rates and takes ``b`` or ``b_bounds``;
     TransformedRateOptions fits transformed rates and takes ``b``. ``"soft_l1"`` needs a
     declared ``b``.
+
+    ``as_of``, on or after cutoff, is the last release date to use, and cutoff
+    without it. Reports loaded in bulk need it: they carry the date of the load,
+    later than cutoff, and would count as missing. A fit that must repeat what
+    was known at cutoff goes without it.
     """
     return _monthly_rate.fit_monthly(
         reports, history_start=history_start, cutoff=cutoff, options=options, b=b,
-        b_bounds=b_bounds, start=start, stop=stop, weights=weights)
+        b_bounds=b_bounds, start=start, stop=stop, weights=weights, as_of=as_of)
 
 
 def fit_interval_rate(
@@ -167,15 +174,16 @@ def fit_interval_rate(
     options: RateTimeOptions, b: float | None = None,
     b_bounds: tuple[float, float] | None = None, start: date | None = None,
     stop: date | None = None, weights: Iterable[tuple[date, float]] | None = None,
+    as_of: date | None = None,
 ) -> IntervalRateFit:
     """Fit Arps to active rates at the midpoints of declared periods of any length.
 
-    As ``fit_monthly_rate_window``, with ``weights`` keyed by the period start date.
+    As ``fit_monthly_rate_window``, ``as_of`` included, with ``weights`` keyed by the period start date.
     ``"soft_l1"`` needs a declared ``b``.
     """
     return _monthly_rate.fit_interval(
         reports, periods=periods, history_start=history_start, cutoff=cutoff, options=options,
-        b=b, b_bounds=b_bounds, start=start, stop=stop, weights=weights)
+        b=b, b_bounds=b_bounds, start=start, stop=stop, weights=weights, as_of=as_of)
 
 
 @_refuses_removed_arguments("decline.fit_monthly_rate_duong")
@@ -183,11 +191,12 @@ def fit_monthly_rate_duong(
     reports, *, history_start: date, cutoff: date, options: DuongRateOptions,
     start: date | None = None, stop: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
+    as_of: date | None = None,
 ) -> DuongRateFit:
-    """Fit an explicitly anchored Duong curve to monthly active rates."""
+    """Fit an explicitly anchored Duong curve to monthly active rates. ``as_of`` as in ``fit_monthly_rate_window``."""
     return _monthly_rate.fit_duong(
         reports, history_start=history_start, cutoff=cutoff, options=options, start=start,
-        stop=stop, weights=weights)
+        stop=stop, weights=weights, as_of=as_of)
 
 
 @_refuses_removed_arguments("decline.compare_monthly_rate_curves")
@@ -196,6 +205,7 @@ def compare_monthly_rate_curves(
     candidates: Iterable[ArpsRateCandidate | DuongRateCandidate],
     test_weights: Iterable[tuple[date, float]] | None = None, start: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
+    as_of: date | None = None,
 ) -> RateCurveComparison:
     """Fit declared curves before test_start and report their errors on later months.
 
@@ -205,10 +215,15 @@ def compare_monthly_rate_curves(
     [test_start, test_stop) as reported by test_stop. ``test_weights`` are
     (month, weight) pairs, one per usable test month; None weighs every month 1.
     Curves are not ranked. ``DuongRateCandidate`` is experimental.
+
+    ``as_of``, on or after test_stop, is one last release date for the fits and
+    the errors: use it with reports loaded in bulk. The fits then see revisions
+    published after test_start, so the errors are no longer those of a forecast
+    made on that date.
     """
     return _rate_curve_comparison.compare(
         reports, history_start=history_start, test_start=test_start, test_stop=test_stop,
-        candidates=candidates, test_weights=test_weights, start=start, weights=weights)
+        candidates=candidates, test_weights=test_weights, start=start, weights=weights, as_of=as_of)
 
 
 def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,
@@ -275,6 +290,33 @@ class RatePoint:
     rate_bbl_day: float
 
 
+def _not_a_rate_point(point, index, field=None):
+    problem = f"points[{index}].at is {shown(point.at)}" if type(point) is RatePoint else (
+        f"points[{index}] is {shown(point)}")
+    return WellkitError(f"points must be RatePoint records with datetime.date values, but {problem}",
+                        code="invalid_observation", field=field)
+
+
+@contextmanager
+def _naming_the_point(points):
+    """Complete a kernel refusal that gives only its code with the first point that is not valid."""
+    try:
+        yield
+    except WellkitError as error:
+        if str(error).lower() == error.code:
+            for index, point in enumerate(points):
+                for name, value in vars(point).items():
+                    if name == "at":
+                        wrong = type(value) is not date and "a datetime.date without time"
+                    else:
+                        wrong = not (_exponential._finite_number(value) and value >= 0) and (
+                            "a finite number of 0 or more")
+                    if wrong:
+                        error.args = (f"{error}: points[{index}].{name} must be {wrong}, got {shown(value)}",)
+                        raise
+        raise
+
+
 def _window_rate_points(points, start, stop):
     _windowed.validate_window(start, stop)
     rows = []
@@ -285,8 +327,7 @@ def _window_rate_points(points, start, stop):
         raise
     for index, point in enumerate(items):
         if type(point) is not RatePoint or type(point.at) is not date:
-            raise WellkitError("points must be RatePoint records with datetime.date values",
-                               code="invalid_observation", field=f"points[{index}]")
+            raise _not_a_rate_point(point, index, f"points[{index}]")
         if start <= point.at < stop:
             rows.append((index, point.at, point.rate_bbl_day))
     return rows
@@ -496,7 +537,9 @@ def _explain_free_b(error, spec, rows, *, origin, window=None, basis=None):
                "outside_declared_bdf_window": "points",
                "free_b_requires_empirical_bdf": "basis",
                "invalid_basis": "basis"}.get(reason, "points"),
-              {"date_required": "origin, bdf_since, bdf_until and point dates must be datetime.date",
+              {"date_required": "origin, bdf_since, bdf_until and point dates must be datetime.date" + next(
+                  (f", got {shown(at)} in points[{i}]" for i, (at, _) in enumerate(rows)
+                   if type(at) is not date), ""),
                "invalid_bdf_window": f"bdf_until ({until}) must be on or after bdf_since ({since})",
                "outside_declared_bdf_window": f"every point must be dated in [{since}, {until}]",
                "free_b_requires_empirical_bdf":
@@ -545,9 +588,9 @@ def _day_offsets(points, origin):
     if type(origin) is not date:
         raise WellkitError("origin must be datetime.date without time", code='invalid_date')
     pairs = []
-    for point in _iterable(points, "points", code="invalid_observation"):
+    for index, point in enumerate(_iterable(points, "points", code="invalid_observation")):
         if type(point) is not RatePoint or type(point.at) is not date:
-            raise WellkitError("points must be RatePoint records with datetime.date values", code='invalid_observation')
+            raise _not_a_rate_point(point, index)
         pairs.append(((point.at - origin).days, point.rate_bbl_day))
     return tuple(pairs)
 
@@ -563,8 +606,7 @@ def _points_in_window(points, start, stop):
         raise
     for index, point in enumerate(items):
         if type(point) is not RatePoint or type(point.at) is not date:
-            raise WellkitError("points must be RatePoint records with datetime.date values",
-                               code="invalid_observation", field=f"points[{index}]")
+            raise _not_a_rate_point(point, index, f"points[{index}]")
         if (start is None or point.at >= start) and (stop is None or point.at < stop):
             rows.append((index, point))
     return rows
@@ -609,10 +651,11 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
         _check_free_b(spec)
     pairs = _day_offsets(points, origin)
     if kind is RateTimeFixedB:
-        fitted = _rate_time.fit_rate_time(
-            pairs, anchor=0, b=spec.b, reference_rate=spec.reference_rate_bbl_day,
-            rate_bounds=spec.rate_bounds_bbl_day, decline_bounds=spec.decline_bounds_per_day,
-            missing="raise")
+        with _naming_the_point([RatePoint(origin, rate) for _, rate in pairs]):
+            fitted = _rate_time.fit_rate_time(
+                pairs, anchor=0, b=spec.b, reference_rate=spec.reference_rate_bbl_day,
+                rate_bounds=spec.rate_bounds_bbl_day, decline_bounds=spec.decline_bounds_per_day,
+                missing="raise")
         return RateTimeFit("solved", Arps(origin, fitted.initial_rate, fitted.decline, fitted.b),
                            "transformed_fixed_b_sse", float(fitted.transformed_sse),
                            fitted.active_constraints, ())
@@ -673,9 +716,10 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
              basis: str) -> LateFit:
     """Fit the declared late boundary-dominated Fetkovich branch to dated rates in [bdf_since, bdf_until]."""
     rows = []
-    for point in _iterable(points, "points", code="invalid_observation"):
+    for index, point in enumerate(_iterable(points, "points", code="invalid_observation")):
         if type(point) is not RatePoint:
-            raise WellkitError("points must be RatePoint records", code='invalid_observation')
+            raise WellkitError(f"points must be RatePoint records, but points[{index}] is {shown(point)}",
+                               code='invalid_observation')
         rows.append((point.at, point.rate_bbl_day))
     kind = type(spec)
     if kind is RateTimeFixedB:
@@ -685,11 +729,12 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
             raise _late.FetkovichError("invalid_bdf_window")
         if any(type(at) is date and at > bdf_until for at, _ in rows):
             raise _late.FetkovichError("outside_declared_bdf_window")
-        fitted = _late.fit_late(
-            rows, origin=origin, bdf_since=bdf_since, b=spec.b, basis=basis,
-            reference_rate_bbl_day=spec.reference_rate_bbl_day,
-            rate_bounds_bbl_day=spec.rate_bounds_bbl_day,
-            decline_bounds_per_day=spec.decline_bounds_per_day)
+        with _naming_the_point([RatePoint(*row) for row in rows]):
+            fitted = _late.fit_late(
+                rows, origin=origin, bdf_since=bdf_since, b=spec.b, basis=basis,
+                reference_rate_bbl_day=spec.reference_rate_bbl_day,
+                rate_bounds_bbl_day=spec.rate_bounds_bbl_day,
+                decline_bounds_per_day=spec.decline_bounds_per_day)
         return LateFit("solved", "b_fixed", fitted.model, fitted.rate_sse_bbl2_day2,
                        fitted.transformed_fit.active_constraints, fitted.diagnostics, None, None)
     if kind is LateFreeB:
@@ -755,24 +800,27 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
     pairs = []
     for point in _iterable(points, "points", code="invalid_observation"):
         if type(point) is not CumulativePoint:
-            raise WellkitError("points must be CumulativePoint records", code='invalid_observation')
+            raise WellkitError(f"points must be CumulativePoint records, but points[{len(pairs)}] is "
+                               f"{shown(point)}", code='invalid_observation')
         pairs.append({"cumulative_bbl": point.cumulative_bbl, "rate_bbl_day": point.rate_bbl_day})
     if bounds is None:
-        result = _cumulative.fit_rate_cumulative(
-            pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
-            rate_unit="bbl/d", cumulative_unit="bbl")
+        with _naming_the_point([CumulativePoint(**pair) for pair in pairs]):
+            result = _cumulative.fit_rate_cumulative(
+                pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
+                rate_unit="bbl/d", cumulative_unit="bbl")
     elif type(bounds) is RateCumulativeBounds:
         try:
             q0_bounds = list(bounds.q0_bounds_bbl_day)
             decline_bounds = list(bounds.decline_bounds_per_day)
         except TypeError as exc:
             raise _cumulative.RateCumulativeError("invalid_constraints") from exc
-        result = _cumulative_active.fit_rate_cumulative(
-            pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
-            rate_unit="bbl/d", cumulative_unit="bbl",
-            q0_bounds_bbl_day=q0_bounds,
-            minimum_fitted_rate_bbl_day=bounds.minimum_fitted_rate_bbl_day,
-            decline_bounds_per_day=decline_bounds)
+        with _naming_the_point([CumulativePoint(**pair) for pair in pairs]):
+            result = _cumulative_active.fit_rate_cumulative(
+                pairs, cumulative_origin_bbl=cumulative_origin_bbl, fixed_b=b,
+                rate_unit="bbl/d", cumulative_unit="bbl",
+                q0_bounds_bbl_day=q0_bounds,
+                minimum_fitted_rate_bbl_day=bounds.minimum_fitted_rate_bbl_day,
+                decline_bounds_per_day=decline_bounds)
     else:
         raise WellkitError("bounds must be None or RateCumulativeBounds", code='invalid_constraints')
     return RateCumulativeFit(

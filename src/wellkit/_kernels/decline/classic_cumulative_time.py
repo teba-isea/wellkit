@@ -6,7 +6,7 @@ from datetime import date
 from math import expm1, fsum, hypot, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
-from ..._validation import _iterable
+from ..._validation import _iterable, point_out, shown
 from ..._removed import refuse_free_cumulative_b
 from ._identification import on_bound
 from ._least_squares import dependencies
@@ -117,10 +117,14 @@ def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, 
     previous_total = datum
     for index, point in enumerate(_iterable(points, "points", code="invalid_observations")):
         if type(point) is not CumulativeTimePoint:
-            raise WellkitError("expected CumulativeTimePoint observations",
+            raise WellkitError(f"expected CumulativeTimePoint observations, got {shown(point)} in points[{index}]",
                                code="invalid_observations", field=f"points[{index}]")
-        elapsed = (_date(point.at) - origin).days
-        total = _number(point.cumulative_bbl, "cumulative_bbl")
+        try:
+            elapsed = (_date(point.at) - origin).days
+            total = _number(point.cumulative_bbl, "cumulative_bbl")
+        except WellkitError as error:
+            point_out(error, f"points[{index}]")
+            raise
         if elapsed < 0 or (previous is not None and elapsed <= previous):
             raise WellkitError(f"points[{index}].at must be on or after origin {origin} and after "
                                f"the previous date, got {point.at}", code="invalid_times",

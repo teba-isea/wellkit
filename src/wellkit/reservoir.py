@@ -34,6 +34,7 @@ from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
 from ._warnings import _mark_tiers
+from ._validation import _each
 
 __stability__ = "stable"
 
@@ -250,7 +251,7 @@ def _number(value, code: str, field: str, unit: str, *, positive: bool = False,
                 return result
             shown = repr(result)
     else:
-        shown = f"a {type(value).__name__}"
+        shown = _shown(value)
     context = dict(value=value if type(value) is float and isfinite(value) else None, unit=unit)
     if positive or minimum is not None:
         context["limit"] = 0.0
@@ -787,15 +788,15 @@ def aquifer_response(times_d: tuple[float, ...], *,
                                     max_cells=exterior.max_cells, max_modes=exterior.max_modes)
         pairs, change = [(s.time_D, s.response_D) for s in r.samples], r.mesh_change_D
     elif type(exterior) is InfiniteAquifer and inner_boundary == "pressure_step":
-        rows = [wd_infinite_pressure(t, relative_tolerance=exterior.relative_tolerance,
-                                     max_cells=exterior.max_cells) for t in times]
+        rows = _each(times, "times_d", lambda t: wd_infinite_pressure(
+            t, relative_tolerance=exterior.relative_tolerance, max_cells=exterior.max_cells))
         pairs = [(row.t_d, row.wd) for row in rows]
         change = max((row.absolute_mesh_change for row in rows), default=0.0)
     elif type(exterior) is InfiniteAquifer:
         if exterior != InfiniteAquifer():
             raise _ValueRejection("controls_not_used", "exterior", exterior,
                                   "default InfiniteAquifer controls for constant rate")
-        values = [constant_rate_pressure_dimensionless(t) for t in times]
+        values = _each(times, "times_d", constant_rate_pressure_dimensionless)
         pairs = [(float(t), v) for t, v in zip(times, values)]
         change = None
     else:

@@ -6,13 +6,14 @@ import math
 from .polygon_mask import _area, _orient, _polygon
 from ..._errors import _number_text
 from .subtract_aligned import GridError, _grid
+from ..._validation import _each
 
 
 def _edges(values, centers, field, unit):
     if type(values) is not list or len(values) != len(centers)+1:
         raise GridError('invalid_edges', field, values, f'exactly {len(centers)+1} cell edges', unit=unit)
-    converted = []
-    for value in values:
+
+    def coordinate(value):
         if type(value) not in (int, float):
             raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit)
         try:
@@ -21,7 +22,9 @@ def _edges(values, centers, field, unit):
             raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit) from None
         if not math.isfinite(value):
             raise GridError('invalid_number', field, value, 'a finite coordinate', unit=unit)
-        converted.append(Fraction.from_float(value))
+        return Fraction.from_float(value)
+
+    converted = list(_each(values, field, coordinate))
     if any(b <= a for a, b in zip(converted, converted[1:])):
         pair = next((a, b) for a, b in zip(converted, converted[1:]) if b <= a)
         raise GridError('invalid_edges', field, pair, 'strictly increasing edges', unit=unit)

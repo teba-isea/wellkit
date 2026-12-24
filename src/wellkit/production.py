@@ -33,7 +33,7 @@ from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._removed import refuse_removed_member as _refuse_removed_member
 from ._removed import refuse_removed_method as _refuse_removed_method
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
-from ._validation import _iterable
+from ._validation import _iterable, point_out, shown
 from ._warnings import _experimental_property, _mark_tiers
 
 __stability__ = "stable"
@@ -436,12 +436,12 @@ def forecast_monthly_with_availability(
     fraction = _availability_fraction(future_fraction)
     observations = []
     hours = {}
-    for row in _iterable(history, "history", code="invalid_observation"):
+    for index, row in enumerate(_iterable(history, "history", code="invalid_observation")):
         if not isinstance(row, AvailabilityVolume) or not isinstance(
             row.observation, decline.MonthlyVolume
         ):
             raise WellkitError(
-                "history must contain AvailabilityVolume records",
+                f"history must contain AvailabilityVolume records, but history[{index}] is {shown(row)}",
                 code="invalid_observation",
             )
         obs = row.observation
@@ -458,11 +458,12 @@ def forecast_monthly_with_availability(
         if active is not None:
             if not _finite_number(active) or not 0 <= active <= calendar_hours:
                 raise WellkitError(
-                    f"hours must fit the calendar month {obs.month}", code="invalid_availability"
+                    f"hours must fit the calendar month {obs.month}: expected 0 to "
+                    f"{calendar_hours}, got {shown(active)}", code="invalid_availability"
                 )
             if active == 0 and obs.volume_bbl > 0:
                 raise WellkitError(
-                    f"positive volume with zero hours in {obs.month}", code="invalid_availability"
+                    f"positive volume with zero hours in {obs.month}: {obs.volume_bbl} bbl", code="invalid_availability"
                 )
         if active is None or active == 0:
             omitted.append(obs.month)
@@ -543,14 +544,15 @@ def project_monthly_from_recent_rates(
     active = Fraction(fraction)
     rates = (last_rate, prior_rate * active, prior_rate * (1 - active))
     rows = []
-    for weight in weights:
+    for index, weight in enumerate(weights):
         if (
             not isinstance(weight, (tuple, list))
             or len(weight) != 3
             or not all(_finite_number(value) and value >= 0 for value in weight)
         ):
             raise WellkitError(
-                "expected triples of finite nonnegative coefficients",
+                f"expected triples of finite nonnegative coefficients, got {shown(weight)} "
+                f"in coefficients[{index}]",
                 code="invalid_coefficients",
             )
         end = _next(begin)
@@ -836,10 +838,10 @@ class VolumeInterval:
 def _check_interval_volume(volume: float, scale: float) -> None:
     if not _finite_number(volume) or volume < 0:
         raise WellkitError(
-            "expected a finite nonnegative volume", code="invalid_volume"
+            f"expected a finite nonnegative volume, got {shown(volume)}", code="invalid_volume"
         )
     if not _finite_number(scale) or scale <= 0:
-        raise WellkitError("scale must be finite and positive", code="invalid_scale")
+        raise WellkitError(f"scale must be finite and positive, got {shown(scale)}", code="invalid_scale")
     if float(scale) == 0:
         raise WellkitError("scale is below floating-point range", code="invalid_scale")
     _nonnegative_float(volume)
@@ -861,13 +863,18 @@ def volume_prediction_interval(
     ):
         raise WellkitError("coverage must be in (0, 1)", code="invalid_coverage")
     errors = []
-    for row in _iterable(calibration, "calibration", code="invalid_observation"):
+    for index, row in enumerate(_iterable(calibration, "calibration", code="invalid_observation")):
         if not isinstance(row, VolumeCalibration):
             raise WellkitError(
-                "expected VolumeCalibration records", code="invalid_observation"
+                f"expected VolumeCalibration records, got {shown(row)} in calibration[{index}]",
+                code="invalid_observation",
             )
-        _check_interval_volume(row.forecast_bbl, row.scale_bbl)
-        _check_interval_volume(row.observed_bbl, row.scale_bbl)
+        try:
+            _check_interval_volume(row.forecast_bbl, row.scale_bbl)
+            _check_interval_volume(row.observed_bbl, row.scale_bbl)
+        except WellkitError as error:
+            point_out(error, f"calibration[{index}]")
+            raise
         error = (
             Fraction(float(row.observed_bbl)) - Fraction(float(row.forecast_bbl))
         ) / Fraction(float(row.scale_bbl))
@@ -876,7 +883,7 @@ def volume_prediction_interval(
     rank = (n + 1) * (1 - Fraction(str(float(coverage)))) // 2
     if rank == 0:
         raise WellkitError(
-            "too few calibration observations for finite ranks",
+            f"too few calibration observations for finite ranks, got {n}",
             code="insufficient_data",
         )
     errors.sort()

@@ -6,6 +6,7 @@ from math import fsum, hypot, isfinite, sqrt
 from typing import Literal
 
 from ..._errors import WellkitError
+from ..._validation import _iterable
 from ._least_squares import _run, dependencies
 from .duong import Duong
 from .historical_rate_window import (
@@ -204,9 +205,9 @@ def _rate_errors(residuals, weights):
 
 def fit(reports, *, history_start, cutoff, options, window_start=None, window_stop=None,
         age_window_days=None, last_n=None, weights=None, half_life_months=None,
-        base_weight="uniform", primary=FitStart(), alternatives=()) -> DuongRateFit:
+        base_weight="uniform", primary=FitStart(), alternatives=(), as_of=None) -> DuongRateFit:
     """Fit anchored Duong rates to a release-isolated monthly window."""
-    from ..production_clock import prepare_monthly_history
+    from ..production_clock import _why_too_few, prepare_monthly_history
 
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n)
@@ -219,7 +220,8 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         half_life_months = _number(half_life_months, "half_life_months", "invalid_weights")
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
-    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
+    reports = tuple(_iterable(reports, "reports", code="invalid_history"))
+    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff, as_of=as_of)
     rows, factors, start, stop, exclusions = _select(
         history, left=left, right=right, age_window=age_window, cutoff=cutoff,
         weights=weights, last_n=last_n)
@@ -238,7 +240,8 @@ def fit(reports, *, history_start, cutoff, options, window_start=None, window_st
         raise WellkitError("retained midpoints must follow the Duong origin", code="invalid_origin",
                            context={**context, "origin": options.origin.isoformat()})
     if len(rows) < required:
-        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
+        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}"
+                           + _why_too_few(exclusions, reports, as_of or cutoff),
                            code="insufficient_data", context=context)
     rates = tuple(row.active_rate for row in rows)
     if not all(map(isfinite, rates)):

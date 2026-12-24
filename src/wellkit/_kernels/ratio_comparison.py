@@ -8,7 +8,7 @@ from .. import ratio_fit as rf
 from .._errors import WellkitError, _naming
 from .comparison import (ComparisonFailure, _candidates, _error_measures, _items, _test_weights,
                          _window)
-from .production_clock import _months, _report_data, _reports_at_release
+from .production_clock import _months, _release_limit, _report_data, _reports_at_release
 
 _FIT_FAILURES = ("insufficient_history", "ratio_domain", "degenerate_fit", "fit_failed",
                  "numeric_range")
@@ -146,11 +146,12 @@ def _outcome(candidate, history, scored, weights, multiplier):
 
 
 def compare(kind, primary, associated, *, gas_basis, history_start, test_start, test_stop,
-            candidates, test_weights, prior_primary_volume) -> rf.RatioComparison:
+            candidates, test_weights, prior_primary_volume, as_of) -> rf.RatioComparison:
     rf._choice(kind, tuple(rf._RATIO_UNITS), "kind", "invalid_kind")
     gas_basis = rf._gas_standard(gas_basis)
     prior = rf._number(prior_primary_volume, "prior_primary_volume", "invalid_primary")
     _window(history_start, test_start, test_stop)
+    test_release = _release_limit(as_of, test_stop, "test_stop")
     candidates = _candidates(candidates, (rf.RatioCandidate,))
     for index, candidate in enumerate(candidates):
         name = f"candidates[{index}]"
@@ -161,9 +162,9 @@ def compare(kind, primary, associated, *, gas_basis, history_start, test_start, 
     associated = tuple(_items(associated, "associated", "invalid_history"))
     multiplier = rf._SCF_PER_MMSCF if kind in ("CGR", "WGR") else 1
     training = tuple(_sample(primary, associated, history_start, test_start, multiplier,
-                             as_of=test_start))
+                             as_of=as_of or test_start))
     history = _training(kind, gas_basis, prior, training)
-    reserved = _sample(primary, associated, test_start, test_stop, multiplier, as_of=test_stop)
+    reserved = _sample(primary, associated, test_start, test_stop, multiplier, as_of=test_release)
     needs_cumulative = any(candidate.domain == "cumulative" for candidate in candidates)
     evaluation = tuple(_reserve(reserved, history, test_start, test_stop, needs_cumulative))
     scored = tuple(entry for entry in evaluation if entry[0].scored)

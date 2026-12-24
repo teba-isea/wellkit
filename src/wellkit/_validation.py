@@ -1,5 +1,7 @@
 """Shape checks for inputs accepted by the public API."""
 
+from collections import Counter
+
 from ._errors import WellkitError
 
 
@@ -11,12 +13,38 @@ def _iterable(value, name, *, code: str | None = None):
 
 
 def _pairs(values, name, *, code: str | None = None):
-    for row in _iterable(values, name, code=code):
+    for index, row in enumerate(_iterable(values, name, code=code)):
         try:
             left, right = row
         except (TypeError, ValueError) as exc:
-            raise WellkitError(f"{name} must contain pairs", code=code) from exc
+            raise WellkitError(f"{name} must contain pairs, got {shown(row)} in {name}[{index}]", code=code) from exc
         yield left, right
+
+
+def point_out(error, place):
+    """Say in a refusal which row it is about. The code, field and context do not change."""
+    if error.args and place not in str(error.args[0]):
+        error.args = (f"{error.args[0]} ({place})", *error.args[1:])
+
+
+def _each(values, name, check):
+    """``check`` every item of a sequence, naming the position of the one it refuses."""
+    checked = []
+    for index, value in enumerate(values):
+        try:
+            checked.append(check(value))
+        except WellkitError as error:
+            point_out(error, f"{name}[{index}]")
+            raise
+    return tuple(checked)
+
+
+def why_excluded(exclusions):
+    """End a refusal with how many observations were left out and why. ``exclusions`` are (row, reason) pairs."""
+    reasons = Counter(reason for _, reason in exclusions).most_common()
+    if not reasons:
+        return ". None was excluded"
+    return f". Excluded {len(exclusions)}: " + ", ".join(f"{count} {reason}" for reason, count in reasons)
 
 
 def shown(value):

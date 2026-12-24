@@ -7,6 +7,7 @@ from .._errors import WellkitError
 from .._validation import _iterable, shown
 from .decline.arps_general import _log_ratio
 from .decline.arps_monthly import _finite_number
+from .._validation import _each
 
 
 def number(value, field, *, low=None, high=None, code="invalid_statistical_input"):
@@ -24,7 +25,7 @@ def vector(values, length, field):
     if len(values) != length:
         raise WellkitError(f"{field} requires {length} entries, got {len(values)}",
                            code="invalid_statistical_input", field=field)
-    return tuple(number(value, field) for value in values)
+    return _each(values, field, lambda value: number(value, field))
 
 
 def finite(value):

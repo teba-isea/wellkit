@@ -9,7 +9,7 @@ from math import isfinite
 from typing import Literal, TypedDict
 
 from .._errors import WellkitError, _naming
-from .._validation import _iterable, shown
+from .._validation import _iterable, shown, why_excluded
 from ..production import _availability_fraction
 from .decline.arps_monthly import _next
 from .series.calendar import Period
@@ -214,18 +214,48 @@ def _divide(value, days):
     return result
 
 
+def _release_limit(as_of, cutoff, name="cutoff"):
+    """The last release date to use: ``as_of``, or ``cutoff`` without one."""
+    if as_of is None:
+        return cutoff
+    if type(as_of) is not date or as_of < cutoff:
+        raise WellkitError(f"as_of must be a date on or after {name} {cutoff}, got {shown(as_of)}",
+                           code="invalid_history", field="as_of")
+    return as_of
+
+
+def _why_too_few(exclusions, reports, limit):
+    """How many observations a fit left out, why, and which of them a later ``as_of`` would bring back.
+
+    ``exclusions`` are (month or period, reason) pairs, and ``reports`` a sequence.
+    """
+    absent = {getattr(row, "start", row) for row, reason in exclusions if reason == "missing_report"}
+    late = {getattr(report, "month", None) or report.start for report in reports if report.available_on > limit}
+    text = why_excluded(exclusions)
+    if found := len(absent & late):
+        text += f". {found} of them {'has a report' if found == 1 else 'have reports'} released after {limit}: " \
+                "as_of sets the last release date to use"
+    return text
+
+
+def _refuse_report(report, index, kind):
+    problem = (f"{shown(report)} is not one" if not isinstance(report, kind) else
+               f"its available_on is {shown(report.available_on)}")
+    raise WellkitError(f"expected {kind.__name__} with a release date, but in reports[{index}] {problem}",
+                       code="invalid_history", field="reports" if kind is MonthlyReport else None)
+
+
 def _reports_at_release(reports, start, stop, as_of):
     latest = {}
     releases = set()
-    for report in _iterable(reports, "reports", code="invalid_history"):
+    for index, report in enumerate(_iterable(reports, "reports", code="invalid_history")):
         if not isinstance(report, MonthlyReport) or type(report.available_on) is not date:
-            raise WellkitError("expected MonthlyReport with a release date", code="invalid_history",
-                               field="reports")
+            _refuse_report(report, index, MonthlyReport)
         if report.available_on > as_of:
             continue
         month = report.month
         if type(month) is not date or month.day != 1:
-            raise WellkitError(f"report month must be the first day of a month, got {shown(month)}",
+            raise WellkitError(f"report month must be the first day of a month, got {shown(month)} in reports[{index}]",
                                code="invalid_history", field="month")
         if not start <= month < stop:
             continue
@@ -253,12 +283,8 @@ def prepare_monthly_history(
     if start.day != 1:
         raise WellkitError(f"start must be the first day of a month, got {start}",
                            code="invalid_history", field="start")
-    if as_of is None:
-        as_of = cutoff
-    elif type(as_of) is not date or as_of < cutoff:
-        raise WellkitError(f"as_of must be a date on or after cutoff {cutoff}, got {shown(as_of)}",
-                           code="invalid_history", field="as_of")
-    elif as_of > cutoff and cutoff.day != 1:
+    as_of = _release_limit(as_of, cutoff)
+    if as_of > cutoff and cutoff.day != 1:
         raise WellkitError(f"cutoff must be the first day of a month when as_of is later, got {cutoff}",
                            code="invalid_history", field="cutoff")
 
@@ -285,16 +311,19 @@ def prepare_monthly_history(
 
 def prepare_interval_history(
     reports: Iterable[IntervalReport], *, periods: Iterable[Period], start: date, cutoff: date,
+    as_of: date | None = None,
 ) -> tuple[IntervalHistoryRow, ...]:
-    """Normalize a declared partition of [start, cutoff) using releases through cutoff."""
+    """Normalize a declared partition of [start, cutoff) using releases through as_of (default cutoff)."""
     if type(start) is not date or type(cutoff) is not date or cutoff <= start:
         raise WellkitError(f"history needs dates with start < cutoff, got {start!r} and {cutoff!r}",
                            code="invalid_history")
+    as_of = _release_limit(as_of, cutoff)
     grid = {}
     cursor = start
-    for period in _iterable(periods, "periods", code="invalid_history"):
+    for index, period in enumerate(_iterable(periods, "periods", code="invalid_history")):
         if not isinstance(period, Period):
-            raise WellkitError("expected a declared Period", code="invalid_history")
+            raise WellkitError(f"expected a declared Period, got {shown(period)} in periods[{index}]",
+                               code="invalid_history")
         if period.start < cursor:
             raise WellkitError(f"periods cannot overlap or precede start, expected {cursor}, got {period.start}",
                                code="invalid_history", field="periods")
@@ -312,13 +341,14 @@ def prepare_interval_history(
 
     latest = {}
     releases = set()
-    for report in _iterable(reports, "reports", code="invalid_history"):
+    for index, report in enumerate(_iterable(reports, "reports", code="invalid_history")):
         if not isinstance(report, IntervalReport) or type(report.available_on) is not date:
-            raise WellkitError("expected IntervalReport with a release date", code="invalid_history")
-        if report.available_on > cutoff:
+            _refuse_report(report, index, IntervalReport)
+        if report.available_on > as_of:
             continue
         if type(report.start) is not date or type(report.stop) is not date or report.start >= report.stop:
-            raise WellkitError(f"report requires dates with start < stop, got {report.start!r} and {report.stop!r}",
+            raise WellkitError(f"report requires dates with start < stop, got {report.start!r} and {report.stop!r} "
+                               f"in reports[{index}]",
                                code="invalid_history", field="reports")
         if report.stop <= start or report.start >= cutoff:
             continue

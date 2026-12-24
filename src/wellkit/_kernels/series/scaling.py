@@ -1,6 +1,6 @@
 """Explicit series scaling and declared multiplicative unit conversions."""
-from ..._validation import _iterable
-from ._error import SeriesError
+from ..._validation import _iterable, point_out
+from ._error import SeriesError, refused
 from dataclasses import dataclass
 from math import isfinite
 from typing import Iterable
@@ -14,13 +14,13 @@ def _label(value):
 
 def _number(value):
     if type(value) not in (int, float):
-        raise SeriesError("invalid_number")
+        raise refused("invalid_number", value, "a finite int or float")
     try:
         value = float(value)
     except OverflowError as exc:
-        raise SeriesError("invalid_number") from exc
+        raise refused("invalid_number", value, "a finite int or float") from exc
     if not isfinite(value):
-        raise SeriesError("invalid_number")
+        raise refused("invalid_number", value, "a finite int or float")
     return value
 
 
@@ -36,7 +36,7 @@ class UnitConversion:
         _label(self.target_unit)
         factor = _number(self.factor)
         if factor <= 0:
-            raise SeriesError("invalid_conversion_factor")
+            raise refused("invalid_conversion_factor", factor, "a factor above 0")
         object.__setattr__(self, "factor", factor)
 
 
@@ -48,15 +48,20 @@ class ScaledSeries:
 
 def _transform(values, factor, unit):
     result = []
-    for value in _iterable(values, "values", code="invalid_iterable"):
-        if value is None:
-            result.append(None)
-            continue
-        value = _number(value)
-        scaled = value * factor
-        if not isfinite(scaled) or (scaled == 0 and value != 0 and factor != 0):
-            raise SeriesError("result_out_of_range")
-        result.append(scaled)
+    try:
+        for value in _iterable(values, "values", code="invalid_iterable"):
+            if value is None:
+                result.append(None)
+                continue
+            value = _number(value)
+            scaled = value * factor
+            if not isfinite(scaled) or (scaled == 0 and value != 0 and factor != 0):
+                raise SeriesError("result_out_of_range",
+                                  f"result_out_of_range: {value!r} times {factor!r} is outside the float range")
+            result.append(scaled)
+    except SeriesError as error:
+        point_out(error, f"values[{len(result)}]")
+        raise
     return ScaledSeries(tuple(result), unit)
 
 

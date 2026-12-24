@@ -1,6 +1,6 @@
 """Explicit keyed comparisons and column reductions of resolved numeric series."""
-from ..._validation import _iterable, _pairs
-from ._error import SeriesError
+from ..._validation import _iterable, _pairs, point_out, shown
+from ._error import SeriesError, refused
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -16,12 +16,12 @@ def _number(value):
     if value is None:
         return None
     if type(value) not in (int, float):
-        raise SeriesError("invalid_value")
+        raise refused("invalid_value", value, "a finite int or float")
     try:
         if not isfinite(float(value)):
-            raise SeriesError("invalid_value")
+            raise refused("invalid_value", value, "a finite int or float")
     except OverflowError as exc:
-        raise SeriesError("invalid_value") from exc
+        raise refused("invalid_value", value, "a finite int or float") from exc
     return Fraction(value)
 
 
@@ -35,15 +35,19 @@ def _float(value):
     return result
 
 
-def _keyed(rows):
+def _keyed(rows, side):
     result = {}
-    for key, value in _pairs(rows, "observations", code="invalid_pairs"):
-        if (type(key) not in (str, int, date)
-                or (type(key) is str and not key.strip())):
-            raise SeriesError("invalid_key")
-        if key in result:
-            raise SeriesError("duplicate_key")
-        result[key] = _number(value)
+    try:
+        for key, value in _pairs(rows, "observations", code="invalid_pairs"):
+            if (type(key) not in (str, int, date)
+                    or (type(key) is str and not key.strip())):
+                raise refused("invalid_key", key, "text, an int or a datetime.date")
+            if key in result:
+                raise SeriesError("duplicate_key", f"duplicate_key: {key} appears more than once")
+            result[key] = _number(value)
+    except SeriesError as error:
+        point_out(error, f"{side}[{len(result)}]")
+        raise
     return result
 
 
@@ -66,7 +70,7 @@ def pearson(left, right, *, min_pairs):
     """
     if type(min_pairs) is not int or min_pairs < 2:
         raise SeriesError("invalid_min_pairs")
-    left, right = _keyed(left), _keyed(right)
+    left, right = _keyed(left, "left"), _keyed(right, "right")
     keys = tuple(k for k, v in left.items()
                  if v is not None and k in right and right[k] is not None)
     if len(keys) < min_pairs:
@@ -112,10 +116,17 @@ def combine_columns(rows, *, columns, operation, null_policy, min_points):
     result = []
     for row in _iterable(rows, "rows", code="invalid_iterable"):
         if not isinstance(row, Mapping):
-            raise SeriesError("mapping_required")
-        if any(c not in row for c in columns):
-            raise SeriesError("missing_column")
-        values = tuple(_number(row[c]) for c in columns)
+            raise SeriesError("mapping_required", f"mapping_required: rows[{len(result)}] is {shown(row)}. "
+                              "Expected a mapping of column names to values")
+        if absent := [c for c in columns if c not in row]:
+            raise SeriesError("missing_column", f"missing_column: rows[{len(result)}] has no {absent[0]!r}")
+        values = []
+        try:
+            for column in columns:
+                values.append(_number(row[column]))
+        except SeriesError as error:
+            point_out(error, f"rows[{len(result)}][{columns[len(values)]!r}]")
+            raise
         valid = [v for v in values if v is not None]
         if len(valid) < min_points or (null_policy == "propagate" and None in values):
             result.append(None)

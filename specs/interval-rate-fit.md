@@ -14,7 +14,8 @@ the initial nominal decline D is in inverse days.
 [Arps (1945)](https://doi.org/10.2118/945228-G).
 
 Keywords `start` and `stop` keep the periods inside [start, stop); a bound that
-cuts a declared period is `invalid_window`. `weights` are (period start, weight)
+cuts a declared period is `invalid_window`. `as_of`, by default the cutoff, is the
+last release date used, as in the [interval history](interval-history.md). `weights` are (period start, weight)
 pairs, exactly one per usable period in the window; 0 excludes and None means all
 1. Weights proportional to reported active days give the exposure weighting. The
 raw residual is predicted midpoint rate minus measured active rate. The loss,

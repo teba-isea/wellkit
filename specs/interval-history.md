@@ -17,9 +17,10 @@ nonnegative when supplied. Use `None` for an unknown value. Exposure can be
 fractional and cannot exceed the period length. Zero exposure with positive
 volume is inconsistent.
 
-Discard releases after cutoff before matching reports. Ignore reports wholly
+Discard releases after `as_of` before matching reports. `as_of` is a date on or
+after cutoff and defaults to cutoff. Ignore reports wholly
 outside the declared history. Each other report must match both edges of a
-declared period. The latest release through cutoff wins. Duplicate release
+declared period. The latest release through `as_of` wins. Duplicate release
 dates for a period conflict. The selected release cannot precede the period
 stop. To switch from daily reports to a monthly total, supply the period
 grid and the corresponding reports for that aggregation.

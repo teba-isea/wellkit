@@ -12,7 +12,7 @@ from . import decline, production
 from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
-from ._validation import _iterable
+from ._validation import _iterable, shown
 from ._warnings import _mark_tiers
 
 __stability__ = "stable"
@@ -117,11 +117,11 @@ class ProjectedMonthlyRatios(MonthlyRatios):
         if self.primary_volumes is None:
             return
         pairs = []
-        for pair in _iterable(self.primary_volumes, "primary_volumes", code="invalid_primary"):
+        for index, pair in enumerate(_iterable(self.primary_volumes, "primary_volumes", code="invalid_primary")):
             if type(pair) not in (tuple, list) or len(pair) != 2:
                 raise _ValueRejection("invalid_primary", "primary_volumes", _given(pair), "(month, volume) pairs",
                                       unit="")
-            month = _monthly_label(pair[0])
+            month = _monthly_label(pair[0], f"primary_volumes[{index}]")
             with _naming(month):
                 volume = _checked(pair[1], "primary_volumes", "invalid_primary",
                                   f"a finite volume of 0 or more in {self.primary_volume_unit}",
@@ -174,7 +174,8 @@ def water_cut(*, oil_bbl: float, water_bbl: float) -> float | None:
 def forecast_oil(
     primary: Iterable[decline.MonthlyVolume]
     | production.MonthlyForecast
-    | production.AvailabilityForecast,
+    | production.AvailabilityForecast
+    | production.MonthlyFallbackForecast,
     *,
     gor: ConstantRatio | MonthlyRatios,
     wor: ConstantRatio | MonthlyRatios,
@@ -304,6 +305,9 @@ def _oil_months(primary):
     elif isinstance(primary, production.AvailabilityForecast):
         source = _iterable(primary.rows, "scenario rows", code="invalid_primary")
         row_type = production.ScenarioVolume
+    elif isinstance(primary, production.MonthlyFallbackForecast):
+        source = _iterable(primary.forecast, "forecast", code="invalid_primary")
+        row_type = production.ScenarioVolume
     else:
         yield from _iterable(primary, "primary", code="invalid_primary")
         return
@@ -320,12 +324,13 @@ def _oil_months(primary):
 def _reported_volumes(records, row_type, volume_field, *, phase):
     code = f"invalid_{phase}"
     volumes = {}
-    for row in _iterable(records, phase, code=code):
+    for index, row in enumerate(_iterable(records, phase, code=code)):
         if not isinstance(row, row_type):
-            raise WellkitError(f"{phase} row has the wrong phase or record type", code=code)
+            raise WellkitError(f"{phase}[{index}] has the wrong phase or record type: expected "
+                               f"{row_type.__name__}, got {shown(row)}", code=code)
         if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
             raise WellkitError(f"{phase} volume must cover the full month {row.month}", code=code)
-        month = _monthly_label(row.month)
+        month = _monthly_label(row.month, f"{phase}[{index}]")
         if month in volumes:
             raise WellkitError(f"{phase} month {month} appears more than once", code="duplicate_month")
         with _naming(month):
@@ -333,9 +338,9 @@ def _reported_volumes(records, row_type, volume_field, *, phase):
     return volumes
 
 
-def _monthly_label(month: date) -> date:
+def _monthly_label(month: date, row: str) -> date:
     if type(month) is not date or month.day != 1:
-        raise WellkitError(f"month must be a first-of-month date, got {month!r}",
+        raise WellkitError(f"month must be a first-of-month date, got {shown(month)} in {row}",
                            code="invalid_month", field="month")
     return month
 
@@ -359,10 +364,11 @@ def _ratio_values(spec, kind, primary, basis):
         return dict.fromkeys(primary, value)
 
     values = {}
-    for row in _iterable(spec.values, kind, code="invalid_ratio"):
+    for index, row in enumerate(_iterable(spec.values, kind, code="invalid_ratio")):
         if not isinstance(row, MonthlyRatio):
-            raise WellkitError(f"{kind} requires MonthlyRatio records", code="invalid_ratio")
-        month = _monthly_label(row.month)
+            raise WellkitError(f"{kind} requires MonthlyRatio records, got {shown(row)} in row {index}",
+                               code="invalid_ratio")
+        month = _monthly_label(row.month, f"{kind} row {index}")
         if month in values:
             raise WellkitError(f"{kind} month {month} appears more than once", code="duplicate_month")
         with _naming(month):
@@ -384,7 +390,7 @@ def _ratio_values(spec, kind, primary, basis):
 
 def _number(value, name, code, *, floor=0, strict=False):
     if type(value) not in (int, float):
-        raise WellkitError(f"{name} requires a real number, got {type(value).__name__}", code=code,
+        raise WellkitError(f"{name} requires a real number, got {shown(value)}", code=code,
                            field=name)
     try:
         number = float(value)

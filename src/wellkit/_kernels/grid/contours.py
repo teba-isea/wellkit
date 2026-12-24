@@ -4,6 +4,7 @@ from fractions import Fraction
 from math import isfinite, isnan
 
 from .subtract_aligned import GridError
+from ..._validation import _each
 
 
 def _number(value, field, unit):
@@ -167,7 +168,7 @@ def contours(values, *, x, y, levels, saddle="high", coordinate_unit="", value_u
         grid.append(tuple(parsed))
     if len(grid) != len(y):
         raise GridError('invalid_shape', "values", len(grid), f'exactly {len(y)} rows')
-    levels = tuple(_number(v, "levels", value_unit) for v in levels)
+    levels = _each(levels, 'levels', lambda v: _number(v, 'levels', value_unit))
     if len(set(levels)) != len(levels):
         raise GridError('duplicate_level', "levels", levels, 'distinct levels', unit=value_unit)
     return tuple(line for level in sorted(levels)

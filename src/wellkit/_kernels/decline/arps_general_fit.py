@@ -67,7 +67,7 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
     if zero is not None:
         raise FitError("measured_zero", f"measured zero inside fit window, first in {zero}")
     if len(data.observations) < 3:
-        raise FitError("insufficient_data", "at least three positive monthly observations required")
+        raise FitError("insufficient_data", f"at least three positive monthly observations required, got {len(data.observations)}")
     intervals = [(obs.month, _next(obs.month)) for obs in data.observations]
     scale = max(o.volume_bbl for o in data.observations)
     y = [o.volume_bbl / scale for o in data.observations]

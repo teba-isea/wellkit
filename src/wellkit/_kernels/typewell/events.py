@@ -1,5 +1,5 @@
 """Numeric event lookup on explicit calendar query dates, without alignment."""
-from ..._validation import _iterable
+from ..._validation import _iterable, shown
 from ..._errors import WellkitError
 from bisect import bisect_left
 from dataclasses import dataclass
@@ -71,19 +71,19 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
     dates = set()
     for query in _iterable(queries, "queries", code="invalid_iterable"):
         if type(query) is not date:
-            _fail("invalid_query", "expected datetime.date without time")
+            _fail("invalid_query", f"expected datetime.date without time, got {shown(query)}")
         if query in dates:
             _fail("duplicate_query", "query dates must be unique")
         dates.add(query)
     seen = set()
-    for event in _iterable(events, "events", code="invalid_iterable"):
+    for index, event in enumerate(_iterable(events, "events", code="invalid_iterable")):
         if not isinstance(event, NumericEvent):
-            _fail("invalid_event", "expected NumericEvent")
+            _fail("invalid_event", f"expected NumericEvent, got {shown(event)} in events[{index}]")
         _identity(event.completion_id)
         if event.completion_id not in grouped:
             _fail("unknown_completion", "event completion not in explicit cohort")
         if type(event.at) is not datetime or event.at.tzinfo is not None:
-            _fail("invalid_time", "expected naive datetime in common calendar")
+            _fail("invalid_time", f"expected naive datetime in common calendar, got {shown(event.at)} in events[{index}]")
         key = (event.completion_id, event.at)
         if key in seen:
             _fail("duplicate_event", "duplicate completion/timestamp, including null")
@@ -91,14 +91,15 @@ def fill_events(events: Iterable[NumericEvent], queries: Iterable[date], *,
         value = event.value
         if value is not None:
             if type(value) not in (int, float):
-                _fail("invalid_value", "expected finite int/float or None, excluding bool")
+                _fail("invalid_value", f"expected finite int/float or None, excluding bool, "
+                      f"got {shown(value)} in events[{index}]")
             try:
                 finite = isfinite(value)
                 value = float(value)
             except OverflowError:
                 finite = False
             if not finite:
-                _fail("invalid_value", "event value outside finite float domain")
+                _fail("invalid_value", f"event value outside finite float domain, got {shown(event.value)} in events[{index}]")
             grouped[event.completion_id].append((event.at, value))
         first, last = bounds.get(event.completion_id, (event.at, event.at))
         bounds[event.completion_id] = (min(first, event.at), max(last, event.at))
