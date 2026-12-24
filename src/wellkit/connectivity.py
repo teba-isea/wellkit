@@ -18,7 +18,7 @@ __all__ = ["Injector", "Producer", "PairConnectivity", "ProducerFit", "HoldoutEr
 
 _MAX_PERIODS = 1200
 _MAX_WELLS = 64
-_MAX_PAIRS = 400                # 25 by 16, the largest joint fit timed (under a minute)
+_MAX_PAIRS = 400                # shapes up to 64 by 6 and 6 by 64 were timed
 _STEADY_VARIATION = 0.01       # standard deviation over mean of an injection rate
 _MAX_INFLATION = 10.0          # variance inflation factor between lagged injection rates
 _MAX_WIDTH = 0.3               # widest 95 % interval that still gets a value
@@ -91,7 +91,8 @@ class HoldoutError:
 
     ``model_rmse_rm3_per_day`` and ``distance_rmse_rm3_per_day`` are computed with the
     injection really made in those months; a forecast needs an injection plan instead.
-    ``distance_rmse_rm3_per_day`` is None when any well lacks coordinates.
+    ``distance_rmse_rm3_per_day`` is None when any well lacks coordinates, and then
+    ``distance_reason`` is ``"missing_coordinates"``.
     """
 
     producer: str
@@ -99,6 +100,7 @@ class HoldoutError:
     model_rmse_rm3_per_day: float
     last_rate_rmse_rm3_per_day: float
     distance_rmse_rm3_per_day: float | None
+    distance_reason: str | None
     predicted_rm3_per_day: tuple[float, ...]
 
 
@@ -364,6 +366,7 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
                 model_rmse_rm3_per_day=_rmse(predicted[seen] - actual),
                 last_rate_rmse_rm3_per_day=_rmse(last - actual),
                 distance_rmse_rm3_per_day=allocation,
+                distance_reason=None if weights is not None else "missing_coordinates",
                 predicted_rm3_per_day=tuple(predicted.tolist())))
         holdout = tuple(rows)
     return ConnectivityFit(pairs=tuple(pairs), producers=tuple(matches), holdout=holdout,

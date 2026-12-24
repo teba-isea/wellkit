@@ -64,12 +64,14 @@ def test_held_out_months_are_predicted_and_compared():
     last = liquid["P1"][17]
     assert row.last_rate_rmse_rm3_per_day == pytest.approx(
         np.sqrt(np.mean((np.array(liquid["P1"][18:]) - last) ** 2)))
-    assert row.distance_rmse_rm3_per_day is None          # no coordinates
+    assert row.distance_rmse_rm3_per_day is None
+    assert row.distance_reason == "missing_coordinates"
     injectors = [Injector(name=n, water_rm3_per_day=tuple(v), x_m=100.0 * k, y_m=0.0)
                  for k, (n, v) in enumerate(water.items())]
     producers = [Producer(name="P1", liquid_rm3_per_day=tuple(liquid["P1"]), x_m=50.0, y_m=50.0)]
     (row,) = fit_connectivity(EXACT["period_days"], injectors, producers,
                               holdout_periods=6).holdout
+    assert row.distance_reason is None
     # One producer takes all of every injector; only its factor is fitted.
     total = np.sum(list(water.values()), axis=0)
     observed = np.array(liquid["P1"])

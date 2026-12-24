@@ -37,6 +37,10 @@ Read `connectivity` first. None means the data do not support a value, and `reas
 `slow_response` or `wide_interval`. `lower` and `upper` are still given; they are 0 and 1 for
 `injector_not_varying` and `slow_response`.
 
+The held-out rows compare with repeating the last rate and with sharing by inverse distance. Without
+coordinates on every well, `distance_rmse_rm3_per_day` is None and `distance_reason` is
+`missing_coordinates`.
+
 ## Rejections
 
 | Code | Cause |
@@ -51,6 +55,10 @@ Read `connectivity` first. None means the data do not support a value, and `reas
 | `fit_failed` | The constrained fit did not converge |
 
 ## How far to trust it
+
+Against the published tables of a simulated 5 by 4 field, with Wellkit's own simulator and
+injection rates, the homogeneous case is reproduced within 0.011. The case with two high-permeability
+streaks is matched only approximately: the fit differs by 0.049 on average and up to 0.147.
 
 These results come from [evaluate_connectivity.py](../../evaluation/evaluate_connectivity.py). The
 truth is the steady-state allocation of an independent finite-difference reservoir with 5 injectors,
@@ -90,8 +98,10 @@ weeks with the injection changing every week or every 4 weeks.
 The refusal also withholds good values: on the two-streak field it lowers the returned share from
 49 % to 78 % down to 22 % to 48 %, where the values it removes were mostly right.
 
-**Size.** At most 400 injector-producer pairs. One fit took 3.4 s for 10 by 8 wells and about 45 s
-for 25 by 16, on a laptop that was busy with other work.
+**Size.** At most 400 injector-producer pairs and 64 wells of each kind. One fit took 3.4 s for 10
+injectors by 8 producers over 120 months and about 45 s for 25 by 16. Over 300 months it took 62 s
+for 64 by 6, 137 s for 6 by 64 and 125 to 150 s for 25 by 16 with 10 % noise. These are times on a
+laptop that was busy with other work.
 
 **Injectors that move together.** With one injector following another at 80 % to 100 %, the pairs of
 those two were withheld and no returned value was off by more than 0.1. With every injector

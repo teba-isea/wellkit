@@ -15,7 +15,7 @@ water, optimise injection, model bottomhole pressure changes or decide anything.
 ## Inputs
 
 - `period_days`: the lengths of consecutive periods in days, greater than 0, at least 2 and at most 1200.
-- At most 400 injector-producer pairs, the largest joint fit timed.
+- At most 400 injector-producer pairs.
 - `injectors`: 1 to 64 `Injector(name, water_rm3_per_day, x_m, y_m)`. One average rate per period
   in reservoir m3 per calendar day, finite and at least 0. 0 means the well did not inject. No
   value may be missing.
@@ -111,7 +111,8 @@ injection, so the comparison favours the other two. A forecast needs an injectio
 injector. Each pair has `connectivity` or None, `lower`, `upper` and `reasons`. Each producer has its
 time constant with limits in days, the fitted starting rate, the root mean square error and the fitted
 rates of every fitted period. `holdout` is None without held-out periods; its
-`distance_rmse_rm3_per_day` is None when any well lacks coordinates.
+`distance_rmse_rm3_per_day` is None when any well lacks coordinates, and then `distance_reason`
+is `missing_coordinates`.
 
 The result does not say where the injected water flows, how much oil it moves or when it breaks
 through. It assumes constant bottomhole pressures, no aquifer and no unlisted well.
@@ -129,7 +130,7 @@ All are `WellkitError` with a code, a field and, where a number is at fault, its
 
 - An exact case of two injectors and one producer. Its rates come from the closed form above in
   `Decimal` arithmetic, not from the code under test.
-- The connectivity and time constant tables of two published synthetic cases, a 5 injector and 4
+- The connectivity tables (and streak time constants) of two published synthetic cases, a 5 injector and 4
   producer field, homogeneous and with two high-permeability streaks.
 - Rejections.
 
@@ -138,7 +139,8 @@ report prints well positions, permeabilities, compressibilities and answers, and
 injection rates. So
 Wellkit's own finite-difference reservoir
 ([connectivity_reservoir.py](../evaluation/connectivity_reservoir.py)) and its own injection rates
-reproduce the published connectivities. The report's text gives 40 ft cells and 800 ft between the
+are compared with the published connectivities. The homogeneous case is reproduced. The streak case
+is matched only approximately. The report's text gives 40 ft cells and 800 ft between the
 nearest wells, but its figure has them 10 cells apart; the 800 ft is kept. Porosity, viscosity and
 saturations are not printed. Storage is therefore a tuning number: it was set so that fitted time
 constants match the printed streak ones, and is several times the printed compressibilities. The
