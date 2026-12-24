@@ -14,6 +14,7 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 | [`aquifer_response`](#aquifer_response) | Dimensionless Wd or pD, infinite or sealed exterior | [pvt-aquifer-coverage-contract](../../specs/pvt-aquifer-coverage-contract.md) |
 | [`aquifer_influx`](#aquifer_influx) | Water influx under a boundary pressure history, infinite radial aquifer | [pvt-aquifer-influx](../../specs/pvt-aquifer-influx.md) |
 | [`oil_material_balance`](#oil_material_balance) | Oil originally in place and drive shares, experimental | [oil-material-balance](../../specs/oil-material-balance.md) |
+| [`gas_material_balance`](#gas_material_balance) | Gas originally in place from p/z, experimental | [gas-material-balance](../../specs/gas-material-balance.md) |
 
 Units are SI (Pa, m3, s, m2, Pa*s).
 
@@ -22,7 +23,8 @@ Units are SI (Pa, m3, s, m2, Pa*s).
 and the three horizontal wells warn on their first call: no published case inside
 their accepted range has been checked.
 `forecast_tabulated`, the three radial transient functions, `aquifer_response` and
-`aquifer_influx` are stable. `oil_material_balance` and its records are experimental.
+`aquifer_influx` are stable. `oil_material_balance`,
+`gas_material_balance` and their records are experimental.
 See [API stability](../stability.md).
 
 ## Well specs
@@ -399,5 +401,54 @@ Rejections:
 - A balance outside floating-point range (`model_range`).
 
 The runnable [example](../../examples/oil_material_balance.py) solves a published case, then a synthetic reservoir with properties from `fluids` and an aquifer from `aquifer_influx`. The [specification](../../specs/oil-material-balance.md) has the equations, the limits and the measured error rates.
+
+## `gas_material_balance`
+
+```python
+gas_material_balance(points, *, pressure_error_pa, initial_pressure_error_pa,
+                     production_relative_error, z_relative_error) -> GasMaterialBalance
+```
+
+Gas originally in place from the line of p/z against cumulative gas, for a volumetric reservoir of dry gas. Experimental: the limits that decide what the line proves are Wellkit's own.
+
+**The pressure is the average pressure of the reservoir.** It comes from shut-ins long enough to reach it, taken to the reservoir datum, or from a simulation of the well. A flowing or wellhead pressure is not it, and gives a wrong G that nothing here can detect.
+
+Each `GasMaterialBalancePoint` has `time_s`, `pressure_pa`, `z_factor` and `cumulative_gas_m3`. The first is the initial state, with time and gas at 0. Z is yours: measured, or from [`gas_from_gravity`](fluids.md#gas_from_gravity) or [`sour_gas`](fluids.md#sour_gas). Bscf times 28 316 846.592 gives m³.
+
+The errors are standard deviations. `z_relative_error` is only the part of the error of Z that changes with pressure, because a constant one cancels. It matters most early: 1 % moves G by about 10 % when 10 % of the gas is out.
+
+Read `status` before the number:
+
+| `status` | Meaning |
+| --- | --- |
+| `"consistent_with_volumetric"` | If the pressures are right, a drive you did not consider could lower G by a fifth at most. It needs many accurate points and is rare. It is not an endorsement: short shut-ins give it too |
+| `"conditional"` | There is a number, and it holds only if the reservoir is volumetric and normally pressured. Check it against a volumetric estimate |
+| `"not_determined"` | The estimates are None. `reasons` says why |
+
+| Reason | What to do |
+| --- | --- |
+| `small_pressure_drop`, `wide_interval` | Wait for more depletion, or measure pressure better |
+| `residual_trend` | The points bend. Look for an aquifer, abnormal pressure or bad pressures |
+| `unphysical_estimate` | p/z does not fall, or the line ends before the gas already produced. Check the units and the pressures |
+| `too_few_points` | Fewer than four points after the first. They cannot show a bend |
+| `missing_drive_not_excluded` | Water influx, or rock and water expansion, could explain the points with less gas. Most histories give this one |
+| `scatter_above_errors` | The scatter is larger than the errors you declared, and the limits are already widened |
+
+**Every result carries `pressures_not_verified_as_reservoir_average` in `diagnostics`.** The pressures were taken as reservoir averages and nothing in the points can confirm it. If short shut-ins make every fall of p/z read half as much again as the true one, the line stays perfectly straight and G is 33 % too low, with no reason given. Check the buildup of each test.
+
+`gas_in_place_interval_m3` has 95 % limits for a volumetric reservoir. They cover only the errors you declared. `lowest_gas_in_place_m3` allows for influx and expansion. When it is None the points set no such limit, and the gas could be much less.
+
+**A straight line is not proof.** In simulated reservoirs with an aquifer, between 74 and 100 % of the lines had R² of 0.99 or more once 30 % of the gas was out, and their G was typically 33 to 63 % too high. In a published abnormally pressured field the line looked straight until a third of the gas was out, with G 34 % too high. Of the simulated volumetric reservoirs with good pressures, 95 % had the true G inside the limits.
+
+**What the result does not say.**
+
+- How much water entered, or G with influx or abnormal pressure. No published case that could be read supports either.
+- Whether the shut-ins were too short. That makes G too low, and no status shows it: in simulations 7 % of such histories came as `"consistent_with_volumetric"`, and most of those had the true G outside the limits.
+- How much gas can be recovered.
+- Anything about condensate, or about compartments at different pressures.
+
+Rejections: `invalid_observation`, `invalid_time`, `insufficient_observations` (fewer than two points), `history_limit` (over 1024), `invalid_error` and `model_range`, each with the field.
+
+The runnable [example](../../examples/gas_in_place.py) goes from a sour gas to its gas in place. The [specification](../../specs/gas-material-balance.md) has the cases and the measured error rates.
 
 Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module.

@@ -154,8 +154,10 @@ schema = 1
 "decline.THMHyperbolicTerminal" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
+"fluids.SourGasState" = "experimental"
 "fluids.heavy_oil" = "experimental"
 "fluids.oil_dead_viscosity" = "experimental"
+"fluids.sour_gas" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -654,6 +656,12 @@ purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named
 example = "examples/heavy_oil.py"
 routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
 contracts = ["pvt-heavy-oil"]
+
+[workflows.gas_in_place]
+purpose = "Properties of a gas with CO2, H2S or N2, and gas in place from p/z"
+example = "examples/gas_in_place.py"
+routes = ["fluids.sour_gas", "reservoir.gas_material_balance"]
+contracts = ["pvt-sour-gas", "gas-material-balance"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"

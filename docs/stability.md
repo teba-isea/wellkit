@@ -61,6 +61,8 @@ option marks describe compatibility in the stable modules.
 | `wellkit.fluids.heavy_oil` | Entire export |
 | `wellkit.fluids.HeavyOilState` | Entire export |
 | `wellkit.fluids.oil_dead_viscosity` | Entire export |
+| `wellkit.fluids.sour_gas` | Entire export |
+| `wellkit.fluids.SourGasState` | Entire export |
 | `wellkit.fluids.oil` | When `dead_oil_viscosity_cp` is given |
 
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
@@ -93,6 +95,10 @@ Independent measurements of heavy-oil viscosity were found for few oils, and non
 bubblepoint below 10 °API inside the data. More of either would promote them.
 `wellkit.fluids.oil` is stable without `dead_oil_viscosity_cp`. With it, `oil` warns
 once and `wellkit.call` rejects it with `experimental_operation`; `null` is accepted.
+
+`wellkit.fluids.sour_gas` warns when first accessed. Its largest set of measurements is
+probably the one the method was fitted to, and none was found of the viscosity of a gas
+with H₂S. Independent measurements of Z above 15 % H₂S would promote it.
 
 ### Monthly and interval rate fits
 

@@ -20,7 +20,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.sweep` | Streamlines, travel times, fronts and injector–producer allocation from a flow field | [sweep.md](sweep.md) |
 | `wellkit.fluids` | Oil, water and gas properties from correlations or composition | [fluids.md](fluids.md) |
 | `wellkit.diagnostics` | Water-oil ratio and its derivative, Hall plot of an injector, experimental | [diagnostics.md](diagnostics.md) |
-| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil in place by material balance | [reservoir.md](reservoir.md) |
+| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil and gas in place by material balance | [reservoir.md](reservoir.md) |
 | `wellkit.well` | Pumping wells in field units: pressure from a fluid level and oil inflow from tests | [well.md](well.md) |
 | `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, bench curve, torque, and readings against them | [pcp.md](pcp.md) |
 | `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, and net crude, experimental | [diluent.md](diluent.md) |

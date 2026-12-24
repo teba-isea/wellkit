@@ -337,6 +337,7 @@ PYTHON_ONLY_RECORDS = {
     "decline.THMExponentialTerminal",
     "decline.THMHyperbolicTerminal",
     "fluids.HeavyOilState",
+    "fluids.SourGasState",
     "production.AssumedDeclineForecast",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
