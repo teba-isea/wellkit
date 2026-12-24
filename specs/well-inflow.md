@@ -25,7 +25,7 @@ The constant is R/(g M) for air of 28.9647 g/mol; the source prints 53.34. T is 
 
 Below a reduced pressure of 0.2, about 105 to 136 psia, that correlation has no data, and a well with low casing pressure works there. Z is then a straight line in pressure from 1 at zero pressure to the correlation at 0.2. This is the virial equation cut after its second coefficient. The comparison below covers it from 0 psig.
 
-The integral uses the classical fourth-order Runge-Kutta method in 64 equal steps. It agrees with an adaptive eighth-order method that shares its Z within 0.001 % of the column, over gravities 0.57 to 1.68, casing pressures of 0 to 4000 psig and lengths of 100 to 15,000 ft.
+The integral uses the classical fourth-order Runge-Kutta method in 64 equal steps. It agrees with an adaptive eighth-order method that shares its Z within 0.001 % of the column. The check covers gravities 0.57 to 1.68, both ends of the reduced temperature and casing pressures from 0 psig up to the one whose column ends just below a reduced pressure of 15. Lengths are 100 to 15,000 ft; a longer column is calculated but was not checked. This measures the integration and not Z.
 
 This replaces the field rule Pc * L / 30000 of McCoy and coauthors (1987), with Pc in psig. At 800 psig and 6,000 ft that rule was 48 psi above an equation of state for a gas of gravity 0.61, 10 psi below it for one of gravity 0.80 and 46 psi below it for a gas with 40 percent of CO2. At 0 psig it gives no column, where 10,000 ft of gas weigh 3 to 5 psi.
 
@@ -72,7 +72,7 @@ The low end of the range shifts every flowing pressure down, the reservoir press
 
 ## Outputs
 
-`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure and the change in psi per foot of level. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure and the change per foot of each level. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr. Records are frozen.
+`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure and the change in psi per foot of level. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure and the change per foot of each level. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr, and refuses with `invalid_inflow` a record whose pressures, index or water cut are out of range. Records are frozen.
 
 ## Doubtful data
 
@@ -104,7 +104,7 @@ The arithmetic is checked. The pressure of a real well also depends on what the 
 | 800 | 5.5 | 12 |
 | 1500 | 10.8 | 51 |
 
-The largest errors are of the richest gas and on the low side. At 1500 psig and 80 degF that gas is one phase, about 2 degF above its highest dew point, where Z from gravity alone is weakest. Impurities are not corrected: with 10 percent of CO2 the column was 2 percent high at 800 psig and 4 percent at 1500, and with 40 percent it was 1 percent high at 100 psig, 3 at 300, 16 at 800 and 20 at 1500. Condensing gas, flowing gas and temperatures that are not a straight line were not compared.
+The largest errors are of the richest gas and on the low side. At 1500 psig and 80 degF that gas is one phase, about 2 degF above its highest dew point, where Z from gravity alone is weakest. Impurities are not corrected: with 10 percent of CO2 the column was 2 percent high at 800 psig and 4 percent at 1500, and with 40 percent it was 1 percent high at 100 psig, 3 at 300, 16 at 800 and 20 at 1500. The error grows with gravity and was not measured for hydrocarbon gas above 0.80, which the function accepts up to 1.68. Above 1500 psig only the two printed wells below check it. Condensing gas, flowing gas and temperatures that are not a straight line were not compared.
 
 **Level reading.** A level wrong by 30 ft, in 30 degrees API oil with half of the column liquid, is about 6 psi (Podio, McCoy and Rowlan, 2009). `psi_per_ft_of_level` gives it for each well.
 
@@ -112,7 +112,7 @@ The largest errors are of the richest gas and on the low side. At 1500 psig and 
 
 **Water above the intake.** With the oil and water interface halfway up a 587 ft column, taking it all as oil was 17 to 32 psi low, 6 to 11 percent (same paper).
 
-**Foam.** McCoy and coauthors (1997) compared two-level estimates with the sensors of submersible pumps in foaming wells of CO2 floods. The eight wells with one clear reading:
+**Foam.** McCoy and coauthors (1997) compared two-level estimates with the sensors of submersible pumps in foaming wells of CO2 floods. The eight wells whose sensor reading did not change during the test:
 
 | Well | Two levels, psi | Sensor, psi | Difference, percent |
 | --- | --- | --- | --- |
@@ -125,18 +125,18 @@ The largest errors are of the richest gas and on the low side. At 1500 psig and 
 | 5527 | 507 | 614 | -17 |
 | 5529 | 936 | 882 | +6 |
 
-Wells 5518 and 5520 are left out because their sensor reading changed during the test. The wells were not fully stabilized, the depth of the sensors is not printed and some sensors disagreed with a wireline gauge, one by 800 psi. The table is evidence of the size of the error and not an acceptance case. The paper reports foam columns more than five times as high as the liquid without gas.
+Wells 5518 and 5520 are left out because their sensor reading changed during the test. The wells were not fully stabilized, the depth of the sensors is not printed and some sensors disagreed with a wireline gauge. That of 5510 read 1199 psi against 2006 and that of 5523 read 2612 against 2731, so their rows say little. The table is evidence of the size of the error and not an acceptance case. The paper reports foam columns more than five times as high as the liquid without gas.
 
-**A single level in a gassy well.** A short course paper (2018) shows a well calculated at 640 psi against 1737 psi measured. Podio and coauthors report agreement within 5 percent of downhole recorders when their recommendations are followed.
+**A single level in a gassy well.** The same foam paper prints three single-level pressures against the sensor: 698 against 664 psi in well 5512, 1279 against 1522 in 5601 and 270 against 208 in I17B. A short course paper (2018) shows a well calculated at 640 psi against 1737 psi measured. Podio and coauthors report agreement within 5 percent of downhole recorders when their recommendations are followed.
 
 ## Cases and acceptance
 
-[The acceptance check](../evaluation/evaluate_well_promotion.py) runs through `wellkit.call`, and its expectations were fixed before the gas column changed. One limit was corrected afterwards: 11 percent at 1500 psig, first written as 10 percent from a trial that did not list the case at 3,000 ft. [Its gas cases](cases/annulus-gas-column.json) hold:
+[The acceptance check](../evaluation/evaluate_well_promotion.py) runs through `wellkit.call`, and its expected values were fixed before the gas column changed. The error limits against the equation of state are the measured error rounded up, not a target from a source. One was corrected after its result was seen: 11 percent at 1500 psig, first written as 10 percent from a trial that did not list the case at 3,000 ft. [Its gas cases](cases/annulus-gas-column.json) hold:
 
 - Two printed deep gas wells, 3388 psia at 10,000 ft from 2500 psia (ERCB, Example D-9) and 4887 psia from 4000 psia (Al-Ayen lecture, Example 5-2). Wellkit gives 3384 and 4877. The tolerance is 2 percent of the column, the error McCain reports for Z from gravity.
 - The hand solution of ERCB Example B-1, which checks the equation with the printed Z.
 - The equation of state above.
-- Six pumping cases that McCoy and coauthors printed with their rule and no gas gravity. Three wells full of gas and three pairs of levels lie between the answers for gravity 0.6 and 1.0.
+- Six pumping cases that McCoy and coauthors printed with their rule and no gas gravity. Their totals can no longer be matched to the printed unit. Three wells full of gas and three pairs of levels lie between the answers for gravity 0.6 and 1.0.
 - The example of Vogel: 65 STB/d at 1500 psi with 2000 psi of reservoir pressure gives 162 STB/d at most and 146 at 500 psi.
 
 The curve that joins the straight line and Vogel at the bubblepoint is checked against Kirkuk Problems 1-4 and 1-5 and the pengtools case.

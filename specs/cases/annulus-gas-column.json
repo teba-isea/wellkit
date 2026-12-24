@@ -1,6 +1,6 @@
 {
  "contract": "annulus-gas-column/v1",
- "note": "Expectations fixed before the library changed. None comes from Wellkit.",
+ "note": "The expected values were fixed before the library changed and none comes from Wellkit. The error limits against the equation of state are the measured error of Wellkit rounded up, and one was corrected after its result was seen.",
  "published": [
   {
    "id": "ercb-1975-example-d9",

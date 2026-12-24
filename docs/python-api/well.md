@@ -22,7 +22,7 @@ It integrates the weight of a real gas over depth, with Z from the same function
 | 800 psig | 5.5 % | 12 psi |
 | 1500 psig | 10.8 % | 51 psi |
 
-The large errors belong to the richest gas, near its dew point, and are on the low side.
+The large errors belong to the richest gas, near its dew point, and are on the low side. The error grows with gravity: it was not measured for hydrocarbon gas above 0.80, such as rich casing gas, and can be larger there. Above 1500 psig only two printed wells check the column, of gravity 0.60 and 0.75.
 
 - Gravity runs from 0.57 to 1.68. CO2, H2S and N2 are not corrected. With 40 % of CO2 the column was 3 % high at 300 psig, 16 % at 800 and 20 % at 1500.
 - A heavy gas must be warm: at least -25 °F for gravity 0.7, 52 °F for 1.0, 95 °F for 1.2 and 170 °F for 1.68. A colder one is refused with `gas_outside_range`, and so is a column above 15 times the pseudocritical pressure, 9,950 psia for gravity 0.7.

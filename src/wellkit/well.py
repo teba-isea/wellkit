@@ -246,9 +246,10 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     The gas column integrates the weight of a real gas at rest over depth, with Sutton's
     pseudocriticals and the Z of Kareem and others, as ``fluids.gas_from_gravity``. Below a reduced
     pressure of 0.2, about 130 psia, Z is a straight line in pressure to 1 at zero pressure.
-    Against an equation of state for hydrocarbon gas the column was within 1 % up to 100 psig of
-    casing pressure, 3 % at 300, 6 % at 800 and 11 % at 1500. With 40 % of CO2 it was 16 % high at
-    800 psig. ``gas`` is required: with the gravity in doubt, compute both ends of its range.
+    Against an equation of state for hydrocarbon gases of gravity 0.61 to 0.80 the column was within
+    1 % up to 100 psig of casing pressure, 3 % at 300, 6 % at 800 and 11 % at 1500. The error grew
+    with gravity and was not measured above 0.80. With 40 % of CO2 it was 16 % high at 800 psig.
+    ``gas`` is required: with the gravity in doubt, compute both ends of its range.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
 
@@ -536,6 +537,13 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
     if type(inflow) is not Inflow:
         raise _rejection("invalid_inflow", "inflow",
                          f"inflow must be an Inflow, got a {type(inflow).__name__}")
+    # A record restored from JSON or built by hand did not pass through calibrate_inflow.
+    for field, unit, bounds in (
+            ("reservoir_pressure_psia", "psia", {"above": 0}),
+            ("bubblepoint_pressure_psia", "psia", {"minimum": 0}),
+            ("productivity_index_stb_day_per_psi", "STB/d/psi", {"above": 0}),
+            ("water_cut", "fraction", {"minimum": 0, "maximum": 1})):
+        _number(getattr(inflow, field), "invalid_inflow", field, unit, **bounds)
     pressure = _number(bottomhole_pressure_psia, "invalid_pressure", "bottomhole_pressure_psia",
                        "psia", minimum=0, maximum=inflow.reservoir_pressure_psia)
     liquid = inflow.productivity_index_stb_day_per_psi * drawdown_shape_psi(
