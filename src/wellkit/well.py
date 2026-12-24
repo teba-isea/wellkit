@@ -27,6 +27,10 @@ __all__ = [
 ]
 
 
+# Highest water cut for which a source reports Vogel's curve on total liquid: specs/well-inflow.md.
+_WATER_CUT_REPORTED = 0.97
+
+
 def _rejection(code: str, field: str, message: str, *, value=None, unit: str = "",
                limit: float | None = None) -> WellkitError:
     context: dict[str, object] = {"value": value, "unit": unit}
@@ -400,7 +404,9 @@ class Inflow:
     check it against; ``no_declared_uncertainty``, all three uncertainties are zero, so the
     low, middle and high values are equal because no error was declared, not because the rate
     is known; ``tests_disagree``, no single index lies inside every test's range for the declared
-    errors. An empty tuple does not say that the tests are good.
+    errors; ``water_cut_above_97_percent``, a test above that water cut with a bubblepoint above
+    0, where no source supports the curve for total liquid. An empty tuple does not say that the
+    tests are good.
     """
 
     reservoir_pressure_psia: float
@@ -425,12 +431,18 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
 
     Straight line above the bubblepoint, Vogel below, joined at the bubblepoint. A reservoir
     pressure at or below the bubblepoint gives Vogel's curve; a bubblepoint of 0 gives the
-    straight line. Several tests give the least squares index. Vogel's curve was derived by
-    simulation of solution-gas drive reservoirs: other drives, viscous oil and damaged or
-    stimulated wells are outside that derivation. Water is included by applying the curve to the
-    total liquid at the tested water cut, a published extension of the curve; the water cut
-    is not predicted at other pressures. A test whose drawdown does not exceed the two pressure
-    uncertainties together is rejected: it places no upper bound on the rate.
+    straight line. Several tests give the least squares index.
+
+    Vogel (1968) fitted the curve to simulations of 21 solution-gas drive conditions: bubblepoints
+    of 2130 and 3000 psi and oil of about 0.5 to 3 cP at the bubblepoint. He expects errors up to
+    about 20 % in the maximum rate, more with viscous oil or a damaged well, and excludes other
+    drives. He also says that it is not valid when water flows with oil and gas. Water is included
+    here by applying the curve to the total liquid at the tested water cut, a later extension that
+    its sources report up to a water cut of 97 %: a test above it adds a code to ``diagnostics``.
+    The water cut is not predicted at other pressures.
+
+    A test whose drawdown does not exceed the two pressure uncertainties together is rejected: it
+    places no upper bound on the rate.
 
     Every test passed is used. A test has no mark of being representative: leave out those you do
     not trust. A test that is wrong but alone, or wrong within the declared errors, is not
@@ -490,6 +502,8 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
         ("single_test", len(rows) == 1),
         ("no_declared_uncertainty", reservoir_error == pressure_error == rate_error == 0),
         ("tests_disagree", floor > ceiling and not isclose(floor, ceiling)),
+        ("water_cut_above_97_percent",
+         bubblepoint > 0 and any(row.water_cut > _WATER_CUT_REPORTED for row in rows)),
     ) if applies)
     return Inflow(
         reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=bubblepoint,

@@ -240,3 +240,11 @@ def test_rejections(code, build):
         build()
     assert caught.value.code == code
     assert caught.value.field
+
+
+def test_water_cut_above_the_reported_range_is_named():
+    code = "water_cut_above_97_percent"
+    assert code not in _calibrate(200, 1500, 2000, 2000, water_cut=0.97).diagnostics
+    assert code in _calibrate(200, 1500, 2000, 2000, water_cut=0.975).diagnostics
+    # With no bubblepoint the curve is a straight line and Vogel's does not enter.
+    assert code not in _calibrate(200, 1500, 2000, 0, water_cut=1).diagnostics
