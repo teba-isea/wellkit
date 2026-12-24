@@ -10,7 +10,7 @@ from ..._errors import WellkitError
 from ._least_squares import dependencies
 from .arps_general import Arps, _rate_at_scaled_age
 from .historical_rate_window import (
-    _TOL, _contacts, _effective_weights, _physical_cost, _select, _weighted_loss,
+    _contacts, _effective_weights, _physical_cost, _select, _weighted_loss,
     _window_request,
 )
 from .rate_time_window import _bounds, _number
@@ -52,7 +52,6 @@ class TransformedRateTrial:
     unconstrained_beta_per_day: float
     active_bounds: tuple[tuple[str, str], ...]
     diagnostics: tuple[str, ...]
-    tied: bool
 
 
 @dataclass(frozen=True)
@@ -64,17 +63,13 @@ class TransformedRateFit:
     cutoff: date
     window_start: date
     window_stop: date
-    proposed_start: date | None
     exclusions: tuple[tuple[date, str], ...]
     observations: tuple[TransformedRateObservation, ...]
     options: TransformedRateOptions
-    b_grid: tuple[float, ...] | None
     base_weight: str
     half_life_months: float | None
     reference_rate_bbl_day: float
-    trials: tuple[TransformedRateTrial, ...]
-    b_identified: bool | None
-    b_on_grid_edge: bool | None
+    trial: TransformedRateTrial
     transformed_objective: float
     objective_bbl_day2: float
     weighted_rmse_bbl_day: float
@@ -103,16 +98,13 @@ def _options(options):
     return replace(options, rate_bounds_bbl_day=rates, decline_bounds_per_day=declines, **scales)
 
 
-def _exponents(b, grid):
-    if (b is None) == (grid is None):
-        raise WellkitError("supply exactly one of b or b_grid", code="invalid_b")
-    if grid is not None and (not isinstance(grid, (tuple, list)) or not 2 <= len(grid) <= 101):
-        raise WellkitError("b_grid must contain 2 to 101 ordered values", code="invalid_b")
-    values = tuple(_number(value, "b", "invalid_b") for value in ((b,) if grid is None else grid))
-    if (any(value != 0 and not 1e-6 <= value <= 1 for value in values)
-            or any(x >= y for x, y in zip(values, values[1:]))):
-        raise WellkitError("use strictly increasing b values of 0 or in [1e-6, 1]", code="invalid_b")
-    return values
+def _exponent(b):
+    if b is None:
+        raise WellkitError("supply b", code="invalid_b", field="b")
+    b = _number(b, "b", "invalid_b")
+    if b != 0 and not 1e-6 <= b <= 1:
+        raise WellkitError("b must be 0 or in [1e-6, 1]", code="invalid_b")
+    return b
 
 
 def _log_relative(q, reference):
@@ -317,53 +309,52 @@ def _vanishes(ages, smoothed, volume, predicted, b, options):
     return False
 
 
-def _sample(reports, history_start, cutoff, left, right, age_window, weights, last_n, rule, required):
+def _sample(reports, history_start, cutoff, left, right, age_window, weights, last_n, required):
     from ..production_clock import prepare_monthly_history
 
     context = {
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
-        "window_start": None, "window_stop": None, "proposed_start": None,
+        "window_start": None, "window_stop": None,
         "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
         "age_window_days": list(age_window) if age_window is not None else None,
         "exclusions": [], "required": required, "retained": 0, "trials": [],
     }
     try:
         history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
-        rows, factors, start, stop, proposed, exclusions = _select(
+        rows, factors, start, stop, exclusions = _select(
             history, left=left, right=right, age_window=age_window, cutoff=cutoff,
-            weights=weights, last_n=last_n, rule=rule)
+            weights=weights, last_n=last_n)
     except WellkitError as error:
         if error.code == "numeric_range":
             raise WellkitError(str(error), code="numeric_range", context=context) from error
         raise
     context.update(window_start=start.isoformat() if start else None,
                    window_stop=stop.isoformat() if stop else None,
-                   proposed_start=proposed.isoformat() if proposed else None,
                    exclusions=[[month.isoformat(), why] for month, why in exclusions],
                    retained=len(rows))
     if len(rows) < required:
         raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
                            code="insufficient_data", context=context)
-    return rows, factors, start, stop, proposed, exclusions, context
+    return rows, factors, start, stop, exclusions, context
 
 
-def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_start=None,
-        window_stop=None, age_window_days=None, last_n=None, start_rule=None, weights=None,
-        half_life_months=None, base_weight="uniform", screen=True) -> TransformedRateFit:
+def fit(reports, *, history_start, cutoff, options, b, window_start=None, window_stop=None,
+        age_window_days=None, last_n=None, weights=None, half_life_months=None,
+        base_weight="uniform") -> TransformedRateFit:
     """Fit bounded transformed Arps lines to release-isolated monthly history."""
     left, right, age_window = _window_request(
-        history_start, cutoff, window_start, window_stop, age_window_days, last_n, start_rule)
+        history_start, cutoff, window_start, window_stop, age_window_days, last_n)
     options = _options(options)
-    exponents = _exponents(b, b_grid)
+    b = _exponent(b)
     if type(base_weight) is not str or base_weight not in ("uniform", "volume", "exposure"):
         raise WellkitError("unknown base weight", code="invalid_weights")
     if half_life_months is not None:
         half_life_months = _number(half_life_months, "half_life_months", "invalid_weights")
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
-    required = max(3 if b_grid is None else 4, last_n or 0)
-    rows, factors, start, stop, proposed, exclusions, context = _sample(
-        reports, history_start, cutoff, left, right, age_window, weights, last_n, start_rule, required)
+    required = max(3, last_n or 0)
+    rows, factors, start, stop, exclusions, context = _sample(
+        reports, history_start, cutoff, left, right, age_window, weights, last_n, required)
     rates = tuple(row.active_rate for row in rows)
     ages = tuple(row.calendar_age_days for row in rows)
     if any(q <= 0 for q in rates):
@@ -387,49 +378,45 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
                               * (scale * scale))
             return _physical_cost(value, rate_scale)
 
-        zero_loss = physical_loss(rates)
         if (not all(map(isfinite, (*rates, reference, scale * scale, *effective)))
-                or scale * scale == 0 or (b_grid is not None and zero_loss is None)):
+                or scale * scale == 0):
             raise ArithmeticError
     except (ArithmeticError, WellkitError) as error:
         raise WellkitError("common transformed fit data outside numerical range",
                            code="numeric_range", context=context) from error
 
     smoothed, volume = _smoothed_training(ages, rates, effective)
-    trials, predictions = [], {}
     total_weight = fsum(effective)
-    for exponent in exponents:
-        info = dict(b=exponent, status="numeric_range", q0_bbl_day=None, decline_per_day=None,
-                    transformed_objective=None, objective_bbl_day2=None, optimality_gap=None,
-                    gap_tolerance=None)
-        context["trials"].append(info)
-        try:
-            point, alpha, beta = _bounded_line(
-                ages, rates, effective, b=exponent, reference=reference,
-                rate_bounds=options.rate_bounds_bbl_day, decline_bounds=options.decline_bounds_per_day,
-                scale=options.transform_scale)
-            (q0, decline), value, gap, tolerance, residuals = point
-            info.update(q0_bbl_day=q0, decline_per_day=decline, transformed_objective=value,
-                        optimality_gap=gap, gap_tolerance=tolerance)
-            if gap > tolerance:
-                info["status"] = "certificate_failed"
-                continue
-            predicted = tuple(_rate_at_scaled_age(q0, exponent, decline * t) for t in ages)
+    info = dict(b=b, status="numeric_range", q0_bbl_day=None, decline_per_day=None,
+                transformed_objective=None, objective_bbl_day2=None, optimality_gap=None,
+                gap_tolerance=None)
+    context["trials"].append(info)
+    trial = None
+    try:
+        point, alpha, beta = _bounded_line(
+            ages, rates, effective, b=b, reference=reference,
+            rate_bounds=options.rate_bounds_bbl_day, decline_bounds=options.decline_bounds_per_day,
+            scale=options.transform_scale)
+        (q0, decline), value, gap, tolerance, residuals = point
+        info.update(q0_bbl_day=q0, decline_per_day=decline, transformed_objective=value,
+                    optimality_gap=gap, gap_tolerance=tolerance)
+        if gap > tolerance:
+            info["status"] = "certificate_failed"
+        else:
+            predicted = tuple(_rate_at_scaled_age(q0, b, decline * t) for t in ages)
             errors = tuple(p - q for p, q in zip(predicted, rates))
             objective = physical_loss(errors)
             rmse = hypot(*(sqrt(w) / sqrt(total_weight) * d for w, d in zip(effective, errors)))
             mean = fsum((w / total_weight) * d for w, d in zip(effective, errors))
             if objective is None or not all(map(isfinite, (*predicted, rmse, mean, alpha, beta))):
-                continue
+                raise ArithmeticError
             info["objective_bbl_day2"] = objective
             diagnostics = []
             if beta <= 0:
                 diagnostics.append("nonpositive_unconstrained_decline")
-            if 1 - exponent * alpha <= 0:
+            if 1 - b * alpha <= 0:
                 diagnostics.append("nonpositive_unconstrained_intercept")
-            vanishing = _vanishes(ages, smoothed, volume, predicted, exponent, options)
-            info["status"] = "vanishing_curve" if vanishing else "ok"
-            if vanishing:
+            if _vanishes(ages, smoothed, volume, predicted, b, options):
                 diagnostics.append("vanishing_curve")
             if _far_from_training_rates(smoothed, volume, predicted):
                 diagnostics.append("far_from_training_rates")
@@ -438,41 +425,23 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_grid=None, window_
             contacts = tuple(_contacts(
                 ("q0_bbl_day", "decline_per_day"), (q0 / rate_scale, decline * ages[-1]),
                 (qlo / rate_scale, dlo * ages[-1]), (qhi / rate_scale, dhi * ages[-1])))
-            trial = TransformedRateTrial(exponent, Arps(history_start, q0, decline, exponent),
+            trial = TransformedRateTrial(b, Arps(history_start, q0, decline, b),
                                          value, objective, rmse, mean, gap, tolerance, alpha, beta,
-                                         contacts, tuple(diagnostics), False)
-            trials.append(trial)
-            predictions[exponent] = predicted, residuals
-        except (ArithmeticError, ValueError):
-            continue
-        except RuntimeError:
-            # A bracketed solve exceeded its iteration limit.
-            info["status"] = "certificate_failed"
+                                         contacts, tuple(diagnostics))
+    except (ArithmeticError, ValueError):
+        pass
+    except RuntimeError:
+        # A bracketed solve exceeded its iteration limit.
+        info["status"] = "certificate_failed"
+    if trial is None:
+        if info["status"] == "numeric_range":
+            raise WellkitError("transformed fit outside numerical range", code="numeric_range", context=context)
+        raise WellkitError("no certified transformed fit", code="fit_failed", context=context)
 
-    if b_grid is None and context["trials"][0]["status"] == "numeric_range":
-        raise WellkitError("transformed fit outside numerical range", code="numeric_range", context=context)
-    selectable = [trial for trial in trials
-                  if not screen or "vanishing_curve" not in trial.diagnostics]
-    if len(trials) != len(exponents) or not selectable:
-        raise WellkitError("no complete certified and selectable transformed fit",
-                           code="fit_failed", context=context)
-    identified = edge = None
-    selected = selectable[0]
-    if b_grid is not None:
-        minimum = min(trial.objective_bbl_day2 for trial in selectable)
-        margin = sqrt(_TOL) * minimum + 10 * _TOL * zero_loss
-        tied = {trial.b for trial in selectable if trial.objective_bbl_day2 - minimum <= margin}
-        trials = [replace(trial, tied=trial.b in tied) for trial in trials]
-        selected = next(trial for trial in trials if trial.tied)
-        identified = len(tied) == 1
-        edge = selected.b in (exponents[0], exponents[-1])
-
-    predicted, residuals = predictions[selected.b]
     observations = tuple(
         TransformedRateObservation(row.month, row.available_on, t, q, p, w, e)
         for row, t, q, p, w, e in zip(rows, ages, rates, predicted, effective, residuals, strict=True))
     return TransformedRateFit(
-        selected.model, history_start, cutoff, start, stop, proposed, exclusions, observations,
-        options, exponents if b_grid is not None else None, base_weight, half_life_months,
-        reference, tuple(trials), identified, edge, selected.transformed_objective,
-        selected.objective_bbl_day2, selected.weighted_rmse_bbl_day, selected.weighted_mean_error_bbl_day)
+        trial.model, history_start, cutoff, start, stop, exclusions, observations, options,
+        base_weight, half_life_months, reference, trial, trial.transformed_objective,
+        trial.objective_bbl_day2, trial.weighted_rmse_bbl_day, trial.weighted_mean_error_bbl_day)

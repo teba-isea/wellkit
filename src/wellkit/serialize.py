@@ -17,6 +17,9 @@ from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
 from ._registry import ADDED_LATER, release_number, saved_records
+from ._removed import refuse_removed_name as _refuse_removed_name
+from ._removed import refuse_removed_record as _refuse_removed_record
+from ._removed import without_removed_arguments as _without_removed_arguments
 
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
@@ -235,15 +238,19 @@ def from_dict(data: dict) -> object:
             or type(data["type"]) is not str):
         raise _mismatch("expected a wellkit, type and data envelope")
     name, payload = data["type"], data["data"]
+    _refuse_removed_name(name)
     if name == "WellkitError":
         return _restore_error(payload)
     if name in _RECORDS:
         record = _RECORDS[name]
+        if type(payload) is dict:
+            payload = _without_removed_arguments(name, payload, _decode)
         hints = _record_fields(record)
         old = _checked_fields(name, record, payload, data["wellkit"])
         values = {key: _decode(payload[key], hint) for key, hint in hints.items() if key in payload}
         if record is typewell.P50Forecast:
             values["fit_data"] = Prepared(values.pop("fit_observations"), values.pop("fit_start"))
+        _refuse_removed_record(name, values)
         derived = {field.name: values.pop(field.name) for field in fields(record)
                    if not field.init and field.name in values}
         result = record(**values, **old)

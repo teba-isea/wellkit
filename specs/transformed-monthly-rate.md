@@ -3,17 +3,13 @@
 ## Status and scope
 
 Stable for `decline.fit_monthly_rate_window` with
-`TransformedRateOptions`, both methods, and a declared `b`. `b_grid` and
-`start_rule` are [deprecated](../docs/stability.md#deprecated-decline-options).
-That public form takes
+`TransformedRateOptions`, both methods, and a declared `b`. It takes
 `start`, `stop` and `weights` as the
 [rate fit](historical-rate-window.md#public-form) does, and with a declared b it
 reports a vanishing curve in `diagnostics` instead of refusing it: the screen is
-a Wellkit rule. With `b_grid` the screen
-excludes the trial as described below. This contract fits an Arps
-curve to monthly active rates. Each fixed exponent has a certified
-transformed-space objective on the declared bounds. A declared grid selects
-an exponent using training rate errors. This is an extension to historical
+a Wellkit rule. This contract fits an Arps
+curve to monthly active rates. Each exponent has a certified
+transformed-space objective on the declared bounds. This is an extension to historical
 rate-window fitting after the first port.
 
 ## Inputs and sample
@@ -21,8 +17,7 @@ rate-window fitting after the first port.
 - Pass monthly reports and ordered month boundaries `history_start` and
   `cutoff`. Only months before the cutoff and information released on or
   before it can enter the fit.
-- Window dates `start` and `stop`, the `weights` pairs and the deprecated
-  `start_rule="latest_peak"` follow the
+- Window dates `start` and `stop` and the `weights` pairs follow the
   [historical rate window](historical-rate-window.md). The rates are
   measured monthly volume divided by active days, in bbl/d. The age in days
   is the calendar midpoint counted from `history_start`, including when the
@@ -31,15 +26,15 @@ rate-window fitting after the first port.
 - `weights` multiply the loss: one (month, weight) pair per selected month, 0
   excludes, and omitting them means all 1. Measured zero, absent or incomplete
   reports and zero-weight months retain their exclusion reasons. At least 3
-  months are required for fixed b and 4 for a grid.
+  months are required.
 - `TransformedRateOptions` requires finite increasing bounds on initial rate
   `rate_bounds_bbl_day` and nominal decline `decline_bounds_per_day`. Their
   lower bounds must be positive and nonnegative, respectively.
   `method` is `ordinary` or `soft_l1`. Soft-L1 requires both
   `transform_scale` (dimensionless) and `loss_scale_bbl_day` (bbl/d),
   finite and positive. Ordinary requires neither scale.
-- Supply exactly one of `b` and `b_grid`. Each exponent is 0 or in
-  `[1e-6, 1]`. A grid contains 2 to 101 strictly increasing exponents.
+- Declare `b`, 0 or in `[1e-6, 1]`. `b_bounds` is refused. To fit b, use
+  `b_bounds` with `RateTimeOptions`, which fits rates without a transform.
 
 ## Transform and fitting
 
@@ -142,15 +137,15 @@ observations, even without a `vanishing_curve` mark. Compare the errors in
 bbl/d with the observed rates. `nonpositive_unconstrained_intercept` can
 accompany a collapsed fit.
 
-For every completed trial, use the same smoothed rates s_i and weights
+For every completed fit, use the same smoothed rates s_i and weights
 V_i. Add `far_from_training_rates` to diagnostics when the months with
 prediction ratios p_i/s_i outside `[0.5 - 0.5e-12, 2 + 2e-12]` account
 for strictly more than half the sum of V_i. Exact factor-of-two predictions
-are inside the band. This warning leaves the vanishing decision, fit
-acceptance and grid selection as calculated. A marked curve can still
+are inside the band. This warning leaves the vanishing decision and fit
+acceptance as calculated. A marked curve can still
 forecast well, and an unmarked curve can forecast poorly.
 
-### Rate error and grid selection
+### Rate error
 
 Evaluate the curve with the same Arps rate kernel used for projection.
 With d equal to predicted minus observed rate in bbl/d, report the
@@ -160,27 +155,13 @@ mean of d in bbl/d. A log transform targets a median-like rate and a
 reciprocal transform emphasizes low rates. These effects can produce
 rate bias. No retransformation correction is applied.
 
-Every grid trial uses the same months, weights and reference. Use J
-among selectable trials, since F changes its metric with b. The tie
-threshold is
-
-```text
-M(J_min) = sqrt(1e-11) J_min + 10 (1e-11) J0
-J0 = sum_i w_i L(q_i)
-```
-
-Mark every selectable trial with J at most `J_min + M(J_min)` tied and
-choose the smallest tied b. More than one tied value indicates that the
-grid did not identify b. Also report whether the chosen b is an
-endpoint of the declared grid. Fixed-b fits have absent grid flags.
-
 ## Outputs and rejections
 
 The frozen Python records report the fitted Arps model, requested cutoff
 and selected window, exclusions, observations, weights, median reference,
-options and trials. A trial includes the same transformed and rate
+options and `trials`, a tuple with one trial. The trial has the same transformed and rate
 objectives and rate errors as the selected fit, its certificate,
-unconstrained line, physical contacts, diagnostics and tie flag. Each
+unconstrained line, physical contacts and diagnostics. Each
 observation includes its month, release date, midpoint age, observed and
 predicted rates, effective weight and signed transformed residual.
 
@@ -190,15 +171,12 @@ predicted rates, effective weight and signed transformed residual.
 - `insufficient_data` identifies too few retained months.
   `missing_dependency` identifies an unavailable numerical dependency.
 - `numeric_range` identifies common data outside the numerical range or
-  an unrepresentable fixed-b trial.
-- `fit_failed` identifies an uncertified trial or an unrepresentable grid
-  trial. A vanishing fixed-b trial also fails. A vanishing grid trial
-  remains visible and is excluded from selection. A grid fails when no
-  selectable trial remains.
+  an unrepresentable trial.
+- `fit_failed` identifies an uncertified trial.
 
 The data and fit failures include window context and completed trial
-information in grid order. Trial status is `ok`, `certificate_failed`,
-`numeric_range` or `vanishing_curve`. Fields unavailable at failure
+information. Trial status is `ok`, `certificate_failed`
+or `numeric_range`. Fields unavailable at failure
 are null. The trial list is empty when fitting has not started.
 
 ## Synthetic cases and acceptance
@@ -208,10 +186,10 @@ The [frozen cases](cases/transformed-monthly-rate.json) and
 expectations for the fitted parameters, objective and rate predictions.
 The evaluator declares its objective and curve tolerances and checks the
 returned certificate against its tolerance. Exact curves, boundary
-contacts, late ages, very small weights, outliers, vanishing curves and
-grid selection have separate cases. Agreement with a synthetic case
+contacts, late ages, very small weights, outliers and vanishing curves
+have separate cases. Agreement with a synthetic case
 and the certificate concern the training objective. They supply no
-forecast interval or statistical uncertainty for the chosen b.
+forecast interval or statistical uncertainty.
 
 ## Sources and decisions
 
@@ -227,7 +205,7 @@ forecast interval or statistical uncertainty for the chosen b.
 - M. Jaggi (2013), *Revisiting Frank-Wolfe*, equation (2) and the
   first-order convexity bound. [Article](https://proceedings.mlr.press/v28/jaggi13.html)
 
-The median reference, losses, numerical tolerances, release and grid
+The median reference, losses, numerical tolerances, release
 rules and vanishing witness are Wellkit decisions.
 
 ## Evidence

@@ -11,9 +11,8 @@ from datetime import date
 from math import fsum, hypot, sqrt
 
 from ..._errors import WellkitError
-from ..._renamed import _deprecated
+from ..._removed import refuse_soft_free_b
 from ..._validation import _iterable
-from ..._warnings import _caller_level, _warn_experimental
 from ..series.calendar import Period
 from . import duong_rate_fit, historical_rate_window as history_fit, transformed_rate
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
@@ -22,7 +21,7 @@ from ._least_squares import _run, dependencies
 from .arps_general import Arps, _rate_at_scaled_age
 from .duong_rate_fit import DuongRateOptions
 from .historical_rate_window import HistoricalRateAttempt, HistoricalRateObservation
-from .rate_time_window import SOFT_FREE_B_REPLACEMENT, RateTimeOptions, _got, _weights
+from .rate_time_window import RateTimeOptions, _got, _weights
 from .transformed_rate import TransformedRateOptions, TransformedRateTrial
 
 
@@ -30,7 +29,7 @@ from .transformed_rate import TransformedRateOptions, TransformedRateTrial
 class MonthlyRateFit:
     """Result of ``fit_monthly_rate_window``.
 
-    ``model`` is None unless ``status`` is ``"solved"`` (declared b or b_grid) or
+    ``model`` is None unless ``status`` is ``"solved"`` (declared b) or
     ``"converged"`` (free b). ``loss`` is the weighted sum of the loss in the
     units named by ``objective``. ``observations`` are the fitted months in date
     order; ``effective_weight`` is the weight given, 1 without weights.
@@ -46,14 +45,12 @@ class MonthlyRateFit:
     cutoff: date
     start: date
     stop: date
-    proposed_start: date | None
     b_bounds: tuple[float, float] | None
     options: RateTimeOptions | TransformedRateOptions
     exclusions: tuple[tuple[date, str], ...]
     observations: tuple[HistoricalRateObservation, ...]
     rmse_bbl_day: float
     attempts: tuple[HistoricalRateAttempt, ...]
-    b_grid: tuple[float, ...] | None
     reference_rate_bbl_day: float | None
     trials: tuple[TransformedRateTrial, ...]
     free_b: FreeBEvidence | None
@@ -215,22 +212,17 @@ def _judge(model, attempts, observations, options, b_bounds):
     values = {"rate": model.q0_bbl_day, "decline": model.decline_per_day, "b": model.b}
     found = [on_bound(name, values[name], *bounds[name]) for name in bounds]
     active = tuple(dict.fromkeys([*(name for name in found if name), *contacts]))
-    evidence, identified, problem = None, True, None
-    if options.method == "ordinary":
-        interval, degrees, problem = _profile(
-            observations, options, (model.q0_bbl_day, model.decline_per_day, model.b), b_bounds)
-        identified = b_identified(interval, b_bounds)
-        evidence = FreeBEvidence(model.q0_bbl_day, model.decline_per_day, model.b, interval,
-                                 None if interval is None else LEVEL, degrees, problem)
+    interval, degrees, problem = _profile(
+        observations, options, (model.q0_bbl_day, model.decline_per_day, model.b), b_bounds)
+    evidence = FreeBEvidence(model.q0_bbl_day, model.decline_per_day, model.b, interval,
+                             None if interval is None else LEVEL, degrees, problem)
     status, diagnostics = "converged", ()
     if active:
         status, diagnostics = "bound_limited", ("fit_rests_on_a_bound",)
-    elif not identified:
+    elif not b_identified(interval, b_bounds):
         status, diagnostics = "b_unidentified", ("b_not_identified",)
     if problem:
         diagnostics = (*diagnostics, problem)
-    if options.method == "soft_l1":
-        diagnostics = (*diagnostics, "b_identification_not_assessed")
     return status, model if status == "converged" else None, active, diagnostics, evidence
 
 
@@ -241,52 +233,26 @@ def _eligible_months(reports, history_start, cutoff, start, stop):
             if start <= row.month < stop and row.exclusion is None]
 
 
-def _warn_caller(subject, once):
-    _warn_experimental(f"{subject} is experimental and may change in any minor release.",
-                       once=once, stacklevel=_caller_level())
-
-
-def _warn(option, replacement, told):
-    if option in told:
-        return
-    told.add(option)
-    _warn_caller(f"decline.fit_monthly_rate_window with {option}",
-                 f"decline.fit_monthly_rate_window {option}")
-    _deprecated(option, replacement, _caller_level())
-
-
-def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid, start, stop,
-                weights, start_rule, told=None):
-    """``told`` holds the options already announced, for a caller that fits several candidates."""
-    told = set() if told is None else told
+def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, stop, weights):
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
         raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
                            f"{_got(options)}", code="invalid_options", field="options")
     transformed = type(options) is TransformedRateOptions
-    for field, value, taken_by in (("b_bounds", b_bounds, not transformed),
-                                   ("b_grid", b_grid, transformed)):
-        if value is not None and not taken_by:
-            other = "RateTimeOptions" if transformed else "TransformedRateOptions"
-            raise WellkitError(f"{field} is not accepted with {type(options).__name__}; it goes "
-                               f"with {other}", code="invalid_b", field=field)
+    if transformed and b_bounds is not None:
+        raise WellkitError("b_bounds is not accepted with TransformedRateOptions; it goes "
+                           "with RateTimeOptions", code="invalid_b", field="b_bounds")
     left, right = _window(history_start, cutoff, start, stop, months=True)
-    if start_rule is not None:
-        _warn("start_rule", "start, the first month to fit", told)
-    if b_grid is not None:
-        _warn("b_grid", "b_bounds with RateTimeOptions(method='ordinary')", told)
-    if options.method == "soft_l1" and b_bounds is not None:
-        _warn("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT, told)
+    refuse_soft_free_b(options, b_bounds)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
     if weights is not None:
         factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right))
     common = dict(history_start=history_start, cutoff=cutoff, options=options,
                   window_start=left, window_stop=right, age_window_days=None, last_n=None,
-                  start_rule=start_rule, weights=factors, half_life_months=None,
+                  weights=factors, half_life_months=None,
                   base_weight="uniform")
     if transformed:
-        fitted = transformed_rate.fit(reports, b=b, b_grid=b_grid, screen=b_grid is not None,
-                                      **common)
+        fitted = transformed_rate.fit(reports, b=b, **common)
     else:
         fitted = history_fit.fit(reports, b=b, b_bounds=b_bounds,
                                  primary=history_fit.FitStart(), alternatives=(), **common)
@@ -296,22 +262,18 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid,
         o.month, o.available_on, o.age_days, o.observed_rate_bbl_day, o.predicted_rate_bbl_day,
         1.0 if factors is None else factors[o.month]) for o in fitted.observations)
     loss, rmse = _weighted_loss_and_rmse(observations, fitted.options)
-    attempts, trials, reference, grid = (), (), None, None
+    attempts, trials, reference = (), (), None
     if transformed:
         loss = fitted.transformed_objective * scale
-        chosen = next(t for t in fitted.trials if t.b == fitted.model.b)
-        trials = tuple(replace(
-            t, transformed_objective=t.transformed_objective * scale,
-            objective_bbl_day2=t.objective_bbl_day2 * scale, optimality_gap=t.optimality_gap * scale,
-            gap_tolerance=t.gap_tolerance * scale) for t in fitted.trials)
-        grid, reference = fitted.b_grid, fitted.reference_rate_bbl_day
+        trial = fitted.trial
+        trials = (replace(
+            trial, transformed_objective=trial.transformed_objective * scale,
+            objective_bbl_day2=trial.objective_bbl_day2 * scale,
+            optimality_gap=trial.optimality_gap * scale, gap_tolerance=trial.gap_tolerance * scale),)
+        reference = fitted.reference_rate_bbl_day
         status, model, evidence, bounds = "solved", fitted.model, None, None
-        active = tuple(f"{_SHORT[name]}_{side}" for name, side in chosen.active_bounds)
-        diagnostics = chosen.diagnostics
-        if fitted.b_identified is False:
-            diagnostics = (*diagnostics, "b_not_identified")
-        if fitted.b_on_grid_edge:
-            diagnostics = (*diagnostics, "b_on_grid_edge")
+        active = tuple(f"{_SHORT[name]}_{side}" for name, side in trial.active_bounds)
+        diagnostics = trial.diagnostics
         name = "transformed_residual_" + ("soft_l1" if options.method == "soft_l1" else "sse")
     else:
         attempts = _scaled_attempts(fitted.attempts, scale)
@@ -320,8 +282,8 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid,
             fitted.model, fitted.attempts, observations, fitted.options, bounds)
         name = "rate_residual_" + ("soft_l1" if options.method == "soft_l1" else "sse")
     return MonthlyRateFit(status, model, name, loss, active, diagnostics, history_start, cutoff,
-                          left, right, fitted.proposed_start, bounds, fitted.options,
-                          fitted.exclusions, observations, rmse, attempts, grid, reference,
+                          left, right, bounds, fitted.options,
+                          fitted.exclusions, observations, rmse, attempts, reference,
                           trials, evidence)
 
 
@@ -331,11 +293,8 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
 
     left, right = _window(history_start, cutoff, start, stop, months=False)
     options, b, b_bounds, bounds, starts = history_fit._fit_controls(
-        options, b, b_bounds, history_fit.FitStart(), (), "interval rates")
-    if options.method == "soft_l1" and b_bounds is not None:
-        _warn_caller("decline.fit_interval_rate with method='soft_l1' and free b",
-                     "decline.fit_interval_rate soft_l1 free b")
-        _deprecated("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT, _caller_level())
+        options, b, b_bounds, history_fit.FitStart(), ())
+    refuse_soft_free_b(options, b_bounds)
     history = prepare_interval_history(reports, periods=periods, start=history_start, cutoff=cutoff)
     for row in history:
         for field, edge in (("start", left), ("stop", right)):
@@ -386,7 +345,7 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
         evidence)
 
 
-def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights, start_rule):
+def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights):
     left, right = _window(history_start, cutoff, start, stop, months=True)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
@@ -394,7 +353,7 @@ def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights, 
         factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right))
     fitted = duong_rate_fit.fit(
         reports, history_start=history_start, cutoff=cutoff, options=options, window_start=left,
-        window_stop=right, start_rule=start_rule, weights=factors)
+        window_stop=right, weights=factors)
     if factors is None:
         return fitted
     scale = _scale(factors, [o.month for o in fitted.observations])

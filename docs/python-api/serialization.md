@@ -4,9 +4,8 @@ Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
 records from stable operations. Those functions continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
-The [modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting) are experimental
-Python API types. `SegmentedTHM` and its terminals can be stored. `production.MonthlyFallbackForecast` is stored without its experimental
-Python members, such as `detail`.
+`SegmentedTHM` and its terminals can be stored. `production.MonthlyFallbackForecast` is stored without its
+experimental member `kept_fixed_fit_reason`.
 
 ```python
 from datetime import date
@@ -123,7 +122,11 @@ keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
 
 `production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default, or
-`"lease_scaled"`. Its other methods and `starting_rate_range` are refused with `experimental_operation`.
+`"lease_scaled"`.
+
+A request or a file that names something [removed](../stability.md#removed-api) is refused with
+`removed_api`, and the message says what to use. A removed argument that is null is accepted and
+ignored, so requests written by earlier versions still run. Results saved with a stable option load.
 
 The `patterns` and `sweep` operations are stable module functions. Their
 records are registered under the same names, for example `sweep.WellField` or
@@ -150,7 +153,7 @@ The JSON boundary also covers these stable operations.
 | Operation | Registered inputs and results |
 | --- | --- |
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
-| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `PowerRatio`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; `SegmentedTHM` is accepted with its terminals and `SmoothTHM` is refused |
+| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `PowerRatio`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; `SegmentedTHM` is accepted with its terminals |
 | `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `decline.compare_monthly_rate_curves` | `MonthlyReport`, `ArpsRateCandidate`, `RateTimeOptions`, `TransformedRateOptions`, `RateCurveComparison`, `RateEvaluationMonth`, `RateCurveOutcome`, `RatePrediction`, `MonthlyRateFit`, `ErrorMeasures`, `ComparisonFailure` |

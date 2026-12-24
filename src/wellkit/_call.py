@@ -11,6 +11,7 @@ from . import __version__, decline, production_clock, series
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._registry import OPERATIONS
+from ._removed import refuse_removed_name, without_removed_arguments
 from ._warnings import _record_experimental_use
 from .serialize import _ENVELOPE_KEYS, _VALUE_TYPES, _decode, _export, to_dict
 
@@ -162,8 +163,6 @@ def _refuse_options(options, request, opened):
     """
     for option in options:
         if option.find is not None and (found := option.find(request) or option.find(opened)):
-            if option.message is not None:
-                raise WellkitError(option.message, code="experimental_operation", field=found[0])
             raise _experimental_option(*found)
 
 
@@ -185,6 +184,10 @@ def call(operation_id: str, request: dict) -> dict:
                 "wellkit": __version__}
     if operation is None:
         error = WellkitError("unknown stable operation", code="unknown_operation", field="operation_id")
+        try:
+            refuse_removed_name(name)
+        except WellkitError as gone:
+            gone.field, error = "operation_id", gone
         return {"ok": False, "error": error.to_dict(), **response}
 
     monthly_call = name == "decline.fit_monthly" and type(request) is dict
@@ -201,6 +204,7 @@ def call(operation_id: str, request: dict) -> dict:
             if type(request_args.pop("diagnostics")) is not bool:
                 raise WellkitError("diagnostics must be a boolean", code="invalid_request",
                                    field="diagnostics")
+        request_args = without_removed_arguments(name, request_args, _opened)
         opened = _opened(request_args) if operation.refuses else {}
         _refuse_options((option for option in operation.refuses if not option.decoded), request_args, opened)
         # The codec would only say "unexpected fields"; name the missing one.

@@ -31,7 +31,10 @@ SOFT = {"method": "soft_l1", "loss_scale_bbl_day": 5}
 TRANSFORMED = to_dict(d.TransformedRateOptions(
     rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .1), method="soft_l1",
     transform_scale=.1, loss_scale_bbl_day=5))
-RANSAC = _spec("ransac", ransac=d.RansacControls(seed=1, threshold_bbl_day=5, trials=16))
+_ORDINARY = _spec("ordinary")
+# What 0.7.0 wrote for an option that no longer exists.
+RANSAC = _ORDINARY | {"data": _ORDINARY["data"] | {"method": "ransac", "ransac": envelope(
+    "decline.RansacControls", {"seed": 1, "threshold_bbl_day": 5, "trials": 16})}}
 
 
 def _curve(name):
@@ -46,7 +49,7 @@ def _candidate(**changes):
 
 _WELL = {"permeability_m2": 1e-12, "thickness_m": 10, "viscosity_pa_s": .001, "well_radius_m": .1}
 _POINTS = {"points": REQUESTS["decline.eur_sensitivity"]["points"], "origin": JAN}
-# (operation, changes to its accepted request): each selects one experimental option.
+# (operation, changes to its accepted request): each selected one experimental option of 0.7.0.
 REFUSED = [
     ("decline.compare_monthly_rate_curves", {"start_rule": "latest_peak"}),
     ("decline.compare_monthly_rate_curves", {"candidates": [envelope("decline.DuongRateCandidate", {})]}),
@@ -78,8 +81,8 @@ REFUSED = [
         tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))})
       for name in ("sweep.fronts", "sweep.trace")),
 ]
-# Options of operations promoted after both files were written. They have no saved reply.
-REFUSED_SINCE = [
+# Removed options of an operation promoted after both files were written.
+REMOVED_SINCE = [
     *(("production.forecast_monthly_with_fallback", {"method": method}) for method in ("average", "auto", "fixed")),
     *(("production.forecast_monthly_with_fallback", {"starting_rate_range": value})
       for value in ("lease_scaled", "auto")),

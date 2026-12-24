@@ -1,4 +1,4 @@
-"""Independent installed-API checks for segmented THM and modular fitting.
+"""Independent installed-API checks for segmented THM and the first fit of the fallback forecast.
 
 Run with python -I after installing the wheel. --curve-only needs no extra.
 """
@@ -6,6 +6,7 @@ import argparse
 from calendar import monthrange
 from datetime import date
 from math import e, exp, isclose, nextafter
+from unittest.mock import patch
 
 from wellkit import decline, production
 
@@ -87,6 +88,21 @@ def check_curve():
         close(curve.cumulative(180), quadrature(rate, 0, 180, knots))
 
 
+def refused_second_solve():
+    """Refuse the lease-scaled fit, so that the result shows the first one, Recipe P."""
+    import scipy.optimize
+
+    solve, calls = scipy.optimize.least_squares, []
+
+    def least_squares(*args, **options):
+        calls.append(None)
+        if len(calls) == 2:
+            raise ValueError("synthetic solver refusal")
+        return solve(*args, **options)
+
+    return patch("scipy.optimize.least_squares", least_squares)
+
+
 def check_recipe():
     for july, expected, params, active in (
         (81, (1773.415158, 1539.847433, 1641.567266),
@@ -98,15 +114,11 @@ def check_recipe():
             decline.MonthlyVolume(date(2024, month, 1), rate * monthrange(2024, month)[1])
             for month, rate in enumerate((75, 105, 105, 89, 86, 78, july, 73, 68, 63, 65, 59), 1)
         ]
-        result = production.forecast_monthly_modular(
-            history, production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6),
-            as_of=date(2024, 12, 31), months=3,
-        )
-        assert result.used_months == tuple(row.month for row in history[1:])
-        assert result.midpoint_days == (0, 30, 60.5, 91, 121.5, 152, 183, 213.5, 244, 274.5, 305)
-        assert result.zero_months == ((date(2024, 7, 1),) if july == 0 else ())
-        assert result.fit.active_bounds == active
-        for (_, actual), target in zip(result.fit.parameters, params, strict=True):
+        with refused_second_solve():
+            result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3)
+        assert result.diagnostics == ("kept_fixed_fit",)
+        assert result.parameters_at_bound == active
+        for (_, actual), target in zip(result.curve_parameters, params, strict=True):
             close(actual, target, rel=2e-4)
         for row, target in zip(result.forecast, expected, strict=True):
             close(row.volume_bbl, target, rel=2e-4)
@@ -118,31 +130,6 @@ def check_recipe():
             area = quadrature(lambda t: reference_rate(t, q0, d0, bf, telf), start, stop, knots)
             close(area, target, rel=2e-8)
             close(row.volume_bbl, area, rel=2e-4)
-        close(result.forecast[-1].cumulative_bbl, sum(expected), rel=2e-4)
-
-
-def check_exponential():
-    # Calendar averages equal this midpoint exponential exactly by construction.
-    d0, q0 = .003, 120.0
-    origin = date(2024, 1, 1)
-    history = []
-    for month in range(1, 7):
-        day = date(2024, month, 1)
-        duration = monthrange(2024, month)[1]
-        age = (day - origin).days + duration / 2 - 15.5
-        history.append(decline.MonthlyVolume(day, duration * q0 * exp(-d0 * age)))
-    exponential = production.MonthlyExponential(q0_bounds_bbl_day=(20, 200),
-                                                 decline_bounds_per_day=(0, .01))
-    for loss, scale in (("linear", None), ("soft_l1", .25)):
-        for residual, offset in (("linear", None), ("log", 0.0)):
-            result = production.forecast_monthly_modular(
-                history, exponential, as_of=date(2024, 6, 30), months=1,
-                objective=production.MonthlyObjective(loss=loss, residual=residual,
-                                                       scale=scale, log_offset_bbl_day=offset),
-            )
-            start = (date(2024, 7, 1) - origin).days - 15.5
-            expected = q0 / d0 * (exp(-d0 * start) - exp(-d0 * (start + 31)))
-            close(result.forecast[0].volume_bbl, expected, rel=1e-8)
 
 
 if __name__ == "__main__":
@@ -152,5 +139,4 @@ if __name__ == "__main__":
     check_curve()
     if not options.curve_only:
         check_recipe()
-        check_exponential()
     print("Segmented THM numerical expectations passed")

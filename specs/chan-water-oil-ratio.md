@@ -21,7 +21,7 @@ WOR is water volume over oil volume in one period. Both share the exposure, so t
 
 A period is excluded, with the first reason that applies, in this order: `missing_report`, `closed`, `incomplete_coverage`, `missing_volume`, `zero_oil`, `unknown_clock`. The producing clock is unknown from the first period whose active days are unknown. A period with zero water and positive oil is kept with WOR 0.
 
-The derivative is dWOR/dt = (dWOR/dln t) / t, per day. dWOR/dln t comes from `series.bourdet_derivative` (contract [smooth-thm-log-time](smooth-thm-log-time.md)). `"split"` differentiates each run of consecutive kept periods on its own. `"bridge"` differentiates all kept periods as one run. A run of one period has no derivative. The sign is kept: a falling ratio gives a negative derivative, which a logarithmic axis cannot show.
+The derivative is dWOR/dt = (dWOR/dln t) / t, per day. dWOR/dln t comes from `series.bourdet_derivative` (contract [log-time-derivative](log-time-derivative.md)). `"split"` differentiates each run of consecutive kept periods on its own. `"bridge"` differentiates all kept periods as one run. A run of one period has no derivative. The sign is kept: a falling ratio gives a negative derivative, which a logarithmic axis cannot show.
 
 `window_complete` is true when the point is inside its run and the run holds data at least `smoothing_decades` before and after it. Otherwise the stencil is shorter than requested.
 

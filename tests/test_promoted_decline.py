@@ -146,19 +146,9 @@ def test_call_and_json_round_trip_match_the_direct_result(operation):
                for key, value in arguments.items()}
     response = call(operation, request)
     assert response["ok"], response
-    assert response["operation"] == {"id": operation, "contract": 1}
+    assert response["operation"] == {"id": operation, "contract": 2 if name == "eur_sensitivity" else 1}
     assert response["result"] == to_dict(direct)
     assert loads(dumps(direct)) == direct
-
-
-def test_call_rejects_ransac():
-    points, arguments = sensitivity(0.5, 0.843e6, method="ransac",
-                                    ransac=decline.RansacControls(seed=1, threshold_bbl_day=1.0, trials=4))
-    request = {key: value if type(value) in (int, float) else wire(value)
-               for key, value in {"points": points, **arguments}.items()}
-    error = call("decline.eur_sensitivity", request)["error"]
-    assert (error["code"], error["field"]) == ("experimental_operation", "options.method")
-    assert decline.eur_sensitivity(points, **arguments).scenarios[0].eur_bbl > 0
 
 
 HUGE = 10 ** 5000
@@ -190,11 +180,7 @@ HUGE = 10 ** 5000
      "invalid_options", "options.loss_scale_bbl_day"),
     ("decline.eur_sensitivity", {"options": decline.RateTimeOptions(
         rate_bounds_bbl_day=(1, 10), decline_bounds_per_day=(0, 1), method="ransac")},
-     "invalid_options", "options.ransac"),
-    ("decline.eur_sensitivity", {"options": decline.RateTimeOptions(
-        rate_bounds_bbl_day=(1, 10), decline_bounds_per_day=(0, 1), method="ransac",
-        ransac=decline.RansacControls(seed=1, threshold_bbl_day=1.0, trials=0))},
-     "invalid_options", "options.ransac.trials"),
+     "removed_api", "options.method"),
     ("series.bourdet_derivative", {"values": (1.0, 2.0)}, "invalid_samples", "values"),
     ("series.bourdet_derivative", {"times": (1.0, 1.0, 2.0)}, "invalid_time", "times[1]"),
     ("series.bourdet_derivative", {"values": (0.0, HUGE, 1.0)}, "invalid_samples", "values[1]"),

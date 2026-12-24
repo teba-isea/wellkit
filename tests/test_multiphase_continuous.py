@@ -104,10 +104,9 @@ def test_duong_growth_cannot_reactivate_after_an_immediate_cut():
     d.ProductionCurve(FEB, 100, 0.01, 0.9, ramp=d.Ramp(initial_rate_bbl_day=0, duration_days=10),
                       plateau=d.Plateau(5), terminal_decline_per_day=0.005),
     d.SegmentedTHM(q0_bbl_day=100, decline_per_day=0.01, final_b=0.8, telf_days=8),
-    d.SmoothTHM(q0_bbl_day=100, decline_per_day=0.01, final_b=0.8, telf_days=8),
 ])
 def test_elapsed_day_curves_match_their_own_volume(curve):
-    thm = isinstance(curve, (d.SegmentedTHM, d.SmoothTHM))
+    thm = isinstance(curve, d.SegmentedTHM)
     primary = mp.PrimaryCurve(curve, "STB/day", anchor=FEB if thm else None)
     result = mp.forecast_oil_continuous(primary, start=FEB, horizon=APR, gor=GOR, wor=WOR,
                                         gas_basis=BASIS)
@@ -120,8 +119,8 @@ def test_elapsed_day_curves_match_their_own_volume(curve):
     (lambda: mp.PrimaryCurve(object(), "STB/day"), "invalid_primary", "curve"),
     (lambda: mp.PrimaryCurve(d.Arps(FEB, 10, 0, 0), "bbl/day"), "invalid_rate_unit", "rate_unit"),
     (lambda: mp.PrimaryCurve(d.Arps(FEB, 10, 0, 0), "STB/day", anchor=FEB), "invalid_primary", "anchor"),
-    (lambda: mp.PrimaryCurve(d.SmoothTHM(q0_bbl_day=10, decline_per_day=0.01, final_b=1,
-                                         telf_days=8), "STB/day"), "invalid_primary", "anchor"),
+    (lambda: mp.PrimaryCurve(d.SegmentedTHM(q0_bbl_day=10, decline_per_day=0.01, final_b=1,
+                                            telf_days=8), "STB/day"), "invalid_primary", "anchor"),
 ])
 def test_curves_are_refused_when_the_primary_is_created(make, code, field):
     with pytest.raises(WellkitError) as exc:

@@ -30,6 +30,9 @@ def month(i):
     return CUTOFF if i == 13 else date(2024, i, 1)
 
 
+PEAK = month(CASE["peak_month"])
+
+
 def reports(*, noise=False):
     rows = []
     for i, (midpoint, active) in enumerate(zip(AGES, CASE["active_days"], strict=True), 1):
@@ -45,7 +48,7 @@ def reports(*, noise=False):
     return tuple(rows)
 
 
-PUBLIC_KEYS = {"b", "b_bounds", "b_grid", "window_start", "window_stop", "start_rule", "weights"}
+PUBLIC_KEYS = {"b", "b_bounds", "window_start", "window_stop", "weights"}
 PUBLIC_CHECKED = []
 
 
@@ -57,7 +60,7 @@ def check_public(fitted, public, reports, keywords, **passed):
     model for a free b that is on a bound or not identified.
     """
     given = {key: value for key, value in keywords.items() if value is not None}
-    if set(given) - PUBLIC_KEYS or ("weights" in given and "start_rule" in given):
+    if set(given) - PUBLIC_KEYS:
         return
     if "weights" in given:
         months = [o.month for o in fitted.observations]
@@ -89,9 +92,9 @@ def kernel_and_public(source, *, history_start, cutoff, options, **kwargs):
     return fitted
 
 
-def explicit_weights():
+def explicit_weights(first=1):
     return {month(i): {2: 2, CASE["zero_weight_month"]: 0}.get(i, 1)
-            for i in (1, 2, 4, 7, 8, 9, 11, 12)}
+            for i in (1, 2, 4, 7, 8, 9, 11, 12) if i >= first}
 
 
 def legacy_snapshot():
@@ -119,11 +122,10 @@ def fit(source=None, **kwargs):
 
 
 def check_window():
-    fitted = fit(start_rule="latest_peak", weights=explicit_weights(),
+    fitted = fit(window_start=PEAK, weights=explicit_weights(CASE["peak_month"]),
                  base_weight="exposure", half_life_months=HALF_LIFE)
-    peak = month(CASE["peak_month"])
     assert (fitted.history_start, fitted.cutoff) == (START, CUTOFF)
-    assert (fitted.window_start, fitted.window_stop, fitted.proposed_start) == (peak, CUTOFF, peak)
+    assert (fitted.window_start, fitted.window_stop) == (PEAK, CUTOFF)
     assert fitted.exclusions == tuple((month(i), why) for i, why in CASE["exclusions"])
     assert tuple(row.month for row in fitted.observations) == tuple(map(month, CASE["included_months"]))
     assert tuple(row.age_days for row in fitted.observations) == tuple(
@@ -135,7 +137,7 @@ def check_window():
         assert isclose(getattr(fitted.model, name), expected, rel_tol=TOL)
     assert fitted.model.anchor == START
     assert fitted.objective_bbl_day2 < 1e-12
-    free = fit(b_bounds=(0, 1), start_rule="latest_peak")
+    free = fit(b_bounds=(0, 1), window_start=PEAK)
     assert isclose(free.model.b, MODEL["b"], rel_tol=TOL)
     assert fit(age_window_days=(45.5, 340)) == fit(window_start=month(2), window_stop=month(12))
     tail = fit(last_n=4, weights=explicit_weights())
@@ -147,8 +149,8 @@ def check_window():
 
 def check_leakage():
     source = reports()
-    weights = explicit_weights()
-    kwargs = dict(start_rule="latest_peak", half_life_months=HALF_LIFE)
+    weights = explicit_weights(CASE["peak_month"])
+    kwargs = dict(window_start=PEAK, half_life_months=HALF_LIFE)
     original = fit(source, weights=weights, **kwargs)
     revised = clock.MonthlyReport(month(8), month(9), CUTOFF + timedelta(days=1), 4000, 20)
     next_month = date(2025, 2, 1)
@@ -156,7 +158,6 @@ def check_leakage():
     assert fit(iter((*source, revised, future)),
                weights={**weights, CUTOFF: float("nan")}, **kwargs) == original
     leaked = fit((*source, replace(revised, available_on=CUTOFF)), weights=weights, **kwargs)
-    assert leaked.proposed_start == month(8)
     assert leaked.observations != original.observations and leaked.model != original.model
 
 
@@ -234,15 +235,14 @@ def check_rejections_and_attempts():
     rejection("invalid_weights", half_life_months=0)
     rejection("numeric_range", half_life_months=1e-300)
     rejection("invalid_options", options=statistical_decline.FitOptions())
-    rejection("invalid_options", options=decline.RateTimeOptions(
-        **BOUNDS, method="ransac", ransac=decline.RansacControls(seed=2, trials=3, threshold_bbl_day=4)))
+    rejection("invalid_options", options=decline.RateTimeOptions(**BOUNDS, method="other"))
 
     poor = FitStart(initial=(250, .015), max_nfev=1)
-    diagnostics = rejection("fit_failed", primary=poor, start_rule="latest_peak")
+    diagnostics = rejection("fit_failed", primary=poor, window_start=PEAK)
     (failure,) = diagnostics["attempts"]
     assert failure["status"] == 0 and failure["evaluations"] == 1 and not failure["success"]
     assert failure["objective_bbl_day2"] > 0 and failure["message"]
-    recovered = fit(start_rule="latest_peak", primary=poor, alternatives=(
+    recovered = fit(window_start=PEAK, primary=poor, alternatives=(
         FitStart(method="dogbox", initial=(220, .01), max_nfev=1),
         FitStart(method="dogbox", initial=(170, .003)),
         poor,
@@ -252,7 +252,7 @@ def check_rejections_and_attempts():
     winner = recovered.attempts[-1]
     assert winner.initial == (170, .003)
     assert winner.initial_objective_bbl_day2 > winner.objective_bbl_day2 == recovered.objective_bbl_day2
-    bounded = fit(start_rule="latest_peak", options=decline.RateTimeOptions(
+    bounded = fit(window_start=PEAK, options=decline.RateTimeOptions(
         rate_bounds_bbl_day=(1, 160), decline_bounds_per_day=(0, .03)))
     assert ("q0_bbl_day", "upper") in bounded.attempts[-1].active_bounds
     assert isclose(bounded.model.q0_bbl_day, 160, rel_tol=1e-10)
@@ -281,7 +281,7 @@ def check_late_windows():
         (15, (900, 740, 610, 500, 420, 350), dict(last_n=6)),
         (15, (400, 410, 395, 405, 400, 150), dict(last_n=6)),
         (20, (200, 198, 100), dict(last_n=3)),
-        (10, (1500, 1000, 700, 450, 300), dict(start_rule="latest_peak", prior=100)),
+        (10, (1500, 1000, 700, 450, 300), dict(last_n=5, prior=100)),
         (10, (900, 700, 540, 420, 320, 250), dict(last_n=6, loss_scale=10)),
     )
     for years, rates, kwargs in cases:

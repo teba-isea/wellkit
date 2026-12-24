@@ -44,8 +44,8 @@ result on stdout. Replace the Python version and temporary paths as appropriate
 for your environment.
 
 Run the separate [segmented THM evaluator](../evaluation/evaluate_segmented_thm.py)
-in the same environment to check the fractional-day curve and modular monthly
-fits. It uses independent quadrature and two synthetic recipe forecasts with
+in the same environment to check the fractional-day curve and its monthly
+fit. It uses independent quadrature and two synthetic recipe forecasts with
 fixed tolerances. NumPy and SciPy are installed with the wheel.
 
 ```sh

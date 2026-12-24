@@ -10,7 +10,7 @@
   "peak_month": 2,
   "zero_weight_month": 7,
   "included_months": [2, 4, 8, 9, 11, 12],
-  "exclusions": [[1, "before_proposed_start"], [3, "missing_report"], [5, "closed"], [6, "measured_zero"], [7, "zero_weight"], [10, "missing_exposure"]],
+  "exclusions": [[1, "outside_window"], [3, "missing_report"], [5, "closed"], [6, "measured_zero"], [7, "zero_weight"], [10, "missing_exposure"]],
   "exposure_and_explicit_raw_weights": [0.0013469827586206897, 0.001953125, 0.04032258064516129, 0.0625, 0.3333333333333333, 0.3225806451612903],
   "half_life_months": 1
 }

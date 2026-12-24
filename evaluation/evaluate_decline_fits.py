@@ -7,7 +7,6 @@ python -I evaluate_decline_fits.py nist-strd-decline.json
 
 import json
 import sys
-import warnings
 from datetime import date, timedelta
 from math import sin
 from pathlib import Path
@@ -65,17 +64,16 @@ def check_soft_l1():
         for b in (.6, None):
             for label, weights, scale in (("soft_l1", None, 5.0), ("soft_l1 weighted", recency, 5.0),
                                           ("ordinary weighted", recency, None)):
+                if b is None and scale is not None:
+                    continue  # soft_l1 needs a declared b
                 options = decline.RateTimeOptions(
                     rate_bounds_bbl_day=(1, 10000), decline_bounds_per_day=(0, .2),
                     method="ordinary" if scale is None else "soft_l1", loss_scale_bbl_day=scale)
-                with warnings.catch_warnings():
-                    if b is None and scale is not None:  # soft_l1 with free b is experimental
-                        warnings.simplefilter("ignore", wellkit.ExperimentalWarning)
-                    fit = decline.fit_rate_time(
-                        points, options, origin=ORIGIN,
-                        **({"b": b} if b is not None else {"b_bounds": (0, 1)}),
-                        weights=None if weights is None else
-                        [(point.at, float(w)) for point, w in zip(points, weights)])
+                fit = decline.fit_rate_time(
+                    points, options, origin=ORIGIN,
+                    **({"b": b} if b is not None else {"b_bounds": (0, 1)}),
+                    weights=None if weights is None else
+                    [(point.at, float(w)) for point, w in zip(points, weights)])
                 parameters, value, agreeing = independent_optimum(
                     t, y, scale=scale, b=b, weights=np.ones(len(t)) if weights is None else weights)
                 assert agreeing >= 3, f"only {agreeing} independent starts agree"
@@ -134,42 +132,9 @@ def rate_profile(t, y, q0, D):
     return sse
 
 
-def cumulative_profile(t, y):
-    """For each b and D the best q0/D is a projection, which leaves one unknown."""
-    def sse(b):
-        def residuals(u):
-            x = np.exp(u[0]) * t
-            if b == 0:
-                g = -np.expm1(-x)
-            elif b == 1:
-                g = np.log1p(x)
-            else:
-                g = (1 - (1 + b * x)**(-(1 - b) / b)) / (1 - b)
-            return (g @ y) / (g @ g) * g - y
-        return 2 * min(least_squares(residuals, [u], xtol=1e-15, ftol=1e-15, gtol=1e-15).cost
-                       for u in np.log([1e-5, 1e-4, 1e-3, 1e-2]))
-    return sse
-
-
 def check_intervals(path):
     cases = json.loads(Path(path).read_text())["cases"]
-    rows = cases["Misra1b"]["data"]
-    t = np.array([10 * x for _, x in rows])
-    y = np.array([value for value, _ in rows])
-    sse = cumulative_profile(t, y)
-    # Misra1a to 1d fit the same data with b = 0, 1/3, 2/3 and 1/2: four certified profile points.
-    for name, b in (("Misra1a", 0), ("Misra1b", 1 / 3), ("Misra1d", .5), ("Misra1c", 2 / 3)):
-        error = sse(b) / float(cases[name]["residual_sum_of_squares"]) - 1
-        assert abs(error) < 1e-9, (name, error)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", wellkit.ExperimentalWarning)  # free b, cumulative
-        misra = decline.fit_cumulative_time(
-            [decline.CumulativeTimePoint(ORIGIN + timedelta(days=round(10 * x)), value)
-             for value, x in rows],
-            origin=ORIGIN, cumulative_origin_bbl=0, basis="surface", b=None,
-            decline_bounds_per_day=(0, 1))
-    found = [("Misra1b cumulative", misra, sse, len(rows))]
-
+    found = []
     case = cases["Bennett5"]
     t = np.array([round(1e5 * x) for _, x in case["data"]], float)
     y = -np.array([value for value, _ in case["data"]])

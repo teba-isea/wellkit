@@ -8,8 +8,9 @@ from math import isfinite
 from typing import Literal
 
 from ..._errors import WellkitError
+from ..._removed import refuses_removed_arguments
 from ..._validation import _iterable
-from ..._warnings import _warn_experimental
+from ..._warnings import _caller_level, _warn_experimental
 from ..comparison import (ComparisonFailure, ErrorMeasures, _candidates, _error_measures,
                           _items, _test_weights, _window)
 from . import monthly_rate
@@ -23,13 +24,16 @@ from .transformed_rate import TransformedRateOptions
 
 @dataclass(frozen=True, kw_only=True)
 class ArpsRateCandidate:
-    """One ``fit_monthly_rate_window`` request: its options and its b, b_bounds or b_grid."""
+    """One ``fit_monthly_rate_window`` request: its options and its b or b_bounds."""
 
     label: str
     options: RateTimeOptions | TransformedRateOptions
     b: float | None = None
     b_bounds: tuple[float, float] | None = None
-    b_grid: tuple[float, ...] | None = None
+
+
+ArpsRateCandidate.__init__ = refuses_removed_arguments("decline.ArpsRateCandidate")(  # type: ignore[method-assign]
+    ArpsRateCandidate.__init__)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -112,15 +116,14 @@ def _failure(stage, code, message, context=None, months=()):
     return ComparisonFailure(stage, code, message, months, canonical)
 
 
-def _run_fit(candidate, common, told):
+def _run_fit(candidate, common):
     """Fit one candidate. Return (fit, failure); a fit without a model has both."""
     try:
         if type(candidate) is DuongRateCandidate:
             fit = monthly_rate.fit_duong(**common, options=candidate.options)
         else:
             fit = monthly_rate.fit_monthly(
-                **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds,
-                b_grid=candidate.b_grid, told=told)
+                **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds)
     except WellkitError as error:
         if error.code not in _FIT_FAILURES:
             raise
@@ -201,7 +204,7 @@ def _method(candidate):
 
 
 def compare(reports, *, history_start, test_start, test_stop, candidates, test_weights, start,
-            weights, start_rule) -> RateCurveComparison:
+            weights) -> RateCurveComparison:
     """Fit declared candidates before test_start and report errors on later months."""
     from ..production_clock import prepare_monthly_history
 
@@ -220,7 +223,7 @@ def compare(reports, *, history_start, test_start, test_stop, candidates, test_w
         _warn_experimental("decline.compare_monthly_rate_curves with DuongRateCandidate is "
                            "experimental and may change in any minor release.",
                            once="decline.compare_monthly_rate_curves DuongRateCandidate",
-                           stacklevel=4)
+                           stacklevel=_caller_level())
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     if weights is not None:
         weights = tuple(_items(weights, "weights", "invalid_weights"))
@@ -234,11 +237,11 @@ def compare(reports, *, history_start, test_start, test_stop, candidates, test_w
     scored = tuple(row for row in test_rows if row.scored)
     factors = _test_weights(test_weights, tuple(row.month for row in scored), test_start, test_stop)
     common = dict(reports=reports, history_start=history_start, cutoff=test_start, start=start,
-                  stop=None, weights=weights, start_rule=start_rule)
+                  stop=None, weights=weights)
     training = None
-    outcomes, told = [], set()
+    outcomes = []
     for candidate in candidates:
-        fit, failure = _run_fit(candidate, common, told)
+        fit, failure = _run_fit(candidate, common)
         predictions = ()
         fit_months = ()
         if fit is not None:

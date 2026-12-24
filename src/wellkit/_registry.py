@@ -32,7 +32,6 @@ class Option:
     scope: str
     find: Callable[[dict], tuple[str, str] | None] | None
     records: tuple[str, ...] = ()
-    message: str | None = None
     decoded: bool = False
 
 
@@ -65,10 +64,6 @@ def _kind(value):
     return value.get("type") if type(value) is dict else None
 
 
-def _given(field, shown, scope):
-    return Option(scope, lambda request: (field, shown) if request.get(field) is not None else None)
-
-
 def _record(fields, *records, scope, decoded=False):
     """Refuse the named records in any of the fields. A dot enters the field of a record."""
     def find(request):
@@ -84,26 +79,6 @@ def _record(fields, *records, scope, decoded=False):
     return Option(scope, find, records, decoded=decoded)
 
 
-def _free_b(request):
-    return ("b", "null") if "b" in request and request["b"] is None else None
-
-
-def _method(field, *methods):
-    def find(request):
-        method = _data(request.get(field)).get("method")
-        return (f"{field}.method", method) if method in methods else None
-
-    return find
-
-
-def _soft_free_b(field):
-    def find(request):
-        soft = _data(request.get(field)).get("method") == "soft_l1"
-        return (f"{field}.method", "soft_l1 with b_bounds") if soft and request.get("b_bounds") is not None else None
-
-    return find
-
-
 def _candidates(request):
     candidates = request.get("candidates")
     return enumerate(candidates if type(candidates) is list else ())
@@ -114,46 +89,14 @@ def _duong_candidate(request):
                  if _kind(candidate) == "decline.DuongRateCandidate"), None)
 
 
-def _candidate_options(request):
-    for index, candidate in _candidates(request):
-        fields = _data(candidate)
-        if fields.get("b_grid") is not None:
-            return f"candidates[{index}].b_grid", "a grid of b"
-        if found := _soft_free_b("options")(fields):
-            return f"candidates[{index}].{found[0]}", found[1]
-    return None
-
-
-_START_RULE = _given("start_rule", "latest_peak", 'With `start_rule="latest_peak"`')
-_B_GRID = _given("b_grid", "a grid of b", "With `b_grid`")
-_SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("options"))
-_SPEC_SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("spec"))
-_RANSAC = Option('With `method="ransac"`', _method("spec", "ransac"), ("decline.RansacControls",))
-_EUR_RANSAC = Option('With `method="ransac"`', _method("options", "ransac"), ("decline.RansacControls",),
-    "method='ransac' has no stable call contract. Use 'ordinary' or 'soft_l1'", decoded=True)
-_FREE_B = Option(
-    "With a free b (`b=None`)", _free_b,
-    message="experimental_operation: b = null (free b) has no stable call contract. "
-            "Declare b, or fit rates with decline.fit_rate_time")
 _DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
     "decline.DuongRateCandidate", "decline.DuongRateFit", "decline.DuongRateOptions"))
-_CANDIDATE_OPTIONS = Option(
-    "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`",
-    _candidate_options, decoded=True)
-_THM_CURVE = _record(("primary.curve",), "decline.SmoothTHM", scope="With `SmoothTHM`")
 _PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
 
-
-_FALLBACK_METHOD = Option(
-    'With `method="average"`, `"auto"` or `"fixed"`',
-    lambda request: ("method", request["method"]) if request.get("method") in ("average", "auto", "fixed") else None,
-    ("production.AverageParts",))
-_STARTING_RATE_RANGE = _given("starting_rate_range", "a supplied value", "With `starting_rate_range`")
-
 # Experimental records that have a JSON form. A minor release may stop loading their files.
-SAVED_TRIALS = ("decline.RansacControls", "sweep.Anisotropic")
+SAVED_TRIALS = ("sweep.Anisotropic",)
 
 _MONTHLY_MODELS = ("decline.Exponential", "decline.WeightedExponential", "decline.Hyperbolic",
     "decline.FreeB")
@@ -179,16 +122,11 @@ OPERATIONS: dict[str, Operation] = {
         "PersistenceRow", "decline.ForecastRow"),
     "production.forecast_monthly": stable(*_MONTHLY_MODELS, *_MONTHLY_FITS, "MonthlyForecast",
         "decline.ForecastRow"),
-    "production.forecast_monthly_assumed_decline": trial("AssumedDeclineForecast", "ScenarioVolume",
-        "decline.MonthlyVolume"),
-    "production.forecast_monthly_modular": trial("ModularMonthlyForecast", "MonthlyExponential",
-        "MonthlyFitDiagnostics", "MonthlyObjective", "MonthlyTHM", "MonthlyWindow", "THMRecipeP",
-        "decline.ForecastRow", "decline.MonthlyVolume"),
     "production.forecast_monthly_with_availability": stable(*_MONTHLY_FITS, "AvailabilityForecast",
         "AvailabilityVolume", "MonthlyForecast", "ScenarioVolume", "decline.ForecastRow"),
     # Another method behind "recommended" raises this contract.
     "production.forecast_monthly_with_fallback": stable("MonthlyFallbackForecast", "ScenarioVolume",
-        "decline.MonthlyVolume", refuses=(_FALLBACK_METHOD, _STARTING_RATE_RANGE)),
+        "decline.MonthlyVolume"),
     "production.persist_monthly": stable("PersistenceForecast", "PersistenceRow",
         "decline.MonthlyVolume"),
     "production.project_monthly_from_recent_rates": stable("ScenarioVolume",
@@ -198,17 +136,16 @@ OPERATIONS: dict[str, Operation] = {
         "Duong", "ErrorMeasures", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateCurveComparison", "RateCurveOutcome",
         "RateEvaluationMonth", "RatePrediction", "RateTimeOptions", "TransformedRateOptions",
-        "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_START_RULE,
-        _DUONG_CANDIDATE, _CANDIDATE_OPTIONS)),
+        "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_DUONG_CANDIDATE,), contract=2),
     "decline.convert_decline": stable(),
     "decline.effective_to_nominal": stable(),
     "decline.eur_sensitivity": stable("Arps", "EURScenario", "EURSensitivity", "RatePoint",
-        "RateTimeOptions", "WindowedRateTimeFit", refuses=(_EUR_RANSAC,)),
+        "RateTimeOptions", "WindowedRateTimeFit", contract=2),
     "decline.fit_cumulative_time": stable("Arps", "CumulativeTimeFit", "CumulativeTimePoint",
-        "FreeBEvidence", refuses=(_FREE_B,)),
+        contract=2),
     "decline.fit_interval_rate": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "IntervalRateFit", "IntervalRateObservation", "RateTimeOptions",
-        "production_clock.IntervalReport", "series.Period", refuses=(_SOFT_FREE_B,)),
+        "production_clock.IntervalReport", "series.Period", contract=2),
     "decline.fit_late": stable("FreeBEvidence", "FreeBLateFit", "LateBDF", "LateFit", "LateFreeB",
         "RatePoint", "RateTimeFixedB", "RefinementControls"),
     "decline.fit_monthly": stable(*_MONTHLY_MODELS, *_MONTHLY_FITS),
@@ -216,13 +153,12 @@ OPERATIONS: dict[str, Operation] = {
         "HistoricalRateAttempt", "HistoricalRateObservation"),
     "decline.fit_monthly_rate_window": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateTimeOptions", "TransformedRateOptions",
-        "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_START_RULE, _B_GRID,
-        _SOFT_FREE_B)),
+        "TransformedRateTrial", "production_clock.MonthlyReport", contract=2),
     "decline.fit_rate_cumulative": stable("CumulativePoint", "RateCumulativeBounds",
         "RateCumulativeFit"),
     "decline.fit_rate_time": stable("Arps", "FreeBEvidence", "FreeBRateTimeFit", "RatePoint",
         "RateTimeFit", "RateTimeFixedB", "RateTimeFreeB", "RateTimeOptions", "RateTimeResidualFit",
-        "RefinementControls", refuses=(_RANSAC, _SPEC_SOFT_FREE_B)),
+        "RefinementControls", contract=2),
     "decline.forecast": stable(*_CURVES, "ArpsDiagnostics", "ForecastRow"),
     "decline.forecast_to_limits": stable("Arps", "LimitedForecast", "LimitedRow", "Schedule",
         "Segment"),
@@ -340,7 +276,7 @@ OPERATIONS: dict[str, Operation] = {
         "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "decline.SegmentedTHM", "decline.THMExponentialTerminal", "decline.THMHyperbolicTerminal",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
+        "production_clock.MonthlyAvailability"),
     "multiphase.forecast_oil": stable(*_MONTHLY_FITS, "ConstantRatio", "GasStandard",
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume",
         "decline.ForecastRow", "production.AvailabilityForecast", "production.MonthlyForecast",
@@ -349,7 +285,7 @@ OPERATIONS: dict[str, Operation] = {
         "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "decline.SegmentedTHM", "decline.THMExponentialTerminal", "decline.THMHyperbolicTerminal",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
+        "production_clock.MonthlyAvailability"),
     "multiphase.water_cut": stable(),
     "ratio_fit.compare_monthly_ratio_fits": stable("RatioCandidate", "RatioComparison",
         "RatioCurveOutcome", "RatioEvaluationMonth", "RatioExclusion", "RatioFit",

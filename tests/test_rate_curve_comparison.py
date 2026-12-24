@@ -143,22 +143,10 @@ DUONG = decline.DuongRateOptions(
     a_bounds=(0.05, 15), m_bounds=(1.01, 3), method="ordinary")
 
 
-@pytest.mark.parametrize(("changes", "field"), [
-    (dict(b=None, b_grid=(0, 1)), "candidates[0].b_grid"),
-    (dict(b=None, b_bounds=(0, 1), options=replace(OPTIONS, method="soft_l1", loss_scale_bbl_day=5)),
-     "candidates[0].options.method"),
-])
-def test_call_refuses_experimental_candidate_options(changes, field):
-    response = call("decline.compare_monthly_rate_curves", _request((_candidate(**changes),)))
-    assert (response["error"]["code"], response["error"]["field"]) == ("experimental_operation", field)
-
-
-def test_call_refuses_duong_and_start_rule():
+def test_call_refuses_duong():
     duong = {"type": "decline.DuongRateCandidate", "wellkit": "0.6.0", "data": {}}
-    for request, field in ((_request((_candidate(),)) | {"candidates": [duong]}, "candidates[0]"),
-                           (_request((_candidate(),), start_rule="latest_peak"), "start_rule")):
-        error = call("decline.compare_monthly_rate_curves", request)["error"]
-        assert (error["code"], error["field"]) == ("experimental_operation", field)
+    error = call("decline.compare_monthly_rate_curves", _request((_candidate(),)) | {"candidates": [duong]})["error"]
+    assert (error["code"], error["field"]) == ("experimental_operation", "candidates[0]")
 
 
 def test_duong_candidate_warns_on_direct_use():

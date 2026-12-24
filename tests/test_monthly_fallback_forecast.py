@@ -1,4 +1,4 @@
-"""Acceptance checks for the experimental public fallback policy."""
+"""Acceptance checks for the public fallback policy."""
 
 from calendar import monthrange
 from datetime import date
@@ -79,7 +79,7 @@ def test_missing_fit_dependency_raises(monkeypatch):
     def refuse(*args, **kwargs):
         raise error
 
-    monkeypatch.setattr("wellkit._kernels.decline.monthly_modular.dependencies", refuse)
+    monkeypatch.setattr("wellkit._kernels.decline.monthly_thm.dependencies", refuse)
     history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
     with pytest.raises(WellkitError) as caught:
         production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
@@ -102,4 +102,3 @@ def test_assumed_decline_error_other_than_numeric_range_raises(monkeypatch):
 def test_the_function_and_its_result_are_stable():
     assert production.forecast_monthly_with_fallback.__stability__ == "stable"
     assert production.MonthlyFallbackForecast.__stability__ == "stable"
-    assert production.AverageParts.__stability__ == "experimental"

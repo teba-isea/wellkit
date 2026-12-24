@@ -279,8 +279,8 @@ def _thm_sections(curve, offset):
 
 
 def _pieces(curve, start, end, *, productive=False, active_age=None, anchor=None):
-    if isinstance(curve, (decline.ArpsProfile, decline.ProductionCurve, *mp._THM)):
-        first_day = anchor if isinstance(curve, mp._THM) else curve.anchor
+    if isinstance(curve, (decline.ArpsProfile, decline.ProductionCurve, decline.SegmentedTHM)):
+        first_day = anchor if isinstance(curve, decline.SegmentedTHM) else curve.anchor
         offset = (start - first_day).days
         if offset < 0:
             raise _ValueRejection("before_anchor", "start", start,

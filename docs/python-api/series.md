@@ -326,7 +326,7 @@ can be signed and the derivative has the units of the input values.
 `log_time_grid` and `bourdet_derivative` are stable and available through
 `wellkit.call`. Both return tuples of floats. The smoothing length of SPE-12777
 is in natural log units: divide it by `ln(10)` to get `smoothing_decades`. See the
-[scientific contract](../../specs/smooth-thm-log-time.md) for the
+[scientific contract](../../specs/log-time-derivative.md) for the
 stencil, log convention, errors and limitations.
 
 ## Discounting

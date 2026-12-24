@@ -66,26 +66,15 @@ def check_fits():
     rows = history(spikes=True)
     ordinary = fit(rows, b=B, options=options())
     robust = fit(rows, b=B, options=options(method="soft_l1", loss_scale_bbl_day=1))
-    ransac = options(method="ransac", ransac=decline.RansacControls(
-        seed=31, threshold_bbl_day=.1, trials=96))
-    selected = fit(rows, b_bounds=(0, 1), options=ransac)
     assert abs(robust.model.q0_bbl_day - Q0) < 0.1 * abs(ordinary.model.q0_bbl_day - Q0)
-    close(selected.model.q0_bbl_day, Q0)
-    close(selected.model.decline_per_day, D)
-    close(selected.model.b, B)
-    expected = tuple(i for i in range(len(rows)) if i not in (2, 7))
-    assert selected.consensus_indices == selected.fit_indices == expected
-    assert selected.trials_attempted == 96
-    assert 0 < selected.hypotheses_solved <= 96
-    assert selected == fit(rows, b_bounds=(0, 1), options=ransac)
-    assert selected == fit(rows + [decline.RatePoint(STOP, float("nan")),
-                                   decline.RatePoint(AS_OF, -45)],
-                           b_bounds=(0, 1), options=ransac)
-    residuals = [rate(t, B) - row.rate_bbl_day for t, row in zip(OFFSETS, rows)]
-    for actual, expected_residual in zip(selected.residuals_bbl_day, residuals, strict=True):
+    assert robust == fit([*rows, decline.RatePoint(STOP, float("nan")), decline.RatePoint(AS_OF, -45)],
+                         b=B, options=robust.options)
+    residuals = [rate(t, B, robust.model.q0_bbl_day, robust.model.decline_per_day) - row.rate_bbl_day
+                 for t, row in zip(OFFSETS, rows)]
+    for actual, expected_residual in zip(robust.residuals_bbl_day, residuals, strict=True):
         close(actual, expected_residual)
-    close(selected.rmse_bbl_day, sqrt(sum(r*r for r in residuals) / len(rows)))
-    assert loads(dumps(selected)) == selected
+    close(robust.rmse_bbl_day, sqrt(sum(r*r for r in residuals) / len(rows)))
+    assert loads(dumps(robust)) == robust
 
     zero = history()
     zero[5] = decline.RatePoint(zero[5].at, 0)
@@ -156,8 +145,7 @@ def check_sensitivity():
 if __name__ == "__main__":
     location = Path(wellkit.__file__).resolve()
     assert "site-packages" in location.parts, f"expected an installed wheel, got {location}"
-    missing = [name for name in ("RateTimeOptions", "RansacControls", "fit_rate_time",
-                                "eur_sensitivity") if not hasattr(decline, name)]
+    missing = [name for name in ("RateTimeOptions", "fit_rate_time", "eur_sensitivity") if not hasattr(decline, name)]
     assert not missing, f"installed wheel lacks 5S public API: {', '.join(missing)}"
     check_fits()
     check_sensitivity()

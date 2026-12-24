@@ -175,7 +175,7 @@ def check_refusals():
     assert (early["error"]["code"], early["error"]["field"]) == ("before_anchor", "start")
     primary["data"]["curve"] = {"wellkit": "0", "type": "decline.SmoothTHM", "data": {}}
     smooth = call("multiphase.forecast_oil_continuous", request | {"primary": primary})
-    assert smooth["error"]["code"] == "experimental_operation"
+    assert smooth["error"]["code"] == "removed_api"
 
 
 def main():

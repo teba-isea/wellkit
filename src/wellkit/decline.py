@@ -5,7 +5,7 @@ See docs/python-api/decline.md for the contract of each operation.
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import date
-from typing import Literal
+from typing import TYPE_CHECKING
 
 from ._errors import WellkitError
 from ._kernels.decline import anchoring as _anchoring
@@ -60,14 +60,13 @@ from ._kernels.decline.rate_curve_comparison import (
 )
 
 from ._kernels.decline.rate_time_window import (
-    EURScenario, EURSensitivity, RansacControls, RateTimeOptions, RateTimeResidualFit,
+    EURScenario, EURSensitivity, RateTimeOptions, RateTimeResidualFit,
     WindowedRateTimeFit,
 )
 from ._kernels.decline.sepd import SEPD
 from ._kernels.decline.segmented_thm import (
     SegmentedTHM, THMExponentialTerminal, THMHyperbolicTerminal,
 )
-from ._kernels.decline.smooth_thm import SmoothTHM
 from ._kernels.decline.transformed_rate import (
     TransformedRateOptions,
     TransformedRateTrial,
@@ -76,9 +75,10 @@ from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
 from ._kernels.series.calendar import Period
-from ._renamed import _deprecated
+from ._removed import refuse_removed_attribute as _refuse_removed_attribute
+from ._removed import refuses_removed_arguments as _refuses_removed_arguments
 from ._validation import _iterable
-from ._warnings import _mark_tiers, _warn_experimental
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -105,10 +105,10 @@ __all__ = [
     "FreeBMonthlyFit", "HistoricalRateAttempt", "HistoricalRateObservation",
     "Hyperbolic", "IntervalRateFit", "IntervalRateObservation", "LateBDF", "LateFit", "LateFreeB",
     "LimitedForecast", "LimitedRow", "MonthlyFit", "MonthlyRateFit", "MonthlyVolume", "Plateau",
-    "ProductionCurve", "Ramp", "RansacControls", "RateCumulativeBounds",
+    "ProductionCurve", "Ramp", "RateCumulativeBounds",
     "RateCumulativeFit", "RatePoint", "RateTimeFit", "RateTimeFixedB", "RateTimeFreeB",
     "RateTimeOptions", "RateTimeResidualFit", "RefinementControls", "Schedule", "Segment", "SegmentedTHM",
-    "SmoothTHM", "THMExponentialTerminal", "THMHyperbolicTerminal", "TargetEUR",
+    "THMExponentialTerminal", "THMHyperbolicTerminal", "TargetEUR",
     "WeightedExponential", "WeightedMonthlyFit", "WindowedRateTimeFit",
     "convert_decline", "effective_to_nominal", "eur_sensitivity", "fit_cumulative_time",
     "fit_late", "fit_monthly", "fit_monthly_rate_window", "fit_rate_cumulative", "fit_rate_time",
@@ -122,8 +122,8 @@ for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeF
                 CumulativeTimePoint, Duong, EURScenario, EURSensitivity,
                 HistoricalRateAttempt, HistoricalRateObservation,
                 IntervalRateFit, IntervalRateObservation, MonthlyRateFit, LateBDF, PLE, Plateau,
-                ProductionCurve, Ramp, RansacControls, RateTimeOptions, SEPD, Schedule, Segment,
-                SegmentedTHM, SmoothTHM, THMExponentialTerminal, THMHyperbolicTerminal,
+                ProductionCurve, Ramp, RateTimeOptions, SEPD, Schedule, Segment,
+                SegmentedTHM, THMExponentialTerminal, THMHyperbolicTerminal,
                 FreeBEvidence, RateTimeResidualFit, TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
                 solve_target_eur,
                 ArpsRateCandidate,
@@ -141,27 +141,25 @@ for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeF
     _record.__module__ = __name__
 
 
+@_refuses_removed_arguments("decline.fit_monthly_rate_window")
 def fit_monthly_rate_window(
     reports, *, history_start: date, cutoff: date,
     options: RateTimeOptions | TransformedRateOptions, b: float | None = None,
     b_bounds: tuple[float, float] | None = None,
-    b_grid: tuple[float, ...] | None = None, start: date | None = None,
-    stop: date | None = None, weights: Iterable[tuple[date, float]] | None = None,
-    start_rule: Literal["latest_peak"] | None = None,
+    start: date | None = None, stop: date | None = None,
+    weights: Iterable[tuple[date, float]] | None = None,
 ) -> MonthlyRateFit:
     """Fit Arps to monthly active rates at calendar midpoints, as released by cutoff.
 
     The curve is anchored at history_start. ``start`` and ``stop`` keep the months
     in [start, stop). ``weights`` are (month, weight) pairs, one per usable month in
     the window. RateTimeOptions fits rates and takes ``b`` or ``b_bounds``;
-    TransformedRateOptions fits transformed rates and takes ``b``. ``start_rule``,
-    ``b_grid`` and ``"soft_l1"`` with ``b_bounds`` are experimental and deprecated: the
-    next minor release removes them.
+    TransformedRateOptions fits transformed rates and takes ``b``. ``"soft_l1"`` needs a
+    declared ``b``.
     """
     return _monthly_rate.fit_monthly(
         reports, history_start=history_start, cutoff=cutoff, options=options, b=b,
-        b_bounds=b_bounds, b_grid=b_grid, start=start, stop=stop, weights=weights,
-        start_rule=start_rule)
+        b_bounds=b_bounds, start=start, stop=stop, weights=weights)
 
 
 def fit_interval_rate(
@@ -173,47 +171,44 @@ def fit_interval_rate(
     """Fit Arps to active rates at the midpoints of declared periods of any length.
 
     As ``fit_monthly_rate_window``, with ``weights`` keyed by the period start date.
-    ``"soft_l1"`` with ``b_bounds`` is experimental and deprecated: the next minor
-    release removes it.
+    ``"soft_l1"`` needs a declared ``b``.
     """
     return _monthly_rate.fit_interval(
         reports, periods=periods, history_start=history_start, cutoff=cutoff, options=options,
         b=b, b_bounds=b_bounds, start=start, stop=stop, weights=weights)
 
 
+@_refuses_removed_arguments("decline.fit_monthly_rate_duong")
 def fit_monthly_rate_duong(
     reports, *, history_start: date, cutoff: date, options: DuongRateOptions,
     start: date | None = None, stop: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
-    start_rule: Literal["latest_peak"] | None = None,
 ) -> DuongRateFit:
     """Fit an explicitly anchored Duong curve to monthly active rates."""
     return _monthly_rate.fit_duong(
         reports, history_start=history_start, cutoff=cutoff, options=options, start=start,
-        stop=stop, weights=weights, start_rule=start_rule)
+        stop=stop, weights=weights)
 
 
+@_refuses_removed_arguments("decline.compare_monthly_rate_curves")
 def compare_monthly_rate_curves(
     reports, *, history_start: date, test_start: date, test_stop: date,
     candidates: Iterable[ArpsRateCandidate | DuongRateCandidate],
     test_weights: Iterable[tuple[date, float]] | None = None, start: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
-    start_rule: Literal["latest_peak"] | None = None,
 ) -> RateCurveComparison:
     """Fit declared curves before test_start and report their errors on later months.
 
     Each candidate is fitted by ``fit_monthly_rate_window``, or
-    ``fit_monthly_rate_duong``, with ``cutoff=test_start``; ``start``, ``weights``
-    and ``start_rule`` are shared by all of them. Errors use the months in
+    ``fit_monthly_rate_duong``, with ``cutoff=test_start``; ``start`` and
+    ``weights`` are shared by all of them. Errors use the months in
     [test_start, test_stop) as reported by test_stop. ``test_weights`` are
     (month, weight) pairs, one per usable test month; None weighs every month 1.
-    Curves are not ranked. ``DuongRateCandidate`` and the options that are
-    experimental in the fits are experimental here.
+    Curves are not ranked. ``DuongRateCandidate`` is experimental.
     """
     return _rate_curve_comparison.compare(
         reports, history_start=history_start, test_start=test_start, test_stop=test_stop,
-        candidates=candidates, test_weights=test_weights, start=start, weights=weights,
-        start_rule=start_rule)
+        candidates=candidates, test_weights=test_weights, start=start, weights=weights)
 
 
 def forecast(curve: Arps | Duong | SEPD | PLE | Schedule | LateBDF | ProductionCurve | ArpsProfile,
@@ -301,13 +296,7 @@ def eur_sensitivity(points: Iterable[RatePoint], *, start: date, stop: date,
                     b_scenarios: Iterable[float], as_of: date,
                     historical_bbl: float, minimum_rate_bbl_day: float,
                     options: RateTimeOptions) -> EURSensitivity:
-    """Refit each declared b and add the rate-limited tail to common-date history.
-
-    Stable with ``options.method="ordinary"`` and ``"soft_l1"``. ``"ransac"`` is experimental and
-    deprecated: the next minor release removes it.
-    """
-    if type(options) is RateTimeOptions and options.method == "ransac":
-        _deprecated("method='ransac'", _windowed.RANSAC_REPLACEMENT)
+    """Refit each declared b and add the rate-limited tail to common-date history."""
     return _windowed.sensitivity(
         _window_rate_points(points, start, stop), start=start, stop=stop, b_scenarios=b_scenarios,
         as_of=as_of, historical_bbl=historical_bbl, minimum_rate_bbl_day=minimum_rate_bbl_day,
@@ -592,18 +581,10 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
     ``start`` and ``stop`` keep the points in [start, stop). With RateTimeFixedB or
     RateTimeFreeB the result is a RateTimeFit. With RateTimeOptions the fit is least
     squares on rates, takes ``b`` or ``b_bounds`` and optional ``weights`` as
-    (date, weight) pairs, and returns a RateTimeResidualFit. ``"ransac"``, and ``"soft_l1"``
-    with ``b_bounds``, are experimental and deprecated: the next minor release removes them.
+    (date, weight) pairs, and returns a RateTimeResidualFit. ``"soft_l1"`` needs a declared ``b``.
     """
     kind = type(spec)
     if kind is RateTimeOptions:
-        if spec.method == "soft_l1" and b_bounds is not None:
-            _warn_experimental("decline.fit_rate_time with method='soft_l1' and free b is "
-                               "experimental and may change in any minor release.",
-                               once="decline.fit_rate_time soft_l1 free b")
-            _deprecated("method='soft_l1' with b_bounds", _windowed.SOFT_FREE_B_REPLACEMENT)
-        if spec.method == "ransac":
-            _deprecated("method='ransac'", _windowed.RANSAC_REPLACEMENT)
         rows = _points_in_window(points, start, stop)
         if type(origin) is not date:
             raise WellkitError("origin must be datetime.date without time", code="invalid_date",
@@ -800,6 +781,11 @@ def fit_rate_cumulative(points, *, cumulative_origin_bbl: float, b: float,
         result["objective_value"], result["rate_sse"], tuple(result["fitted_rates_bbl_day"]),
         tuple(result["residuals_bbl_day"]), tuple(result.get("active_constraints", ())),
         tuple(name for name, flag in result["diagnostic_underflow"].items() if flag))
+
+
+if not TYPE_CHECKING:
+    def __getattr__(name):
+        _refuse_removed_attribute(__name__, name)
 
 
 _mark_tiers(__name__)

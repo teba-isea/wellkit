@@ -48,7 +48,7 @@ def near(got, expected, rel, abs_tol, label):
             f"{label}: got {got!r}, expected {expected!r} (rel {rel:g}, abs {abs_tol:g})")
 
 
-PUBLIC_KEYS = {"b", "b_bounds", "b_grid", "window_start", "window_stop", "start_rule", "weights"}
+PUBLIC_KEYS = {"b", "b_bounds", "window_start", "window_stop", "weights"}
 PUBLIC_CHECKED = []
 
 
@@ -60,7 +60,7 @@ def check_public(fitted, public, reports, keywords, **passed):
     model for a free b that is on a bound or not identified.
     """
     given = {key: value for key, value in keywords.items() if value is not None}
-    if set(given) - PUBLIC_KEYS or ("weights" in given and "start_rule" in given):
+    if set(given) - PUBLIC_KEYS:
         return
     if "weights" in given:
         months = [o.month for o in fitted.observations]
@@ -289,7 +289,7 @@ def contract_scale(spec, inputs, reference, b):
 
 
 def check_transformed_curve(model, expected, sample, weights, history_start, scale, label,
-                            objective_abs=1e-12, strict_reference=True):
+                            objective_abs=1e-12):
     """The returned curve must attain the declared optimum; return its predictions."""
     observed = [row[2] for row in sample]
     reference = median(observed)
@@ -302,9 +302,8 @@ def check_transformed_curve(model, expected, sample, weights, history_start, sca
     best = transformed_objective(target, observed, weights, reference, b, scale)
     tolerance = 1e-6 * best + objective_abs * len(sample)
     require(value <= best + tolerance, label, f"F={value!r} above optimum {best!r}")
-    if strict_reference:
-        require(value >= best - tolerance, label,
-                f"F={value!r} below the reference {best!r}: reference or criterion wrong")
+    require(value >= best - tolerance, label,
+            f"F={value!r} below the reference {best!r}: reference or criterion wrong")
     # F - F* <= 1e-6 F* allows about 1e-3 of the residual scale in the fitted line.
     rtol = 2e-6 + 5e-3 * sqrt(best / len(sample))
     for got, want, (month, _, _) in zip(predicted, target, sample):
@@ -415,21 +414,16 @@ def run_transformed(api, case, check):
     predicted = check_transformed_curve(result.model, expected, sample, weights, start, scale,
                                         "fit", check.get("objective_abs", 1e-12))
     check_fit_record(result, sample, weights, scale, options.loss_scale_bbl_day, "fit")
-    require(result.b_on_grid_edge is None and result.b_identified is None, "fixed b grid flags")
-    trial = next((t for t in result.trials if t.b == b), None)
-    if trial is not None:
-        require(trial.optimality_gap <= trial.gap_tolerance, "certificate not met")
-    diagnostics = set()
-    for item in result.trials:
-        diagnostics.update(item.diagnostics)
+    trial = result.trial
+    require(trial.optimality_gap <= trial.gap_tolerance, "certificate not met")
+    diagnostics = trial.diagnostics
     for name in check.get("diagnostics", []):
         require(name in diagnostics, "missing diagnostic", name, "got", sorted(diagnostics))
     for name in check.get("no_diagnostics", []):
         require(name not in diagnostics, "unexpected diagnostic", name)
     for parameter, side in check.get("active_bounds", []):
-        require(trial is not None and side_present(trial.active_bounds, parameter, side),
-                "missing bound contact", parameter, side,
-                None if trial is None else trial.active_bounds)
+        require(side_present(trial.active_bounds, parameter, side),
+                "missing bound contact", parameter, side, trial.active_bounds)
     listed = {(month.isoformat(), reason) for month, reason in result.exclusions}
     for month, reason in check.get("exclusions", []):
         require((month, reason) in listed, "exclusion not listed", month, reason, sorted(listed))
@@ -456,63 +450,31 @@ def run_transformed(api, case, check):
     return predicted
 
 
-def grid_rows(case, check):
-    if "rows_expected" in check:
-        return check["rows_expected"]
-    return [row["params"] for row in case["blind"]["expected"]["rows"]]
-
-
-def run_grid(api, case, check):
+def run_each_b(api, case, check):
+    """One fit per declared exponent, each against its own reference curve."""
     fit = api.load("transformed")[0]
     inputs, reports, start, cutoff, sample, weights, keywords = training_setup(case, check)
     bounds = check.get("bounds") or inputs.get("bounds") or {"q0": [1e-3, 1e6], "D": [0.0, 0.1]}
-    grid = tuple(float(v) for v in check.get("b_grid", inputs.get("b_grid")))
+    exponents = [float(v) for v in check.get("b_grid", inputs.get("b_grid"))]
+    references = check.get("rows_expected") or [row["params"] for row in case["blind"]["expected"]["rows"]]
     options = transformed_options(api, check, bounds, check.get("transform_scale"))
-
-    def call(series, opts):
-        return fit(series, history_start=start, cutoff=cutoff, options=opts, b_grid=grid, **keywords)
-
-    if "error" in check:
-        error = expect_error(lambda: call(reports, options), check["error"])
-        if "statuses" in check:
-            statuses = [(t["b"], t["status"]) for t in error.context["trials"]]
-            require(statuses == [(float(b), s) for b, s in check["statuses"]],
-                    "trial statuses", statuses)
-        return
-    result = call(reports, options)
     observed = [row[2] for row in sample]
-    require([t.b for t in result.trials] == list(grid), "every grid value needs a trial")
-    selectable = {}
-    for trial, params in zip(result.trials, grid_rows(case, check)):
+    factor = inputs.get("rate_unit_factor_for_rescaled_run")
+    for b, params in zip(exponents, references, strict=True):
+        result = fit(reports, history_start=start, cutoff=cutoff, options=options, b=b, **keywords)
         if params is None:
-            require("vanishing_curve" in trial.diagnostics, f"b={trial.b} must be vanishing_curve")
-            require(not trial.tied, f"b={trial.b} vanishing trial marked tied")
+            require("vanishing_curve" in result.trial.diagnostics, f"b={b} must be vanishing_curve")
             continue
-        predicted = check_transformed_curve(trial.model, params, sample, weights, start,
-                                            options.transform_scale,
-                                            f"trial b={trial.b}", strict_reference=True)
-        target = [arps(t, params["q0"], params["D"], params["b"]) for _, t, _ in sample]
-        selectable[trial.b] = rate_objective(target, observed, weights)
-        near(trial.objective_bbl_day2, rate_objective(predicted, observed, weights), 1e-8,
-             1e-16 * max(observed)**2, f"trial b={trial.b} J")
-    best = min(selectable.values())
-    tied = [b for b, value in selectable.items()
-            if value <= best + margin(best, observed, weights)]
-    chosen = check.get("chosen_b", tied[0])
-    require(chosen == tied[0], "fixture inconsistent: declared b differs from the J rule")
-    require(result.model.b == chosen, "chosen b", result.model.b, "expected", chosen)
-    require([t.b for t in result.trials if t.tied] == tied, "tied trials",
-            [t.b for t in result.trials if t.tied], "expected", tied)
-    require(result.b_identified is (len(tied) == 1), "b_identified", result.b_identified)
-    require(result.b_on_grid_edge is (chosen in (grid[0], grid[-1])), "b_on_grid_edge")
-    if "rate_unit_factor_for_rescaled_run" in inputs:
-        factor = inputs["rate_unit_factor_for_rescaled_run"]
-        scaled = [MonthlyReport(r.month, r.through, r.available_on, r.volume * factor, r.active_days)
-                  for r in reports]
-        other = call(scaled, transformed_options(
-            api, check, {"q0": [v * factor for v in bounds["q0"]], "D": bounds["D"]}, None))
-        require(other.model.b == chosen, "chosen b changes with the rate unit", other.model.b)
-        near(other.model.q0_bbl_day, result.model.q0_bbl_day * factor, 1e-4, 0, "rescaled q0")
+        predicted = check_transformed_curve(result.model, params, sample, weights, start,
+                                            options.transform_scale, f"b={b}")
+        near(result.objective_bbl_day2, rate_objective(predicted, observed, weights), 1e-8,
+             1e-16 * max(observed)**2, f"b={b} J")
+        if factor is not None:
+            scaled = [MonthlyReport(r.month, r.through, r.available_on, r.volume * factor, r.active_days)
+                      for r in reports]
+            other = fit(scaled, history_start=start, cutoff=cutoff, b=b, options=transformed_options(
+                api, check, {"q0": [v * factor for v in bounds["q0"]], "D": bounds["D"]}, None), **keywords)
+            near(other.model.q0_bbl_day, result.model.q0_bbl_day * factor, 1e-4, 0, f"b={b} rescaled q0")
 
 
 def expect_error(call, codes):
@@ -646,8 +608,7 @@ def candidate(api, spec):
             rate_bounds_bbl_day=tuple(bounds["q0"]), decline_bounds_per_day=tuple(bounds["D"]),
             method=spec.get("method", "ordinary"), transform_scale=spec.get("transform_scale"),
             loss_scale_bbl_day=spec.get("loss_scale_bbl_day"))
-        keywords = ({"b_grid": tuple(spec["b_grid"])} if "b_grid" in spec else {"b": spec["b"]})
-        return names["ArpsRateCandidate"](label=label, options=options, **keywords)
+        return names["ArpsRateCandidate"](label=label, options=options, b=spec["b"])
     values = dict(spec["options"])
     values["origin"], values["anchor"] = day(values["origin"]), day(values["anchor"])
     for key in ("rate_bounds_bbl_day", "a_bounds", "m_bounds"):
@@ -679,9 +640,9 @@ def comparison_data(case, check):
             holdout, cutoff)
 
 
-def call_compare(api, reports, start, holdout, cutoff, candidates, **kw):
+def call_compare(api, reports, history_start, holdout, cutoff, candidates, **kw):
     compare = api.load("comparison")[0]
-    return compare(reports, history_start=start, test_start=holdout, test_stop=cutoff,
+    return compare(reports, history_start=history_start, test_start=holdout, test_stop=cutoff,
                    candidates=tuple(candidates), **kw)
 
 
@@ -894,7 +855,7 @@ def run_release(api, case, check):
                           candidates, **args)
     require(first == second, "releases after the cutoffs changed the comparison")
     require(first.scored_months == 4, "scored months", first.scored_months)
-    require(first.outcomes[0].fit_months[0] == day("2024-02-01"), "latest peak window",
+    require(first.outcomes[0].fit_months[0] == day("2024-02-01"), "declared window",
             first.outcomes[0].fit_months)
     for outcome in first.outcomes:
         require(outcome.errors, outcome.label, "not evaluated", outcome.failure)
@@ -911,7 +872,7 @@ def run_raises(api, case, check):
                  check["error"])
 
 
-RUNNERS = {"transformed_fit": run_transformed, "grid": run_grid, "duong_fit": run_duong,
+RUNNERS = {"transformed_fit": run_transformed, "each_b": run_each_b, "duong_fit": run_duong,
            "errors": run_errors, "raw_fit": run_raw, "leak": run_leak, "release": run_release,
            "raises": run_raises}
 

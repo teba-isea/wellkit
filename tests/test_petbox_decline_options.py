@@ -1,17 +1,20 @@
-"""Exercise splice windows, terminal limits and opt-in gap handling."""
+"""Exercise splice windows and terminal limits."""
 
 import json
+import re
 from datetime import date
 from math import e, exp, inf, log, nextafter
 from pathlib import Path
+from random import Random
 
 import pytest
 
-from wellkit import WellkitError, decline as d, dumps, loads, production as p
+from wellkit import WellkitError, decline as d, dumps, loads
 
 
 CASES = json.loads((Path(__file__).parents[1] / "specs/cases/petbox-decline-options.json").read_text())
 ANCHOR = date(2024, 1, 1)
+THM = dict(q0_bbl_day=500, final_b=0.75, telf_days=25)
 
 
 def test_shut_in_and_flat_profile_case():
@@ -71,35 +74,13 @@ def test_invalid_splice(segments):
     assert error.value.code == "invalid_transition"
 
 
-def test_smooth_equal_floor_and_zero_exponent_conversion():
-    case = CASES["thm_equal_floor"]
-    terminal = d.THMExponentialTerminal(annual_tangent=case["annual_tangent"])
-    curve = d.SmoothTHM.from_annual_secant(
-        q0_bbl_day=case["q0_bbl_day"], annual_secant=case["annual_tangent"],
-        telf_days=30, initial_b=0, final_b=0, terminal=terminal,
-    )
-    assert curve.terminal_start_days == 0
-    assert curve.D(0) == pytest.approx(case["decline_per_day"])
-    assert curve.rate(case["elapsed_days"]) == pytest.approx(case["rate_bbl_day"])
-    assert curve.b(0) == 0
-
-
-def test_smooth_rejects_a_floor_above_initial_d():
-    with pytest.raises(WellkitError) as error:
-        d.SmoothTHM(q0_bbl_day=100, decline_per_day=.001, final_b=.6, telf_days=30,
-                    terminal=d.THMExponentialTerminal(annual_tangent=.9))
-    assert error.value.code == "invalid_terminal_decline"
-
-
-@pytest.mark.parametrize("curve_type", [d.SegmentedTHM, d.SmoothTHM])
-def test_timed_tail_preserves_state_and_has_right_hand_exponent(curve_type):
+def test_timed_tail_preserves_state_and_has_right_hand_exponent():
     telf = 20.125
     at = (e + 1) * telf
     kwargs = dict(q0_bbl_day=420, decline_per_day=.025, final_b=.6, telf_days=telf)
-    model = curve_type(**kwargs, terminal=d.THMHyperbolicTerminal(at_days=at, b=.1))
-    original = curve_type(**kwargs)
-    if curve_type is d.SegmentedTHM:
-        assert model.knots_days == (0, (e-1) * telf, at)
+    model = d.SegmentedTHM(**kwargs, terminal=d.THMHyperbolicTerminal(at_days=at, b=.1))
+    original = d.SegmentedTHM(**kwargs)
+    assert model.knots_days == (0, (e-1) * telf, at)
     assert model.b(nextafter(at, 0)) > .1
     assert model.b(at) == .1
     for method in ("rate", "cumulative", "D", "beta"):
@@ -109,25 +90,42 @@ def test_timed_tail_preserves_state_and_has_right_hand_exponent(curve_type):
         model.volume(at - 1, at) + model.volume(at, at + 1)
     )
     with pytest.raises(WellkitError) as error:
-        curve_type(**kwargs, terminal=d.THMHyperbolicTerminal(at_days=at, b=.61))
+        d.SegmentedTHM(**kwargs, terminal=d.THMHyperbolicTerminal(at_days=at, b=.61))
     assert error.value.code == "invalid_terminal"
 
 
-def test_manual_gap_keeps_measured_zero_and_calendar_clock():
-    bounds = dict(q0_bounds_bbl_day=(10., 300.), annual_secant_bounds=(.2, .85),
-                  final_b_bounds=(.5, 1.5), telf_bounds_days=(5., 50.))
-    rows = tuple(d.MonthlyVolume(date(2024, month, 1), volume) for month, volume in
-                 ((2, 3000), (4, 1500), (5, 0), (7, 1000)))
-    kwargs = dict(as_of=date(2024, 8, 31), months=1, fallback="persistence",
-                  window=p.MonthlyWindow(mode="manual", start=ANCHOR, stop=date(2024, 9, 1)))
-    with pytest.raises(WellkitError) as missing:
-        p.forecast_monthly_modular(rows, p.MonthlyTHM(**bounds), **kwargs)
-    assert missing.value.code == "missing_month"
-    model = p.MonthlyTHM(**bounds, gaps="skip")
-    result = p.forecast_monthly_modular(rows, model, **kwargs)
-    assert result.used_months == tuple(row.month for row in rows)
-    assert result.midpoint_days == (0, 60.5, 91., 152.)
-    assert result.zero_months == (date(2024, 5, 1),)
-    with pytest.raises(WellkitError) as measured:
-        p.forecast_monthly_modular(rows, model, **kwargs, zeros="reject")
-    assert measured.value.code == "measured_zero"
+@pytest.mark.parametrize("terminal, code, field, limit", [
+    (d.THMHyperbolicTerminal(at_days=92.9, b=0.2), "invalid_terminal", "terminal.at_days", (e + 1) * 25),
+    (d.THMHyperbolicTerminal(at_days=24, b=0.2), "invalid_terminal", "terminal.at_days", (e + 1) * 25),
+    (d.THMHyperbolicTerminal(at_days=400, b=0.8), "invalid_terminal", "terminal.b", 0.75),
+    (d.THMExponentialTerminal(annual_tangent=0.95), "invalid_terminal_decline", "terminal.annual_tangent",
+     0.75072466),
+])
+def test_a_terminal_that_cannot_start_is_refused_with_its_limit(terminal, code, field, limit):
+    with pytest.raises(WellkitError) as caught:
+        d.SegmentedTHM(decline_per_day=0.01, terminal=terminal, **THM)
+    assert (caught.value.code, caught.value.field) == (code, field)
+    assert repr(limit) in str(caught.value)
+
+
+def test_the_limit_that_a_refusal_prints_is_accepted():
+    rng = Random(3)
+    for _ in range(400):
+        final_b = rng.choice((0, rng.uniform(0, 2)))
+        curve = dict(q0_bbl_day=500, decline_per_day=10**rng.uniform(-5, -2), telf_days=rng.uniform(2, 400),
+                     final_b=final_b, initial_b=rng.uniform(final_b, 2))
+        plain = d.SegmentedTHM(**curve)
+        knot = plain.knots_days[-1]
+        with pytest.raises(WellkitError) as caught:
+            d.SegmentedTHM(**curve, terminal=d.THMExponentialTerminal(annual_tangent=1 - 1e-15))
+        limit = float(re.search(r"at most (\S+),", str(caught.value))[1])
+        for tangent in (limit, nextafter(limit, 0)):
+            tail = d.SegmentedTHM(**curve, terminal=d.THMExponentialTerminal(annual_tangent=tangent))
+            assert tail.knots_days[-1] == pytest.approx(knot, rel=1e-9)
+            assert tail.D(3 * knot) == pytest.approx(plain.D(knot), rel=1e-9)
+
+
+def test_a_terminal_on_the_last_knot_is_accepted():
+    knot = (e + 1) * 25
+    curve = d.SegmentedTHM(decline_per_day=0.01, terminal=d.THMHyperbolicTerminal(at_days=knot, b=0.2), **THM)
+    assert (curve.knots_days[-1], curve.b(knot)) == (knot, 0.2)

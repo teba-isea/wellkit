@@ -1,4 +1,4 @@
-# Segmented THM and modular monthly fitting
+# Segmented THM and its monthly fit
 
 ## Curve
 
@@ -40,33 +40,27 @@ of exponents is specific to segmented THM.
 
 ## Calendar fitting
 
-This function is experimental and deprecated. The next minor release removes it. The fit stays as part of
-the [monthly forecast with fallback](monthly-assumed-decline.md#monthly-forecast-with-fallback).
+This fit is not a public function. It is part of the
+[monthly forecast with fallback](monthly-assumed-decline.md#monthly-forecast-with-fallback), which
+runs it as Recipe P and then with the lease-scaled starting rate.
 
-`production.forecast_monthly_modular(history, model, *, as_of, months, ...)`
-uses complete, first-of-month `decline.MonthlyVolume` measurements and a
-month-end cutoff. Data after the cutoff never inform the result. The
-`MonthlyWindow` modes are `full` for the available prefix, `manual` for a
-half-open range with explicit month-start bounds within the cutoff, and
-`first_peak` for the suffix starting at the earliest highest positive
-calendar-average rate. Chronological order determines ties before
+The fit uses complete, first-of-month `decline.MonthlyVolume` measurements and a
+month-end cutoff. Data after the cutoff never inform the result. The fitted
+months start at the earliest highest positive
+calendar-average rate and end with the last report. Chronological order determines ties before
 perturbation. Duplicate months and invalid or partial observations in
-the candidate window are errors. By default, missing months in the selected range,
-including manual endpoints, are errors. The message states how many months are
-missing from the fitted period and which is the first. The period runs from the
-first fitted month through the last report, or over the whole manual window.
-Months before the peak or after the last report are not counted. No gaps are filled. A measured
-zero inside the selected range is either retained or rejected by the
-explicit `zeros` policy. The default is `retain`.
+the candidate window are errors. Missing months in the fitted period are
+errors. The message states how many months are missing and which is the first.
+Months before the peak or after the last report are not counted. No gaps are
+filled. A measured zero inside the period is retained.
 
 Divide each accepted monthly total by its actual calendar days. The first
-selected month's midpoint is model age zero, with the calendar date and
-half-day offset carried by the result. Use midpoint-to-midpoint days to
+selected month's midpoint is model age zero. Use midpoint-to-midpoint days to
 fit against observed average bbl/d, an approximation distinct from fitting
-integrated historical volumes. Fit either `MonthlyExponential` or
-`MonthlyTHM` with explicit finite parameter bounds. The exponential fits
-initial rate and nominal daily decline. THM fits initial rate, annual
-effective secant decline, final exponent and end of linear flow. Convert
+integrated historical volumes. The fit gives initial rate, annual
+effective secant decline, final exponent and end of linear flow, within
+[bounds](#recipe-p), except that the second fit has
+[its own range](monthly-assumed-decline.md#method-and-second-fit) for the initial rate. Convert
 the annual fraction once using the early segment exponent and 365.25 days
 per nominal year, as obtained by inverting the Arps rate equation.
 
@@ -74,32 +68,20 @@ per nominal year, as obtained by inverting the Arps rate equation.
 D = expm1(-2*log1p(-annual_fraction))/(2*365.25)
 ```
 
-For an ordinary request, choose a `MonthlyObjective` independently of the
-curve. The linear residual is observed rate minus fitted rate in bbl/d.
-The log residual is the difference of natural logs after adding a declared
-nonnegative rate offset to both rates. With zero offset both rates must
-be positive. Soft L1 uses an explicit positive scale in residual units.
-Ordinary least squares uses no scale. See the
+The residual is the difference of natural logs after adding 0.000001 bbl/d to
+both rates. Its loss is soft L1 with scale 0.35. See the
 [SciPy least-squares cost function](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html).
 Use bounded trust-region reflective least squares starting at the midpoint
-of each bound. Require finite results and solver success. An optional
-evaluation limit gives callers control of the solver budget.
+of each bound, with up to 400 evaluations. Require finite results and solver success.
 
 Return all requested future months with volumes integrated over real
-calendar boundaries, close rates and horizon-only cumulative production.
-Report selection, measured zeros, midpoint ages, fitted parameters,
-active bounds, cost and termination. Report the failure code and reason
-when the caller explicitly enables whole-horizon persistence after an
-unsupported or failed fit or numerically invalid projection. Persistence
-uses the most recent selected measured rate and the actual future month
-lengths. Invalid requests and a missing optimizer dependency are errors.
+calendar boundaries. The forecast with fallback reports the fitted parameters and
+the active bounds, and handles an unsupported or failed fit.
 
 ## Recipe P
 
-`production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6)` is
-an explicit alternative to independently choosing the curve, objective
-and window. It selects the first peak, retains zeros, requires at least
-four observations and a positive maximum, and uses parameter bounds
+Recipe P is the first fit of the forecast with fallback. The caller cannot change it. It
+selects the first peak, retains zeros, requires at least four observations and a positive maximum, and uses parameter bounds
 in the following order.
 
 | Parameter | Lower | Upper |
@@ -111,11 +93,10 @@ in the following order.
 
 Use a log offset of 0.000001 bbl/d and soft L1 scale 0.35. Draw one
 multiplicative normal factor per selected observation with mean one
-and the given standard deviation, using a new PCG64 generator initialized
-with the supplied seed. A standard deviation of zero disables the draw.
+and standard deviation 0.000001, using a new PCG64 generator initialized
+with seed 20261220.
 The perturbation applies to fit rates only, after window selection.
-Use exact calendar integration with no forecast rescaling. Persistence
-requires a separate explicit policy. The public
+Use exact calendar integration with no forecast rescaling. The public
 [THM fitting example at the pinned revision](https://github.com/petbox-dev/dca/blob/a37d1506c175707c7dfdc8cc7505f6a35d37efab/README.rst#L415-L502)
 illustrates fitting choices. The calendar workflow and seed belong to the
 recipe.
@@ -131,8 +112,7 @@ because local optimization and finite differences can vary across versions.
 A successful solve, especially on a parameter bound, is no guarantee of
 unique parameters or field accuracy. These are deterministic point forecasts
 with no calibrated uncertainty bands, pressure corrections, or uptime
-adjustments. Documented optimizer diagnostics are descriptive.
+adjustments.
 
-The monthly fit is experimental Python API. The THM curve is stable and uses
-Python's standard library. NumPy and SciPy are runtime dependencies of the wheel
-and are imported only when solving a modular fit.
+The THM curve uses Python's standard library. NumPy and SciPy are runtime
+dependencies of the wheel and are imported only when solving a fit.
