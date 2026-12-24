@@ -1,0 +1,81 @@
+{
+ "note": "Printed and stored outputs of other people's work, with the inputs they give. Wellkit wrote no expected value here.",
+ "thm_workbook": {
+  "source": "D. S. Fulford, thm-excel, THM Examples.xlsm, sheet Tests, https://github.com/dsfulf/thm-excel at commit a06fe76566a05899152f147f480014f44768742e",
+  "sha256": "809548308e757c1336ea10cd5bc86509befa94357b10a69e27b3726c0b8ef650",
+  "licence": "The workbook and its code are LGPL-2.1, copyright 2018 David S. Fulford. Neither is copied here. Section 0 of that licence leaves the output of the program free. These are 8 of its 200 computed rows.",
+  "q0_bbl_day": 1432,
+  "annual_secant": 0.63,
+  "initial_b": 2,
+  "final_b": 1.38,
+  "telf_days": 31,
+  "terminal_b": 0,
+  "terminal_years": 5.7,
+  "columns": ["days", "rate_bbl_day", "cumulative_mbbl"],
+  "rows": [
+   [1.0592537251772889, 1419.0855959005207, 1.5099805371968005],
+   [33.49654391578293, 1139.892636331518, 42.51910621827361],
+   [94.40608762859274, 880.7868029106124, 103.09952034719475],
+   [188.36490894898031, 680.0261156465392, 175.43641500873474],
+   [1883.6490894897852, 177.12241578155397, 692.6761642061872],
+   [2238.7211385683195, 157.14512074574455, 751.8912299301719],
+   [5956.621435290027, 46.371486167137334, 1089.3352298495638],
+   [14125.37544622731, 3.1743607010055106, 1220.9244013862935]
+  ],
+  "relative_tolerance": 5e-14,
+  "tolerance_why": "The logarithm of the rate falls by 34 over the 200 rows, so one rounding of it, 2.2e-16, becomes 8e-15 in the rate, and four segments add theirs. The largest difference found over the 200 rows is 1.2e-14."
+ },
+ "terminal_by_age": {
+  "source": "Rfour Energy, Arps decline: a practical guide, Example 2, https://rfourenergy.com/blog/arps-dca-practical-guide",
+  "q0_bbl_day": 1000,
+  "decline_per_year": 3.0,
+  "b": 2,
+  "terminal_years": 1,
+  "terminal_b": 0.5,
+  "rate_at_terminal_bbl_day": 378,
+  "limit_bbl_day": 20,
+  "eur_bbl": 696000,
+  "rate_rounding": 0.5,
+  "eur_rounding": 500
+ },
+ "terminal_by_decline": {
+  "source": "The same page, Example 4 and Table 6",
+  "q0_bbl_day": 1000,
+  "decline_per_year": 0.8,
+  "annual_tangent": 0.08,
+  "limit_bbl_day": 10,
+  "columns": ["b", "switch_years", "eur_mmbbl", "years_to_limit"],
+  "rows": [
+   [0.5, 21.5, 0.822, 22.5],
+   [0.9, 11.9, 1.326, 37.0],
+   [1.3, 8.3, 1.768, 42.6]
+  ],
+  "years_rounding": 0.05,
+  "eur_rounding_mmbbl": 0.0005
+ },
+ "duong_table_2": {
+  "source": "A. N. Duong, Rate-Decline Analysis for Fracture-Dominated Shale Reservoirs, SPE Reservoir Evaluation & Engineering 14 (2011) 377-387, https://doi.org/10.2118/137748-PA, Table 2 and equation B-3. Copyright SPE: cited, not copied.",
+  "meaning": "q1 is the rate at day 1 in 1000 m3/d and q3ma the volume of the first 90 days divided by 3, in million m3 per month.",
+  "columns": ["well", "percentile", "a", "m", "q1", "q3ma"],
+  "rows": [
+   ["vertical", "P90", 1.88, 1.21, 12.19, 0.51],
+   ["vertical", "P50", 1.42, 1.14, 19.09, 0.51],
+   ["vertical", "P10", 1.0, 1.07, 32.58, 0.51],
+   ["horizontal", "P90", 1.88, 1.21, 26.4, 1.1],
+   ["horizontal", "P50", 1.42, 1.14, 41.37, 1.1],
+   ["horizontal", "P10", 1.0, 1.07, 70.59, 1.1]
+  ],
+  "rounding": 0.005
+ },
+ "weibull": {
+  "source": "HELM Workbook 46, section 46.3, Example 4, https://bathmash.github.io/HELM/46_1_reliability-web/46_1_reliability-webse3.html, CC BY-NC 4.0",
+  "meaning": "The survival probability of a Weibull life is the rate of SEPD divided by q0, and its mean life the volume to infinity divided by q0. One printed hour is read as one day.",
+  "alpha_per_day": 0.0002,
+  "beta": 0.5,
+  "age_days": 8000,
+  "survival": 0.282,
+  "survival_rounding": 0.0005,
+  "mean_days": 10000,
+  "not_used": "The page prints 0.335 at 6000 h. It is a slip: exp(-sqrt(1.2)) = 0.33439. It also prints a Task that states beta = 1/3 and then uses 0.5."
+ }
+}
