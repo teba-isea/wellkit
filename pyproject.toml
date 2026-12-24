@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wellkit"
-version = "0.6.0"
+version = "0.7.0"
 description = "Public-source petroleum engineering methods with synthetic examples."
 requires-python = ">=3.11"
 readme = "README.md"
@@ -39,6 +39,9 @@ dev = ["pytest", "geographiclib"]
 where = ["src"]
 include = ["wellkit", "wellkit.*"]
 namespaces = false
+
+[tool.setuptools.package-data]
+wellkit = ["py.typed"]
 
 [tool.pytest.ini_options]
 filterwarnings = [

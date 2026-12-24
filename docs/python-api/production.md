@@ -309,7 +309,8 @@ SciPy are loaded on the first solve. See the [synthetic example](../../examples/
 
 `forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="auto") -> MonthlyFallbackForecast`
 uses Recipe P with the fixed settings from Wellkit Lab's Texas oil lease
-comparison. When Recipe P refuses a fit, the policy tries an assumed decline
+comparison. Since that comparison, the default [starting-rate range](#monthly-forecast-with-fallback) changed
+for wells over 10,000 bbl/d, as described below. When Recipe P refuses a fit, the policy tries an assumed decline
 if at least three reported months through `as_of` have positive volumes.
 It repeats the last rate if there are fewer positive months or if the
 assumed decline runs outside the numeric range. Invalid input raises.

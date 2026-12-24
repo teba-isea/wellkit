@@ -69,7 +69,7 @@ error type.
 
 `wellkit.call(operation_id, request)` takes a JSON object. Use the operation's
 Python parameter names for its arguments. Use JSON arrays for iterables, ISO strings
-for date parameters and [envelopes](#serialization-for-stable-modules) for
+for date parameters and [envelopes](#serialization-for-public-records) for
 record arguments. To distinguish a date from a literal string in an argument
 that accepts both, such as a Pearson key, send `to_dict(my_date)`. Omitted
 optional keys use the Python defaults.
@@ -92,7 +92,7 @@ assert reply["result"]["data"] == "2024-02-29"
 ```
 
 ```json
-{"ok":true,"result":{"data":"2024-02-29","type":"date","wellkit":"0.6.0"},"operation":{"id":"series.shift_date","contract":1},"wellkit":"0.6.0"}
+{"ok":true,"result":{"data":"2024-02-29","type":"date","wellkit":"0.7.0"},"operation":{"id":"series.shift_date","contract":1},"wellkit":"0.7.0"}
 ```
 
 On failure, `ok` is false and `error` holds the structured error above.

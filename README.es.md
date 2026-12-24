@@ -6,15 +6,15 @@ Biblioteca de Python para pronosticar producción, calcular propiedades de fluid
 
 ## Primer pronóstico: ¿cuánto petróleo podría producir este pozo el próximo mes?
 
-Necesitas Python 3.11 o posterior. Desde la raíz de este repositorio instala la versión en desarrollo.
+Necesitas Python 3.11 o posterior.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install wellkit
 ```
 
-En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. Para geometría WGS84 usa `python -m pip install ".[geodesy]"`. Para instalar desde PyPI la versión publicada, ejecuta `python -m pip install wellkit`.
+En Windows PowerShell, activa el entorno con `.\.venv\Scripts\Activate.ps1`. Para geometría WGS84 instala `"wellkit[geodesy]"`. NumPy y SciPy son obligatorios; no se admite instalar Wellkit sin ellos. Wellkit los importa cuando un cálculo los necesita.
 
 Guarda esto como `forecast.py` y ejecuta `python forecast.py`:
 
@@ -44,12 +44,18 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 `decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas, hiperbólicas y de Duong en los mismos meses reservados; su candidato Duong es experimental. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
 
+## Novedades de la 0.7.0
+
+- Ya son estables y se pueden llamar con `wellkit.call`: propiedades de fluidos, pozos y acuíferos, mapas, patrones y líneas de flujo, ajustes de tasa mensuales y por intervalos con b libre, relaciones entre fases y pronósticos multifásicos.
+- ¿Vienes de la 0.6.0? Los nombres estables siguen funcionando. Si usabas `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` o `FreeB`, lee [cómo migrar desde la 0.6.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#070), en inglés: cambiaron nombres y algunas respuestas son distintas.
+- Los pronósticos experimentales para historiales que no se pueden ajustar tienen límites medidos. Un estudio de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos) encontró que la política de respaldo pronosticó un 12 % por debajo de la producción reportada a seis meses y un 14 % por debajo a doce. Estas cifras se midieron antes de que `"auto"` fuera el rango de tasa inicial predeterminado, que puede cambiar el pronóstico de los pozos que han reportado más de 10.000 bbl/d. [Métodos de pronóstico y límites del estudio](docs/production-methods.md#compare-forecasts), en inglés.
+
 ## Estabilidad de la API
 
-| Nivel | Módulos | Compatibilidad |
+| Nivel del módulo | Módulos | Compatibilidad |
 | --- | --- | --- |
 | Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
-| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch` | Contiene nombres estables y experimentales. Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
 [Las propiedades del petróleo negro](docs/python-api/fluids.md#oil),
 [el gas a partir de su composición](docs/python-api/fluids.md#gas_from_composition),
@@ -75,11 +81,12 @@ propios por separado.
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
-Las operaciones estables incluyen los pronósticos mensuales por fase, el
-corte de agua, el cálculo de relaciones mensuales, el historial mensual y por
-intervalos declarados, las mallas de tiempo logarítmicas, la comparación de
-una curva con datos y la productividad con propiedades constantes para pozos
-verticales centrados en rectángulos y en discos, y fracturas de ancho completo entre dos bloques.
+Los nombres estables de los módulos experimentales incluyen los pronósticos
+por fase mensuales y continuos, el corte de agua, los ajustes de relaciones y su
+comparación, el historial mensual y por intervalos, la comparación estadística de
+una curva con datos, la respuesta radial y de acuíferos, el influjo de agua, los pronósticos y
+ajustes de presión y la productividad de pozos verticales centrados en
+rectángulos y en discos, y de fracturas de ancho completo entre dos bloques.
 Consulta la [referencia de Python](docs/python-api/README.md) y las
 [operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 
