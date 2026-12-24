@@ -20,7 +20,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.statistical_batch` | experimental |
 | `wellkit.well` | experimental |
 | `wellkit.tubing` | experimental |
-| `wellkit.diagnostics` | experimental |
+| `wellkit.diagnostics` | stable |
 | `wellkit.pcp` | experimental |
 | `wellkit.diluent` | experimental |
 | `wellkit.connectivity` | experimental |
@@ -197,6 +197,10 @@ deprecation policy as any other stable API.
 
 | Export | Scope |
 | --- | --- |
+| `wellkit.diluent.BlendDensity` | Stable export |
+| `wellkit.diluent.DiluentForApi` | Stable export |
+| `wellkit.diluent.blend_density` | Stable export |
+| `wellkit.diluent.diluent_for_api` | Stable export |
 | `wellkit.multiphase.ConstantRatio` | Stable export |
 | `wellkit.multiphase.ContinuousForecast` | Stable export |
 | `wellkit.multiphase.GasMonthlyVolume` | Stable export |
@@ -212,12 +216,22 @@ deprecation policy as any other stable API.
 | `wellkit.multiphase.forecast_oil` | Stable export |
 | `wellkit.multiphase.forecast_oil_continuous` | Stable export |
 | `wellkit.multiphase.water_cut` | Stable export |
+| `wellkit.multiphase.forecast_gas_continuous` | With `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.forecast_oil_continuous` | With `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.pcp.IntakeFluid` | Stable export |
+| `wellkit.pcp.PumpDisplacement` | Stable export |
+| `wellkit.pcp.VolumetricEfficiency` | Stable export |
+| `wellkit.pcp.displacement_from_geometry` | Stable export |
+| `wellkit.pcp.volumetric_efficiency` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
 | `wellkit.production_clock.IntervalReport` | Stable export |
 | `wellkit.production_clock.MonthlyHistoryRow` | Stable export |
 | `wellkit.production_clock.MonthlyReport` | Stable export |
 | `wellkit.production_clock.prepare_interval_history` | Stable export |
 | `wellkit.production_clock.prepare_monthly_history` | Stable export |
+| `wellkit.production_clock.ForecastClock` | Stable export |
+| `wellkit.production_clock.Interruption` | Stable export |
+| `wellkit.production_clock.MonthlyAvailability` | Stable export |
 | `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
 | `wellkit.ratio_fit.RatioCandidate` | Stable export |
 | `wellkit.ratio_fit.RatioComparison` | Stable export |
@@ -271,8 +285,6 @@ deprecation policy as any other stable API.
 | `wellkit.reservoir.radial_mean_rate` | Stable export |
 | `wellkit.reservoir.radial_rate` | Stable export |
 | `wellkit.reservoir.radial_surface_rate` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.multiphase.forecast_oil_continuous` | With `ForecastClock` or `PowerRatio` or `SegmentedTHM` or `SmoothTHM` |
 | `wellkit.reservoir.fit` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.forecast` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
 | `wellkit.reservoir.productivity` | With `FracturedRectangle` or `HorizontalAnisotropic` or `HorizontalIsotropic` or `HorizontalPartial` |
@@ -293,7 +305,7 @@ well and is stable.
 
 `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
 with `ConstantRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
-ArpsProfile or ProductionCurve primary. A `PowerRatio`, a `ForecastClock` or a
+ArpsProfile or ProductionCurve primary, with or without a `ForecastClock`. A `PowerRatio` or a
 THM primary curve (`SegmentedTHM` or `SmoothTHM`) warns on the first call that
 uses it, and `wellkit.call` rejects it with `experimental_operation`.
 
@@ -304,7 +316,7 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
-  `statistical_batch`, `well`, `tubing`, `pcp`, `sweep`, `diagnostics` and `diluent`, the first access to an experimental export emits
+  `statistical_batch`, `well`, `tubing`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
@@ -328,11 +340,13 @@ warnings.filterwarnings("ignore", category=ExperimentalWarning)
 `wellkit.well` is experimental: its methods reproduce published cases, but no field
 gauge, heavy oil or progressing cavity pump case has checked it.
 
-`wellkit.pcp` is experimental: no field well or progressing cavity pump case with
-free gas has checked it, measured torque did not confirm its formula, and its interpolation between readings is a choice of
-Wellkit.
+`wellkit.pcp.displacement_from_geometry` and `volumetric_efficiency` are stable, with their
+records. The rest of `wellkit.pcp` is experimental: no field well or progressing cavity pump case
+with free gas has checked it, measured torque did not confirm its formula, and its interpolation
+between readings is a choice of Wellkit.
 
-`wellkit.diluent` is experimental: its mixing rules were checked on measured blends of Canadian
+`wellkit.diluent.blend_density` and `diluent_for_api` are stable, with their records. The rest
+of `wellkit.diluent` is experimental: its viscosity mixing rules were checked on measured blends of Canadian
 heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
 and no published solved case of net crude was found.
 

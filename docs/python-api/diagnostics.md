@@ -1,6 +1,6 @@
 # `wellkit.diagnostics`
 
-Two series used to watch a waterflood: Chan's water-oil ratio and its time derivative for a producer, and Hall's pressure integral for an injector. The module is experimental: see [API stability](../stability.md). It returns numbers and what was left out. It does not say why water is produced or why injectivity changes, and it draws nothing.
+Two series used to watch a waterflood: Chan's water-oil ratio and its time derivative for a producer, and Hall's pressure integral for an injector. The module is stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-values): see [API stability](../stability.md). It returns numbers and what was left out. It does not say why water is produced or why injectivity changes, and it draws nothing.
 
 | Operation | Computes | Specification |
 | --- | --- | --- |

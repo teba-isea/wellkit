@@ -7,8 +7,9 @@ from inspect import signature
 from math import isfinite
 from typing import cast, get_args, get_origin, get_type_hints
 
-from . import __version__, decline, fluids, multiphase, patterns, production, production_clock, ratio_fit
-from . import reservoir, series, spatial, statistical_decline, sweep, typewell
+from . import __version__, decline, diagnostics, diluent, fluids, multiphase, patterns, pcp
+from . import production, production_clock, ratio_fit, reservoir, series, spatial
+from . import statistical_decline, sweep, typewell
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._kernels.pvt.water_state import water_viscosity_kestin
@@ -36,6 +37,11 @@ _OPERATIONS = {
     "decline.scale_to_monthly_volume": (decline.scale_to_monthly_volume, 1),
     "decline.scale_to_rate": (decline.scale_to_rate, 1),
     "decline.solve_target_eur": (decline.solve_target_eur, 1),
+    "diagnostics.chan_diagnostic": (diagnostics.chan_diagnostic, 1),
+    "diagnostics.hall_plot": (diagnostics.hall_plot, 1),
+    "diagnostics.hall_slope": (diagnostics.hall_slope, 1),
+    "diluent.blend_density": (diluent.blend_density, 1),
+    "diluent.diluent_for_api": (diluent.diluent_for_api, 1),
     "fluids.binary_gas_viscosity": (fluids.binary_gas_viscosity, 1),
     "fluids.gas_from_composition": (fluids.gas_from_composition, 1),
     "fluids.gas_from_gravity": (fluids.gas_from_gravity, 1),
@@ -59,6 +65,8 @@ _OPERATIONS = {
     "patterns.geodesic_geometry": (patterns.geodesic_geometry, 1),
     "patterns.planar_geometry": (patterns.planar_geometry, 1),
     "patterns.reconcile_monthly": (patterns.reconcile_monthly, 1),
+    "pcp.displacement_from_geometry": (pcp.displacement_from_geometry, 1),
+    "pcp.volumetric_efficiency": (pcp.volumetric_efficiency, 1),
     "production.compare_monthly": (production.compare_monthly, 1),
     "production.compare_monthly_or_persistence": (production.compare_monthly_or_persistence, 1),
     "production.forecast_monthly": (production.forecast_monthly, 1),
@@ -266,8 +274,6 @@ def _experimental_continuous_input(request):
     for key in ("gor", "wor", "cgr", "wgr"):
         if kind(request.get(key)) == "multiphase.PowerRatio":
             return key, "PowerRatio"
-    if request.get("clock") is not None:
-        return "clock", "ForecastClock"
     primary = request.get("primary")
     data = primary.get("data") if type(primary) is dict else None
     curve = kind(data.get("curve")) if type(data) is dict else None

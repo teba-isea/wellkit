@@ -604,4 +604,8 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
         worst_gas_fraction_margin=maximum - worst_gas, effects=tuple(effects), balance=balance))
 
 
+for _stable in (PumpDisplacement, IntakeFluid, VolumetricEfficiency, displacement_from_geometry,
+                volumetric_efficiency):
+    _stable.__stability__ = "stable"
+
 _warn_on_experimental_exports(__name__)

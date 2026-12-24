@@ -2,7 +2,17 @@
 
 ## Status and scope
 
-Experimental `wellkit.pcp`. It states what a progressing cavity pump displaces, how its volumetric efficiency reads at surface and at intake conditions, what rate and slip the caller's catalogue or bench curve gives, what torque and power a differential pressure asks for, and how reading errors move those answers. It does not choose a pump, compute tubing flow or rod stresses, select an elastomer, hold catalogue data, optimise, or name a cause of failure.
+`wellkit.pcp`. `displacement_from_geometry` and `volumetric_efficiency` are stable in Python and `wellkit.call`; the rest is experimental. It states what a progressing cavity pump displaces, how its volumetric efficiency reads at surface and at intake conditions, what rate and slip the caller's catalogue or bench curve gives, what torque and power a differential pressure asks for, and how reading errors move those answers. It does not choose a pump, compute tubing flow or rod stresses, select an elastomer, hold catalogue data, optimise, or name a cause of failure.
+
+## Stability and evidence of the two stable functions
+
+The displacement is the geometric formula of a single lobe pump: Hirschfeldt prints 480 cm³ for
+4 d E P, and Gamboa and coauthors print 96 % efficiency at 480 cP for a rigid stator pump with
+clearance, which the clearance terms reproduce. The efficiencies are ratios of the rates and
+volume factors you give to the displaced volume, checked against printed intake volumes. None of
+this verifies a field well, a case with free gas and a progressing cavity pump, or the elastomer
+interference, which the formula ignores. `volumetric_efficiency` does not use
+`IntakeFluid.intake_pressure_psia`: it records the pressure at which the volume factors hold.
 
 ## Inputs
 

@@ -1,6 +1,6 @@
 # Crude with diluent: `wellkit.diluent`
 
-Experimental. It may change in any minor release: the mixing rules were checked on Canadian heavy oil and bitumen, not on naphtha or Venezuelan crude, and no published solved case of net crude was found. The method and sources are in the [specification](../../specs/diluent.md). [`examples/diluted_well.py`](../../examples/diluted_well.py) goes from a well test to the viscosity of the blend.
+`blend_density` and `diluent_for_api`, with `BlendDensity` and `DiluentForApi`, are stable in Python and through [`wellkit.call`](serialization.md#call-with-json-values). The rest is experimental and may change in any minor release: the viscosity rules were checked on Canadian heavy oil and bitumen, not on naphtha or Venezuelan crude, and no published solved case of net crude was found. The method and sources are in the [specification](../../specs/diluent.md). [`examples/diluted_well.py`](../../examples/diluted_well.py) goes from a well test to the viscosity of the blend.
 
 Units are in the names. Volumes and API gravities are at 60 °F. Viscosities and densities of the viscosity functions are at the temperature you give.
 

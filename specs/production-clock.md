@@ -10,7 +10,7 @@ values, ages, exclusions and errors.
 ## Forecast
 
 The continuous oil and gas forecasts accept an optional,
-experimental `ForecastClock`. Omission preserves 5T. Select `calendar` or `productive`
+`ForecastClock`, stable in Python and `wellkit.call`. Omission preserves 5T. Select `calendar` or `productive`
 for both the capacity curve and instantaneous ratios. Both use the same supplied
 capacity units and no fit weights. Time is measured in days. The forecast begins
 and ends at calendar month boundaries as in 5T. Use the existing scalar
@@ -63,6 +63,18 @@ addition to existing 5T error codes. Floating-point failures use
 scenario predictions. Uniform availability cannot recover actual within-month
 ordering. Restart transients, production overrides, future availability
 uncertainty and statistical inference are outside this model.
+
+## Stability and evidence
+
+`ForecastClock`, `MonthlyAvailability` and `Interruption` are stable. The clock is a calendar
+rule that Wellkit defines: which days are on, and whether age counts every day or only the days
+on. No field data or published solved case is claimed. The
+[acceptance cases](../evaluation/evaluate_first_promotions.py) are worked by hand: an exponential
+decline over February 2024 with a ten day outage and with half availability, in both modes,
+through `wellkit.call`. They agree with the closed form to a relative 1e-11. A clock does not say
+which mode a well follows, and the forecast result does not record it.
+`hydrocarbon_active_days` and `water_active_days` apply only to `PowerRatio`, which is
+experimental. `monthly` and `interruptions` accept any iterable and are kept as tuples.
 
 ## References and verification
 

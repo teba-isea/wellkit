@@ -2,9 +2,9 @@
 
 ## Status and scope
 
-Experimental contract of `diagnostics.chan_diagnostic`. It returns the water-oil ratio (WOR) of a producing well and its time derivative against producing time, the two series of Chan's diagnostic plot. It does not draw the plot and it names no mechanism.
+Stable contract of `diagnostics.chan_diagnostic`, in Python and `wellkit.call`. It returns the water-oil ratio (WOR) of a producing well and its time derivative against producing time, the two series of Chan's diagnostic plot. It does not draw the plot and it names no mechanism.
 
-It is experimental because Chan's paper was not read, because the published check is one digitised simulation figure and because the smoothing and gap rules are Wellkit's own.
+The method is a ratio of two volumes and its derivative by the stable Bourdet stencil, a simple definition under the [stability policy](../docs/stability.md#promotion-to-stable). Chan's paper was not read, and the published check is one digitised simulation figure: it checks the definition and its size, not any field. The period midpoint, the gap rules and the exclusions are conventions that Wellkit defines; `gaps` and `smoothing_decades` have no default.
 
 ## Inputs
 

@@ -129,14 +129,19 @@ class Interruption:
 class ForecastClock:
     """Age basis, future operations and explicit productive ages at issue."""
 
-    __stability__ = "experimental"
-
     mode: Literal["calendar", "productive"]
-    monthly: Iterable[MonthlyAvailability] | None = None
-    interruptions: Iterable[Interruption] | None = None
+    monthly: tuple[MonthlyAvailability, ...] | None = None
+    interruptions: tuple[Interruption, ...] | None = None
     primary_active_days: float | None = None
     hydrocarbon_active_days: float | None = None
     water_active_days: float | None = None
+
+    def __post_init__(self):
+        # Any iterable is accepted. Keeping a tuple lets a clock be reused and serialized.
+        for name in ("monthly", "interruptions"):
+            value = getattr(self, name)
+            if isinstance(value, Iterable):
+                object.__setattr__(self, name, tuple(value))
 
 
 def _nonnegative(value, field, code):

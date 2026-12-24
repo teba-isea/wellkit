@@ -1,6 +1,6 @@
 # Progressing cavity pumps: `wellkit.pcp`
 
-Experimental. It may change in any minor release: the formulas reproduce printed cases, but no field well or progressing cavity pump case with free gas has checked it, and torque is not verified: the one set of measured reports read gives a drive percentage that does not follow the formula. The method, sources and rejections are in the [specification](../../specs/pcp-performance.md); [`examples/pcp_performance.py`](../../examples/pcp_performance.py) goes from a fluid level to a check of the pump.
+`displacement_from_geometry` and `volumetric_efficiency`, with `PumpDisplacement`, `IntakeFluid` and `VolumetricEfficiency`, are stable in Python and through [`wellkit.call`](serialization.md#call-with-json-values). The rest is experimental and may change in any minor release: the formulas reproduce printed cases, but no field well or progressing cavity pump case with free gas has checked it, and torque is not verified: the one set of measured reports read gives a drive percentage that does not follow the formula. The method, sources and rejections are in the [specification](../../specs/pcp-performance.md); [`examples/pcp_performance.py`](../../examples/pcp_performance.py) goes from a fluid level to a check of the pump.
 
 Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque lbf ft, power hp. A pump constant in m3/d per rpm is multiplied by 6.2898 to get bbl/d per rpm.
 

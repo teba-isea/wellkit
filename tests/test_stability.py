@@ -19,10 +19,11 @@ from wellkit._warnings import _export_stability
 from wellkit.serialize import _RECORDS
 
 
-STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids")
+STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
+          "diagnostics")
 EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
                 "production_clock", "statistical_decline", "statistical_batch", "well", "tubing",
-                "pcp", "diagnostics", "diluent", "connectivity", "waterflood")
+                "pcp", "diluent", "connectivity", "waterflood")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
 CATALOG = tomllib.loads((ROOT / "specs" / "catalog.toml").read_text(encoding="utf-8"))
@@ -184,7 +185,7 @@ from wellkit import statistical_decline
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
     multiphase: ("PowerRatio",),
-    production_clock: ("interpolate_monthly_history", "HistoryInterpolation", "ForecastClock"),
+    production_clock: ("interpolate_monthly_history", "HistoryInterpolation"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
     reservoir: ("FracturedRectangle", "HorizontalPartial"),
 }
