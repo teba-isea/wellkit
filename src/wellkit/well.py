@@ -12,8 +12,9 @@ from math import isclose, isfinite
 from typing import Literal
 
 from ._errors import WellkitError
-from ._kernels.well import (FAHRENHEIT_ZERO_R, HIGHEST_GAS_GRADIENT, REDUCED_TEMPERATURES,
-                            GasColumn, GasTooDense, drawdown_shape_psi, fit_index, gas_column)
+from ._kernels.well import (FAHRENHEIT_ZERO_R, LEAN_COLDEST_F, LEAN_GRAVITY, LEAN_IMPURITIES,
+                            REDUCED_TEMPERATURES, GasColumn, GasTooDense, drawdown_shape_psi,
+                            fit_index, gas_column)
 from ._validation import _iterable
 
 __stability__ = "stable"
@@ -31,8 +32,8 @@ _WATER_CUT_REPORTED = 0.97
 
 
 def _rejection(code: str, field: str, message: str, *, value=None, unit: str = "",
-               limit: float | None = None) -> WellkitError:
-    context: dict[str, object] = {"value": value, "unit": unit}
+               limit: float | None = None, **details) -> WellkitError:
+    context: dict[str, object] = {"value": value, "unit": unit, **details}
     if limit is not None:
         context["limit"] = limit
     return WellkitError(f"{code}: {message}", code=code, field=field, context=context)
@@ -138,14 +139,18 @@ class AnnulusGas:
     ``deep_temperature_tvd_ft``, a true vertical depth below the datum of the levels. That depth
     must reach the liquid, or the depth asked for if it is above: nothing is extrapolated.
 
-    None of the four has a default. The gas is taken as hydrocarbon gas: CO2, H2S and N2 are not
-    corrected, and the limit on the gas gradient of ``annulus_pressure`` keeps their error small.
+    Those four are required. The gas is taken as hydrocarbon gas: CO2, H2S and N2 are not corrected.
+
+    ``co2_h2s_n2_mole_fraction`` is the sum of the three, when you know it. It changes no number: a
+    lean gas that declares at most 0.02 is accepted at high pressure, where a gas with an unknown
+    amount is refused. ``annulus_pressure`` gives both ranges.
     """
 
     gas_specific_gravity: float
     surface_temperature_f: float
     deep_temperature_f: float
     deep_temperature_tvd_ft: float
+    co2_h2s_n2_mole_fraction: float | None = None
 
     def __post_init__(self):
         _number(self.gas_specific_gravity, "invalid_gas_gravity", "gas_specific_gravity",
@@ -155,6 +160,9 @@ class AnnulusGas:
                     above=-FAHRENHEIT_ZERO_R)
         _number(self.deep_temperature_tvd_ft, "invalid_depth", "deep_temperature_tvd_ft", "ft",
                 above=0)
+        if self.co2_h2s_n2_mole_fraction is not None:
+            _number(self.co2_h2s_n2_mole_fraction, "invalid_fraction", "co2_h2s_n2_mole_fraction",
+                    "fraction", minimum=0, maximum=1)
 
 
 def _gas(value) -> GasColumn:
@@ -163,7 +171,8 @@ def _gas(value) -> GasColumn:
         raise _rejection("invalid_gas", "gas",
                          f"gas must be an AnnulusGas, got a {type(value).__name__}")
     column = gas_column(float(value.gas_specific_gravity), float(value.surface_temperature_f),
-                        float(value.deep_temperature_f), float(value.deep_temperature_tvd_ft))
+                        float(value.deep_temperature_f), float(value.deep_temperature_tvd_ft),
+                        value.co2_h2s_n2_mole_fraction)
     lowest, highest = (reduced * column.pseudocritical_r - FAHRENHEIT_ZERO_R
                        for reduced in REDUCED_TEMPERATURES)
     for field in ("surface_temperature_f", "deep_temperature_f"):
@@ -182,11 +191,19 @@ def _gas_bottom(level: FluidLevel, value: AnnulusGas, column: GasColumn,
     try:
         return column.bottom(_casing_psia(level), depth_ft)
     except GasTooDense as dense:
-        raise _rejection(
-            "gas_outside_range", "casing_pressure_psi",
-            f"the gas weighs {dense.gradient:.4f} psi/ft at {dense.depth_ft:.0f} ft, above the "
-            f"{HIGHEST_GAS_GRADIENT} psi/ft up to which its column was measured",
-            value=dense.gradient, unit="psi/ft", limit=HIGHEST_GAS_GRADIENT) from None
+        if column.lean:
+            tier, unit = "lean_gas", "psia"
+            message = (f"the gas reaches {dense.value:.0f} psia at {dense.depth_ft:.0f} ft, above "
+                       f"the limit of the lean gas range, {dense.limit:.0f} psia")
+        else:
+            tier, unit = "any_gas", "psi/ft"
+            message = (f"the gas weighs {dense.value:.4f} psi/ft at {dense.depth_ft:.0f} ft, above "
+                       f"the limit for any gas, {dense.limit} psi/ft. The lean gas range goes "
+                       f"higher: gravity up to {LEAN_GRAVITY}, co2_h2s_n2_mole_fraction declared "
+                       f"and up to {LEAN_IMPURITIES}, and no temperature below "
+                       f"{LEAN_COLDEST_F:g} degF")
+        raise _rejection("gas_outside_range", "casing_pressure_psi", message, value=dense.value,
+                         unit=unit, limit=dense.limit, tier=tier) from None
 
 
 def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[float, float, float]:
@@ -251,11 +268,13 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     pressure of 0.2, about 130 psia, Z is a straight line in pressure to 1 at zero pressure.
     ``gas`` is required: with the gravity in doubt, compute both ends of its range.
 
-    A gas that weighs more than 0.010 psi/ft anywhere in the column is refused with
-    ``gas_outside_range``. At 80 degF that is about 445 psia for gravity 0.61 and 255 for 1.04. Up
-    to that limit the column was within 6 % of an equation of state for usual casing gases, and
-    within 10 % for any gas tried, pure CO2, H2S, N2 and propane included. It is at most 1 psi for
-    each 1000 ft.
+    Two ranges were compared with an equation of state, and a gas outside both is refused with
+    ``gas_outside_range``. Any gas is accepted while it weighs at most 0.010 psi/ft all along the
+    column: about 445 psia at 80 degF for gravity 0.61 and 255 for 1.04. The column was within 6 %
+    for usual casing gases and 10 % for any gas tried, pure CO2, H2S, N2 and propane included, at
+    most 1 psi for each 1000 ft. A lean gas is accepted up to a reduced pressure of 15, about 10,100
+    psia, and was within 5 %. It has a gravity up to 0.62, at most 0.02 of CO2, H2S and N2 together,
+    declared in ``gas``, and no temperature below 65 degF.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
 

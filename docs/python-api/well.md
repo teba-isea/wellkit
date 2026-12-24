@@ -7,7 +7,7 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 ## From a fluid level to a pressure
 
 - `FluidLevel` holds one dated survey: level, datum, casing pressure and basis, atmosphere and, optionally, tubing pressure. Tubing pressure is reported back and enters no calculation.
-- `AnnulusGas(gas_specific_gravity=, surface_temperature_f=, deep_temperature_f=, deep_temperature_tvd_ft=)` is the gas above the liquid. You supply all four. Without them the call is refused: no gravity or temperature is assumed.
+- `AnnulusGas(gas_specific_gravity=, surface_temperature_f=, deep_temperature_f=, deep_temperature_tvd_ft=)` is the gas above the liquid. You supply all four. Without them the call is refused: no gravity or temperature is assumed. `co2_h2s_n2_mole_fraction=` is optional: the sum of CO2, H2S and nitrogen. It changes no number and opens the range for lean gas below.
 - `annulus_pressure(level, gas=, depth_tvd_ft=, intake_tvd_ft=, oil_gradient_psi_per_ft=, effective_oil_fraction=, gradient_below_intake_psi_per_ft=None)` returns `AnnulusPressure`. Gas rising through the annular liquid lightens it: you declare the fraction, and 1 means no gas. `gas_free_pressure_psia` shows what the same level would give without gas.
 - `annulus_pressure_two_levels(first, second, gas=, depth_tvd_ft=, intake_tvd_ft=, gradient_below_intake_psi_per_ft=None)` measures the gaseous gradient from two stabilized levels and returns `TwoLevelPressure`, with the change of pressure per foot of each level. Prefer it when gas is significant and the two levels are far apart: close levels amplify survey error.
 
@@ -15,7 +15,14 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 It integrates the weight of a real gas over depth, with Z from the same correlation as `fluids.gas_from_gravity`.
 
-**One limit protects the answer: the gas may not weigh more than 0.010 psi/ft, which is 10 psi for each 1,000 ft.** A denser gas is refused with `gas_outside_range`, and the error carries the gradient reached and the limit. The highest casing pressure depends on the gas:
+**A gas outside both of these ranges is refused** with `gas_outside_range`. The error names the range that applied in `tier`, `any_gas` or `lean_gas`, with the value reached and the limit:
+
+| Range | The gas | Limit | Largest error found, percent of the gas column |
+| --- | --- | --- | --- |
+| Any gas | gravity 0.55 to 1.68 | 0.010 psi/ft anywhere in the column | 6 for casing gases, 10 for any gas tried |
+| Lean gas | gravity up to 0.62, `co2_h2s_n2_mole_fraction` declared and up to 0.02, no temperature below 65 °F | reduced pressure of 15, about 10,100 psia, anywhere in the column | 5 |
+
+In the range for any gas, 0.010 psi/ft is 10 psi for each 1,000 ft. The highest casing pressure depends on the gas:
 
 | Gas gravity | 80 degF at surface | 120 degF at surface |
 | --- | --- | --- |
@@ -25,7 +32,7 @@ It integrates the weight of a real gas over depth, with Z from the same correlat
 | 1.00 | 250 psig | 273 psig |
 | 1.20 | too cold | 223 psig |
 
-Up to that limit the column was within 6 % of an equation of state for casing gases of gravity 0.55 to 1.04, and within 10 % for every gas tried. The largest error is therefore 1 psi for each 1,000 ft. Largest error by gas and casing pressure, in percent of the column:
+Up to 0.010 psi/ft the column was within 6 % of an equation of state for casing gases of gravity 0.55 to 1.04, and within 10 % for every gas tried. The largest error is therefore 1 psi for each 1,000 ft. Largest error by gas and casing pressure, in percent of the column:
 
 | Gas | Gravity | 0 psig | 100 psig | 200 psig | 300 psig | At the limit |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -43,12 +50,25 @@ Up to that limit the column was within 6 % of an equation of state for casing ga
 | 20 % N2 | 0.70 | 0.1 | 0.4 | 0.9 | 1.5 | 2.9 |
 | Nitrogen | 0.97 | 0.4 | 3.1 | 6.1 | refused | 9.5 |
 
-- Gravity runs from 0.55 to 1.68. You do not declare CO2, H2S or N2 and the library cannot see them. The table shows what they cost.
+In the range for lean gas the error is a percentage of a larger column: 4.1 % at 2,000 psig over 10,000 ft is 30 psi. Largest error by gas and casing pressure, for columns up to 60,000 ft:
+
+| Lean gas | Gravity | 300 psig | 800 psig | 1,250 psig | 1,500 psig | 2,000 psig | 6,000 psig |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Methane | 0.55 | 0.3 | 2.0 | 2.1 | 2.1 | 2.1 | 1.1 |
+| Methane and ethane | 0.62 | 2.5 | 4.4 | 4.1 | 4.5 | 4.2 | 1.1 |
+| Methane and butane | 0.62 | 1.1 | 1.0 | 1.4 | 1.5 | 1.3 | 0.6 |
+| C1 to C5 | 0.62 | 2.2 | 3.7 | 3.4 | 3.8 | 3.6 | 0.8 |
+| Methane, ethane, 2 % H2S | 0.62 | 1.8 | 3.8 | 3.7 | 4.0 | 4.1 | 1.6 |
+| Methane, 2 % N2 | 0.56 | 1.1 | 4.2 | 4.0 | 3.6 | 3.0 | 1.3 |
+| Methane, 2 % CO2 | 0.57 | 1.0 | 3.2 | 3.3 | 3.0 | 2.5 | 0.3 |
+
+- The library does not correct for CO2, H2S or N2. The first error table shows what they cost at low pressure. At high pressure they cost more: 23 % of undeclared nitrogen at 1,500 psia and 35 °F is a 22 % error. Declare the fraction from a gas analysis and leave it out if you have none.
 - A heavy gas must be warm: at least 2 °F for gravity 0.8, 52 °F for 1.0 and 95 °F for 1.2. A colder one is refused with `gas_outside_range`.
+- `diagnostics` never names condensation in the range for lean gas, because it starts at 65 °F. That does not rule it out for a gas with a tail of pentane or heavier.
 - `diagnostics` holds `gas_may_condense` when a usual casing gas of that gravity would drop liquid somewhere in the column. The pressure is then that of the gas without condensation. A gas with an unusual tail of pentane or heavier can condense earlier, without the code.
 - The deep temperature must reach the liquid. Otherwise the call is refused with `gas_temperature_not_covered`.
 - If you do not know the gravity, compute both ends of its range. With 60 psig of casing pressure, 0.1 of gravity moves the pressure by 0.8 psi for a level at 2,900 ft.
-- A two-level test that pushes the level down by thousands of feet can need more casing pressure than the limit allows. Stop at a lower pressure, or use a downhole gauge.
+- A two-level test that pushes the level down by thousands of feet can need more casing pressure than the limit allows. Unless the gas is lean, stop at a lower pressure or use a downhole gauge.
 
 ## From tests to inflow
 

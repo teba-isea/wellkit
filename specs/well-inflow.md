@@ -8,7 +8,7 @@ Stable `wellkit.well`. It estimates the pressure at a true vertical depth of a p
 
 Depths are true vertical, in ft, below one named datum. An acoustic survey measures length along the hole and the caller converts it. Pressures are in psi with the basis declared, `gauge` or `absolute`, and the atmospheric pressure in psia has no default. A survey carries its date. Tubing pressure may be recorded; it enters no annular calculation.
 
-The annular gas is declared with its specific gravity to air, from 0.55 to 1.68, the temperature in degF at depth 0 and the temperature at one true vertical depth. That depth must reach the liquid, or the requested depth if it is above. None of the four has a default and a call without them is refused. The gas is hydrocarbon gas at rest.
+The annular gas is declared with its specific gravity to air, from 0.55 to 1.68, the temperature in degF at depth 0 and the temperature at one true vertical depth. That depth must reach the liquid, or the requested depth if it is above. None of the four has a default and a call without them is refused. The gas is hydrocarbon gas at rest. The sum of the mole fractions of CO2, H2S and nitrogen, from 0 to 1, is optional. It enters no equation and decides only which accepted range applies.
 
 Gradients are in psi/ft and are fluid properties the caller supplies. The effective oil fraction is in (0, 1] and has no default. A test carries its date, the surface liquid rate in STB/d, the water cut as a fraction and the flowing bottomhole pressure in psia. Calibration also takes the average reservoir pressure and bubblepoint pressure in psia, an uncertainty in psi for each of the two pressures and a relative uncertainty of the rate.
 
@@ -25,9 +25,16 @@ The constant is R/(g M) for air of 28.9647 g/mol; the source prints 53.34. T is 
 
 Below a reduced pressure of 0.2, about 105 to 136 psia, the correlation of Z has no data, and a well with low casing pressure works there. Z is then a straight line in pressure from 1 at zero pressure to the correlation at 0.2. This is the virial equation cut after its second coefficient. The comparison below covers it from 0 psig.
 
-**Accepted range.** The gas gradient dp/dD may not pass 0.010 psi/ft anywhere in the column, and both declared temperatures must give a reduced temperature from 1.15 to 3. The rest is rejected with `gas_outside_range`, which carries the gradient or the temperature, and its limit.
+**Accepted range.** Both declared temperatures must give a reduced temperature from 1.15 to 3, and the gas must be inside one of two ranges:
 
-The limit is on the gradient because the error of Z from gravity follows the density of the gas, and neither its pressure nor its gravity alone. The gradient rises with pressure, so a gas cannot pass the limit and come back. At the limit an error of 10 percent is 1 psi per 1,000 ft, so over 6,000 ft it is about what a level wrong by 30 ft costs. At 0.015 psi/ft the largest error found rises to 16 percent. The range can be widened later with more evidence. The highest casing pressure it allows is:
+| Range | The gas | Limit | Largest error found, percent of the gas column |
+| --- | --- | --- | --- |
+| Any gas | gravity 0.55 to 1.68 | 0.010 psi/ft anywhere in the column | 6 for casing gases, 10 for any gas tried |
+| Lean gas | gravity up to 0.62, `co2_h2s_n2_mole_fraction` declared and up to 0.02, no temperature below 65 °F | reduced pressure of 15, about 10,100 psia, anywhere in the column | 5 |
+
+The rest is rejected with `gas_outside_range`, which carries the value and its limit. A gas rejected for its gradient or its pressure also carries `tier`, `any_gas` or `lean_gas`: the range that was applied.
+
+For any gas the limit is on the gradient because the error of Z from gravity follows the density of the gas, and neither its pressure nor its gravity alone. The gradient rises with pressure, so a gas cannot pass the limit and come back. At the limit an error of 10 percent is 1 psi per 1,000 ft, so over 6,000 ft it is about what a level wrong by 30 ft costs. At 0.015 psi/ft the largest error found rises to 16 percent. The highest casing pressure it allows is:
 
 | Gas gravity | 80 degF at surface | 120 degF at surface |
 | --- | --- | --- |
@@ -37,17 +44,19 @@ The limit is on the gradient because the error of Z from gravity follows the den
 | 1.00 | 250 psig | 273 psig |
 | 1.20 | too cold | 223 psig |
 
+For lean gas no limit of pressure is needed below the end of Z, because each of its three conditions holds one part of the error. Gravity: a methane and ethane gas of 0.65 is 7 percent low at 1,500 psig over 20,000 ft at 65 degF. Impurities: methane with 23 percent of undeclared nitrogen also has a gravity of 0.65, and its density is 22 percent high at 1,500 psia and 35 degF. Temperature: gases of gravity up to 0.65 with up to 3 percent of impurities reach about 10 percent at 0 degF. With 3 percent of nitrogen instead of 2, methane passes 5 percent over 30,000 ft. A gas without a declared fraction stays in the range for any gas.
+
 **Condensation.** `gas_may_condense` is added to `diagnostics` when, somewhere in the column:
 
 ```text
-Tpr < 1.395 + 0.098 * ln(Ppr)
+Tpr < 1.395 + 0.098 * ln(min(Ppr, 1))
 ```
 
-This is a Wellkit rule that changes no number. It was fitted to the dew points of the Peng-Robinson equation for gases whose amounts fall by one ratio from methane to n-hexane, of gravity 0.68 to 1.54, from 30 to 300 psia. It is at most 6 degF below those dew points and up to 39 degF above them. A gas with more pentane than those can condense without the code: with 3 percent of n-pentane in a gas of gravity 0.75 the dew point is about 15 degF above the line.
+This is a Wellkit rule that changes no number. It was fitted to the dew points of the Peng-Robinson equation for gases whose amounts fall by one ratio from methane to n-hexane, of gravity 0.68 to 1.54, from 30 to 300 psia. Above a reduced pressure of 1 it stays flat, near the highest temperature at which those gases condense. For lean gas the line is below 40 degF, so the code never appears there. That does not rule out condensation of a heavier tail. It is at most 6 degF below those dew points and up to 39 degF above them. A gas with more pentane than those can condense without the code: with 3 percent of n-pentane in a gas of gravity 0.75 the dew point is about 15 degF above the line.
 
-The integral uses the classical fourth-order Runge-Kutta method in 64 equal steps. It agrees with an adaptive eighth-order method that shares its Z within 0.001 % of the column. The check covers gravities 0.55 to 1.68, both ends of the reduced temperature, casing pressures from 0 psig to the limit and lengths of 3,000 and 30,000 ft. This measures the integration and not Z.
+The integral uses the classical fourth-order Runge-Kutta method in 64 equal steps. It agrees with an adaptive eighth-order method that shares its Z within 0.001 % of the column. The check covers gravities 0.55 to 1.68, both ends of the reduced temperature, casing pressures from 0 psig to the limit for any gas and lengths of 3,000 and 30,000 ft. For lean gas it goes to a reduced pressure of 15, with the same lengths. This measures the integration and not Z.
 
-This replaces the field rule Pc * L / 30000 of McCoy and coauthors (1987), with Pc in psig. Over 6,000 ft at 80 degF the new column is 2 to 3 psi above that rule at 0 psig and 6 psi below to 5 above at 100 psig, for gravities of 0.6 to 1.0. At 300 psig it is 20 psi below at gravity 0.6 and 4 below at 0.8, and gravity 1.0 is refused. At 800 psig, now refused, the rule was 48 psi above an equation of state for a gas of gravity 0.61 and 10 below it for one of 0.80.
+This replaces the field rule Pc * L / 30000 of McCoy and coauthors (1987), with Pc in psig. Over 6,000 ft at 80 degF the new column is 2 to 3 psi above that rule at 0 psig and 6 psi below to 5 above at 100 psig, for gravities of 0.6 to 1.0. At 300 psig it is 20 psi below at gravity 0.6 and 4 below at 0.8, and gravity 1.0 is refused. At 800 psig the rule was 48 psi above an equation of state for a gas of gravity 0.61 and 10 below it for one of 0.80.
 
 The pressure at depth D with level L, intake Di, oil gradient go, effective oil fraction fo and gradient gb below the intake is:
 
@@ -109,13 +118,13 @@ The bubblepoint is used as declared and compared with no fluid correlation. To c
 
 ## Rejections
 
-`ambiguous_water_cut`, `depth_above_level`, `gas_outside_range`, `gas_temperature_not_covered`, `gradient_below_intake_required`, `inconsistent_levels`, `invalid_atmosphere`, `invalid_casing_pressure`, `invalid_date`, `invalid_datum`, `invalid_depth`, `invalid_gas`, `invalid_gas_gravity`, `invalid_gradient`, `invalid_inflow`, `invalid_level`, `invalid_oil_fraction`, `invalid_pressure`, `invalid_pressure_basis`, `invalid_rate`, `invalid_temperature`, `invalid_test`, `invalid_tubing_pressure`, `invalid_uncertainty`, `invalid_water_cut`, `level_below_intake`, `numeric_range`, `unconstrained_test`. Each carries the field, and the value, unit and limit where they apply.
+`ambiguous_water_cut`, `depth_above_level`, `gas_outside_range`, `gas_temperature_not_covered`, `gradient_below_intake_required`, `inconsistent_levels`, `invalid_atmosphere`, `invalid_casing_pressure`, `invalid_date`, `invalid_datum`, `invalid_depth`, `invalid_fraction`, `invalid_gas`, `invalid_gas_gravity`, `invalid_gradient`, `invalid_inflow`, `invalid_level`, `invalid_oil_fraction`, `invalid_pressure`, `invalid_pressure_basis`, `invalid_rate`, `invalid_temperature`, `invalid_test`, `invalid_tubing_pressure`, `invalid_uncertainty`, `invalid_water_cut`, `level_below_intake`, `numeric_range`, `unconstrained_test`. Each carries the field, and the value, unit and limit where they apply.
 
 ## How wrong can the pressure still be
 
 The arithmetic is checked. The pressure of a real well also depends on what the caller supplies, and none of these errors is detected.
 
-**Gas column.** The error against an equation of state (CoolProp, HEOS mixture model), up to 20,000 ft with 1.5 degF per 100 ft, in percent of the column. The last column is the largest over single states at the coldest accepted temperature, 40, 80, 120, 160, 200 and 300 degF and the hottest, just below 0.010 psi/ft:
+**Gas column.** In the range for any gas, the error against an equation of state (CoolProp, HEOS mixture model), up to 20,000 ft with 1.5 degF per 100 ft, in percent of the column. The last column is the largest over single states at the coldest accepted temperature, 40, 80, 120, 160, 200 and 300 degF and the hottest, just below 0.010 psi/ft:
 
 | Gas | Gravity | 0 psig | 100 psig | 200 psig | 300 psig | At the limit |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -134,6 +143,20 @@ The arithmetic is checked. The pressure of a real well also depends on what the 
 | Nitrogen | 0.97 | 0.4 | 3.1 | 6.1 | refused | 9.5 |
 
 Hydrocarbon gas is read low, and CO2 and nitrogen high. The composition is not declared, so the caller cannot be warned: 10 percent is the error to expect at worst from a gas near the limit whose composition is unknown. [The cases](cases/annulus-gas-column.json) hold the 486 comparisons with each error. The acceptance check reproduces every one within 0.1 point. Flowing gas and temperatures that are not a straight line were not compared.
+
+In the range for lean gas, the largest error over 3,000, 10,000 and 30,000 ft, at a constant 65 degF and with 1.5 degF per 100 ft from 65 and 80 degF, and over 60,000 ft at a constant 65 degF:
+
+| Lean gas | Gravity | 300 psig | 800 psig | 1,250 psig | 1,500 psig | 2,000 psig | 6,000 psig |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Methane | 0.55 | 0.3 | 2.0 | 2.1 | 2.1 | 2.1 | 1.1 |
+| Methane and ethane | 0.62 | 2.5 | 4.4 | 4.1 | 4.5 | 4.2 | 1.1 |
+| Methane and butane | 0.62 | 1.1 | 1.0 | 1.4 | 1.5 | 1.3 | 0.6 |
+| C1 to C5 | 0.62 | 2.2 | 3.7 | 3.4 | 3.8 | 3.6 | 0.8 |
+| Methane, ethane, 2 % H2S | 0.62 | 1.8 | 3.8 | 3.7 | 4.0 | 4.1 | 1.6 |
+| Methane, 2 % N2 | 0.56 | 1.1 | 4.2 | 4.0 | 3.6 | 3.0 | 1.3 |
+| Methane, 2 % CO2 | 0.57 | 1.0 | 3.2 | 3.3 | 3.0 | 2.5 | 0.3 |
+
+The cases hold twelve lean gases, with gravity just below 0.62 or 2 percent of impurities, and pure methane: 699 accepted columns, 21 refused ones, and 768 single states. The states go from 65 degF to a reduced temperature of 3, and from 500 psia to a reduced pressure of 15. The largest error is 4.5 percent. In psi it grows with the column: 4.1 percent at 2,000 psig over 10,000 ft is 30 psi. Near 65 degF gas rich in ethane or propane is read low, and methane is read high, alone or with nitrogen or CO2.
 
 **Level reading.** A level wrong by 30 ft, in 30 degrees API oil with half of the column liquid, is about 6 psi (Podio, McCoy and Rowlan, 2009). `psi_per_ft_of_level` gives it for each well.
 
@@ -165,7 +188,7 @@ Wells 5518 and 5520 are left out because their sensor reading changed during the
 - Well V11 of McCoy, Podio, Drake and Becker (1995): gravity 0.85, 114 psig, liquid at 2,793 ft. It prints 125 psig at the liquid and Wellkit gives 125.2. The print is to 1 psi, so it holds the column of 11 psi to 5 percent. The old field rule gives 124.6 and also rounds to 125.
 - The equation of state above, and the dew points of the condensation rule.
 - The hand solution of ERCB Example B-1, which checks the equation with the printed Z.
-- Two printed deep gas wells, 3388 psia at 10,000 ft from 2500 psia (ERCB, Example D-9) and 4887 psia from 4000 psia (Al-Ayen lecture, Example 5-2). They are far above the accepted gradient and Wellkit refuses them. The separate integration of the check, with the same equation and Z, gives 3384 and 4877. The tolerance is 2 percent of the column, the error McCain reports for Z from gravity.
+- Two printed deep gas wells, 3388 psia at 10,000 ft from 2500 psia (ERCB, Example D-9) and 4887 psia from 4000 psia (Al-Ayen lecture, Example 5-2). The second has gravity 0.6 and 70 to 220 degF. It is a lean gas and Wellkit gives 4876 psia. Its source prints no composition, so the check assumes a fraction of zero. The first has gravity 0.75 and starts at 35 degF. It is outside both ranges and Wellkit refuses it, and the separate integration of the check, with the same equation and Z, gives 3384. The tolerance is 2 percent of the column, the error McCain reports for Z from gravity.
 - The example of Vogel: 65 STB/d at 1500 psi with 2000 psi of reservoir pressure gives 162 STB/d at most and 146 at 500 psi.
 
 One printed case is not matched. Well No102 of Podio and McCoy (1998) has gravity 0.72, 146 psi of casing pressure and liquid at 2,751.56 ft, from 75 to 140 degF at 4,710 ft. It prints 151.76 psi at the liquid, a column of 5.76 psi. Wellkit and the separate integration give 11.45. Pure methane would give 8.7 and the old field rule 13.4. The cause of the difference is not known.

@@ -18,17 +18,21 @@ FAHRENHEIT_ZERO_R = 459.67
 LOWEST_REDUCED_PRESSURE = 0.2
 HIGHEST_REDUCED_PRESSURE = 15.0
 REDUCED_TEMPERATURES = (1.15, 3.0)
-# Densest gas whose column was compared with an equation of state: specs/well-inflow.md.
+# Two ranges compared with an equation of state: specs/well-inflow.md. Any gas is held to a gradient.
+# A lean gas, inside the three limits below, is held only to the highest pressure with a Z.
 HIGHEST_GAS_GRADIENT = 0.010  # psi/ft
+LEAN_GRAVITY = 0.62
+LEAN_IMPURITIES = 0.02
+LEAN_COLDEST_F = 65.0
 _STEPS = 64
 
 
 class GasTooDense(Exception):
-    """The gas weighs more than ``HIGHEST_GAS_GRADIENT`` at ``depth_ft``."""
+    """The gas passes the limit of its range at ``depth_ft``: a gradient, or a pressure if lean."""
 
-    def __init__(self, gradient: float, depth_ft: float):
-        super().__init__(gradient, depth_ft)
-        self.gradient, self.depth_ft = gradient, depth_ft
+    def __init__(self, value: float, limit: float, depth_ft: float):
+        super().__init__(value, limit, depth_ft)
+        self.value, self.limit, self.depth_ft = value, limit, depth_ft
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,7 @@ class GasColumn:
     deep_ft: float
     pseudocritical_psia: float
     pseudocritical_r: float
+    lean: bool
 
     def temperature_f(self, depth_ft: float) -> float:
         return self.surface_f + (self.deep_f - self.surface_f) * (depth_ft / self.deep_ft)
@@ -66,22 +71,26 @@ class GasColumn:
             self.z(pressure_psia, depth_ft) * (self.temperature_f(depth_ft) + FAHRENHEIT_ZERO_R)))
 
     def checked_gradient(self, pressure_psia: float, depth_ft: float) -> float:
+        highest = HIGHEST_REDUCED_PRESSURE * self.pseudocritical_psia
+        if self.lean and pressure_psia > highest:
+            raise GasTooDense(pressure_psia, highest, depth_ft)
         # The gradient rises with pressure, so its value at the highest pressure with a Z already
         # shows that a denser gas is past the limit.
-        gradient = self.gradient_psi_per_ft(
-            min(pressure_psia, HIGHEST_REDUCED_PRESSURE * self.pseudocritical_psia), depth_ft)
-        if gradient > HIGHEST_GAS_GRADIENT:
-            raise GasTooDense(gradient, depth_ft)
+        gradient = self.gradient_psi_per_ft(min(pressure_psia, highest), depth_ft)
+        if not self.lean and gradient > HIGHEST_GAS_GRADIENT:
+            raise GasTooDense(gradient, HIGHEST_GAS_GRADIENT, depth_ft)
         return gradient
 
     def may_condense(self, pressure_psia: float, depth_ft: float) -> bool:
         """Whether a usual casing gas of this gravity would be below its dew point.
 
         The line was fitted to dew points of the Peng-Robinson equation for gases whose amounts
-        fall by one ratio from methane to hexane: specs/well-inflow.md.
+        fall by one ratio from methane to hexane: specs/well-inflow.md. Above a reduced pressure of
+        1 it stays flat, near the highest temperature at which those gases condense.
         """
         temperature = (self.temperature_f(depth_ft) + FAHRENHEIT_ZERO_R) / self.pseudocritical_r
-        return temperature < 1.395 + 0.098 * log(pressure_psia / self.pseudocritical_psia)
+        return temperature < 1.395 + 0.098 * log(
+            min(pressure_psia / self.pseudocritical_psia, 1.0))
 
     def bottom(self, surface_psia: float, depth_ft: float) -> tuple[float, float, bool]:
         """Pressure and gradient at ``depth_ft``, and whether the gas may condense on the way.
@@ -101,11 +110,15 @@ class GasColumn:
         return pressure, self.checked_gradient(pressure, depth_ft), condenses
 
 
-def gas_column(gravity: float, surface_f: float, deep_f: float, deep_ft: float) -> GasColumn:
+def gas_column(gravity: float, surface_f: float, deep_f: float, deep_ft: float,
+               impurities: float | None = None) -> GasColumn:
     # The public correlation starts at gravity 0.57. Methane, 0.554, was measured for this column.
     critical = _sutton(gravity)
     return GasColumn(gravity, surface_f, deep_f, deep_ft, critical.pressure_psia,
-                     critical.temperature_rankine)
+                     critical.temperature_rankine,
+                     lean=(gravity <= LEAN_GRAVITY and impurities is not None
+                           and impurities <= LEAN_IMPURITIES
+                           and min(surface_f, deep_f) >= LEAN_COLDEST_F))
 
 
 def drawdown_shape_psi(reservoir_psia: float, bubblepoint_psia: float,

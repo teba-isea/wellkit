@@ -190,7 +190,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_flow` | [series](series.md) |
 | `invalid_fluid` | [fluids](fluids.md), [pcp](pcp.md) |
 | `invalid_forecast_calendar` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
-| `invalid_fraction` | [diluent](diluent.md) |
+| `invalid_fraction` | [diluent](diluent.md), [well](well.md#rejections) |
 | `invalid_function_value` | [series](series.md) |
 | `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [diagnostics](diagnostics.md#rejections) |
 | `invalid_gas` | [well](well.md#rejections) |
