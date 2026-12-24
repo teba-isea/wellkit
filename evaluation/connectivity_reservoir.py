@@ -7,23 +7,28 @@ The true connectivity of a pair is the share of one injector's water that leaves
 producer at steady state.
 
 The well positions, streaks and permeabilities are those of the 5x4 synthetic field of DOE
-report OSTI 891069 (Figure 1). Porosity, viscosity, compressibility and injection rates are
-chosen here: the report does not print them.
+report OSTI 891069 (Figure 1). Porosity, viscosity and injection rates are chosen here: the
+report does not print them. Storage is tuned, as noted at STORAGE_PER_PA.
 """
 import numpy as np
 from scipy.sparse import csc_matrix, diags
 from scipy.sparse.linalg import splu
 
 CELLS = 31
-DX_M = 24.384                       # 80 ft, the report's 800 ft between nearest wells
+# The report's text gives 40 ft cells and also 800 ft between the nearest wells; its figure puts
+# them 10 cells apart, so 40 ft cells would make 400 ft. The 800 ft is kept here.
+DX_M = 24.384                       # 80 ft
 THICKNESS_M = 9.144
 POROSITY = 0.18
 VISCOSITY_PA_S = 0.5e-3
 MILLIDARCY_M2 = 9.869233e-16
 WELL_RADIUS_M = 0.1
-# Total compressibility. Not printed: chosen so that the time constants fitted on the
-# streak case match those of Table 2 of the report (0.24, 1.48, 2.42 and 1.04 months).
-# The printed connectivities played no part in the choice.
+# A tuning number for storage, not a fluid property. The report prints compressibilities (oil
+# 5e-6, water 1e-6 and rock 1e-6 1/psi, or 7.3e-10, 1.5e-10 and 1.5e-10 1/Pa) but not porosity,
+# viscosity or saturations. With the porosity and viscosity above, this value makes the time
+# constants fitted on the streak case match Table 2 of the report (0.24, 1.48, 2.42 and 1.04
+# months), so it also stands for what is not printed. The printed connectivities played no part
+# in the choice.
 STORAGE_PER_PA = 4.5e-9
 
 #: column, row (1-based, as in the figure)

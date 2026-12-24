@@ -104,6 +104,14 @@ def test_shut_in_names_the_longest_usable_window():
     assert caught.value.context["limit"] == "6..23"
 
 
+def test_more_pairs_than_can_be_fitted_are_refused():
+    water = {f"I{i}": [1.0] * 24 for i in range(21)}
+    liquid = {f"P{j}": [1.0] * 24 for j in range(20)}
+    with pytest.raises(WellkitError, match="at most 400") as caught:
+        fit_exact(water, liquid)
+    assert caught.value.context["value"] == 420
+
+
 def reasons_of(result, injector):
     (pair,) = [p for p in result.pairs if p.injector == injector]
     return pair
@@ -158,15 +166,15 @@ def test_published_connectivities(kind):
     table = np.array(published["connectivity"])
     result = EVALUATION["fit"](EVALUATION["case"](kind, 100, 1))
     value = EVALUATION["matrix"](result, "connectivity")
-    gap = np.abs(value - table)
+    fitted = EVALUATION["fitted_values"](EVALUATION["case"](kind, 100, 1))
+    gap = np.abs(fitted - table)                  # withheld pairs included
     if kind == "homogeneous":
         truth = EVALUATION["reservoir"](kind).connectivity()
         assert np.abs(truth - table).max() <= 0.005        # half a printed unit
-        assert np.nanmax(gap) <= published["tolerance"]
+        assert gap.max() <= published["tolerance"]
         assert not np.isnan(value).any()
     else:
-        assert np.nanmean(gap) <= published["mean_tolerance"]
-        fitted = EVALUATION["fitted_values"](EVALUATION["case"](kind, 100, 1))
+        assert gap.mean() <= published["mean_tolerance"]
         for i in (0, 2, 3, 4):              # I02 has no dominant producer
             assert np.argmax(fitted[i]) == np.argmax(table[i])
 

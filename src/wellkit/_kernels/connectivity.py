@@ -12,6 +12,7 @@ from .._errors import WellkitError
 
 LEVEL = 0.95
 TAU_POINTS = 160
+_NEAR_POINTS = 25
 
 
 def responses(days, injection, taus):
@@ -133,6 +134,23 @@ def joint_fit(producers):
         p.rss = float(np.sum(p.residuals() ** 2))
 
 
+def _crossing(profile, cut, inside, grid, step):
+    """The tau beyond ``inside``, in one direction of the grid, where the profile passes cut."""
+    beyond = grid[grid > inside] if step > 0 else grid[grid < inside][::-1]
+    for tau in beyond:
+        if profile(tau) > cut:
+            outside = float(tau)
+            for _ in range(30):
+                middle = float(np.sqrt(inside * outside))
+                if profile(middle) <= cut:
+                    inside = middle
+                else:
+                    outside = middle
+            return inside
+        inside = float(tau)
+    return inside
+
+
 def _fixed(r, z, column, value):
     """Smallest objective with f[column] = value and the rest non-negative."""
     others = np.delete(r, column, axis=1)
@@ -161,9 +179,18 @@ def limits(producer):
     best = max(producer.rss, 1e-16 * float(producer.rates @ producer.rates))
     cut = best * (1 + f_distribution.ppf(LEVEL, 1, dof) * (1 + r1) / (1 - r1) / dof)
 
+    def profile(tau):
+        r, z = _compress(producer.design(tau), producer.rates)
+        return nnls(r, z, maxiter=50 * r.shape[1])[1] ** 2
+
+    # The grid finds separate regions; the dense points resolve the one around the fit,
+    # which can be narrower than a grid step.
+    ends = [_crossing(profile, cut, producer.tau, producer.grid, step) for step in (-1, 1)]
+    near = np.r_[producer.tau, np.geomspace(ends[0], ends[1], _NEAR_POINTS)]
+    near_compressed = [_compress(a[producer.seen], producer.rates)
+                       for a in responses(producer.days, producer.injection, near)]
     candidates = []
-    own = _compress(producer.design(producer.tau), producer.rates)
-    for tau, (r, z) in zip(np.r_[producer.tau, producer.grid], [own, *producer.compressed]):
+    for tau, (r, z) in zip(np.r_[near, producer.grid], [*near_compressed, *producer.compressed]):
         theta, norm = nnls(r, z, maxiter=50 * r.shape[1])
         if norm ** 2 <= cut:
             candidates.append((float(tau), r, z, theta))

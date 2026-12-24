@@ -19,6 +19,8 @@ from pywaterflood import CRM
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evaluate_connectivity import DAYS, case, fit, fitted_values
+from wellkit._kernels.connectivity import responses
+from wellkit.connectivity import Injector, Producer, fit_connectivity
 
 PERIODS, HELD_OUT = 100, 20
 
@@ -59,6 +61,25 @@ def rmse(a, b):
     return float(np.sqrt(np.mean((a - b) ** 2)))
 
 
+def sizes():
+    """Seconds for one fit of synthetic first-order fields where the injector sums bind."""
+    for injectors, producers, periods in ((10, 8, 120), (25, 16, 120), (25, 16, 240)):
+        rng = np.random.default_rng(1)
+        shares = rng.random((injectors, producers)) ** 3
+        shares /= shares.sum(axis=1, keepdims=True)
+        water = np.clip(200 * (1 + 0.5 * rng.standard_normal((periods, injectors))), 0, None)
+        design = responses(np.full(periods, DAYS), water, [20.0])[0]
+        liquid = design[:, :-1] @ shares + 150 * design[:, -1:]
+        liquid *= 1 + 0.05 * rng.standard_normal(liquid.shape)
+        start = time.perf_counter()
+        fit_connectivity((DAYS,) * periods, [Injector(
+            name=f"I{i}", water_rm3_per_day=tuple(water[:, i].tolist())) for i in range(injectors)],
+            [Producer(name=f"P{j}", liquid_rm3_per_day=tuple(liquid[:, j].tolist()))
+             for j in range(producers)], holdout_periods=0)
+        print(f"{injectors} by {producers} wells, {periods} months: "
+              f"{time.perf_counter() - start:.1f} s")
+
+
 def main(seeds=5):
     print(f"{PERIODS} months, last {HELD_OUT} held out, {seeds} histories per case")
     print("case                library        |f-truth| mean   max  max sum  fit RMSE  held out"
@@ -84,3 +105,4 @@ def main(seeds=5):
 
 if __name__ == "__main__":
     main()
+    sizes()

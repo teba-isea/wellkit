@@ -18,12 +18,13 @@ __all__ = ["Injector", "Producer", "PairConnectivity", "ProducerFit", "HoldoutEr
 
 _MAX_PERIODS = 1200
 _MAX_WELLS = 64
+_MAX_PAIRS = 400                # 25 by 16, the largest joint fit timed (under a minute)
 _STEADY_VARIATION = 0.01       # standard deviation over mean of an injection rate
 _MAX_INFLATION = 10.0          # variance inflation factor between lagged injection rates
 _MAX_WIDTH = 0.3               # widest 95 % interval that still gets a value
 _PERIODS_PER_PARAMETER = 4     # Holanda et al. (2018), Eq. 28
 _TAUS_OF_HISTORY = 3           # a step reaches 95 % of its response after 3 tau
-_SLOW_RESPONSE_PERIODS = 3     # above this the limits failed on simulated fields
+_SLOW_RESPONSE_PERIODS = 3     # upper limit of tau; above it limits failed in simulation
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -244,8 +245,8 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
     A connectivity is None, with its reasons, when the injector's rate hardly changed
     (``injector_not_varying``), its response moves with other injectors
     (``injectors_move_together``), the history has under 4 periods per parameter
-    (``too_few_periods``) or under 3 time constants (``short_history``), the time constant is
-    over 3 periods (``slow_response``), or the 95 % limits are more than 0.3 apart
+    (``too_few_periods``) or under 3 time constants (``short_history``), the upper limit of the
+    time constant is over 3 periods (``slow_response``), or the 95 % limits are more than 0.3 apart
     (``wide_interval``).
 
     What the result does not tell you:
@@ -267,6 +268,11 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
                          f"{len(days)}", "period_days", value=len(days), limit=_MAX_PERIODS)
     injector_names, water, injector_xy = _wells(injectors, Injector, "injectors", len(days))
     producer_names, liquid, producer_xy = _wells(producers, Producer, "producers", len(days))
+    pairs_given = len(injector_names) * len(producer_names)
+    if pairs_given > _MAX_PAIRS:
+        raise _rejection("invalid_well", f"injectors times producers must be at most {_MAX_PAIRS}, "
+                         f"got {pairs_given}; fit a smaller area", "producers", value=pairs_given,
+                         limit=_MAX_PAIRS)
     converted = sorted(set(injector_names) & set(producer_names))
     if converted:
         raise _rejection("converted_well", f"well {converted[0]!r} is both a producer and an "
@@ -297,7 +303,7 @@ def fit_connectivity(period_days: tuple[float, ...], injectors: tuple[Injector, 
         lower, upper, tau_lower, tau_upper = limits(fit)
         few = len(fit.rates) < _PERIODS_PER_PARAMETER * (len(injector_names) + 1)
         short = duration < _TAUS_OF_HISTORY * fit.tau
-        slow = fit.tau > _SLOW_RESPONSE_PERIODS * float(np.median(days[:n]))
+        slow = tau_upper > _SLOW_RESPONSE_PERIODS * float(np.median(days[:n]))
         lagged = fit.design(fit.tau)[:, :-1]
         factors, correlations = _inflation(lagged)
         for i, injector in enumerate(injector_names):

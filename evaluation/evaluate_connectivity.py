@@ -5,11 +5,14 @@ connectivity_reservoir.py, never a capacitance-resistance model. Run all studies
 ``python evaluation/evaluate_connectivity.py``; name studies to run some of them.
 """
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+
+import wellkit.connectivity as library
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from connectivity_reservoir import (INJECTORS, PRODUCERS, STORAGE_PER_PA, Reservoir, injection_rates,
@@ -92,10 +95,10 @@ def published():
         for seed in (1, 2, 3):
             result = fit(case(kind, 100, seed))
             value = matrix(result, "connectivity")
-            gap = np.abs(value - table)
+            gap = np.abs(fitted_values(case(kind, 100, seed)) - table)
             months = [round(p.time_constant_days / DAYS, 2) for p in result.producers]
-            print(f"    seed {seed}: fit vs printed max {np.nanmax(gap):.4f} mean "
-                  f"{np.nanmean(gap):.4f}, withheld {int(np.isnan(value).sum())}/20, tau {months}")
+            print(f"    seed {seed}: fit vs printed, every pair, max {gap.max():.4f} mean "
+                  f"{gap.mean():.4f}, withheld {int(np.isnan(value).sum())}/20, tau {months}")
 
 
 @dataclass
@@ -140,6 +143,17 @@ def fitted_values(data):
     fits = [Fit(days, data.water, rates, grid, lagged) for rates in data.liquid.T]
     joint_fit(fits)
     return np.array([f.theta[:-1] for f in fits]).T
+
+
+@contextmanager
+def without_slow_refusal():
+    """The limits and values as they would be if slow responses were not refused."""
+    threshold = library._SLOW_RESPONSE_PERIODS
+    library._SLOW_RESPONSE_PERIODS = float("inf")
+    try:
+        yield
+    finally:
+        library._SLOW_RESPONSE_PERIODS = threshold
 
 
 def study(label, seeds, make, errors=False):
@@ -188,10 +202,6 @@ def poor_data(seeds=20):
         "homogeneous", 60, s, noise=0.02, water=np.full((60, 5), 200.0)))
     study("12 periods (too few for 5 injectors)", seeds,
           lambda s: case("homogeneous", 12, s, noise=0.02))
-    # 22 times the storage gives time constants near 440 days.
-    for periods in (36, 100):
-        study(f"tau about 440 days, {periods} periods of 30", seeds, lambda s: case(
-            "homogeneous", periods, s, noise=0.02, storage=22 * STORAGE_PER_PA), errors=True)
     study("24 periods", seeds, lambda s: case("homogeneous", 24, s, noise=0.02))
 
 
@@ -236,12 +246,37 @@ def pressure(seeds=20):
             study(f"P01 pressure {shape} of {share:.0%} of drawdown", seeds, make, errors=True)
 
 
+def weekly(factor, hold, seed):
+    """240 weeks with the injection changing every ``hold`` weeks, 2 % noise."""
+    field = reservoir("homogeneous", factor * STORAGE_PER_PA)
+    water = np.repeat(injection_rates(240 // hold, seed), hold, axis=0)
+    liquid = field.simulate(water, days_per_period=7)
+    liquid = liquid * (1 + 0.02 * np.random.default_rng(seed).standard_normal(liquid.shape))
+    injectors, producers = wells(water, liquid)
+    result = fit_connectivity((7.0,) * len(water), injectors, producers, holdout_periods=0)
+    return result, field.connectivity()
+
+
 def slow(seeds=10):
-    print("slower responses: storage times the reference, monthly data, 2 % noise")
-    for factor in (2, 3, 5, 8):
-        for periods in (36, 100):
-            study(f"storage x{factor} n={periods}", seeds, lambda s: case(
-                "homogeneous", periods, s, noise=0.02, storage=factor * STORAGE_PER_PA))
+    print("slower responses (storage times the reference), 2 % noise; first as the function "
+          "answers, then without the slow_response refusal")
+    for refused in (True, False):
+        print(f"  slow responses {'refused' if refused else 'NOT refused'}")
+        with without_slow_refusal() if not refused else contextmanager(lambda: iter([None]))():
+            for factor in (1, 2, 3, 5, 8, 22):
+                for periods in (36, 100):
+                    study(f"monthly x{factor} n={periods}", seeds, lambda s: case(
+                        "homogeneous", periods, s, noise=0.02, storage=factor * STORAGE_PER_PA))
+            for factor in (1, 3):
+                for hold in (1, 4):
+                    tally = Tally()
+                    for seed in range(seeds):
+                        tally.add(*weekly(factor, hold, seed))
+                    tally.row(f"weekly x{factor}, injection held {hold}")
+            for noise in (0.02, 0.1):
+                for periods in (36, 100):
+                    study(f"streaks n={periods} noise={noise}", seeds, lambda s: case(
+                        "streaks", periods, s, noise=noise))
 
 
 STUDIES = {f.__name__: f for f in (published, holdout, coverage, poor_data, shut_in, pressure,
