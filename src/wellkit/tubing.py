@@ -49,6 +49,8 @@ _HALVINGS = 10
 # A switch of equations is located to this share of the step, at most this many times in one step.
 _SWITCH_SHARE = 1e-9
 _SWITCHES = 20
+# The largest step tolerance, and so the largest that a crossing may take from it.
+_TOLERANCE_PSI = 1.0
 
 
 def _records(values, kind: type, field: str, code: str, minimum: int) -> tuple:
@@ -487,7 +489,7 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
     wellhead = _number(wellhead_pressure_psia, "invalid_pressure", "wellhead_pressure_psia",
                        "psia", above=0)
     tolerance = _number(step_tolerance_psi, "invalid_tolerance", "step_tolerance_psi", "psi",
-                        above=0)
+                        above=0, maximum=_TOLERANCE_PSI)
     if outside_gas_evidence not in (None, "reject", "report"):
         raise _rejection("invalid_gas_choice", "outside_gas_evidence",
                          "outside_gas_evidence must be 'reject' or 'report'")
@@ -600,7 +602,9 @@ class Crossing:
 
     ``stability`` is ``stable`` when a small rise in rate leaves the well short of pressure, so
     the rate falls back; ``unstable`` when it leaves a surplus; ``neutral`` when the curves touch
-    within the pressure tolerance.
+    within the pressure tolerance, or the searched rates end inside it so that one side is unknown.
+    A neutral crossing gives the rates between which the curves stay within the tolerance: any
+    crossings inside them are merged into this one. The two are None otherwise.
     ``node_pressure_psia`` is the pressure at the end of the tubing, or at the pump intake.
     The crossing is interpolated between outflow points at the two ``outflow_rate`` values.
     """
@@ -614,6 +618,8 @@ class Crossing:
     stability: Literal["stable", "unstable", "neutral"]
     outflow_rate_below_stb_per_d: float
     outflow_rate_above_stb_per_d: float
+    neutral_rate_low_stb_per_d: float | None
+    neutral_rate_high_stb_per_d: float | None
 
 
 @dataclass(frozen=True)
@@ -641,6 +647,7 @@ class OperatingPoints:
     than the well and pump give at every rate searched, or ``inflow_above_outflow`` when it needs
     less at every one, so that any balance lies outside the rates or pressures supplied.
     ``gap_in_searched_rates`` means that the side changes across rates the curves do not cover.
+    ``pressure_tolerance_psi`` is the tolerance applied to a touch.
     ``diagnostics`` holds ``inflow_errors_not_in_range`` when the inflow has declared errors and
     no alternatives were passed.
     """
@@ -650,6 +657,7 @@ class OperatingPoints:
     crossings: tuple[Crossing, ...]
     searched_rate_low_stb_per_d: float
     searched_rate_high_stb_per_d: float
+    pressure_tolerance_psi: float
     declared_range: OperatingRange
     diagnostics: tuple[str, ...]
 
@@ -724,8 +732,12 @@ def _balance(inflow: Inflow, below_node: float, outflow: Knots,
     return balance, sorted(cells)
 
 
-def _solve(balance: _Balance, cells, tolerance: float) -> tuple[list[tuple[float, str]], set[int]]:
-    """Parameters where the surplus is zero, each with its stability, and the signs it takes.
+# A parameter with zero surplus, its stability and, when neutral, the rates of the touch.
+_Root = tuple[float, str, tuple[float, float] | None]
+
+
+def _solve(balance: _Balance, cells, tolerance: float) -> tuple[list[_Root], set[int]]:
+    """Parameters where the surplus is zero, and the signs it takes.
 
     The surplus is monotonic between ``nodes``. Values within ``tolerance`` of zero count as
     zero, so curves that touch within it give one neutral crossing.
@@ -747,25 +759,27 @@ def _solve(balance: _Balance, cells, tolerance: float) -> tuple[list[tuple[float
             if before * after < 0:
                 low, high = nodes[left], nodes[right]
                 root = bisect(balance.surplus, *((low, high) if before < 0 else (high, low)))
-            elif not near:
-                continue
-            elif before == after and before:
+                found.append((root, _stability(balance, joined, root, before), None))
+            elif near:
                 # The curves touch: the point where they come closest, or cross by the most.
-                root = nodes[max(near, key=lambda i: -before * values[i])]
-            else:
-                # The searched rates end within the tolerance.
-                root = nodes[min(near, key=lambda i: abs(values[i]))]
-            found.append((root, _stability(balance, joined, root, before, after)))
+                side = before or after
+                root = nodes[max(near, key=lambda i: -side * values[i] if side else
+                                 -abs(values[i]))]
+                span = [nodes[i] for i in near]
+                for mark, outside, inside in ((before, left, span[0]), (after, right, span[-1])):
+                    if mark:
+                        span.append(bisect(lambda x: tolerance - mark * balance.surplus(x),
+                                           nodes[outside], inside))
+                rates = [balance.rate_of(x) for x in span]
+                found.append((root, "neutral", (min(rates), max(rates))))
     return found, signs
 
 
-def _stability(balance: _Balance, cells, root: float, before: int, after: int) -> str:
-    """From the sign of the surplus on each side, 0 where the searched rates end."""
-    if before == after:
-        return "neutral"
+def _stability(balance: _Balance, cells, root: float, before: int) -> str:
+    """From the sign of the surplus below the root, which is the opposite above it."""
     low, high = next((a, b) for a, b in cells if a <= root <= b)
     falling = balance.rate_of(high) <= balance.rate_of(low)
-    return "stable" if (after < before) != falling else "unstable"
+    return "stable" if (before > 0) != falling else "unstable"
 
 
 def _sign(value: float) -> int:
@@ -817,7 +831,7 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
     _increasing(curve, "liquid_rate_stb_per_d", "STB/d", "outflow", "invalid_outflow")
     below = _number(inflow_to_node_psi, "invalid_pressure", "inflow_to_node_psi", "psi", minimum=0)
     tolerance = _number(pressure_tolerance_psi, "invalid_tolerance", "pressure_tolerance_psi",
-                        "psi", above=0)
+                        "psi", above=0, maximum=_TOLERANCE_PSI)
     # Not below the rounding of the pressures themselves.
     tolerance = max(tolerance, 1e-13 * max(inflow.reservoir_pressure_psia, *(
         point.pressure_psia for point in curve)))
@@ -836,8 +850,7 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
                          value=float(curve[0].liquid_rate_stb_per_d), unit="STB/d")
     roots, signs = _solve(balance, cells, tolerance)
     crossings = tuple(sorted(
-        (_crossing(balance, parameter, stability)
-         for parameter, stability in roots),
+        (_crossing(balance, *root) for root in roots),
         key=lambda crossing: crossing.liquid_rate_stb_per_d))
     status = "crossing"
     if not crossings:
@@ -850,7 +863,7 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
         count += 1
         trial, trial_cells = _balance(case[0], below, case[1], case[2])
         stable = [trial.rate_of(parameter)
-                  for parameter, stability in _solve(trial, trial_cells, tolerance)[0]
+                  for parameter, stability, _ in _solve(trial, trial_cells, tolerance)[0]
                   if stability == "stable"]
         if stable:
             settled.append((max(stable), trial.bottomhole(max(stable))))
@@ -860,7 +873,7 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
               != inflow.productivity_index_high_stb_per_d_per_psi)
     return OperatingPoints(
         status=status, crossings=crossings, searched_rate_low_stb_per_d=min(ends),
-        searched_rate_high_stb_per_d=max(ends),
+        searched_rate_high_stb_per_d=max(ends), pressure_tolerance_psi=tolerance,
         declared_range=OperatingRange(
             liquid_rate_low_stb_per_d=min(rates), liquid_rate_high_stb_per_d=max(rates),
             bottomhole_pressure_low_psia=min(pressures),
@@ -869,7 +882,8 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
         diagnostics=("inflow_errors_not_in_range",) if errors and not alternatives else ())
 
 
-def _crossing(balance: _Balance, parameter: float, stability: str) -> Crossing:
+def _crossing(balance: _Balance, parameter: float, stability: str,
+              touch: tuple[float, float] | None) -> Crossing:
     rate = balance.rate_of(parameter)
     bottomhole = balance.bottomhole(rate)
     water = rate * balance.inflow.water_cut
@@ -879,7 +893,9 @@ def _crossing(balance: _Balance, parameter: float, stability: str) -> Crossing:
         bottomhole_pressure_psia=bottomhole, node_pressure_psia=bottomhole - balance.below_node,
         added_pressure_psi=balance.added_of(parameter), stability=stability,
         outflow_rate_below_stb_per_d=max((q for q in known if q <= rate), default=known[0]),
-        outflow_rate_above_stb_per_d=min((q for q in known if q >= rate), default=known[-1]))
+        outflow_rate_above_stb_per_d=min((q for q in known if q >= rate), default=known[-1]),
+        neutral_rate_low_stb_per_d=touch and touch[0],
+        neutral_rate_high_stb_per_d=touch and touch[1])
 
 
 _warn_on_experimental_exports(__name__)

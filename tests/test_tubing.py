@@ -168,9 +168,9 @@ def test_halving_the_step_changes_the_answer_by_the_reported_error():
     fluid = [tubing.FluidPoint(t, p, 1.0, 60.0, mu)
              for t, mu in ((90, 8000.0), (160, 300.0)) for p in (50, 6000)]
     section = [tubing.TubingSection(4000, 2.992, 0.002)]
-    coarse = _solve(stations, section, fluid, tolerance=5.0)
+    coarse = _solve(stations, section, fluid, tolerance=1.0)
     fine = _solve(stations, section, fluid, tolerance=1e-4)
-    assert coarse.step_error_psi <= 5.0 and fine.step_error_psi <= 1e-4
+    assert coarse.step_error_psi <= 1.0 and fine.step_error_psi <= 1e-4
     assert fine.step_ft < coarse.step_ft
     assert abs(coarse.bottom_pressure_psia - fine.bottom_pressure_psia) <= coarse.step_error_psi
     # The viscosity falls exponentially with depth, so the friction has a closed form.
@@ -272,6 +272,7 @@ def test_the_fluid_is_never_extrapolated():
 @pytest.mark.parametrize("code, change", [
     ("invalid_rate", {"rate": 0}), ("invalid_rate", {"rate": float("nan")}),
     ("invalid_pressure", {"wellhead": -1}), ("invalid_tolerance", {"tolerance": 0}),
+    ("invalid_tolerance", {"tolerance": 1.1}),
     ("invalid_gas_choice", {"outside_gas_evidence": "ignore"}),
     ("step_not_converged", {"tolerance": 1e-14}),
 ])
@@ -370,26 +371,56 @@ def test_a_touching_curve_is_neutral():
     assert result.declared_range.cases_without_stable_crossing == 1
 
 
+def _tangent(touch, first, last, offset=0.0, tolerance=0.01):
+    """Vogel with Pr = 2000 and J = 1.125 against the line tangent to it at ``touch``."""
+    index, reservoir = 1.125, 2000.0
+    ratio = (-0.2 + (0.04 + 3.2 * (1 - touch * 1.8 / (index * reservoir)))**0.5) / 1.6
+    slope = 1.8 / (index * (-0.2 - 1.6 * ratio))
+    inflow = well.calibrate_inflow(
+        [_test()], reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=reservoir,
+        reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
+        rate_uncertainty_fraction=0)
+    return _operate(inflow, _curve(*((q, ratio * reservoir + slope * (q - touch) + offset)
+                                     for q in (first, last))), pressure_tolerance_psi=tolerance)
+
+
 @pytest.mark.parametrize("touch, last", [(600, 900), (200, 500)])
 @pytest.mark.parametrize("offset, expected", [
     (0, ["neutral"]), (0.009, ["neutral"]), (-0.009, ["neutral"]),
     (0.011, []), (-0.011, ["unstable", "stable"]), (1, []), (-1, ["unstable", "stable"])])
 def test_a_smooth_touch_within_the_tolerance_is_one_neutral_crossing(touch, last, offset, expected):
-    # Vogel with Pr = 2000 and J = 1.125, and the line tangent to it at the rate ``touch``.
-    index, reservoir = 1.125, 2000.0
-    ratio = (-0.2 + (0.04 + 3.2 * (1 - touch * 1.8 / (index * reservoir)))**0.5) / 1.6
-    slope = 1.8 / (index * (-0.2 - 1.6 * ratio))
-    start = ratio * reservoir - slope * touch + offset
-    inflow = well.calibrate_inflow(
-        [_test()], reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=reservoir,
-        reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
-        rate_uncertainty_fraction=0)
-    result = _operate(inflow, _curve((0, start), (last, start + slope * last)))
+    result = _tangent(touch, 0, last, offset)
     assert [row.stability for row in result.crossings] == expected
     if expected == ["neutral"]:
         assert result.crossings[0].liquid_rate_stb_per_d == pytest.approx(touch, abs=0.01)
     if not expected:
         assert result.status == "outflow_above_inflow"
+
+
+@pytest.mark.parametrize("first, last", [(0, 603), (597, 900), (597, 603)])
+def test_a_touch_where_the_searched_rates_end_is_neutral(first, last):
+    # The surplus at 597 and at 603 is about -0.004 psi, inside the tolerance of 0.01.
+    result = _tangent(600, first, last)
+    (point,) = result.crossings
+    assert (point.liquid_rate_stb_per_d, point.stability) == (pytest.approx(600, abs=0.01),
+                                                              "neutral")
+    assert first <= point.neutral_rate_low_stb_per_d < 600 < point.neutral_rate_high_stb_per_d
+    assert point.neutral_rate_high_stb_per_d <= last
+    assert result.declared_range.cases_without_stable_crossing == 1
+
+
+def test_a_merged_pair_shows_its_rates_and_the_tolerance():
+    apart = _tangent(600, 0, 900, offset=-0.5)
+    low, high = (point.liquid_rate_stb_per_d for point in apart.crossings)
+    assert [point.neutral_rate_low_stb_per_d for point in apart.crossings] == [None, None]
+    merged = _tangent(600, 0, 900, offset=-0.5, tolerance=1)
+    (point,) = merged.crossings
+    assert point.stability == "neutral" and merged.pressure_tolerance_psi == 1
+    assert point.neutral_rate_low_stb_per_d < low < high < point.neutral_rate_high_stb_per_d
+    for tolerance in (2, 100):
+        error = _rejects("invalid_tolerance", _tangent, 600, 0, 900, -1, tolerance,
+                         field="pressure_tolerance_psi")
+        assert error.context["limit"] == 1
 
 
 def test_a_touch_from_above_and_curves_that_coincide_are_neutral():

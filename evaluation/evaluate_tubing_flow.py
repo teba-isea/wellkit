@@ -213,7 +213,7 @@ def switching_steps(wells):
                 outside_gas_evidence="report")
 
         try:
-            coarse = solve(5.0, [depth * i / 40 for i in range(40)] + [depth])
+            coarse = solve(1.0, [depth * i / 40 for i in range(40)] + [depth])
         except WellkitError:
             continue
         if not {"distributed", "intermittent"} <= {row.flow_pattern for row in coarse.profile}:
