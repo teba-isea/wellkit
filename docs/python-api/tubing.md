@@ -20,7 +20,7 @@ With free gas the method is Beggs and Brill, and you must choose what happens ou
 - `outside_gas_evidence="reject"` refuses the well.
 - `outside_gas_evidence="report"` calculates it and names each range that it leaves in `diagnostics`.
 
-Those ranges end at 6.6 cP. A heavy oil with gas is outside them, and nobody has measured the error of its number here.
+Those ranges end at 6.6 cP. A heavy oil with gas is outside them, and the error of that number is unknown.
 
 ## Operating points
 
@@ -36,8 +36,14 @@ An unstable crossing is a balance the well does not hold: a small change of rate
 | Case | Error |
 | --- | --- |
 | Smooth pipe friction, 18 measured surveys | 0.6 to 3.7 % low |
-| Vertical air and water, 40 measured runs | 15 % mean absolute, 65 % largest |
+| Rough pipe friction, 5 measured runs | within 1.7 % |
+| Vertical air and water in 3.82 in, 40 measured runs | 17 % mean absolute, 87 % largest |
+| The same in 7.80 in, 28 runs | 11 % mean absolute, 28 % largest |
+| The same in 11.7 in, 63 runs | 25 % mean absolute, 53 % largest |
 | Three gassy light oil wells, pressure drop | 1.5 to 6.1 % high, with assumed fluid correlations |
+| Field wells of a published thesis, by its author | 24 % mean absolute |
+
+With gas, expect errors of tens of percent. They are largest where little liquid flows slowly under fast gas, which `"reject"` does not refuse. Below 0.65 ft/s of liquid in the 3.82 in pipe, the calculated gradient was 32 % low on average. `step_error_psi` covers none of this. It is the error of the integration alone and also leaves out a fluid grid that is too coarse.
 
 [The evaluation](../../evaluation/evaluate_tubing_flow.py) reproduces the table and runs the same measurements through pyResToolbox.
 

@@ -17,8 +17,9 @@ CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/tubing-fl
 M_PER_FT = 0.3048
 PA_PER_PSI = 6894.757293168361
 FT3_PER_BBL = 5.614583333333333
-# Length of the test pipe given to both libraries, ft. The report does not print it.
-AIR_WATER_FT = 3.0
+# Both libraries take a pipe this short, ft, so that the answer is the gradient at the assumed
+# pressure of 14.7 psia. The report prints neither the pressure nor the length of each run.
+AIR_WATER_FT = 0.1
 
 
 def area_ft2(inner_in):
@@ -27,7 +28,7 @@ def area_ft2(inner_in):
 
 def summary(name, errors):
     absolute = [abs(error) for error in errors]
-    print(f"  {name:<10} mean {100 * sum(errors) / len(errors):+6.1f} %   mean absolute "
+    print(f"  {name:<52} mean {100 * sum(errors) / len(errors):+6.1f} %   mean absolute "
           f"{100 * sum(absolute) / len(errors):5.1f} %   largest {100 * max(absolute):5.1f} %")
 
 
@@ -62,29 +63,35 @@ def wellkit_errors():
     from wellkit import tubing
 
     case = CASES["vertical_air_water"]
-    fluid, inner = case["assumed"], case["inner_diameter_in"]
-    air_water, slow_liquid, accelerated = [], [], []
-    for liquid, gas, measured in case["rows"]:
-        rate = liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL
-        volume = gas / M_PER_FT * area_ft2(inner) * 86400 / rate
-        base = fluid["pressure_psia"]
-        points = [tubing.FluidPoint(
-            60, p, 1, fluid["liquid_density_lb_per_ft3"], fluid["liquid_viscosity_cp"],
-            volume * base / p, fluid["gas_density_lb_per_ft3"] * p / base,
-            fluid["gas_viscosity_cp"], fluid["surface_tension_dyn_per_cm"])
-            for p in (base, 10 * base)]
-        result = tubing.tubing_pressure(
-            [tubing.Station(0, 0, 60), tubing.Station(AIR_WATER_FT, AIR_WATER_FT, 60)],
-            [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_per_d=rate,
-            wellhead_pressure_psia=base, step_tolerance_psi=1e-4, outside_gas_evidence="report")
-        error = ((result.bottom_pressure_psia - base) / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000
-                 / measured - 1)
-        air_water.append(error)
-        if liquid < 0.2 and gas > 1:
-            slow_liquid.append(error)
-        if result.acceleration_psi > 0.2 * (result.bottom_pressure_psia - base):
-            accelerated.append(error)
+    fluid = case["assumed"]
+    base = fluid["pressure_psia"]
+    print("Air and water, total gradient at the assumed pressure")
+    slow_liquid, accelerated = [], []
+    for pipe in case["pipes"]:
+        inner, errors = pipe["inner_diameter_in"], []
+        for liquid, gas, measured in pipe["rows"]:
+            rate = liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL
+            volume = gas / M_PER_FT * area_ft2(inner) * 86400 / rate
+            points = [tubing.FluidPoint(
+                60, p, 1, fluid["liquid_density_lb_per_ft3"], fluid["liquid_viscosity_cp"],
+                volume * base / p, fluid["gas_density_lb_per_ft3"] * p / base,
+                fluid["gas_viscosity_cp"], fluid["surface_tension_dyn_per_cm"])
+                for p in (base, 10 * base)]
+            result = tubing.tubing_pressure(
+                [tubing.Station(0, 0, 60), tubing.Station(AIR_WATER_FT, AIR_WATER_FT, 60)],
+                [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_per_d=rate,
+                wellhead_pressure_psia=base, step_tolerance_psi=1e-4, outside_gas_evidence="report")
+            drop = result.bottom_pressure_psia - base
+            errors.append(drop / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000 / measured - 1)
+            if liquid < 0.2 and gas > 1:
+                slow_liquid.append(errors[-1])
+            if result.acceleration_psi > 0.2 * drop:
+                accelerated.append(errors[-1])
+        summary(f"{inner} in, {len(errors)}", errors)
+    summary(f"liquid below 0.2 m/s and gas above 1 m/s, {len(slow_liquid)}", slow_liquid)
+    summary(f"acceleration above a fifth, {len(accelerated)}", accelerated)
 
+    print("Forties, pressure drop")
     forties = []
     for well in CASES["forties_wells"]["wells"]:
         points = []
@@ -105,14 +112,7 @@ def wellkit_errors():
         forties.append((result.bottom_pressure_psia - well["outlet_psia"]) / measured - 1)
         print(f"  {well['id']}: {100 * forties[-1]:+.1f} %, step error "
               f"{result.step_error_psi:.2g} psi, {', '.join(result.diagnostics) or 'no flags'}")
-    print("Air and water, 40 runs, total gradient")
-    summary("BB", air_water)
-    print(f"Of them, liquid below 0.2 m/s and gas above 1 m/s, {len(slow_liquid)} runs")
-    summary("BB", slow_liquid)
-    print(f"Of them, acceleration above a fifth of the total, {len(accelerated)} runs")
-    summary("BB", accelerated)
-    print("Forties, 3 wells, pressure drop")
-    summary("BB", forties)
+    summary("3 wells", forties)
 
 
 def smooth_pipe():
@@ -131,8 +131,21 @@ def smooth_pipe():
             wellhead_pressure_psia=100, step_tolerance_psi=1e-6)
         errors.append(result.friction_psi * PA_PER_PSI
                       / (10 * M_PER_FT * case["pressure_drop_pa_per_m"]) - 1)
-    print("Smooth pipe friction, 18 surveys")
-    summary("liquid", errors)
+    print("Turbulent liquid friction")
+    summary("18 surveys", errors)
+    errors = []
+    for ratio, log_reynolds, log_factor in CASES["rough_pipe"]["rows"]:
+        inner, viscosity, density = 4.0, 1.0, 62.4
+        velocity = 10**log_reynolds * viscosity / (1488.16 * density * inner / 12)
+        result = tubing.tubing_pressure(
+            [tubing.Station(0, 0, 70), tubing.Station(10, 0, 70)],
+            [tubing.TubingSection(10, inner, inner / (2 * ratio))],
+            [tubing.FluidPoint(70, p, 1, density, viscosity) for p in (1, 1000)],
+            liquid_rate_stb_per_d=velocity * area_ft2(inner) * 86400 / FT3_PER_BBL,
+            wellhead_pressure_psia=100, step_tolerance_psi=1e-6)
+        drop = density * velocity**2 * 10 / (2 * 32.174 * inner / 12) / 144
+        errors.append(result.friction_psi / drop / (10**log_factor / 100) - 1)
+    summary("sand-coated pipe, fully rough, 5", errors)
 
 
 def heavy_oil_steps():
@@ -173,21 +186,23 @@ def heavy_oil_steps():
 def pyrestoolbox_errors():
     from pyrestoolbox import nodal, oil
 
-    case, inner = CASES["vertical_air_water"], CASES["vertical_air_water"]["inner_diameter_in"]
+    case = CASES["vertical_air_water"]
     base = case["assumed"]["pressure_psia"]
     wells = CASES["forties_wells"]
-    results = {}
     for method in ("BB", "HB", "WG", "GRAY"):
-        pipe = nodal.Completion(segments=[nodal.WellSegment(
-            md=AIR_WATER_FT, id=inner, deviation=0, roughness=0)], tht=60, bht=60)
-        air_water = []
-        for liquid, gas, measured in case["rows"]:
-            pressure = nodal.fbhp(
-                thp=base, completion=pipe, vlpmethod=method, well_type="gas", gsg=1.0, wsg=1.0,
-                qg_mscfd=gas / M_PER_FT * area_ft2(inner) * 86.4,
-                qw_bwpd=liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL)
-            air_water.append((pressure - base) / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000
-                             / measured - 1)
+        print(method)
+        for pipe in case["pipes"]:
+            inner, errors = pipe["inner_diameter_in"], []
+            short = nodal.Completion(segments=[nodal.WellSegment(
+                md=AIR_WATER_FT, id=inner, deviation=0, roughness=0)], tht=60, bht=60)
+            for liquid, gas, measured in pipe["rows"]:
+                pressure = nodal.fbhp(
+                    thp=base, completion=short, vlpmethod=method, well_type="gas", gsg=1.0,
+                    wsg=1.0, qg_mscfd=gas / M_PER_FT * area_ft2(inner) * 86.4,
+                    qw_bwpd=liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL)
+                errors.append((pressure - base) / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000
+                              / measured - 1)
+            summary(f"air and water, {inner} in, {len(errors)}", errors)
         forties = []
         for well in wells["wells"]:
             api = 141.5 / well["oil_gravity"] - 131.5
@@ -204,13 +219,7 @@ def pyrestoolbox_errors():
                 pb=float(oil.oil_pbub(api=api, degf=temperature, rsb=ratio, sg_g=gravity)))
             forties.append((pressure - well["outlet_psia"])
                            / (well["inlet_psia"] - well["outlet_psia"]) - 1)
-        results[method] = air_water, forties
-    print("Air and water, 40 runs, total gradient")
-    for method, (errors, _) in results.items():
-        summary(method, errors)
-    print("Forties, 3 wells, pressure drop")
-    for method, (_, errors) in results.items():
-        summary(method, errors)
+        summary("Forties, 3 wells", forties)
 
 
 def main():
@@ -222,7 +231,6 @@ def main():
         return
     smooth_pipe()
     heavy_oil_steps()
-    print("Forties by well")
     wellkit_errors()
 
 

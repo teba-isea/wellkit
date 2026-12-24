@@ -60,9 +60,8 @@ def _rejects(code, call, *args, field=None, **kwargs):
     return caught.value
 
 
-def _two_phase(case, liquid, gas, pressure, rise, length):
+def _two_phase(case, inner, liquid, gas, pressure, rise, length):
     """One short pipe at one state, from superficial velocities in ft/s."""
-    inner = case["inner_diameter_in"]
     rate = _rate(liquid, inner)
     volume = gas * _area_ft2(inner) * 86400 / rate
     fluid = case.get("assumed", case)
@@ -104,6 +103,22 @@ def test_measured_smooth_pipe_friction(case):
     assert result.friction_psi == pytest.approx(
         measured, rel=CASES["smooth_pipe"]["tolerance_fraction"])
     assert result.profile[0].reynolds == pytest.approx(case["reynolds"], rel=1e-3)
+
+
+@pytest.mark.parametrize("ratio, log_reynolds, log_factor", CASES["rough_pipe"]["rows"])
+def test_measured_rough_pipe_friction(ratio, log_reynolds, log_factor):
+    inner, density, viscosity, target = 4.0, 62.4, 1.0, 10**log_reynolds
+    velocity = target * viscosity / (1488.16 * density * inner / 12)
+    result = _solve([tubing.Station(0, 0, 100), tubing.Station(10, 0, 100)],
+                    [tubing.TubingSection(10, inner, inner / (2 * ratio))],
+                    _liquid(viscosity, density), rate=_rate(velocity, inner))
+    drop = density * velocity**2 * 10 / (2 * 32.174 * inner / 12) / 144
+    factor = result.friction_psi / drop
+    assert factor == pytest.approx(10**log_factor / 100,
+                                   rel=CASES["rough_pipe"]["tolerance_fraction"])
+    # Colebrook is implicit: put the factor back in it.
+    assert factor**-0.5 == pytest.approx(
+        -2 * log(1 / (2 * ratio) / 3.7 + 2.51 / (target * factor**0.5), 10), rel=1e-6)
 
 
 def test_laminar_liquid_follows_hagen_poiseuille_and_vertical_depth():
@@ -169,8 +184,8 @@ def test_halving_the_step_changes_the_answer_by_the_reported_error():
 
 def test_published_beggs_and_brill_example():
     case = CASES["beggs_brill_worked"]
-    result = _two_phase(case, case["liquid_velocity_ft_per_s"], case["gas_velocity_ft_per_s"],
-                        case["pressure_psia"], rise=0, length=1)
+    result = _two_phase(case, case["inner_diameter_in"], case["liquid_velocity_ft_per_s"],
+                        case["gas_velocity_ft_per_s"], case["pressure_psia"], rise=0, length=1)
     top = result.profile[0]
     assert top.flow_pattern == case["pattern"]
     assert top.liquid_holdup == _printed(case["liquid_holdup"])
@@ -178,18 +193,21 @@ def test_published_beggs_and_brill_example():
     assert result.friction_psi == _printed(case["friction_psi_per_ft"])
 
 
-def test_measured_vertical_air_and_water():
-    """The error stated in the specification, over all the runs of one pipe."""
+@pytest.mark.parametrize("pipe, count, mean, absolute", [
+    (0, 40, 0.05, 0.18), (1, 28, 0.08, 0.12), (2, 63, 0.16, 0.27)])
+def test_measured_vertical_air_and_water(pipe, count, mean, absolute):
+    """Over all the runs of one pipe, the error stays inside what the specification states."""
     case = CASES["vertical_air_water"]
+    pressure, length = case["assumed"]["pressure_psia"], 0.1
     errors = []
-    for liquid, gas, measured in case["rows"]:
-        result = _two_phase(case, liquid / M_PER_FT, gas / M_PER_FT,
-                            case["assumed"]["pressure_psia"], rise=1, length=1e-3)
-        gradient = (result.gravity_psi + result.friction_psi + result.acceleration_psi) / 1e-3
+    for liquid, gas, measured in case["pipes"][pipe]["rows"]:
+        result = _two_phase(case, case["pipes"][pipe]["inner_diameter_in"], liquid / M_PER_FT,
+                            gas / M_PER_FT, pressure, rise=1, length=length)
+        gradient = (result.bottom_pressure_psia - pressure) / length
         errors.append(gradient * PA_PER_PSI / M_PER_FT / 1000 / measured - 1)
-    assert len(errors) == 40
-    assert abs(sum(errors) / 40) < 0.05
-    assert sum(map(abs, errors)) / 40 < 0.18
+    assert len(errors) == count
+    assert abs(sum(errors) / count) < mean
+    assert sum(map(abs, errors)) / count < absolute
 
 
 def test_free_gas_starts_where_the_fluid_states_it():

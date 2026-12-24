@@ -48,11 +48,11 @@ The ranges where a comparison with measurements was read are:
 | Quantity | Range | Source |
 | --- | --- | --- |
 | Liquid viscosity | up to 6.557 cP | Colorado School of Mines thesis, upward data |
-| Inner diameter | 1 to 11.7 in | original tests and Louisiana State University |
+| Inner diameter | 1 to 11.7 in | the original tests, as that thesis describes them, and Louisiana State University |
 | Superficial liquid velocity | up to 14.3 ft/s | Louisiana State University |
 | Superficial gas velocity | up to 98 ft/s | Louisiana State University |
 
-`reject` refuses a well that leaves any range at any depth. `report` calculates it and names each one, for example `liquid_viscosity_outside_gas_evidence`. A heavy oil leaves the first range by a factor of tens to thousands. Being inside the ranges is not a guarantee: they are the ends of separate data sets and not a box filled with measurements.
+`reject` refuses a well that leaves any range at any depth. `report` calculates it and names each one, for example `liquid_viscosity_outside_gas_evidence`. A heavy oil leaves the first range by a factor of tens to thousands. Being inside the ranges is not a guarantee: they are the ends of separate data sets and not a box filled with measurements. The error inside them is stated below and grows with diameter and with slow liquid.
 
 ### Fluid between grid points
 
@@ -60,7 +60,7 @@ Properties are linear in temperature and pressure, with viscosity linear in its 
 
 ### Integration
 
-The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. This error is that of the arithmetic only.
+The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. This error is that of the arithmetic only. It leaves out the error of a coarse fluid grid, which matters across the bubblepoint and where the viscosity of a heavy oil changes fast with temperature.
 
 ### Operating points
 
@@ -93,26 +93,31 @@ The declared range solves every combination of the nominal inflow and its altern
 | Laminar annulus, four printed ratios | equal to the printed digits |
 | Smooth pipe, 18 Princeton surveys, Reynolds 7.4e4 to 3.6e7 | friction 0.6 to 3.7 % low |
 | Beggs and Brill, printed horizontal example | 0.00233 against 0.00236 psi/ft printed, holdup 0.13 |
-| Vertical air and water, 3.83 in, 40 runs near the atmosphere | mean +2 %, mean absolute 15 %, largest 65 % |
+| Fully rough sand-coated pipe, five runs of Nikuradse | friction within 1.7 % |
+| Vertical air and water, 3.82 in, 40 runs | mean +3 %, mean absolute 17 %, largest 87 % |
+| Vertical air and water, 7.80 in, 28 runs | mean -7 %, mean absolute 11 %, largest 28 % |
+| Vertical air and water, 11.7 in, 63 runs | mean +14 %, mean absolute 25 %, largest 53 % |
 | Three Forties wells, pressure drop with assumed fluid correlations | +1.5 to +6.1 % |
 | Natural flow example after Mach and coauthors | 872 STB/d, as printed |
 | Synthetic heavy oil, liquid only, against a closed form | true error below the reported step error |
 
-The worked example of Beggs and Brill is horizontal. The vertical measurements check the inclination correction only as part of the total gradient. In those runs the correlation is about 32 % low where the liquid is slower than 0.2 m/s and gas faster than 1 m/s, and its largest errors, above and below, come where acceleration is more than a fifth of the total. That share is a feature of a test near the atmosphere.
+The worked example of Beggs and Brill is horizontal. The vertical measurements check the inclination correction only as part of the total gradient. The report prints neither the pressure nor the fluid properties of those runs. The comparison takes the gradient at 14.7 psia, with water and air at 60 degF.
 
-Colebrook is not exact for every wall. Against the sand-coated pipes of Nikuradse it is within 6 % when fully rough and up to 36 % high just before that. Commercial tubing is not sand-coated, and the roughness of a used string is rarely known.
+The correlation fails in two separate places in those runs. Where the liquid is slower than 0.2 m/s and the gas faster than 1 m/s, 19 runs, its mean absolute error is 28 %, and in the 3.82 in pipe all six are low, by 32 % on average. Where acceleration is more than a fifth of the total, 12 runs, it can be far too high, up to 87 %. That second share is a feature of a test near the atmosphere. Neither place is flagged.
 
-pyResToolbox 3.10.3 ran the same measured cases in its own environment:
+Colebrook is not exact for every wall. Commercial tubing is not sand-coated, and the roughness of a used string is rarely known.
 
-| Method | Air and water, mean absolute | Air and water, largest | Forties, mean absolute |
-| --- | --- | --- | --- |
-| Wellkit, Beggs and Brill | 15.2 % | 64.6 % | 3.8 % |
-| pyResToolbox, Beggs and Brill | 14.9 % | 53.2 % | 7.7 % |
-| pyResToolbox, Hagedorn and Brown | 30.6 % | 252.2 % | 5.8 % |
-| pyResToolbox, Woldesemayat and Ghajar | 34.3 % | 363.9 % | 8.4 % |
-| pyResToolbox, Gray | 23.4 % | 68.4 % | 6.5 % |
+pyResToolbox 3.10.3 ran the same measured cases in its own environment. The figures are mean absolute errors:
 
-pyResToolbox is slightly closer on air and water and Wellkit is closer on the three wells. The wells do not separate the flow correlation from the fluid correlations, which differ between the two. Three wells do not rank methods.
+| Method | 3.82 in | 7.80 in | 11.7 in | Forties |
+| --- | --- | --- | --- | --- |
+| Wellkit, Beggs and Brill | 16.6 % | 11.0 % | 25.1 % | 3.8 % |
+| pyResToolbox, Beggs and Brill | 15.9 % | 15.0 % | 22.4 % | 7.7 % |
+| pyResToolbox, Hagedorn and Brown | 36.0 % | 40.3 % | 71.8 % | 5.8 % |
+| pyResToolbox, Woldesemayat and Ghajar | 46.1 % | 31.1 % | 8.2 % | 8.4 % |
+| pyResToolbox, Gray | 23.2 % | 51.5 % | 63.8 % | 6.5 % |
+
+With Beggs and Brill, pyResToolbox is slightly closer at 3.82 and 11.7 in, and Wellkit at 7.80 in and on the three wells. The Woldesemayat and Ghajar method of pyResToolbox is much closer than either at 11.7 in, a size wider than production tubing. The wells do not separate the flow correlation from the fluid correlations, which differ between the two libraries. Three wells do not rank methods.
 
 Not verified: heavy oil with gas, any well of a progressing cavity pump, rods in service and emulsions.
 
@@ -120,7 +125,7 @@ Not verified: heavy oil with gas, any well of a progressing cavity pump, rods in
 
 - US Department of Energy report DOE/BC/14600-42, Eq. 3.21: the friction factors.
 - P. Ricco, [arXiv 2607.22171](https://arxiv.org/abs/2607.22171), Eq. 3.6: the laminar annulus. J. P. du Plessis and M. R. Collins, [R&D Journal, 1992](https://scielo.org.za/pdf/rd/v8/02.pdf), Table 2: printed values after Shah and London.
-- Princeton University, [Superpipe data](https://smits.princeton.edu/superpipe-turbulence-data/): smooth pipe friction. J. Nikuradse, [NACA TM 1292](https://ntrs.nasa.gov/citations/19930093938): rough pipe.
+- Princeton University, [Superpipe data](https://smits.princeton.edu/superpipe-turbulence-data/): smooth pipe friction. J. Nikuradse, [NACA TM 1292](https://ntrs.nasa.gov/citations/19930093938), from the [Princeton table](https://smits.princeton.edu/nikuradse-data/): rough pipe.
 - University of Aberdeen, Upstream Process Engineering EG5099, multiphase flow notes, slides 100 to 104: the equations of Beggs and Brill and the worked example. [pengtools](https://wiki.pengtools.com/index.php?title=Beggs_and_Brill_correlation): the same equations with the acceleration term.
 - Louisiana State University for the US Bureau of Ocean Energy Management, final reports of [31 December 2016](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-12-31-16.pdf), Tables 12 and 13, and [29 August 2018](https://www.boem.gov/sites/default/files/oil-and-gas-energy-program/Resource-Evaluation/Worst-Case-Discharge/Louisiana-State-University-Final-Report-08-29-18.pdf), Table A.1.
 - Li, Colorado School of Mines thesis, 2013, Tables 5.1 and 5.2: Beggs and Brill against upward data and field wells. Its mean absolute error on field wells was 23.8 %.
@@ -131,4 +136,4 @@ Not opened, for lack of a readable authorised copy: Beggs and Brill, JPT, 1973; 
 
 Two readings of the sources are ours. Table A.1 heads the liquid and gas velocities in exchanged order: the text of the report gives liquid up to 4.35 m/s and gas up to 30 m/s, which fits only the other order. The second Forties well prints 197500 STB/d, taken as 19750 because the printed value gives a tenth of the gas-oil ratio of its neighbours.
 
-Left out. Hagedorn and Brown: no readable worked case, and twice the error of Beggs and Brill on the measured runs. Turbulent flow and gas around rods, couplings and eccentric rods: no readable equation with a case. The factors of Payne and Palmer: no readable measured case that supports them. Downhill flow: outside production tubing that rises to the wellhead.
+Left out. Hagedorn and Brown: no readable worked case, and at least twice the error of Beggs and Brill on the air and water runs. Turbulent flow and gas around rods, couplings and eccentric rods: no readable equation with a case. The factors of Payne and Palmer: no readable measured case that supports them. Downhill flow: outside production tubing that rises to the wellhead.
