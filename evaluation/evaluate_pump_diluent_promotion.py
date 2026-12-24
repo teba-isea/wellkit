@@ -145,12 +145,18 @@ def hydraulic_torque(displacement, intake, discharge):
 def check_pump_load():
     cases = case("pcp-performance")
     printed, exact = cases["hydraulic_torque"], 1000 / (1440 * 2 * pi)
-    for row in printed["cases"]:
-        displacement, pressure = row["displacement_m3_per_d_per_rpm"], 13274
+    constant, share, design = (printed[key] for key in (
+        "printed_constant", "friction_share", "at_design_pressure"))
+    for row, other in zip(printed["cases"], design["cases"], strict=True):
+        displacement, pressure = row["displacement_m3_per_d_per_rpm"], row["rated_pressure_kpa"]
         load = hydraulic_torque(displacement / 0.158987294928, 100, 100 + pressure / 6.894757293168)
-        rounding = (printed["printed_constant"] - exact) * displacement * pressure
-        near(load.hydraulic_torque_not_shaft_lbf_ft * 1.3558179483314, row["torque_nm"],
-             0.5 + rounding)
+        near(load.hydraulic_torque_not_shaft_lbf_ft * 1.3558179483314,
+             row["friction_torque_nm"] / share,
+             0.5 / share + (constant - exact) * displacement * pressure)
+        # A second printed set, of which only one row follows from the source's own constant.
+        by_source = constant * displacement * design["differential_pressure_kpa"]
+        assert (abs(by_source - other["torque_nm"]) <= 0.5) == other[
+            "follows_from_printed_constant"], other
 
     # Two sources print the total with a constant friction, which is taken off here.
     rows = [(case_["displacement_bbl_day_per_rpm"], case_["intake_pressure_psia"],

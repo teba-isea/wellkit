@@ -333,7 +333,7 @@ def pump_load(*, displacement_bbl_day_per_rpm: float, intake_pressure_psia: floa
     It is ``V dP / 2 pi`` on the displaced volume. Do not size rods, drive or motor with it
     alone: in bench reports of three pumps the reported torque rose 2.2, 0.9 and 0.5 times as
     fast with pressure, and a handbook puts friction at 10 to 40 % of it for a well fitted pump
-    and above all of it for a tight one.
+    and says it can exceed it when the fit is poor or too tight.
 
     Supply the discharge pressure: the library does not compute tubing flow here. The relation
     holds for liquid. With free gas the pressure does not rise evenly along the pump and it is an

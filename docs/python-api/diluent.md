@@ -26,7 +26,7 @@ Crude heavier than 13 °API is outside the API data and is refused with `"api_12
 | `rule` | What it is | What checks it |
 | --- | --- | --- |
 | `"refutas"` | Double logarithm of the kinematic viscosity, averaged by mass | One solved case of Haverly Systems, and the measurements below |
-| `"shu"` | Shu's rule for bitumen with a light solvent | Six calculated rows of a patent, of which one does not agree, and the measurements below |
+| `"shu"` | Shu's rule for bitumen with a light solvent | Six calculated rows of a patent, and the measurements below: four agree, naphtha agrees only within the rounding of the bitumen density, heptane does not |
 
 Error against measured blends, in percent, at 25 to 175 °C. The rules are older than the measurements.
 
@@ -55,7 +55,7 @@ The six rows for `"shu"` come from Table 4 of [US patent 10017698B2](https://pat
 | Pentane | 2.02 | 2.022 | agrees |
 | Hexane | 3.21 | 3.210 | agrees |
 | Heptane | 4.70 | 4.777 | **disagrees** by 1.6 %. The printed density of this blend does not follow from the printed density of heptane either |
-| Naphtha | 15.12 | 15.173 | **disagrees** by 0.35 % with the bitumen density as printed. It agrees only if that 998 kg/m³ is rounded from less than 998 |
+| Naphtha | 15.12 | 15.173 | agrees only within the rounding of the bitumen density: 0.35 % off with 998 kg/m³ as printed, and inside if that was rounded from less than 998 |
 
 One measured blend of your own fluids is better than any rule. The result goes into `dead_oil_viscosity_cp` of `fluids.oil` and `fluids.heavy_oil`, at the same temperature.
 

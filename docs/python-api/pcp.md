@@ -22,7 +22,7 @@ Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque
 
 **It is not shaft torque. Do not size rods, drive or motor with it alone.** It is `V dP / 2 pi`, the part of the torque that raises the pressure. The shaft also carries:
 
-- the friction of rotor against stator, which the Petroleum Engineering Handbook puts at 10 to 40 % of the hydraulic torque for a well fitted pump and above all of it for a tight one;
+- the friction of rotor against stator, which the Petroleum Engineering Handbook puts at 10 to 40 % of the hydraulic torque for a well fitted pump, and says it can exceed the hydraulic torque when the fit is poor or too tight;
 - viscous drag in the pump, and the friction of rods and fluid up to the wellhead.
 
 In the bench reports of three pumps the reported torque rose 2.2, 0.9 and 0.5 times as fast with pressure as this formula. The reports give a percentage of the drive torque, and the difference is not explained. Every record carries `not_shaft_torque` and `not_for_sizing_alone` in `diagnostics`.

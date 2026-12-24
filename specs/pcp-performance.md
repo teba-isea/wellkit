@@ -14,7 +14,7 @@ this verifies a field well, a case with free gas and a progressing cavity pump, 
 interference, which the formula ignores. `volumetric_efficiency` does not use
 `IntakeFluid.intake_pressure_psia`: it records the pressure at which the volume factors hold.
 
-`pump_load` promises hydraulic torque and nothing else. The Petroleum Engineering Handbook prints the equation and a solved example for three pumps, without friction. It is not shaft torque: the name of the field and two codes on every result say so, because measured reports do not follow it.
+`pump_load` promises hydraulic torque and nothing else. The Petroleum Engineering Handbook prints the equation and an example whose friction, 20 % of the hydraulic torque at the rated pressure, gives that torque for three pumps: all three agree within the printed digits. The same example prints the hydraulic torque at 13,274 kPa, 663, 1026 and 1470 N m; its own constant gives 663.0, 1031.4 and 1473.4, so two rows are kept as a record and not used. It is not shaft torque: the name of the field and two codes on every result say so, because measured reports do not follow it.
 
 `curve_rate` promises the rate of the caller's own bench test, between its readings. Its error is published below, from one measured pump. It has no error for a catalogue curve or another pump.
 
