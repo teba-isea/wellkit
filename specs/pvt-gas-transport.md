@@ -105,8 +105,11 @@ certify phase stability, and the caller establishes a dry, sweet gas.
 
 ### Accuracy against measurements that are not in the fit
 
-Two blends of methane with 5 % propane or n-butane (NIST ThermoML), 52 points of 395–4517 psia and
-100–303 °F, with the density that `gas_from_gravity` computes. Percent, calculated minus measured:
+Methane with 5 % propane ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1021/je500857w.html), 13
+points) and with 5 % n-butane ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1021/acs.jced.5b00635.html),
+39 points): 52 points of 395–4517 psia and
+100–303 °F, with the density that `gas_from_gravity` computes. Percent, calculated minus measured.
+The numbers come from a separate study of 2026-12-24; no script in this repository repeats them.
 
 | Points | Number | This set: mean, worst | The 9.379 set: mean, worst |
 | --- | --- | --- | --- |

@@ -180,8 +180,9 @@ with a Pb 6.6 psi higher.
 ### Very viscous oil
 
 `diagnostics` holds `viscous_oil_may_read_low` when a viscosity with gas is returned and the dead
-oil, given or correlated, is above 20 cP. On the 24 samples of De Ghetto above that value the
-viscosity at the bubblepoint was low every time, by 32 % on average and up to 69 %. The data
+oil, given or correlated, is above 20 cP. With a measured dead oil, the 24 samples of De Ghetto above
+that value read low at the bubblepoint every time, by 32 % on average and up to 69 %. With the
+Ng–Egbogah dead oil all 9 marked samples read low, by 64 % on average. The data
 published for Beggs–Robinson give no limit on viscosity (SPE 110195, Table 1, prints "na"), so 20 cP
 is Wellkit's choice; [its evidence and limits](pvt-dead-oil-viscosity.md#the-code-viscous_oil_may_read_low).
 Otherwise `diagnostics` is empty. It is `None` in a file written before 0.8.0. The operation

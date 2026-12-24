@@ -82,6 +82,16 @@ def test_documented_errors_with_gas_and_the_oils_marked():
     assert statistics.mean(others) == pytest.approx(-6.0, abs=0.051)
 
 
+def test_documented_errors_of_the_oils_marked_from_a_correlation():
+    # The name of the code holds for the dead oil that ``oil`` computes, and not always for
+    # one from Beggs-Robinson.
+    own = EVALUATION["marked_from_correlation"]("ng_egbogah_1983")
+    assert len(own) == 9 and 100 * statistics.mean(own) == pytest.approx(-64.2, abs=0.051)
+    assert 100 * max(own) == pytest.approx(-31.7, abs=0.051)
+    beggs = sorted(EVALUATION["marked_from_correlation"](BEGGS))
+    assert len(beggs) == 4 and beggs[2] < -0.7 and 100 * beggs[3] == pytest.approx(408.2, abs=0.051)
+
+
 # Limits of the correlation.
 
 def test_dead_viscosity_limits():

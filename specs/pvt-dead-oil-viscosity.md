@@ -94,8 +94,21 @@ Above 20 cP all 24 samples read low: mean −32.0, standard deviation 16.5, from
 measured or correlated, is above 20 cP. It applies at every pressure, because the value above the
 bubblepoint starts from the one at the bubblepoint. It changes no number.
 
+The rule reads the dead oil the call uses, so a correlated one can trigger it, also in a call
+without the option. On the same samples:
+
+| Dead oil used | Marked | Read low | Mean | Lowest, highest |
+| --- | --- | --- | --- | --- |
+| Measured | 24 | 24 | −32.0 | −68.7, −1.2 |
+| Ng–Egbogah, computed by `oil` | 9 | 9 | −64.2 | −79.7, −31.7 |
+| Beggs–Robinson, passed in | 4 | 3 | +46.2 | −80.7, +408.2 |
+
+The sample that reads high is at 81 °F, where Beggs–Robinson gives 142.6 cP of dead oil and the
+laboratory 22.9. There the error of the dead oil is larger than that of the live-oil equation, and
+the code does not describe it.
+
 No source prints a limit of viscosity for the live-oil equation, so the limit is Wellkit's choice,
-made on these samples: above 20 cP none reads high, and their mean error is larger than the 27.25 %
+made on the measured dead oils: above 20 cP none reads high, and their mean error is larger than the 27.25 %
 standard deviation that SPE 110195 prints for the fit. It was chosen on the same
 24 samples that describe it, so on other oils the error can differ. The absence of the code does
 not make a value accurate: from 2 to 20 cP the mean is already about 20 % low.
@@ -113,7 +126,8 @@ bluebonnet 0.2.2, in their own environment. Neither accepts a measured dead visc
 | bluebonnet | −8.1, 34.1 | −47.4, 81.5 |
 
 The three agree on the equations: they give 8.238, 8.237 and 8.237 cP on the published case. What
-improves the result is the measured dead oil.
+improves the result is the measured dead oil. Above 20 cP the values from Beggs–Robinson go from
+−88.3 to +408.2 %.
 
 ## What it does not tell
 

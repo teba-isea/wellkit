@@ -360,7 +360,9 @@ class OilState:
     density of the oil and gas mixture. It carries the errors of Rs and Bo.
 
     ``diagnostics`` may hold ``viscous_oil_may_read_low``: the dead oil is above 20 cP, and there
-    the viscosity with gas was low on all 24 measured oils, by 32 % on average and up to 69 %.
+    the viscosity with gas was low on all 24 oils with a measured dead viscosity, by 32 % on
+    average and up to 69 %. It also marks a correlated dead oil: with that of ``oil`` all 9 read
+    low, by 64 % on average; with one from Beggs-Robinson 3 of 4 did and one read 408 % high.
     It is None in a file written before 0.8.0, which did not check it.
     """
 

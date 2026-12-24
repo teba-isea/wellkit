@@ -188,8 +188,9 @@ correction, and it answers below that Tpr.
 
 **bluebonnet 0.2.2**, with its Sutton and Wichert–Aziz point and its Dranchuk–Abou-Kassem Z, is
 10.6 % off on the 805 points and 26.1 % above 30 % H₂S. Its pseudocritical points are close to those
-here. Its Z is not, because its code multiplies A1 by A2/Tr where the published equation
-adds them. [The script](../evaluation/compare_fluids.py) runs both libraries on these points.
+here. Its Z is not: its code multiplies A1 by A2/Tr where the published equation adds them. With
+only that line corrected, the median error on every eighth point falls from 7.8 to 1.0 %; a few
+points stay far off, where its solver does not converge. [The script](../evaluation/compare_fluids.py) runs both libraries on these points.
 
 ## Sources and decisions
 

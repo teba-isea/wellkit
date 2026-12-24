@@ -66,6 +66,25 @@ def live_errors():
     return rows, refused
 
 
+def marked_from_correlation(name):
+    """Errors at the bubblepoint of the samples marked when the dead oil is not the measured one.
+
+    ``beggs_robinson_1975`` is passed to ``oil``; ``ng_egbogah_1983`` is what ``oil`` uses itself.
+    """
+    errors = []
+    for _, api, t, _, gor, measured in DATA["samples"]["rows"]:
+        if name == "beggs_robinson_1975":
+            viscosity = dead(api, t)
+        else:
+            # Gas does not enter the dead oil; 300 scf/STB only keeps the call inside the window.
+            own = with_gas(None, 300, api=api, temperature=t)
+            viscosity = own and own.dead_oil_viscosity_cp
+        state = None if viscosity is None else with_gas(viscosity, gor)
+        if state is not None and CODE in state.diagnostics:
+            errors.append(state.bubblepoint_viscosity_cp / measured - 1)
+    return errors
+
+
 def worked_example():
     case = DATA["worked_example"]
     api, t = case["stock_tank_api"], case["temperature_f"]
@@ -105,6 +124,8 @@ def main():
     assert all((viscosity > 20) == (CODE in codes) for viscosity, _, codes in rows)
     assert len(marked) == 24 and max(marked) < 0
     show(CODE, marked)
+    for name in ("ng_egbogah_1983", "beggs_robinson_1975"):
+        show(f"{CODE}, dead oil from {name}", marked_from_correlation(name))
     show("not marked", [error for _, error, codes in rows if CODE not in codes])
 
 
