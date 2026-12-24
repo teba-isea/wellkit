@@ -27,11 +27,13 @@ Each point has `age_days`, `water_oil_ratio`, `water_oil_ratio_derivative_per_da
 - `reservoir_pressure_psi`: the pressure subtracted from the injection pressure, or `"omitted"`. Omitted, the slope also moves with the injection rate.
 - `prior_volume`: volume injected before the first row. It matters to the derivative.
 
+A history in which no period can be used raises `insufficient_points`, and `context["excluded"]` counts the periods by reason. `missing_exposure` means `active_days` is missing.
+
 Each point has `cumulative_volume`, `pressure_integral_psi_days`, `derivative_psi_days` = d(integral)/dln(volume), `window_complete` and `after_omitted_data`.
 
 ## `hall_slope(plot, *, start_volume, stop_volume) -> HallSlope`
 
-Fits a line to the points inside the window and returns the slope in psi·days per volume unit, intercept, RMS residual, point count, the volumes actually used and whether data were left out between them. With a reservoir pressure and bottomhole pressures, the slope is the inverse of the average injectivity index.
+Fits a line to the points inside the window and returns the slope in psi·days per volume unit, intercept, RMS residual, point count, the volumes actually used and whether data were left out between them. With a reservoir pressure and bottomhole pressures, the slope is the inverse of the average injectivity index. `diagnostics` holds `nonpositive_pressure_difference` when a period inside the fitted line injected at a pressure not above the reservoir pressure: check that both pressures are at one depth and on one reference before reading the slope.
 
 ## What these results do not tell you
 

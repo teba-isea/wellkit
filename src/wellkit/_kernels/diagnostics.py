@@ -3,6 +3,7 @@
 Contracts: specs/chan-water-oil-ratio.md and specs/hall-plot.md.
 """
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from fractions import Fraction
@@ -84,6 +85,7 @@ class HallSlope:
     first_volume: float
     last_volume: float
     spans_omitted_data: bool
+    diagnostics: tuple[str, ...]
 
 
 def _finite(value, field, code, *, minimum=None):
@@ -253,6 +255,9 @@ def hall_plot(
     ones and ``after_omitted_data`` is set. The result does not say why the slope
     changes: skin, fracturing, fluid banks, reservoir pressure, another injected
     fluid or bad pressures can all bend the curve.
+
+    A history in which no period can be used is refused with ``insufficient_points``;
+    ``context["excluded"]`` counts the periods by reason.
     """
     if isinstance(reservoir_pressure_psi, str):
         if reservoir_pressure_psi != "omitted":
@@ -294,6 +299,15 @@ def hall_plot(
             raise WellkitError("cumulative values exceed floating-point range", code="numeric_range",
                                field=f"injection_history[{index}]") from exc
         values.append(point)
+    if not values:
+        counts = dict(sorted(Counter(item.reason for item in excluded).items()))
+        advice = (". A period needs active_days, its days of injection"
+                  if "missing_exposure" in counts else "")
+        raise WellkitError(
+            "no period can be used, so the Hall plot would be empty. Periods excluded: "
+            + ", ".join(f"{reason} {count}" for reason, count in counts.items()) + advice,
+            code="insufficient_points", field="injection_history",
+            context={"value": 0, "unit": "periods", "excluded": counts})
 
     # ln(W) needs positive volumes that increase: rows that add no volume get no derivative.
     usable = []
@@ -318,6 +332,11 @@ def hall_slope(plot: HallPlot, *, start_volume: float, stop_volume: float) -> Ha
     of the injectivity index averaged over the window. With ``"omitted"`` it is
     pressure over rate and is not an injectivity. Errors in cumulative data are
     correlated, so the residual is not a confidence interval.
+
+    ``diagnostics`` holds ``nonpositive_pressure_difference`` when a period inside the fitted
+    line injected for some days at a pressure not above ``reservoir_pressure_psi``. Water does
+    not enter the reservoir against a higher pressure, so the two pressures probably differ in
+    depth or reference and the slope is not the inverse of an injectivity.
     """
     if not isinstance(plot, HallPlot):
         raise WellkitError(f"plot must be a HallPlot, got {type(plot).__name__}",
@@ -346,4 +365,8 @@ def hall_slope(plot: HallPlot, *, start_volume: float, stop_volume: float) -> Ha
     spans = any(item.reason != "closed"
                 and chosen[0].elapsed_days < item.elapsed_days < chosen[-1].elapsed_days
                 for item in plot.excluded)
-    return HallSlope(*result, len(chosen), chosen[0].cumulative_volume, chosen[-1].cumulative_volume, spans)
+    # The first chosen point only sets the level of the line: its period does not move the slope.
+    against = any(point.injecting_days > 0 and point.pressure_difference_psi <= 0
+                  for point in chosen[1:])
+    return HallSlope(*result, len(chosen), chosen[0].cumulative_volume, chosen[-1].cumulative_volume,
+                     spans, ("nonpositive_pressure_difference",) if against else ())

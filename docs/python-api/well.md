@@ -14,6 +14,7 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 - `WellTest` is a dated test: liquid rate, water cut and flowing bottomhole pressure in psia.
 - `calibrate_inflow(tests, reservoir_pressure_psia=, bubblepoint_pressure_psia=, reservoir_pressure_uncertainty_psi=, bottomhole_pressure_uncertainty_psi=, rate_uncertainty_fraction=)` returns `Inflow`, with the productivity index, the maximum liquid rate and both ends of their ranges. The range covers only the pressure and rate errors you declare, not the bubblepoint or disagreement between tests (`Inflow.tests`). A bubblepoint of 0 gives the straight line.
+- `Inflow.diagnostics` names reasons to doubt the answer and changes no number: `single_test`, nothing checks the only test; `no_declared_uncertainty`, equal low, middle and high values because you declared no error; `tests_disagree`, no single index lies inside every test's range for the declared errors, a Wellkit rule. An empty tuple does not say the tests are good: every test you pass is used, so leave out those you do not trust. See [doubtful data](../../specs/well-inflow.md#doubtful-data).
 - `inflow_rate(inflow, bottomhole_pressure_psia=)` returns `InflowRate`: liquid, oil and water.
 
 ## What it does not tell you

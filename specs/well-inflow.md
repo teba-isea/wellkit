@@ -61,6 +61,18 @@ The low end of the range shifts every flowing pressure down, the reservoir press
 
 `annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure and the change in psi per foot of level. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure and the change per foot of each level. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr. Records are frozen.
 
+## Doubtful data
+
+`Inflow.diagnostics` names reasons to doubt an answer. They change no number.
+
+- `single_test`: nothing checks the only test.
+- `no_declared_uncertainty`: every declared uncertainty is zero. The equal low, middle and high values then say that no error was declared, not that the rate is known.
+- `tests_disagree`: no single index lies inside every test's range. A test's range is the index from that test alone at the low and high ends of the declared errors. This is a Wellkit rule, not a statistical test. Each test takes its own end of the reservoir pressure error, so the rule flags less often than one shared value would.
+
+An empty tuple does not say that the tests are good. A test that is wrong but alone, or wrong within the declared errors, is not detected. A test carries no mark of being representative: every test passed is used, so leave out those you do not trust.
+
+The bubblepoint is used as declared and compared with no fluid correlation. To check it, compare it with `bubblepoint_pressure_psia` from [heavy oil](pvt-heavy-oil.md) or another correlation for the same oil and calibrate with each. The correlation has its own error and does not replace a measurement.
+
 ## Rejections
 
 `ambiguous_water_cut`, `depth_above_level`, `gradient_below_intake_required`, `inconsistent_levels`, `invalid_atmosphere`, `invalid_casing_pressure`, `invalid_date`, `invalid_datum`, `invalid_depth`, `invalid_gradient`, `invalid_inflow`, `invalid_level`, `invalid_oil_fraction`, `invalid_pressure`, `invalid_pressure_basis`, `invalid_rate`, `invalid_test`, `invalid_tubing_pressure`, `invalid_uncertainty`, `invalid_water_cut`, `level_below_intake`, `numeric_range`, `unconstrained_test`. Each carries the field, and the value, unit and limit where they apply.

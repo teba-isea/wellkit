@@ -203,6 +203,10 @@ state.viscosity_cp                      # 329.422
 state.correlations["viscosity_cp"]      # 'bergman_sutton_2007'
 ```
 
+#### A declared bubblepoint
+
+`wellkit.well.calibrate_inflow` takes the bubblepoint you declare and compares it with no correlation. To check one, call `heavy_oil` for the same oil and compare `bubblepoint_pressure_psia` with your value. The solution GOR must be the one at the bubblepoint. When the two differ, calibrate with each and see whether your decision changes. The estimate is no judge of a measured value: read its errors above.
+
 Rejections: `invalid_domain`, `invalid_option` for an unknown set, `invalid_number`, `invalid_fluid` and `unused_compressibility`.
 
 Spec: [heavy oil](../../specs/pvt-heavy-oil.md). [Runnable example](../../examples/heavy_oil.py).
