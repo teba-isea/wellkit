@@ -9,12 +9,13 @@ import warnings
 from itertools import product
 from math import isclose, pi, sqrt
 from pathlib import Path
+from statistics import median
 
 from wellkit import ExperimentalWarning
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 
-from wellkit import call, dumps, from_dict, loads, to_dict  # noqa: E402
+from wellkit import call, dumps, from_dict, loads, pcp, to_dict  # noqa: E402
 
 CASES = Path(__file__).resolve().parents[1] / "specs" / "cases"
 
@@ -172,12 +173,71 @@ def check_pump_load():
         assert round(ratio, 1) == row["ratio"], ratio
 
 
+def pump_curve(viscosity, readings):
+    return to_dict(pcp.PumpCurve(viscosity, tuple(
+        survives(pcp.CurvePoint(*(reading[key] for key in (
+            "speed_rpm", "differential_pressure_psi", "rate_bbl_day")))) for reading in readings)))
+
+
+def curve_request(curves, displacement, speed, pressure, viscosity):
+    return {"curves": curves, "displacement_bbl_day_per_rpm": displacement, "speed_rpm": speed,
+            "differential_pressure_psi": pressure, "viscosity_cp": viscosity}
+
+
+def check_curve_rate():
+    cases = case("pcp-performance")
+    bench = cases["bench"]
+    pump, liquid = bench["displacement_bbl_day_per_rpm"], bench["test_viscosity_cp"]
+    curve = pump_curve(liquid, bench["points"])
+    for row in bench["points"]:
+        read = run("pcp.curve_rate", curve_request(
+            [curve], pump, row["speed_rpm"], row["differential_pressure_psi"], liquid))
+        assert read.rate_low_bbl_day == read.rate_high_bbl_day == row["rate_bbl_day"]
+        near(read.slip_low_bbl_day, row["slip_bbl_day"], 0.005)
+    for row in cases["interpolation"]["cases"]:
+        read = run("pcp.curve_rate", curve_request(
+            [curve], pump, row["speed_rpm"], row["differential_pressure_psi"], liquid))
+        near(read.rate_low_bbl_day, row["rate_bbl_day"], 1e-9)
+
+    # One step outside the tested speeds, pressures and viscosities is refused.
+    for speed, pressure, viscosity, code, limit in (
+            (99, 500, liquid, "speed_outside_curve", 100),
+            (301, 500, liquid, "speed_outside_curve", 300),
+            (100, 2001, liquid, "pressure_outside_curve", 2000),
+            (100, 500, liquid + 1, "viscosity_outside_curve", liquid)):
+        error = refused("pcp.curve_rate", curve_request([curve], pump, speed, pressure, viscosity))
+        assert (error["code"], error["context"]["limit"]) == (code, limit), error
+
+
+def check_curve_error():
+    """The published error: each inner pressure of the water test, read without its reading."""
+    measured = case("pcp-performance")["measured_bench"]
+    water = next(c for c in measured["curves"] if c["viscosity_cp"] == 0.5)["readings"]
+    errors = []
+    for left_out in water:
+        same_speed = [r["differential_pressure_psi"] for r in water
+                      if r["speed_rpm"] == left_out["speed_rpm"]]
+        pressure = left_out["differential_pressure_psi"]
+        if pressure in (min(same_speed), max(same_speed)):
+            continue
+        read = run("pcp.curve_rate", curve_request(
+            [pump_curve(0.5, [r for r in water if r is not left_out])],
+            measured["displacement_bbl_day_per_rpm"], left_out["speed_rpm"], pressure, 0.5))
+        errors.append(100 * abs(read.rate_low_bbl_day / left_out["rate_bbl_day"] - 1))
+    published = measured["one_pressure_left_out"]
+    assert (len(errors), round(max(errors), 1), round(median(errors), 1)) == (
+        published["readings"], published["largest_error_percent"],
+        published["median_error_percent"]), (len(errors), max(errors), median(errors))
+
+
 def main():
     check_net_crude()
     check_double_log()
     check_shu()
     check_removed_rule()
     check_pump_load()
+    check_curve_rate()
+    check_curve_error()
 
 
 if __name__ == "__main__":

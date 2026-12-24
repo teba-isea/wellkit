@@ -304,6 +304,12 @@
   "source": "E. Chaparro Fonseca, thesis on water cut, viscosity and volumetric efficiency of progressing cavity pumps, Industrial University of Santander, 2008, annex B: pump 22.40-2500",
   "note": "An extract: 200 rpm on the four liquids and every speed on water. Viscosities are the labels of the thesis figures. Efficiency is printed to two decimals. The torque column is a percentage of the drive torque and is not used.",
   "displacement_bbl_day_per_rpm": 5.797,
+  "one_pressure_left_out": {
+   "note": "The published error of curve_rate: each inner pressure on water read by a straight line between its neighbours. Largest by hand, at 100 rpm and 1185 psi: 526.2 + (1185 - 816) / (1630 - 816) * (401.6 - 526.2) = 469.7 against the measured 500.5 bbl/d.",
+   "readings": 9,
+   "largest_error_percent": 6.2,
+   "median_error_percent": 1.5
+  },
   "curves": [
    {
     "viscosity_cp": 0.5,
