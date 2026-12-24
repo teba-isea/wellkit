@@ -173,7 +173,7 @@ def test_the_other_rules_and_the_evaluated_range_are_reported():
     assert result.outside_evaluated == ()
     hot = viscosity(temperature_f=302, diluent_viscosity_cp=0.12, diluent_density_lbm_ft3=35.72)
     assert hot.by_rule[0].viscosity_cp is None and "0.3" in hot.by_rule[0].reason
-    assert viscosity(diluent_viscosity_cp=16, diluent_mass_fraction=0.6,
+    assert viscosity(rule="refutas", diluent_viscosity_cp=16, diluent_mass_fraction=0.6,
                      temperature_f=60).outside_evaluated == (
         "temperature_f", "diluent_kinematic_viscosity_cst", "diluent_mass_fraction")
 

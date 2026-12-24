@@ -10,10 +10,10 @@ from math import hypot
 from typing import Literal, NamedTuple
 
 from ._kernels import diluent as _kernel
-from ._warnings import _warn_on_experimental_exports
+from ._warnings import _mark_tiers
 from .well import _number, _rejection
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "BlendDensity", "blend_density",
@@ -24,14 +24,12 @@ __all__ = [
 ]
 
 VolumeMethod = Literal["ideal", "api_12_3"]
-ViscosityRule = Literal["wallace_henry", "refutas", "shu"]
+ViscosityRule = Literal["refutas", "shu"]
 
-_RULES = ("wallace_henry", "refutas", "shu")
+_RULES = ("refutas", "shu")
 _WATER_60F_KG_M3 = 999.016
 # Below this the double logarithm nears its singularity at 0.2 cSt and its error grows.
 _REFUTAS_MINIMUM_CST = 0.3
-# The logarithm of the Wallace-Henry rule is zero here.
-_WALLACE_HENRY_ABOVE_CST = 0.01
 # The measured blends of evaluation/evaluate_diluent.py.
 _EVALUATED = {
     "temperature_f": (77.0, 347.0),
@@ -184,8 +182,7 @@ class RuleViscosity:
 class BlendViscosity:
     """Dead viscosity of a blend at one temperature.
 
-    ``by_rule`` has the three rules: their spread shows how much the choice matters, not the
-    error. ``outside_evaluated`` names the inputs beyond the measured blends Wellkit checked.
+    ``by_rule`` has both rules: their spread shows how much the choice matters, not the error. ``outside_evaluated`` names the inputs beyond the measured blends Wellkit checked.
     """
 
     temperature_f: float
@@ -209,25 +206,20 @@ def _obstacles(crude_cp: float, diluent_cp: float, crude_g_cm3: float,
                diluent_g_cm3: float) -> dict[str, _Obstacle | None]:
     """What keeps each rule from having a sound value, looking at both fluids."""
     crude, diluent = crude_cp / crude_g_cm3, diluent_cp / diluent_g_cm3
-    sides = (("diluent", diluent), ("crude", crude))
-
-    def kinematic(usable, limit: float, need: str) -> _Obstacle | None:
-        for name, value in sides:
-            if not usable(value):
-                return _Obstacle(f"{name}_viscosity_cp", f"the {name} has {value:.3g} cSt and "
-                                 f"the rule {need} {limit}", value, "cSt", limit)
-        if crude <= diluent:
-            return _Obstacle("crude_viscosity_cp", f"the crude has {crude:.3g} cSt and the rule "
-                             f"needs more than the {diluent:.3g} cSt of the diluent", crude,
-                             "cSt", diluent)
-        return None
-
+    double_log = None
+    for name, value in (("diluent", diluent), ("crude", crude)):
+        if value < _REFUTAS_MINIMUM_CST:
+            double_log = _Obstacle(f"{name}_viscosity_cp", f"the {name} has {value:.3g} cSt and "
+                                   f"the rule is used from {_REFUTAS_MINIMUM_CST}", value, "cSt",
+                                   _REFUTAS_MINIMUM_CST)
+            break
+    if double_log is None and crude <= diluent:
+        double_log = _Obstacle("crude_viscosity_cp", f"the crude has {crude:.3g} cSt and the rule "
+                               f"needs more than the {diluent:.3g} cSt of the diluent", crude,
+                               "cSt", diluent)
     least = _kernel.shu_least_crude_cp(diluent_cp, crude_g_cm3, diluent_g_cm3)
     return {
-        "wallace_henry": kinematic(lambda value: value > _WALLACE_HENRY_ABOVE_CST,
-                                   _WALLACE_HENRY_ABOVE_CST, "needs more than"),
-        "refutas": kinematic(lambda value: value >= _REFUTAS_MINIMUM_CST,
-                             _REFUTAS_MINIMUM_CST, "is used from"),
+        "refutas": double_log,
         "shu": None if crude_cp >= least else _Obstacle(
             "crude_viscosity_cp", f"the crude has {crude_cp:.3g} cP and with this diluent the "
             f"rule needs at least {least:.3g}, where its weight is 1", crude_cp, "cP", least),
@@ -285,17 +277,18 @@ def blend_viscosity(*, temperature_f: float, crude_viscosity_cp: float,
     correlations put heavy oil far off, and the error passes to the blend. ``blend_density``
     turns a volume fraction into the mass fraction.
 
-    No rule is exact. On measured blends of heavy oil and bitumen with condensate the errors
-    were -16 to +9 % for ``"wallace_henry"``, -20 to +19 % for ``"refutas"`` and -37 to +44 % for
-    ``"shu"``. With other diluents they went from -55 to +185 %, and in one blend with a light
-    crude all three gave about half the measured value. One measured blend of your fluids is
-    better than any rule.
+    ``"refutas"`` is the double-log rule by mass, and ``"shu"`` that of Shu (1984) for bitumen
+    with a light solvent. Neither is exact. Against 33 measurements of heavy oil and bitumen
+    with condensate, the median error was 9 % for ``"refutas"``, from -20 to +19 % on the 14 it
+    accepts, and 12 % for ``"shu"``, from -37 to +44 %. With pentane, heptane and toluene the
+    errors reached +32 % and +185 %. In one blend with a light crude both gave about half the
+    measured value. No blend with naphtha was found. One measured blend of your fluids is better
+    than either rule.
 
-    Two choices flatter the first two ranges. The double-log rule is used only from 0.3 cSt, a
-    limit chosen on these same blends: with the points between 0.2 and 0.3 cSt it reaches -39 %.
-    And two theses print viscosities 2.38 times apart for one of the bitumens. Each blend is
-    compared with the crude of its own thesis. With the higher one, Wallace-Henry goes from
-    -15 to +28 %.
+    The range of ``"refutas"`` is flattered: it is used only from 0.3 cSt, a limit chosen on
+    these same blends, and between 0.2 and 0.3 cSt it reached -39 %. Two theses print viscosities
+    2.38 times apart for one of the bitumens. With the higher one the condensate errors are
+    -13 to +19 % and -27 to +70 %.
 
     A rule that has no sound value for either fluid is refused with ``rule_not_applicable``.
 
@@ -326,7 +319,7 @@ class RuleFraction:
 
 @dataclass(frozen=True, kw_only=True)
 class DiluentForViscosity:
-    """Diluent mass fraction that reaches a dead viscosity, with the three rules side by side."""
+    """Diluent mass fraction that reaches a dead viscosity, with both rules side by side."""
 
     temperature_f: float
     target_viscosity_cp: float
@@ -497,4 +490,4 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
         diagnostics=() if crude > 2.0 * error else ("not_distinguishable_from_zero",))
 
 
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

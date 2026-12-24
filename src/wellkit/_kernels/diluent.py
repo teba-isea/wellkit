@@ -1,8 +1,8 @@
 """Crude mixed with a lighter diluent: volume, viscosity and the crude left in a mixture.
 
 Sources: API MPMS 12.3 equation 3 as printed in AER Directive 017, Appendix 7, for shrinkage;
-Mohammadi et al. (2019), equations 2 and 4, for the double-log and Wallace-Henry rules;
-Motahhari (2013), equation 2.32, for the Shu rule.
+Mohammadi et al. (2019), equation 2, for the double-log rule; Motahhari (2013), equation 2.32,
+for the Shu rule.
 Inputs are trusted: ``wellkit.diluent`` validates them.
 """
 from math import exp, log
@@ -36,11 +36,6 @@ def _double_log(crude_cst: float, diluent_cst: float, diluent_mass_fraction: flo
     return exp(exp(crude + diluent_mass_fraction * (diluent - crude))) - 0.8
 
 
-def _wallace_henry(crude_cst: float, diluent_cst: float, diluent_mass_fraction: float) -> float:
-    crude, diluent = 1.0 / log(crude_cst / 0.01), 1.0 / log(diluent_cst / 0.01)
-    return 0.01 * exp(1.0 / (crude + diluent_mass_fraction * (diluent - crude)))
-
-
 def _shu_density_term(crude_g_cm3: float, diluent_g_cm3: float) -> float:
     return (17.04 * (crude_g_cm3 - diluent_g_cm3) ** 0.5237 * crude_g_cm3 ** 3.2745
             * diluent_g_cm3 ** 1.6316)
@@ -60,8 +55,7 @@ def blend_viscosity_cp(rule: str, crude_cp: float, diluent_cp: float, crude_g_cm
                     * crude_volume)
         share = weighted / (weighted + diluent_volume)
         return exp(share * log(crude_cp) + (1.0 - share) * log(diluent_cp))
-    kinematic = {"refutas": _double_log, "wallace_henry": _wallace_henry}[rule](
-        crude_cp / crude_g_cm3, diluent_cp / diluent_g_cm3, w)
+    kinematic = _double_log(crude_cp / crude_g_cm3, diluent_cp / diluent_g_cm3, w)
     return kinematic / (crude_volume + diluent_volume)
 
 

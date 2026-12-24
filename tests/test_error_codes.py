@@ -52,7 +52,7 @@ PROMOTED_SOURCES = {
     "_kernels/diagnostics.py": None,
     "well.py": None,
     "tubing.py": {"_records", "inflow_corners"},
-    "diluent.py": {"_choice", "_fraction", "_gravities", "_blend", "blend_density", "diluent_for_api"},
+    "diluent.py": None,
     "pcp.py": {"_finite", "_displacement", "_speed", "displacement_from_geometry", "IntakeFluid",
                "_rates", "_efficiency", "volumetric_efficiency"},
     "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_positive_result"},
