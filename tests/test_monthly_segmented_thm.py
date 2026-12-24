@@ -12,7 +12,7 @@ import sys
 import pytest
 
 from wellkit import WellkitError, call, decline as d, production as p
-from wellkit import to_dict
+from wellkit import from_dict, to_dict
 
 
 EXPONENTIAL = p.MonthlyExponential(q0_bounds_bbl_day=(1, 150), decline_bounds_per_day=(0, 0.03))
@@ -262,7 +262,7 @@ def test_curve_rejections_and_json_scope():
         with pytest.raises(WellkitError):
             d.SegmentedTHM(**{**params, name: value})
     for day in (True, float("nan"), -1, inf):
-        with pytest.raises(WellkitError, match="elapsed days"):
+        with pytest.raises(WellkitError, match="days = .* 0 or more"):
             curve.rate(day)
     for start, stop in [(2, 2), (2, 1)]:
         with pytest.raises(WellkitError) as error:
@@ -277,7 +277,5 @@ def test_curve_rejections_and_json_scope():
     with pytest.raises(WellkitError) as error:
         d.effective_to_nominal(.5, interval=365.25, b=2, convention="secant", effective_unit="fraction")
     assert error.value.code == "invalid_b"
-    with pytest.raises(WellkitError) as error:
-        to_dict(curve)
-    assert error.value.code == "unsupported_serialization"
+    assert from_dict(to_dict(curve)) == curve
     assert call("production.forecast_monthly_modular", {})["error"]["code"] == "unknown_operation"

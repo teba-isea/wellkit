@@ -63,24 +63,10 @@ diagnosis of Wellkit that was never compared with a real well. Wells with the pu
 curve, their readings and what was found when the pump was pulled would promote it.
 
 `wellkit.decline.fit_rate_time` with `RateTimeOptions` is stable with
-`method="ordinary"` and `method="soft_l1"`. `method="ransac"` with
-`RansacControls` remains experimental, and so does `method="soft_l1"` with a free
-b (`b_bounds`), which emits `ExperimentalWarning` once.
-
-`wellkit.decline.eur_sensitivity` is stable with `RateTimeOptions(method="ordinary")`.
-Its `"soft_l1"` and `"ransac"` methods remain experimental.
-
-`wellkit.call` rejects each experimental method above with
-`experimental_operation`. Used directly from Python they emit no warning, except
-`soft_l1` with a free b.
-
-`wellkit.decline.fit_cumulative_time` is stable with a declared `b`. With `b=None`
-it is experimental: it emits `ExperimentalWarning` once and `wellkit.call` rejects
-it with `experimental_operation`. The fit itself is available from Python. In
-cumulative data each error carries into the next, so the interval of b that
-decides the status assumes independence that the data do not have, and comes out
-too narrow. Declare `b`, or fit rates with `fit_rate_time`. A published interval
-for correlated errors, or validation on field data, would promote it.
+`method="ordinary"`, and with `method="soft_l1"` for a declared `b`.
+`wellkit.decline.eur_sensitivity` is stable with both methods, because it always
+declares `b`. `wellkit.decline.fit_cumulative_time` is stable with a declared `b`.
+The other options are [deprecated](#deprecated-decline-options).
 
 `wellkit.fluids.heavy_oil` and `oil_dead_viscosity` warn when first accessed.
 Independent measurements of heavy-oil viscosity were found for few oils, and none of
@@ -97,14 +83,8 @@ with H₂S. Independent measurements of Z above 15 % H₂S would promote it.
 `wellkit.decline.fit_monthly_rate_window` and `fit_interval_rate` are stable for
 least squares on rates with `RateTimeOptions`: `method="ordinary"` with `b` or
 `b_bounds`, and `"soft_l1"` with `b`. `fit_monthly_rate_window` is also stable with
-`TransformedRateOptions(method="ordinary")` and `b`. These options are
-experimental on their own, warn once when used directly and are refused by
-`wellkit.call` with `experimental_operation`:
-
-- `start_rule="latest_peak"`, Wellkit's rule for where the data start;
-- `b_grid`, whose tie margin and vanishing-curve screen are Wellkit's own;
-- transformed rates with `method="soft_l1"`;
-- `"soft_l1"` with `b_bounds`, which has no published interval.
+`TransformedRateOptions` and `b`, for both methods. `start_rule`, `b_grid` and
+`"soft_l1"` with `b_bounds` are [deprecated](#deprecated-decline-options).
 
 `fit_monthly_rate_duong` is experimental: no published solved case of a Duong
 least-squares fit was found, and exact data from its curve do not replace one.
@@ -112,15 +92,33 @@ least-squares fit was found, and exact data from its curve do not replace one.
 ### Comparisons on reserved months
 
 `wellkit.decline.compare_monthly_rate_curves` is stable over `ArpsRateCandidate`
-with the stable options of the monthly rate fit above. `DuongRateCandidate`,
-`start_rule`, `b_grid`, transformed `"soft_l1"` and `"soft_l1"` with `b_bounds`
-are experimental: they warn when used directly and `wellkit.call` refuses them
-with `experimental_operation`. `wellkit.ratio_fit.compare_monthly_ratio_fits` is
-stable. Neither comparison ranks its candidates.
+with the stable options of the monthly rate fit above. `DuongRateCandidate` is
+experimental: it warns when used directly and `wellkit.call` refuses it with
+`experimental_operation`. The deprecated options do the same here.
+`wellkit.ratio_fit.compare_monthly_ratio_fits` is stable. Neither comparison ranks its candidates.
+
+### Deprecated decline options
+
+These options are experimental and the next minor release removes them. Until then each gives the
+same numbers as before and emits a `DeprecationWarning` that names its replacement.
+`wellkit.call` refuses the options with `experimental_operation`.
+
+| Deprecated | Use |
+| --- | --- |
+| `SmoothTHM` | `SegmentedTHM` |
+| `method="ransac"` with `RansacControls`, in `fit_rate_time` and `eur_sensitivity` | `method="soft_l1"` with a declared `b` |
+| `method="soft_l1"` with `b_bounds`, in every fit and in the comparison | a declared `b`, or `method="ordinary"` with `b_bounds` |
+| `b_grid` | `b_bounds` with `RateTimeOptions(method="ordinary")` |
+| `fit_cumulative_time(b=None)` | a declared `b`, or fit `b` on rates with `fit_interval_rate` or `fit_rate_time` |
+| `start_rule="latest_peak"`, in `fit_monthly_rate_window` and the comparison | `start`, the first month to fit |
+
+`start` with the `proposed_start` of the old result gives the same fit. The other replacements are other
+methods, so their numbers differ.
 
 ### Experimental decline and modular monthly fitting
 
-The THM and Duong records of `decline`, `fit_monthly_rate_duong`, and the modular and assumed-decline
+`SegmentedTHM`, `THMExponentialTerminal` and `THMHyperbolicTerminal` are stable. No stable operation
+takes them yet, so Python code calls their methods. The records of the Duong fit, `fit_monthly_rate_duong`, and the modular and assumed-decline
 forecasts of `production` are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
 
@@ -146,13 +144,6 @@ The methods `"average"`, `"auto"` and `"fixed"`, the former option `starting_rat
 removes them. `wellkit.call` refuses the methods and the option with `experimental_operation`, and `detail` is
 not in its result. The member `kept_fixed_fit_reason` is experimental too.
 [What was measured and where the default is weak](production-methods.md#which-monthly-forecast-to-use).
-
-### Experimental members of stable records
-
-These fractional-age methods warn on first call. The parameter constructors
-`PLE.from_loss_ratio`, `SEPD.from_power_coefficient` and `Duong.from_day_one`
-are stable.
-See the [decline API](python-api/decline.md#fractional-decline-ages).
 
 ## Experimental modules
 
@@ -196,34 +187,20 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.production.forecast_monthly_modular` | Entire export |
 | `wellkit.production.forecast_monthly_with_fallback` | With `method="average"`, `"auto"` or `"fixed"` |
 | `wellkit.production.forecast_monthly_with_fallback` | With `starting_rate_range` |
-| `wellkit.decline.Duong.cumulative_at_age` | Entire member |
-| `wellkit.decline.Duong.rate_at_age` | Entire member |
-| `wellkit.decline.Duong.volume_between_ages` | Entire member |
 | `wellkit.decline.DuongRateCandidate` | Entire export |
 | `wellkit.decline.DuongRateFit` | Entire export |
 | `wellkit.decline.DuongRateOptions` | Entire export |
-| `wellkit.decline.PLE.cumulative_at_age` | Entire member |
-| `wellkit.decline.PLE.rate_at_age` | Entire member |
-| `wellkit.decline.PLE.volume_between_ages` | Entire member |
 | `wellkit.decline.RansacControls` | Entire export |
-| `wellkit.decline.SEPD.cumulative_at_age` | Entire member |
-| `wellkit.decline.SEPD.rate_at_age` | Entire member |
-| `wellkit.decline.SEPD.volume_between_ages` | Entire member |
-| `wellkit.decline.SegmentedTHM` | Entire export |
 | `wellkit.decline.SmoothTHM` | Entire export |
-| `wellkit.decline.THMExponentialTerminal` | Entire export |
-| `wellkit.decline.THMHyperbolicTerminal` | Entire export |
 | `wellkit.decline.compare_monthly_rate_curves` | With `start_rule="latest_peak"` |
 | `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
-| `wellkit.decline.compare_monthly_rate_curves` | With a candidate that uses `b_grid`, transformed `"soft_l1"` or `"soft_l1"` with `b_bounds` |
-| `wellkit.decline.eur_sensitivity` | With `method="soft_l1"` or `"ransac"` |
+| `wellkit.decline.compare_monthly_rate_curves` | With a candidate that uses `b_grid` or `"soft_l1"` with `b_bounds` |
+| `wellkit.decline.eur_sensitivity` | With `method="ransac"` |
 | `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
-| `wellkit.decline.fit_interval_rate` | With transformed rates and `method="soft_l1"` |
 | `wellkit.decline.fit_interval_rate` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
 | `wellkit.decline.fit_monthly_rate_window` | With `start_rule="latest_peak"` |
 | `wellkit.decline.fit_monthly_rate_window` | With `b_grid` |
-| `wellkit.decline.fit_monthly_rate_window` | With transformed rates and `method="soft_l1"` |
 | `wellkit.decline.fit_monthly_rate_window` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.decline.fit_rate_time` | With `method="ransac"` |
 | `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
@@ -355,7 +332,7 @@ well and is stable.
 with `ConstantRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
 ArpsProfile or ProductionCurve primary, with or without a `ForecastClock`. A `PowerRatio` or a
 THM primary curve (`SegmentedTHM` or `SmoothTHM`) warns on the first call that
-uses it, and `wellkit.call` rejects it with `experimental_operation`.
+uses it, although `SegmentedTHM` itself is stable, and `wellkit.call` rejects it with `experimental_operation`.
 
 `statistical_decline.objective` is stable without a prior. Passing a `Prior`
 warns on its first call, even when the caller already holds the record.

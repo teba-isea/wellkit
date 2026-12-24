@@ -2,21 +2,16 @@
 
 from bisect import bisect_right
 from dataclasses import dataclass, field
-from math import e, exp, expm1, fsum, inf, isfinite, log
+from math import e, exp, expm1, fsum, inf, isclose, isfinite, log
 from sys import float_info
 from typing import Self
 
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _ValueRejection
+from ._age_math import _age
 from .arps_general import _log_ratio
 from .arps_profiles import ArpsDiagnostics
 from .conventions import convert_decline
 from .arps_monthly import _finite_number
-
-
-def _age(days: float) -> float:
-    if not _finite_number(days) or days < 0:
-        raise WellkitError("elapsed days must be finite and nonnegative", code="invalid_time")
-    return float(days)
 
 
 @dataclass(frozen=True)
@@ -76,6 +71,7 @@ class _Segment:
 
 
 _YEAR_DAYS = 365.25
+_INPUT_UNITS = {"q0_bbl_day": "bbl/day", "decline_per_day": "1/day", "telf_days": "days"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -87,7 +83,8 @@ class THMExponentialTerminal:
     def __post_init__(self):
         value = self.annual_tangent
         if not _finite_number(value) or not 0 < value < 1:
-            raise WellkitError("annual tangent decline must be in (0, 1)", code="invalid_terminal")
+            raise _ValueRejection("invalid_terminal", "annual_tangent", value,
+                                  "a fraction above 0 and below 1 per year", unit="")
         object.__setattr__(self, "annual_tangent", float(value))
 
     @property
@@ -106,9 +103,11 @@ class THMHyperbolicTerminal:
     b: float
 
     def __post_init__(self):
-        if (not _finite_number(self.at_days) or not _finite_number(self.b)
-                or self.at_days <= 0 or not 0 <= self.b <= 2):
-            raise WellkitError("terminal age must be positive and b in [0, 2]", code="invalid_terminal")
+        if not _finite_number(self.at_days) or self.at_days <= 0:
+            raise _ValueRejection("invalid_terminal", "at_days", self.at_days, "a finite number above 0",
+                                  unit="days")
+        if not _finite_number(self.b) or not 0 <= self.b <= 2:
+            raise _ValueRejection("invalid_terminal", "b", self.b, "a number from 0 to 2", unit="")
         object.__setattr__(self, "at_days", float(self.at_days))
         object.__setattr__(self, "b", float(self.b))
 
@@ -130,9 +129,10 @@ class _THMInputs:
                            terminal: _THMTerminal | None = None) -> Self:
         """Construct from annual secant decline on a fixed 365.25-day basis."""
         if not _finite_number(annual_secant) or not 0 < annual_secant < 1:
-            raise WellkitError("annual secant decline must be in (0, 1)", code="invalid_model")
+            raise _ValueRejection("invalid_model", "annual_secant", annual_secant,
+                                  "a fraction above 0 and below 1 per year", unit="")
         if not _finite_number(initial_b) or not 0 <= initial_b <= 2:
-            raise WellkitError("initial_b must be in [0, 2]", code="invalid_b")
+            raise _ValueRejection("invalid_b", "initial_b", initial_b, "a number from 0 to 2", unit="")
         decline = convert_decline(annual_secant, from_period_days=_YEAR_DAYS, to_period_days=1,
                                   from_convention="secant", to_convention="nominal",
                                   b=initial_b, from_unit="fraction", to_unit="fraction")
@@ -143,26 +143,41 @@ class _THMInputs:
         for name in ("q0_bbl_day", "decline_per_day", "final_b", "telf_days", "initial_b"):
             value = getattr(self, name)
             if not _finite_number(value):
-                raise WellkitError(f"{name} must be finite", code="invalid_model", field=name)
+                raise _ValueRejection("invalid_model", name, value, "a finite number",
+                                      unit=_INPUT_UNITS.get(name, ""))
             object.__setattr__(self, name, float(value))
         if not 0 <= self.initial_b <= 2:
-            raise WellkitError("initial_b must be in [0, 2]", code="invalid_b", field="initial_b")
+            raise _ValueRejection("invalid_b", "initial_b", self.initial_b, "a number from 0 to 2", unit="")
         if not 0 <= self.final_b <= self.initial_b:
-            raise WellkitError("final_b must be in [0, initial_b]", code="invalid_b", field="final_b")
+            raise _ValueRejection("invalid_b", "final_b", self.final_b,
+                                  f"a number from 0 to initial_b, {self.initial_b!r}", unit="")
         for name in ("q0_bbl_day", "decline_per_day", "telf_days"):
             if getattr(self, name) <= 0:
-                raise WellkitError(f"{name} must be positive", code="invalid_model", field=name)
+                raise _ValueRejection("invalid_model", name, getattr(self, name), "a number above 0",
+                                      unit=_INPUT_UNITS[name])
         if isinstance(self.terminal, THMHyperbolicTerminal):
-            if self.terminal.at_days < self.telf_days or self.terminal.b > self.final_b:
-                raise WellkitError("terminal age must be at least telf_days and b at most final_b",
-                                   code="invalid_terminal")
+            if self.terminal.b > self.final_b:
+                raise _ValueRejection("invalid_terminal", "terminal.b", self.terminal.b,
+                                      f"at most final_b, {self.final_b!r}", unit="")
         elif self.terminal is not None and not isinstance(self.terminal, THMExponentialTerminal):
-            raise WellkitError("terminal must be a THM terminal option", code="invalid_terminal")
+            raise _ValueRejection("invalid_terminal", "terminal", type(self.terminal).__name__,
+                                  "THMExponentialTerminal, THMHyperbolicTerminal or None", unit="")
 
 
 @dataclass(frozen=True, kw_only=True)
 class SegmentedTHM(_THMInputs):
-    """Three-segment THM with nominal daily decline and fractional elapsed days."""
+    """Transient hyperbolic decline in three Arps segments, by elapsed days from 0.
+
+    The exponent is ``initial_b`` until (e - 1) ``telf_days``, ``initial_b - (initial_b - final_b) / e``
+    until (e + 1) ``telf_days``, and ``final_b`` after it. ``decline_per_day`` is the nominal decline at
+    age 0. ``terminal`` ends the curve with one more segment: from an age, or once the decline has fallen
+    to a yearly fraction. A terminal that would start before the last segment is refused. With
+    ``final_b=0`` the decline stays constant and a lower terminal decline is never reached.
+
+    The curve evaluates the parameters you give. It does not fit them, does not say whether the well
+    has left transient flow and carries no range of error. Without a terminal and with ``final_b`` of 1
+    or more the volume has no limit in time, so state the age or the rate at which you stop.
+    """
 
     q0_bbl_day: float
     decline_per_day: float
@@ -190,14 +205,23 @@ class SegmentedTHM(_THMInputs):
         terminal = self.terminal
         final = None
         if isinstance(terminal, THMHyperbolicTerminal):
-            start = terminal.at_days if terminal.at_days >= third else 7 * self.telf_days
-            final = self._terminal_branch(last, start, terminal.b)
+            if terminal.at_days < third:
+                raise _ValueRejection(
+                    "invalid_terminal", "terminal.at_days", terminal.at_days,
+                    f"at least (e + 1) * telf_days, {third!r}, where the last segment starts", unit="days")
+            final = self._terminal_branch(last, terminal.at_days, terminal.b)
         elif isinstance(terminal, THMExponentialTerminal):
             floor = terminal.decline_per_day
             start = third
+            limit = -expm1(-decline * _YEAR_DAYS)
+            if terminal.annual_tangent > limit:
+                raise _ValueRejection(
+                    "invalid_terminal_decline", "terminal.annual_tangent", terminal.annual_tangent,
+                    f"at most {limit!r}, the yearly decline where the last "
+                    f"segment starts, at {third!r} days", unit="")
             if 0 < floor < decline and self.final_b:
                 start += ((decline - floor) / decline) / floor / self.final_b
-                if start == third:
+                if start == third and not isclose(floor, decline, rel_tol=1e-12):
                     raise WellkitError("terminal knot is outside elapsed-day precision", code="numeric_range")
             final = self._terminal_branch(last, start, 0.0)
         if final is not None:
@@ -225,13 +249,13 @@ class SegmentedTHM(_THMInputs):
 
     def rate(self, days: float) -> float:
         """Return the instantaneous surface oil rate in bbl/d."""
-        days = _age(days)
+        days = _age(days, "days")
         segment = self._segment_at(days)
         return segment.rate(self.q0_bbl_day, days - segment.start)
 
     def diagnostics_at_days(self, days: float) -> ArpsDiagnostics:
         """Return nominal decline, global beta and right-hand exponent."""
-        days = _age(days)
+        days = _age(days, "days")
         segment = self._segment_at(days)
         _, decline = segment.state(days - segment.start)
         beta = days * decline
@@ -241,7 +265,7 @@ class SegmentedTHM(_THMInputs):
 
     def D(self, days: float) -> float:
         """Return the instantaneous nominal decline in inverse days."""
-        days = _age(days)
+        days = _age(days, "days")
         segment = self._segment_at(days)
         return segment.state(days - segment.start)[1]
 
@@ -251,19 +275,19 @@ class SegmentedTHM(_THMInputs):
 
     def b(self, days: float) -> float:
         """Return the right-hand dimensionless exponent."""
-        return self._segment_at(_age(days)).b
+        return self._segment_at(_age(days, "days")).b
 
     def cumulative(self, days: float) -> float:
         """Return surface oil in bbl integrated from age zero."""
-        days = _age(days)
+        days = _age(days, "days")
         return self.volume(0.0, days) if days else 0.0
 
     def volume(self, start_days: float, stop_days: float) -> float:
         """Return surface oil in bbl over a positive elapsed-day interval."""
-        start = _age(start_days)
-        stop = _age(stop_days)
+        start = _age(start_days, "start_days")
+        stop = _age(stop_days, "stop_days")
         if start >= stop:
-            raise WellkitError("volume interval must have positive duration", code="invalid_interval")
+            raise _ValueRejection("invalid_interval", "stop_days", stop, f"above start_days, {start!r}", unit="days")
         knots = self.knots_days
         edges = (start, *(t for t in knots if start < t < stop), stop)
         areas = []

@@ -5,7 +5,6 @@ from datetime import date
 from math import exp, inf, isfinite, log, log1p
 
 from ..._errors import WellkitError
-from ..._warnings import _experimental_method
 from ._age_math import _age, _finite_exp, _log_saturation, _softplus, _width
 
 _LOG_EXPOSURE_CUTOFF = log(2200)
@@ -144,19 +143,16 @@ class _PowerExponentialCalendar:
             raise WellkitError("numeric_range: exponential coefficient overflows", code="numeric_range")
         return curve.volume(self.q0_bbl_day, left, width)
 
-    @_experimental_method
     def rate_at_age(self, age_days: float) -> float:
         """Return instantaneous rate in bbl/day at fractional days since anchor."""
-        return self._rate(_age(age_days))
+        return self._rate(_age(age_days, "age_days"))
 
-    @_experimental_method
     def cumulative_at_age(self, age_days: float) -> float:
         """Return volume in bbl integrated from the anchor."""
-        age = _age(age_days)
+        age = _age(age_days, "age_days")
         return self._curve().volume(self.q0_bbl_day, 0.0, age) if age else 0.0
 
-    @_experimental_method
     def volume_between_ages(self, start_days: float, stop_days: float) -> float:
         """Return direct volume in bbl between two ages in days since anchor."""
-        left, right = _age(start_days), _age(stop_days)
-        return self._curve().volume(self.q0_bbl_day, left, _width(left, right))
+        left, right = _age(start_days, "start_days"), _age(stop_days, "stop_days")
+        return self._curve().volume(self.q0_bbl_day, left, _width(left, right, "stop_days"))

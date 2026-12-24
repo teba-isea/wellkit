@@ -6,16 +6,14 @@ reserved-month comparison also calls. This module takes half-open ``start`` and
 given. A free b follows the rule of _identification.
 """
 
-import os
-import sys
 from dataclasses import dataclass, replace
 from datetime import date
 from math import fsum, hypot, sqrt
-from pathlib import Path
 
 from ..._errors import WellkitError
+from ..._renamed import _deprecated
 from ..._validation import _iterable
-from ..._warnings import _warn_experimental
+from ..._warnings import _caller_level, _warn_experimental
 from ..series.calendar import Period
 from . import duong_rate_fit, historical_rate_window as history_fit, transformed_rate
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
@@ -24,10 +22,8 @@ from ._least_squares import _run, dependencies
 from .arps_general import Arps, _rate_at_scaled_age
 from .duong_rate_fit import DuongRateOptions
 from .historical_rate_window import HistoricalRateAttempt, HistoricalRateObservation
-from .rate_time_window import RateTimeOptions, _got, _weights
+from .rate_time_window import SOFT_FREE_B_REPLACEMENT, RateTimeOptions, _got, _weights
 from .transformed_rate import TransformedRateOptions, TransformedRateTrial
-
-_PACKAGE = os.path.join(Path(__file__).parents[2], "")
 
 
 @dataclass(frozen=True)
@@ -246,21 +242,23 @@ def _eligible_months(reports, history_start, cutoff, start, stop):
 
 
 def _warn_caller(subject, once):
-    """Warn at the first line outside Wellkit, however deep the call came from."""
-    level, frame = 2, sys._getframe()
-    while frame is not None and frame.f_code.co_filename.startswith(_PACKAGE):
-        level, frame = level + 1, frame.f_back
     _warn_experimental(f"{subject} is experimental and may change in any minor release.",
-                       once=once, stacklevel=level)
+                       once=once, stacklevel=_caller_level())
 
 
-def _warn(option):
+def _warn(option, replacement, told):
+    if option in told:
+        return
+    told.add(option)
     _warn_caller(f"decline.fit_monthly_rate_window with {option}",
                  f"decline.fit_monthly_rate_window {option}")
+    _deprecated(option, replacement, _caller_level())
 
 
 def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid, start, stop,
-                weights, start_rule):
+                weights, start_rule, told=None):
+    """``told`` holds the options already announced, for a caller that fits several candidates."""
+    told = set() if told is None else told
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
         raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
                            f"{_got(options)}", code="invalid_options", field="options")
@@ -273,12 +271,11 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid,
                                f"with {other}", code="invalid_b", field=field)
     left, right = _window(history_start, cutoff, start, stop, months=True)
     if start_rule is not None:
-        _warn("start_rule")
+        _warn("start_rule", "start, the first month to fit", told)
     if b_grid is not None:
-        _warn("b_grid")
-    if options.method == "soft_l1" and (transformed or b_bounds is not None):
-        _warn("method='soft_l1' and transformed rates" if transformed
-              else "method='soft_l1' and free b")
+        _warn("b_grid", "b_bounds with RateTimeOptions(method='ordinary')", told)
+    if options.method == "soft_l1" and b_bounds is not None:
+        _warn("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT, told)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
     if weights is not None:
@@ -338,6 +335,7 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
     if options.method == "soft_l1" and b_bounds is not None:
         _warn_caller("decline.fit_interval_rate with method='soft_l1' and free b",
                      "decline.fit_interval_rate soft_l1 free b")
+        _deprecated("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT, _caller_level())
     history = prepare_interval_history(reports, periods=periods, start=history_start, cutoff=cutoff)
     for row in history:
         for field, edge in (("start", left), ("stop", right)):

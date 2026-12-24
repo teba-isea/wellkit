@@ -247,7 +247,7 @@ assert calls == ["<string>"] * 3, caught
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
-def test_fractional_decline_members_warn_on_call():
+def test_fractional_decline_members_are_silent_and_stable():
     code = """
 import warnings
 from datetime import date
@@ -260,13 +260,10 @@ with warnings.catch_warnings(record=True) as caught:
     anchor = date(2024, 1, 2)
     model = Duong(origin, anchor, 10, 1, 2)
     assert model.rate(anchor) == 10
-    assert not caught, caught
     assert Duong.from_day_one(origin=origin, q1_bbl_day=10, a=1, m=2) == model
     assert model.rate_at_age(1) == 10
-    assert model.rate_at_age(1) == 10
-assert [str(item.message).split(" is experimental")[0] for item in caught] == [
-    "wellkit.decline.Duong.rate_at_age",
-], caught
+    assert model.cumulative_at_age(1) == model.volume_between_ages(0, 1)
+assert not caught, caught
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 

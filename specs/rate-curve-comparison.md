@@ -10,7 +10,7 @@ Supply first-of-month dates `history_start < test_start < test_stop`, monthly re
 
 Every candidate is fitted with `cutoff = test_start` and the same `start`, `weights` and `start_rule`, so all see the same history months, releases, ages, active rates and weights. `weights` are (month, weight) pairs, one per usable month from `start`, and apply to the fits. The fits use only months before `test_start` and report versions available by that date, inclusively. The test months run from `test_start` up to but excluding `test_stop` and use versions available by `test_stop`, inclusively. No test value reaches a fit. A complete report released 30 days after month-end leaves the last month at each boundary missing if it is still unreleased. Later versions and months at or beyond `test_stop` cannot change the comparison. The caller must choose bounds, origin, scales and grid without consulting the test months. The API cannot detect choices informed by later observations.
 
-`DuongRateCandidate`, and the options that are experimental in the rate fits (`start_rule`, `b_grid`, `"soft_l1"` on transformed rates or with `b_bounds`), are experimental here: they warn on direct use and `wellkit.call` refuses them with `experimental_operation`.
+`DuongRateCandidate` is experimental, and the options deprecated in the rate fits (`start_rule`, `b_grid`, `"soft_l1"` with `b_bounds`) are deprecated here: they warn on direct use and `wellkit.call` refuses them with `experimental_operation`.
 
 ## Errors
 

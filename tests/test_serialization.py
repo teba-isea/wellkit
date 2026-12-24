@@ -371,15 +371,17 @@ SAMPLES += (
 )
 
 
+_THM_ENDS = (d.THMHyperbolicTerminal(at_days=400, b=.3), d.THMExponentialTerminal(annual_tangent=.08))
+SAMPLES += (*_THM_ENDS, d.SegmentedTHM(q0_bbl_day=500, decline_per_day=.013, final_b=.75, telf_days=25.125,
+                                       terminal=_THM_ENDS[0]))
+
+
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "decline.SegmentedTHM",
     "decline.SmoothTHM",
-    "decline.THMExponentialTerminal",
-    "decline.THMHyperbolicTerminal",
     "fluids.HeavyOilState",
     "fluids.SourGasState",
     "pcp.CurveBalance",

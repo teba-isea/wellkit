@@ -13,7 +13,7 @@ import pytest
 
 from wellkit import call, dumps, loads
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, _full, tier_of
+from wellkit._registry import OPERATIONS, STABLE_RECORDS, _full, records_of, tier_of
 from wellkit.serialize import _export
 
 from .saved_files import RANSAC, REFUSED, REFUSED_SINCE, _candidate, envelope, refused_requests
@@ -36,6 +36,9 @@ RANSAC_REFUSED_BY_THE_FIT = {
     "decline.fit_interval_rate": {"options": RANSAC},
     "decline.fit_monthly_rate_window": {"options": RANSAC},
 }
+# Refusals of 0.7.0 that changed when "soft_l1" with a declared b became stable, by position in
+# REFUSED, with the error code of today. None means that the request now runs.
+CHANGED_SINCE = {3: None, 5: None, 6: "experimental_operation", 9: "invalid_options", 12: None}
 
 
 def test_every_public_function_and_record_has_an_entry():
@@ -47,6 +50,7 @@ def test_every_public_function_and_record_has_an_entry():
     named = {record for name, entry in OPERATIONS.items()
              for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
     assert named == set(RECORDS.values())
+    assert not records_of("stable").intersection(STABLE_RECORDS)
 
 
 def test_every_operation_with_a_saved_reply_is_still_stable():
@@ -134,7 +138,12 @@ def test_call_refuses_every_experimental_option(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
-    assert call(name, request) == call(name, saved["request"]) == saved["reply"]
+    reply = call(name, request)
+    assert reply == call(name, saved["request"])
+    if index in CHANGED_SINCE:
+        assert reply.get("error", {}).get("code") == CHANGED_SINCE[index], reply
+        return
+    assert reply == saved["reply"]
     # Main accepted several of these: an envelope hid the option from its checks.
     wrapped = request | {key: _enveloped(request[key]) for key in REFUSED[index][1] if key != "points"
                          and key != "origin"}
@@ -173,8 +182,8 @@ def test_every_declared_option_has_a_refused_request():
 
 
 @pytest.mark.parametrize("name, changes", [
-    case for case in REFUSED if case[0] in ("decline.fit_monthly_rate_window", "decline.fit_cumulative_time",
-                                            "fluids.oil", "sweep.trace")])
+    case for index, case in enumerate(REFUSED) if CHANGED_SINCE.get(index, "") is not None and case[0] in ("decline.fit_monthly_rate_window", "decline.fit_cumulative_time",
+                                                              "fluids.oil", "sweep.trace")])
 def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
     monkeypatch.setitem(OPERATIONS, name, replace(OPERATIONS[name], refuses=()))
     reply = call(name, _wire(REQUESTS[name] | changes))

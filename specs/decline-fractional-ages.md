@@ -2,9 +2,8 @@
 
 ## Public contract
 
-The existing immutable `wellkit.decline.PLE`, `SEPD` and `Duong` records add three
-experimental Python methods. Their parameter constructors are stable (see
-[Parameter constructors](#parameter-constructors)). Each accepts finite real scalars representable in
+The existing immutable `wellkit.decline.PLE`, `SEPD` and `Duong` records have three
+stable Python methods, besides their stable [parameter constructors](#parameter-constructors). Each accepts finite real scalars representable in
 binary64, excluding booleans. Ages are in calendar days, including fractions.
 
 | Method | Result |
@@ -121,13 +120,34 @@ The inputs are taken as exact and the results carry no uncertainty estimate.
 Rejections are `invalid_number`, `invalid_model`, `invalid_date`,
 `calendar_domain` and `numeric_range`, with `field` naming the argument.
 
-## Why the age methods stay experimental
+## Published evidence of the age methods
 
-No published solved value was found for the PLE, SEPD or Duong rate or
-cumulative at an age: the sources print equations and parameters next to plots.
-Duong's printed 30-year volume does not follow from his printed parameters. The
-stable daily forecasts of the three curves rest on the same equations and on
-independent synthetic expectations.
+The values are in [the case file](cases/decline-promotion.json) and
+[the evaluator](../evaluation/evaluate_decline_promotion.py) states each tolerance.
+
+- Duong. [Duong (2011)](https://doi.org/10.2118/137748-PA), Table 2, prints a, m,
+  the day-one rate and the three-month average volume of six type curves. The
+  average is one third of the volume from day 0 to day 90. The check recomputes it
+  from every corner of the printed rounding of a, m and q1, and the printed volume
+  falls inside that range on all six. At the printed inputs the largest difference
+  is 1.5 %, so the table confirms the formula to that resolution and no better.
+- SEPD. The rate divided by q0 is the survival function of a Weibull life, and
+  the volume to infinity divided by q0 is its mean life. [HELM Workbook 46,
+  section 46.3, Example 4](https://bathmash.github.io/HELM/46_1_reliability-web/46_1_reliability-webse3.html)
+  prints R(8000) = 0.282 and a mean of 10,000 h for alpha = 0.0002 per hour and
+  beta = 0.5. It prints 0.335 at 6000 h, a slip for 0.33439, which is not used.
+  This is a reliability example with the same mathematics, not a well.
+- PLE. With Dinf = 0 it is the SEPD case above. No solved value with its constant
+  term was found in print. That term rests on the closed form of the volume at
+  n = 1/2, with the complementary error function, on an independent integration
+  and on the exponential limits.
+
+[A comparison](../evaluation/compare_decline_promotion.py) runs other open
+libraries on these cases. petbox-dca 2.3.1 and pyResToolbox 3.10.3 give the same
+Duong volumes to the four decimals shown. petbox-dca and decline-curve 0.7.0 give
+the same Weibull values. On the PLE volume with a constant term, petbox-dca
+differs from the closed form by 2e-6 and Wellkit by under 1e-15. pyResToolbox has
+no SEPD or PLE.
 
 ## Pinned inventory comparison
 

@@ -7,7 +7,8 @@ from math import expm1, fsum, hypot, isfinite, log1p, sqrt
 
 from ..._errors import WellkitError
 from ..._validation import _iterable
-from ..._warnings import _warn_experimental
+from ..._renamed import _deprecated
+from ..._warnings import _caller_level, _warn_experimental
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from ._least_squares import dependencies
@@ -113,7 +114,8 @@ def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, 
                         max_iterations: int = 128) -> CumulativeTimeFit:
     """Fit Arps by bounded least squares on cumulative surface-volume increments.
 
-    A declared ``b`` is stable. ``b=None``, which estimates it, is experimental.
+    A declared ``b`` is stable. ``b=None``, which estimates it, is experimental and deprecated: the
+    next minor release removes it.
     """
     _date(origin)
     datum = _number(cumulative_origin_bbl, "cumulative_origin_bbl")
@@ -127,6 +129,8 @@ def fit_cumulative_time(points: Iterable[CumulativeTimePoint], *, origin: date, 
             "minor release: its interval of b assumes independent errors, which cumulative "
             "volumes do not have. Declare b, or fit rates with decline.fit_rate_time.",
             once="decline.fit_cumulative_time free b")
+        _deprecated("b=None", "a declared b, or fit b on rates with fit_interval_rate or fit_rate_time",
+                    _caller_level())
     else:
         b = _b(b)
     lower, upper = _decline_bounds(decline_bounds_per_day)

@@ -2,7 +2,7 @@
 
 from math import exp, expm1, inf, isfinite, log, log1p
 
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _ValueRejection
 from .arps_monthly import _finite_number
 from .classic_production import _got
 
@@ -22,16 +22,17 @@ def _number(value, name, *, zero=False):
     return number
 
 
-def _age(days: float, *, positive: bool = False) -> float:
+def _age(days: float, name: str, *, positive: bool = False) -> float:
     if not _finite_number(days) or days < 0 or (positive and float(days) == 0):
-        raise WellkitError("age must be finite and within the model's time domain",
-                           code="invalid_time")
+        raise _ValueRejection("invalid_time", name, days,
+                              f"a finite number {'above 0' if positive else 'of 0 or more'}", unit="days")
     return float(days)
 
 
-def _width(start: float, stop: float) -> float:
+def _width(start: float, stop: float, name: str = "stop") -> float:
     if stop <= start:
-        raise WellkitError("volume interval must have positive duration", code="invalid_interval")
+        raise WellkitError(f"volume interval must have positive duration: {name} is at {stop!r} days, "
+                           f"not above the start at {start!r} days", code="invalid_interval", field=name)
     return stop - start
 
 
