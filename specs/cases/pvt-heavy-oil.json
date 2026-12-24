@@ -65,6 +65,13 @@
     "undersaturated_columns": ["pressure_kgf_cm2", "viscosity_cp"],
     "undersaturated": [[58.57, 28.84], [65.67, 29.08], [106.09, 31.31], [181.61, 35.8], [246.15, 40.67]]
   },
+  "mexico_at_bubblepoint": {
+    "source": "Y. Antonio Arzapalo et al. (2019), Ingenieria Petrolera 59(2), Table 1; no dead viscosity is printed. M2 is sample 3 above",
+    "url": "https://biblat.unam.mx/hevila/Ingenieriapetrolera/2019/vol59/no2/3.pdf",
+    "independent_of_the_fit": true,
+    "columns": ["sample", "stock_tank_api", "bubblepoint_pressure_psia", "solution_gor_scf_stb", "bubblepoint_viscosity_cp", "temperature_f"],
+    "rows": [["M1", 10.9, 722, 114, 38.7, 235], ["M2", 11.1, 783, 122, 28.7, 253], ["M3", 11.4, 902, 132, 79.0, 219], ["M4", 12.9, 1908, 277, 11.2, 238], ["M5", 13.6, 1849, 272, 10.6, 241], ["M6", 14.0, 2055, 281, 11.1, 243], ["M7", 15.4, 1295, 247, 11.7, 243]]
+  },
   "bitumen": {
     "independent_of_the_fit": true,
     "dead_columns": ["oil", "stock_tank_api", "temperature_c", "viscosity_cp"],
@@ -73,12 +80,12 @@
       "WC-B-B1, WC-B-B2, WC-B-B3, WC-HO-S1": "H. Motahhari (2013), PhD thesis, University of Calgary, Tables E.1-E.4, at 0.1 MPa; B1 to B3 are three samples of one reservoir"
     },
     "dead": [
-      ["MacKay River", 8.33, 70, 1240], ["MacKay River", 8.33, 80, 614], ["MacKay River", 8.33, 90, 329], ["MacKay River", 8.33, 100, 191],
-      ["Christina Lake", 7.24, 70, 1963], ["Christina Lake", 7.24, 80, 952], ["Christina Lake", 7.24, 90, 505], ["Christina Lake", 7.24, 100, 291],
-      ["WC-B-B1", 7.4, 75, 425], ["WC-B-B1", 7.4, 80, 269], ["WC-B-B1", 7.4, 100, 97.6],
-      ["WC-B-B2", 7.4, 75, 460], ["WC-B-B2", 7.4, 100, 121],
-      ["WC-B-B3", 7.2, 75, 538], ["WC-B-B3", 7.2, 100, 142],
-      ["WC-HO-S1", 10.4, 75, 187], ["WC-HO-S1", 10.4, 100, 61.1]
+      ["MacKay River", 8.33, 20, 330472], ["MacKay River", 8.33, 30, 71437], ["MacKay River", 8.33, 40, 20595], ["MacKay River", 8.33, 50, 6988], ["MacKay River", 8.33, 60, 2811], ["MacKay River", 8.33, 70, 1240], ["MacKay River", 8.33, 80, 614], ["MacKay River", 8.33, 90, 329], ["MacKay River", 8.33, 100, 191],
+      ["Christina Lake", 7.24, 20, 673920], ["Christina Lake", 7.24, 30, 142850], ["Christina Lake", 7.24, 40, 37670], ["Christina Lake", 7.24, 50, 12076], ["Christina Lake", 7.24, 60, 4590], ["Christina Lake", 7.24, 70, 1963], ["Christina Lake", 7.24, 80, 952], ["Christina Lake", 7.24, 90, 505], ["Christina Lake", 7.24, 100, 291],
+      ["WC-B-B1", 7.4, 20.6, 66000], ["WC-B-B1", 7.4, 25, 40700], ["WC-B-B1", 7.4, 40, 7280], ["WC-B-B1", 7.4, 50, 2710], ["WC-B-B1", 7.4, 55, 1800], ["WC-B-B1", 7.4, 75, 425], ["WC-B-B1", 7.4, 80, 269], ["WC-B-B1", 7.4, 100, 97.6],
+      ["WC-B-B2", 7.4, 19.4, 89200], ["WC-B-B2", 7.4, 35, 13200], ["WC-B-B2", 7.4, 50, 2930], ["WC-B-B2", 7.4, 75, 460], ["WC-B-B2", 7.4, 100, 121],
+      ["WC-B-B3", 7.2, 19.9, 118000], ["WC-B-B3", 7.2, 50, 3620], ["WC-B-B3", 7.2, 75, 538], ["WC-B-B3", 7.2, 100, 142],
+      ["WC-HO-S1", 10.4, 25, 5000], ["WC-HO-S1", 10.4, 50, 803], ["WC-HO-S1", 10.4, 75, 187], ["WC-HO-S1", 10.4, 100, 61.1]
     ],
     "live_columns": ["oil", "temperature_c", "dead_oil_viscosity_cp", "methane_solution_gor_m3_m3", "viscosity_cp"],
     "live_sources": {

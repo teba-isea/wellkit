@@ -204,7 +204,15 @@ def heavy_oil_state(*, temperature_f, stock_tank_api, gas_specific_gravity,
             co, used['compressibility_per_psi'] = k/p, name
 
     bo = density = None
-    cause = reasons.get('solution_gor_scf_stb') if p <= pb else reasons.get('compressibility_per_psi')
+    if p <= pb:
+        cause = reasons.get('solution_gor_scf_stb')
+    else:
+        cause = reasons.get('compressibility_per_psi')
+        if not cause and supplied_co is None:
+            # Bo integrates K/p from Pb, where it is largest: that end must be in the data too.
+            cause = _reason(name, data, 'compressibility_per_psi', k/pb)
+            if cause:
+                cause += f', at the bubble point of {_number_text(pb)} psia'
     if cause:
         reasons['formation_volume_factor_rb_stb'] = reasons['density_lbm_ft3'] = cause
     else:

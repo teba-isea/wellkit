@@ -76,6 +76,12 @@ def test_errors_printed_for_the_mexican_samples():
 def test_measured_viscosity_of_mexican_sample_3():
     # 2 degF above the data of the set, so only the equations are checked.
     report = DATA["mexico_sample_3"]
+    # The guide states these two misses.
+    assert _dead(HEAVY, 253.04, 11.1) / report["dead_oil_viscosity_cp"] - 1 == pytest.approx(
+        -0.79, abs=0.005)
+    gor = [_solution_gor(HEAVY, pressure * KGF_CM2, 253.04, 11.1, 1.17247) / (5.614583 * rs) - 1
+           for pressure, rs in ((55.05, 21.70), (40.62, 17.14), (27.61, 12.97), (13.69, 8.17))]
+    assert gor == pytest.approx([-0.22, -0.32, -0.43, -0.61], abs=0.006)
     pb, dead = report["bubblepoint_pressure_kgf_cm2"] * KGF_CM2, report["dead_oil_viscosity_cp"]
     at_bubblepoint = report["saturated"][0][1]
     for pressure, measured in report["undersaturated"]:
@@ -113,6 +119,18 @@ def test_documented_independent_errors():
     close(heavy["bubblepoint_pressure"], 21, 14.7, 18.9, 17.4, -36.7, 35.6)
     close(heavy["volume_factor"], 8, 1.2, 1.2, 0.3, 0.7, 1.5)
     close(heavy["density"], 21, -0.5, 1.5, 1.9, -3.2, 6.1)
+    close(heavy["solution_gor"], 21, -11.9, 19.8, 22.7, -30.7, 73.6)
+    lighter = EVALUATION["mexico"](16.5, 22.3)
+    close(lighter["bubblepoint_pressure"], 10, 18.3, 20.7, 23.3, -11.9, 62.5)
+    close(lighter["solution_gor"], 10, -14.9, 18.2, 18.0, -44.3, 16.4)
+    assert {name: round(100 * value) for name, (value,) in
+            EVALUATION["independent_default"]().items()} == {
+        "M1": -55, "M3": -78, "M4": -35, "M5": -37, "M6": -44, "M7": -50}
+    cold = {name: [round(100 * value) for celsius, value in points if celsius <= 55]
+            for name, points in EVALUATION["independent_dead"]("ng_egbogah_1983").items()}
+    assert cold.pop("WC-HO-S1") == [-42, -42]
+    cold = [value for values in cold.values() for value in values]
+    assert (min(cold), max(cold)) == (-96, -37)
     extra = [100 * value for points in EVALUATION["independent_dead"](EXTRA).values()
              for _, value in points]
     assert (len(extra), round(min(extra)), round(max(extra))) == (15, -64, 134)
@@ -200,6 +218,22 @@ def test_little_gas_has_no_basis():
         assert getattr(state, field) is None
         assert "below its lower data limit of 17.31 scf/STB" in state.unavailable_reasons[field]
     assert state.dead_oil_viscosity_cp > 0 and state.bubblepoint_viscosity_cp > 0
+
+
+def test_volume_factor_needs_the_compressibility_from_the_bubble_point_up():
+    # K/p is largest at Pb. Here it is above the data at Pb and inside them at 1000 psia.
+    fluid = black_oil(250, 11, 0.8, 30)
+    k = (-2841.8 + 2.9646 * 30 + 25.5439 * 250 - 1230.5 * 0.8 + 41.91 * 11) / 1e5
+    state = heavy_oil(fluid, pressure_psia=1000, correlation_set=HEAVY)
+    limit = _SETS[HEAVY]["compressibility_per_psi"][1]
+    assert k / 1000 < limit < k / state.bubblepoint_pressure_psia
+    assert state.compressibility_per_psi == pytest.approx(k / 1000, rel=1e-12)
+    for field in ("formation_volume_factor_rb_stb", "density_lbm_ft3"):
+        assert getattr(state, field) is None
+        assert "at the bubble point of" in state.unavailable_reasons[field]
+    given = heavy_oil(fluid, pressure_psia=1000, correlation_set=HEAVY,
+                      above_bubblepoint_compressibility_per_psi=8e-6)
+    assert given.formation_volume_factor_rb_stb > 1 and given.density_lbm_ft3 > 0
 
 
 def test_measured_dead_viscosity_is_used_inside_the_live_data():

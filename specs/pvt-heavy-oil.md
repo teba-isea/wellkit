@@ -106,8 +106,9 @@ Bo = Bob*(Pb/p)^K with co = K/p, or Bob*exp(-co*(p - Pb)) with a co you give.
 - **De Ghetto's live viscosity is left out.** The heavy form is a parabola that turns down
   and becomes negative for dead viscosities inside its own data at low Rs. The extra-heavy
   one can exceed the dead viscosity. Bergman–Sutton is positive, falls with gas and equals
-  the dead oil at Rs = 0. It is not specific to heavy oil: its data go from 6 to 61.7 °API
-  and to 4277 cP of dead oil.
+  the dead oil at Rs = 0. It was chosen for that behaviour, not for accuracy on heavy oil:
+  its data go from 6 to 61.7 °API and to 4277 cP of dead oil. On Mexican sample 3 De Ghetto's
+  form is closer, +78 % against +85 % at Pb and +12 to +67 % against +57 to +86 % below it.
 - **Undersaturated viscosity of the heavy set** starts at 0.9886 of the bubblepoint value,
   so viscosity drops 1.1 % just above Pb. That is the published equation.
 - **Gas gravity** is used as given. The authors correct it to separator conditions when
@@ -129,7 +130,11 @@ range is printed for both classes together.
 | Bubblepoint viscosity, cP | 12.2–295.9 | 2.1–87.7 | viscosity above Pb is `None` |
 | Dead viscosity, cP | 116.3–1386.9 | 7.7–438.1 | extra-heavy viscosity above Pb is `None` |
 | Undersaturated viscosity, cP | 12.6–354.6 | 2.4–126.3 | `None` |
-| Compressibility, 1/psi | 3.02e-6–42.9e-6 | the same | `None`, with Bo and density above Pb |
+| Compressibility at p and at Pb, 1/psi | 3.02e-6–42.9e-6 | the same | Bo and density above Pb are `None` |
+
+Bo above Pb integrates co from Pb, where K/p is largest, so both ends must be inside. With
+little gas and a low Pb it is not, and Bo and density above Pb are `None` unless you give a
+co. The compressibility field itself needs only the value at p.
 
 The samples of the heavy class start at 10.5 °API and end at 22 °API. Reservoir pressures
 of the samples start at 2850 psia (extra-heavy) and 1038 psia (heavy). The undersaturated
@@ -166,16 +171,29 @@ Sutton do not list their samples, so for live viscosity independence is likely, 
 | --- | --- | --- | --- | --- | --- |
 | Pb, 6 to 10 °API | **0** | | | | |
 | Pb, 10.9 to 16.0 °API | 21 | +14.7 | 18.9 | 17.4 | −36.7, +35.6 |
+| Rs at the measured Pb, the same | 21 | −11.9 | 19.8 | 22.7 | −30.7, +73.6 |
 | Bo at Pb, the same | 8 measured | +1.2 | 1.2 | 0.3 | +0.7, +1.5 |
 | Density at Pb, the same | 21 | −0.5 | 1.5 | 1.9 | −3.2, +6.1 |
 | Pb, 16.5 to 22.3 °API | 10 | +18.3 | 20.7 | 23.3 | −11.9, +62.5 |
+| Rs at the measured Pb, the same | 10 | −14.9 | 18.2 | 18.0 | −44.3, +16.4 |
 
 Of the 27 Mexican samples below 16.5 °API, 6 are outside the data and refused: the only
 one below 10 °API (8.76 °API, at 269.6 °F), four hotter than 250.7 °F, and one with a gas
 gravity of 0.685.
 
+Rs falls further behind below Pb. On Mexican sample 3 the heavy equation, computed outside
+the public API, gives 95, 66, 41 and 18 scf/STB at 783, 578, 393 and 195 psia; the report
+has 122, 96, 73 and 46. That is −22, −32, −43 and −61 %.
+
 **Viscosity has too few independent oils for a general accuracy figure.** These are the
-points themselves.
+points themselves. B1 to B3 are one reservoir, so the dead-oil table has four sources.
+
+With no measured dead oil, the viscosity at Pb was low on all six oils inside the data:
+
+| Oil of Arzápalo et al. | M1 | M3 | M4 | M5 | M6 | M7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| °API | 10.9 | 11.4 | 12.9 | 13.6 | 14.0 | 15.4 |
+| Error | −55 | −78 | −35 | −37 | −44 | −50 |
 
 | Dead viscosity | °API | Error at each temperature |
 | --- | --- | --- |
@@ -185,6 +203,7 @@ points themselves.
 | WC-B-B2 bitumen, same reservoir | 7.4 | 167 °F +18, 212 °F +89 |
 | WC-B-B3 bitumen, same reservoir | 7.2 | 167 °F +5, 212 °F +66 |
 | WC-HO-S1 heavy oil | 10.4 | 167 °F −36, 212 °F −8 |
+| Mexican sample 3, computed outside the public API: 2 °F above the data | 11.1 | 253 °F −79 |
 
 Arzápalo et al. report the heavy dead-oil equation 65 % low on average on 7 Mexican oils
 of 10.9 to 15.4 °API at 219 to 253 °F. That is their figure. At least five of those oils
@@ -206,19 +225,31 @@ measured one; both were computed outside the public API. A co that high makes Bo
 1.6 % low at 1700 psia. Pass a measured co if you have one.
 
 Below 131 °F no set answers. At 68 to 104 °F the extra-heavy equation would be up to 90 %
-low on the bitumens above.
+low on the bitumens above. Ng–Egbogah does answer there through `oil_dead_viscosity`,
+because its published data are 5 to 58 °API from 59 °F, and it is no better:
+
+| Ng–Egbogah | °API | Error |
+| --- | --- | --- |
+| MacKay River | 8.33 | 68 °F −95, 86 °F −93, 104 °F −90, 122 °F −85, 140 °F −78, 158 °F −68, 176 °F −54 |
+| Christina Lake | 7.24 | 68 °F −96, 86 °F −94, 104 °F −91, 122 °F −87, 140 °F −80, 158 °F −70, 176 °F −58 |
+| WC-B-B1 | 7.4 | 69 °F −64, 77 °F −68, 104 °F −59, 122 °F −44, 131 °F −37, 167 °F +8, 176 °F +42 |
+| WC-B-B2 | 7.4 | 67 °F −68, 95 °F −65, 122 °F −49, 167 °F 0 |
+| WC-B-B3 | 7.2 | 68 °F −75, 122 °F −55, 167 °F −9 |
+| WC-HO-S1 | 10.4 | 77 °F −42, 122 °F −42, 167 °F −8 |
 
 ### On the data of the fit
 
 These are De Ghetto's own samples. The numbers show how well the equations follow them, not
-how they predict another oil. Bergman and Sutton also cite De Ghetto's data. Viscosity with
-gas uses the measured dead oil and the correlated Pb.
+how they predict another oil. Bergman and Sutton also cite De Ghetto's data. Where the
+row does not say otherwise, viscosity with gas uses the measured dead oil and the correlated Pb.
 
 | Property | 6 to 10 °API | Above 10 to 16.5 °API |
 | --- | --- | --- |
 | Pb | n 12, mean −0.5, absolute 7.7, SD 11.5, −31 to +14 | n 12, mean −7.9, absolute 15.4, SD 24.2, −73 to +14 |
 | Bo at Pb | n 12, mean +2.9, absolute 2.9, SD 1.6 | n 12, mean +1.1, absolute 1.2, SD 1.3 |
 | Dead viscosity | n 16, mean +14.6, absolute 34.5, SD 76.1, −34 to +291 | n 19, mean −31.6, absolute 44.6, SD 42.6, −82 to +43 |
+| Rs at the measured Pb | n 11, mean +2.3, absolute 10.3, SD 17.7 | n 10, mean +0.2, absolute 10.2, SD 13.2 |
+| Bubblepoint viscosity, nothing measured | n 12, mean −4.6, absolute 40.9, SD 60.0, −54 to +170 | n 12, mean −15.8, absolute 30.2, SD 37.4, −73 to +42 |
 | Bubblepoint viscosity | n 12, mean −16.1, absolute 18.4, SD 16.3 | n 12, mean +5.9, absolute 16.9, SD 22.5 |
 | Reservoir viscosity | n 12, mean −11.7, absolute 13.8, SD 12.8 | n 11, mean +5.8, absolute 16.0, SD 20.9 |
 

@@ -172,18 +172,21 @@ Pb and Rs, dead and undersaturated viscosity and co come from the set. Bo is Al-
 | --- | --- | --- |
 | Pb, 6 to 10 °API | **None found** | Unknown |
 | Pb, 10.9 to 16.0 °API | 21 Mexican oils | Mean +15 %, mean absolute 19 %, SD 17 %, from −37 % to +36 % |
-| Bo at Pb, same oils | 8 | Mean +1.2 %, SD 0.3 % |
-| Density at Pb, same oils | 21 | Mean −0.5 %, mean absolute 1.5 %, SD 1.9 % |
-| Dead viscosity, extra-heavy set | 15 points of 5 bitumens, 7.2 to 8.3 °API | From −64 % to +134 % |
+| Rs at the measured Pb, same oils | 21 | Mean −12 %, mean absolute 20 %, SD 23 %, from −31 % to +74 % |
+| Pb, 16.5 to 22.3 °API | 10 Mexican oils | Mean +18 %, mean absolute 21 %, SD 23 %, from −12 % to +63 % |
+| Bo at Pb, 10.9 to 16.0 °API | 8 | Mean +1.2 %, SD 0.3 % |
+| Density at Pb, 10.9 to 16.0 °API | 21 | Mean −0.5 %, mean absolute 1.5 %, SD 1.9 % |
+| Viscosity at Pb, nothing measured | 6 Mexican oils, 10.9 to 15.4 °API | **Low on all six, from −78 % to −35 %** |
+| Dead viscosity, extra-heavy set | 15 points of 5 bitumens from 3 sources, 7.2 to 8.3 °API | From −64 % to +134 % |
 | Dead viscosity, heavy set | 2 points of 1 oil, 10.4 °API | −36 % and −8 % |
 | Viscosity with gas, from a measured dead oil | 5 points of 1 Mexican oil, 11.1 °API | From +57 % to +86 % |
 | The same | 9 points of 3 bitumens with methane | From −19 % to +13 % |
 
-**Viscosity can be wrong by a factor of two or more.** The independent evidence is a handful of oils, too few for a general accuracy figure. Others measured the heavy dead-oil equation 65 % low on average on 7 Mexican oils. If you have a measured dead-oil viscosity at the reservoir temperature, pass it as `dead_oil_viscosity_cp`.
+**Correlated viscosity can be wrong by a factor of about five.** The independent evidence is a handful of oils, too few for a general accuracy figure. Others measured the heavy dead-oil equation 65 % low on average on 7 Mexican oils. The oil with a full report, 11.1 °API at 253 °F, is 2 °F outside the data: there the dead viscosity would be 31 cP where 148 was measured (−79 %), and Rs falls from 22 % low at Pb to 61 % low at 195 psia. If you have a measured dead-oil viscosity at the reservoir temperature, pass it as `dead_oil_viscosity_cp`.
 
 On De Ghetto's own samples, which the set was fitted on, the mean absolute error is 8 % (6 to 10 °API, 12 samples) and 15 % (above 10 to 16.5 °API, 12 samples) for Pb, and 34 % (16 samples) and 45 % (19 samples) for dead viscosity. That shows how well it follows its own data, not how it predicts another oil. The specification has the full tables.
 
-The correlated co was 2 to 5 times the measured one on the only full report found, which makes Bo up to 1.6 % low there. `above_bubblepoint_compressibility_per_psi` takes a measured co.
+The correlated co was 2 to 5 times the measured one on the only full report found, which makes Bo up to 1.6 % low there. `above_bubblepoint_compressibility_per_psi` takes a measured co. With little gas and a low Pb, the correlated co at Pb is outside its data, and Bo and density above Pb are `None` unless you give one.
 
 The result does not tell you whether the oil foams, carries water or diluent, or stops behaving as a Newtonian liquid. It uses one gas gravity, without separator correction. With the heavy set, viscosity drops 1.1 % just above Pb: the published equation does not meet the value at Pb.
 
@@ -220,6 +223,8 @@ It returns the viscosity of oil without gas from the correlation you name, and r
 | `"beggs_robinson_1975"` | 70–295 °F | 16–58 °API |
 | `"de_ghetto_1995_heavy"` | 131.4–250.7 °F | above 10–22.3 °API |
 | `"de_ghetto_1995_extra_heavy"` | 147.9–221.7 °F | 6–10 °API |
+
+**For heavy oil below 131 °F only Ng–Egbogah answers, and it is far too low.** On five bitumens of 7.2 to 8.3 °API at 67 to 131 °F it was 37 to 96 % low, up to 25 times. At 10.4 °API it was 42 % low at 77 and 122 °F. Do not use it there in place of a measurement.
 
 Beggs–Robinson was compared with 78 measured oils of 16.5 to 45 °API at 176 to 295 °F that are not in its fit: mean −22 %, mean absolute 34 %, SD 33 %, from −77 % to +70 %. From 16.5 to 22.3 °API it was low on all 17, by 57 % on average.
 
