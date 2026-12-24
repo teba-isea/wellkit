@@ -4,21 +4,14 @@ Expected numbers are copied from the sources named in specs/cases/pvt-sour-gas.j
 """
 import json
 import runpy
-import statistics
-import warnings
 from math import inf, nan
 from pathlib import Path
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, call, fluids
+from wellkit import WellkitError, dumps, fluids, loads
 from wellkit._kernels.pvt.gas_sour import _wichert_aziz
-
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
-    from wellkit.fluids import sour_gas
-
-pytestmark = pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
+from wellkit.fluids import sour_gas
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "specs/cases/pvt-sour-gas.json").read_text(encoding="utf-8"))
@@ -36,6 +29,12 @@ def rejected(**changes):
 
 
 # Printed values.
+
+def test_public_adjustment_matches_both_printed_examples():
+    # Half of the third decimal, plus the double rounding of the lecture.
+    for computed, printed in EVALUATION["adjustments"]():
+        assert computed == pytest.approx(printed, abs=6e-4)
+
 
 def test_adjustment_printed_by_the_lecture():
     _, _, tpc, ppc, co2, h2s, epsilon, temperature, pressure = DATA["adjustment"]["rows"][0]
@@ -58,7 +57,7 @@ def test_without_impurities_it_is_the_sweet_gas():
     given = dict(gas_specific_gravity=0.7, pressure_psia=2000, temperature_f=180)
     sour, sweet = sour_gas(**given, **SWEET), fluids.gas_from_gravity(**given)
     shared = set(sour.__dataclass_fields__) & set(sweet.__dataclass_fields__)
-    assert len(shared) == 19 and sour.viscosity_cp is not None
+    assert len(shared) == 16
     assert {name: getattr(sour, name) for name in shared} == {
         name: getattr(sweet, name) for name in shared}
     assert sour.hydrocarbon_specific_gravity == 0.7 and sour.wichert_aziz_adjustment_r == 0
@@ -133,14 +132,13 @@ def test_z_against_other_measurements():
         assert (result["lowest"], result["highest"]) == pytest.approx((low, high), abs=0.051)
 
 
-def test_viscosity_against_davani():
-    errors = EVALUATION["viscosity"]()
-    for gas, n, mean, low, high in (((0, 0.05), 27, -6.8, -11.3, -2.3),
-                                    ((0, 0.1), 27, -7.5, -11.9, -2.3),
-                                    ((0.1, 0), 18, -11.5, -15.8, -3.1)):
-        assert len(errors[gas]) == n
-        assert (statistics.mean(errors[gas]), min(errors[gas]), max(errors[gas])) == (
-            pytest.approx((mean, low, high), abs=0.051))
+def test_compressibility_against_the_slope_of_measured_z():
+    for other, n, size, low, high in (("co2", 66, 1.06, -3.32, 2.19), ("n2", 14, 1.35, 0.27, 2.32),
+                                       ("h2s", 6, 3.51, 0.44, 5.65)):
+        result = summary(EVALUATION["compressibility"](other))
+        assert result["n"] == n
+        assert [result[key] for key in ("mean_absolute", "lowest", "highest")] == pytest.approx(
+            [size, low, high], abs=0.0051)
 
 
 # Physical identities.
@@ -158,21 +156,6 @@ def test_state_is_consistent():
     assert state.dz_dp_per_psi == pytest.approx((above - below) / (2 * step), rel=1e-6)
     assert state.compressibility_per_psi == pytest.approx(
         1 / 2000 - state.dz_dp_per_psi / state.z_factor, rel=1e-12)
-
-
-# Viscosity only where it was measured.
-
-@pytest.mark.parametrize("changes, reason", [
-    (dict(h2s_mole_fraction=1e-6), "h2s_mole_fraction above 0"),
-    (dict(co2_mole_fraction=0.101), "co2_mole_fraction above 0.1"),
-    (dict(n2_mole_fraction=0.101), "n2_mole_fraction above 0.1"),
-    (dict(temperature_f=99), "temperature_f = 99 degF"),
-    (dict(gas_specific_gravity=0.8), "molar_mass_g_mol")])
-def test_viscosity_reasons(changes, reason):
-    base = SAMPLE | SWEET | dict(gas_specific_gravity=0.7)
-    assert sour_gas(**base).viscosity_unavailable_reason is None
-    state = sour_gas(**base | changes)
-    assert state.viscosity_cp is None and reason in state.viscosity_unavailable_reason
 
 
 # Limits.
@@ -211,6 +194,8 @@ def test_not_a_number(name, value):
     assert (error.code, error.field) == ("invalid_number", name)
 
 
-def test_experimental():
-    assert fluids.sour_gas.__stability__ == "experimental"
-    assert call("fluids.sour_gas", {})["ok"] is False
+def test_stable_without_a_viscosity():
+    assert fluids.sour_gas.__stability__ == fluids.SourGasState.__stability__ == "stable"
+    state = sour_gas(**SAMPLE)
+    assert loads(dumps(state)) == state
+    assert not [name for name in state.__dataclass_fields__ if "viscosity" in name]

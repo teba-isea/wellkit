@@ -27,7 +27,7 @@ try:
 except WellkitError as error:
     print(error)
 
-# Above 176 degF oil() has no dead viscosity of its own. Name a correlation or measure it.
+# Above 176 degF oil() has no dead viscosity of its own. Measure it, or name a correlation.
 hot = fluids.BlackOil(temperature_f=220, stock_tank_api=30, gas_specific_gravity=0.75,
                       solution_gor_at_bubblepoint_scf_stb=350)
 dead = fluids.oil_dead_viscosity(stock_tank_api=30, temperature_f=220,

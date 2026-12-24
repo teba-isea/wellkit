@@ -69,15 +69,9 @@ curve, their readings and what was found when the pump was pulled would promote 
 declares `b`. `wellkit.decline.fit_cumulative_time` is stable with a declared `b`.
 The other options are [deprecated](#deprecated-decline-options).
 
-`wellkit.fluids.heavy_oil` and `oil_dead_viscosity` warn when first accessed.
-Independent measurements of heavy-oil viscosity were found for few oils, and none of
-bubblepoint below 10 °API inside the data. More of either would promote them.
-`wellkit.fluids.oil` is stable without `dead_oil_viscosity_cp`. With it, `oil` warns
-once and `wellkit.call` rejects it with `experimental_operation`; `null` is accepted.
-
-`wellkit.fluids.sour_gas` warns when first accessed. Its largest set of measurements is
-probably the one the method was fitted to, and none was found of the viscosity of a gas
-with H₂S. Independent measurements of Z above 15 % H₂S would promote it.
+`wellkit.fluids.heavy_oil` warns when first accessed. Independent measurements of
+heavy-oil viscosity were found for few oils, and none of bubblepoint below 10 °API
+inside the data. More of either would promote it.
 
 ### Monthly and interval rate fits
 
@@ -198,11 +192,7 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.decline.fit_rate_time` | With `method="ransac"` |
 | `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.fluids.HeavyOilState` | Entire export |
-| `wellkit.fluids.SourGasState` | Entire export |
 | `wellkit.fluids.heavy_oil` | Entire export |
-| `wellkit.fluids.oil` | With `dead_oil_viscosity_cp` |
-| `wellkit.fluids.oil_dead_viscosity` | Entire export |
-| `wellkit.fluids.sour_gas` | Entire export |
 | `wellkit.reservoir.AquiferInflux` | Stable export |
 | `wellkit.reservoir.AquiferInfluxSample` | Stable export |
 | `wellkit.reservoir.AquiferResponse` | Stable export |

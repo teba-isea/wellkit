@@ -68,8 +68,10 @@ schema = 1
 "fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
 "fluids.gas_z_kareem" = 1
-"fluids.oil" = 1
+"fluids.oil" = 2
 "fluids.oil_bubblepoint" = 1
+"fluids.oil_dead_viscosity" = 1
+"fluids.sour_gas" = 1
 "fluids.water" = 1
 "fluids.water_saturated_volumetrics_mccain" = 1
 "fluids.water_solution_gas_mccain" = 1
@@ -182,10 +184,7 @@ schema = 1
 "decline.SmoothTHM" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
-"fluids.SourGasState" = "experimental"
 "fluids.heavy_oil" = "experimental"
-"fluids.oil_dead_viscosity" = "experimental"
-"fluids.sour_gas" = "experimental"
 "reservoir.AquiferInflux" = "stable"
 "reservoir.AquiferInfluxSample" = "stable"
 "reservoir.AquiferResponse" = "stable"
@@ -272,7 +271,6 @@ schema = 1
 "decline.fit_interval_rate" = ["With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"fluids.oil" = ["With `dead_oil_viscosity_cp`"]
 "reservoir.fit" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
 "reservoir.forecast" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
 "reservoir.productivity" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
@@ -670,7 +668,7 @@ contracts = [
 purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named correlation"
 example = "examples/heavy_oil.py"
 routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
-contracts = ["pvt-heavy-oil"]
+contracts = ["pvt-heavy-oil", "pvt-dead-oil-viscosity"]
 
 [workflows.gas_in_place]
 purpose = "Properties of a gas with CO2, H2S or N2, and gas in place from p/z"

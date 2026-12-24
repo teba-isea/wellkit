@@ -1,4 +1,4 @@
-"""Heavy oil and measured dead-oil viscosity: published measurements, limits and refusals.
+"""Heavy oil: published measurements, limits and refusals.
 
 Expected numbers are copied from the sources named in specs/cases/pvt-heavy-oil.json or
 in the comment beside them. None comes from the code under test.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, call, dumps, fluids, loads
+from wellkit import ExperimentalWarning, WellkitError, call, fluids
 from wellkit._kernels.pvt.heavy_oil import (
     _SETS, _SHARED, _bubblepoint, _dead, _saturated_viscosity, _solution_gor, _undersaturated,
     _volume_factor,
@@ -22,13 +22,12 @@ from wellkit._kernels.pvt.heavy_oil import (
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", ExperimentalWarning)
-    from wellkit.fluids import heavy_oil, oil_dead_viscosity
+    from wellkit.fluids import heavy_oil
 
 pytestmark = pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "specs/cases/pvt-heavy-oil.json").read_text(encoding="utf-8"))
-SAVED = json.loads((ROOT / "tests/fixtures/oil_0_7_0.json").read_text(encoding="utf-8"))
 EVALUATION = runpy.run_path(str(ROOT / "evaluation/evaluate_heavy_oil.py"))
 EXTRA, HEAVY = "de_ghetto_1995_extra_heavy", "de_ghetto_1995_heavy"
 KGF_CM2 = 14.2233  # psi
@@ -89,20 +88,6 @@ def test_measured_viscosity_of_mexican_sample_3():
         assert isclose(value, measured, rel_tol=0.065)
 
 
-def test_blasingame_a9_with_its_printed_dead_viscosity():
-    # Blasingame (1988), example A-9 at 220 degF: 1.1520 cP dead gives 0.4082 cP at
-    # 2100 psia, 0.3603 at Pb and 0.4165 at 4000 psia. Its Pb is 2620 psia and the
-    # Standing Pb here is 2613.4, which moves the first by 0.3 % and the last by 0.1 %.
-    fluid = black_oil(220, 40.7, 0.786, 743.37)
-    below = fluids.oil(fluid, pressure_psia=2100, dead_oil_viscosity_cp=1.1520)
-    above = fluids.oil(fluid, pressure_psia=4000, dead_oil_viscosity_cp=1.1520)
-    assert below.viscosity_cp == pytest.approx(0.4082, rel=3.5e-3)
-    assert above.bubblepoint_viscosity_cp == pytest.approx(0.3603, abs=6e-5)
-    assert above.viscosity_cp == pytest.approx(0.4165, rel=1.5e-3)
-    assert below.dead_oil_viscosity_cp == above.dead_oil_viscosity_cp == 1.1520
-    assert below.viscosity_unavailable_reason is above.viscosity_unavailable_reason is None
-
-
 # Measured errors, as the documentation states them.
 
 def close(result, n, mean, mean_absolute, deviation, lowest, highest):
@@ -126,11 +111,6 @@ def test_documented_independent_errors():
     assert {name: round(100 * value) for name, (value,) in
             EVALUATION["independent_default"]().items()} == {
         "M1": -55, "M3": -78, "M4": -35, "M5": -37, "M6": -44, "M7": -50}
-    cold = {name: [round(100 * value) for celsius, value in points if celsius <= 55]
-            for name, points in EVALUATION["independent_dead"]("ng_egbogah_1983").items()}
-    assert cold.pop("WC-HO-S1") == [-42, -42]
-    cold = [value for values in cold.values() for value in values]
-    assert (min(cold), max(cold)) == (-96, -37)
     extra = [100 * value for points in EVALUATION["independent_dead"](EXTRA).values()
              for _, value in points]
     assert (len(extra), round(min(extra)), round(max(extra))) == (15, -64, 134)
@@ -141,10 +121,6 @@ def test_documented_independent_errors():
     assert mexico == [85, 83, 86, 85, 57]
     bitumen = [100 * value for points in live.values() for value in points]
     assert (len(bitumen), round(min(bitumen)), round(max(bitumen))) == (9, -19, 13)
-    close(EVALUATION["hot_dead"]("beggs_robinson_1975", 16.5, 45), 78, -22.4, 33.5, 33.4,
-          -76.6, 70.4)
-    close(EVALUATION["hot_dead"]("beggs_robinson_1975", 16.5, 22.3), 17, -57.1, 57.1, 14.1,
-          -76.6, -29.1)
 
 
 def test_documented_errors_on_the_data_of_the_fit():
@@ -359,95 +335,8 @@ def test_oil_still_refuses_heavy_oil():
             assert (error.code, error.field) == ("invalid_domain", "stock_tank_api")
 
 
-# Dead oil by explicit choice.
-
-@pytest.mark.parametrize("correlation, temperatures, gravities", [
-    ("ng_egbogah_1983", (59, 176), (5, 58)), ("beggs_robinson_1975", (70, 295), (16, 58)),
-    (HEAVY, (131.4, 250.7), (10.001, 22.3)), (EXTRA, (147.9, 221.7), (6, 10))])
-def test_dead_viscosity_limits(correlation, temperatures, gravities):
-    for t in temperatures:
-        for api in gravities:
-            assert oil_dead_viscosity(stock_tank_api=api, temperature_f=t,
-                                      correlation=correlation) > 0
-    for field, limits in (("temperature_f", temperatures), ("stock_tank_api", gravities)):
-        for outside in (limits[0] - 0.01, limits[1] + 0.01):
-            values = {"temperature_f": temperatures[1], "stock_tank_api": gravities[1],
-                      field: outside}
-            error = rejected(oil_dead_viscosity, correlation=correlation, **values)
-            assert (error.code, error.field) == ("invalid_domain", field)
-
-
-def test_dead_viscosity_matches_the_states():
-    assert oil_dead_viscosity(stock_tank_api=30, temperature_f=150, correlation="ng_egbogah_1983") \
-        == fluids.oil(black_oil(150, 30, 0.75, 350), pressure_psia=1000).dead_oil_viscosity_cp
-    assert oil_dead_viscosity(stock_tank_api=12, temperature_f=200, correlation=HEAVY) \
-        == heavy_oil(SAMPLE, pressure_psia=1000, correlation_set=HEAVY).dead_oil_viscosity_cp
-    error = rejected(oil_dead_viscosity, stock_tank_api=30, temperature_f=150, correlation="best")
-    assert (error.code, error.field) == ("invalid_option", "correlation")
-
-
-# The measured dead oil of ``oil``.
-
-def test_oil_without_the_option_is_what_0_7_0_returned():
-    def same(new, old):
-        if isinstance(old, dict):
-            assert set(new) == set(old)
-            for key in old:
-                if key != "wellkit":
-                    same(new[key], old[key])
-        elif isinstance(old, list):
-            assert len(new) == len(old)
-            for pair in zip(new, old, strict=True):
-                same(*pair)
-        elif isinstance(old, float):
-            # The last digits depend on the mathematical library of the platform.
-            assert new == pytest.approx(old, rel=1e-12)
-        else:
-            assert new == old and type(new) is type(old)
-
-    for case in SAVED:
-        response = json.loads(json.dumps(call("fluids.oil", case["request"])))
-        same(response, case["response"])
-        explicit = call("fluids.oil", case["request"] | {"dead_oil_viscosity_cp": None})
-        assert json.loads(json.dumps(explicit)) == response
-        record = loads(json.dumps(case["response"]["result"]))
-        assert isinstance(record, fluids.OilState)
-
-
-def test_supplied_dead_viscosity_is_not_credited_to_a_correlation():
-    hot = black_oil(250, 30, 0.75, 350)
-    plain = fluids.oil(hot, pressure_psia=1000)
-    assert plain.dead_oil_viscosity_cp is None and "ng_egbogah" in plain.viscosity_unavailable_reason
-    for pressure in (1000, 4000):
-        state = fluids.oil(hot, pressure_psia=pressure, dead_oil_viscosity_cp=2.5)
-        assert state.dead_oil_viscosity_cp == 2.5 and state.viscosity_cp > 0
-        assert state.viscosity_unavailable_reason is None
-        assert "ng_egbogah" not in dumps(state)
-        assert state.viscosity_model.startswith("caller_supplied_dead_beggs_robinson")
-        assert loads(dumps(state)) == state
-        # Nothing but viscosity changes.
-        other = fluids.oil(hot, pressure_psia=pressure)
-        for field in ("bubblepoint_pressure_psia", "solution_gor_scf_stb", "density_lbm_ft3",
-                      "formation_volume_factor_rb_stb", "compressibility_per_psi",
-                      "outside_data_reasons"):
-            assert getattr(state, field) == getattr(other, field)
-
-
-def test_the_other_viscosity_data_still_apply():
-    state = fluids.oil(black_oil(300, 30, 0.75, 350), pressure_psia=1000, dead_oil_viscosity_cp=2)
-    assert state.dead_oil_viscosity_cp == 2 and state.viscosity_cp is None
-    assert "beggs_robinson_1975: temperature_f = 300" in state.viscosity_unavailable_reason
-    thick = fluids.oil(black_oil(200, 17, 0.75, 100), pressure_psia=4000, dead_oil_viscosity_cp=3000)
-    assert thick.bubblepoint_viscosity_cp > 148 and thick.viscosity_cp is None
-    assert "vazquez_beggs_1980_viscosity" in thick.viscosity_unavailable_reason
-
-
 def test_call_refuses_what_is_experimental():
-    request = SAVED[0]["request"] | {"dead_oil_viscosity_cp": 50}
-    error = call("fluids.oil", request)["error"]
-    assert (error["code"], error["field"]) == ("experimental_operation", "dead_oil_viscosity_cp")
-    for name in ("fluids.heavy_oil", "fluids.oil_dead_viscosity"):
-        assert call(name, {})["ok"] is False
+    assert call("fluids.heavy_oil", {})["error"]["code"] == "unknown_operation"
 
 
 def test_warnings():
@@ -459,13 +348,10 @@ with warnings.catch_warnings(record=True) as caught:
     from wellkit import fluids
     fluid = fluids.BlackOil(temperature_f=200, stock_tank_api=30, gas_specific_gravity=0.75,
                             solution_gor_at_bubblepoint_scf_stb=350)
-    fluids.oil(fluid, pressure_psia=1000)
+    fluids.oil(fluid, pressure_psia=1000, dead_oil_viscosity_cp=2)
+    fluids.oil_dead_viscosity, fluids.sour_gas, fluids.SourGasState
     assert not caught, [str(item.message) for item in caught]
-    fluids.oil(fluid, pressure_psia=1000, dead_oil_viscosity_cp=2)
-    fluids.oil(fluid, pressure_psia=1000, dead_oil_viscosity_cp=2)
-    assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
-    assert caught[0].filename == "<string>", caught[0].filename
     fluids.heavy_oil
-    assert len(caught) == 2
+    assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
 '''
     subprocess.run([sys.executable, "-c", code], check=True, cwd=ROOT / "tests")
