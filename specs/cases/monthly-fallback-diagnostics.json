@@ -1,0 +1,17 @@
+{
+  "oracle": "Daily rates in bbl/d, one per month from January 2024, multiplied by the days of each month. The expected codes were worked by hand from the rules in monthly-assumed-decline.md. With six months at 90 bbl/d the limit of last_month_low is 90/1.5 = 60 bbl/d. Each pair differs in one input.",
+  "cases": [
+    {"id": "zero_last_report", "rates": [90, 90, 90, 90, 90, 90, 90, 0], "codes": ["last_report_zero", "last_month_low"]},
+    {"id": "small_last_report", "rates": [90, 90, 90, 90, 90, 90, 90, 1], "codes": ["last_month_low"]},
+    {"id": "zero_after_zeros_is_not_low", "rates": [90, 0, 0, 0, 0, 0, 0, 0], "codes": ["last_report_zero"]},
+    {"id": "under_the_limit", "rates": [90, 90, 90, 90, 90, 90, 90, 59.9], "codes": ["last_month_low"]},
+    {"id": "at_the_limit", "rates": [90, 90, 90, 90, 90, 90, 90, 60], "codes": []},
+    {"id": "seventh_report_back_is_not_used", "rates": [900, 90, 90, 40, 40, 40, 90, 60], "codes": []},
+    {"id": "six_reports_skip_a_missing_month", "rates": [90, 90, 90, 90, null, 50, 50, 59], "codes": ["last_month_low"]},
+    {"id": "one_report", "rates": [90], "codes": []},
+    {"id": "two_months_old", "rates": [90, 90, 90, 90, 90, 90, 90, 90], "months_after_last_report": 2, "codes": []},
+    {"id": "three_months_old", "rates": [90, 90, 90, 90, 90, 90, 90, 90], "months_after_last_report": 3, "codes": ["last_report_old"]},
+    {"id": "six_months_ahead", "rates": [90, 90, 90, 90, 90, 90, 90, 90], "months": 6, "codes": []},
+    {"id": "seven_months_ahead", "rates": [90, 90, 90, 90, 90, 90, 90, 90], "months": 7, "codes": ["beyond_tested_horizon"]}
+  ]
+}

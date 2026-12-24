@@ -1,0 +1,146 @@
+"""The codes, JSON form and former names of the monthly forecast with fallback."""
+
+import json
+import pickle
+from calendar import monthrange
+from datetime import date
+from pathlib import Path
+from runpy import run_path
+from unittest.mock import patch
+
+import pytest
+
+from wellkit import WellkitError, call, decline, dumps, loads, production
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = json.loads((ROOT / "specs/cases/monthly-fallback-diagnostics.json").read_text())["cases"]
+EVAL = run_path(str(ROOT / "evaluation/evaluate_monthly_starting_rate.py"))
+METHODS = ("recommended", "lease_scaled", "average", "auto", "fixed")
+
+
+def month_end(month):
+    return date(2024, month, monthrange(2024, month)[1])
+
+
+def volumes(rates):
+    return [decline.MonthlyVolume(date(2024, month, 1), rate * monthrange(2024, month)[1])
+            for month, rate in enumerate(rates, 1) if rate is not None]
+
+
+def of_well(method="recommended"):
+    history, _ = EVAL["reference"](1000)
+    return production.forecast_monthly_with_fallback(history, as_of=EVAL["AS_OF"], months=6, method=method)
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
+def test_codes_of_the_history_and_the_request(case, method):
+    last, old = len(case["rates"]), case.get("months_after_last_report", 0)
+    result = production.forecast_monthly_with_fallback(
+        volumes(case["rates"]), as_of=month_end(last + old), months=case.get("months", 1), method=method
+    )
+    assert result.diagnostics == tuple(case["codes"])
+    assert result.last_observed.month == date(2024, last, 1)
+    assert result.months_since_last_observation == old
+
+
+def test_row_order_and_later_months_do_not_change_the_codes():
+    rows = volumes([90] * 7 + [59, 900])
+    result = production.forecast_monthly_with_fallback(reversed(rows), as_of=month_end(8), months=1)
+    assert result.diagnostics == ("last_month_low",)
+    assert result.last_observed == rows[7]
+
+
+@pytest.mark.parametrize("method", ["recommended", "average"])
+def test_kept_fixed_fit_only_when_the_second_solve_fails(method):
+    import scipy.optimize
+
+    solve, calls = scipy.optimize.least_squares, []
+
+    def fail_second(*args, **options):
+        calls.append(args)
+        if len(calls) == 2:
+            raise ValueError("synthetic solver refusal")
+        return solve(*args, **options)
+
+    assert "kept_fixed_fit" not in of_well(method).diagnostics
+    with patch("scipy.optimize.least_squares", fail_second):
+        kept = of_well(method)
+    assert kept.diagnostics == ("kept_fixed_fit",)
+    assert kept.kept_fixed_fit_reason == "fit_failed"
+    assert kept.curve_parameters == of_well("fixed").curve_parameters
+
+
+def test_parameters_at_a_limit():
+    """An exponential decline has b = 0, under the fitted range of 0.5 to 1.5. The other curve has b = 1."""
+    limited = of_well()
+    assert ("final_b", "lower") in limited.parameters_at_bound
+    assert dict(limited.curve_parameters)["final_b"] == pytest.approx(0.5, abs=1e-6)
+    history, _ = EVAL["segmented_reference"](EVAL["CASE"]["very_large"]["q0_bbl_day"])
+    inside = production.forecast_monthly_with_fallback(history, as_of=EVAL["AS_OF"], months=6)
+    assert inside.parameters_at_bound == ()
+    assert dict(inside.curve_parameters)["final_b"] == pytest.approx(1, abs=0.01)
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("rates", [
+    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10, 100],
+], ids=["fit", "assumed_decline", "last_rate"])
+def test_json_round_trip(rates, method):
+    result = production.forecast_monthly_with_fallback(
+        volumes(rates), as_of=month_end(len(rates)), months=3, method=method
+    )
+    loaded = loads(dumps(result))
+    assert loaded == result
+    assert dumps(loaded) == dumps(result)
+    assert "detail" not in dumps(result)
+    assert result.detail is not None
+    assert loaded.detail is loaded.kept_fixed_fit_reason is None
+
+
+def test_pickle_keeps_the_detail_and_refuses_the_former_record():
+    result = of_well()
+    restored = pickle.loads(pickle.dumps(result))
+    assert (restored, restored.detail) == (result, result.detail)
+    former = object.__new__(production.MonthlyFallbackForecast)
+    with pytest.raises(WellkitError) as caught:
+        former.__setstate__({"source": "fit", "forecast": (), "fit_failure_code": None,
+                             "fit_failure_message": None, "detail": None, "kept_fixed_fit_reason": None})
+    assert caught.value.code == "unsupported_serialization"
+
+
+@pytest.mark.parametrize("choice", METHODS[1:])
+def test_former_option_warns_and_gives_the_same_result(choice):
+    history, _ = EVAL["reference"](1000)
+    request = {"as_of": EVAL["AS_OF"], "months": 6}
+    with pytest.warns(DeprecationWarning, match="use method") as caught:
+        former = production.forecast_monthly_with_fallback(history, starting_rate_range=choice, **request)
+    assert caught[0].filename == __file__
+    named = of_well(choice)
+    assert (former, former.detail) == (named, named.detail)
+
+
+def test_former_option_accepts_only_its_former_values():
+    request = {"as_of": EVAL["AS_OF"], "months": 6}
+    with pytest.warns(DeprecationWarning), pytest.raises(WellkitError) as caught:
+        production.forecast_monthly_with_fallback([], starting_rate_range="recommended", **request)
+    assert caught.value.code == "invalid_starting_rate_range"
+    with pytest.raises(TypeError, match="both method and its old name"):
+        production.forecast_monthly_with_fallback([], starting_rate_range="auto", method="auto", **request)
+
+
+@pytest.mark.parametrize(("method", "fitted", "used", "notice"), [
+    ("lease_scaled", True, "lease_scaled", "Added wells"),
+    ("fixed", True, "fixed", "Added wells"),
+    ("average", False, None, "not a decline curve"),
+])
+def test_former_members_still_answer_after_loading(method, fitted, used, notice):
+    loaded = loads(dumps(of_well(method)))
+    with pytest.warns(DeprecationWarning) as caught:
+        assert (loaded.fitted, loaded.starting_rate_range) == (fitted, used)
+        assert notice in loaded.notice
+    assert [warning.filename for warning in caught] == [__file__] * 3
+
+
+def test_call_does_not_offer_the_experimental_operation():
+    assert call("production.forecast_monthly_with_fallback", {})["error"]["code"] == "unknown_operation"

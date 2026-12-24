@@ -166,6 +166,10 @@ SAMPLES = (
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
     COMPARISON_ROW, MONTHLY,
+    p.MonthlyFallbackForecast(
+        END, "lease_scaled", "fit", VOLUME, 0, (SCENARIO,), None, None, ("last_month_low",),
+        (("q0_bbl_day", 10.0), ("final_b", 0.5)), (("final_b", "lower"),),
+    ),
     p.PersistenceForecast(START, VOLUME, 1, (PERSIST_ROW,)),
     p.PersistenceOnly(START, VOLUME, 1, "insufficient_data", (PERSIST_ROW,)),
     PERSIST_ROW, SCENARIO, p.VolumeCalibration(310, 300, 10),
@@ -342,7 +346,6 @@ PYTHON_ONLY_RECORDS = {
     "production.AverageParts",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
-    "production.MonthlyFallbackForecast",
     "production.MonthlyFitDiagnostics",
     "production.MonthlyObjective",
     "production.MonthlyTHM",

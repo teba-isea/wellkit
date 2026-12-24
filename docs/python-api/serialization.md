@@ -5,7 +5,8 @@ records from stable operations. Those functions continue to accept Python values
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
 The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting)
-are Python API types.
+are Python API types. The experimental result `production.MonthlyFallbackForecast` can be stored, without its
+Python members `detail` and `kept_fixed_fit_reason`. A later minor release may not load such a file.
 
 ```python
 from datetime import date

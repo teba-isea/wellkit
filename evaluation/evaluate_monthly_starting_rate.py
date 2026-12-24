@@ -56,17 +56,17 @@ def check_very_large():
     for factor in (1, case["scale_factor"]):
         history, truth = segmented_reference(factor * case["q0_bbl_day"])
         request = {"as_of": AS_OF, "months": len(truth)}
-        result = production.forecast_monthly_with_fallback(iter(history), starting_rate_range="auto", **request)
+        result = production.forecast_monthly_with_fallback(iter(history), method="auto", **request)
         assert result.source == "fit"
-        assert result.starting_rate_range == "lease_scaled"
-        assert result.kept_fixed_fit_reason is None
+        assert result.method == "lease_scaled"
+        assert "kept_fixed_fit" not in result.diagnostics
         assert result == production.forecast_monthly_with_fallback(
-            history, starting_rate_range="lease_scaled", **request
+            history, method="lease_scaled", **request
         )
         assert all(isclose(row.volume_bbl, expected, rel_tol=case["relative_truth_tolerance"])
                    for row, expected in zip(result.forecast, truth, strict=True))
-        fixed = production.forecast_monthly_with_fallback(history, starting_rate_range="fixed", **request)
-        assert fixed.starting_rate_range == "fixed"
+        fixed = production.forecast_monthly_with_fallback(history, method="fixed", **request)
+        assert fixed.method == "fixed"
         error = sum(abs(row.volume_bbl - expected) for row, expected in zip(fixed.forecast, truth, strict=True))
         assert error / sum(truth) > case["fixed_relative_error_minimum"]
         volumes.append([row.volume_bbl for row in result.forecast])
@@ -77,12 +77,12 @@ def check_very_large():
 def check_decline(q0):
     history, truth = reference(q0)
     request = {"as_of": AS_OF, "months": len(truth)}
-    fixed = production.forecast_monthly_with_fallback(history, starting_rate_range="auto", **request)
+    fixed = production.forecast_monthly_with_fallback(history, method="auto", **request)
     scaled = production.forecast_monthly_with_fallback(iter(history), **request)
     assert fixed.source == scaled.source == "fit"
-    assert fixed.starting_rate_range == "fixed"
-    assert scaled.starting_rate_range == "lease_scaled"
-    assert scaled.kept_fixed_fit_reason is None
+    assert fixed.method == "fixed"
+    assert scaled.method == "lease_scaled"
+    assert "kept_fixed_fit" not in scaled.diagnostics
     peak = history[0].volume_bbl / 31
     assert scaled.detail.model.q0_bounds_bbl_day == (0.01 * peak, 10 * peak)
     assert all(isclose(row.volume_bbl, expected, rel_tol=CASE["relative_truth_tolerance"])
@@ -115,7 +115,7 @@ def check_average(q0):
     rate = last.volume_bbl / (add_months(last.month, 1) - last.month).days * growth(last.month)
     assumed = [rate / growth(month) * (add_months(month, 1) - month).days for month in months]
     result = production.forecast_monthly_with_fallback(
-        iter(history), as_of=AS_OF, months=len(truth), starting_rate_range="average"
+        iter(history), as_of=AS_OF, months=len(truth), method="average"
     )
     assert (result.source, result.detail.fallback.source) == ("average", "assumed_decline")
     assert all(isclose(row.volume_bbl, (curve + other) / 2, rel_tol=CASE["relative_truth_tolerance"])
