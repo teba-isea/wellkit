@@ -363,7 +363,7 @@ Each `MaterialBalancePoint` has a time, the average reservoir pressure, the cumu
 | Injection | subtract it in `cumulative_net_gas_m3` and `cumulative_net_water_m3` |
 | Errors | standard deviations. The intervals are only as good as these |
 
-Read `status` before the number.
+Read `status` before the number. With normal measurement errors it is almost never `"estimated"`: what is useful is `oil_in_place_m3`, its upper limit and the reason `residual_trend`, which warns when the data do not follow the line of the drives you declared.
 
 | `status` | Meaning |
 | --- | --- |
