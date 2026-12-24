@@ -5,8 +5,9 @@ column; SPE 14254 (McCoy, Podio and Huddleston, 1988), Eqs. 1, 5 and 6, for the 
 column; Vogel (1968), Eq. 1, for the inflow. ``wellkit.well`` validates the inputs.
 """
 from dataclasses import dataclass
+from math import log
 
-from .pvt.gas_gravity import pseudocritical_mccain
+from .pvt.gas_gravity import _sutton
 from .pvt.gas_z import z_kareem
 
 # g M / R per unit of gas gravity, in degR/ft: 28.9647 g/mol, 9.80665 m/s2, 8.314462618 J/(mol K).
@@ -17,11 +18,17 @@ FAHRENHEIT_ZERO_R = 459.67
 LOWEST_REDUCED_PRESSURE = 0.2
 HIGHEST_REDUCED_PRESSURE = 15.0
 REDUCED_TEMPERATURES = (1.15, 3.0)
+# Densest gas whose column was compared with an equation of state: specs/well-inflow.md.
+HIGHEST_GAS_GRADIENT = 0.010  # psi/ft
 _STEPS = 64
 
 
 class GasTooDense(Exception):
-    """The column reaches a pressure above the range of Z."""
+    """The gas weighs more than ``HIGHEST_GAS_GRADIENT`` at ``depth_ft``."""
+
+    def __init__(self, gradient: float, depth_ft: float):
+        super().__init__(gradient, depth_ft)
+        self.gradient, self.depth_ft = gradient, depth_ft
 
 
 @dataclass(frozen=True)
@@ -44,13 +51,12 @@ class GasColumn:
         The line is the virial equation cut after its second coefficient.
         """
         reduced = pressure_psia / self.pseudocritical_psia
-        if not reduced <= HIGHEST_REDUCED_PRESSURE:
-            raise GasTooDense
         low, high = REDUCED_TEMPERATURES
         # The caller checked the temperature: this only absorbs rounding at the ends.
         temperature = min(max((self.temperature_f(depth_ft) + FAHRENHEIT_ZERO_R)
                               / self.pseudocritical_r, low), high)
-        z = z_kareem(pressure_reduced=max(reduced, LOWEST_REDUCED_PRESSURE),
+        z = z_kareem(pressure_reduced=min(max(reduced, LOWEST_REDUCED_PRESSURE),
+                                          HIGHEST_REDUCED_PRESSURE),
                      temperature_reduced=temperature, dry_hydrocarbon_gas=True)
         return z if reduced >= LOWEST_REDUCED_PRESSURE else (
             1.0 + (z - 1.0) * reduced / LOWEST_REDUCED_PRESSURE)
@@ -59,21 +65,45 @@ class GasColumn:
         return (WEIGHT_R_PER_FT * self.gravity * pressure_psia / (
             self.z(pressure_psia, depth_ft) * (self.temperature_f(depth_ft) + FAHRENHEIT_ZERO_R)))
 
-    def pressure_psia(self, surface_psia: float, depth_ft: float) -> float:
-        """Classical fourth-order Runge-Kutta from the surface, in a fixed number of steps."""
+    def checked_gradient(self, pressure_psia: float, depth_ft: float) -> float:
+        # The gradient rises with pressure, so its value at the highest pressure with a Z already
+        # shows that a denser gas is past the limit.
+        gradient = self.gradient_psi_per_ft(
+            min(pressure_psia, HIGHEST_REDUCED_PRESSURE * self.pseudocritical_psia), depth_ft)
+        if gradient > HIGHEST_GAS_GRADIENT:
+            raise GasTooDense(gradient, depth_ft)
+        return gradient
+
+    def may_condense(self, pressure_psia: float, depth_ft: float) -> bool:
+        """Whether a usual casing gas of this gravity would be below its dew point.
+
+        The line was fitted to dew points of the Peng-Robinson equation for gases whose amounts
+        fall by one ratio from methane to hexane: specs/well-inflow.md.
+        """
+        temperature = (self.temperature_f(depth_ft) + FAHRENHEIT_ZERO_R) / self.pseudocritical_r
+        return temperature < 1.395 + 0.098 * log(pressure_psia / self.pseudocritical_psia)
+
+    def bottom(self, surface_psia: float, depth_ft: float) -> tuple[float, float, bool]:
+        """Pressure and gradient at ``depth_ft``, and whether the gas may condense on the way.
+
+        Classical fourth-order Runge-Kutta from the surface, in a fixed number of steps.
+        """
         pressure, step = surface_psia, depth_ft / _STEPS
+        condenses = self.may_condense(pressure, 0.0)
         for index in range(_STEPS):
             top, middle, bottom = (depth_ft * (index + part) / _STEPS for part in (0.0, 0.5, 1.0))
-            first = self.gradient_psi_per_ft(pressure, top)
+            first = self.checked_gradient(pressure, top)
             second = self.gradient_psi_per_ft(pressure + step * first / 2, middle)
             third = self.gradient_psi_per_ft(pressure + step * second / 2, middle)
             fourth = self.gradient_psi_per_ft(pressure + step * third, bottom)
             pressure += step * (first + 2 * (second + third) + fourth) / 6
-        return pressure
+            condenses = condenses or self.may_condense(pressure, bottom)
+        return pressure, self.checked_gradient(pressure, depth_ft), condenses
 
 
 def gas_column(gravity: float, surface_f: float, deep_f: float, deep_ft: float) -> GasColumn:
-    critical = pseudocritical_mccain(gas_specific_gravity_air=gravity, dry_hydrocarbon_gas=True)
+    # The public correlation starts at gravity 0.57. Methane, 0.554, was measured for this column.
+    critical = _sutton(gravity)
     return GasColumn(gravity, surface_f, deep_f, deep_ft, critical.pressure_psia,
                      critical.temperature_rankine)
 

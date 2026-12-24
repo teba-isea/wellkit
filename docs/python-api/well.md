@@ -13,21 +13,42 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 ### The gas column
 
-It integrates the weight of a real gas over depth, with Z from the same functions as `fluids.gas_from_gravity`. Compared with an equation of state for three hydrocarbon gases of gravity 0.61 to 0.80, over 3,000 to 10,000 ft from 80 °F with 1.5 °F per 100 ft, its largest error was:
+It integrates the weight of a real gas over depth, with Z from the same correlation as `fluids.gas_from_gravity`.
 
-| Casing pressure | Of the gas column | Pressure |
+**One limit protects the answer: the gas may not weigh more than 0.010 psi/ft, which is 10 psi for each 1,000 ft.** A denser gas is refused with `gas_outside_range`, and the error carries the gradient reached and the limit. The highest casing pressure depends on the gas:
+
+| Gas gravity | 80 degF at surface | 120 degF at surface |
 | --- | --- | --- |
-| Up to 100 psig | 0.9 % | 0.3 psi |
-| 300 psig | 2.4 % | 1.9 psi |
-| 800 psig | 5.5 % | 12 psi |
-| 1500 psig | 10.8 % | 51 psi |
+| 0.554 | 477 psig | 518 psig |
+| 0.65 | 402 psig | 437 psig |
+| 0.80 | 320 psig | 349 psig |
+| 1.00 | 250 psig | 273 psig |
+| 1.20 | too cold | 223 psig |
 
-The large errors belong to the richest gas, near its dew point, and are on the low side. The error grows with gravity: it was not measured for hydrocarbon gas above 0.80, such as rich casing gas, and can be larger there. Above 1500 psig only two printed wells check the column, of gravity 0.60 and 0.75.
+Up to that limit the column was within 6 % of an equation of state for casing gases of gravity 0.55 to 1.04, and within 10 % for every gas tried. The largest error is therefore 1 psi for each 1,000 ft. Largest error by gas and casing pressure, in percent of the column:
 
-- Gravity runs from 0.57 to 1.68. CO2, H2S and N2 are not corrected. With 40 % of CO2 the column was 3 % high at 300 psig, 16 % at 800 and 20 % at 1500.
-- A heavy gas must be warm: at least -25 °F for gravity 0.7, 52 °F for 1.0, 95 °F for 1.2 and 170 °F for 1.68. A colder one is refused with `gas_outside_range`, and so is a column above 15 times the pseudocritical pressure, 9,950 psia for gravity 0.7.
+| Gas | Gravity | 0 psig | 100 psig | 200 psig | 300 psig | At the limit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Methane | 0.554 | 0.0 | 0.2 | 0.3 | 0.3 | 1.2 |
+| Lean | 0.61 | 0.1 | 0.3 | 0.6 | 0.8 | 1.4 |
+| Medium | 0.69 | 0.1 | 0.6 | 1.2 | 1.6 | 2.6 |
+| Rich | 0.80 | 0.1 | 1.1 | 2.2 | 2.4 | 4.0 |
+| Heavy | 1.04 | 0.2 | 2.2 | 4.4 | refused | 6.0 |
+| Ethane | 1.04 | 0.3 | 2.5 | 5.2 | refused | 7.0 |
+| Propane | 1.52 | 0.5 | 4.9 | refused | refused | 8.8 |
+| 10 % CO2 | 0.71 | 0.0 | 0.1 | 0.2 | 0.4 | 1.2 |
+| 40 % CO2 | 0.99 | 0.1 | 0.9 | 1.8 | refused | 2.9 |
+| CO2 | 1.52 | 0.3 | 2.3 | refused | refused | 4.0 |
+| H2S | 1.18 | 0.2 | 1.6 | 3.3 | refused | 3.7 |
+| 20 % N2 | 0.70 | 0.1 | 0.4 | 0.9 | 1.5 | 2.9 |
+| Nitrogen | 0.97 | 0.4 | 3.1 | 6.1 | refused | 9.5 |
+
+- Gravity runs from 0.55 to 1.68. You do not declare CO2, H2S or N2 and the library cannot see them. The table shows what they cost.
+- A heavy gas must be warm: at least 2 °F for gravity 0.8, 52 °F for 1.0 and 95 °F for 1.2. A colder one is refused with `gas_outside_range`.
+- `diagnostics` holds `gas_may_condense` when a usual casing gas of that gravity would drop liquid somewhere in the column. The pressure is then that of the gas without condensation. A gas with an unusual tail of pentane or heavier can condense earlier, without the code.
 - The deep temperature must reach the liquid. Otherwise the call is refused with `gas_temperature_not_covered`.
 - If you do not know the gravity, compute both ends of its range. With 60 psig of casing pressure, 0.1 of gravity moves the pressure by 0.8 psi for a level at 2,900 ft.
+- A two-level test that pushes the level down by thousands of feet can need more casing pressure than the limit allows. Stop at a lower pressure, or use a downhole gauge.
 
 ## From tests to inflow
 
@@ -41,7 +62,6 @@ The large errors belong to the richest gas, near its dew point, and are on the l
 - The effective oil fraction. Read it from your correlation or measure it with two levels. The widely used correlation of McCoy and coauthors was built on 32 to 43 degrees API, is reported to underestimate liquid by about 10 points below 15 degrees API, and can be far off in gassy wells.
 - Whether the annulus is stabilized, or whether the level you read is the liquid top.
 - Whether foam stands above the liquid, or water stands above the intake. Either can move the pressure by more than every other error here.
-- Whether gas condenses in the annulus. The column is dry gas at rest.
 - Whether Vogel's curve holds with water. Vogel says it is not valid when oil, gas and water flow together. Later sources apply it to total liquid and report it up to a water cut of 97 %. Above that the result carries `water_cut_above_97_percent` and the number does not change. Wellkit has not checked that bound.
 - A rate uncertainty `u` is relative to the reading: the range runs from `1 - u` to `1 + u` times each tested rate. If your meter's error `e` is relative to the true rate, the truth lies between `q/(1 + e)` and `q/(1 - e)` of a reading `q`, and `u = e` misses the upper end by `q e^2/(1 - e)`. Declare `u = e/(1 - e)` to cover it: 11.1 % for a 10 % meter.
 - Inflow below the bubblepoint follows Vogel's curve, derived from simulations of 21 solution-gas drive conditions, with bubblepoints of 2130 and 3000 psi and oil of about 0.5 to 3 cP. Vogel expects errors up to about 20 %. Water drive, gas-cap drive, viscous heavy oil and damaged or stimulated wells are outside that derivation. Water is added to the curve as total liquid, a published extension, and the water cut is held at the tested value.
@@ -64,11 +84,11 @@ Two synthetic wells with reservoir pressure 1500 psia, bubblepoint 1100 psia, ma
 | Casing pressure 10 psi low / high | -0.4 % / +0.4 % | -1.3 % / +1.4 % |
 | Gas gravity 0.1 low / high | below 0.1 % | below 0.1 % |
 
-With the two-level method the spacing between the levels sets the error. Same well, levels measured at 800 ft and either 2400 ft (wide) or 950 ft (narrow), pressure error at the 3500 ft intake:
+With the two-level method the spacing between the levels sets the error. Same well, levels measured at 800 ft and either 1600 ft (wide) or 950 ft (narrow), pressure error at the 3500 ft intake:
 
 | Error in the second level | Wide spacing | Narrow spacing |
 | --- | --- | --- |
-| 30 ft shallower / deeper | +14 / -14 psi | +196 / -131 psi |
+| 30 ft shallower / deeper | +30 / -28 psi | +196 / -131 psi |
 
 A rate error passes one to one. A pressure error matters more as the drawdown gets smaller, and the oil fraction matters most when the column of gaseous liquid is tall.
 

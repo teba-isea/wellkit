@@ -163,8 +163,8 @@ def test_two_level_sensitivity_matches_a_moved_level(which):
 def test_gas_gradient_enters_the_level_sensitivity_of_a_dense_column():
     arguments = dict(gas=GAS, depth_tvd_ft=5000, intake_tvd_ft=5000, oil_gradient_psi_per_ft=0.4,
                      effective_oil_fraction=0.8)
-    base = well.annulus_pressure(_level(1200, 3000), **arguments)
-    moved = [well.annulus_pressure(_level(1200, 3000 + step), **arguments).pressure_psia
+    base = well.annulus_pressure(_level(290, 3000), **arguments)
+    moved = [well.annulus_pressure(_level(290, 3000 + step), **arguments).pressure_psia
              for step in (-0.1, 0.1)]
     assert (moved[1] - moved[0]) / 0.2 == pytest.approx(base.psi_per_ft_of_level, rel=1e-6)
 
@@ -176,6 +176,29 @@ def test_z_is_continuous_where_the_correlation_starts():
         intake_tvd_ft=1, oil_gradient_psi_per_ft=0.4, effective_oil_fraction=1).gas_column_psi
         for psia in (129.93919, 129.93921)]
     assert columns[1] == pytest.approx(columns[0], rel=1e-6)
+
+
+def _column(gravity, temperature_f, casing_psig, length_ft=1000):
+    return well.annulus_pressure(
+        _level(casing_psig, length_ft), gas=well.AnnulusGas(
+            gravity, temperature_f, temperature_f, length_ft), depth_tvd_ft=length_ft,
+        intake_tvd_ft=length_ft, oil_gradient_psi_per_ft=0.4, effective_oil_fraction=1)
+
+
+def test_a_gas_heavier_than_the_measured_ones_is_refused_with_its_gradient():
+    assert _column(0.8, 80, 310).gas_column_psi < 10
+    with pytest.raises(WellkitError) as caught:
+        _column(0.8, 80, 340)
+    assert caught.value.code == "gas_outside_range"
+    assert caught.value.context["unit"] == "psi/ft"
+    assert caught.value.context["value"] > caught.value.context["limit"] == 0.010
+
+
+def test_methane_is_accepted_and_a_gas_that_may_condense_is_named():
+    assert _column(0.554, 80, 400).diagnostics == ()
+    assert _column(1.04, 120, 150).diagnostics == ()
+    # Peng-Robinson puts the dew point of a usual casing gas of gravity 0.99 at 109 F and 200 psia.
+    assert _column(0.99, 90, 185).diagnostics == ("gas_may_condense",)
 
 
 def test_below_the_intake_needs_its_own_gradient():

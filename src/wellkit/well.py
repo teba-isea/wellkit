@@ -12,8 +12,8 @@ from math import isclose, isfinite
 from typing import Literal
 
 from ._errors import WellkitError
-from ._kernels.well import (FAHRENHEIT_ZERO_R, REDUCED_TEMPERATURES, GasColumn, GasTooDense,
-                            drawdown_shape_psi, fit_index, gas_column)
+from ._kernels.well import (FAHRENHEIT_ZERO_R, HIGHEST_GAS_GRADIENT, REDUCED_TEMPERATURES,
+                            GasColumn, GasTooDense, drawdown_shape_psi, fit_index, gas_column)
 from ._validation import _iterable
 
 __stability__ = "stable"
@@ -133,13 +133,13 @@ def _level(value, field: str) -> FluidLevel:
 class AnnulusGas:
     """The gas between the wellhead and the liquid, at rest, with its temperature.
 
-    ``gas_specific_gravity`` is relative to air, from 0.57 to 1.68. Temperature is a straight line
+    ``gas_specific_gravity`` is relative to air, from 0.55 to 1.68. Temperature is a straight line
     from ``surface_temperature_f`` at depth 0 to ``deep_temperature_f`` at
     ``deep_temperature_tvd_ft``, a true vertical depth below the datum of the levels. That depth
     must reach the liquid, or the depth asked for if it is above: nothing is extrapolated.
 
-    None of the four has a default. The gas is taken as dry hydrocarbon gas: CO2, H2S and N2 are
-    not corrected, and a condensing gas is not detected.
+    None of the four has a default. The gas is taken as hydrocarbon gas: CO2, H2S and N2 are not
+    corrected, and the limit on the gas gradient of ``annulus_pressure`` keeps their error small.
     """
 
     gas_specific_gravity: float
@@ -149,7 +149,7 @@ class AnnulusGas:
 
     def __post_init__(self):
         _number(self.gas_specific_gravity, "invalid_gas_gravity", "gas_specific_gravity",
-                "air = 1", minimum=0.57, maximum=1.68)
+                "air = 1", minimum=0.55, maximum=1.68)
         for field in ("surface_temperature_f", "deep_temperature_f"):
             _number(getattr(self, field), "invalid_temperature", field, "degF",
                     above=-FAHRENHEIT_ZERO_R)
@@ -173,21 +173,20 @@ def _gas(value) -> GasColumn:
 
 
 def _gas_bottom(level: FluidLevel, value: AnnulusGas, column: GasColumn,
-                depth_ft: float) -> tuple[float, float]:
-    """Pressure and pressure gradient of the gas at ``depth_ft``, in psia and psi/ft."""
+                depth_ft: float) -> tuple[float, float, bool]:
+    """Pressure and gradient of the gas at ``depth_ft``, in psia and psi/ft, and if it may condense."""
     if depth_ft > value.deep_temperature_tvd_ft:
         raise _rejection("gas_temperature_not_covered", "deep_temperature_tvd_ft",
                          f"the gas reaches {depth_ft} ft: declare a temperature at or below it",
                          value=float(value.deep_temperature_tvd_ft), unit="ft", limit=depth_ft)
-    casing = _casing_psia(level)
     try:
-        pressure = column.pressure_psia(casing, depth_ft)
-        return pressure, column.gradient_psi_per_ft(pressure, depth_ft)
-    except GasTooDense:
-        limit = 15.0 * column.pseudocritical_psia
-        raise _rejection("gas_outside_range", "casing_pressure_psi",
-                         f"the gas column passes {limit:.0f} psia, the highest pressure with a Z",
-                         value=casing, unit="psia", limit=limit) from None
+        return column.bottom(_casing_psia(level), depth_ft)
+    except GasTooDense as dense:
+        raise _rejection(
+            "gas_outside_range", "casing_pressure_psi",
+            f"the gas weighs {dense.gradient:.4f} psi/ft at {dense.depth_ft:.0f} ft, above the "
+            f"{HIGHEST_GAS_GRADIENT} psi/ft up to which its column was measured",
+            value=dense.gradient, unit="psi/ft", limit=HIGHEST_GAS_GRADIENT) from None
 
 
 def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[float, float, float]:
@@ -221,6 +220,9 @@ class AnnulusPressure:
     ``gas_free_pressure_psia`` is the same sum with no gas in the oil column above the intake, so
     the effect of the declared fraction is visible. ``psi_per_ft_of_level`` is the change of
     ``pressure_psia`` for one foot of additional level depth: multiply it by the level error.
+
+    ``diagnostics`` may hold ``gas_may_condense``: a usual casing gas of this gravity would be below
+    its dew point somewhere in the column. The number is that of the gas without condensation.
     """
 
     date: date
@@ -235,6 +237,7 @@ class AnnulusPressure:
     pressure_psia: float
     gas_free_pressure_psia: float
     psi_per_ft_of_level: float
+    diagnostics: tuple[str, ...]
 
 
 def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
@@ -246,10 +249,13 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     The gas column integrates the weight of a real gas at rest over depth, with Sutton's
     pseudocriticals and the Z of Kareem and others, as ``fluids.gas_from_gravity``. Below a reduced
     pressure of 0.2, about 130 psia, Z is a straight line in pressure to 1 at zero pressure.
-    Against an equation of state for hydrocarbon gases of gravity 0.61 to 0.80 the column was within
-    1 % up to 100 psig of casing pressure, 3 % at 300, 6 % at 800 and 11 % at 1500. The error grew
-    with gravity and was not measured above 0.80. With 40 % of CO2 it was 16 % high at 800 psig.
     ``gas`` is required: with the gravity in doubt, compute both ends of its range.
+
+    A gas that weighs more than 0.010 psi/ft anywhere in the column is refused with
+    ``gas_outside_range``. At 80 degF that is about 445 psia for gravity 0.61 and 255 for 1.04. Up
+    to that limit the column was within 6 % of an equation of state for usual casing gases, and
+    within 10 % for any gas tried, pure CO2, H2S, N2 and propane included. It is at most 1 psi for
+    each 1000 ft.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
 
@@ -273,7 +279,7 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
     column = _gas(gas)
     casing = _casing_psia(level)
     liquid_top = float(level.level_tvd_ft)
-    interface, gas_gradient = _gas_bottom(level, gas, column, min(depth, liquid_top))
+    interface, gas_gradient, condenses = _gas_bottom(level, gas, column, min(depth, liquid_top))
     gas_psi = interface - casing
     oil_length = max(min(depth, intake) - liquid_top, 0.0)
     oil = fraction * gradient * oil_length
@@ -286,7 +292,8 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
         gas_column_psi=gas_psi, oil_column_psi=oil, below_intake_psi=below_psi,
         effective_oil_fraction=fraction, pressure_psia=pressure,
         gas_free_pressure_psia=interface + gradient * oil_length + below_psi,
-        psi_per_ft_of_level=slope)
+        psi_per_ft_of_level=slope,
+        diagnostics=("gas_may_condense",) if condenses else ())
 
 
 @dataclass(frozen=True)
@@ -295,6 +302,7 @@ class TwoLevelPressure:
 
     The two ``psi_per_ft`` values are the change of ``pressure_psia`` for one foot of additional
     depth of each level. They grow as the two levels get closer: multiply each by its level error.
+    ``diagnostics`` is that of ``AnnulusPressure``, for either survey.
     """
 
     depth_datum: str
@@ -306,6 +314,7 @@ class TwoLevelPressure:
     pressure_psia: float
     psi_per_ft_of_first_level: float
     psi_per_ft_of_second_level: float
+    diagnostics: tuple[str, ...]
 
 
 def annulus_pressure_two_levels(
@@ -343,7 +352,7 @@ def annulus_pressure_two_levels(
                          "with one survey for a depth in the gas column", value=depth, unit="ft",
                          limit=float(second.level_tvd_ft))
     column = _gas(gas)
-    interfaces, gas_slopes = zip(*(
+    interfaces, gas_slopes, condense = zip(*(
         _gas_bottom(level, gas, column, float(level.level_tvd_ft)) for level in (first, second)))
     gradient = (interfaces[1] - interfaces[0]) / (second.level_tvd_ft - first.level_tvd_ft)
     if not gradient > 0:
@@ -360,7 +369,8 @@ def annulus_pressure_two_levels(
         psi_per_ft_of_first_level=(
             (gradient - gas_slopes[0]) * (reached - second.level_tvd_ft) / spacing),
         psi_per_ft_of_second_level=(
-            (gas_slopes[1] - gradient) * (reached - first.level_tvd_ft) / spacing))
+            (gas_slopes[1] - gradient) * (reached - first.level_tvd_ft) / spacing),
+        diagnostics=("gas_may_condense",) if any(condense) else ())
 
 
 @dataclass(frozen=True)
