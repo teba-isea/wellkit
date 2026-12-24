@@ -41,10 +41,14 @@ def _wallace_henry(crude_cst: float, diluent_cst: float, diluent_mass_fraction: 
     return 0.01 * exp(1.0 / (crude + diluent_mass_fraction * (diluent - crude)))
 
 
-def shu_weight(crude_cp: float, diluent_cp: float, crude_g_cm3: float,
-               diluent_g_cm3: float) -> float:
+def _shu_density_term(crude_g_cm3: float, diluent_g_cm3: float) -> float:
     return (17.04 * (crude_g_cm3 - diluent_g_cm3) ** 0.5237 * crude_g_cm3 ** 3.2745
-            * diluent_g_cm3 ** 1.6316 / log(crude_cp / diluent_cp))
+            * diluent_g_cm3 ** 1.6316)
+
+
+def shu_least_crude_cp(diluent_cp: float, crude_g_cm3: float, diluent_g_cm3: float) -> float:
+    """The crude viscosity at which the weight of the Shu rule is 1; below it, it exceeds 1."""
+    return diluent_cp * exp(_shu_density_term(crude_g_cm3, diluent_g_cm3))
 
 
 def blend_viscosity_cp(rule: str, crude_cp: float, diluent_cp: float, crude_g_cm3: float,
@@ -52,7 +56,8 @@ def blend_viscosity_cp(rule: str, crude_cp: float, diluent_cp: float, crude_g_cm
     w = diluent_mass_fraction
     crude_volume, diluent_volume = (1.0 - w) / crude_g_cm3, w / diluent_g_cm3
     if rule == "shu":
-        weighted = shu_weight(crude_cp, diluent_cp, crude_g_cm3, diluent_g_cm3) * crude_volume
+        weighted = (_shu_density_term(crude_g_cm3, diluent_g_cm3) / log(crude_cp / diluent_cp)
+                    * crude_volume)
         share = weighted / (weighted + diluent_volume)
         return exp(share * log(crude_cp) + (1.0 - share) * log(diluent_cp))
     kinematic = {"refutas": _double_log, "wallace_henry": _wallace_henry}[rule](
