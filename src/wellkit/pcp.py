@@ -1,11 +1,10 @@
 """Progressing cavity pumps in field units: what a pump displaces, delivers and loads.
 
 ``displacement_from_geometry`` and ``volumetric_efficiency`` compare readings with what the
-pump displaces. ``curve_rate`` reads the bench
-curve of your own pump. ``pump_load`` gives
-the hydraulic torque of a differential pressure, which is not shaft torque. ``operating_check`` puts a fluid level, a speed
-and test rates together and reports how far the reading errors move the answer. Nothing here
-names a cause of failure, sizes a pump or computes flow in the tubing.
+pump displaces. ``curve_rate`` reads the bench curve of your own pump. ``pump_load`` gives the
+hydraulic torque of a differential pressure, which is not shaft torque. ``operating_check`` puts
+a fluid level, a speed and test rates together and reports how far the reading errors move the
+answer. Nothing here names a cause of failure, sizes a pump or computes flow in the tubing.
 """
 from dataclasses import dataclass, fields
 from itertools import product

@@ -58,6 +58,10 @@ option is experimental only when you use that option.
 `wellkit.call` rejects it with `experimental_operation`. No published solved case
 was found for anisotropic streamlines.
 
+`wellkit.pcp.operating_check` warns when first accessed, and so do its three records. It is a
+diagnosis of Wellkit that was never compared with a real well. Wells with the pump's own bench
+curve, their readings and what was found when the pump was pulled would promote it.
+
 `wellkit.decline.fit_rate_time` with `RateTimeOptions` is stable with
 `method="ordinary"` and `method="soft_l1"`. `method="ransac"` with
 `RansacControls` remains experimental, and so does `method="soft_l1"` with a free

@@ -182,7 +182,8 @@ class RuleViscosity:
 class BlendViscosity:
     """Dead viscosity of a blend at one temperature.
 
-    ``by_rule`` has both rules: their spread shows how much the choice matters, not the error. ``outside_evaluated`` names the inputs beyond the measured blends Wellkit checked.
+    ``by_rule`` has both rules: their spread shows how much the choice matters, not the error.
+    ``outside_evaluated`` names the inputs beyond the measured blends Wellkit checked.
     """
 
     temperature_f: float
