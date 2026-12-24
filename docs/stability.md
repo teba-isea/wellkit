@@ -22,8 +22,8 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.well` | stable |
 | `wellkit.tubing` | experimental |
 | `wellkit.diagnostics` | stable |
-| `wellkit.pcp` | experimental |
-| `wellkit.diluent` | experimental |
+| `wellkit.pcp` | stable |
+| `wellkit.diluent` | stable |
 | `wellkit.connectivity` | experimental |
 | `wellkit.waterflood` | experimental |
 <!-- end generated modules -->
@@ -57,6 +57,10 @@ option is experimental only when you use that option.
 `Anisotropic` warns when first accessed and on its first call, and
 `wellkit.call` rejects it with `experimental_operation`. No published solved case
 was found for anisotropic streamlines.
+
+`wellkit.pcp.operating_check` warns when first accessed, and so do its three records. It is a
+diagnosis of Wellkit that was never compared with a real well. Wells with the pump's own bench
+curve, their readings and what was found when the pump was pulled would promote it.
 
 `wellkit.decline.fit_rate_time` with `RateTimeOptions` is stable with
 `method="ordinary"` and `method="soft_l1"`. `method="ransac"` with
@@ -310,15 +314,10 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
 | `wellkit.tubing.inflow_corners` | Stable export |
-| `wellkit.pcp.IntakeFluid` | Stable export |
-| `wellkit.pcp.PumpDisplacement` | Stable export |
-| `wellkit.pcp.VolumetricEfficiency` | Stable export |
-| `wellkit.pcp.displacement_from_geometry` | Stable export |
-| `wellkit.pcp.volumetric_efficiency` | Stable export |
-| `wellkit.diluent.BlendDensity` | Stable export |
-| `wellkit.diluent.DiluentForApi` | Stable export |
-| `wellkit.diluent.blend_density` | Stable export |
-| `wellkit.diluent.diluent_for_api` | Stable export |
+| `wellkit.pcp.CurveBalance` | Entire export |
+| `wellkit.pcp.OperatingCheck` | Entire export |
+| `wellkit.pcp.ReadingEffect` | Entire export |
+| `wellkit.pcp.operating_check` | Entire export |
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable

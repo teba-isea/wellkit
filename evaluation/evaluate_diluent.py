@@ -7,21 +7,16 @@ own arithmetic.
 """
 import json
 import random
-import warnings
 from collections import defaultdict
 from math import exp, log
 from pathlib import Path
-from statistics import fmean, stdev
+from statistics import fmean, median, stdev
 
-from wellkit import ExperimentalWarning
-
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
-    from wellkit import diluent
+from wellkit import WellkitError, diluent
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/diluent.json")
                    .read_text(encoding="utf-8"))
-RULES = ("wallace_henry", "refutas", "shu")
+RULES = ("refutas", "shu")
 LBM_FT3 = 16.018463
 WATER = 999.016
 
@@ -30,47 +25,64 @@ def api(kg_m3):
     return 141.5 * WATER / kg_m3 - 131.5
 
 
-def estimate(temperature_c, crude_cp, crude_kg_m3, diluent_cp, diluent_kg_m3, mass_fraction):
-    return diluent.blend_viscosity(
-        temperature_f=temperature_c * 1.8 + 32, crude_viscosity_cp=crude_cp,
-        diluent_viscosity_cp=diluent_cp, crude_density_lbm_ft3=crude_kg_m3 / LBM_FT3,
-        diluent_density_lbm_ft3=diluent_kg_m3 / LBM_FT3, diluent_mass_fraction=mass_fraction,
-        rule="wallace_henry")
+def estimates(temperature_c, crude_cp, crude_kg_m3, diluent_cp, diluent_kg_m3, mass_fraction):
+    """{rule: cP}, without the rules that Wellkit refuses for these fluids."""
+    found = {}
+    for rule in RULES:
+        try:
+            found[rule] = diluent.blend_viscosity(
+                temperature_f=temperature_c * 1.8 + 32, crude_viscosity_cp=crude_cp,
+                diluent_viscosity_cp=diluent_cp, crude_density_lbm_ft3=crude_kg_m3 / LBM_FT3,
+                diluent_density_lbm_ft3=diluent_kg_m3 / LBM_FT3,
+                diluent_mass_fraction=mass_fraction, rule=rule).viscosity_cp
+        except WellkitError as error:
+            if error.code != "rule_not_applicable":
+                raise
+    return found
 
 
-def viscosity_errors():
-    """{(crude, diluent, mass fraction): {rule: [(temperature C, relative error)]}}."""
+def viscosity_errors(crude_factor=None):
+    """{(crude, diluent, mass fraction): {rule: [(temperature C, relative error)]}}.
+
+    ``crude_factor`` multiplies the viscosity of the crudes it names.
+    """
     errors = {}
     for blend in CASES["blends"]:
         by_rule = defaultdict(list)
-        for row in blend["rows"]:
-            temperature, _, *components, measured, _ = row
-            result = estimate(temperature, *components, blend["mass_fraction"])
-            for item in result.by_rule:
-                if item.viscosity_cp is not None:
-                    by_rule[item.rule].append((temperature, item.viscosity_cp / measured - 1))
+        factor = (crude_factor or {}).get(blend["crude"], 1)
+        for temperature, _, crude, *others, measured, _ in blend["rows"]:
+            for rule, value in estimates(temperature, factor * crude, *others,
+                                         blend["mass_fraction"]).items():
+                by_rule[rule].append((temperature, value / measured - 1))
         errors[blend["crude"], blend["diluent"], blend["mass_fraction"]] = dict(by_rule)
     return errors
 
 
+def errors_by_diluent(crude_factor=None):
+    """{(diluent, rule): [relative error]} over the blends of each diluent."""
+    found = defaultdict(list)
+    for (_, light, _), by_rule in viscosity_errors(crude_factor).items():
+        for rule, values in by_rule.items():
+            found[light, rule].extend(error for _, error in values)
+    return dict(found)
+
+
 def second_laboratory_errors():
-    """Kinematic errors at 30 C. Equal densities make cP and cSt proportional."""
+    """Kinematic errors at 30 C. Equal densities make cP and cSt proportional.
+
+    The densities are not printed, so only the double-log rule can be scored.
+    """
     case = CASES["second_laboratory"]
-    errors = {rule: [] for rule in RULES[:2]}
-    for fraction, measured in case["rows"]:
-        result = estimate(case["temperature_c"], case["crude_cst"], 1000.0, case["diluent_cst"],
-                          999.9999, fraction)
-        for item in result.by_rule:
-            if item.rule in errors:
-                errors[item.rule].append(item.viscosity_cp / measured - 1)
-    return errors
+    return [estimates(case["temperature_c"], case["crude_cst"], 1000.0, case["diluent_cst"],
+                      999.9999, fraction)["refutas"] / measured - 1
+            for fraction, measured in case["rows"]]
 
 
 def light_crude_errors():
     case = CASES["light_crude"]
-    result = estimate(case["temperature_c"], case["crude_cp"], case["crude_kg_m3"],
+    found = estimates(case["temperature_c"], case["crude_cp"], case["crude_kg_m3"],
                       case["diluent_cp"], case["diluent_kg_m3"], case["mass_fraction"])
-    return {item.rule: item.viscosity_cp / case["blend_cp"] - 1 for item in result.by_rule}
+    return {rule: value / case["blend_cp"] - 1 for rule, value in found.items()}
 
 
 def simple_rule_errors():
@@ -139,7 +151,11 @@ def main():
         print(f"{crude} + {100 * fraction:.0f} wt% {light}")
         for rule, values in by_rule.items():
             print(f"  {rule:14}", " ".join(f"{t:.0f}:{100 * e:+.0f}" for t, e in values))
-    for name, errors in (("Lloydminster + toluene, 30 C", second_laboratory_errors()),
+    print("by diluent: points, median absolute error, range, %")
+    for (light, rule), errors in errors_by_diluent().items():
+        print(f"  {light:12} {rule:8} {len(errors):3} {100 * median(map(abs, errors)):4.0f}"
+              f" {100 * min(errors):+.0f} to {100 * max(errors):+.0f}")
+    for name, errors in (("Lloydminster + toluene, 30 C", {"refutas": second_laboratory_errors()}),
                          ("left out, condensate blends", simple_rule_errors())):
         print(name)
         for rule, values in errors.items():

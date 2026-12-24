@@ -14,9 +14,8 @@ CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pcp-perfo
 M3_PER_BBL = 0.158987294928
 BENCH = CASES["bench"]
 BENCH_DISPLACEMENT = BENCH["displacement_bbl_day_per_rpm"]
-# The sources round 0.0897 for V dP / 2 pi and 1.7e-5 for hp per bbl/d psi.
+# The sources round 0.0897 for V dP / 2 pi.
 TORQUE_ROUNDING = 0.0897 - 0.0893576
-HYDRAULIC_ROUNDING = 1.70139e-5 - 1.7e-5
 
 
 def _printed(expected):
@@ -36,11 +35,9 @@ def _rate(curves, speed=100, pressure=500, viscosity=1):
                           viscosity_cp=viscosity)
 
 
-def _load(displacement, speed, rate, intake, discharge, friction):
-    return pcp.pump_load(
-        displacement_bbl_day_per_rpm=displacement, speed_rpm=speed,
-        pumped_rate_bbl_day=rate, intake_pressure_psia=intake,
-        discharge_pressure_psia=discharge, friction_torque_lbf_ft=friction)
+def _load(displacement, intake, discharge):
+    return pcp.pump_load(displacement_bbl_day_per_rpm=displacement, intake_pressure_psia=intake,
+                         discharge_pressure_psia=discharge)
 
 
 @pytest.mark.parametrize("case", CASES["geometry"], ids=lambda case: case["id"])
@@ -65,55 +62,28 @@ def test_published_bench_table(row):
     efficiency = 100 * curve.rate_low_bbl_day / curve.theoretical_rate_bbl_day
     assert efficiency == pytest.approx(row["efficiency_percent"],
                                        abs=row.get("efficiency_tolerance", 0.0051))
-    load = _load(BENCH["torque_displacement_bbl_day_per_rpm"], row["speed_rpm"],
-                 row["rate_bbl_day"], 0, row["differential_pressure_psi"],
-                 BENCH["friction_torque_lbf_ft"])
-    assert load.hydraulic_power_hp == pytest.approx(
-        row["hydraulic_power_hp"],
-        abs=0.005 + row["rate_bbl_day"] * row["differential_pressure_psi"] * HYDRAULIC_ROUNDING)
 
 
 @pytest.mark.parametrize("row", [r for r in BENCH["points"] if r["speed_rpm"] == 100],
                          ids=lambda row: str(row["differential_pressure_psi"]))
-def test_published_bench_torque_and_shaft_power(row):
-    displacement = BENCH["torque_displacement_bbl_day_per_rpm"]
-    load = _load(displacement, 100, row["rate_bbl_day"], 0, row["differential_pressure_psi"],
-                 BENCH["friction_torque_lbf_ft"])
-    rounding = TORQUE_ROUNDING * displacement * row["differential_pressure_psi"]
-    assert load.ideal_total_torque_lbf_ft == pytest.approx(row["torque_lbf_ft"],
-                                                           abs=0.005 + rounding)
-    assert load.ideal_shaft_power_hp == pytest.approx(row["shaft_power_hp"],
-                                                abs=0.005 + rounding * 100 / 5252)
-
-
-@pytest.mark.parametrize("case", CASES["pump_torque"], ids=lambda case: case["id"])
-def test_published_pump_torque(case):
-    load = _load(case["displacement_bbl_day_per_rpm"], case["speed_rpm"],
-                 case["rate_bbl_day"], case["intake_pressure_psia"],
-                 case["discharge_pressure_psia"], case["friction_torque_lbf_ft"])
-    value, tolerance = case["total_torque_lbf_ft"]
-    rounding = (TORQUE_ROUNDING * case["displacement_bbl_day_per_rpm"]
-                * load.differential_pressure_psi)
-    assert load.ideal_total_torque_lbf_ft == pytest.approx(value, abs=tolerance + rounding)
-    efficiency = 100 * case["rate_bbl_day"] / load.theoretical_rate_bbl_day
-    assert efficiency == _printed(case["efficiency_percent"])
+def test_published_bench_torque_without_its_friction(row):
+    displacement, pressure = (BENCH["torque_displacement_bbl_day_per_rpm"],
+                              row["differential_pressure_psi"])
+    assert _load(displacement, 0, pressure).hydraulic_torque_not_shaft_lbf_ft == pytest.approx(
+        row["torque_lbf_ft"] - BENCH["friction_torque_lbf_ft"],
+        abs=0.01 + TORQUE_ROUNDING * displacement * pressure)
 
 
 def test_published_differential_pressure():
     case = CASES["differential_pressure"]
-    load = _load(1, 100, 50, case["intake_pressure_psia"], case["discharge_pressure_psia"], 0)
+    load = _load(1, case["intake_pressure_psia"], case["discharge_pressure_psia"])
     assert load.differential_pressure_psi == _printed(case["differential_pressure_psi"])
 
 
-def test_torque_times_speed_is_the_shaft_power_and_matches_the_hydraulic_power():
-    load = _load(4, 250, 1000, 100, 1600, 0)
-    assert load.ideal_overall_efficiency == pytest.approx(1.0, rel=1e-12)
-    assert _load(4, 250, 1000, 100, 100, 0).ideal_overall_efficiency is None
-
-
-def test_every_load_says_its_torque_is_not_verified():
-    assert _load(4, 250, 1000, 100, 1600, 50).diagnostics == (
-        "ideal_torque_not_verified_against_bench",)
+def test_every_load_says_it_is_not_shaft_torque():
+    for discharge in (100, 1600):
+        assert _load(4, 100, discharge).diagnostics == ("not_shaft_torque", "not_for_sizing_alone")
+    assert _load(4, 100, 100).hydraulic_torque_not_shaft_lbf_ft == 0
 
 
 def test_clearance_is_the_gap_on_one_side():
@@ -315,10 +285,10 @@ def test_operating_check_rejections(changes, code):
     (lambda: pcp.displacement_from_geometry(
         eccentricity_mm=10, rotor_diameter_mm=40, stator_pitch_mm=300,
         radial_clearance_mm=-0.1), "invalid_geometry"),
-    (lambda: _load(4, 100, 100, 900, 800, 0), "invalid_pressure"),
-    (lambda: _load(4, 0, 100, 0, 800, 0), "invalid_speed"),
-    (lambda: _load(4, 100, 100, 0, 800, -1), "invalid_torque"),
-    (lambda: _load(1e308, 1e308, 100, 0, 800, 0), "numeric_range"),
+    (lambda: _load(4, 900, 800), "invalid_pressure"),
+    (lambda: _load(0, 0, 800), "invalid_displacement"),
+    (lambda: _load(1e308, 0, 800), "numeric_range"),
+    (lambda: _rate((_bench_curve(),), speed=0), "invalid_speed"),
     (lambda: pcp.volumetric_efficiency(
         displacement_bbl_day_per_rpm=1e-200, speed_rpm=1e-200, oil_rate_stb_day=1,
         water_rate_stb_day=0, fluid=FLUID[0]), "numeric_range"),

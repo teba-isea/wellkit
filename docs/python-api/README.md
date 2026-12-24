@@ -22,8 +22,8 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.diagnostics` | Water-oil ratio and its derivative, Hall plot of an injector | [diagnostics.md](diagnostics.md) |
 | `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil and gas in place by material balance | [reservoir.md](reservoir.md) |
 | `wellkit.well` | Pumping wells in field units: pressure from a fluid level and oil inflow from tests | [well.md](well.md) |
-| `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, bench curve, torque, and readings against them | [pcp.md](pcp.md) |
-| `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, and net crude; gravity and diluent for a target are stable | [diluent.md](diluent.md) |
+| `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, your bench curve, hydraulic torque, and an experimental check of readings against them | [pcp.md](pcp.md) |
+| `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, and net crude | [diluent.md](diluent.md) |
 | `wellkit.tubing` | Pressure along the production tubing and the rates where well, pump and tubing balance | [tubing.md](tubing.md) |
 | `wellkit.connectivity` | Which injectors support which producers, from rate histories (experimental) | [connectivity.md](connectivity.md) |
 | `wellkit.waterflood` | How water displaces oil along a line: front, breakthrough, recovery and water cut (experimental) | [waterflood.md](waterflood.md) |
