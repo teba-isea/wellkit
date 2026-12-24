@@ -1,0 +1,329 @@
+{
+ "contract": "tubing-flow/v1",
+ "note": "Printed inputs and printed answers or measurements. No value here was calculated by Wellkit. Where a tolerance is wider than half a unit of the last printed digit, the reason is given.",
+ "annulus_laminar": {
+  "source": "J. P. du Plessis and M. R. Collins, R&D Journal, 1992, Table 2, exact values after Shah and London",
+  "quantity": "Fanning friction factor times Reynolds number, both on the hydraulic diameter, by ratio of inner to outer diameter",
+  "rows": [
+   [0.05, 21.57],
+   [0.1, 22.34],
+   [0.5, 23.81],
+   [0.75, 23.97]
+  ],
+  "tolerance": 0.005
+ },
+ "smooth_pipe": {
+  "source": "Princeton Superpipe, McKeon, Zagarola and Smits friction surveys: measured pressure gradient of air in a smooth pipe",
+  "pressure_drop": "Pa/m",
+  "tolerance_fraction": 0.04,
+  "tolerance_reason": "The friction equation of Colebrook has no printed answer here. The limit is the largest difference from these measurements, rounded up, and is stated as the error of the equation for a smooth pipe.",
+  "surveys": [
+   {
+    "id": "survey-4a",
+    "density_kg_per_m3": 1.1905,
+    "viscosity_pa_s": 1.823e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 8.8004,
+    "pressure_drop_pa_per_m": 6.87,
+    "reynolds": 74345.0
+   },
+   {
+    "id": "survey-6a",
+    "density_kg_per_m3": 1.187,
+    "viscosity_pa_s": 1.8271e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 17.203,
+    "pressure_drop_pa_per_m": 23.015,
+    "reynolds": 144580.0
+   },
+   {
+    "id": "survey-8",
+    "density_kg_per_m3": 3.4401,
+    "viscosity_pa_s": 1.8221e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 9.5799,
+    "pressure_drop_pa_per_m": 18.616,
+    "reynolds": 233970.0
+   },
+   {
+    "id": "survey-9",
+    "density_kg_per_m3": 3.4355,
+    "viscosity_pa_s": 1.8257e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 12.72,
+    "pressure_drop_pa_per_m": 31.402,
+    "reynolds": 309630.0
+   },
+   {
+    "id": "survey-10",
+    "density_kg_per_m3": 3.43,
+    "viscosity_pa_s": 1.8282e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 16.929,
+    "pressure_drop_pa_per_m": 52.486,
+    "reynolds": 410860.0
+   },
+   {
+    "id": "survey-11",
+    "density_kg_per_m3": 3.4087,
+    "viscosity_pa_s": 1.8186e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 22.144,
+    "pressure_drop_pa_per_m": 85.43,
+    "reynolds": 536930.0
+   },
+   {
+    "id": "survey-12",
+    "density_kg_per_m3": 17.422,
+    "viscosity_pa_s": 1.839e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 6.1491,
+    "pressure_drop_pa_per_m": 31.636,
+    "reynolds": 753590.0
+   },
+   {
+    "id": "survey-13",
+    "density_kg_per_m3": 17.397,
+    "viscosity_pa_s": 1.8378e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 8.419,
+    "pressure_drop_pa_per_m": 56.132,
+    "reynolds": 1030900.0
+   },
+   {
+    "id": "survey-14",
+    "density_kg_per_m3": 17.381,
+    "viscosity_pa_s": 1.8396e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 11.014,
+    "pressure_drop_pa_per_m": 91.957,
+    "reynolds": 1346200.0
+   },
+   {
+    "id": "survey-15",
+    "density_kg_per_m3": 17.279,
+    "viscosity_pa_s": 1.8398e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 14.774,
+    "pressure_drop_pa_per_m": 156.43,
+    "reynolds": 1795000.0
+   },
+   {
+    "id": "survey-17",
+    "density_kg_per_m3": 33.354,
+    "viscosity_pa_s": 1.8676e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 13.44,
+    "pressure_drop_pa_per_m": 229.84,
+    "reynolds": 3105000.0
+   },
+   {
+    "id": "survey-18",
+    "density_kg_per_m3": 140.53,
+    "viscosity_pa_s": 2.0903e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 5.1309,
+    "pressure_drop_pa_per_m": 134.41,
+    "reynolds": 4462200.0
+   },
+   {
+    "id": "survey-19",
+    "density_kg_per_m3": 140.13,
+    "viscosity_pa_s": 2.0911e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 7.0512,
+    "pressure_drop_pa_per_m": 240.92,
+    "reynolds": 6112700.0
+   },
+   {
+    "id": "survey-20",
+    "density_kg_per_m3": 211.15,
+    "viscosity_pa_s": 2.2919e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 6.5498,
+    "pressure_drop_pa_per_m": 300.87,
+    "reynolds": 7806100.0
+   },
+   {
+    "id": "survey-21",
+    "density_kg_per_m3": 211.06,
+    "viscosity_pa_s": 2.292e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 8.6587,
+    "pressure_drop_pa_per_m": 505.13,
+    "reynolds": 10314000.0
+   },
+   {
+    "id": "survey-22",
+    "density_kg_per_m3": 210.39,
+    "viscosity_pa_s": 2.2902e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 11.544,
+    "pressure_drop_pa_per_m": 867.53,
+    "reynolds": 13719000.0
+   },
+   {
+    "id": "survey-23",
+    "density_kg_per_m3": 208.34,
+    "viscosity_pa_s": 2.2856e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 15.526,
+    "pressure_drop_pa_per_m": 1497.5,
+    "reynolds": 18308000.0
+   },
+   {
+    "id": "survey-26",
+    "density_kg_per_m3": 205.38,
+    "viscosity_pa_s": 2.2874e-05,
+    "diameter_m": 0.12936,
+    "velocity_m_per_s": 30.756,
+    "pressure_drop_pa_per_m": 5289.8,
+    "reynolds": 35724000.0
+   }
+  ]
+ },
+ "beggs_brill_worked": {
+  "source": "University of Aberdeen, EG5099 notes, slides 100 to 104: horizontal gas and liquid worked by hand",
+  "inner_diameter_in": 16,
+  "roughness_in": 0,
+  "pressure_psia": 2500,
+  "temperature_degf": 60,
+  "liquid_velocity_ft_per_s": 0.264,
+  "gas_velocity_ft_per_s": 12.867,
+  "liquid_density_lb_per_ft3": 42.45,
+  "gas_density_lb_per_ft3": 13.66,
+  "liquid_viscosity_cp": 1.359,
+  "gas_viscosity_cp": 0.0233,
+  "surface_tension_dyn_per_cm": 4.608,
+  "pattern": "segregated",
+  "liquid_holdup": [0.13, 0.005],
+  "reynolds": [7416000, 30000],
+  "friction_psi_per_ft": [0.00236, 4e-05],
+  "tolerance_reason": "The example carries rounded steps. Its input fraction of 0.020 and holdup of 0.13, against 0.0201 and 0.1308 unrounded, raise its friction multiplier by 1.3 percent, and its rounded viscosities move the Reynolds number by 0.3 percent.",
+  "limits": "Horizontal, so it does not check the inclination correction of the holdup or the acceleration term. The slides print the liquid velocity number with density times tension; their own number needs density over tension."
+ },
+ "vertical_air_water": {
+  "source": "Louisiana State University for BOEM, final report of 29 August 2018, Table A.1, pipe of 0.10 m: measured total pressure gradient of air and water flowing up",
+  "columns": [
+   "liquid_velocity_m_per_s",
+   "gas_velocity_m_per_s",
+   "pressure_gradient_kpa_per_m"
+  ],
+  "column_note": "The heading of the table has the two velocities exchanged. The text of the report gives the liquid up to 4.35 m/s and the gas up to 30 m/s, which only fits this order.",
+  "inner_diameter_in": 3.83,
+  "roughness_in": 0,
+  "assumed": {
+   "pressure_psia": 14.7,
+   "temperature_degf": 60,
+   "liquid_density_lb_per_ft3": 62.37,
+   "gas_density_lb_per_ft3": 0.0765,
+   "liquid_viscosity_cp": 1.0,
+   "gas_viscosity_cp": 0.018,
+   "surface_tension_dyn_per_cm": 72
+  },
+  "assumed_note": "The table does not print the pressure or the fluid properties of each run. These are water and air near the atmosphere, and the pipe is taken as smooth.",
+  "rows": [
+   [0.14, 0.134, 7.759],
+   [0.147, 0.582, 5.54],
+   [0.152, 1.605, 3.71],
+   [0.155, 2.83, 2.833],
+   [0.155, 3.884, 2.557],
+   [0.155, 6.457, 2.264],
+   [0.157, 8.624, 2.031],
+   [0.182, 29.669, 1.855],
+   [0.477, 0.395, 6.626],
+   [0.45, 1.503, 4.496],
+   [0.469, 2.746, 3.504],
+   [0.445, 4.461, 3.122],
+   [0.462, 6.164, 2.608],
+   [0.466, 8.989, 2.562],
+   [0.331, 20.723, 2.045],
+   [0.422, 25.973, 1.972],
+   [0.902, 0.421, 7.343],
+   [0.953, 1.114, 5.456],
+   [0.885, 2.285, 4.141],
+   [0.827, 3.402, 3.118],
+   [0.857, 6.301, 2.734],
+   [0.829, 8.636, 2.57],
+   [0.803, 16.035, 2.998],
+   [1.639, 0.471, 8.284],
+   [1.776, 0.878, 7.559],
+   [1.727, 1.982, 5.96],
+   [1.69, 3.44, 5.148],
+   [1.714, 5.529, 4.941],
+   [1.717, 7.863, 4.81],
+   [1.749, 16.333, 5.627],
+   [4.232, 0.059, 10.983],
+   [4.228, 0.59, 10.587],
+   [4.125, 0.867, 10.339],
+   [4.248, 1.74, 10.27],
+   [4.247, 1.675, 10.326],
+   [4.173, 2.671, 10.206],
+   [4.35, 4.505, 11.416],
+   [4.349, 4.458, 11.38],
+   [4.216, 6.032, 11.811],
+   [3.982, 10.135, 13.756]
+  ]
+ },
+ "forties_wells": {
+  "source": "Louisiana State University for BOEM, 2016 report, Tables 12 and 13: three wells of the Forties field",
+  "inner_diameter_in": 6.184,
+  "fluid_note": "The tables give oil and gas gravity, not the fluid at each pressure. Any comparison needs PVT correlations, so it does not judge the flow correlation alone.",
+  "wells": [
+   {
+    "id": "well-1",
+    "oil_rate_stb_per_d": 26800,
+    "gas_rate_mscf_per_d": 9026,
+    "inlet_psia": 2418,
+    "outlet_psia": 249,
+    "temperature_degf": 188.5,
+    "oil_gravity": 0.842,
+    "gas_gravity": 1.122,
+    "length_ft": 7388,
+    "inclination_deg": 1.7
+   },
+   {
+    "id": "well-2",
+    "oil_rate_stb_per_d": 19750,
+    "gas_rate_mscf_per_d": 6379,
+    "inlet_psia": 2069,
+    "outlet_psia": 215,
+    "temperature_degf": 194,
+    "oil_gravity": 0.847,
+    "gas_gravity": 1.1,
+    "length_ft": 6899,
+    "inclination_deg": 1.8,
+    "note": "The report prints 197500 STB/d, taken as a misprint of 19750: the printed value gives a gas-oil ratio of 32 against 337 in the other two wells."
+   },
+   {
+    "id": "well-3",
+    "oil_rate_stb_per_d": 12300,
+    "gas_rate_mscf_per_d": 4143,
+    "inlet_psia": 2477,
+    "outlet_psia": 388,
+    "temperature_degf": 188.5,
+    "oil_gravity": 0.842,
+    "gas_gravity": 1.122,
+    "length_ft": 7133,
+    "inclination_deg": 0
+   }
+  ]
+ },
+ "natural_flow": {
+  "source": "pengtools, Well nodal analysis, after Mach, Proano and Brown, SPE 8025",
+  "reservoir_pressure_psia": 2200,
+  "bubblepoint_pressure_psia": 1800,
+  "productivity_index_stb_per_d_per_psi": 1,
+  "outflow": [
+   [0, 1929],
+   [200, 1065],
+   [400, 1125],
+   [600, 1181],
+   [800, 1235],
+   [1000, 1289],
+   [1400, 1399]
+  ],
+  "max_rate_stb_per_d": [1400, 0.5],
+  "liquid_rate_stb_per_d": [872, 0.5]
+ }
+}

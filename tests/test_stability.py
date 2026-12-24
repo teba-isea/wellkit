@@ -21,7 +21,7 @@ from wellkit.serialize import _RECORDS
 
 STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids")
 EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
-                "production_clock", "statistical_decline", "statistical_batch", "well",
+                "production_clock", "statistical_decline", "statistical_batch", "well", "tubing",
                 "pcp", "diagnostics", "diluent")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")

@@ -28,7 +28,7 @@ class Gradient(NamedTuple):
     pattern: str
 
 
-def darcy_friction(reynolds: float, relative_roughness: float, laminar_limit: float) -> float:
+def _darcy_friction(reynolds: float, relative_roughness: float, laminar_limit: float) -> float:
     """Darcy factor: 64/Re up to ``laminar_limit``, Colebrook above."""
     if reynolds <= laminar_limit:
         return 64.0 / reynolds
@@ -41,7 +41,7 @@ def darcy_friction(reynolds: float, relative_roughness: float, laminar_limit: fl
     return step**-2
 
 
-def annulus_friction_product(diameter_ratio: float) -> float:
+def _annulus_friction_product(diameter_ratio: float) -> float:
     """Darcy factor times Reynolds number, both on the hydraulic diameter; 64 with no rod."""
     if diameter_ratio == 0.0:
         return 64.0
@@ -58,9 +58,9 @@ def liquid_gradient(*, velocity_ft_per_s: float, density: float, viscosity_cp: f
     hydraulic = diameter_ft - rod_diameter_ft
     reynolds = REYNOLDS_FACTOR * density * velocity_ft_per_s * hydraulic / viscosity_cp
     if rod_diameter_ft:
-        factor = annulus_friction_product(rod_diameter_ft / diameter_ft) / reynolds
+        factor = _annulus_friction_product(rod_diameter_ft / diameter_ft) / reynolds
     else:
-        factor = darcy_friction(reynolds, relative_roughness, laminar_limit)
+        factor = _darcy_friction(reynolds, relative_roughness, laminar_limit)
     friction = factor * density * velocity_ft_per_s**2 / (2.0 * GC * hydraulic) / 144.0
     return Gradient(density * rise / 144.0, friction, 0.0, reynolds, 1.0, "liquid")
 
@@ -125,7 +125,7 @@ def beggs_brill_gradient(*, liquid_velocity_ft_per_s: float, gas_velocity_ft_per
     else:
         x = log(ratio)
         exponent = x / (-0.0523 + 3.182 * x - 0.8725 * x**2 + 0.01853 * x**4)
-    factor = darcy_friction(reynolds, relative_roughness, laminar_limit) * exp(exponent)
+    factor = _darcy_friction(reynolds, relative_roughness, laminar_limit) * exp(exponent)
     density = liquid_density * holdup + gas_density * (1.0 - holdup)
     gravity = density * rise / 144.0
     friction = factor * no_slip_density * mixture**2 / (2.0 * GC * diameter_ft) / 144.0
