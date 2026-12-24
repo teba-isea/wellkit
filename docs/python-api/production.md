@@ -267,6 +267,9 @@ rates and integrates the curve over complete calendar months after `as_of`.
 The input uses complete calendar-month surface oil volumes in bbl, labeled
 by month start. The cutoff is a month end.
 
+**This experimental function is deprecated.** The next minor release removes it with its records. Use
+[`forecast_monthly_with_fallback`](#monthly-forecast-with-fallback), which fixes these choices.
+
 Choose `MonthlyExponential(q0_bounds_bbl_day=..., decline_bounds_per_day=...)`
 or `MonthlyTHM(q0_bounds_bbl_day=..., annual_secant_bounds=...,
 final_b_bounds=..., telf_bounds_days=...)`. Every bound is a pair of finite
@@ -321,6 +324,9 @@ nothing: an assumed decline if at least three reported months through `as_of` ha
 volumes. It repeats the last rate if there are fewer positive months or if the
 assumed decline runs outside the numeric range. Invalid input raises.
 
+The function is stable with `method="recommended"` and `"lease_scaled"`, and so is every field of its result.
+[`wellkit.call`](serialization.md#call-with-json-values) offers it with those two methods.
+
 ```python
 from datetime import date
 
@@ -345,7 +351,7 @@ fallback, and `assumed_decline` and `last_rate` fit nothing. `fit_failure_code` 
 | `last_report_zero` | The last reported volume is zero. The forecast can still be positive | Check whether the well is shut in before you add it to a total |
 | `last_month_low` | The last daily rate is under the median of up to six reports before it, divided by 1.5 | Check whether that month is partial. If it is, leave it out. [`MonthlyReport.through`](production-clock.md#monthly-history) records how far a report covers its month |
 | `last_report_old` | The last report is more than two months before `as_of` | Look for newer reports. No separate error is known for this delay |
-| `beyond_tested_horizon` | You asked for more than six months | Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
+| `beyond_tested_horizon` | You asked for more than six months | Treat it as untested. Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
 | `kept_fixed_fit` | The lease-scaled fit failed and Recipe P supplied the curve | Check the well's rates. That curve can only start between 10 and 10,000 bbl/d, so it can be far off for a smaller or larger well |
 
 An empty tuple does not mean that the forecast is accurate. [Exact rules and evidence](../../specs/monthly-assumed-decline.md#diagnostics).
@@ -358,14 +364,21 @@ parameter on a limit was set by Wellkit's range and not by the data.
 The result does not tell you how wrong the forecast can be, whether the well will keep
 producing, or why its rate changed. It does not forecast added wells.
 
-The fields can be [saved as JSON](serialization.md) if the history holds plain Python numbers. A NumPy
-volume such as `numpy.float64` gives the same forecast, but saving it raises `unsupported_serialization`.
-Convert it with `float()` first. `detail` and
-`kept_fixed_fit_reason` are Python members and stay out. The function always sets `detail`, so
-`None` means that the result was loaded from JSON. A later minor release may not load a
-file saved while this API is experimental. Results pickled with 0.7.0 do not load. Run the forecast again.
+What is known about its error comes from one sealed test, on Texas oil leases, six months ahead:
 
-This experimental API moves to the fallback
+- The median error was 31.8 %, over the 21,293 leases that produced oil. The total over all 26,855 leases was
+  8.0 % below reported production.
+- Under 1 bbl/d the median error was 74.9 %.
+- Beyond six months the error grows and the evidence is only exploratory.
+- It covers oil only. No gas or offshore well was tested.
+- There is no range of error to offer.
+
+The fields can be [saved as JSON](serialization.md) and load equal. `detail` and
+`kept_fixed_fit_reason` are experimental Python members and stay out. The function always sets `detail`, so
+`None` means that the result was loaded from JSON. `detail` is deprecated, and the next minor release removes it.
+Results pickled with 0.7.0 do not load. Run the forecast again.
+
+The function moves to the fallback
 on `missing_month`, and `fit_failure_message` states how many months are missing.
 The code in the next section instead attempts a second fit that skips gaps, which
 gives more fits but [not reliably a lower error](#what-skipping-missing-months-does). [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
@@ -374,15 +387,17 @@ gives more fits but [not reliably a lower error](#what-skipping-missing-months-d
 
 | `method` | Use it for | Bounds |
 | --- | --- | --- |
-| `"recommended"` (default) | New forecasts. It is `"lease_scaled"` today and can change in a later release | Those of the method it names |
-| `"lease_scaled"` | The same calculation in every release, at any horizon | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
-| `"average"` | Up to six months | Those of `"lease_scaled"`, for the curve that it averages |
-| `"auto"`, the default in 0.7.0 | Repeating earlier forecasts | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
-| `"fixed"` | Repeating Recipe P | 10 to 10,000 bbl/d |
+| `"recommended"` (default) | New forecasts. It is `"lease_scaled"` today. A minor release may move it to a better method, with a changelog entry | Those of the method it names |
+| `"lease_scaled"` | The same calculation in every release | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
+| `"average"`, deprecated | Up to six months | Those of `"lease_scaled"`, for the curve that it averages |
+| `"auto"`, deprecated, the default in 0.7.0 | Repeating earlier forecasts | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
+| `"fixed"`, deprecated | Repeating Recipe P | 10 to 10,000 bbl/d |
 
 `result.method` names the method used, never `"recommended"` or `"auto"`.
-The former option `starting_rate_range` takes the last four names and emits a `DeprecationWarning`.
-So do the former members `fitted`, `starting_rate_range` and `notice`.
+The deprecated methods are experimental. They emit a `DeprecationWarning`, `wellkit.call` refuses them with
+`experimental_operation`, and the next minor release removes them. The same holds for the former
+option `starting_rate_range`, which takes the last four names. The former members `fitted`,
+`starting_rate_range` and `notice` of the result warn too.
 
 `"average"` is the mean of the `"lease_scaled"` curve and the fallback, month by month.
 **It is not a decline curve** and has no ultimate recovery of its own.
@@ -411,9 +426,11 @@ before you use the default.
 
 `forecast_monthly_assumed_decline(history, *, as_of, months,
 first_year_loss=0.65, b=1.0, base_months=12) -> AssumedDeclineForecast` is an
-experimental fallback, not a fitted curve. It keeps the earlier base rate flat
+experimental fallback, not a fitted curve. **It is deprecated, and so is `forecast_monthly_modular`.** The
+next minor release removes both, with their records. `forecast_monthly_with_fallback` keeps the same
+fit and the same assumed decline with fixed settings. It keeps the earlier base rate flat
 and assumes that the part of the last rate above the base declines from the
-peak month. The experimental `forecast_monthly_with_fallback` can select it.
+peak month.
 
 Use the fit when it succeeds. Use this forecast only when the fit is refused
 and the history has at least three positive months. With fewer, repeat the last

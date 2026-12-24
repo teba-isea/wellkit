@@ -38,6 +38,9 @@ of exponents is specific to segmented THM.
 
 ## Calendar fitting
 
+This function is experimental and deprecated. The next minor release removes it. The fit stays as part of
+the [monthly forecast with fallback](monthly-assumed-decline.md#monthly-forecast-with-fallback).
+
 `production.forecast_monthly_modular(history, model, *, as_of, months, ...)`
 uses complete, first-of-month `decline.MonthlyVolume` measurements and a
 month-end cutoff. Data after the cutoff never inform the result. The

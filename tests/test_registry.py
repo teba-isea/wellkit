@@ -16,7 +16,7 @@ from wellkit._call import _binding, _opened
 from wellkit._registry import OPERATIONS, _full, tier_of
 from wellkit.serialize import _export
 
-from .saved_files import RANSAC, REFUSED, _candidate, envelope, refused_requests
+from .saved_files import RANSAC, REFUSED, REFUSED_SINCE, _candidate, envelope, refused_requests
 from .test_call import REQUESTS, _wire
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -143,6 +143,15 @@ def test_call_refuses_every_experimental_option(index):
         saved["reply"]["error"]["code"], saved["reply"]["error"]["field"])
 
 
+@pytest.mark.parametrize("name, changes", REFUSED_SINCE)
+def test_call_refuses_the_options_of_later_promotions(name, changes):
+    (field, value), = changes.items()
+    for sent in (value, _enveloped(value)):
+        reply = call(name, _wire(REQUESTS[name]) | {field: sent})
+        assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", field)
+        assert reply["operation"] == {"id": name, "contract": OPERATIONS[name].contract}
+
+
 @pytest.mark.parametrize("name, changes, field", [
     ("decline.compare_monthly_rate_curves", {"start_rule": NULL}, "start_rule"),
     ("decline.fit_monthly_rate_window", {"start_rule": NULL}, "start_rule"),
@@ -156,7 +165,7 @@ def test_an_option_given_as_an_enveloped_null_is_refused_as_before(name, changes
 
 
 def test_every_declared_option_has_a_refused_request():
-    requests = refused_requests()
+    requests = refused_requests(REFUSED + REFUSED_SINCE)
     untested = [(name, option.scope) for name, entry in OPERATIONS.items() for option in entry.refuses
                 if option.find is not None
                 and not any(option.find(_opened(request)) for operation, request in requests if operation == name)]

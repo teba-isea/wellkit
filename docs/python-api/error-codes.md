@@ -91,7 +91,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `evaluation_limit` | [closed tank](reservoir.md#rejections) |
 | `event_keys` | [typewell](typewell.md) |
 | `exclusion_crossing` | [sweep](sweep.md) |
-| `experimental_operation` | [call](serialization.md#call-with-json-values), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
+| `experimental_operation` | [call](serialization.md#call-with-json-values), [monthly forecast with fallback](production.md#monthly-forecast-with-fallback), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `extrapolation_required` | [fluids](fluids.md#water-correlations), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |

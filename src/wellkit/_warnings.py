@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from functools import wraps
 from sys import modules
 from types import FunctionType, ModuleType
-from typing import Callable, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Callable, ParamSpec, TypeVar
 from warnings import warn
 
 from ._registry import tier_of
@@ -84,6 +84,15 @@ class _ExperimentalModule(ModuleType):
 def _warn_on_experimental_exports(module: str) -> None:
     _mark_tiers(module)
     modules[module].__class__ = _ExperimentalModule
+
+
+if TYPE_CHECKING:
+    _experimental_property = property
+else:
+    class _experimental_property(property):
+        """A property that the stability tables list as experimental. Reading it emits no warning."""
+
+        __stability__ = "experimental"
 
 
 def _experimental_method(method: Callable[_P, _R]) -> Callable[_P, _R]:

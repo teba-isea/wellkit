@@ -6704,6 +6704,8 @@
     "method = \" average \"",
     "method = \" fixed \"",
     "method = \" lease_scaled \"",
+    "method = \" lease_scaled \"",
+    "method = \" recommended \"",
     "method = \" recommended \"",
     "months > 6",
     "months_since_last_observation > 2",

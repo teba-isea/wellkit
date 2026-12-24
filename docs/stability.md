@@ -120,13 +120,32 @@ stable. Neither comparison ranks its candidates.
 
 ### Experimental decline and modular monthly fitting
 
-The THM and Duong records of `decline`, `fit_monthly_rate_duong`, and the modular, assumed-decline
-and fallback forecasts of `production` are available through Python and may change in any minor
+The THM and Duong records of `decline`, `fit_monthly_rate_duong`, and the modular and assumed-decline
+forecasts of `production` are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
 
-`forecast_monthly_with_fallback` stays experimental while its result and codes are tried. Its
-`MonthlyFallbackForecast` can be saved as JSON, but any minor release may change its fields and
-stop loading earlier files.
+`production.forecast_monthly_modular` and `forecast_monthly_assumed_decline` are deprecated, with the
+records that only they use. Each call emits a `DeprecationWarning`. The next minor release removes them. Use
+`forecast_monthly_with_fallback`.
+
+### Monthly forecast with fallback
+
+`production.forecast_monthly_with_fallback` is stable with `method="recommended"` and
+`method="lease_scaled"`, and so are the fields of `MonthlyFallbackForecast`.
+
+- **A named method never moves.** `"lease_scaled"` always means the same calculation: the first fit that decides
+  whether to use the fallback, the second fit, the order of the fallback and its constants. The
+  tolerance between supported NumPy and SciPy versions is a relative 0.0002 on each volume.
+- **`"recommended"` may move** to a better method in a minor version, with a changelog entry and a higher
+  contract number in `wellkit.call`. It is `"lease_scaled"` today, and `result.method` names what was used.
+- **New values can appear** in `method`, `source` and `diagnostics`. Handle a value that you do not know.
+  The wording of `fit_failure_message` can change.
+
+The methods `"average"`, `"auto"` and `"fixed"`, the former option `starting_rate_range` and the member
+`detail` are experimental and deprecated. They emit a `DeprecationWarning`, and the next minor release
+removes them. `wellkit.call` refuses the methods and the option with `experimental_operation`, and `detail` is
+not in its result. The member `kept_fixed_fit_reason` is experimental too.
+[What was measured and where the default is weak](production-methods.md#which-monthly-forecast-to-use).
 
 ### Experimental members of stable records
 
@@ -163,7 +182,11 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.production.AverageParts` | Entire export |
 | `wellkit.production.ModularMonthlyForecast` | Entire export |
 | `wellkit.production.MonthlyExponential` | Entire export |
-| `wellkit.production.MonthlyFallbackForecast` | Entire export |
+| `wellkit.production.MonthlyFallbackForecast.detail` | Entire member |
+| `wellkit.production.MonthlyFallbackForecast.fitted` | Entire member |
+| `wellkit.production.MonthlyFallbackForecast.kept_fixed_fit_reason` | Entire member |
+| `wellkit.production.MonthlyFallbackForecast.notice` | Entire member |
+| `wellkit.production.MonthlyFallbackForecast.starting_rate_range` | Entire member |
 | `wellkit.production.MonthlyFitDiagnostics` | Entire export |
 | `wellkit.production.MonthlyObjective` | Entire export |
 | `wellkit.production.MonthlyTHM` | Entire export |
@@ -171,7 +194,8 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.production.THMRecipeP` | Entire export |
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
 | `wellkit.production.forecast_monthly_modular` | Entire export |
-| `wellkit.production.forecast_monthly_with_fallback` | Entire export |
+| `wellkit.production.forecast_monthly_with_fallback` | With `method="average"`, `"auto"` or `"fixed"` |
+| `wellkit.production.forecast_monthly_with_fallback` | With `starting_rate_range` |
 | `wellkit.decline.Duong.cumulative_at_age` | Entire member |
 | `wellkit.decline.Duong.rate_at_age` | Entire member |
 | `wellkit.decline.Duong.volume_between_ages` | Entire member |
@@ -344,9 +368,9 @@ they are.
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
-  so is a direct call to `fit_monthly_rate_duong`, `forecast_monthly_modular`,
-  `forecast_monthly_assumed_decline` or `forecast_monthly_with_fallback`.
-  `wellkit.call` has no operation for these four and answers `unknown_operation`.
+  so is a direct call to `fit_monthly_rate_duong`. `forecast_monthly_modular` and
+  `forecast_monthly_assumed_decline` emit only their `DeprecationWarning`.
+  `wellkit.call` has no operation for these three and answers `unknown_operation`.
 - The options, methods and record choices that the sections above say "warn" do
   so when they are used, in any module.
 
