@@ -1,0 +1,522 @@
+{
+"calls": {
+"tubing.inflow_corners": {
+"reply": {
+"ok": true,
+"operation": {
+"contract": 1,
+"id": "tubing.inflow_corners"
+},
+"result": {
+"data": [
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 491.3247459885625,
+"max_liquid_rate_low_stb_day": 491.3247459885625,
+"max_liquid_rate_stb_day": 491.3247459885625,
+"productivity_index_high_stb_day_per_psi": 0.4272389095552717,
+"productivity_index_low_stb_day_per_psi": 0.4272389095552717,
+"productivity_index_stb_day_per_psi": 0.4272389095552717,
+"reservoir_pressure_psia": 1950.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 190.0,
+"productivity_index_stb_day_per_psi": 0.4272389095552717
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 543.043140303148,
+"max_liquid_rate_low_stb_day": 543.043140303148,
+"max_liquid_rate_stb_day": 543.043140303148,
+"productivity_index_high_stb_day_per_psi": 0.47221142635056346,
+"productivity_index_low_stb_day_per_psi": 0.47221142635056346,
+"productivity_index_stb_day_per_psi": 0.47221142635056346,
+"reservoir_pressure_psia": 1950.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 210.0,
+"productivity_index_stb_day_per_psi": 0.47221142635056346
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 532.0936804762192,
+"max_liquid_rate_low_stb_day": 532.0936804762192,
+"max_liquid_rate_stb_day": 532.0936804762192,
+"productivity_index_high_stb_day_per_psi": 0.46269015693584276,
+"productivity_index_low_stb_day_per_psi": 0.46269015693584276,
+"productivity_index_stb_day_per_psi": 0.46269015693584276,
+"reservoir_pressure_psia": 1950.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 190.00000000000003,
+"productivity_index_stb_day_per_psi": 0.4626901569358427
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 588.103541578979,
+"max_liquid_rate_low_stb_day": 588.103541578979,
+"max_liquid_rate_stb_day": 588.103541578979,
+"productivity_index_high_stb_day_per_psi": 0.5113943839817209,
+"productivity_index_low_stb_day_per_psi": 0.5113943839817209,
+"productivity_index_stb_day_per_psi": 0.5113943839817209,
+"reservoir_pressure_psia": 1950.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 210.0,
+"productivity_index_stb_day_per_psi": 0.5113943839817209
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 436.0069806445763,
+"max_liquid_rate_low_stb_day": 436.0069806445763,
+"max_liquid_rate_stb_day": 436.0069806445763,
+"productivity_index_high_stb_day_per_psi": 0.348805584515661,
+"productivity_index_low_stb_day_per_psi": 0.348805584515661,
+"productivity_index_stb_day_per_psi": 0.348805584515661,
+"reservoir_pressure_psia": 2050.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 189.99999999999997,
+"productivity_index_stb_day_per_psi": 0.34880558451566107
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 481.90245229137383,
+"max_liquid_rate_low_stb_day": 481.90245229137383,
+"max_liquid_rate_stb_day": 481.90245229137383,
+"productivity_index_high_stb_day_per_psi": 0.38552196183309906,
+"productivity_index_low_stb_day_per_psi": 0.38552196183309906,
+"productivity_index_stb_day_per_psi": 0.38552196183309906,
+"reservoir_pressure_psia": 2050.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 210.0,
+"productivity_index_stb_day_per_psi": 0.38552196183309906
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 465.100817175185,
+"max_liquid_rate_low_stb_day": 465.100817175185,
+"max_liquid_rate_stb_day": 465.100817175185,
+"productivity_index_high_stb_day_per_psi": 0.372080653740148,
+"productivity_index_low_stb_day_per_psi": 0.372080653740148,
+"productivity_index_stb_day_per_psi": 0.372080653740148,
+"reservoir_pressure_psia": 2050.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 190.0,
+"productivity_index_stb_day_per_psi": 0.372080653740148
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+{
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 514.0587979304676,
+"max_liquid_rate_low_stb_day": 514.0587979304676,
+"max_liquid_rate_stb_day": 514.0587979304676,
+"productivity_index_high_stb_day_per_psi": 0.4112470383443741,
+"productivity_index_low_stb_day_per_psi": 0.4112470383443741,
+"productivity_index_stb_day_per_psi": 0.4112470383443741,
+"reservoir_pressure_psia": 2050.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 210.00000000000003,
+"productivity_index_stb_day_per_psi": 0.41124703834437404
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+}
+],
+"type": "tuple",
+"wellkit": "0.7.0"
+},
+"wellkit": "0.7.0"
+},
+"request": {
+"bottomhole_pressure_uncertainty_psi": 20,
+"bubblepoint_pressure_psia": 1800,
+"rate_uncertainty_fraction": 0.05,
+"reservoir_pressure_psia": 2000,
+"reservoir_pressure_uncertainty_psi": 50,
+"tests": [
+{
+"data": {
+"bottomhole_pressure_psia": 1500,
+"date": "2024-01-01",
+"liquid_rate_stb_day": 200,
+"water_cut": 0.5
+},
+"type": "well.WellTest",
+"wellkit": "0.7.0"
+}
+]
+}
+},
+"well.annulus_pressure": {
+"reply": {
+"ok": true,
+"operation": {
+"contract": 1,
+"id": "well.annulus_pressure"
+},
+"result": {
+"data": {
+"below_intake_psi": 84.0,
+"casing_pressure_psia": 114.7,
+"date": "2024-01-01",
+"depth_datum": "wellhead",
+"depth_tvd_ft": 5200.0,
+"diagnostics": [],
+"effective_oil_fraction": 0.6,
+"gas_column_psi": 6.514433732022994,
+"gas_free_pressure_psia": 1255.214433732023,
+"oil_column_psi": 630.0,
+"pressure_psia": 835.214433732023,
+"psi_per_ft_of_level": -0.20674550001055186,
+"tubing_pressure_psia": null
+},
+"type": "well.AnnulusPressure",
+"wellkit": "0.7.0"
+},
+"wellkit": "0.7.0"
+},
+"request": {
+"depth_tvd_ft": 5200,
+"effective_oil_fraction": 0.6,
+"gas": {
+"data": {
+"co2_h2s_n2_mole_fraction": null,
+"deep_temperature_f": 155,
+"deep_temperature_tvd_ft": 5000,
+"gas_specific_gravity": 0.8,
+"surface_temperature_f": 80
+},
+"type": "well.AnnulusGas",
+"wellkit": "0.7.0"
+},
+"gradient_below_intake_psi_per_ft": 0.42,
+"intake_tvd_ft": 5000,
+"level": {
+"data": {
+"atmospheric_pressure_psia": 14.7,
+"casing_pressure_basis": "gauge",
+"casing_pressure_psi": 100,
+"date": "2024-01-01",
+"depth_datum": "wellhead",
+"level_tvd_ft": 2000,
+"tubing_pressure_basis": null,
+"tubing_pressure_psi": null
+},
+"type": "well.FluidLevel",
+"wellkit": "0.7.0"
+},
+"oil_gradient_psi_per_ft": 0.35
+}
+},
+"well.annulus_pressure_two_levels": {
+"reply": {
+"ok": true,
+"operation": {
+"contract": 1,
+"id": "well.annulus_pressure_two_levels"
+},
+"result": {
+"data": {
+"below_intake_psi": 0.0,
+"depth_datum": "wellhead",
+"depth_tvd_ft": 5000.0,
+"diagnostics": [],
+"first_interface_psia": 121.214433732023,
+"gradient_psi_per_ft": 0.12661772709507216,
+"pressure_psia": 501.06761501723946,
+"psi_per_ft_of_first_level": 0.061681613552812015,
+"psi_per_ft_of_second_level": -0.17509064065492244,
+"second_interface_psia": 374.4498879221673
+},
+"type": "well.TwoLevelPressure",
+"wellkit": "0.7.0"
+},
+"wellkit": "0.7.0"
+},
+"request": {
+"depth_tvd_ft": 5000,
+"first": {
+"data": {
+"atmospheric_pressure_psia": 14.7,
+"casing_pressure_basis": "gauge",
+"casing_pressure_psi": 100,
+"date": "2024-01-01",
+"depth_datum": "wellhead",
+"level_tvd_ft": 2000,
+"tubing_pressure_basis": null,
+"tubing_pressure_psi": null
+},
+"type": "well.FluidLevel",
+"wellkit": "0.7.0"
+},
+"gas": {
+"data": {
+"co2_h2s_n2_mole_fraction": null,
+"deep_temperature_f": 155,
+"deep_temperature_tvd_ft": 5000,
+"gas_specific_gravity": 0.8,
+"surface_temperature_f": 80
+},
+"type": "well.AnnulusGas",
+"wellkit": "0.7.0"
+},
+"intake_tvd_ft": 5000,
+"second": {
+"data": {
+"atmospheric_pressure_psia": 14.7,
+"casing_pressure_basis": "gauge",
+"casing_pressure_psi": 320,
+"date": "2024-01-01",
+"depth_datum": "wellhead",
+"level_tvd_ft": 4000,
+"tubing_pressure_basis": null,
+"tubing_pressure_psi": null
+},
+"type": "well.FluidLevel",
+"wellkit": "0.7.0"
+}
+}
+},
+"well.calibrate_inflow": {
+"reply": {
+"ok": true,
+"operation": {
+"contract": 1,
+"id": "well.calibrate_inflow"
+},
+"result": {
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 588.103541578979,
+"max_liquid_rate_low_stb_day": 436.0069806445763,
+"max_liquid_rate_stb_day": 502.32558139534905,
+"productivity_index_high_stb_day_per_psi": 0.5113943839817209,
+"productivity_index_low_stb_day_per_psi": 0.348805584515661,
+"productivity_index_stb_day_per_psi": 0.4186046511627909,
+"reservoir_pressure_psia": 2000.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 200.0,
+"productivity_index_stb_day_per_psi": 0.4186046511627909
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+},
+"wellkit": "0.7.0"
+},
+"request": {
+"bottomhole_pressure_uncertainty_psi": 20,
+"bubblepoint_pressure_psia": 1800,
+"rate_uncertainty_fraction": 0.05,
+"reservoir_pressure_psia": 2000,
+"reservoir_pressure_uncertainty_psi": 50,
+"tests": [
+{
+"data": {
+"bottomhole_pressure_psia": 1500,
+"date": "2024-01-01",
+"liquid_rate_stb_day": 200,
+"water_cut": 0.5
+},
+"type": "well.WellTest",
+"wellkit": "0.7.0"
+}
+]
+}
+},
+"well.inflow_rate": {
+"reply": {
+"ok": true,
+"operation": {
+"contract": 1,
+"id": "well.inflow_rate"
+},
+"result": {
+"data": {
+"bottomhole_pressure_psia": 500.0,
+"liquid_rate_stb_day": 453.2299741602069,
+"oil_rate_stb_day": 226.61498708010345,
+"water_rate_stb_day": 226.61498708010345
+},
+"type": "well.InflowRate",
+"wellkit": "0.7.0"
+},
+"wellkit": "0.7.0"
+},
+"request": {
+"bottomhole_pressure_psia": 500,
+"inflow": {
+"data": {
+"bubblepoint_pressure_psia": 1800.0,
+"diagnostics": [
+"single_test"
+],
+"max_liquid_rate_high_stb_day": 588.103541578979,
+"max_liquid_rate_low_stb_day": 436.0069806445763,
+"max_liquid_rate_stb_day": 502.32558139534905,
+"productivity_index_high_stb_day_per_psi": 0.5113943839817209,
+"productivity_index_low_stb_day_per_psi": 0.348805584515661,
+"productivity_index_stb_day_per_psi": 0.4186046511627909,
+"reservoir_pressure_psia": 2000.0,
+"tests": [
+{
+"data": {
+"date": "2024-01-01",
+"fitted_liquid_rate_stb_day": 200.0,
+"productivity_index_stb_day_per_psi": 0.4186046511627909
+},
+"type": "well.FittedTest",
+"wellkit": "0.7.0"
+}
+],
+"water_cut": 0.5
+},
+"type": "well.Inflow",
+"wellkit": "0.7.0"
+}
+}
+}
+},
+"commit": "cafe6a293a094d79f04dd0205ebe01dcb33b69c7",
+"records": {
+"well.AnnulusGas": "{\"data\":{\"co2_h2s_n2_mole_fraction\":null,\"deep_temperature_f\":155,\"deep_temperature_tvd_ft\":5000,\"gas_specific_gravity\":0.8,\"surface_temperature_f\":80},\"type\":\"well.AnnulusGas\",\"wellkit\":\"0.7.0\"}",
+"well.AnnulusPressure": "{\"data\":{\"below_intake_psi\":84.0,\"casing_pressure_psia\":114.7,\"date\":\"2024-01-01\",\"depth_datum\":\"wellhead\",\"depth_tvd_ft\":5200.0,\"diagnostics\":[],\"effective_oil_fraction\":0.6,\"gas_column_psi\":6.514433732022994,\"gas_free_pressure_psia\":1255.214433732023,\"oil_column_psi\":630.0,\"pressure_psia\":835.214433732023,\"psi_per_ft_of_level\":-0.20674550001055186,\"tubing_pressure_psia\":null},\"type\":\"well.AnnulusPressure\",\"wellkit\":\"0.7.0\"}",
+"well.FittedTest": "{\"data\":{\"date\":\"2024-01-01\",\"fitted_liquid_rate_stb_day\":200.0,\"productivity_index_stb_day_per_psi\":0.4186046511627909},\"type\":\"well.FittedTest\",\"wellkit\":\"0.7.0\"}",
+"well.FluidLevel": "{\"data\":{\"atmospheric_pressure_psia\":14.7,\"casing_pressure_basis\":\"gauge\",\"casing_pressure_psi\":100,\"date\":\"2024-01-01\",\"depth_datum\":\"wellhead\",\"level_tvd_ft\":2000,\"tubing_pressure_basis\":null,\"tubing_pressure_psi\":null},\"type\":\"well.FluidLevel\",\"wellkit\":\"0.7.0\"}",
+"well.Inflow": "{\"data\":{\"bubblepoint_pressure_psia\":1800.0,\"diagnostics\":[\"single_test\"],\"max_liquid_rate_high_stb_day\":588.103541578979,\"max_liquid_rate_low_stb_day\":436.0069806445763,\"max_liquid_rate_stb_day\":502.32558139534905,\"productivity_index_high_stb_day_per_psi\":0.5113943839817209,\"productivity_index_low_stb_day_per_psi\":0.348805584515661,\"productivity_index_stb_day_per_psi\":0.4186046511627909,\"reservoir_pressure_psia\":2000.0,\"tests\":[{\"data\":{\"date\":\"2024-01-01\",\"fitted_liquid_rate_stb_day\":200.0,\"productivity_index_stb_day_per_psi\":0.4186046511627909},\"type\":\"well.FittedTest\",\"wellkit\":\"0.7.0\"}],\"water_cut\":0.5},\"type\":\"well.Inflow\",\"wellkit\":\"0.7.0\"}",
+"well.InflowRate": "{\"data\":{\"bottomhole_pressure_psia\":500.0,\"liquid_rate_stb_day\":453.2299741602069,\"oil_rate_stb_day\":226.61498708010345,\"water_rate_stb_day\":226.61498708010345},\"type\":\"well.InflowRate\",\"wellkit\":\"0.7.0\"}",
+"well.TwoLevelPressure": "{\"data\":{\"below_intake_psi\":0.0,\"depth_datum\":\"wellhead\",\"depth_tvd_ft\":5000.0,\"diagnostics\":[],\"first_interface_psia\":121.214433732023,\"gradient_psi_per_ft\":0.12661772709507216,\"pressure_psia\":501.06761501723946,\"psi_per_ft_of_first_level\":0.061681613552812015,\"psi_per_ft_of_second_level\":-0.17509064065492244,\"second_interface_psia\":374.4498879221673},\"type\":\"well.TwoLevelPressure\",\"wellkit\":\"0.7.0\"}",
+"well.WellTest": "{\"data\":{\"bottomhole_pressure_psia\":1500,\"date\":\"2024-01-01\",\"liquid_rate_stb_day\":200,\"water_cut\":0.5},\"type\":\"well.WellTest\",\"wellkit\":\"0.7.0\"}"
+}
+}

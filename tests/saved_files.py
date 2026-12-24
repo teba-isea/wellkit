@@ -1,7 +1,9 @@
 """Write the JSON that this version of Wellkit saves, to check that later versions read it.
 
 ``python -m tests.saved_files COMMIT`` wrote ``fixtures/saved-by-0.7.0.json`` at the commit the
-file names, before the registry existed. Do not regenerate that file with a later version.
+file names, before the registry existed. ``fixtures/saved-by-main-cafe6a2.json`` holds the ``well`` and
+``tubing`` part of the same output at cafe6a2, an unreleased main that still stamps its files 0.7.0.
+Release 0.7.0 cannot write those. Do not regenerate either file with a later version.
 """
 
 import json

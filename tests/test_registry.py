@@ -20,7 +20,10 @@ from .saved_files import RANSAC, REFUSED, _candidate, envelope, refused_requests
 from .test_call import REQUESTS, _wire
 
 ROOT = Path(__file__).resolve().parents[1]
-SAVED = json.loads((ROOT / "tests" / "fixtures" / "saved-by-0.7.0.json").read_text(encoding="utf-8"))
+FIXTURES = [json.loads((ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8"))
+            for name in ("saved-by-0.7.0.json", "saved-by-main-cafe6a2.json")]
+SAVED = {"refused": FIXTURES[0]["refused"],
+         **{part: {**FIXTURES[0][part], **FIXTURES[1][part]} for part in ("calls", "records")}}
 MODULES = {name: import_module(f"wellkit.{name}")
            for name in dict.fromkeys(operation.partition(".")[0] for operation in OPERATIONS)}
 EXPORTS = {f"{module}.{export}": vars(namespace)[export]
@@ -44,6 +47,15 @@ def test_every_public_function_and_record_has_an_entry():
     named = {record for name, entry in OPERATIONS.items()
              for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
     assert named == set(RECORDS.values())
+
+
+def test_every_operation_with_a_saved_reply_is_still_stable():
+    assert set(SAVED["calls"]) <= set(STABLE)
+    assert not FIXTURES[0]["calls"].keys() & FIXTURES[1]["calls"].keys()
+
+
+def test_contract_numbers_are_positive_integers():
+    assert all(type(entry.contract) is int and entry.contract >= 1 for entry in OPERATIONS.values())
 
 
 def test_published_tables_come_from_the_registry():
