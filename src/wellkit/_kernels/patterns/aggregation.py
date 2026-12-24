@@ -114,8 +114,8 @@ class MonthlyContribution:
             except OverflowError:
                 valid = False
             if not valid:
-                _fail("invalid_number", f"value = {shown(self.value)}. Expected a finite int, float or None",
-                      "value")
+                _fail("invalid_number", f"value = {shown(self.value)} in {self.month}. Expected a finite "
+                      f"int, float or None", "value")
 
 
 @dataclass(frozen=True)
@@ -161,14 +161,14 @@ def _reduce(contributions, selection, unit, zero_policy, average):
                 value /= len(values)
         except OverflowError:
             if not average:
-                _fail("nonfinite_result", f"sum in {unit} exceeds float range", "value")
+                _fail("nonfinite_result", f"sum of {month} in {unit} exceeds float range", "value")
             # A finite mean can exist even when the sum overflows.
             try:
                 value = fsum(v / len(values) for v in values)
             except OverflowError:
-                _fail("nonfinite_result", f"mean in {unit} exceeds float range", "value")
+                _fail("nonfinite_result", f"mean of {month} in {unit} exceeds float range", "value")
         if value is not None and not isfinite(value):
-            _fail("nonfinite_result", f"reduction in {unit} is not finite", "value")
+            _fail("nonfinite_result", f"reduction of {month} in {unit} is not finite", "value")
         result.append(MonthlyAggregate(month, pattern, value, len(values),
                                       sum(r.value is None for r in rows),
                                       sum(r.value == 0 for r in rows), unit))

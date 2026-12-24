@@ -5,7 +5,7 @@ from datetime import date
 from fractions import Fraction
 
 from .. import ratio_fit as rf
-from .._errors import WellkitError
+from .._errors import WellkitError, _naming
 from .comparison import (ComparisonFailure, _candidates, _error_measures, _items, _test_weights,
                          _window)
 from .production_clock import _months, _report_data, _reports_at_release
@@ -36,8 +36,9 @@ def _sample(primary, associated, start, stop, multiplier, *, as_of):
         if primary_volume == 0:
             issues += ("zero_primary",)
         elif primary_volume is not None and associated_volume is not None:
-            ratio = rf._rounded(Fraction(associated_volume) * multiplier / Fraction(primary_volume),
-                                "observed ratio")
+            with _naming(month):
+                ratio = rf._rounded(Fraction(associated_volume) * multiplier / Fraction(primary_volume),
+                                    "observed ratio")
         yield rf.RatioEvaluationMonth(
             month, main.available_on if main else None, secondary.available_on if secondary else None,
             primary_volume, associated_volume, ratio, issues, not issues,
@@ -75,7 +76,8 @@ def _reserve(months, history, start, stop, needs_cumulative):
             balance = None
         elif balance is not None and needs_cumulative:
             volume = Fraction(row.primary_volume)
-            cumulative = rf._rounded(balance + volume / 2, "mid-interval primary cumulative")
+            with _naming(month):
+                cumulative = rf._rounded(balance + volume / 2, "mid-interval primary cumulative")
             balance += volume
         if row.scored and needs_cumulative and cumulative is None:
             row = replace(row, exclusions=("unknown_cumulative_primary",), scored=False)

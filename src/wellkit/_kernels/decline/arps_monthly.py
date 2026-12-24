@@ -11,7 +11,7 @@ from sys import float_info
 from typing import Protocol
 
 from ..._errors import WellkitError
-from ..._validation import _iterable
+from ..._validation import _iterable, shown
 
 
 def _finite_number(value: object) -> bool:
@@ -25,7 +25,7 @@ def _finite_number(value: object) -> bool:
 
 def _date(value: date) -> date:
     if type(value) is not date:
-        raise WellkitError("expected datetime.date (no time component)", code="invalid_month")
+        raise WellkitError(f"expected datetime.date (no time component), got {shown(value)}", code="invalid_month")
     return value
 
 
@@ -38,7 +38,7 @@ def _next(month: date) -> date:
 def _first(month: date) -> date:
     _date(month)
     if month.day != 1:
-        raise WellkitError("month must be its first calendar day", code="invalid_month")
+        raise WellkitError(f"month must be its first calendar day, got {month}", code="invalid_month")
     return month
 
 
@@ -122,9 +122,14 @@ def _in_window(month: date, start: date | None, stop: date | None) -> bool:
 
 def _validate_volume(obs: MonthlyVolume) -> None:
     if obs.complete is not True:
-        raise WellkitError("explicit partial month", code="partial_month")
+        raise WellkitError(f"explicit partial month {obs.month}", code="partial_month")
     if not _finite_number(obs.volume_bbl) or obs.volume_bbl < 0:
-        raise WellkitError("measured volumes must be finite and nonnegative", code="invalid_volume")
+        raise WellkitError(f"measured volumes must be finite and nonnegative, got {shown(obs.volume_bbl)} "
+                           f"in {obs.month}", code="invalid_volume")
+
+
+def _first_zero(observations: Sequence[MonthlyVolume]) -> date | None:
+    return next((obs.month for obs in observations if obs.volume_bbl == 0), None)
 
 
 def prepare(observations, *, start: date | None = None,
@@ -140,7 +145,7 @@ def prepare(observations, *, start: date | None = None,
         if not _in_window(obs.month, start, stop):
             continue
         if obs.month in seen:
-            raise WellkitError("duplicate month", code="duplicate_month")
+            raise WellkitError(f"duplicate month {obs.month}", code="duplicate_month")
         seen.add(obs.month)
         _validate_volume(obs)
         selected.append(obs)
@@ -231,8 +236,9 @@ def fit(data: Prepared, *, start: date | None = None,
     if checked != data:
         raise WellkitError("Prepared must be sorted with a valid anchor", code="invalid_observation")
     data = prepare(data.observations, start=start or data.anchor, stop=stop)
-    if any(obs.volume_bbl == 0 for obs in data.observations):
-        raise FitError("measured zero inside fit window", code="measured_zero")
+    zero = _first_zero(data.observations)
+    if zero is not None:
+        raise FitError(f"measured zero inside fit window, first in {zero}", code="measured_zero")
     if len(data.observations) < 3:
         raise FitError("at least three positive monthly observations required", code="insufficient_data")
     upper = max_decline_per_day

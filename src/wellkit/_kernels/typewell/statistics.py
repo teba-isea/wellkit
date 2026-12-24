@@ -1,6 +1,6 @@
 """Monthly exceedance quantiles and sample CDFs; no filling or forecasting."""
-from ..._validation import _iterable
-from ..._errors import WellkitError
+from ..._validation import _iterable, shown
+from ..._errors import WellkitError, _naming
 from bisect import bisect_right
 from dataclasses import dataclass
 from math import floor, isfinite, isnan
@@ -90,11 +90,12 @@ def monthly_percentiles(observations: Iterable[OffsetValue], *,
             _fail("invalid_month", "expected integer month offset, excluding bool")
         key = (obs.completion_id, obs.offset_months)
         if key in seen:
-            _fail("duplicate_month", "duplicate completion/month pair")
+            _fail("duplicate_month", f"duplicate completion/month pair {shown(obs.completion_id)}, {obs.offset_months}")
         seen.add(key)
-        value = _value(obs.value)
-        if value is not None and value < 0:
-            _fail("invalid_value", "monthly values must be nonnegative")
+        with _naming(obs.offset_months, "month offset"):
+            value = _value(obs.value)
+            if value is not None and value < 0:
+                _fail("invalid_value", "monthly values must be nonnegative")
         values = grouped.setdefault(obs.offset_months, [])
         if value is not None:
             values.append(value)

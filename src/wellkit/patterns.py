@@ -140,10 +140,10 @@ def reconcile_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable
                         loss = fsum(source.injection * row.factor * row.injection_loss for row in rows)
                 if any(v is not None and not isfinite(v) for v in (production, injection)):
                     _reject("nonfinite_result",
-                          f"residual for {shown(source.completion_id)} exceeds float range "
+                          f"residual for {shown(source.completion_id)} in {source.month} exceeds float range "
                             f"in {volume_unit}", "factor")
             except OverflowError:
-                _reject("nonfinite_result", f"allocated total for {shown(source.completion_id)} exceeds "
+                _reject("nonfinite_result", f"allocated total for {shown(source.completion_id)} in {source.month} exceeds "
                         f"float range in {volume_unit}", "factor")
         balances.append(AllocationBalance(source, rows, factors, production, injection,
                                           loss, volume_unit))

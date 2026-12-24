@@ -10,7 +10,7 @@ from sys import float_info
 from typing import Literal
 
 from . import decline, production
-from ._errors import WellkitError, _ValueRejection
+from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
@@ -289,13 +289,14 @@ def derive_monthly_ratios(
         if secondary is None:
             exclusions.append(RatioExclusion(month, "missing_associated"))
         elif main:
-            value = _rounded(Fraction(secondary) * multiplier / Fraction(main), kind)
+            with _naming(month):
+                value = _rounded(Fraction(secondary) * multiplier / Fraction(main), kind)
         elif not secondary:
             exclusions.append(RatioExclusion(month, "no_production"))
         elif allow_zero_primary:
             exclusions.append(RatioExclusion(month, "zero_primary"))
         else:
-            raise WellkitError(f"associated volume {secondary} must be zero when primary volume is zero",
+            raise WellkitError(f"associated volume {secondary} must be zero when primary volume is zero (month {month})",
                                code="zero_primary", context={"month": month})
         observations.append(RatioObservation(month, days, cumulative, value))
     return RatioHistory(kind, basis, prior, tuple(observations), balance, tuple(exclusions))
@@ -312,9 +313,10 @@ def _intervals(volumes, origin, balance):
     for month, volume in volumes.items():
         days = (month - origin).days + monthrange(month.year, month.month)[1] / 2
         exact_volume = Fraction(volume)
-        midpoint = _rounded(balance + exact_volume / 2, "mid-interval primary cumulative")
-        balance += exact_volume
-        _rounded(balance, "closing primary cumulative")
+        with _naming(month):
+            midpoint = _rounded(balance + exact_volume / 2, "mid-interval primary cumulative")
+            balance += exact_volume
+            _rounded(balance, "closing primary cumulative")
         yield month, days, midpoint, balance
 
 
@@ -430,10 +432,11 @@ def _validate_history(history):
         ):
             reject(f"{name}.month", row.month, f"the month after {previous}")
         previous = row.month
-        number(row.time_days, f"{name}.time_days", "days")
-        number(row.cumulative_primary, f"{name}.cumulative_primary", volume_unit)
-        if row.value is not None:
-            number(row.value, f"{name}.value", _RATIO_UNITS[history.kind])
+        with _naming(row.month):
+            number(row.time_days, f"{name}.time_days", "days")
+            number(row.cumulative_primary, f"{name}.cumulative_primary", volume_unit)
+            if row.value is not None:
+                number(row.value, f"{name}.value", _RATIO_UNITS[history.kind])
     closing = history.closing_primary_volume
     if not isinstance(closing, Fraction) or closing < 0:
         reject("history.closing_primary_volume", closing, "a nonnegative Fraction")

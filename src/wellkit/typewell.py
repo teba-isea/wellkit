@@ -108,7 +108,7 @@ def cohort_volumes(observations: Iterable[MonthlyValue], anchor: Anchor, *,
             target_days = monthrange(target.year, target.month)[1]
             value *= target_days / source_days
             if not isfinite(value):
-                raise ForecastError("invalid_value", "rebased volume exceeds float range")
+                raise ForecastError("invalid_value", f"rebased volume of {row.month} exceeds float range")
         rows.append(OffsetValue(row.completion_id, row.offset_months, value))
     return tuple(rows)
 

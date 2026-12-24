@@ -4,7 +4,7 @@ from datetime import date
 from math import isfinite
 from typing import TypeVar
 
-from ..._errors import WellkitError
+from ..._errors import WellkitError, _naming
 from .arps_general import Arps as GeneralModel
 from .arps_monthly import Model as ExponentialModel
 from .arps_monthly import MonthlyVolume
@@ -97,11 +97,12 @@ def scale_to_monthly_volume(model: _Model, *, observation: MonthlyVolume) -> _Mo
     if type(observation) is not MonthlyVolume:
         raise AnchoringError("invalid_observation", "expected an explicit MonthlyVolume")
     if observation.complete is not True:
-        raise AnchoringError("invalid_observation", "observation must declare a complete month")
+        raise AnchoringError("invalid_observation", f"observation must declare a complete month, got {observation.month}")
     month = observation.month
     if type(month) is not date or month.day != 1:
         raise AnchoringError("invalid_date", "month must be its first calendar day without time")
-    observed = _number(observation.volume_bbl, positive=True)
+    with _naming(month):
+        observed = _number(observation.volume_bbl, positive=True)
     try:
         stop = date(month.year+(month.month == 12), month.month % 12+1, 1)
     except ValueError:
@@ -114,5 +115,6 @@ def scale_to_monthly_volume(model: _Model, *, observation: MonthlyVolume) -> _Mo
             raise WellkitError("unit integral is not finite and positive", code="numeric_range")
         q = observed/integral
     except (ValueError, OverflowError, ZeroDivisionError) as exc:
-        raise AnchoringError("numeric_range", "unit monthly integral cannot support scaling") from exc
-    return _build(shifted, month, q, shifted.decline_per_day)
+        raise AnchoringError("numeric_range", f"unit integral of month {month} cannot support scaling") from exc
+    with _naming(month):
+        return _build(shifted, month, q, shifted.decline_per_day)
