@@ -650,6 +650,8 @@ class OperatingPoints:
     ``pressure_tolerance_psi`` is the tolerance applied to a touch.
     ``diagnostics`` holds ``inflow_errors_not_in_range`` when the inflow has declared errors and
     no alternatives were passed.
+    ``inflow_diagnostics`` holds the ``diagnostics`` of the ``inflow`` argument, unchanged: read
+    them as reasons to doubt every rate here. Those of the alternatives are not included.
     """
 
     status: Literal["crossing", "outflow_above_inflow", "inflow_above_outflow",
@@ -660,6 +662,7 @@ class OperatingPoints:
     pressure_tolerance_psi: float
     declared_range: OperatingRange
     diagnostics: tuple[str, ...]
+    inflow_diagnostics: tuple[str, ...]
 
 
 Knots = tuple[tuple[float, float], ...]
@@ -879,7 +882,8 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
             bottomhole_pressure_low_psia=min(pressures),
             bottomhole_pressure_high_psia=max(pressures), cases=count,
             cases_without_stable_crossing=count - len(settled)),
-        diagnostics=("inflow_errors_not_in_range",) if errors and not alternatives else ())
+        diagnostics=("inflow_errors_not_in_range",) if errors and not alternatives else (),
+        inflow_diagnostics=inflow.diagnostics)
 
 
 def _crossing(balance: _Balance, parameter: float, stability: str,

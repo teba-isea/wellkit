@@ -29,6 +29,8 @@ Those ranges end at 6.6 cP. A heavy oil with gas is outside them, and the error 
 - `inflow_corners` takes the arguments of `well.calibrate_inflow` and returns the inflow at each combination of the ends of your declared errors.
 - `operating_points(inflow, outflow, *, inflow_to_node_psi, pressure_tolerance_psi, pump=None, inflow_alternatives=())` returns `OperatingPoints`: every `Crossing` with its stability, or the status that says why there is none, and an `OperatingRange` over your declared errors. `pressure_tolerance_psi` is the error of the outflow as calculated: pass the `step_tolerance_psi` you used. Curves that touch within it give one neutral crossing, with the rates between which they stay that close: two crossings nearer than that are merged. Both tolerances are at most 1 psi. Put a larger error of the outflow in its low and high ends.
 
+`inflow_diagnostics` repeats the reasons that `well.calibrate_inflow` gave to doubt the inflow, such as `single_test`. They apply to every rate of the answer.
+
 An unstable crossing is a balance the well does not hold: a small change of rate moves it away. When `cases_without_stable_crossing` is above 0, your declared errors include a well that does not settle inside the rates searched.
 
 ## Measured error

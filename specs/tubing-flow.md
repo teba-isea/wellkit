@@ -80,7 +80,7 @@ The declared range solves every combination of the nominal inflow and its altern
 
 ## Outputs
 
-`tubing_pressure` returns the bottom pressure and its low end, the gravity, friction and acceleration parts, the length with free gas, the step and its error, a profile at each node and the diagnostics. `operating_points` returns the status, every crossing with its stability, the rates searched, the declared range and diagnostics. `inflow_errors_not_in_range` appears when the inflow has declared errors and no alternatives were passed. Records are frozen.
+`tubing_pressure` returns the bottom pressure and its low end, the gravity, friction and acceleration parts, the length with free gas, the step and its error, a profile at each node and the diagnostics. `operating_points` returns the status, every crossing with its stability, the rates searched, the declared range and diagnostics. `inflow_errors_not_in_range` appears when the inflow has declared errors and no alternatives were passed. `inflow_diagnostics` holds the diagnostics of the inflow received, unchanged, and not those of the alternatives. Records are frozen.
 
 ## Rejections
 

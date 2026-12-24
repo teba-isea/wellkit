@@ -524,6 +524,24 @@ def test_declared_errors_give_a_range_that_holds_the_answer():
     assert span.cases == 27 and result.diagnostics == ()
 
 
+def test_the_doubts_about_the_inflow_reach_the_answer():
+    def calibrate(tests, reservoir_error):
+        return well.calibrate_inflow(
+            tests, reservoir_pressure_psia=2000, bubblepoint_pressure_psia=0,
+            reservoir_pressure_uncertainty_psi=reservoir_error,
+            bottomhole_pressure_uncertainty_psi=0, rate_uncertainty_fraction=0)
+
+    second = well.WellTest(date=date(2026, 2, 1), liquid_rate_stb_per_d=800, water_cut=0,
+                           bottomhole_pressure_psia=1200)
+    outflow = _curve((0, 1200), (2000, 1600))
+    doubtful = _operate(calibrate([_test()], 0), outflow)
+    assert doubtful.inflow_diagnostics == ("single_test", "no_declared_uncertainty")
+    assert doubtful.diagnostics == ()
+    healthy = calibrate([_test(), second], 50)
+    result = _operate(healthy, outflow, inflow_alternatives=[calibrate([_test()], 0)])
+    assert (result.inflow_diagnostics, result.diagnostics) == ((), ())
+
+
 def test_invalid_operating_inputs():
     inflow, outflow = _inflow(), _curve((0, 1200), (1000, 1300))
     _rejects("invalid_inflow", _operate, 1.0, outflow)

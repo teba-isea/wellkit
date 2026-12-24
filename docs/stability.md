@@ -309,12 +309,11 @@ warnings.filterwarnings("ignore", category=ExperimentalWarning)
 ```
 
 `wellkit.well` is experimental: its methods reproduce published cases, but no field
-gauge, heavy oil or progressing cavity pump case has checked it, and its names may
-change when tubing flow is added.
+gauge, heavy oil or progressing cavity pump case has checked it.
 
 `wellkit.pcp` is experimental: no field well or progressing cavity pump case with
-free gas has checked it, measured torque did not confirm its formula, its interpolation between readings is a choice of
-Wellkit, and its names may change with tubing flow.
+free gas has checked it, measured torque did not confirm its formula, and its interpolation between readings is a choice of
+Wellkit.
 
 `wellkit.diluent` is experimental: its mixing rules were checked on measured blends of Canadian
 heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
