@@ -41,12 +41,13 @@
  },
  "equation_of_state": {
   "source": "CoolProp 8.1.0, HEOS mixture model, gas phase imposed, own fourth-order integration of dp/dD = g rho with 24 steps. Surface 80 F, 1.5 F per 100 ft, atmosphere 14.7 psia.",
-  "columns_are": ["casing_psig", "length_ft", "gas_column_psi"],
+  "error_limits_reason":"Measured errors of the route rounded up, not a target set by a source. The limit at 1500 psig was first 0.10, from a trial that did not list the 3000 ft row. That row is 10.8 % low for the rich gas, which is one phase there: its cricondentherm is 78 F.",
+ "columns_are": ["casing_psig", "length_ft", "gas_column_psi"],
   "largest_relative_error_by_casing_psig": [
    [100, 0.01],
    [300, 0.03],
    [800, 0.06],
-   [1500, 0.1]
+   [1500, 0.11]
   ],
   "gases": [
    {
