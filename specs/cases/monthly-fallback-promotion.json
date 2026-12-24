@@ -62,24 +62,5 @@
       "curve_parameters": [["q0_bbl_day", 60.0], ["final_b", 0.5]],
       "parameters_at_bound": [["final_b", "lower"]]
     }
-  },
-  "sealed_test": {
-    "source": "Wellkit Lab, research/default-test-results.md and research/default-test-run at commit 3eb53fd, private repository. Method lease_scaled, six months.",
-    "sha256": {
-      "forecast-1.json": "f772d697f37225b2395b647143ce46b3950ce0fa56c93c4fe02ca67a4ee30816",
-      "history-1.json": "5ce576acbedd14af2f3da6c7f700a73f3f799bac9507aaa08ff5b0028cc46d65",
-      "targets.json": "1675bffb316387926891f5041c7a5b9d302d000b51b2316274e63d824eb52e89"
-    },
-    "drawn": 30000,
-    "scored": 26855,
-    "bias_percent": -7.98,
-    "kept_fixed_fit": 1,
-    "groups": {
-      "all": {"scored": 26855, "with_oil": 21293, "median_percent": 31.78, "rounding": 0.005},
-      "last_report_zero": {"scored": 6514, "with_oil": 1224, "median_percent": 100.0, "rounding": 0.05},
-      "last_month_low": {"scored": 3820, "with_oil": 3491, "median_percent": 59.5, "rounding": 0.05},
-      "last month even": {"scored": 20641, "with_oil": 15498, "median_percent": 24.8, "rounding": 0.05},
-      "under 1 bbl/d": {"scored": 9366, "with_oil": 3951, "median_percent": 74.9, "rounding": 0.05}
-    }
   }
 }

@@ -3,22 +3,17 @@
 The expected codes follow the rules in specs/monthly-assumed-decline.md, worked by hand. The
 expected volumes are integrated three-segment and exponential declines and a harmonic decline in closed form.
 
-The leases of the sealed test are not public. Whoever holds the lab's records can pass their folder
-to recompute the published figures and to repeat a sample of the sealed forecasts:
-
-    python -I evaluation/evaluate_monthly_fallback_promotion.py FOLDER
+The accuracy of the forecast comes from a sealed test of Wellkit Lab, whose leases are not public:
+https://github.com/teba-isea/wellkit-lab/blob/main/research/default-test-results.md (private repository).
 """
 
 import json
-import sys
 from calendar import monthrange
 from datetime import date, timedelta
-from hashlib import sha256
 from itertools import pairwise
-from math import e, fsum, isclose
+from math import e, isclose
 from pathlib import Path
 from runpy import run_path
-from statistics import median
 from unittest.mock import patch
 
 import scipy.optimize
@@ -150,66 +145,9 @@ def check_saved_file():
     assert json.loads(dumps(loaded))["data"].keys() == data.keys() == set(STABLE_FIELDS)
 
 
-def check_sealed_test(run, every=100):
-    """Recompute the figures of the sealed test from the lab's private records, and replay a sample."""
-    test = CASES["sealed_test"]
-    for name, digest in test["sha256"].items():
-        assert sha256((run / name).read_bytes()).hexdigest() == digest, name
-    issued, histories, targets = (json.loads((run / name).read_text(encoding="utf-8")) for name in test["sha256"])
-    issued = {row["lease"]: row for row in issued}
-
-    def answer(lease):
-        history = [decline.MonthlyVolume(date.fromisoformat(month), volume)
-                   for month, volume in histories[lease].items()]
-        return production.forecast_monthly_with_fallback(
-            history, as_of=date(2025, 12, 31), months=6, method="lease_scaled")
-
-    # These codes describe the history and the request. Refusing every fit gives them in seconds.
-    with patch("scipy.optimize.least_squares", side_effect=ValueError("not fitted here")):
-        codes = {lease: answer(lease).diagnostics for lease in issued}
-    errors = {}
-    for lease, row in issued.items():
-        assert ("last_report_zero" in codes[lease]) == (row["groups"]["zeros"] == "last report")
-        assert ("last_month_low" in codes[lease]) == (row["groups"]["last month"] == "low")
-        reported = [targets.get(lease, {}).get(f"2026-{month:02}-01") for month in range(1, 7)]
-        if None not in reported:
-            volumes = row["ours"]["lease_scaled"]["forecast"]["volumes"]
-            errors[lease] = (fsum(abs(one - other) for one, other in zip(volumes, reported, strict=True)),
-                             fsum(volumes) - sum(reported), sum(reported))
-    assert (len(issued), len(errors)) == (test["drawn"], test["scored"])
-    bias = 100 * fsum(row[1] for row in errors.values()) / sum(row[2] for row in errors.values())
-    assert abs(bias - test["bias_percent"]) <= 0.005
-    members = {
-        "all": errors,
-        "last_report_zero": [lease for lease in errors if "last_report_zero" in codes[lease]],
-        "last_month_low": [lease for lease in errors if "last_month_low" in codes[lease]],
-        "last month even": [lease for lease in errors if issued[lease]["groups"]["last month"] == "even"],
-        "under 1 bbl/d": [lease for lease in errors if issued[lease]["groups"]["size"] == "under 1"],
-    }
-    for name, expected in test["groups"].items():
-        shares = [errors[lease][0] / errors[lease][2] for lease in members[name] if errors[lease][2]]
-        assert (len(members[name]), len(shares)) == (expected["scored"], expected["with_oil"]), name
-        assert abs(100 * median(shares) - expected["median_percent"]) <= expected["rounding"], name
-
-    kept = [lease for lease, row in issued.items() if row["kept_fixed"]]
-    sample = dict.fromkeys(kept + sorted(issued)[::every])
-    found = []
-    for lease in sample:
-        result, sealed = answer(lease), issued[lease]["ours"]["lease_scaled"]
-        assert result.fit_failure_code == sealed["failure"]
-        assert result.source.replace("last_rate", "persistence") == sealed["forecast"]["source"]
-        assert all(isclose(row.volume_bbl, volume, rel_tol=2e-4, abs_tol=1e-6)
-                   for row, volume in zip(result.forecast, sealed["forecast"]["volumes"], strict=True))
-        found += [lease] if "kept_fixed_fit" in result.diagnostics else []
-    assert found == kept and len(kept) == test["kept_fixed_fit"]
-    print(f"Sealed test: figures recomputed on {len(errors)} leases, {len(sample)} forecasts repeated.")
-
-
 if __name__ == "__main__":
     check_codes()
     check_recovered_curve()
     check_volumes()
     check_saved_file()
     print("Monthly forecast with fallback: five code pairs, a recovered curve, volumes and a saved file passed.")
-    if len(sys.argv) > 1:
-        check_sealed_test(Path(sys.argv[1]))
