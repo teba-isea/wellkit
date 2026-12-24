@@ -9,7 +9,7 @@ It is experimental because Chan's paper was not read, because the published chec
 ## Inputs
 
 - `oil_history`, `water_history`: rows of `production_clock.prepare_monthly_history` or `prepare_interval_history`, over the same periods, in one volume unit. No period may be removed from a history. Ages count from its start, so it should start at first production. For the calendar clock, periods before the first known data can be left without reports. The producing clock cannot be recovered that way: without exposure from the first day it is unknown.
-- `clock`: `"calendar"` or `"producing"`. Required.
+- `clock`: `"calendar"` or `"productive"`. Required.
 - `gaps`: `"split"` or `"bridge"`. Required.
 - `smoothing_decades`: smoothing length of the derivative in log10 cycles of age, 0 or more. Required.
 

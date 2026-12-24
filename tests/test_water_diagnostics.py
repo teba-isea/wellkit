@@ -51,7 +51,7 @@ def hall(**changes):
                      smoothing_decades=case["smoothing_decades"])
 
 
-@pytest.mark.parametrize("clock", ["calendar", "producing"])
+@pytest.mark.parametrize("clock", ["calendar", "productive"])
 def test_chan_hand_worked_points_and_exclusions(clock):
     result = chan(clock)
     case = CHAN["hand_worked"]
@@ -102,7 +102,7 @@ def test_chan_monthly_rows_from_first_production():
             [MonthlyReport(date(2020, m, 1), date(2020, m + 1, 1), date(2020, m + 1, 1), v, 20)
              for m, v in enumerate(volumes, 1)], start=date(2020, 1, 1), cutoff=date(2020, 4, 1))
 
-    result = chan_diagnostic(monthly([10, 10, 10]), monthly([1, 2, 3]), clock="producing",
+    result = chan_diagnostic(monthly([10, 10, 10]), monthly([1, 2, 3]), clock="productive",
                              gaps="split", smoothing_decades=0)
     assert [p.age_days for p in result.points] == [10, 30, 50]
 
@@ -273,7 +273,7 @@ def test_producing_clock_survives_shut_ins_and_choke_changes():
         ages.append(producing + days / 2)
         producing += days
 
-    def run(rates, gaps="bridge", clock="producing"):
+    def run(rates, gaps="bridge", clock="productive"):
         oil = [q * d for q, d in zip(rates, active)]
         water = [o * (age / 100) ** 2 for o, age in zip(oil, ages)]
         return chan_diagnostic(history(oil, active=active), history(water, active=active),

@@ -14,7 +14,7 @@ Both take the rows of [`production_clock.prepare_monthly_history` or `prepare_in
 
 Give oil and water histories over the same periods, in one volume unit, starting at first production. No argument has a default.
 
-- `clock`: `"calendar"` or `"producing"` age at the middle of each period.
+- `clock`: `"calendar"` or `"productive"` age at the middle of each period.
 - `gaps`: `"split"` differentiates each run of consecutive usable periods on its own. `"bridge"` differentiates across excluded periods.
 - `smoothing_decades`: Bourdet smoothing length in log10 cycles of age.
 
