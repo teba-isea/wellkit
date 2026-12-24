@@ -7,7 +7,7 @@ with separate arithmetic. Run it against the installed package.
 import json
 import warnings
 from datetime import date
-from math import isclose, log
+from math import exp, isclose, log
 from pathlib import Path
 
 from scipy.integrate import solve_ivp
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GAS = json.loads((ROOT / "specs/cases/annulus-gas-column.json").read_text(encoding="utf-8"))
 INFLOW = json.loads((ROOT / "specs/cases/well-inflow.json").read_text(encoding="utf-8"))
 ATMOSPHERE = 14.7
+GRADIENT_LIMIT = 0.010  # psi/ft
 DAY = date(2026, 1, 15)
 # One psi of a gas of molar mass 28.9647 g per gravity unit: R = 8.314462618 J/(mol K),
 # standard gravity 9.80665 m/s2, 0.3048 m per ft and 1.8 R per K.
@@ -70,22 +71,45 @@ def gas(gravity, surface_f=80, deep_f=230, deep_ft=10000):
         deep_temperature_tvd_ft=deep_ft))
 
 
-def column(casing_psi, length_ft, annulus_gas, basis="gauge"):
-    """The part of the answer that is gas, for a well with no liquid above ``length_ft``."""
-    return run("well.annulus_pressure", level=survey(casing_psi, length_ft, basis),
-               gas=annulus_gas, depth_tvd_ft=length_ft, intake_tvd_ft=length_ft,
-               oil_gradient_psi_per_ft=0.35, effective_oil_fraction=1)
+def column(casing_psi, length_ft, annulus_gas, basis="gauge", refused=False):
+    """The answer for a well with no liquid above ``length_ft``, or its refusal."""
+    return (refusal if refused else run)(
+        "well.annulus_pressure", level=survey(casing_psi, length_ft, basis),
+        gas=annulus_gas, depth_tvd_ft=length_ft, intake_tvd_ft=length_ft,
+        oil_gradient_psi_per_ft=0.35, effective_oil_fraction=1)
 
 
-def check_published_columns():
-    for case in GAS["published"]:
-        result = column(case["wellhead_pressure_psia"], case["depth_ft"], gas(
-            case["gas_specific_gravity"], case["surface_temperature_f"],
-            case["deep_temperature_f"], case["depth_ft"]), "absolute")
-        expected = case["pressure_psia"] - case["wellhead_pressure_psia"]
-        printed((expected, expected * case["column_tolerance_fraction"]), result.gas_column_psi)
-        assert isclose(result.pressure_psia,
-                       case["wellhead_pressure_psia"] + result.gas_column_psi)
+def interface(case):
+    return column(case["casing_psig"], case["level_ft"], gas(
+        case["gas_specific_gravity"], case["surface_temperature_f"], case["deep_temperature_f"],
+        case["deep_temperature_tvd_ft"])).pressure_psia - ATMOSPHERE
+
+
+def check_pumping_wells():
+    """Printed gas and liquid interfaces of wells whose gas gravity is printed too."""
+    matched, not_matched = (GAS["pumping_wells"][key] for key in ("matched", "not_matched"))
+    printed(matched["interface_psig"], interface(matched))
+    # The other print is recorded as a disagreement. The independent integration agrees with Wellkit.
+    printed((not_matched["wellkit_interface_psig"], 0.01), interface(not_matched))
+    casing = not_matched["casing_psig"]
+    printed((not_matched["wellkit_interface_psig"], 0.01), casing + integrated(
+        casing + ATMOSPHERE, not_matched["level_ft"], *(not_matched[key] for key in (
+            "gas_specific_gravity", "surface_temperature_f", "deep_temperature_f",
+            "deep_temperature_tvd_ft"))))
+    assert abs(not_matched["printed_interface_psig"] - interface(not_matched)) > 5
+
+
+def check_deep_gas_wells():
+    """They hold the equation and Z far above the accepted gradient, and Wellkit refuses them."""
+    for case in GAS["deep_gas_wells"]["cases"]:
+        top, depth = case["wellhead_pressure_psia"], case["depth_ft"]
+        described = (case["gas_specific_gravity"], case["surface_temperature_f"],
+                     case["deep_temperature_f"], depth)
+        expected = case["pressure_psia"] - top
+        printed((expected, expected * case["column_tolerance_fraction"]),
+                integrated(top, depth, *described))
+        assert column(top, depth, gas(*described), "absolute", refused=True)["code"] == (
+            "gas_outside_range")
 
 
 def check_equation_by_hand():
@@ -103,93 +127,122 @@ def check_equation_by_hand():
 
 
 def check_equation_of_state():
-    limits = GAS["equation_of_state"]["largest_relative_error_by_casing_psig"]
-    for mixture in GAS["equation_of_state"]["gases"]:
-        if not mixture["inside_scope"]:
-            continue
-        for casing, length, expected in mixture["columns"]:
-            limit = next(error for most, error in limits if casing <= most)
-            found = column(casing, length, gas(
-                mixture["gas_specific_gravity"], 80, 80 + 0.015 * length, length)).gas_column_psi
-            assert isclose(found, expected, rel_tol=limit), (mixture["id"], casing, length, found)
+    """Every published error is reproduced to 0.1 point, and the rest is refused."""
+    reference = GAS["equation_of_state"]
+    tolerance = reference["error_tolerance_points"]
+
+    def compare(expected, error, *request):
+        if error is None:
+            answer = column(*request, refused=True)
+            assert answer["code"] == "gas_outside_range", answer
+            assert answer["context"]["value"] > answer["context"]["limit"] == GRADIENT_LIMIT
+            return None
+        answer = column(*request)
+        found = 100 * (answer.gas_column_psi / expected - 1)
+        assert abs(found - error) <= tolerance, (request, found, error)
+        return answer
+
+    for mixture in reference["gases"]:
+        gravity = mixture["gas_specific_gravity"]
+        for surface, casing, length, expected, error in mixture["columns"]:
+            answer = compare(expected, error, casing, length, gas(
+                gravity, surface, surface + 0.015 * length, length))
+            if [surface, casing, length] in mixture["condensing"]:
+                assert "gas_may_condense" in answer.diagnostics, (mixture["id"], surface, casing)
+        # One foot of gas is the gradient at one state.
+        for temperature, pressure, expected, error in mixture["states"]:
+            compare(expected, error, pressure, 1, gas(gravity, temperature, temperature, 1),
+                    "absolute")
 
 
-def integrated(casing_psia, length, gravity, surface_f, deep_f, deep_ft):
-    """ln p by an adaptive eighth-order method, with Z of the stable functions."""
-    critical = fluids.gas_pseudocritical_mccain(gas_specific_gravity=gravity)
+def check_condensation():
+    """5 F below each dew point the gas carries the code or is refused; 60 F above it does not."""
+    named = 0
+    for ratio, gravity, pressure, dew in GAS["dew_points"]["rows"]:
+        for step in (-5, 60):
+            temperature = dew + step
+            answer = reply(
+                "well.annulus_pressure", level=survey(pressure, 1, "absolute"),
+                gas=gas(gravity, temperature, temperature, 1), depth_tvd_ft=1, intake_tvd_ft=1,
+                oil_gradient_psi_per_ft=0.35, effective_oil_fraction=1)
+            if not answer["ok"]:  # too cold for the range of Z, or too dense
+                assert answer["error"]["code"] == "gas_outside_range"
+                continue
+            found = "gas_may_condense" in from_dict(answer["result"]).diagnostics
+            assert found is (step < 0), (ratio, pressure, step)
+            named += found
+    assert named >= 10
+
+
+def pseudocriticals(gravity):
+    """psia and R, from the equations printed by McCain (SPE 18571, Eqs. 24 and 25)."""
+    return (756.8 - 131.0 * gravity - 3.6 * gravity**2,
+            169.2 + 349.5 * gravity - 74.0 * gravity**2)
+
+
+def traced(casing_psia, length, gravity, surface_f, deep_f, deep_ft, points=1):
+    """Pressures and gradients at equal depths: ln p by an adaptive eighth-order method, with the Z
+    of the stable function."""
+    critical_psia, critical_r = pseudocriticals(gravity)
 
     def slope(depth, state):
         temperature = surface_f + (deep_f - surface_f) * depth / deep_ft + 459.67
-        reduced = 2.718281828459045 ** state[0] / critical.pseudocritical_pressure_psia
+        reduced = exp(state[0]) / critical_psia
         edge = min(max(reduced, 0.2), 15)  # a trial stage may pass 15; no answer does
         z = fluids.gas_z_kareem(
             pressure_reduced=edge,
-            temperature_reduced=min(max(
-                temperature / critical.pseudocritical_temperature_r, 1.15), 3))
+            temperature_reduced=min(max(temperature / critical_r, 1.15), 3))
         # Below the correlation Z is linear in pressure and is 1 at zero pressure.
         z = 1 + (z - 1) * min(reduced / 0.2, 1)
         return [WEIGHT * gravity / (z * temperature)]
 
+    depths = [length * index / points for index in range(points + 1)]
     answer = solve_ivp(slope, (0, length), [log(casing_psia)], method="DOP853", rtol=1e-11,
-                       atol=1e-13, max_step=length / 40)
+                       atol=1e-13, max_step=length / 20, t_eval=depths)
     assert answer.success
-    return 2.718281828459045 ** answer.y[0][-1] - casing_psia
+    pressures = [exp(value) for value in answer.y[0]]
+    return pressures, [pressure * slope(depth, [log(pressure)])[0]
+                       for depth, pressure in zip(depths, pressures)]
+
+
+def integrated(casing_psia, length, *described):
+    return traced(casing_psia, length, *described)[0][-1] - casing_psia
+
+
+def heaviest_gradient(casing_psia, length, *described):
+    """psi/ft, over 11 depths."""
+    return max(traced(casing_psia, length, *described, points=10)[1])
 
 
 def check_integration():
-    """Within 1e-5 of the column, or 1e-6 psi, over the accepted range."""
-    for gravity, surface, deep in ((0.57, 40, 300), (0.7, 80, 230), (1.0, 80, 230),
-                                   (1.3, 130, 280), (1.68, 180, 330)):
-        for casing in (0, 20, 100, 112, 300, 800, 1500, 4000):
-            for length in (100, 3000, 10000, 15000):
-                expected = integrated(casing + ATMOSPHERE, length, gravity, surface, deep, 15000)
-                found = column(casing, length, gas(gravity, surface, deep, 15000)).gas_column_psi
-                assert isclose(found, expected, rel_tol=1e-5, abs_tol=1e-6), (
-                    gravity, casing, length, found, expected)
-
-
-def check_integration_at_the_limits():
-    """Within 1e-5 of the column at both ends of temperature, up to the highest pressure with a Z."""
-    for gravity in (0.57, 1.0, 1.68):
-        critical = fluids.gas_pseudocritical_mccain(gas_specific_gravity=gravity)
-        cold, hot = (reduced * critical.pseudocritical_temperature_r - 459.67
-                     for reduced in (1.15 + 1e-9, 3 - 1e-9))
-        highest = 15 * critical.pseudocritical_pressure_psia
+    """Within 1e-5 of the column over the accepted range, and refused just past the limit."""
+    for gravity in (0.55, 0.8, 1.04, 1.68):
+        _, critical = pseudocriticals(gravity)
+        cold, hot = (reduced * critical - 459.67 for reduced in (1.15 + 1e-9, 3 - 1e-9))
         for surface, deep in ((cold, cold), (cold, hot), (hot, hot), (hot, cold)):
-            for length in (3000, 15000):
-                # Bisect the casing pressure whose column ends just below the highest pressure.
-                low, high = ATMOSPHERE, highest
-                for _ in range(12):
+            for length in (3000, 30000):
+                described = (gravity, surface, deep, length)
+                low, high = ATMOSPHERE, 2000
+                if heaviest_gradient(low, length, *described) > GRADIENT_LIMIT:
+                    assert column(low, length, gas(*described), "absolute", refused=True)
+                    continue
+                for _ in range(8):
                     middle = (low + high) / 2
-                    bottom = middle + integrated(middle, length, gravity, surface, deep, length)
-                    low, high = (middle, high) if bottom < 0.999 * highest else (low, middle)
-                for casing in (ATMOSPHERE, 600, low):
-                    expected = integrated(casing, length, gravity, surface, deep, length)
-                    if casing + expected >= highest:
-                        continue
-                    found = column(casing, length, gas(gravity, surface, deep, length),
-                                   "absolute").gas_column_psi
-                    assert isclose(found, expected, rel_tol=1e-5), (
-                        gravity, surface, deep, length, casing, found, expected)
+                    low, high = (middle, high) if heaviest_gradient(
+                        middle, length, *described) < GRADIENT_LIMIT else (low, middle)
+                for casing in (ATMOSPHERE, (ATMOSPHERE + low) / 2, 0.98 * low):
+                    expected = integrated(casing, length, *described)
+                    found = column(casing, length, gas(*described), "absolute").gas_column_psi
+                    assert isclose(found, expected, rel_tol=1e-5), (described, casing, found, expected)
+                past = column(1.1 * high, length, gas(*described), "absolute", refused=True)
+                assert past["code"] == "gas_outside_range" and past["field"] == "casing_pressure_psi"
+                assert past["context"]["unit"] == "psi/ft"
 
 
-def check_cases_printed_with_the_old_rule():
-    case = GAS["printed_with_the_old_rule"]
-    ends = [gas(gravity) for gravity in case["gas_specific_gravities"]]
-    for one in case["wells"]:
-        low, high = (column(one["casing_psig"], one["depth_ft"], end).pressure_psia - ATMOSPHERE
-                     for end in ends)
-        assert low < one["pressure_psig"] < high, (one, low, high)
-    pair = case["two_levels"]
-    for first, second in ((0, 1), (0, 2), (1, 2)):
-        low, high = (run("well.annulus_pressure_two_levels", first=survey(*pair["surveys"][first]),
-                         second=survey(*pair["surveys"][second]), gas=end,
-                         depth_tvd_ft=pair["depth_ft"], intake_tvd_ft=pair["depth_ft"]
-                         ).pressure_psia - ATMOSPHERE for end in ends)
-        assert low < pair["pressure_psig"] < high, (low, high)
-    # The liquid part does not depend on the gas and is held to the printed value.
+def check_printed_liquid_columns():
+    """These papers print no gas gravity, so only the liquid part is held to the print."""
     for one in INFLOW["gaseous_column"]:
-        result = run("well.annulus_pressure", gas=ends[0],
+        result = run("well.annulus_pressure", gas=gas(0.8),
                      level=survey(one["casing_pressure_psig"], one["level_tvd_ft"]),
                      **{key: one[key] for key in ("depth_tvd_ft", "intake_tvd_ft",
                                                   "oil_gradient_psi_per_ft",
@@ -199,7 +252,7 @@ def check_cases_printed_with_the_old_rule():
 
 def check_two_levels_by_hand():
     """A straight line through two interfaces whose gas columns are integrated above."""
-    levels = ((100, 2000), (400, 5000))
+    levels = ((100, 2000), (300, 5000))
     interfaces = [casing + ATMOSPHERE + integrated(casing + ATMOSPHERE, depth, 0.8, 80, 170, 6000)
                   for casing, depth in levels]
     gradient = (interfaces[1] - interfaces[0]) / 3000
@@ -303,12 +356,13 @@ def check_damaged_inflow():
 def main():
     assert well.__stability__ == "stable"
     assert tubing.inflow_corners.__stability__ == "stable"
-    check_published_columns()
+    check_pumping_wells()
+    check_deep_gas_wells()
     check_equation_by_hand()
     check_equation_of_state()
+    check_condensation()
     check_integration()
-    check_integration_at_the_limits()
-    check_cases_printed_with_the_old_rule()
+    check_printed_liquid_columns()
     check_two_levels_by_hand()
     check_inflow()
     check_water_cut_code()

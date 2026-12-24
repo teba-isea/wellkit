@@ -119,7 +119,7 @@ def two_level_errors():
             atmospheric_pressure_psia=ATMOSPHERE)
 
     pressure = true_pressure(800.0)
-    for name, second_level in (("wide", 2400.0), ("narrow", 950.0)):
+    for name, second_level in (("wide", 1600.0), ("narrow", 950.0)):
         # The casing pressure that holds the second level with the same intake pressure.
         column = FRACTION * GRADIENT * (INTAKE - second_level)
         low, high = 0.0, 600.0
