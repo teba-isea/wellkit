@@ -1,11 +1,14 @@
 """Answers from doubtful data, through the installed public API. Every number is synthetic."""
 
+import json
 import warnings
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
 from wellkit import ExperimentalWarning, WellkitError, decline, production
+from wellkit.serialize import dumps, loads
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", ExperimentalWarning)
@@ -15,6 +18,9 @@ with warnings.catch_warnings():
     from wellkit.well import WellTest, calibrate_inflow
 
 
+CASES = Path(__file__).resolve().parents[1] / "specs/cases"
+HALL = json.loads((CASES / "hall-plot.json").read_text(encoding="utf-8"))
+INFLOW = json.loads((CASES / "well-inflow.json").read_text(encoding="utf-8"))
 GOOD_TESTS = (WellTest(date(2025, 6, 10), 220.0, 0.09, 504.15),
               WellTest(date(2025, 9, 15), 240.0, 0.125, 552.86))
 BAD_TEST = WellTest(date(2025, 11, 1), 90.0, 0.11, 324.19)
@@ -93,11 +99,34 @@ def test_hall_slope_ignores_a_period_that_does_not_enter_the_slope():
     assert slope(plot((900, 1500, 1500, 1500))).diagnostics == ()
 
 
+def test_hall_slope_compares_nothing_when_the_reservoir_pressure_is_omitted():
+    assert slope(plot((900, 0, 900, 900), reservoir="omitted")).diagnostics == ()
+
+
+def test_hall_slope_at_a_constant_pressure_below_the_reservoir_pressure():
+    result = slope(plot((900,) * 4))
+    case = HALL["against_the_reservoir"]
+    assert result.slope_psi_days_per_volume == case["slope"]
+    assert list(result.diagnostics) == case["diagnostics"]
+
+
+@pytest.mark.parametrize("case", INFLOW["agreement"], ids=lambda case: str(case["rates"]))
+def test_inflow_tests_disagree_only_when_their_ranges_part(case):
+    tests = tuple(WellTest(date(2025, 6, day), rate, 0, 500)
+                  for day, rate in enumerate(case["rates"], 1))
+    result = calibrate_inflow(tests, reservoir_pressure_psia=1000, bubblepoint_pressure_psia=0,
+                              reservoir_pressure_uncertainty_psi=0,
+                              bottomhole_pressure_uncertainty_psi=0, rate_uncertainty_fraction=0.1)
+    assert list(result.diagnostics) == case["diagnostics"]
+
+
 def test_hall_plot_without_injecting_days_refuses_and_says_why():
     with pytest.raises(WellkitError, match="active_days") as error:
         plot(active=(None,) * 4)
     assert error.value.code == "insufficient_points"
     assert error.value.context["excluded"] == {"missing_exposure": 4}
+    restored = loads(dumps(error.value))
+    assert restored.context == error.value.context
 
 
 # Stable functions and joins the library leaves to the caller: what the documents tell them.
@@ -132,14 +161,23 @@ def test_documented_route_for_a_shut_in_month():
     assert result.used_months[0] == date(2024, 3, 1)
 
 
-def test_documented_route_for_an_estimated_month():
-    history = monthly(3100, 2800, 2900, 2500, 2400)
+@pytest.mark.parametrize("model", [
+    decline.Exponential(),
+    decline.WeightedExponential(half_life_months=6),
+    decline.Hyperbolic(b=0.5),
+], ids=lambda model: type(model).__name__)
+def test_documented_route_for_an_estimated_month(model):
+    # A synthetic hyperbolic decline with one month replaced by an estimate 15 % high.
+    curve = decline.Arps(date(2024, 1, 1), 200.0, 0.01, 0.5)
+    starts = [date(2024, month, 1) for month in range(1, 10)]
+    history = monthly(*(curve.volume(start, stop) for start, stop in zip(starts, starts[1:])))
     estimated = {date(2024, 3, 1)}
-    arguments = dict(as_of=date(2024, 5, 31), months=2)
-    every = production.forecast_monthly(history, decline.Exponential(), **arguments)
+    history[2] = decline.MonthlyVolume(date(2024, 3, 1), history[2].volume_bbl * 1.15)
+    arguments = dict(as_of=date(2024, 8, 31), months=2)
+    every = production.forecast_monthly(history, model, **arguments)
     assert estimated <= set(every.used_months)
     measured = production.forecast_monthly(
-        [row for row in history if row.month not in estimated], decline.Exponential(), **arguments)
+        [row for row in history if row.month not in estimated], model, **arguments)
     assert estimated.isdisjoint(measured.used_months)
     assert measured.forecast[-1].cumulative_bbl != every.forecast[-1].cumulative_bbl
 

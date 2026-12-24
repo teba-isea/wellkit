@@ -57,8 +57,8 @@ the distinction between a projection and an observation.
 A `MonthlyVolume` holds a month, a volume and `complete`. It holds no dates of coverage and no mark of how the volume was obtained.
 
 - **A partial month.** `complete=True` is the default and your claim: nothing checks it, and a partial month passed as complete is fitted as a low month. If you know the dates each report covers, build the monthly rows with [`prepare_monthly_history`](production-clock.md) and pass `complete=not row.incomplete_coverage`. A `partial_month` refusal then tells you to leave that month out. A row with `missing_volume` has no volume to pass.
-- **A shut-in month.** A measured zero inside the fit window raises `measured_zero`. The message does not name the month: list them with `[row.month for row in history if row.volume_bbl == 0]`. To fit what followed, pass `start` as the first day of the month after the last zero. The forecast then says nothing about the time before it.
-- **An estimated month.** It is fitted like a measured one. Keep your own list of estimated months, compare it with `used_months`, and forecast again without them to see how much they decide. The forecast accepts the missing months.
+- **A shut-in month.** A measured zero inside the fit window raises `measured_zero`. The message does not name the month: list those inside your window with `[row.month for row in history if row.volume_bbl == 0 and row.month <= as_of]`, leaving out months before any `start` you pass. To fit what followed, pass `start` as the first day of the month after the last zero. That fit uses nothing before it. No `start` helps when the last month through `as_of` is zero.
+- **An estimated month.** It is fitted like a measured one. Keep your own list of estimated months, compare it with `used_months`, and forecast again without them to see how much they decide. Missing months are allowed, and the fit still needs enough months to identify its model.
 
 ## How much does the last reported volume change the projection?
 

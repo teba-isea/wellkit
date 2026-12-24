@@ -85,5 +85,10 @@
   "rejections": [
     {"id": "drawdown-inside-uncertainty", "reservoir": 2000, "bubblepoint": 1500, "test_pressure": 1950, "reservoir_uncertainty": 30, "pressure_uncertainty": 30, "code": "unconstrained_test"},
     {"id": "no-drawdown", "reservoir": 2000, "bubblepoint": 1500, "test_pressure": 2000, "reservoir_uncertainty": 0, "pressure_uncertainty": 0, "code": "unconstrained_test"}
+  ],
+  "agreement_note": "Synthetic, worked by hand. Reservoir 1000, bubblepoint 0 and flowing pressure 500, so each index is rate / 500, and a rate error of 0.1 gives its range. 100 covers 0.18 to 0.22, 120 covers 0.216 to 0.264 and 130 covers 0.234 to 0.286.",
+  "agreement": [
+    {"rates": [100, 120], "diagnostics": []},
+    {"rates": [100, 130], "diagnostics": ["tests_disagree"]}
   ]
 }

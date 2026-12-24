@@ -336,7 +336,8 @@ def hall_slope(plot: HallPlot, *, start_volume: float, stop_volume: float) -> Ha
     ``diagnostics`` holds ``nonpositive_pressure_difference`` when a period inside the fitted
     line injected for some days at a pressure not above ``reservoir_pressure_psi``. Water does
     not enter the reservoir against a higher pressure, so the two pressures probably differ in
-    depth or reference and the slope is not the inverse of an injectivity.
+    depth or reference and the slope is not the inverse of an injectivity. With ``"omitted"``
+    there is no reservoir pressure to compare and nothing is reported.
     """
     if not isinstance(plot, HallPlot):
         raise WellkitError(f"plot must be a HallPlot, got {type(plot).__name__}",
@@ -366,7 +367,7 @@ def hall_slope(plot: HallPlot, *, start_volume: float, stop_volume: float) -> Ha
                 and chosen[0].elapsed_days < item.elapsed_days < chosen[-1].elapsed_days
                 for item in plot.excluded)
     # The first chosen point only sets the level of the line: its period does not move the slope.
-    against = any(point.injecting_days > 0 and point.pressure_difference_psi <= 0
-                  for point in chosen[1:])
+    against = plot.reservoir_pressure_psi != "omitted" and any(
+        point.injecting_days > 0 and point.pressure_difference_psi <= 0 for point in chosen[1:])
     return HallSlope(*result, len(chosen), chosen[0].cumulative_volume, chosen[-1].cumulative_volume,
                      spans, ("nonpositive_pressure_difference",) if against else ())
