@@ -22,6 +22,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.diagnostics` | Water-oil ratio and its derivative, Hall plot of an injector, experimental | [diagnostics.md](diagnostics.md) |
 | `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil in place by material balance | [reservoir.md](reservoir.md) |
 | `wellkit.well` | Pumping wells in field units: pressure from a fluid level and oil inflow from tests | [well.md](well.md) |
+| `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, bench curve, torque, and readings against them | [pcp.md](pcp.md) |
 
 The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md).
 
