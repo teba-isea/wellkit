@@ -6,14 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.linalg import solve_triangular
-from scipy.optimize import nnls
 from scipy.stats import chi2, t as student
 
 __all__ = ["Fit", "Terms", "fit_terms"]
-
-# Times of response of the aquifers tried, over the length of the history: four per decade.
-RELAXATIONS = tuple(10 ** (power / 4) for power in range(-12, 5))
-
 
 @dataclass(frozen=True)
 class Terms:
@@ -29,16 +24,15 @@ class Terms:
 class Fit:
     """Coefficients of the free columns, their covariance and the tests of the residuals.
 
-    ``lowest_oil`` is the 95 % lower limit of N when drives could be missing, or None when
-    the data set no limit above the oil produced.
+    ``r_squared`` is measured from the initial point, where the line is fixed.
     """
 
     coefficients: np.ndarray
     covariance: np.ndarray
     degrees_of_freedom: int
+    r_squared: float
     error_probability: float
-    trend_probability: float
-    lowest_oil: float | None
+    trend_probability: float | None
 
 
 def _expansion_terms(pressure, oil_factor, gas_ratio, gas_factor, *, oil, net_gas, net_water,
@@ -64,45 +58,6 @@ def _slopes(pressure, values):
     return ((mean[high] - mean[low]) / (unique[high] - unique[low]))[index]
 
 
-def _aquifer_shapes(time, pressure):
-    """Influx, up to a constant, of aquifers that see the reservoir pressure.
-
-    A step of pressure gives 1 - exp(-t/tau) of the final influx. The times tau run from 0
-    (equilibrium) through a grid to infinity (steady flow). The answer of any aquifer that
-    obeys linear diffusion is a mix of these with no negative part. The pressure is joined
-    by straight lines.
-    """
-    drop = pressure[0] - pressure
-    rates = np.diff(drop) / np.diff(time)
-    since = np.maximum(time[:, None] - time, 0) / time[-1]
-    ramps = [since, since**2, *(since + tau * np.expm1(-since / tau) for tau in RELAXATIONS)]
-    return [((ramp[:, :-1] - ramp[:, 1:]) @ rates)[1:] for ramp in ramps]
-
-
-def _lowest_oil(columns, drives, target, produced, reach):
-    """Smallest N, the first column, that fits with any drives of no negative size.
-
-    The fit may lose ``reach`` squared times the scatter, or the declared errors when those
-    are larger, against the best one. None when N could be as low as the oil produced.
-    """
-    others = np.column_stack([columns[:, 1:], *drives])
-    others = others / np.sqrt((others**2).sum(axis=0))
-    main = columns[:, 0]
-    size = np.sqrt(main @ main)
-    best, square = nnls(np.column_stack([main / size, others]), target)
-    limit = square**2 + reach**2 * max(1.0, square**2 / (len(target) - columns.shape[1]))
-    low, high = produced, best[0] / size
-    if low >= high or nnls(others, target - low * main)[1] ** 2 <= limit:
-        return None
-    for _ in range(40):
-        middle = (low + high) / 2
-        if nnls(others, target - middle * main)[1] ** 2 <= limit:
-            high = middle
-        else:
-            low = middle
-    return float(low)
-
-
 def _columns(terms, gas_cap_ratio, shape):
     """Free columns: N first, then N m when the ratio is free, then the influx scale."""
     if gas_cap_ratio is None:
@@ -126,7 +81,7 @@ def _solve(columns, target):
     return inverse @ target, inverse
 
 
-def fit_terms(time, pressure, properties, *, gas_cap_ratio, influx, shape, pressure_error,
+def fit_terms(pressure, properties, *, gas_cap_ratio, influx, shape, pressure_error,
               initial_pressure_error, production_error, influx_error, **volumes):
     """Least squares of F - We on the free columns, or None when they are not independent.
 
@@ -163,7 +118,7 @@ def fit_terms(time, pressure, properties, *, gas_cap_ratio, influx, shape, press
     white = np.linalg.cholesky(covariance)
 
     def judged(columns):
-        """Generalized sum of squares, covariance, degrees of freedom and N of the columns."""
+        """Generalized sum of squares, covariance and degrees of freedom of the columns."""
         solved = _solve(columns, target)
         best = _solve(solve_triangular(white, columns, lower=True),
                       solve_triangular(white, target, lower=True))
@@ -172,27 +127,19 @@ def fit_terms(time, pressure, properties, *, gas_cap_ratio, influx, shape, press
         left = solve_triangular(white, target - columns @ best[0], lower=True)
         square, free = float(left @ left), len(target) - columns.shape[1]
         # Scatter above the declared errors widens the intervals (Birge ratio).
-        spread = max(1.0, square / free) * solved[1] @ covariance @ solved[1].T
-        return square, spread, free, solved[0][0]
+        return square, max(1.0, square / free) * solved[1] @ covariance @ solved[1].T, free
 
-    square, spread, free, _ = judged(columns)
+    whitened = judged(columns)
+    if whitened is None:
+        return terms, None
+    square, spread, free = whitened
     bend = columns @ coefficients * volumes["oil"][1:]
-    trend_probability = 1.0
+    trend_probability = None
     bent = judged(np.column_stack([columns, bend]))
     if bent is not None:
-        left, _, rest, _ = bent
+        left, _, rest = bent
         gain = max(0.0, square - left) / max(1.0, left / rest)
         trend_probability = float(2 * student.sf(np.sqrt(gain), rest))
-    drives = _aquifer_shapes(time, pressure)
-    if terms.gas_cap.any():
-        drives.append(terms.gas_cap + terms.rock_water)
-    drives = [drive for drive in drives if drive.any()]
-    try:
-        lowest = _lowest_oil(solve_triangular(white, columns, lower=True),
-                             [solve_triangular(white, drive, lower=True) for drive in drives],
-                             solve_triangular(white, target, lower=True), volumes["oil"][-1],
-                             student.ppf(0.975, free))
-    except RuntimeError:    # nnls did not converge, so no limit is claimed
-        lowest = None
-    return terms, Fit(coefficients, spread, free, float(chi2.sf(square, free)),
-                      trend_probability, lowest)
+    return terms, Fit(coefficients, spread, free,
+                      float(1 - residuals @ residuals / (target @ target)),
+                      float(chi2.sf(square, free)), trend_probability)

@@ -8,21 +8,21 @@ PSI, ATMOSPHERE, BARREL = 6894.757293168, 101325.0, 0.158987294928
 MONTH = 30.4375 * 86400
 RATIO = 0.028316846592 / BARREL     # scf/STB to m3/m3
 
-# Months since October 1957, psig, thousand STB of oil, thousand bbl of water, and oil
+# psig, thousand STB of oil, thousand bbl of water, and oil
 # compressibility in 1e-6/psi.
-table = [(0, 3685, 0, 0, 11.01), (6, 3680, 20.481, 0, 11.02), (15, 3676, 34.750, 0, 11.03),
-         (18, 3667, 78.557, 0, 11.04), (27, 3664, 101.846, 0, 11.05), (30, 3640, 215.681, 0, 11.08),
-         (33, 3605, 364.613, 0, 11.13), (36, 3567, 542.985, 0.159, 11.18),
-         (39, 3515, 841.591, 0.805, 11.26), (42, 3448, 1273.530, 2.579, 11.35),
-         (45, 3360, 1691.887, 5.008, 11.48),
-         (48, 3275, 2127.077, 6.500, 11.60), (51, 3188, 2575.330, 8.000, 11.86)]
+table = [(3685, 0, 0, 11.01), (3680, 20.481, 0, 11.02), (3676, 34.750, 0, 11.03),
+         (3667, 78.557, 0, 11.04), (3664, 101.846, 0, 11.05), (3640, 215.681, 0, 11.08),
+         (3605, 364.613, 0, 11.13), (3567, 542.985, 0.159, 11.18),
+         (3515, 841.591, 0.805, 11.26), (3448, 1273.530, 2.579, 11.35),
+         (3360, 1691.887, 5.008, 11.48),
+         (3275, 2127.077, 6.500, 11.60), (3188, 2575.330, 8.000, 11.86)]
 points = [reservoir.MaterialBalancePoint(
-    time_s=month * MONTH, pressure_pa=pressure * PSI + ATMOSPHERE,
+    pressure_pa=pressure * PSI + ATMOSPHERE,
     cumulative_oil_m3=oil * 1e3 * BARREL, cumulative_net_water_m3=water * 1e3 * BARREL,
     oil_volume_factor_m3_m3=1.3102 * (1 + compressibility * 1e-6 * (3685 - pressure)),
     # Every pressure is above the bubble point, so the gas stayed dissolved.
     cumulative_net_gas_m3=None, solution_gas_ratio_m3_m3=None, gas_volume_factor_m3_m3=None)
-    for month, pressure, oil, water, compressibility in table]
+    for pressure, oil, water, compressibility in table]
 result = reservoir.oil_material_balance(
     points, water_volume_factor_m3_m3=1.0, connate_water_saturation=0.241,
     water_compressibility_per_pa=3.6e-6 / PSI, rock_compressibility_per_pa=4.95e-6 / PSI,
@@ -31,16 +31,19 @@ result = reservoir.oil_material_balance(
 
 
 def limits(result, unit):
-    """The limits of N. There is no lower one when the data cannot exclude a missing drive."""
     low, high = result.oil_in_place_interval_m3
-    start = "no lower limit" if low is None else f"{low / unit:.2f}"
-    return f"{start} to {high / unit:.2f}"
+    return f"{low / unit:.2f} to {high / unit:.2f}"
+
+
+def statistics(result):
+    return (f"R2 {result.r_squared:.4f}, chance of such a scatter {result.error_probability:.2f}, "
+            f"of such a bend {result.trend_probability:.2f}")
 
 
 million = 1e6 * BARREL
 print(f"Virginia Hills: {result.oil_in_place_m3 / million:.1f} million STB "
       f"({limits(result, million)}), paper 270.6")
-print(f"  {result.status}: {', '.join(result.reasons)}")
+print(f"  {statistics(result)}")
 
 # Below the bubble point with an aquifer. Properties come from wellkit.fluids and the influx
 # from aquifer_influx. The production is made from 6 million m3 of oil and 0.7 of that influx.
@@ -67,7 +70,7 @@ for year, pressure in enumerate(pressures):
     producing = rs_initial * (1 + 0.05 * year)
     produced = withdrawal / (bo + (producing - rs) * bg)
     points.append(reservoir.MaterialBalancePoint(
-        time_s=year * 12 * MONTH, pressure_pa=pressure * PSI, cumulative_oil_m3=produced,
+        pressure_pa=pressure * PSI, cumulative_oil_m3=produced,
         cumulative_net_gas_m3=producing * produced, cumulative_net_water_m3=0,
         oil_volume_factor_m3_m3=bo, solution_gas_ratio_m3_m3=rs, gas_volume_factor_m3_m3=bg))
 balance = dict(water_volume_factor_m3_m3=1.0, connate_water_saturation=0,
@@ -78,10 +81,9 @@ print("Synthetic, 6.00 million m3 and an influx multiplier of 0.70:")
 for name, given in (("influx scaled", reservoir.ScaledInflux(cumulative_shape=influx)),
                     ("no influx", None)):
     result = reservoir.oil_material_balance(points, influx=given, **balance)
-    if result.oil_in_place_m3 is None:
-        print(f"  {name}: {result.status} ({', '.join(result.reasons)})")
-        continue
     last = result.rows[-1]
-    print(f"  {name}: {result.oil_in_place_m3 / 1e6:.2f} ({limits(result, 1e6)}), "
-          f"{' '.join((result.status, *result.reasons))}")
+    print(f"  {name}: {result.oil_in_place_m3 / 1e6:.2f} ({limits(result, 1e6)})")
+    print(f"    {statistics(result)}")
     print(f"    last point: oil {last.oil_share:.0%}, water {last.influx_share:.0%}")
+# Without the influx R2 stays above 0.99 and N is far too high. Here the bend gives it away, but an
+# aquifer in equilibrium leaves none.

@@ -141,6 +141,14 @@ RADIAL_RECORDS = (
     reservoir.radial_mean_rate(1, 20), SEALED, SEALED.exterior, SEALED.samples[0],
     reservoir.InfiniteAquifer(), INFLUX, INFLUX.aquifer, INFLUX.samples[1],
 )
+OIL_BALANCE = reservoir.oil_material_balance(**REQUESTS["reservoir.oil_material_balance"])
+GAS_BALANCE = reservoir.gas_material_balance(**REQUESTS["reservoir.gas_material_balance"])
+BALANCE_RECORDS = (
+    REQUESTS["reservoir.oil_material_balance"]["points"][1], OIL_BALANCE, OIL_BALANCE.rows[0],
+    REQUESTS["reservoir.oil_material_balance"]["influx"],
+    reservoir.KnownInflux(cumulative_m3=(0, 5.0), relative_error=0.1),
+    REQUESTS["reservoir.gas_material_balance"]["points"][1], GAS_BALANCE, GAS_BALANCE.rows[0],
+)
 
 DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_pa_s=0.001,
                               well_radius_m=0.1, drainage_radius_m=500, skin=0)
@@ -162,7 +170,7 @@ SAMPLES = (
     PHASE_FORECAST.rows[0].gas, RATIO_HISTORY, *RATIO_HISTORY.observations,
     *RATIO_HISTORY.exclusions, REPORT, INTERVAL, RECTANGLE, reservoir.productivity(RECTANGLE),
     *TANK_RECORDS,
-    *RADIAL_RECORDS,
+    *RADIAL_RECORDS, *BALANCE_RECORDS,
     p.AvailabilityForecast(MONTHLY, (END,), 1, (SCENARIO,)),
     p.AvailabilityVolume(VOLUME, None),
     p.MonthlyComparison(MONTHLY, VOLUME, 310, 0, 1, (COMPARISON_ROW,)),
