@@ -6,6 +6,7 @@ every result comes from ``wellkit.call`` of the installed package and goes throu
 
 import json
 import warnings
+from itertools import product
 from math import isclose, sqrt
 from pathlib import Path
 
@@ -75,8 +76,68 @@ def check_net_crude():
         near(result.net_crude_stb, crude, 1.1 * blend["volume_tolerance_m3"])
 
 
+def blend(rule, crude_cp, crude_kg_m3, diluent_cp, diluent_kg_m3, fraction, temperature_c):
+    return run("diluent.blend_viscosity", {
+        "temperature_f": 1.8 * temperature_c + 32, "crude_viscosity_cp": crude_cp,
+        "diluent_viscosity_cp": diluent_cp, "crude_density_lbm_ft3": crude_kg_m3 / 16.018463,
+        "diluent_density_lbm_ft3": diluent_kg_m3 / 16.018463, "diluent_mass_fraction": fraction,
+        "rule": rule})
+
+
+def check_double_log():
+    # Equal densities, so that cP and cSt are proportional.
+    printed = case("diluent")["double_log"]
+    dose = run("diluent.diluent_for_viscosity", {
+        "temperature_f": 212, "crude_viscosity_cp": printed["crude_cst"],
+        "diluent_viscosity_cp": printed["diluent_cst"], "crude_density_lbm_ft3": 62.42796,
+        "diluent_density_lbm_ft3": 62.42795, "target_viscosity_cp": printed["target_cst"],
+        "rule": "refutas"})
+    near(dose.diluent_mass_fraction, printed["diluent_mass_fraction"],
+         printed["fraction_tolerance"])
+    assert [item.rule for item in dose.by_rule] == ["refutas", "shu"]
+
+
+def check_shu():
+    """The six printed rows, each with the status that the rounding of its inputs gives it."""
+    printed = case("diluent")["shu_calculated"]
+    rounding, crude = printed["input_rounding"], (printed["crude_cp"], printed["crude_kg_m3"])
+    for row in printed["rows"]:
+        def reached(crude_moves):
+            """The rule rises or falls with each input, so the corners hold its extremes."""
+            values = [blend("shu", crude[0] + a * rounding["crude_cp"] * crude_moves,
+                            crude[1] + b * rounding["crude_kg_m3"] * crude_moves,
+                            row["diluent_cp"] + c * rounding["diluent_cp"],
+                            row["diluent_kg_m3"] + d * rounding["diluent_kg_m3"],
+                            printed["diluent_mass_fraction"], printed["temperature_c"]
+                            ).viscosity_cp for a, b, c, d in product((-1, 1), repeat=4)]
+            half = printed["blend_cp_rounding"]
+            return min(values) - half <= row["blend_cp"] <= max(values) + half
+
+        status = ("agrees" if reached(0) else
+                  "agrees_only_with_bitumen_rounding" if reached(1) else "disagrees")
+        assert status == row["status"], (row["diluent"], status)
+
+        # Equal masses, by hand: this is what fixes the basis of the printed 1:1.
+        densities = [2 / (1 / (crude[1] + 0.5 * a) + 1 / (row["diluent_kg_m3"] + 0.5 * a))
+                     for a in (-1, 1)]
+        half = printed["blend_kg_m3_rounding"]
+        follows = densities[0] - half <= row["blend_kg_m3"] <= densities[1] + half
+        assert follows == (row["status"] != "disagrees"), row["diluent"]
+
+
+def check_removed_rule():
+    error = refused("diluent.blend_viscosity", {
+        "temperature_f": 122, "crude_viscosity_cp": 871, "diluent_viscosity_cp": 0.28,
+        "crude_density_lbm_ft3": 60.84, "diluent_density_lbm_ft3": 42.01,
+        "diluent_mass_fraction": 0.06, "rule": "wallace_henry"})
+    assert (error["code"], error["field"]) == ("unknown_rule", "rule")
+
+
 def main():
     check_net_crude()
+    check_double_log()
+    check_shu()
+    check_removed_rule()
 
 
 if __name__ == "__main__":

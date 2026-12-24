@@ -7,6 +7,7 @@
   "motahhari_2013": "H. R. Motahhari (2013), PhD thesis, University of Calgary, Appendix E, https://www.ucalgary.ca/ENCH/AER/theses/2013%20PhD%20Thesis%20Hamed%20reza%20Motahhari.pdf",
   "ramos_pallares_2017": "F. Ramos-Pallares (2017), PhD thesis, University of Calgary, Appendix B, https://www.ucalgary.ca/eng/ENCH/AER/theses/2017%20PhD%20Thesis%20Francisco%20Ramos%20Pallares.pdf",
   "miadonye_2001": "A. Miadonye and A. J. Britten (2001), WIT Transactions on Modelling and Simulation 30, Table 2b, https://www.witpress.com/Secure/elibrary/papers/CMEM01/CMEM01016FU.pdf",
+  "us_10017698": "US patent 10017698B2, Single solvent method and machine for separating bitumen from oil sand, equations 1 to 4 and Table 4, https://patents.google.com/patent/US10017698B2/en",
   "nist": "NIST Chemistry WebBook, viscosity and density of n-pentane, n-heptane and toluene at 2.5 MPa"
  },
  "shrinkage": [
@@ -94,6 +95,27 @@
   "check_cst": 19,
   "check_tolerance_cst": 0.5,
   "note": "The source prints the index coefficient 14.543, others 14.534; it cancels from the blend."
+ },
+ "shu_calculated": {
+  "source": "us_10017698",
+  "note": "A calculation printed by the patent, not a measurement. It says it uses the Shu rule. Bitumen and solvent 1:1 at 35 C.",
+  "basis_note": "The patent does not say whether 1:1 is by mass or by volume. Its printed mixture densities are those of equal masses: 645 with propane, where equal volumes give 737.",
+  "temperature_c": 35,
+  "diluent_mass_fraction": 0.5,
+  "crude_cp": 75762,
+  "crude_kg_m3": 998,
+  "input_rounding": {"crude_cp": 0.5, "crude_kg_m3": 0.5, "diluent_cp": 0.0005, "diluent_kg_m3": 0.5},
+  "status_note": "agrees: the printed answer is reached with the bitumen as printed and the solvent inside the rounding of its printed digits. agrees_only_with_bitumen_rounding: it also needs the bitumen density between 997.5 and 998. disagrees: no value inside the rounding of the printed inputs reaches it.",
+  "rows": [
+   {"diluent": "propane", "diluent_kg_m3": 476, "diluent_cp": 0.088, "blend_kg_m3": 645, "blend_cp": 0.40, "status": "agrees"},
+   {"diluent": "butane", "diluent_kg_m3": 561, "diluent_cp": 0.144, "blend_kg_m3": 718, "blend_cp": 1.10, "status": "agrees"},
+   {"diluent": "pentane", "diluent_kg_m3": 611, "diluent_cp": 0.200, "blend_kg_m3": 758, "blend_cp": 2.02, "status": "agrees"},
+   {"diluent": "hexane", "diluent_kg_m3": 645, "diluent_cp": 0.267, "blend_kg_m3": 784, "blend_cp": 3.21, "status": "agrees"},
+   {"diluent": "heptane", "diluent_kg_m3": 674, "diluent_cp": 0.348, "blend_kg_m3": 802, "blend_cp": 4.70, "status": "disagrees", "note": "The printed blend density does not follow from the printed solvent density either: equal masses give 804.6."},
+   {"diluent": "naphtha", "diluent_kg_m3": 720, "diluent_cp": 0.960, "blend_kg_m3": 836, "blend_cp": 15.12, "status": "agrees_only_with_bitumen_rounding"}
+  ],
+  "blend_cp_rounding": 0.005,
+  "blend_kg_m3_rounding": 0.5
  },
  "blend_columns": ["temperature_c", "pressure_mpa", "crude_cp", "crude_kg_m3", "diluent_cp", "diluent_kg_m3", "blend_cp", "blend_kg_m3"],
  "blends": [

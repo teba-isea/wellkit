@@ -386,8 +386,7 @@ class NetCrude:
 
     Volumes are at 60 F over the declared interval. ``error_stb_d`` is one standard deviation.
     ``diagnostics`` holds ``not_distinguishable_from_zero`` when the rate is at most twice that
-    error, a limit chosen by Wellkit. Without it the declared errors alone cannot take the net
-    crude to zero, which does not mean that the inputs are right.
+    error, a limit chosen by Wellkit. Its absence does not mean that the inputs are right.
     """
 
     net_crude_stb: float
