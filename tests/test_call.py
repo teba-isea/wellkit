@@ -318,6 +318,13 @@ REQUESTS = {
     "fluids.gas_z_kareem": {"pressure_reduced": 3, "temperature_reduced": 1.6},
     "fluids.oil": {"fluid": BLACK_OIL, "pressure_psia": 4000},
     "fluids.oil_bubblepoint": {"fluid": BLACK_OIL},
+    "fluids.oil_dead_viscosity": {
+        "stock_tank_api": 22, "temperature_f": 137, "correlation": "beggs_robinson_1975",
+    },
+    "fluids.sour_gas": {
+        "gas_specific_gravity": .75, "co2_mole_fraction": .04, "h2s_mole_fraction": .06,
+        "n2_mole_fraction": .01, "pressure_psia": 2000, "temperature_f": 180,
+    },
     "fluids.water": {
         "temperature_f": 220, "pressure_psia": 3500, "salinity_weight_percent": 10,
         "bubblepoint_pressure_psia": 2500,

@@ -12448,36 +12448,6 @@ null,
 }
 },
 {
-"operation": "fluids.oil",
-"reply": {
-"error": {
-"code": "experimental_operation",
-"field": "dead_oil_viscosity_cp",
-"message": "experimental_operation: dead_oil_viscosity_cp = a supplied value. Expected an option with a stable call contract"
-},
-"ok": false,
-"operation": {
-"contract": 1,
-"id": "fluids.oil"
-},
-"wellkit": "0.7.0"
-},
-"request": {
-"dead_oil_viscosity_cp": 5,
-"fluid": {
-"data": {
-"gas_specific_gravity": 0.75,
-"solution_gor_at_bubblepoint_scf_stb": 600,
-"stock_tank_api": 35,
-"temperature_f": 150
-},
-"type": "fluids.BlackOil",
-"wellkit": "0.7.0"
-},
-"pressure_psia": 4000
-}
-},
-{
 "operation": "multiphase.forecast_oil_continuous",
 "reply": {
 "error": {

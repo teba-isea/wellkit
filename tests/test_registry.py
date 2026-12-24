@@ -148,7 +148,6 @@ def test_call_refuses_every_experimental_option(index):
     ("decline.fit_monthly_rate_window", {"start_rule": NULL}, "start_rule"),
     ("decline.fit_monthly_rate_window", {"b_grid": NULL}, "b_grid"),
     ("decline.fit_rate_time", {**SOFT_POINTS, "b": .5, "b_bounds": NULL}, "spec.method"),
-    ("fluids.oil", {"dead_oil_viscosity_cp": NULL}, "dead_oil_viscosity_cp"),
 ])
 def test_an_option_given_as_an_enveloped_null_is_refused_as_before(name, changes, field):
     reply = call(name, _wire(REQUESTS[name] | changes))
@@ -165,11 +164,16 @@ def test_every_declared_option_has_a_refused_request():
 
 @pytest.mark.parametrize("name, changes", [
     case for case in REFUSED if case[0] in ("decline.fit_monthly_rate_window", "decline.fit_cumulative_time",
-                                            "fluids.oil", "sweep.trace")])
+                                            "sweep.trace")])
 def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
     monkeypatch.setitem(OPERATIONS, name, replace(OPERATIONS[name], refuses=()))
     reply = call(name, _wire(REQUESTS[name] | changes))
     assert reply["error"]["code"] == "experimental_operation", reply
+
+
+# Fields and contracts newer than the saved files: name -> (fields of the result, contract).
+ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []}}
+RAISED = {"fluids.oil": 2}
 
 
 @pytest.mark.parametrize("name", sorted(SAVED["records"]))
@@ -178,7 +182,10 @@ def test_records_saved_before_the_registry_load_and_save_the_same(name):
     value = loads(text)
     assert type(value) is _export(name)
     # The envelope carries the installed version; everything else is the same text.
-    assert json.loads(dumps(value), object_hook=_without_version) == json.loads(text, object_hook=_without_version)
+    old = json.loads(text, object_hook=_without_version)
+    if name in ADDED:
+        old["data"].update(ADDED[name])
+    assert json.loads(dumps(value), object_hook=_without_version) == old
 
 
 def _without_version(value):
@@ -204,4 +211,8 @@ def _same(new, old, path=""):
 @pytest.mark.parametrize("name", sorted(SAVED["calls"]))
 def test_requests_saved_before_the_registry_give_the_same_reply(name):
     saved = SAVED["calls"][name]
-    _same(call(name, saved["request"]), saved["reply"])
+    reply = json.loads(json.dumps(saved["reply"]))
+    if name in ADDED:
+        reply["result"]["data"].update(ADDED[name])
+        reply["operation"]["contract"] = RAISED[name]
+    _same(call(name, saved["request"]), reply)
