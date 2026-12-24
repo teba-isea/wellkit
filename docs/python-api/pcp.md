@@ -1,0 +1,58 @@
+# Progressing cavity pumps: `wellkit.pcp`
+
+Experimental. It may change in any minor release: the formulas reproduce printed cases, but no field well or progressing cavity pump case with free gas has checked it, and torque is not verified: the one set of measured reports read gives a drive percentage that does not follow the formula. The method, sources and rejections are in the [specification](../../specs/pcp-performance.md); [`examples/pcp_performance.py`](../../examples/pcp_performance.py) goes from a fluid level to a check of the pump.
+
+Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque lbf ft, power hp. A pump constant in m3/d per rpm is multiplied by 6.2898 to get bbl/d per rpm.
+
+## What the pump displaces
+
+`displacement_from_geometry(eccentricity_mm=, rotor_diameter_mm=, stator_pitch_mm=, radial_clearance_mm=)` returns `PumpDisplacement` for a single lobe pump. The diameter is that of the rotor's cross section, the pitch is the stator's, and the clearance, the gap on one side (half the difference of diameters), is 0 unless the stator is rigid with a gap. Prefer the maker's or the bench pump constant when you have it.
+
+`volumetric_efficiency(displacement_bbl_per_d_per_rpm=, speed_rpm=, oil_rate_stb_per_d=, water_rate_stb_per_d=, fluid=)` returns `VolumetricEfficiency` with `surface_efficiency` (stock tank liquid), `intake_liquid_efficiency` and `intake_efficiency` (liquid and free gas). `fluid` is an `IntakeFluid`: intake pressure, `oil_fvf_rb_per_stb`, `water_fvf_rb_per_stb` and `free_gas_bbl_per_stb_oil`, the free gas that goes through the pump.
+
+## What the curve gives
+
+`CurvePoint(speed_rpm, differential_pressure_psi, rate_bbl_per_d)` and `PumpCurve(viscosity_cp, points)` hold your catalogue or bench readings. `curve_rate(curves, displacement_bbl_per_d_per_rpm=, speed_rpm=, differential_pressure_psi=, viscosity_cp=)` returns `CurveRate`: rate and slip. Slip is the pump constant times speed minus the rate, so with a nameplate constant it includes the shortfall the pump already has at 0 psi. To see only what pressure takes, pass the bench constant: the rate at 0 psi divided by its speed. Between two tested viscosities it returns the two readings as `low` and `high`. They are not sure bounds: on a measured pump, curves of different liquids crossed and a tested viscosity fell just outside its neighbours. It never reads outside the tested speeds, pressures and viscosities.
+
+## Torque and power
+
+`pump_load(displacement_bbl_per_d_per_rpm=, speed_rpm=, pumped_rate_bbl_per_d=, intake_pressure_psia=, discharge_pressure_psia=, friction_torque_lbf_ft=)` returns `PumpLoad`, with `hydraulic_power_hp`, `ideal_hydraulic_torque_lbf_ft`, `ideal_total_torque_lbf_ft`, `ideal_shaft_power_hp` and `ideal_overall_efficiency`.
+
+**Do not size rods, drive or motor with these.** The torque is the ideal `V dP / 2 pi` plus your friction. On three measured bench reports the torque rose 2.2, 0.9 and 0.5 times as much with pressure as the formula; the reports give a percentage of the drive torque, and the difference is not explained. Every record carries `ideal_torque_not_verified_against_bench` in `diagnostics`.
+
+Take the intake pressure from `wellkit.well` or your gauge; supply the discharge pressure.
+
+## A fluid level, a speed and a test
+
+`operating_check(...)` takes the intake pressure and its change per foot of level (`pressure_psia` and `psi_per_ft_of_level` of `wellkit.well.annulus_pressure` at the intake depth), the pump constant, speed, rates, a table of `IntakeFluid` rows at two or more pressures, your minimum intake pressure and maximum intake gas fraction, and the error of each reading. It returns `OperatingCheck`:
+
+- `efficiency`, and the margins to your two limits as read and at the worst single error;
+- `effects`: the intake pressure and both efficiencies at the ends of the `level`, `speed`, `rate` and `gas_fraction` errors;
+- `balance`, when you also give `curves`, `discharge_pressure_psia` and `viscosity_cp`: the shortfall the curve does not explain, which single errors could explain it (`closes_alone`), the rate change or gas fraction that would, and a `status`: `agrees_with_curve` (zero lies between the two neighbouring viscosity curves), `closed_by_one_reading_error`, `closed_by_reading_errors_together` or `open_after_reading_errors`. Only the last says the declared errors are not enough, and it still does not say why.
+
+The rate error is relative to the reading, as in `wellkit.well`. If your meter's error `e` is relative to the true rate, declare `e / (1 - e)`: that covers the truth on both sides.
+
+## How reading errors move the efficiency
+
+A synthetic well: 4 bbl/d/rpm at 200 rpm, 200 STB/d of oil and 200 of water, intake near 257 psia with a gas fraction of 0.29, and an intake efficiency of 72.7 %. Values are changes in points, from [`evaluation/evaluate_pcp_performance.py`](../../evaluation/evaluate_pcp_performance.py).
+
+| Error | Intake efficiency |
+| --- | --- |
+| Level 100 ft | -0.7 to +0.7 |
+| Speed 5 rpm | -1.8 to +1.9 |
+| Rate 10 % | -7.3 to +7.3 |
+| Gas fraction 0.05 | -4.8 to +5.5 |
+
+The level reaches the efficiency only through the volume factors and free gas you give against pressure. It moves the surface efficiency not at all, and it moves the slip the curve expects through the differential pressure.
+
+## What it does not tell you
+
+- Why a pump delivers less than its curve. Slip, wear, swelling, free gas, a wrong rate, a wrong speed and a wrong discharge pressure can look the same, and no status names one.
+- Anything about a pump it has no curve for. Without a curve, a shortfall cannot be split at all.
+- What free gas does to slip. The curve is a single phase liquid test.
+- Fluid properties, gas separation and discharge pressure. You supply them; no API gravity or diluent is assumed. The rate must be what went through the pump: take off diluent that joins above it.
+- Rod torque from friction with the fluid and tubing, axial load, or tubing pressure loss.
+
+## Rejections
+
+Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context`. The codes are listed in the [specification](../../specs/pcp-performance.md#rejections).

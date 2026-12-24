@@ -273,7 +273,7 @@ fit_monthly(history, spec, *, start=None, stop=None) -> MonthlyFit | WeightedMon
 Fits an Arps curve to complete calendar-month volumes by least squares on the monthly integrals. Weights are equal unless you pass `WeightedExponential`. The objective uses volumes in bbl. It selects the months in `[start, stop)`. The curve is anchored at `start`, or at the first selected month when `start` is None. Gaps between months keep their elapsed days.
 
 Every input must be a `MonthlyVolume` with a valid first-of-month date.
-The fit checks duplicates, completeness and volume only inside the window.
+The fit checks duplicates, completeness and volume only inside the window. A record cannot show [a partial or an estimated month](production.md#what-the-forecast-cannot-know-about-your-months) that you pass as complete.
 Use [`production.forecast_monthly`](production.md) to inspect which months were
 used and excluded at a calendar cutoff.
 

@@ -8,7 +8,7 @@ this module calibrates one from measured tests.
 """
 from dataclasses import dataclass
 from datetime import date
-from math import isfinite
+from math import isclose, isfinite
 from typing import Literal
 
 from ._errors import WellkitError
@@ -319,6 +319,12 @@ class Inflow:
     the ends of the declared uncertainties. They cover only those pressure and rate errors: not
     the bubblepoint, the choice of curve or disagreement between tests, which ``tests`` shows.
     They are not a confidence interval. ``water_cut`` is that of the latest test.
+
+    ``diagnostics`` names reasons to doubt the answer: ``single_test``, one test with nothing to
+    check it against; ``no_declared_uncertainty``, all three uncertainties are zero, so the
+    low, middle and high values are equal because no error was declared, not because the rate
+    is known; ``tests_disagree``, no single index lies inside every test's range for the declared
+    errors. An empty tuple does not say that the tests are good.
     """
 
     reservoir_pressure_psia: float
@@ -331,6 +337,7 @@ class Inflow:
     max_liquid_rate_high_stb_per_d: float
     water_cut: float
     tests: tuple[FittedTest, ...]
+    diagnostics: tuple[str, ...]
 
 
 def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: float,
@@ -348,6 +355,10 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
     total liquid at the tested water cut, a published extension of the curve; the water cut
     is not predicted at other pressures. A test whose drawdown does not exceed the two pressure
     uncertainties together is rejected: it places no upper bound on the rate.
+
+    Every test passed is used. A test has no mark of being representative: leave out those you do
+    not trust. A test that is wrong but alone, or wrong within the declared errors, is not
+    detected. The bubblepoint is used as declared and compared with no fluid correlation.
     """
     rows = tuple(_iterable(tests, "tests", code="invalid_test"))
     if not rows or any(type(row) is not WellTest for row in rows):
@@ -386,14 +397,24 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
         return index, index * drawdown_shape_psi(static, bubblepoint, 0.0), shapes
 
     index, maximum, shapes = solve(0.0, 0.0, 1.0)
-    low_index, low_maximum, _ = solve(-pressure_error, reservoir_error, 1.0 - rate_error)
-    high_index, high_maximum, _ = solve(pressure_error, -reservoir_error, 1.0 + rate_error)
+    low_index, low_maximum, low_shapes = solve(-pressure_error, reservoir_error, 1.0 - rate_error)
+    high_index, high_maximum, high_shapes = solve(pressure_error, -reservoir_error,
+                                                  1.0 + rate_error)
     if not all(isfinite(value) for value in (low_index, high_index, high_maximum)):
         raise _rejection("numeric_range", "tests", "the inflow is not representable as floats")
     latest = max(rows, key=lambda row: row.date)
     if any(row.date == latest.date and row.water_cut != latest.water_cut for row in rows):
         raise _rejection("ambiguous_water_cut", "water_cut",
                          f"tests dated {latest.date} report different water cuts")
+    # Wellkit's rule: the tests disagree when their one-test index ranges share no value. Each
+    # test takes its own end of the reservoir pressure error, so the rule flags less, not more.
+    floor = max(rate * (1.0 - rate_error) / shape for rate, shape in zip(rates, low_shapes))
+    ceiling = min(rate * (1.0 + rate_error) / shape for rate, shape in zip(rates, high_shapes))
+    diagnostics = tuple(code for code, applies in (
+        ("single_test", len(rows) == 1),
+        ("no_declared_uncertainty", reservoir_error == pressure_error == rate_error == 0),
+        ("tests_disagree", floor > ceiling and not isclose(floor, ceiling)),
+    ) if applies)
     return Inflow(
         reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=bubblepoint,
         productivity_index_stb_per_d_per_psi=index,
@@ -404,7 +425,8 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
         tests=tuple(FittedTest(date=row.date,
                             productivity_index_stb_per_d_per_psi=row.liquid_rate_stb_per_d / shape,
                             fitted_liquid_rate_stb_per_d=index * shape)
-                    for row, shape in zip(rows, shapes)))
+                    for row, shape in zip(rows, shapes)),
+        diagnostics=diagnostics)
 
 
 @dataclass(frozen=True)

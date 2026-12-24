@@ -14,6 +14,7 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 - `WellTest` is a dated test: liquid rate, water cut and flowing bottomhole pressure in psia.
 - `calibrate_inflow(tests, reservoir_pressure_psia=, bubblepoint_pressure_psia=, reservoir_pressure_uncertainty_psi=, bottomhole_pressure_uncertainty_psi=, rate_uncertainty_fraction=)` returns `Inflow`, with the productivity index, the maximum liquid rate and both ends of their ranges. The range covers only the pressure and rate errors you declare, not the bubblepoint or disagreement between tests (`Inflow.tests`). A bubblepoint of 0 gives the straight line.
+- `Inflow.diagnostics` names reasons to doubt the answer and changes no number: `single_test`, nothing checks the only test; `no_declared_uncertainty`, equal low, middle and high values because you declared no error; `tests_disagree`, no single index lies inside every test's range for the declared errors, a Wellkit rule. An empty tuple does not say the tests are good: every test you pass is used, so leave out those you do not trust. See [doubtful data](../../specs/well-inflow.md#doubtful-data).
 - `inflow_rate(inflow, bottomhole_pressure_psia=)` returns `InflowRate`: liquid, oil and water.
 
 ## What it does not tell you
@@ -21,6 +22,8 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 - The effective oil fraction. Read it from your correlation or measure it with two levels. The widely used correlation of McCoy and coauthors was built on 32 to 43 degrees API, is reported to underestimate liquid by about 10 points below 15 degrees API, and can be far off in gassy wells.
 - Whether the annulus is stabilized, or whether the level you read is the liquid top.
 - The gas column is a field approximation with no stated range.
+- Water is applied to Vogel's curve as total liquid up to any water cut you give. The sources that state the substitution report it valid up to a water cut of 97 %; Wellkit has not checked that bound and does not enforce it.
+- A rate uncertainty `u` is relative to the reading: the range runs from `1 - u` to `1 + u` times each tested rate. If your meter's error `e` is relative to the true rate, the truth lies between `q/(1 + e)` and `q/(1 - e)` of a reading `q`, and `u = e` misses the upper end by `q e^2/(1 - e)`. Declare `u = e/(1 - e)` to cover it: 11.1 % for a 10 % meter.
 - Inflow below the bubblepoint follows Vogel's curve, derived for solution-gas drive. Water drive, gas-cap drive, viscous heavy oil and damaged or stimulated wells are outside that derivation. Water is added to the curve as total liquid, a published extension, and the water cut is held at the tested value.
 - What a pump delivers, its slip, or the flow in the tubing.
 

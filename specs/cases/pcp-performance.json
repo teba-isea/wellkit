@@ -1,0 +1,490 @@
+{
+ "contract": "pcp-performance/v1",
+ "note": "Published inputs and printed answers. Tolerances are half a unit of the last printed digit. Where a source uses a rounded constant (0.0897 for torque, 1.7e-5 for hydraulic power) the test also allows the difference between that constant and the exact unit identity, and nothing more.",
+ "geometry": [
+  {
+   "id": "hirschfeldt-annex-1",
+   "source": "M. Hirschfeldt, Manual de Bombeo de Cavidades Progresivas, OilProduction.net, 2008, annex 1",
+   "eccentricity_mm": 10,
+   "rotor_diameter_mm": 40,
+   "stator_pitch_mm": 300,
+   "radial_clearance_mm": 0,
+   "volume_per_revolution_cm3": [
+    480,
+    0.5
+   ],
+   "displacement_m3_per_d_per_rpm": [
+    0.6912,
+    5e-05
+   ]
+  },
+  {
+   "id": "gamboa-metal-stator-480cp",
+   "source": "Gamboa, Olivet, Iglesias and Gonzalez, Understanding the performance of a progressive cavity pump with a metallic stator, 20th International Pump Users Symposium, 2003, Table 1, Eqs. 2 to 4 and the 300 rpm, 38 psi reading",
+   "eccentricity_mm": 4.039,
+   "rotor_diameter_mm": 39.878,
+   "stator_pitch_mm": 119.99,
+   "radial_clearance_mm": 0.37,
+   "speed_rpm": 300,
+   "rate_bbl_per_d": 220,
+   "efficiency_percent": [
+    96,
+    0.5
+   ]
+  },
+  {
+   "id": "gamboa-metal-stator-1cp",
+   "source": "Gamboa, Olivet, Iglesias and Gonzalez, Understanding the performance of a progressive cavity pump with a metallic stator, 20th International Pump Users Symposium, 2003, Table 1, Eqs. 2 to 4 and the 300 rpm, 38 psi reading",
+   "eccentricity_mm": 4.039,
+   "rotor_diameter_mm": 39.878,
+   "stator_pitch_mm": 119.99,
+   "radial_clearance_mm": 0.37,
+   "speed_rpm": 300,
+   "rate_bbl_per_d": 1,
+   "efficiency_percent": [
+    0.4,
+    0.05
+   ]
+  }
+ ],
+ "bench": {
+  "source": "J. L. David Garcia, Bombeo de cavidad progresiva impulsado por sarta de bombeo, Universidad Industrial de Santander monograph, annex 2, exercise 10: a new pump tested with water. The page reads as a classroom exercise, not as measurements: the rates at 500 psi are 0.95 of those at 0 psi.",
+  "displacement_bbl_per_d_per_rpm": 3.98,
+  "torque_displacement_bbl_per_d_per_rpm": 4,
+  "friction_torque_lbf_ft": 43.82,
+  "test_viscosity_cp": 1,
+  "note": "The source gives no viscosity; 1 cP stands for its water. Slip and efficiency use 3.98 bbl/d/rpm and torque uses the nominal 4, as printed. Only the 100 rpm torques equal the printed friction torque plus 0.0897 q dP; the other speeds add an unstated term. One efficiency, 59.26 for 59.265, is cut and not rounded.",
+  "points": [
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 0,
+    "rate_bbl_per_d": 397.0,
+    "slip_bbl_per_d": 1.0,
+    "torque_lbf_ft": 43.82,
+    "shaft_power_hp": 0.83,
+    "hydraulic_power_hp": 0.0,
+    "efficiency_percent": 99.75
+   },
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 500,
+    "rate_bbl_per_d": 377.15,
+    "slip_bbl_per_d": 20.85,
+    "torque_lbf_ft": 223.22,
+    "shaft_power_hp": 4.25,
+    "hydraulic_power_hp": 3.21,
+    "efficiency_percent": 94.76
+   },
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 1000,
+    "rate_bbl_per_d": 357.3,
+    "slip_bbl_per_d": 40.7,
+    "torque_lbf_ft": 402.62,
+    "shaft_power_hp": 7.67,
+    "hydraulic_power_hp": 6.07,
+    "efficiency_percent": 89.77
+   },
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 1500,
+    "rate_bbl_per_d": 309.26,
+    "slip_bbl_per_d": 88.74,
+    "torque_lbf_ft": 582.02,
+    "shaft_power_hp": 11.08,
+    "hydraulic_power_hp": 7.89,
+    "efficiency_percent": 77.7
+   },
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 2000,
+    "rate_bbl_per_d": 250.11,
+    "slip_bbl_per_d": 147.89,
+    "torque_lbf_ft": 761.42,
+    "shaft_power_hp": 14.5,
+    "hydraulic_power_hp": 8.5,
+    "efficiency_percent": 62.84
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 0,
+    "rate_bbl_per_d": 795.0,
+    "slip_bbl_per_d": 1.0,
+    "torque_lbf_ft": 44.7,
+    "shaft_power_hp": 1.7,
+    "hydraulic_power_hp": 0.0,
+    "efficiency_percent": 99.87
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 500,
+    "rate_bbl_per_d": 755.25,
+    "slip_bbl_per_d": 40.75,
+    "torque_lbf_ft": 227.68,
+    "shaft_power_hp": 8.67,
+    "hydraulic_power_hp": 6.42,
+    "efficiency_percent": 94.88
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 1000,
+    "rate_bbl_per_d": 687.28,
+    "slip_bbl_per_d": 108.72,
+    "torque_lbf_ft": 410.67,
+    "shaft_power_hp": 15.64,
+    "hydraulic_power_hp": 11.68,
+    "efficiency_percent": 86.34
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 1500,
+    "rate_bbl_per_d": 604.8,
+    "slip_bbl_per_d": 191.2,
+    "torque_lbf_ft": 593.66,
+    "shaft_power_hp": 22.61,
+    "hydraulic_power_hp": 15.42,
+    "efficiency_percent": 75.98
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 2000,
+    "rate_bbl_per_d": 471.75,
+    "slip_bbl_per_d": 324.25,
+    "torque_lbf_ft": 776.65,
+    "shaft_power_hp": 29.58,
+    "hydraulic_power_hp": 16.04,
+    "efficiency_percent": 59.26,
+    "efficiency_tolerance": 0.0052
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 0,
+    "rate_bbl_per_d": 1194.0,
+    "slip_bbl_per_d": 0.0,
+    "torque_lbf_ft": 45.57,
+    "shaft_power_hp": 2.6,
+    "hydraulic_power_hp": 0.0,
+    "efficiency_percent": 100.0
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 500,
+    "rate_bbl_per_d": 1134.3,
+    "slip_bbl_per_d": 59.7,
+    "torque_lbf_ft": 232.15,
+    "shaft_power_hp": 13.26,
+    "hydraulic_power_hp": 9.64,
+    "efficiency_percent": 95.0
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 1000,
+    "rate_bbl_per_d": 1043.56,
+    "slip_bbl_per_d": 150.44,
+    "torque_lbf_ft": 418.72,
+    "shaft_power_hp": 23.92,
+    "hydraulic_power_hp": 17.74,
+    "efficiency_percent": 87.4
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 1500,
+    "rate_bbl_per_d": 939.2,
+    "slip_bbl_per_d": 254.8,
+    "torque_lbf_ft": 605.3,
+    "shaft_power_hp": 34.58,
+    "hydraulic_power_hp": 23.95,
+    "efficiency_percent": 78.66
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 2000,
+    "rate_bbl_per_d": 751.36,
+    "slip_bbl_per_d": 442.64,
+    "torque_lbf_ft": 791.88,
+    "shaft_power_hp": 45.23,
+    "hydraulic_power_hp": 25.55,
+    "efficiency_percent": 62.93
+   }
+  ]
+ },
+ "pump_torque": [
+  {
+   "id": "david-exercise-13",
+   "source": "J. L. David Garcia, Bombeo de cavidad progresiva impulsado por sarta de bombeo, Universidad Industrial de Santander monograph, annex 2, exercise 13 (the page prints 0.897 and the result of 0.0897)",
+   "displacement_bbl_per_d_per_rpm": 5,
+   "speed_rpm": 171.4,
+   "rate_bbl_per_d": 600,
+   "intake_pressure_psia": 176,
+   "discharge_pressure_psia": 2190,
+   "friction_torque_lbf_ft": 50,
+   "total_torque_lbf_ft": [
+    953.279,
+    0.0005
+   ],
+   "efficiency_percent": [
+    70,
+    0.05
+   ]
+  }
+ ],
+ "differential_pressure": {
+  "source": "Buitrago Esparza and Masias Manquillo, Universidad Industrial de Santander thesis, well 25 of the Castilla field: pump intake and discharge pressures",
+  "intake_pressure_psia": 148,
+  "discharge_pressure_psia": 2720,
+  "differential_pressure_psi": [
+   2572,
+   0.5
+  ],
+  "note": "Both pressures are gauge in the source. Only their difference is used."
+ },
+ "intake_volumes": {
+  "source": "production-technology.org, ESP design hand calculations, gas calculations of a 90 % water cut well",
+  "note": "Starts from the printed free gas volume at intake, 10.15 bbl/d over 350 STB/d of oil. The page's own solution gas ratio gives 3.40 and not its 3.29 Mscf of free gas. Its total adds the rounded oil volume, hence 0.11.",
+  "oil_rate_stb_per_d": 350,
+  "water_rate_stb_per_d": 3150,
+  "intake_pressure_psia": 860,
+  "oil_fvf_rb_per_stb": 1.131,
+  "water_fvf_rb_per_stb": 1,
+  "free_gas_bbl_per_d": 10.15,
+  "intake_oil_bbl_per_d": [
+   395.9,
+   0.051
+  ],
+  "intake_total_bbl_per_d": [
+   3556.1,
+   0.11
+  ],
+  "gas_percent": [
+   0.29,
+   0.005
+  ]
+ },
+ "interpolation": {
+  "note": "Wellkit's own rule, not a source's: straight lines in pressure and then in speed between the bench readings. The expected values are means of two printed rates.",
+  "cases": [
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 750,
+    "rate_bbl_per_d": 367.225
+   },
+   {
+    "speed_rpm": 150,
+    "differential_pressure_psi": 500,
+    "rate_bbl_per_d": 566.2
+   },
+   {
+    "speed_rpm": 250,
+    "differential_pressure_psi": 1750,
+    "rate_bbl_per_d": 691.7775
+   }
+  ]
+ },
+ "measured_bench": {
+  "source": "E. Chaparro Fonseca, thesis on water cut, viscosity and volumetric efficiency of progressing cavity pumps, Industrial University of Santander, 2008, annex B: pump 22.40-2500",
+  "note": "An extract: 200 rpm on the four liquids and every speed on water. Viscosities are the labels of the thesis figures. Efficiency is printed to two decimals. The torque column is a percentage of the drive torque and is not used.",
+  "displacement_bbl_per_d_per_rpm": 5.797,
+  "curves": [
+   {
+    "viscosity_cp": 0.5,
+    "readings": [
+     {
+      "speed_rpm": 300,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 1635.5,
+      "efficiency": 0.94
+     },
+     {
+      "speed_rpm": 300,
+      "differential_pressure_psi": 410,
+      "rate_bbl_per_d": 1622.8,
+      "efficiency": 0.93
+     },
+     {
+      "speed_rpm": 300,
+      "differential_pressure_psi": 800,
+      "rate_bbl_per_d": 1612.8,
+      "efficiency": 0.93
+     },
+     {
+      "speed_rpm": 300,
+      "differential_pressure_psi": 1190,
+      "rate_bbl_per_d": 1555.1,
+      "efficiency": 0.89
+     },
+     {
+      "speed_rpm": 300,
+      "differential_pressure_psi": 1580,
+      "rate_bbl_per_d": 1467.6,
+      "efficiency": 0.84
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 1086.9,
+      "efficiency": 0.94
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 400,
+      "rate_bbl_per_d": 1076.8,
+      "efficiency": 0.93
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 815,
+      "rate_bbl_per_d": 1063.7,
+      "efficiency": 0.92
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1200,
+      "rate_bbl_per_d": 1021.5,
+      "efficiency": 0.88
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1590,
+      "rate_bbl_per_d": 942.6,
+      "efficiency": 0.81
+     },
+     {
+      "speed_rpm": 100,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 540.1,
+      "efficiency": 0.93
+     },
+     {
+      "speed_rpm": 100,
+      "differential_pressure_psi": 391,
+      "rate_bbl_per_d": 535.1,
+      "efficiency": 0.92
+     },
+     {
+      "speed_rpm": 100,
+      "differential_pressure_psi": 816,
+      "rate_bbl_per_d": 526.2,
+      "efficiency": 0.91
+     },
+     {
+      "speed_rpm": 100,
+      "differential_pressure_psi": 1185,
+      "rate_bbl_per_d": 500.5,
+      "efficiency": 0.86
+     },
+     {
+      "speed_rpm": 100,
+      "differential_pressure_psi": 1630,
+      "rate_bbl_per_d": 401.6,
+      "efficiency": 0.69
+     }
+    ]
+   },
+   {
+    "viscosity_cp": 68,
+    "readings": [
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 1073.5,
+      "efficiency": 0.93
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 400,
+      "rate_bbl_per_d": 1068.6,
+      "efficiency": 0.92
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 815,
+      "rate_bbl_per_d": 1057.2,
+      "efficiency": 0.91
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1183,
+      "rate_bbl_per_d": 1035.2,
+      "efficiency": 0.89
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1598,
+      "rate_bbl_per_d": 983.9,
+      "efficiency": 0.85
+     }
+    ]
+   },
+   {
+    "viscosity_cp": 180,
+    "readings": [
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 1065.3,
+      "efficiency": 0.92
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 400,
+      "rate_bbl_per_d": 1058.8,
+      "efficiency": 0.91
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 815,
+      "rate_bbl_per_d": 1054.0,
+      "efficiency": 0.91
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1183,
+      "rate_bbl_per_d": 1047.7,
+      "efficiency": 0.9
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1598,
+      "rate_bbl_per_d": 992.4,
+      "efficiency": 0.86
+     }
+    ]
+   },
+   {
+    "viscosity_cp": 600,
+    "readings": [
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 0,
+      "rate_bbl_per_d": 1038.3,
+      "efficiency": 0.9
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 385,
+      "rate_bbl_per_d": 1035.2,
+      "efficiency": 0.89
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 795,
+      "rate_bbl_per_d": 1030.6,
+      "efficiency": 0.89
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1200,
+      "rate_bbl_per_d": 1026.0,
+      "efficiency": 0.88
+     },
+     {
+      "speed_rpm": 200,
+      "differential_pressure_psi": 1640,
+      "rate_bbl_per_d": 992.4,
+      "efficiency": 0.86
+     }
+    ]
+   }
+  ]
+ }
+}

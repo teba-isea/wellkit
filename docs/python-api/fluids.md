@@ -207,6 +207,10 @@ Rejections: `invalid_domain`, `invalid_option` for an unknown set, `invalid_numb
 
 Spec: [heavy oil](../../specs/pvt-heavy-oil.md). [Runnable example](../../examples/heavy_oil.py).
 
+#### A declared bubblepoint
+
+`wellkit.well.calibrate_inflow` takes the bubblepoint you declare and compares it with no correlation. To check one, call `heavy_oil` for the same oil and compare `bubblepoint_pressure_psia` with your value. The solution GOR must be the one at the bubblepoint. When the two differ, calibrate with each and see whether your decision changes. The estimate is no judge of a measured value: read its errors above.
+
 ### oil_dead_viscosity
 
 Experimental.

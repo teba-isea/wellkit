@@ -24,15 +24,19 @@ A period is excluded, with the first reason that applies: `missing_report`, `clo
 
 The derivative is d(integral)/dln(W), with W the cumulative volume including `prior_volume`, from `series.bourdet_derivative`. Periods that add no volume have none. It depends on `prior_volume` and, after omitted data, on the understated W. At constant injectivity with `prior_volume` 0 and complete data it equals the integral. The integral starts at the first row, so the two are comparable only when the history starts at first injection.
 
+A history in which no period can be used is refused, so an empty plot is never returned.
+
+`hall_slope` reports `nonpositive_pressure_difference` in `diagnostics` when a period inside the fitted line injected for some days at a pressure not above the reservoir pressure. The first point of the window only sets the level of the line and is not counted. Nothing is reported when the reservoir pressure is `"omitted"`. The slope is still returned. This is a Wellkit decision: the steady radial relation above needs the injection pressure to exceed the reservoir pressure.
+
 `hall_slope` fits integral = intercept + slope × volume by ordinary least squares to the points with `start_volume ≤ cumulative volume ≤ stop_volume`. It returns the range of data used and extrapolates nothing.
 
 ## Outputs
 
-`HallPlot(reservoir_pressure_psi, prior_volume, smoothing_decades, points, excluded)`. Each `HallPoint` has `elapsed_days`, `injecting_days`, `cumulative_volume`, `pressure_difference_psi`, `pressure_integral_psi_days`, `derivative_psi_days` (or None), `window_complete` and `after_omitted_data`. `HallSlope(slope_psi_days_per_volume, intercept_psi_days, rms_residual_psi_days, point_count, first_volume, last_volume, spans_omitted_data)`.
+`HallPlot(reservoir_pressure_psi, prior_volume, smoothing_decades, points, excluded)`. Each `HallPoint` has `elapsed_days`, `injecting_days`, `cumulative_volume`, `pressure_difference_psi`, `pressure_integral_psi_days`, `derivative_psi_days` (or None), `window_complete` and `after_omitted_data`. `HallSlope(slope_psi_days_per_volume, intercept_psi_days, rms_residual_psi_days, point_count, first_volume, last_volume, spans_omitted_data, diagnostics)`.
 
 ## Rejections
 
-`invalid_pressure`, `invalid_volume`, `invalid_smoothing`, `invalid_history`, `shape_mismatch`, `invalid_window`, `insufficient_points` (fewer than two distinct volumes in the window), `numeric_range`.
+`invalid_pressure`, `invalid_volume`, `invalid_smoothing`, `invalid_history`, `shape_mismatch`, `invalid_window`, `insufficient_points` (fewer than two distinct volumes in the window, or no usable period in the history), `numeric_range`.
 
 ## Cases and acceptance
 

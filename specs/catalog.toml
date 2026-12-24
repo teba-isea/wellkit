@@ -138,6 +138,8 @@ schema = 1
 "statistical_batch" = "experimental"
 "well" = "experimental"
 "diagnostics" = "experimental"
+"pcp" = "experimental"
+"diluent" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -548,6 +550,12 @@ example = "examples/oil_material_balance.py"
 routes = ["reservoir.oil_material_balance", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
 contracts = ["oil-material-balance"]
 
+[workflows.diluent]
+purpose = "Crude mixed with diluent, and the net crude of a well that receives it"
+example = "examples/diluted_well.py"
+routes = ["diluent.blend_density", "diluent.blend_viscosity", "diluent.diluent_for_api", "diluent.diluent_for_viscosity", "diluent.net_crude"]
+contracts = ["diluent"]
+
 [workflows.well_inflow]
 purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
 example = "examples/well_inflow.py"
@@ -559,6 +567,12 @@ purpose = "Water-oil ratio and Hall pressure integral series from prepared histo
 example = "examples/water_diagnostics.py"
 routes = ["diagnostics.chan_diagnostic", "diagnostics.hall_plot", "diagnostics.hall_slope"]
 contracts = ["chan-water-oil-ratio", "hall-plot"]
+
+[workflows.pcp_performance]
+purpose = "How a progressing cavity pump performs against its displacement and curve"
+example = "examples/pcp_performance.py"
+routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load", "pcp.operating_check"]
+contracts = ["pcp-performance"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
