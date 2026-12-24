@@ -102,7 +102,10 @@ def forecast_monthly_modular(
     Pass THMRecipeP to select its fixed window, objective and zero policy.
     Set MonthlyTHM.gaps to "skip" to fit available observations on the
     original calendar midpoint clock.
+
+    Deprecated. The next minor release removes this function and its records.
     """
+    _deprecated("forecast_monthly_modular", "forecast_monthly_with_fallback")
     return _modular_forecast(
         history, model, as_of=as_of, months=months, objective=objective, window=window,
         zeros=zeros, fallback=fallback, max_nfev=max_nfev,
@@ -676,7 +679,23 @@ def forecast_monthly_assumed_decline(
 
     The 0.65 default is the middle of the 60 to 70 % first-year decline that EIA
     reported for Eagle Ford wells in 2014. It was not tuned.
+
+    Deprecated. The next minor release removes this function and its record.
     """
+    _deprecated("forecast_monthly_assumed_decline", "forecast_monthly_with_fallback")
+    return _assumed_decline(history, as_of=as_of, months=months, first_year_loss=first_year_loss,
+                            b=b, base_months=base_months)
+
+
+def _assumed_decline(
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    as_of: date,
+    months: int,
+    first_year_loss: float,
+    b: float,
+    base_months: int,
+) -> AssumedDeclineForecast:
     stop = _forecast_start(as_of, months)
     if not _finite_number(first_year_loss) or not 0 < first_year_loss < 1:
         raise WellkitError(
@@ -812,7 +831,8 @@ class MonthlyFallbackForecast:
     def detail(
         self,
     ) -> AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast | None:
-        """Original record of what issued the volumes. None only on a result loaded from JSON."""
+        """Deprecated. Original record of what issued the volumes. None on a result loaded from JSON."""
+        _deprecated("detail", "source, curve_parameters and diagnostics")
         return self._detail
 
     @property
@@ -904,11 +924,15 @@ def forecast_monthly_with_fallback(
         )
     if method == "recommended":
         method = "lease_scaled"
+    if method != "lease_scaled":
+        # One frame more than usual: the wrapper that accepts the former option name.
+        _deprecated(f"method={method!r}", "method='lease_scaled'", stacklevel=4)
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
     recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
     try:
-        fit = forecast_monthly_modular(
-            rows, recipe, as_of=as_of, months=months, fallback="raise", max_nfev=400
+        fit = _modular_forecast(
+            rows, recipe, as_of=as_of, months=months, objective=None, window=None, zeros=None,
+            fallback="raise", max_nfev=400,
         )
     except WellkitError as error:
         if error.code not in ("insufficient_data", "fit_failed", "numeric_range", "missing_month"):
@@ -970,7 +994,7 @@ def _fallback_result(
         ("beyond_tested_horizon", len(forecast) > 6),
         ("kept_fixed_fit", kept is not None),
     ) if applies)
-    curve = detail.fit.detail if isinstance(detail, AverageParts) else detail
+    curve = detail.fit._detail if isinstance(detail, AverageParts) else detail
     fit = curve.fit if isinstance(curve, ModularMonthlyForecast) else None
     return MonthlyFallbackForecast(
         as_of=as_of,
@@ -994,7 +1018,7 @@ def _fallback(
 ) -> tuple[str, tuple[ScenarioVolume, ...], AssumedDeclineForecast | PersistenceForecast]:
     if sum(row.volume_bbl > 0 for row in rows if row.month <= as_of) >= 3:
         try:
-            assumed = forecast_monthly_assumed_decline(
+            assumed = _assumed_decline(
                 rows, as_of=as_of, months=months, first_year_loss=0.65, b=1.0, base_months=12
             )
         except WellkitError as error:
@@ -1024,7 +1048,7 @@ def _lease_scaled_fit(
             row.volume_bbl / monthrange(row.month.year, row.month.month)[1]
             for row in rows if row.month <= fixed.as_of
         )
-        candidate = forecast_monthly_modular(
+        candidate = _modular_forecast(
             rows,
             MonthlyTHM(
                 q0_bounds_bbl_day=(0.01 * highest, 10 * highest),

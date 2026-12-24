@@ -92,7 +92,7 @@ def test_assumed_decline_error_other_than_numeric_range_raises(monkeypatch):
     def refuse(*args, **kwargs):
         raise error
 
-    monkeypatch.setattr(production, "forecast_monthly_assumed_decline", refuse)
+    monkeypatch.setattr(production, "_assumed_decline", refuse)
     history = [decline.MonthlyVolume(date(2024, m, 1), 310) for m in range(1, 4)]
     with pytest.raises(WellkitError) as caught:
         production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1)

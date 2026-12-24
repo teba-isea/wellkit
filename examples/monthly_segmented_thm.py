@@ -1,4 +1,7 @@
-"""Compare explicit P recipe forecasts on two synthetic monthly oil histories."""
+"""Compare explicit P recipe forecasts on two synthetic monthly oil histories.
+
+`forecast_monthly_modular` is deprecated. The next minor release removes it.
+"""
 
 from calendar import monthrange
 from datetime import date
