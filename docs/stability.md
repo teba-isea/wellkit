@@ -158,6 +158,10 @@ release. Importing them emits no stability warnings.
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
 | `wellkit.production.AverageParts` | Entire export |
 
+`forecast_monthly_with_fallback` stays experimental while its result and codes are tried. Its
+`MonthlyFallbackForecast` can be saved as JSON, but any minor release may change its fields and
+stop loading earlier files.
+
 ### Experimental members of stable records
 
 These fractional-age methods warn on first call. The parameter constructors

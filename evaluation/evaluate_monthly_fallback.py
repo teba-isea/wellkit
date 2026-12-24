@@ -36,7 +36,7 @@ def check_case(case):
         else nullcontext()
     )
     with solver:
-        result = production.forecast_monthly_with_fallback(iter(history), starting_rate_range="auto", **request)
+        result = production.forecast_monthly_with_fallback(iter(history), method="auto", **request)
         default = production.forecast_monthly_with_fallback(iter(history), **request)
         try:
             reference = production.forecast_monthly_modular(
@@ -51,11 +51,9 @@ def check_case(case):
             assert result.fit_failure_message is None
 
     assert result.source == case["source"]
-    assert result.fitted is (case["source"] == "fit")
     assert result.fit_failure_code == case["failure"]
-    assert "added wells are not forecast" in result.notice.lower()
-    if not result.fitted:
-        assert "not a fitted curve" in result.notice
+    if result.source != "fit":
+        assert result.curve_parameters == result.parameters_at_bound == ()
         if case["detail"] == "AssumedDeclineForecast":
             reference = production.forecast_monthly_assumed_decline(
                 history, first_year_loss=0.65, b=1.0, base_months=12, **request
@@ -77,8 +75,9 @@ def check_case(case):
                        rel_tol=case.get("relative_tolerance", 2e-12))
 
     assert default.source == result.source
-    if not result.fitted:
-        assert default == result
+    if result.source != "fit":
+        assert default.forecast == result.forecast
+        assert default.detail == result.detail
 
 
 if __name__ == "__main__":

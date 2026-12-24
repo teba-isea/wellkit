@@ -15,7 +15,7 @@ to try multiple methods on a shared history.
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
 | What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
-| How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
+| How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` and `diagnostics` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
 | What volume does a declared uptime imply? | `production.forecast_monthly_with_availability` | Fit equivalent volumes, declare future availability and check the quality of the hours. |
 | How can I apply coefficients learned on comparable wells? | `production.project_monthly_from_recent_rates` | Declare a triple per month. Record the origin, well age and horizon of the coefficients. |
 | How can I estimate variation using past errors? | `production.volume_prediction_interval` | Use comparable expired forecasts and check coverage on a separate sample. Calibrate totals directly. |
@@ -31,7 +31,7 @@ with its review code.
 In Wellkit Lab's final comparison on Texas oil leases, the fallback policy
 forecast 12 % below reported production at 6 months and 14 % below at
 12 months. Recipe P fit coverage was 82 %. These figures belong to
-`starting_rate_range="fixed"` and not to [the current default](#which-monthly-forecast-to-use). The policy does not forecast
+`method="fixed"` and not to [the current default](#which-monthly-forecast-to-use). The policy does not forecast
 added wells. These are aggregate results from one field comparison, and its
 inputs and runner are not in this repository. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
@@ -44,7 +44,7 @@ availability you supplied.
 
 `forecast_monthly_with_fallback` has two choices for new forecasts:
 
-- **`"lease_scaled"`, the default: any horizon.** It is a decline curve whose starting rate is
+- **`"lease_scaled"`, which is `"recommended"` today: any horizon.** It is a decline curve whose starting rate is
   bounded by the well's own highest rate. Its parameters describe the forecast.
 - **`"average"`: up to six months.** It is the mean, month by month, of that curve and the
   fallback. It is not a curve.
@@ -83,8 +83,7 @@ base, so it ends too high at long horizons and takes the average with it.
 
 These leases were all still reporting in 2021 or later. Such survivors decline more slowly
 than leases in general, so the figures probably favour the average and make the curves look
-too low. If you ask for an average of more than 12 months, `notice` says that the curve did
-better. The method never changes with `months`: a month has the same volume whatever horizon
+too low. A request for more than six months gets the code `beyond_tested_horizon`. The method never changes with `months`: a month has the same volume whatever horizon
 you ask for.
 
 ### Where the default is weak
@@ -100,6 +99,9 @@ you ask for.
 - **Twelve months in Brazil.** On onshore wells its median error was 1.6 and 2.2 points above
   that of the same rival, in two periods.
 - **Gas and offshore wells.** The sealed test had neither.
+- **After a zero or a low last month.** Of the 6,514 scored leases whose last report was zero, 81 %
+  produced no oil in the six months. After a low last month the median error was 59.5 %, against 24.8 % after
+  an even one. The codes `last_report_zero` and `last_month_low` mark these histories.
 - **Leases that stop reporting.** 3,145 of the 30,000 missed at least one of the six months and
   were left out. The forecast assumes that production continues.
 - **Pumped heavy oil and wells that receive diluent.** These studies did not separate them.

@@ -208,7 +208,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_liquid_volume` | [Water cut](multiphase.md#water-cut) |
 | `invalid_max_iter` | [series](series.md) |
 | `invalid_member` | [patterns](patterns.md) |
-| `invalid_method` | [series](series.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [spatial](spatial.md) |
+| `invalid_method` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback), [series](series.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [spatial](spatial.md) |
 | `invalid_min_count` | [typewell](typewell.md) |
 | `invalid_min_pairs` | [series](series.md) |
 | `invalid_min_points` | [series](series.md) |
@@ -285,7 +285,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_skin` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
 | `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics), [diagnostics](diagnostics.md#rejections) |
 | `invalid_speed` | [pcp](pcp.md) |
-| `invalid_starting_rate_range` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
+| `invalid_starting_rate_range` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback), former option |
 | `invalid_starts` | [decline](decline.md) |
 | `invalid_statistical_input` | [Statistical objective](../statistical-decline.md#score-a-curve-against-data) |
 | `invalid_storage` | [closed tank](reservoir.md#rejections) |
