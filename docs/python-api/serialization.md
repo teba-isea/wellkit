@@ -136,6 +136,8 @@ The `diagnostics` operations are stable module functions, with records such as `
 `chan_diagnostic` and `hall_plot` take the prepared history rows of `production_clock` as
 envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
+The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`. `pcp.operating_check` is experimental and refused.
+
 The JSON boundary also covers these stable operations in experimental modules.
 
 | Operation | Registered inputs and results |
@@ -148,9 +150,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `ratio_fit.compare_monthly_ratio_fits` | `MonthlyReport`, `GasStandard`, `RatioCandidate`, `RatioComparison`, `RatioEvaluationMonth`, `RatioCurveOutcome`, `RatioPrediction`, `RatioFit`, `decline.ErrorMeasures`, `decline.ComparisonFailure` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
-| `pcp.displacement_from_geometry`, `pcp.volumetric_efficiency` | `PumpDisplacement`, `IntakeFluid`, `VolumetricEfficiency` |
 | `tubing.inflow_corners` | `well.WellTest`, `well.Inflow` |
-| `diluent.blend_density`, `diluent.diluent_for_api` | `BlendDensity`, `DiluentForApi` |
 | `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
 | `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |

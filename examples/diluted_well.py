@@ -25,11 +25,13 @@ print(f"blend gravity        {blend.blend_api:5.1f} degAPI")
 fluids = dict(temperature_f=122, crude_viscosity_cp=871, diluent_viscosity_cp=0.28,
               crude_density_lbm_ft3=60.84, diluent_density_lbm_ft3=42.01)
 viscosity = diluent.blend_viscosity(
-    **fluids, diluent_mass_fraction=blend.diluent_mass_fraction, rule="wallace_henry")
+    **fluids, diluent_mass_fraction=blend.diluent_mass_fraction, rule="shu")
 for item in viscosity.by_rule:
-    print(f"  {item.rule:18} {item.viscosity_cp:5.0f} cP dead, at 122 F")
+    # A rule without a sound value for these fluids gives None and the reason.
+    shown = item.reason or f"{item.viscosity_cp:5.0f} cP dead, at 122 F"
+    print(f"  {item.rule:18} {shown}")
 
-dose = diluent.diluent_for_viscosity(**fluids, target_viscosity_cp=100, rule="wallace_henry")
+dose = diluent.diluent_for_viscosity(**fluids, target_viscosity_cp=100, rule="shu")
 volume = diluent.blend_density(
     crude_api=CRUDE_API, diluent_api=DILUENT_API, diluent_fraction=dose.diluent_mass_fraction,
     fraction_basis="mass", volume_method="ideal").diluent_volume_fraction

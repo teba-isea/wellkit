@@ -228,6 +228,35 @@
    ]
   }
  ],
+ "hydraulic_torque": {
+  "source": "Petroleum Engineering Handbook, chapter Progressing Cavity Pumping Systems, Eq. 15.8 and the design example, as published by PetroWiki, https://petrowiki.spe.org/PEH:Progressing_Cavity_Pumping_Systems",
+  "note": "The example takes friction as 20 % of the hydraulic torque at the rated pressure and prints that friction, so the hydraulic torque is the printed friction over 0.2. The tolerance is half a printed unit over 0.2, plus the rounding of the printed constant, 0.111 N m per m3/d/rpm and kPa, where the units give 0.110524.",
+  "printed_constant": 0.111,
+  "friction_share": 0.2,
+  "cases": [
+   {"pump": "C", "displacement_m3_per_d_per_rpm": 0.45, "rated_pressure_kpa": 18000, "friction_torque_nm": 180},
+   {"pump": "D", "displacement_m3_per_d_per_rpm": 0.70, "rated_pressure_kpa": 15000, "friction_torque_nm": 233},
+   {"pump": "E", "displacement_m3_per_d_per_rpm": 1.00, "rated_pressure_kpa": 12000, "friction_torque_nm": 266}
+  ],
+  "at_design_pressure": {
+   "note": "The same example prints the hydraulic torque at 13274 kPa. Only pump C follows from its own constant: 0.111 gives 663.0, 1031.4 and 1473.4. The exact units give 660.2, 1027.0 and 1467.1. The source does not explain the other two, so they are kept as a record and not as an acceptance case.",
+   "differential_pressure_kpa": 13274,
+   "cases": [
+    {"pump": "C", "torque_nm": 663, "follows_from_printed_constant": true},
+    {"pump": "D", "torque_nm": 1026, "follows_from_printed_constant": false},
+    {"pump": "E", "torque_nm": 1470, "follows_from_printed_constant": false}
+   ]
+  }
+ },
+ "bench_torque_rise": {
+  "source": "E. Chaparro Fonseca, thesis, Industrial University of Santander, 2008, annex B, PDF pages 140, 145 and 150: water at 300 rpm",
+  "note": "Not an expected value. It is why the result is not shaft torque: the rise of the reported torque over the hydraulic torque for the same rise of pressure. The reports give a percentage of the drive torque.",
+  "cases": [
+   {"displacement_bbl_day_per_rpm": 1.391, "pressure_rise_psi": 1060, "torque_rise_lbf_ft": 294, "ratio": 2.2},
+   {"displacement_bbl_day_per_rpm": 2.608, "pressure_rise_psi": 1660, "torque_rise_lbf_ft": 348, "ratio": 0.9},
+   {"displacement_bbl_day_per_rpm": 5.797, "pressure_rise_psi": 1580, "torque_rise_lbf_ft": 411, "ratio": 0.5}
+  ]
+ },
  "differential_pressure": {
   "source": "Buitrago Esparza and Masias Manquillo, Universidad Industrial de Santander thesis, well 25 of the Castilla field: pump intake and discharge pressures",
   "intake_pressure_psia": 148,
@@ -284,6 +313,12 @@
   "source": "E. Chaparro Fonseca, thesis on water cut, viscosity and volumetric efficiency of progressing cavity pumps, Industrial University of Santander, 2008, annex B: pump 22.40-2500",
   "note": "An extract: 200 rpm on the four liquids and every speed on water. Viscosities are the labels of the thesis figures. Efficiency is printed to two decimals. The torque column is a percentage of the drive torque and is not used.",
   "displacement_bbl_day_per_rpm": 5.797,
+  "one_pressure_left_out": {
+   "note": "The published error of curve_rate: each inner pressure on water read by a straight line between its neighbours. Largest by hand, at 100 rpm and 1185 psi: 526.2 + (1185 - 816) / (1630 - 816) * (401.6 - 526.2) = 469.7 against the measured 500.5 bbl/d.",
+   "readings": 9,
+   "largest_error_percent": 6.2,
+   "median_error_percent": 1.5
+  },
   "curves": [
    {
     "viscosity_cp": 0.5,

@@ -1,9 +1,10 @@
-"""Progressing cavity pump displacement, torque, power and bench interpolation.
+"""Progressing cavity pump displacement, hydraulic torque and bench interpolation.
 
 Sources: Gamboa, Olivet, Iglesias and Gonzalez (PDVSA-Intevep), 20th International Pump Users
 Symposium, 2003, Eqs. 2 to 4, for the single lobe displacement with a clearance; J. L. David
-Garcia, Universidad Industrial de Santander monograph, Eqs. 3.2 and 5.3 to 5.8, for rate, slip,
-power and torque. Torque and power use the exact unit definitions, not the rounded constants.
+Garcia, Universidad Industrial de Santander monograph, Eq. 3.2, for rate and slip; Petroleum
+Engineering Handbook, Progressing Cavity Pumping Systems, Eq. 15.8, for hydraulic torque, here
+with the exact unit definitions and not the rounded constant.
 Inputs are trusted: ``wellkit.pcp`` validates them.
 """
 
@@ -13,14 +14,9 @@ from math import pi
 M3_PER_BBL = 0.158987294928
 PA_PER_PSI = 6894.757293168361
 NM_PER_LBF_FT = 1.3558179483314004
-W_PER_HP = 745.6998715822702
 
 # lbf ft of torque for one bbl/d per rpm of displacement and one psi: V * dP / (2 pi).
 TORQUE_FACTOR = M3_PER_BBL / 1440.0 * PA_PER_PSI / (2.0 * pi) / NM_PER_LBF_FT
-# hp for one bbl/d against one psi.
-HYDRAULIC_HP_FACTOR = M3_PER_BBL / 86400.0 * PA_PER_PSI / W_PER_HP
-# hp for one lbf ft at one rpm.
-SHAFT_HP_FACTOR = 2.0 * pi / 60.0 * NM_PER_LBF_FT / W_PER_HP
 
 
 def single_lobe_volume_mm3(eccentricity_mm: float, rotor_diameter_mm: float,
