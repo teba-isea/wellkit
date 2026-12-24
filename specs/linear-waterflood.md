@@ -113,7 +113,7 @@ Miller (1983) flooded unconsolidated sand packs with water at oil to water visco
 | 4/1 | 30.45 | 0.248 | 0.434 | 1.75 |
 | 4/2 | 8.93 | 0.525 | 0.568 | 1.08 |
 
-The four floods with stored curves all have an unstable front, with `Ms` between 1.80 and 3.31. So no measurement here checks an `"estimate"`.
+The four floods with stored curves all have an unstable front, with `Ms` between 1.80 and 3.31. The other seven have no stored curves, so their fronts were not classified, and no measurement here is known to check an `"estimate"`.
 
 The theory is always late. The shortfall runs from 1.05 to 1.75 at almost the same viscosity ratio, so no correction is offered.
 

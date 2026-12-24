@@ -1,6 +1,6 @@
 # Linear waterflood: `wellkit.waterflood`
 
-Stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-values). No measured flood above an oil to water viscosity ratio of 30 has checked it, and no measured flood with a stable front. The equations, sources and cases are in the [specification](../../specs/linear-waterflood.md). [`examples/linear_waterflood.py`](../../examples/linear_waterflood.py) compares a 1 cP oil with a 300 cP oil in the same rock.
+Stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-values). No measured flood above an oil to water viscosity ratio of 30 has checked it, and none whose front is known to be stable. The equations, sources and cases are in the [specification](../../specs/linear-waterflood.md). [`examples/linear_waterflood.py`](../../examples/linear_waterflood.py) compares a 1 cP oil with a 300 cP oil in the same rock.
 
 `linear_waterflood` applies Buckley-Leverett theory with Welge's tangent to one homogeneous, horizontal, linear path. A field recovers less: the result leaves out layers, the well pattern, gravity and capillary pressure.
 
