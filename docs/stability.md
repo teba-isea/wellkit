@@ -18,6 +18,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.production_clock` | experimental |
 | `wellkit.statistical_decline` | experimental |
 | `wellkit.statistical_batch` | experimental |
+| `wellkit.well` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
@@ -272,7 +273,7 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
-  `statistical_batch` and `sweep`, the first access to an experimental export emits
+  `statistical_batch`, `well` and `sweep`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
@@ -292,6 +293,10 @@ from wellkit import ExperimentalWarning
 
 warnings.filterwarnings("ignore", category=ExperimentalWarning)
 ```
+
+`wellkit.well` is experimental: its methods reproduce published cases, but no field
+gauge, heavy oil or progressing cavity pump case has checked it, and its names may
+change when pump performance is added.
 
 ## Promotion to stable
 

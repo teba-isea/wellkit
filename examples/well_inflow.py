@@ -1,0 +1,34 @@
+"""A pumped well from fluid level to maximum rate.
+
+Data: well 3 of McCoy, Podio and Huddleston, "Analyzing Well Performance XV" (1987), Table 2.
+The source works in gauge pressure; 14.7 psi is the atmosphere assumed here.
+"""
+from datetime import date
+
+from wellkit import well
+
+ATMOSPHERE = 14.7
+
+survey = well.FluidLevel(
+    date=date(2026, 1, 15), level_tvd_ft=3900, depth_datum="wellhead",
+    casing_pressure_psi=10, casing_pressure_basis="gauge",
+    atmospheric_pressure_psia=ATMOSPHERE)
+# The casing pressure does not build up when the casing is closed: no gas in the column.
+intake = well.annulus_pressure(
+    survey, depth_tvd_ft=4800, intake_tvd_ft=4800, oil_gradient_psi_per_ft=0.333,
+    effective_oil_fraction=1)
+print(f"producing pressure  {intake.pressure_psia - ATMOSPHERE:6.0f} psig (published 311)")
+print(f"one foot of level   {intake.psi_per_ft_of_level:6.3f} psi")
+
+# The source feeds gauge pressures to Vogel's ratio; do the same to compare with its table.
+test = well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_per_d=22, water_cut=1 - 17 / 22,
+                     bottomhole_pressure_psia=intake.pressure_psia - ATMOSPHERE)
+inflow = well.calibrate_inflow(
+    (test,), reservoir_pressure_psia=1020, bubblepoint_pressure_psia=1020,
+    reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=20,
+    rate_uncertainty_fraction=0.1)
+empty = well.inflow_rate(inflow, bottomhole_pressure_psia=0)
+print(f"maximum liquid      {inflow.max_liquid_rate_stb_per_d:6.1f} STB/d (published 25)")
+print(f"maximum oil         {empty.oil_rate_stb_per_d:6.1f} STB/d (published 20)")
+print(f"declared range      {inflow.max_liquid_rate_low_stb_per_d:6.1f} to "
+      f"{inflow.max_liquid_rate_high_stb_per_d:.1f} STB/d")
