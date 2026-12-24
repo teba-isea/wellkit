@@ -224,7 +224,7 @@ It returns the viscosity of oil without gas from the correlation you name, and r
 | `"de_ghetto_1995_heavy"` | 131.4–250.7 °F | above 10–22.3 °API |
 | `"de_ghetto_1995_extra_heavy"` | 147.9–221.7 °F | 6–10 °API |
 
-**For heavy oil below 131 °F only Ng–Egbogah answers, and it is far too low.** On five bitumens of 7.2 to 8.3 °API at 67 to 131 °F it was 37 to 96 % low, up to 25 times. At 10.4 °API it was 42 % low at 77 and 122 °F. Do not use it there in place of a measurement.
+**For heavy oil below 131 °F only Ng–Egbogah answers, and it is far too low.** On five bitumens of 7.2 to 8.3 °API at 67 to 131 °F it was 37 to 96 % low, up to 23 times. At 10.4 °API it was 42 % low at 77 and 122 °F. Do not use it there in place of a measurement.
 
 Beggs–Robinson was compared with 78 measured oils of 16.5 to 45 °API at 176 to 295 °F that are not in its fit: mean −22 %, mean absolute 34 %, SD 33 %, from −77 % to +70 %. From 16.5 to 22.3 °API it was low on all 17, by 57 % on average.
 
