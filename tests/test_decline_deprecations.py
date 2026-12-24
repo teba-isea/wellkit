@@ -85,6 +85,19 @@ def test_a_deprecated_option_names_its_replacement_and_the_callers_line(old, rep
     assert old in text.partition(" is deprecated")[0] and replacement in text
 
 
+def test_a_comparison_gives_each_notice_once():
+    candidates = [decline.ArpsRateCandidate(label=label, **options) for label, options in (
+        ("a", dict(options=SOFT, b_bounds=(0, 1))), ("b", dict(options=SOFT, b_bounds=(0, 0.9))),
+        ("c", dict(options=TRANSFORMED, b_grid=(0, 1))), ("d", dict(options=TRANSFORMED, b_grid=(0, 0.5))))]
+    for _ in range(2):  # A second call tells again.
+        seen = messages(lambda: decline.compare_monthly_rate_curves(
+            MONTHLY, history_start=START, test_start=MONTHS[11], test_stop=MONTHS[14], start_rule="latest_peak",
+            candidates=candidates))
+        assert sorted(str(item.message).partition(" is ")[0] for item in seen) == [
+            "b_grid", "method='soft_l1' and free b", "start_rule"]
+        assert {item.filename for item in seen} == {__file__}
+
+
 @pytest.mark.parametrize("run", [
     lambda: decline.SegmentedTHM.from_annual_secant(annual_secant=0.6, **THM).volume(1, 900),
     lambda: decline.fit_rate_time(RATES, SOFT, origin=START, b=0.5),

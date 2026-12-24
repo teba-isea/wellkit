@@ -246,14 +246,19 @@ def _warn_caller(subject, once):
                        once=once, stacklevel=_caller_level())
 
 
-def _warn(option, replacement):
+def _warn(option, replacement, told):
+    if option in told:
+        return
+    told.add(option)
     _warn_caller(f"decline.fit_monthly_rate_window with {option}",
                  f"decline.fit_monthly_rate_window {option}")
     _deprecated(option, replacement, _caller_level())
 
 
 def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid, start, stop,
-                weights, start_rule):
+                weights, start_rule, told=None):
+    """``told`` holds the options already announced, for a caller that fits several candidates."""
+    told = set() if told is None else told
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
         raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
                            f"{_got(options)}", code="invalid_options", field="options")
@@ -266,11 +271,11 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, b_grid,
                                f"with {other}", code="invalid_b", field=field)
     left, right = _window(history_start, cutoff, start, stop, months=True)
     if start_rule is not None:
-        _warn("start_rule", "start, the first month to fit")
+        _warn("start_rule", "start, the first month to fit", told)
     if b_grid is not None:
-        _warn("b_grid", "b_bounds with RateTimeOptions(method='ordinary')")
+        _warn("b_grid", "b_bounds with RateTimeOptions(method='ordinary')", told)
     if options.method == "soft_l1" and b_bounds is not None:
-        _warn("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT)
+        _warn("method='soft_l1' and free b", SOFT_FREE_B_REPLACEMENT, told)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
     if weights is not None:

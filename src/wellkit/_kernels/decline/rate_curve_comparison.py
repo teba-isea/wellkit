@@ -112,7 +112,7 @@ def _failure(stage, code, message, context=None, months=()):
     return ComparisonFailure(stage, code, message, months, canonical)
 
 
-def _run_fit(candidate, common):
+def _run_fit(candidate, common, told):
     """Fit one candidate. Return (fit, failure); a fit without a model has both."""
     try:
         if type(candidate) is DuongRateCandidate:
@@ -120,7 +120,7 @@ def _run_fit(candidate, common):
         else:
             fit = monthly_rate.fit_monthly(
                 **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds,
-                b_grid=candidate.b_grid)
+                b_grid=candidate.b_grid, told=told)
     except WellkitError as error:
         if error.code not in _FIT_FAILURES:
             raise
@@ -236,9 +236,9 @@ def compare(reports, *, history_start, test_start, test_stop, candidates, test_w
     common = dict(reports=reports, history_start=history_start, cutoff=test_start, start=start,
                   stop=None, weights=weights, start_rule=start_rule)
     training = None
-    outcomes = []
+    outcomes, told = [], set()
     for candidate in candidates:
-        fit, failure = _run_fit(candidate, common)
+        fit, failure = _run_fit(candidate, common, told)
         predictions = ()
         fit_months = ()
         if fit is not None:
