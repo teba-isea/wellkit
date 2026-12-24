@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "published": {
+  "source": "Seright, R.S. (1997), Improved Methods for Water Shutoff, annual report, DOE/OSTI 555333, Fig. 14 (multilayer channeling, kv/kh = 1)",
+  "url": "https://www.osti.gov/servlets/purl/555333",
+  "method": "Read from a 300 dpi rendering of the scanned page, at chosen times: centre of the solid WOR line; median of the dotted WOR' marks within 14 pixels either side. Axes are log-log, 623.5 pixels per decade of time and 102 per decade of value.",
+  "reading_error": "About 2 pixels in each value, 0.02 decade or 5 %. The derivative taken from two WOR readings carries about 20 %.",
+  "relative_tolerance": 0.25,
+  "columns": [
+   "time_days",
+   "water_oil_ratio",
+   "water_oil_ratio_derivative_per_day"
+  ],
+  "rows": [
+   [600, 17.8, 0.059],
+   [700, 24.1, 0.061],
+   [800, 30.9, 0.075],
+   [900, 38.3, 0.077],
+   [1000, 46.4, 0.081],
+   [1150, 58.1, 0.064],
+   [1300, 68.0, 0.074],
+   [1500, 84.2, 0.083],
+   [1700, 102.0, 0.093],
+   [2000, 138.0, 0.14],
+   [2300, 183.0, 0.14],
+   [2600, 227.0, 0.13],
+   [3000, 278.0, 0.17],
+   [3500, 381.0, 0.22],
+   [4000, 511.0, 0.26],
+   [4500, 647.0, 0.28],
+   [5000, 793.0, 0.3],
+   [5500, 971.0, 0.41],
+   [6000, 1180.0, 0.45],
+   [6500, 1380.0, 0.42]
+  ]
+ },
+ "hand_worked": {"note": "Periods of 10 days. Ages are period midpoints. Zero water gives WOR 0, zero oil gives none. dWOR/dt is the Bourdet value dWOR/dln(t) over t, from adjacent points.", "oil": [100, 100, 100, 0, null, 100, 100], "water": [0, 100, 300, 50, null, 400, 600], "active_days": [10, 10, 10, 10, null, 10, 5], "points": {"calendar": [[10, 5.0, 0.0], [20, 15.0, 1.0], [30, 25.0, 3.0], [60, 55.0, 4.0], [70, 65.0, 6.0]], "producing": [[10, 5.0, 0.0], [20, 15.0, 1.0], [30, 25.0, 3.0]]}, "excluded": {"calendar": [[40, "zero_oil"], [50, "missing_report"]], "producing": [[40, "zero_oil"], [50, "missing_report"], [60, "unknown_clock"], [70, "unknown_clock"]]}},
+ "rejections": [{"code": "invalid_clock", "clock": "months"}, {"code": "invalid_gap_policy", "gaps": "ignore"}, {"code": "invalid_smoothing", "smoothing_decades": -0.1}, {"code": "shape_mismatch", "water": [1, 1]}, {"code": "conflicting_history", "water_active_days": 9}]
+}

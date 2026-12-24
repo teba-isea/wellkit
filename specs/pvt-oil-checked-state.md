@@ -162,6 +162,17 @@ gravity is 141.5/166.5 = 0.849850, rho_sto is 53.00344 lbm/ft3 and Pb is
 | 4000, Vazquez–Beggs co | 600 | 1.308148 | 6.10650 | 59.10994/1.308148 = 45.1860 |
 | 4000, co 0.00001 1/psi | 600 | 1.314824 | 6.10650 | 59.10994/1.314824 = 44.9565 |
 
+### Dead-oil viscosity from the caller
+
+Experimental option `dead_oil_viscosity_cp`, positive, in cP and at the temperature of
+the fluid, which the function cannot check. It takes the place of Ng–Egbogah, whose
+name and data then leave `viscosity_model` and `data_ranges`. Beggs–Robinson and
+Vazquez–Beggs apply as before, each inside its data. The data published for
+Beggs–Robinson give no limit on dead viscosity. Without the option, or with `None`,
+the state is unchanged. With the 1.1520 cP that Blasingame A-9 prints at 220 °F, the
+public function gives 0.4072 cP at 2100 psia, 0.3603 at Pb and 0.4169 at 4000 psia; the
+example prints 0.4082, 0.3603 and 0.4165 with a Pb 6.6 psi higher.
+
 Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
 every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig
 separator (El-Banbi); no correction is applied.
@@ -225,7 +236,8 @@ Outside the data:
 | Blasingame A-9: dead, live at 2100 psia and at Pb, undersaturated viscosity | 1.1520, 0.4082, 0.3603, 0.4165 cP | print rounding |
 
 The A-9 viscosities are at 220 °F, above the Ng–Egbogah data, so the public
-function returns `None` there and they are checked on the internal equations.
+function returns `None` there unless the dead oil is given. They are checked on the
+internal equations, and through the public function with the printed dead oil.
 
 Three known differences with Example 6.1 remain:
 

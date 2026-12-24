@@ -1,0 +1,1040 @@
+[
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 150,
+     "stock_tank_api": 16.5,
+     "gas_specific_gravity": 0.75,
+     "solution_gor_at_bubblepoint_scf_stb": 100
+    }
+   },
+   "pressure_psia": 500
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 874.0601230571855,
+     "bubblepoint_viscosity_cp": 17.54220819597829,
+     "compressibility_branch": null,
+     "compressibility_definition": null,
+     "compressibility_per_psi": null,
+     "compressibility_unavailable_reason": "gas_volume_factor is None: compressibility below the bubble point needs the volume factor of the free gas in RB/scf",
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": 45.97226137389308,
+     "density_lbm_ft3": 56.78604991168671,
+     "derivative_side": "saturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": 4.555275737896203e-05,
+     "formation_volume_factor_model": "standing_eq4_5",
+     "formation_volume_factor_rb_stb": 1.0594400027057387,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": -4.2997014708358516e-05,
+     "outside_data_reasons": [],
+     "phase": "saturated_oil_with_free_gas",
+     "pressure_psia": 500.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.11997295868569599,
+     "solution_gor_scf_stb": 52.326013974032406,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 150.0,
+     "viscosity_cp": 25.627593901303104,
+     "viscosity_model": "ng_egbogah_dead_beggs_robinson_live_eq14_17",
+     "viscosity_unavailable_reason": null
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 150,
+     "stock_tank_api": 16.5,
+     "gas_specific_gravity": 0.75,
+     "solution_gor_at_bubblepoint_scf_stb": 100
+    }
+   },
+   "pressure_psia": 3000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 874.0601230571855,
+     "bubblepoint_viscosity_cp": 17.54220819597829,
+     "compressibility_branch": "vazquez_beggs_local_eq11",
+     "compressibility_definition": "negative_log_bo_derivative_fixed_rsb",
+     "compressibility_per_psi": 3.23355e-06,
+     "compressibility_unavailable_reason": null,
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": 45.97226137389308,
+     "density_lbm_ft3": 56.94324600744186,
+     "derivative_side": "undersaturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": -3.443847606977923e-06,
+     "formation_volume_factor_model": "integrated_vazquez_beggs_K_over_p",
+     "formation_volume_factor_rb_stb": 1.0650361389116985,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": 3.23355e-06,
+     "outside_data_reasons": [],
+     "phase": "undersaturated_oil",
+     "pressure_psia": 3000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.0,
+     "solution_gor_scf_stb": 100.0,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 150.0,
+     "viscosity_cp": 24.360202699723835,
+     "viscosity_model": "ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19",
+     "viscosity_unavailable_reason": null
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 150,
+     "stock_tank_api": 35,
+     "gas_specific_gravity": 0.75,
+     "solution_gor_at_bubblepoint_scf_stb": 600
+    }
+   },
+   "pressure_psia": 1000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 2311.3981999424823,
+     "bubblepoint_viscosity_cp": 0.6606796621067037,
+     "compressibility_branch": null,
+     "compressibility_definition": null,
+     "compressibility_per_psi": null,
+     "compressibility_unavailable_reason": "gas_volume_factor is None: compressibility below the bubble point needs the volume factor of the free gas in RB/scf",
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": 2.751924454038063,
+     "density_lbm_ft3": 48.76656865045876,
+     "derivative_side": "saturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": 0.00011695814318978476,
+     "formation_volume_factor_model": "standing_eq4_5",
+     "formation_volume_factor_rb_stb": 1.1332995411676627,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": -0.00010320143875579468,
+     "outside_data_reasons": [],
+     "phase": "saturated_oil_with_free_gas",
+     "pressure_psia": 1000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.26131925181964716,
+     "solution_gor_scf_stb": 222.42146307548975,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 150.0,
+     "viscosity_cp": 1.1521561170127332,
+     "viscosity_model": "ng_egbogah_dead_beggs_robinson_live_eq14_17",
+     "viscosity_unavailable_reason": null
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 150,
+     "stock_tank_api": 35,
+     "gas_specific_gravity": 0.75,
+     "solution_gor_at_bubblepoint_scf_stb": 600
+    }
+   },
+   "pressure_psia": 4000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 2311.3981999424823,
+     "bubblepoint_viscosity_cp": 0.6606796621067037,
+     "compressibility_branch": "vazquez_beggs_local_eq11",
+     "compressibility_definition": "negative_log_bo_derivative_fixed_rsb",
+     "compressibility_per_psi": 9.258375e-06,
+     "compressibility_unavailable_reason": null,
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": 2.751924454038063,
+     "density_lbm_ft3": 45.880278818984145,
+     "derivative_side": "undersaturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": -1.19280432153914e-05,
+     "formation_volume_factor_model": "integrated_vazquez_beggs_K_over_p",
+     "formation_volume_factor_rb_stb": 1.2883517048500843,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": 9.258375e-06,
+     "outside_data_reasons": [],
+     "phase": "undersaturated_oil",
+     "pressure_psia": 4000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.0,
+     "solution_gor_scf_stb": 600.0,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 150.0,
+     "viscosity_cp": 0.7971786724179227,
+     "viscosity_model": "ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19",
+     "viscosity_unavailable_reason": null
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 220,
+     "stock_tank_api": 40.7,
+     "gas_specific_gravity": 0.786,
+     "solution_gor_at_bubblepoint_scf_stb": 743.37
+    }
+   },
+   "pressure_psia": 4000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 2613.4073423646096,
+     "bubblepoint_viscosity_cp": null,
+     "compressibility_branch": "vazquez_beggs_local_eq11",
+     "compressibility_definition": "negative_log_bo_derivative_fixed_rsb",
+     "compressibility_per_psi": 1.4133992500000002e-05,
+     "compressibility_unavailable_reason": null,
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": null,
+     "density_lbm_ft3": 41.66847962209868,
+     "derivative_side": "undersaturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": -2.007316088377766e-05,
+     "formation_volume_factor_model": "integrated_vazquez_beggs_K_over_p",
+     "formation_volume_factor_rb_stb": 1.4202045801126368,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": 1.4133992500000002e-05,
+     "outside_data_reasons": [],
+     "phase": "undersaturated_oil",
+     "pressure_psia": 4000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.0,
+     "solution_gor_scf_stb": 743.37,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 220.0,
+     "viscosity_cp": null,
+     "viscosity_model": "ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19",
+     "viscosity_unavailable_reason": "ng_egbogah_1983: temperature_f = 220 degF is above its upper data limit of 176 degF"
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 300,
+     "stock_tank_api": 35,
+     "gas_specific_gravity": 0.75,
+     "solution_gor_at_bubblepoint_scf_stb": 600
+    }
+   },
+   "pressure_psia": 1000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 3174.4175743169862,
+     "bubblepoint_viscosity_cp": null,
+     "compressibility_branch": null,
+     "compressibility_definition": null,
+     "compressibility_per_psi": null,
+     "compressibility_unavailable_reason": "gas_volume_factor is None: compressibility below the bubble point needs the volume factor of the free gas in RB/scf",
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": null,
+     "density_lbm_ft3": 45.73190785602812,
+     "derivative_side": "saturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": 8.449187214837925e-05,
+     "formation_volume_factor_model": "standing_eq4_5",
+     "formation_volume_factor_rb_stb": 1.1928987638830815,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": -7.082903822730466e-05,
+     "outside_data_reasons": [
+      "standing_1947: temperature_f = 300 degF is above its upper data limit of 258 degF"
+     ],
+     "phase": "saturated_oil_with_free_gas",
+     "pressure_psia": 1000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.17894253057522966,
+     "solution_gor_scf_stb": 152.30664859105778,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 300.0,
+     "viscosity_cp": null,
+     "viscosity_model": "ng_egbogah_dead_beggs_robinson_live_eq14_17",
+     "viscosity_unavailable_reason": "ng_egbogah_1983: temperature_f = 300 degF is above its upper data limit of 176 degF"
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ },
+ {
+  "request": {
+   "fluid": {
+    "wellkit": "0.7.0",
+    "type": "fluids.BlackOil",
+    "data": {
+     "temperature_f": 120,
+     "stock_tank_api": 20,
+     "gas_specific_gravity": 0.9,
+     "solution_gor_at_bubblepoint_scf_stb": 200
+    }
+   },
+   "pressure_psia": 2000
+  },
+  "response": {
+   "ok": true,
+   "result": {
+    "data": {
+     "above_bubblepoint_compressibility_per_psi": null,
+     "bubblepoint_pressure_psia": 1141.6117565704303,
+     "bubblepoint_viscosity_cp": 8.100358248938193,
+     "compressibility_branch": "vazquez_beggs_local_eq11",
+     "compressibility_definition": "negative_log_bo_derivative_fixed_rsb",
+     "compressibility_per_psi": 4.106e-06,
+     "compressibility_unavailable_reason": null,
+     "contract": "pvt-oil-checked-state/v2",
+     "data_ranges": {
+      "beggs_robinson_1975": {
+       "pressure_psia": [
+        14.65,
+        5264.65
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        2070.0
+       ],
+       "stock_tank_api": [
+        16.0,
+        58.0
+       ],
+       "temperature_f": [
+        70.0,
+        295.0
+       ]
+      },
+      "ng_egbogah_1983": {
+       "stock_tank_api": [
+        5.0,
+        58.0
+       ],
+       "temperature_f": [
+        59.0,
+        176.0
+       ]
+      },
+      "standing_1947": {
+       "bubblepoint_pressure_psia": [
+        130.0,
+        7000.0
+       ],
+       "gas_specific_gravity": [
+        0.59,
+        0.95
+       ],
+       "solution_gor_scf_stb": [
+        20.0,
+        1425.0
+       ],
+       "stock_tank_api": [
+        16.5,
+        63.8
+       ],
+       "temperature_f": [
+        100.0,
+        258.0
+       ]
+      },
+      "vazquez_beggs_1980_compressibility": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ]
+      },
+      "vazquez_beggs_1980_viscosity": {
+       "gas_specific_gravity": [
+        0.511,
+        1.351
+       ],
+       "pressure_psia": [
+        140.65,
+        9514.65
+       ],
+       "solution_gor_scf_stb": [
+        9.3,
+        2199.0
+       ],
+       "stock_tank_api": [
+        15.3,
+        59.5
+       ],
+       "viscosity_cp": [
+        0.117,
+        148.0
+       ]
+      }
+     },
+     "dead_oil_viscosity_cp": 34.410983676982305,
+     "density_lbm_ft3": 54.94473965779243,
+     "derivative_side": "undersaturated_local",
+     "formation_volume_factor_derivative_rb_stb_per_psi": -4.535632643038139e-06,
+     "formation_volume_factor_model": "integrated_vazquez_beggs_K_over_p",
+     "formation_volume_factor_rb_stb": 1.1046353246561467,
+     "gas_volume_factor": null,
+     "negative_log_formation_volume_factor_derivative_per_psi": 4.106e-06,
+     "outside_data_reasons": [],
+     "phase": "undersaturated_oil",
+     "pressure_psia": 2000.0,
+     "solution_gor_derivative_scf_stb_per_psi": 0.0,
+     "solution_gor_scf_stb": 200.0,
+     "standard_pressure_psia": 14.65,
+     "standard_temperature_f": 60.0,
+     "temperature_f": 120.0,
+     "viscosity_cp": 8.960566745494978,
+     "viscosity_model": "ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19",
+     "viscosity_unavailable_reason": null
+    },
+    "type": "fluids.OilState",
+    "wellkit": "0.7.0"
+   },
+   "operation": {
+    "id": "fluids.oil",
+    "contract": 1
+   },
+   "wellkit": "0.7.0"
+  }
+ }
+]

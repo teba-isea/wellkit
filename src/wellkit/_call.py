@@ -380,6 +380,8 @@ def call(operation_id: str, request: dict) -> dict:
             raise WellkitError("experimental_operation: b = null (free b) has no stable call "
                                "contract. Declare b, or fit rates with decline.fit_rate_time",
                                code="experimental_operation", field="b")
+        if name == "fluids.oil" and request_args.get("dead_oil_viscosity_cp") is not None:
+            raise _experimental_option("dead_oil_viscosity_cp", "a supplied value")
         # The codec would only say "unexpected fields"; name the missing one.
         if (name in ("spatial.interpolate", "spatial.kriging_variance")
                 and _lacks_neighbor_count(request_args.get("method"))):

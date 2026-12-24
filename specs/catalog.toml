@@ -137,6 +137,7 @@ schema = 1
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
 "well" = "experimental"
+"diagnostics" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -148,6 +149,9 @@ schema = 1
 "decline.THMExponentialTerminal" = "experimental"
 "decline.THMHyperbolicTerminal" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
+"fluids.HeavyOilState" = "experimental"
+"fluids.heavy_oil" = "experimental"
+"fluids.oil_dead_viscosity" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -550,6 +554,12 @@ example = "examples/well_inflow.py"
 routes = ["well.FluidLevel", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
 contracts = ["well-inflow"]
 
+[workflows.water_diagnostics]
+purpose = "Water-oil ratio and Hall pressure integral series from prepared histories"
+example = "examples/water_diagnostics.py"
+routes = ["diagnostics.chan_diagnostic", "diagnostics.hall_plot", "diagnostics.hall_slope"]
+contracts = ["chan-water-oil-ratio", "hall-plot"]
+
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
 example = "examples/brine_viscosity.py"
@@ -610,6 +620,12 @@ contracts = [
     "pvt-oil-transport",
     "pvt-oil-reference-checks",
 ]
+
+[workflows.heavy_oil]
+purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named correlation"
+example = "examples/heavy_oil.py"
+routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
+contracts = ["pvt-heavy-oil"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"
