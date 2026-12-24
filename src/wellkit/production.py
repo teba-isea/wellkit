@@ -39,6 +39,7 @@ from ._kernels.decline.monthly_modular import (
 from ._kernels.decline.segmented_thm import _Segment
 from ._renamed import _deprecated, _renamed_arguments
 from ._validation import _iterable
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -106,9 +107,6 @@ def forecast_monthly_modular(
         history, model, as_of=as_of, months=months, objective=objective, window=window,
         zeros=zeros, fallback=fallback, max_nfev=max_nfev,
     )
-
-
-forecast_monthly_modular.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)
@@ -623,9 +621,6 @@ def project_monthly_from_recent_rates(
 class AssumedDeclineForecast:
     """Experimental volumes from an assumed decline of the rate above an earlier base."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     as_of: date
     last_observed: decline.MonthlyVolume
     peak_month: date
@@ -749,15 +744,9 @@ def forecast_monthly_assumed_decline(
     )
 
 
-forecast_monthly_assumed_decline.__stability__ = "experimental"
-
-
 @dataclass(frozen=True)
 class AverageParts:
     """Experimental: the two forecasts that an average gives equal weight, month by month."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     fit: "MonthlyFallbackForecast"
     fallback: "MonthlyFallbackForecast"
@@ -791,8 +780,6 @@ class MonthlyFallbackForecast:
     ``kept_fixed_fit_reason`` stays out too: after loading, only the code ``kept_fixed_fit`` says
     whether there was a reason.
     """
-
-    __stability__ = "experimental"
 
     as_of: date
     method: Literal["lease_scaled", "average", "fixed"]
@@ -1019,9 +1006,6 @@ def _fallback(
     return "last_rate", forecast, reference
 
 
-forecast_monthly_with_fallback.__dict__["__stability__"] = "experimental"
-
-
 def _reported_rate_over(rows: tuple[decline.MonthlyVolume, ...], as_of: date, limit: float) -> bool:
     return any(
         float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] > limit
@@ -1161,3 +1145,6 @@ def volume_prediction_interval(
             code="numeric_range",
         )
     return VolumeInterval(lower, upper, float(coverage), n, rank)
+
+
+_mark_tiers(__name__)

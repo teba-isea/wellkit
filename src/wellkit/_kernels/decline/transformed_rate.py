@@ -28,7 +28,6 @@ class TransformedRateOptions:
 @dataclass(frozen=True)
 class TransformedRateObservation:
     __stability__ = "experimental"
-    __python_only__ = True
 
     month: date
     available_on: date
@@ -59,7 +58,6 @@ class TransformedRateTrial:
 @dataclass(frozen=True)
 class TransformedRateFit:
     __stability__ = "experimental"
-    __python_only__ = True
 
     model: Arps
     history_start: date

@@ -40,8 +40,5 @@ __all__ = [
 for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistoryRow,
                 ForecastClock, Interruption, MonthlyAvailability):
     _record.__module__ = __name__
-    _record.__stability__ = "stable"
-prepare_interval_history.__stability__ = "stable"
-prepare_monthly_history.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)

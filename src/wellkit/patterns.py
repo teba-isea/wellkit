@@ -38,6 +38,7 @@ from ._kernels.patterns.geometry import (
     planar_geometry,
 )
 from ._validation import _iterable, shown
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -147,3 +148,6 @@ def reconcile_monthly(volumes: Iterable[CompletionVolume], memberships: Iterable
         balances.append(AllocationBalance(source, rows, factors, production, injection,
                                           loss, volume_unit))
     return tuple(balances)
+
+
+_mark_tiers(__name__)

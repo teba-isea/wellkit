@@ -82,9 +82,6 @@ _YEAR_DAYS = 365.25
 class THMExponentialTerminal:
     """A terminal exponential option expressed as annual tangent effective decline."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     annual_tangent: float
 
     def __post_init__(self):
@@ -104,9 +101,6 @@ class THMExponentialTerminal:
 @dataclass(frozen=True, kw_only=True)
 class THMHyperbolicTerminal:
     """A terminal Arps option with explicit age in days and dimensionless b."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     at_days: float
     b: float
@@ -169,9 +163,6 @@ class _THMInputs:
 @dataclass(frozen=True, kw_only=True)
 class SegmentedTHM(_THMInputs):
     """Three-segment THM with nominal daily decline and fractional elapsed days."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     q0_bbl_day: float
     decline_per_day: float

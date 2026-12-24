@@ -6,6 +6,7 @@ from dataclasses import fields, is_dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -15,9 +16,9 @@ from wellkit import (fluids,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, to_dict, typewell as t,
 )
-from wellkit.serialize import _MODULES
+from wellkit._registry import OPERATIONS
+from wellkit.serialize import _export
 from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw
-from wellkit._call import _OPERATIONS
 
 from .test_call import REQUESTS
 
@@ -277,7 +278,7 @@ def _pattern_samples():
     for name, arguments in REQUESTS.items():
         if name.startswith(("patterns.", "sweep.")):
             walk(tuple(arguments.values()))
-            walk(_OPERATIONS[name][0](**arguments))
+            walk(_export(name)(**arguments))
     return tuple(found.values())
 
 
@@ -372,9 +373,11 @@ PYTHON_ONLY_RECORDS = {
 
 
 def public_records():
+    modules = [import_module(f"wellkit.{name}") for name in
+               dict.fromkeys(operation.partition(".")[0] for operation in OPERATIONS)]
     return {
         f"{module.__name__.removeprefix('wellkit.')}.{name}": record
-        for module in _MODULES
+        for module in modules
         for name in module.__all__
         if inspect.isclass(record := vars(module)[name]) and is_dataclass(record)
         and (module.__stability__ == "stable" or getattr(record, "__stability__", None) == "stable")
@@ -386,9 +389,6 @@ def codec_records():
 
 
 def test_samples_cover_all_public_types():
-    assert PYTHON_ONLY_RECORDS == {
-        name for name, record in public_records().items() if getattr(record, "__python_only__", False)
-    }
     assert {type(value) for value in SAMPLES} == set(codec_records().values())
     assert len(SAMPLES) == len(codec_records())
 

@@ -58,8 +58,6 @@ def _checked(value, field, code, expected, *, unit="", **limits):
 class GasStandard:
     """Shared gas reporting conditions, in psia and degrees Fahrenheit."""
 
-    __stability__ = "stable"
-
     pressure_psia: float
     temperature_f: float
 
@@ -67,8 +65,6 @@ class GasStandard:
 @dataclass(frozen=True)
 class GasMonthlyVolume:
     """Surface gas in scf for the full month beginning on month."""
-
-    __stability__ = "stable"
 
     month: date
     volume_scf: float
@@ -78,8 +74,6 @@ class GasMonthlyVolume:
 class ConstantRatio:
     """One effective ratio for all forecast months, in the units of kind."""
 
-    __stability__ = "stable"
-
     kind: _RatioKind
     value: float
 
@@ -88,8 +82,6 @@ class ConstantRatio:
 class MonthlyRatio:
     """Effective ratio for the full month beginning on month."""
 
-    __stability__ = "stable"
-
     month: date
     value: float
 
@@ -97,8 +89,6 @@ class MonthlyRatio:
 @dataclass(frozen=True)
 class MonthlyRatios:
     """Effective ratios keyed by their unique first-of-month dates."""
-
-    __stability__ = "stable"
 
     kind: _RatioKind
     values: tuple[MonthlyRatio, ...] | list[MonthlyRatio]
@@ -112,8 +102,6 @@ class ProjectedMonthlyRatios(MonthlyRatios):
     depend on it. primary_volumes holds (month, volume) pairs for a fit on
     cumulative production, in primary_volume_unit, and is None for a fit on time.
     """
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard | None = field(default=None, repr=False)
     primary_volumes: tuple[tuple[date, float], ...] | None = field(default=None, repr=False)
@@ -147,8 +135,6 @@ ProjectedMonthlyRatios.__module__ = "wellkit.ratio_fit"
 class PhaseVolume:
     """Interval volume, mean calendar-day rate, and forecast cumulative volume."""
 
-    __stability__ = "stable"
-
     volume: float
     average_rate: float
     cumulative: float
@@ -158,8 +144,6 @@ class PhaseVolume:
 @dataclass(frozen=True)
 class PhaseForecastRow:
     """Surface forecast for one month, with an absent oil or condensate phase."""
-
-    __stability__ = "stable"
 
     month: date
     days: int
@@ -172,8 +156,6 @@ class PhaseForecastRow:
 @dataclass(frozen=True)
 class PhaseForecast:
     """Time-ordered forecasts at the declared gas reporting conditions."""
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard
     rows: tuple[PhaseForecastRow, ...]
@@ -213,10 +195,6 @@ def forecast_gas(
     return _forecast(volumes, cgr, wgr, gas_basis, is_gas=True)
 
 
-for _operation in (water_cut, forecast_oil, forecast_gas):
-    vars(_operation)["__stability__"] = "stable"
-
-
 _PrimaryShape = (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE | decline.Duong
                  | decline.LateBDF | decline.ArpsProfile | decline.ProductionCurve
                  | decline.SegmentedTHM | decline.SmoothTHM)
@@ -232,8 +210,6 @@ class PrimaryCurve:
     curve declares scf/day. anchor dates elapsed day zero of a THM curve,
     which has no date of its own, and is refused for every other curve.
     """
-
-    __stability__ = "stable"
 
     curve: _PrimaryShape
     rate_unit: Literal["STB/day", "scf/day"]
@@ -261,8 +237,6 @@ class PrimaryCurve:
 class PowerRatio:
     """Clipped power law with two slopes and a shared anchor at positive age."""
 
-    __stability__ = "experimental"
-
     kind: _RatioKind
     origin: date
     anchor_days: float
@@ -276,8 +250,6 @@ class PowerRatio:
 @dataclass(frozen=True)
 class ContinuousForecast:
     """Phase volumes and first-stop offset in calendar days from forecast start."""
-
-    __stability__ = "stable"
 
     gas_basis: GasStandard
     rows: tuple[PhaseForecastRow, ...]
@@ -314,10 +286,6 @@ def forecast_gas_continuous(
     _warn_experimental_inputs(primary, (cgr, wgr))
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
                     minimum_rate_scf_day, clock=clock, is_gas=True)
-
-
-for _operation in (forecast_oil_continuous, forecast_gas_continuous):
-    vars(_operation)["__stability__"] = "stable"
 
 
 def _warn_experimental_inputs(primary, ratios):

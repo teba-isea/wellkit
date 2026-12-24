@@ -62,7 +62,6 @@ for _record in (RadialScales, RadialRate, RadialSurfaceRate, RadialMeanRate, Con
                 VariablePSSState, VariablePSSResult, PSSState, RateObservation,
                 PressureObservation, CumulativeObservation):
     _record.__module__ = __name__
-    _record.__stability__ = "stable"
 
 _SI = dict(permeability_unit="m2", length_unit="m", viscosity_unit="Pa*s")
 _UNITS = dict(pressure_unit="Pa", volume_unit="m3", time_unit="s")
@@ -77,7 +76,6 @@ class VerticalDisk:
     pressure ``forecast`` and ``fit`` decline up to 22 % faster than the true
     late decline.
     """
-    __stability__ = "stable"
 
     permeability_m2: float
     thickness_m: float
@@ -96,7 +94,6 @@ class VerticalRectangle:
     pressure the forecast declines faster than the true late decline: 18 % at
     aspect 4 with the widest well accepted.
     """
-    __stability__ = "stable"
 
     permeability_m2: float
     thickness_m: float
@@ -110,7 +107,6 @@ class VerticalRectangle:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalIsotropic:
     """Babu-Odeh centered horizontal well, full penetration, isotropic box."""
-    __stability__ = "experimental"
 
     permeability_m2: float
     viscosity_pa_s: float
@@ -124,7 +120,6 @@ class HorizontalIsotropic:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalAnisotropic:
     """Babu-Odeh centered horizontal well, full penetration, diagonal kx/kz anisotropy."""
-    __stability__ = "experimental"
 
     permeability_x_m2: float
     permeability_z_m2: float
@@ -139,7 +134,6 @@ class HorizontalAnisotropic:
 @dataclass(frozen=True, kw_only=True)
 class HorizontalPartial:
     """Babu-Odeh Case 1 centered isotropic horizontal well, 0.5 <= L/b <= 1."""
-    __stability__ = "experimental"
 
     permeability_m2: float
     viscosity_pa_s: float
@@ -157,7 +151,6 @@ class FracturedSlabs:
     J is pseudo-steady: at constant bottomhole pressure ``forecast`` and ``fit``
     decline 21.6 % faster than the true late decline.
     """
-    __stability__ = "stable"
 
     permeability_m2: float
     area_per_side_m2: float
@@ -168,7 +161,6 @@ class FracturedSlabs:
 @dataclass(frozen=True, kw_only=True)
 class FracturedRectangle:
     """Finite-conductivity full-span fracture in a closed rectangle."""
-    __stability__ = "experimental"
 
     permeability_m2: float
     fracture_conductivity_m3: float
@@ -181,7 +173,6 @@ class FracturedRectangle:
 @dataclass(frozen=True, kw_only=True)
 class ConstantProductivity:
     """A productivity index the caller already knows, in reservoir m3/(Pa*s)."""
-    __stability__ = "stable"
 
     productivity_m3_per_pa_s: float
 
@@ -219,7 +210,6 @@ def _kernel_well(well):
 @dataclass(frozen=True, kw_only=True)
 class Productivity:
     """Pseudo-steady-state productivity of one well spec, with the geometry terms behind it."""
-    __stability__ = "stable"
 
     well: Well
     productivity_m3_per_pa_s: float
@@ -229,14 +219,12 @@ class Productivity:
 @dataclass(frozen=True)
 class ForecastState(PSSState):
     """Tank state at one time, with the bottomhole pressure that applies there."""
-    __stability__ = "stable"
 
     bottomhole_pressure_pa: float
 
 
 @dataclass(frozen=True, kw_only=True)
 class Forecast:
-    __stability__ = "stable"
 
     productivity: Productivity
     states: tuple[ForecastState, ...]
@@ -279,7 +267,6 @@ def _number(value, code: str, field: str, unit: str, *, positive: bool = False,
 @dataclass(frozen=True)
 class PressureInterval:
     """Bottomhole pressure from ``start_s`` to ``stop_s``: a step, or a linear ramp."""
-    __stability__ = "stable"
 
     start_s: float
     stop_s: float
@@ -311,9 +298,6 @@ def productivity(well: Well) -> Productivity:
     """Return J in reservoir m³/(Pa·s), with resistance terms for geometry inputs."""
     _warn_well("productivity", well)
     return _productivity(well)
-
-
-productivity.__stability__ = "stable"
 
 
 def _productivity(well: Well) -> Productivity:
@@ -390,9 +374,6 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
         times, intervals, initial, storage, j.productivity_m3_per_pa_s, allow_injection, at_steps))
 
 
-forecast.__stability__ = "stable"
-
-
 def _intervals(value) -> tuple[PressureInterval, ...]:
     field = "bottomhole_pressure_pa"
     if isinstance(value, (str, bytes)) or not hasattr(value, "__iter__"):
@@ -463,7 +444,6 @@ class TabulatedOptions:
     ``max_evaluations`` counts S/J evaluations over the whole call, ``max_depth``
     (1 to 40) the quadrature subdivisions and ``max_iter`` the steps of each time.
     """
-    __stability__ = "stable"
 
     time_atol_s: float = 1e-10
     time_rtol: float = 1e-11
@@ -492,13 +472,9 @@ def forecast_tabulated(times_s: tuple[float, ...], *, table: tuple[ConstitutiveP
         **_UNITS, **{f.name: getattr(options, f.name) for f in fields(options)})
 
 
-forecast_tabulated.__stability__ = "stable"
-
-
 @dataclass(frozen=True, kw_only=True)
 class FitStorage:
     """Fit storage S only; J stays fixed by the well."""
-    __stability__ = "stable"
 
     storage_bounds_m3_per_pa: tuple[float, float]
 
@@ -506,7 +482,6 @@ class FitStorage:
 @dataclass(frozen=True, kw_only=True)
 class FitProductivityAndStorage:
     """Fit J and S together; J moves through the well's permeability."""
-    __stability__ = "stable"
 
     productivity_bounds_m3_per_pa_s: tuple[float, float]
     storage_bounds_m3_per_pa: tuple[float, float]
@@ -514,7 +489,6 @@ class FitProductivityAndStorage:
 
 @dataclass(frozen=True, kw_only=True)
 class PhysicalFit:
-    __stability__ = "stable"
 
     observable: str
     fitted_parameters: tuple[str, ...]
@@ -731,9 +705,6 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
         status=r.status, evaluations=r.evaluations)
 
 
-fit.__stability__ = "stable"
-
-
 def radial_surface_rate(elapsed_s: float, *, scales: RadialScales,
                         relative_tolerance: float = 1e-8,
                         max_evaluations: int = 20000) -> RadialSurfaceRate:
@@ -746,17 +717,11 @@ def radial_surface_rate(elapsed_s: float, *, scales: RadialScales,
                           max_evaluations=max_evaluations)
 
 
-radial_surface_rate.__stability__ = "stable"
-
-
 def radial_rate(time_d: float, *, relative_tolerance: float = 1e-8,
                 max_evaluations: int = 20000) -> RadialRate:
     """Dimensionless rate q_D of the same solution, for 0.01 <= t_D <= 1e6."""
     return _radial_rate(time_d, relative_tolerance=relative_tolerance,
                         max_evaluations=max_evaluations)
-
-
-radial_rate.__stability__ = "stable"
 
 
 def radial_mean_rate(start_time_d: float, stop_time_d: float, *, relative_tolerance: float = 1e-8,
@@ -766,13 +731,9 @@ def radial_mean_rate(start_time_d: float, stop_time_d: float, *, relative_tolera
                          max_evaluations=max_evaluations)
 
 
-radial_mean_rate.__stability__ = "stable"
-
-
 @dataclass(frozen=True, kw_only=True)
 class InfiniteAquifer:
     """Infinite radial exterior. The controls apply to the pressure-step mesh solve only."""
-    __stability__ = "stable"
 
     relative_tolerance: float = 1e-4
     max_cells: int = 2048
@@ -781,7 +742,6 @@ class InfiniteAquifer:
 @dataclass(frozen=True, kw_only=True)
 class SealedAquifer:
     """Sealed radial annulus with outer/inner radius ratio 1.5 to 3."""
-    __stability__ = "stable"
 
     radius_ratio: float
     absolute_tolerance: float = 3e-5
@@ -792,7 +752,6 @@ class SealedAquifer:
 
 @dataclass(frozen=True, kw_only=True)
 class AquiferSample:
-    __stability__ = "stable"
 
     time_d: float
     response_d: float
@@ -800,7 +759,6 @@ class AquiferSample:
 
 @dataclass(frozen=True, kw_only=True)
 class AquiferResponse:
-    __stability__ = "stable"
 
     inner_boundary: str
     exterior: InfiniteAquifer | SealedAquifer
@@ -856,9 +814,6 @@ def aquifer_response(times_d: tuple[float, ...], *,
                            mesh_change_d=change)
 
 
-aquifer_response.__stability__ = "stable"
-
-
 @dataclass(frozen=True, kw_only=True)
 class InfiniteRadialAquifer:
     """Homogeneous aquifer around a circular reservoir, with no outer limit.
@@ -868,7 +823,6 @@ class InfiniteRadialAquifer:
     0.5 for a reservoir against a straight sealing fault.
     ``total_compressibility_per_pa`` is water plus rock.
     """
-    __stability__ = "stable"
 
     permeability_m2: float
     porosity: float
@@ -893,7 +847,6 @@ class InfiniteRadialAquifer:
 @dataclass(frozen=True, kw_only=True)
 class AquiferInfluxSample:
     """Water that has entered the reservoir up to ``time_s``, at reservoir conditions."""
-    __stability__ = "stable"
 
     time_s: float
     time_d: float
@@ -903,7 +856,6 @@ class AquiferInfluxSample:
 
 @dataclass(frozen=True, kw_only=True)
 class AquiferInflux:
-    __stability__ = "stable"
 
     aquifer: InfiniteRadialAquifer
     initial_pressure_pa: float
@@ -997,9 +949,6 @@ def aquifer_influx(times_s: tuple[float, ...], boundary_pressures_pa: tuple[floa
                                 cumulative_influx_m3=constant * total)
             for time, pressure, total in zip(times, pressures,
                                              superposed_influx(times, drops, scale))))
-
-
-aquifer_influx.__stability__ = "stable"
 
 
 def _influx_scale(value: Fraction, name: str) -> float:

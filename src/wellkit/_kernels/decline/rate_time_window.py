@@ -15,8 +15,6 @@ from .arps_monthly import _finite_number
 
 @dataclass(frozen=True, kw_only=True)
 class RansacControls:
-    __stability__ = "experimental"
-
     seed: int
     threshold_bbl_day: float
     trials: int

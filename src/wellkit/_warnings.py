@@ -1,10 +1,14 @@
 """Stability marks and warnings at experimental API boundaries."""
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import wraps
 from sys import modules
-from types import ModuleType
+from types import FunctionType, ModuleType
 from typing import Callable, ParamSpec, TypeVar
 from warnings import warn
+
+from ._registry import tier_of
 
 
 class ExperimentalWarning(UserWarning):
@@ -12,11 +16,16 @@ class ExperimentalWarning(UserWarning):
 
 
 _warned: set[str] = set()
+_used: ContextVar[list[str] | None] = ContextVar("wellkit_experimental_use", default=None)
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
 
 def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
+    used = _used.get()
+    if used is not None:
+        used.append(message)
+        return
     if once in _warned:
         return
     warn(
@@ -28,9 +37,32 @@ def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
     _warned.add(once)
 
 
+@contextmanager
+def _record_experimental_use():
+    """List the experimental warnings of a block instead of issuing them.
+
+    ``wellkit.call`` refuses a result that used an experimental option its registry entry forgot.
+    """
+    used: list[str] = []
+    token = _used.set(used)
+    try:
+        yield used
+    finally:
+        _used.reset(token)
+
+
 def _export_stability(module: ModuleType, name: str) -> str:
+    """Tier of one export: its registry entry, or its module's tier for an alias or a protocol."""
     namespace = vars(module)
-    return getattr(namespace[name], "__stability__", namespace["__stability__"])
+    return tier_of(f"{namespace['__name__'].rpartition('.')[2]}.{name}") or namespace["__stability__"]
+
+
+def _mark_tiers(module: str) -> None:
+    """Set ``__stability__`` on the functions and classes that a public module exports."""
+    namespace = vars(modules[module])
+    for name in namespace["__all__"]:
+        if isinstance(namespace[name], (type, FunctionType)):
+            namespace[name].__stability__ = _export_stability(modules[module], name)
 
 
 class _ExperimentalModule(ModuleType):
@@ -50,6 +82,7 @@ class _ExperimentalModule(ModuleType):
 
 
 def _warn_on_experimental_exports(module: str) -> None:
+    _mark_tiers(module)
     modules[module].__class__ = _ExperimentalModule
 
 

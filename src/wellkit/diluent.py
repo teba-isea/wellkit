@@ -496,7 +496,4 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
         water_sediment_basis=water_sediment_basis, volume_method=volume_method)
 
 
-for _stable in (BlendDensity, DiluentForApi, blend_density, diluent_for_api):
-    _stable.__stability__ = "stable"
-
 _warn_on_experimental_exports(__name__)

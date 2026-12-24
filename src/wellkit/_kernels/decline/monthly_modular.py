@@ -21,9 +21,6 @@ _BoundSide = Literal["lower", "upper"]
 class MonthlyExponential:
     """Bounds for an exponential fit to monthly average rates."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     q0_bounds_bbl_day: _Bounds
     decline_bounds_per_day: _Bounds
 
@@ -31,9 +28,6 @@ class MonthlyExponential:
 @dataclass(frozen=True, kw_only=True)
 class MonthlyTHM:
     """Bounds for a three-segment THM fit to monthly average rates."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     q0_bounds_bbl_day: _Bounds
     annual_secant_bounds: _Bounds
@@ -46,9 +40,6 @@ class MonthlyTHM:
 class THMRecipeP:
     """Explicit first-peak, log soft L1 THM recipe with a local RNG."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     seed: int
     perturbation_stddev: float
 
@@ -56,9 +47,6 @@ class THMRecipeP:
 @dataclass(frozen=True, kw_only=True)
 class MonthlyObjective:
     """Choose the residual and loss independently of the decline curve."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     residual: Literal["linear", "log"] = "linear"
     loss: Literal["linear", "soft_l1"] = "linear"
@@ -70,9 +58,6 @@ class MonthlyObjective:
 class MonthlyWindow:
     """Available prefix, manual [start, stop), or suffix from the first peak."""
 
-    __stability__ = "experimental"
-    __python_only__ = True
-
     mode: Literal["full", "manual", "first_peak"] = "full"
     start: date | None = None
     stop: date | None = None
@@ -81,9 +66,6 @@ class MonthlyWindow:
 @dataclass(frozen=True)
 class MonthlyFitDiagnostics:
     """Bounded solution and diagnostics in optimization parameter order."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     parameters: tuple[tuple[str, float], ...]
     active_bounds: tuple[tuple[str, _BoundSide], ...]
@@ -100,9 +82,6 @@ class MonthlyFitDiagnostics:
 @dataclass(frozen=True)
 class ModularMonthlyForecast:
     """Fit or explicit persistence, with its calendar support and provenance."""
-
-    __stability__ = "experimental"
-    __python_only__ = True
 
     as_of: date
     model: MonthlyExponential | MonthlyTHM | THMRecipeP

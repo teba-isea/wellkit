@@ -20,6 +20,7 @@ from ._kernels.grid.polygon_mask import polygon_area as _polygon_area
 from ._kernels.grid.resample import resample_bilinear as _resample_bilinear
 from ._kernels.grid.subtract_aligned import GridError, subtract_aligned
 from ._kernels.grid.thin_plate import interpolate_thin_plate
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -393,3 +394,6 @@ def contours(grid: Grid, *, levels: tuple[float, ...],
     return tuple(ContourLine(level=line.level, points=line.points, closed=line.closed, crs=grid.crs,
                              coordinate_unit=grid.coordinate_unit, value_unit=grid.value_unit)
                  for line in lines)
+
+
+_mark_tiers(__name__)

@@ -21,8 +21,6 @@ class ErrorMeasures:
     rmse and mae equal its absolute difference.
     """
 
-    __stability__ = "stable"
-
     quantity: Literal["associated_volume", "ratio", "active_rate"]
     unit: str
     rmse: float
@@ -39,8 +37,6 @@ class ComparisonFailure:
     ``months`` lists the test months a fitted curve could not predict. It is
     empty for a failed fit. ``context`` holds (name, JSON value) pairs.
     """
-
-    __stability__ = "stable"
 
     stage: Literal["fit", "prediction"]
     code: str
