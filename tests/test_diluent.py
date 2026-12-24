@@ -229,8 +229,8 @@ def test_errors_with_shrinkage_follow_finite_differences(basis):
 
 
 def test_a_net_crude_lost_in_its_error_says_so():
-    assert net().distinguishable_from_zero
-    assert not net(diluent_stb=670).distinguishable_from_zero
+    assert net().diagnostics == ()
+    assert net(diluent_stb=670).diagnostics == ("not_distinguishable_from_zero",)
 
 
 def test_no_diluent_is_a_plain_water_balance():
