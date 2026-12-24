@@ -9,6 +9,7 @@ schema = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
 "production.forecast_monthly_with_availability" = 1
+"production.forecast_monthly_with_fallback" = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
@@ -159,7 +160,6 @@ schema = 1
 "production.AverageParts" = "experimental"
 "production.ModularMonthlyForecast" = "experimental"
 "production.MonthlyExponential" = "experimental"
-"production.MonthlyFallbackForecast" = "experimental"
 "production.MonthlyFitDiagnostics" = "experimental"
 "production.MonthlyObjective" = "experimental"
 "production.MonthlyTHM" = "experimental"
@@ -167,7 +167,6 @@ schema = 1
 "production.THMRecipeP" = "experimental"
 "production.forecast_monthly_assumed_decline" = "experimental"
 "production.forecast_monthly_modular" = "experimental"
-"production.forecast_monthly_with_fallback" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
@@ -278,6 +277,11 @@ schema = 1
 "diluent.diluent_for_api" = "stable"
 
 [stability.members]
+"production.MonthlyFallbackForecast.detail" = "experimental"
+"production.MonthlyFallbackForecast.fitted" = "experimental"
+"production.MonthlyFallbackForecast.kept_fixed_fit_reason" = "experimental"
+"production.MonthlyFallbackForecast.notice" = "experimental"
+"production.MonthlyFallbackForecast.starting_rate_range" = "experimental"
 "decline.Duong.cumulative_at_age" = "experimental"
 "decline.Duong.rate_at_age" = "experimental"
 "decline.Duong.volume_between_ages" = "experimental"
@@ -289,6 +293,7 @@ schema = 1
 "decline.SEPD.volume_between_ages" = "experimental"
 
 [stability.options]
+"production.forecast_monthly_with_fallback" = ["With `method=\"average\"`, `\"auto\"` or `\"fixed\"`", "With `starting_rate_range`"]
 "decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid`, transformed `\"soft_l1\"` or `\"soft_l1\"` with `b_bounds`"]
 "decline.eur_sensitivity" = ["With `method=\"soft_l1\"` or `\"ransac\"`"]
 "decline.fit_cumulative_time" = ["With a free b (`b=None`)"]

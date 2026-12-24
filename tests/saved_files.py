@@ -87,10 +87,16 @@ REFUSED = [
         tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))})
       for name in ("sweep.fronts", "sweep.trace")),
 ]
+# Options of operations promoted after both files were written. They have no saved reply.
+REFUSED_SINCE = [
+    *(("production.forecast_monthly_with_fallback", {"method": method}) for method in ("average", "auto", "fixed")),
+    *(("production.forecast_monthly_with_fallback", {"starting_rate_range": value})
+      for value in ("lease_scaled", "auto")),
+]
 
 
-def refused_requests():
-    return [(name, _wire(REQUESTS[name] | changes)) for name, changes in REFUSED]
+def refused_requests(options=REFUSED):
+    return [(name, _wire(REQUESTS[name] | changes)) for name, changes in options]
 
 
 def saved():

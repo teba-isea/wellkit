@@ -11,11 +11,12 @@ from unittest.mock import patch
 
 import pytest
 
-from wellkit import WellkitError, call, decline, dumps, loads, production
+from wellkit import WellkitError, call, decline, dumps, from_dict, loads, production, to_dict
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "specs/cases/monthly-fallback-diagnostics.json").read_text())["cases"]
 EVAL = run_path(str(ROOT / "evaluation/evaluate_monthly_starting_rate.py"))
+OPERATION = "production.forecast_monthly_with_fallback"
 METHODS = ("recommended", "lease_scaled", "average", "auto", "fixed")
 
 
@@ -143,8 +144,26 @@ def test_former_members_still_answer_after_loading(method, fitted, used, notice)
     assert [warning.filename for warning in caught] == [__file__] * 3
 
 
-def test_call_does_not_offer_the_experimental_operation():
-    assert call("production.forecast_monthly_with_fallback", {})["error"]["code"] == "unknown_operation"
+@pytest.mark.parametrize("rates", [
+    [75, 105, 105, 89, 86, 78, 81, 73, 68, 63, 65, 59], [10, 20, 100, None, 70], [20, 10, 100],
+], ids=["fit", "assumed_decline", "last_rate"])
+@pytest.mark.parametrize("options", [{}, {"method": "recommended"}, {"method": "lease_scaled"}])
+def test_call_gives_the_python_result_through_json(rates, options):
+    history, as_of = volumes(rates), month_end(len(rates))
+    request = {"history": [to_dict(row) for row in history], "as_of": as_of.isoformat(), "months": 3, **options}
+    reply = json.loads(json.dumps(call(OPERATION, request), allow_nan=False))
+    assert reply["ok"], reply
+    assert reply["operation"] == {"id": OPERATION, "contract": 1}
+    result = from_dict(reply["result"])
+    assert result == production.forecast_monthly_with_fallback(history, as_of=as_of, months=3, **options)
+    assert result.method == "lease_scaled"
+
+
+@pytest.mark.parametrize("method", ["best", ["average"], {"average": 1}, None, 1])
+def test_call_refuses_an_unknown_method(method):
+    reply = call(OPERATION, {"history": [to_dict(row) for row in volumes([20, 10])],
+                             "as_of": "2024-02-29", "months": 1, "method": method})
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("invalid_method", "method")
 
 
 @pytest.mark.parametrize("rates", [

@@ -7,7 +7,8 @@ first_year_loss=0.65, b=1.0, base_months=12)` is an experimental Python
 fallback for a well or lease whose rate jumped recently and left too few
 months to fit a curve. It assumes a decline and estimates no parameter from
 the history. [The monthly forecast with fallback](#monthly-forecast-with-fallback)
-can select this method. `wellkit.call` does not expose it.
+can select this method. `wellkit.call` does not expose it. The function is deprecated, and the next
+minor release removes it. The rule stays as part of that forecast.
 
 The function does not test whether a jump exists or why it happened.
 
@@ -125,8 +126,8 @@ and 0.461, which is 45 % and 44 % lower. The study did not test failures of
 
 ### Status and inputs
 
-`production.forecast_monthly_with_fallback(history, *, as_of, months, method="recommended")` is an
-experimental Python API. It joins three existing methods under the policy that
+`production.forecast_monthly_with_fallback(history, *, as_of, months, method="recommended")` is
+stable with `method="recommended"` and `method="lease_scaled"`, in Python and `wellkit.call`. It joins three existing methods under the policy that
 passed Wellkit Lab's sealed test on Texas oil leases.
 
 Supply complete `decline.MonthlyVolume` records in surface bbl, dated on
@@ -159,7 +160,7 @@ available through the cutoff.
 
 ### Average
 
-With `method="average"`:
+This method is experimental and deprecated. With `method="average"`:
 
 1. Try the fit of step 1. If it is refused, the fallback of steps 2 and 3
    supplies the volumes, with the refusal code. Nothing is averaged.
@@ -177,9 +178,12 @@ The sealed test covers six. The other choices issue the curve alone.
 ### Method and starting-rate range
 
 `method="recommended"` is the default and means `lease_scaled` today. A later release
-may give it another method, with a changelog entry. A named method keeps its calculation.
+may give it another method, with a changelog entry and a higher contract number. A named method keeps its
+calculation. For `lease_scaled` that covers Recipe P as the first fit, the second fit, the order of the
+fallback and its three constants. `average`, `auto` and `fixed` are experimental and deprecated:
+they emit a `DeprecationWarning`, and `wellkit.call` refuses them with `experimental_operation`.
 The former option `starting_rate_range` takes the same four names, gives the same
-result and emits a `DeprecationWarning`.
+result, emits a `DeprecationWarning` and is refused by `wellkit.call` in the same way.
 
 The methods of a curve use one of the two ranges below.
 
@@ -253,18 +257,17 @@ so programs must handle a value that they do not know.
 
 If the assumed-decline function repeats the last rate, `source` is `last_rate`.
 
-`detail` is a Python member outside the fields. It holds the original record of
+`detail` is an experimental, deprecated Python member outside the fields. It holds the original record of
 the method that supplied the volumes. For an average it is an `AverageParts` record
 whose `fit` and `fallback` are complete results. The first equals the result of
 `lease_scaled`. The second has no refusal code, because no fit was refused.
-`kept_fixed_fit_reason` is a second Python member. It gives the refusal code of the lease-scaled
+`kept_fixed_fit_reason` is a second experimental Python member. It gives the refusal code of the lease-scaled
 fit, `wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
 exception, or `invalid_forecast` for invalid volumes. Neither member takes part in equality.
 
 The JSON functions store and load the fields. The function always sets `detail`, so a `detail` of
 `None` means that the result was loaded from JSON. The code `kept_fixed_fit` survives
-and its reason does not. While the record is experimental, any minor release may
-change its fields and stop loading earlier files. `wellkit.call` does not offer the function.
+and its reason does not.
 A result pickled by Wellkit 0.7.0 raises `unsupported_serialization`. It lacks the rates that
 `last_month_low` needs, so it cannot be converted.
 
@@ -351,6 +354,11 @@ They also integrate a three-segment decline from 30000 bbl/d and from ten times
 that rate. `auto` must forecast each month within 1 %, and the larger well
 at ten times the smaller within 0.1 %. `average` is compared with the mean of
 the integrated exponential and a harmonic decline in closed form.
+
+The [acceptance cases](cases/monthly-fallback-promotion.json) run through the
+[installed API](../evaluation/evaluate_monthly_fallback_promotion.py). They pair each code with a request
+that differs in one input, load a result written by hand, and hold the figures of the sealed test that
+the script recomputes for whoever has the lab's records.
 
 The [diagnostic cases](cases/monthly-fallback-diagnostics.json) give rates and
 the codes worked by hand from the rules above. Each code has a case that raises

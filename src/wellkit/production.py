@@ -39,7 +39,7 @@ from ._kernels.decline.monthly_modular import (
 from ._kernels.decline.segmented_thm import _Segment
 from ._renamed import _deprecated, _renamed_arguments
 from ._validation import _iterable
-from ._warnings import _mark_tiers
+from ._warnings import _experimental_property, _mark_tiers
 
 __stability__ = "stable"
 
@@ -776,7 +776,7 @@ class AverageParts:
 
 @dataclass(frozen=True)
 class MonthlyFallbackForecast:
-    """Experimental monthly volumes, the method that produced them and reasons to doubt them.
+    """Monthly surface oil volumes, the method that produced them and reasons to doubt them.
 
     ``source`` says what issued the volumes: ``fit``, one fitted curve; ``average``, the mean of
     a fitted curve and a fallback; ``assumed_decline`` or ``last_rate``, a fallback alone.
@@ -797,10 +797,8 @@ class MonthlyFallbackForecast:
     without one. With any ``source`` other than ``fit`` that curve is one part of the forecast, so
     its parameters do not reproduce the volumes. They never carry the date of age zero.
 
-    ``detail`` holds the original records of the methods and stays out of JSON. The function always
-    sets it, so None means that the result was loaded from JSON, never that there was no detail.
-    ``kept_fixed_fit_reason`` stays out too: after loading, only the code ``kept_fixed_fit`` says
-    whether there was a reason.
+    The record does not say how wrong the forecast can be. The fields are stable. The wording of
+    ``fit_failure_message`` is not. Every property is experimental and stays out of JSON.
     """
 
     as_of: date
@@ -814,9 +812,7 @@ class MonthlyFallbackForecast:
     diagnostics: tuple[str, ...]
     curve_parameters: tuple[tuple[str, float], ...]
     parameters_at_bound: tuple[tuple[str, Literal["lower", "upper"]], ...]
-    _detail: AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast | None = field(
-        default=None, repr=False, compare=False
-    )
+    _detail: object = field(default=None, repr=False, compare=False)
     _kept_fixed_fit_reason: str | None = field(default=None, repr=False, compare=False)
 
     def __setstate__(self, state: dict) -> None:
@@ -827,7 +823,7 @@ class MonthlyFallbackForecast:
             )
         self.__dict__.update(state)
 
-    @property
+    @_experimental_property
     def detail(
         self,
     ) -> AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast | None:
@@ -835,18 +831,18 @@ class MonthlyFallbackForecast:
         _deprecated("detail", "source, curve_parameters and diagnostics")
         return self._detail
 
-    @property
+    @_experimental_property
     def kept_fixed_fit_reason(self) -> str | None:
-        """Why the lease-scaled fit was not used. A result loaded from JSON keeps only the code."""
+        """Experimental. Why the lease-scaled fit was not used. A result loaded from JSON keeps only the code."""
         return self._kept_fixed_fit_reason
 
-    @property
+    @_experimental_property
     def fitted(self) -> bool:
         """Deprecated. Use source."""
         _deprecated("fitted", 'source == "fit"')
         return self.source == "fit"
 
-    @property
+    @_experimental_property
     def starting_rate_range(self) -> Literal["fixed", "lease_scaled"] | None:
         """Deprecated. Use method and the kept_fixed_fit code."""
         _deprecated("starting_rate_range", "method and the kept_fixed_fit code in diagnostics")
@@ -854,7 +850,7 @@ class MonthlyFallbackForecast:
             return None
         return "fixed" if self.method == "fixed" or "kept_fixed_fit" in self.diagnostics else "lease_scaled"
 
-    @property
+    @_experimental_property
     def notice(self) -> str:
         """Deprecated. Use source and diagnostics."""
         _deprecated("notice", "source and diagnostics")
@@ -900,16 +896,24 @@ def forecast_monthly_with_fallback(
     The result identifies what produced the surface oil volumes, and its
     diagnostics name reasons to doubt the history or the request.
 
-    recommended is lease_scaled today and may become another method in a later
-    release. Name the method to keep the same calculation.
+    recommended is lease_scaled today and may become a better method in a minor
+    release, with a changelog entry. lease_scaled always keeps its calculation.
 
     lease_scaled bounds the starting rate by the highest reported rate. It tries
     that second fit only after Recipe P succeeds, and keeps Recipe P if the
-    second fit fails. fixed is Recipe P. auto uses lease_scaled only when the
-    highest reported calendar-day rate through as_of is over 10,000 bbl/d, the
-    upper starting-rate bound of Recipe P, and otherwise fixed. average is the
-    mean of the lease_scaled curve and the fallback, month by month. It is not a
-    decline curve. Use it for up to six months, the horizon of its sealed test.
+    second fit fails.
+
+    average, auto and fixed are experimental and deprecated. The next minor
+    release removes them. average is the mean of the lease_scaled curve and the
+    fallback, month by month, and not a decline curve. fixed is Recipe P. auto
+    uses lease_scaled only when the highest reported calendar-day rate through
+    as_of is over 10,000 bbl/d, the upper starting-rate bound of Recipe P, and
+    otherwise fixed.
+
+    One sealed test covers the default: Texas oil leases, six months ahead. The
+    median error of a lease was 31.8 % and the total was 8.0 % low. Under 1 bbl/d
+    the median error was 74.9 %. Beyond six months the evidence is exploratory,
+    and there is none for gas.
 
     The function gives no range of error, does not know whether the well will
     keep producing, and does not forecast added wells.

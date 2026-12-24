@@ -5,8 +5,8 @@ records from stable operations. Those functions continue to accept Python values
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
 The [experimental segmented THM and modular fitting records](../stability.md#experimental-decline-and-modular-monthly-fitting)
-are Python API types. The experimental result `production.MonthlyFallbackForecast` can be stored, without its
-Python members `detail` and `kept_fixed_fit_reason`. A later minor release may not load such a file.
+are Python API types. `production.MonthlyFallbackForecast` is stored without its experimental
+Python members, such as `detail`.
 
 ```python
 from datetime import date
@@ -121,6 +121,9 @@ identifies the contract of the named function within that release.
 An opt-in addition that leaves existing requests and their responses unchanged
 keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
+
+`production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default, or
+`"lease_scaled"`. Its other methods and `starting_rate_range` are refused with `experimental_operation`.
 
 The `patterns` and `sweep` operations are stable module functions. Their
 records are registered under the same names, for example `sweep.WellField` or

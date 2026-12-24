@@ -8,7 +8,7 @@ from runpy import run_path
 
 import pytest
 
-from wellkit import WellkitError, call, decline, production
+from wellkit import WellkitError, decline, production
 
 EVALUATOR = run_path(
     str(Path(__file__).resolve().parents[1] / "evaluation/evaluate_monthly_fallback.py")
@@ -99,9 +99,7 @@ def test_assumed_decline_error_other_than_numeric_range_raises(monkeypatch):
     assert caught.value is error
 
 
-def test_python_only_experimental_api():
-    assert production.forecast_monthly_with_fallback.__stability__ == "experimental"
-    assert production.MonthlyFallbackForecast.__stability__ == "experimental"
-    assert call("production.forecast_monthly_with_fallback", {})["error"]["code"] in (
-        "unknown_operation", "experimental_operation",
-    )
+def test_the_function_and_its_result_are_stable():
+    assert production.forecast_monthly_with_fallback.__stability__ == "stable"
+    assert production.MonthlyFallbackForecast.__stability__ == "stable"
+    assert production.AverageParts.__stability__ == "experimental"

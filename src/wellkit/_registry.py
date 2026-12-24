@@ -163,12 +163,19 @@ _TRIAL_WELLS = Option(
            "reservoir.HorizontalAnisotropic", "reservoir.HorizontalPartial"))
 
 
+_FALLBACK_METHOD = Option(
+    'With `method="average"`, `"auto"` or `"fixed"`',
+    lambda request: ("method", request["method"]) if request.get("method") in ("average", "auto", "fixed") else None,
+    ("production.AverageParts",))
+_STARTING_RATE_RANGE = _given("starting_rate_range", "a supplied value", "With `starting_rate_range`")
+
+
 def _power_ratio(*fields):
     return _record(fields, "multiphase.PowerRatio", scope="With `PowerRatio`")
 
 
 # Experimental records that have a JSON form. A minor release may stop loading their files.
-SAVED_TRIALS = ("decline.RansacControls", "production.MonthlyFallbackForecast", "sweep.Anisotropic")
+SAVED_TRIALS = ("decline.RansacControls", "sweep.Anisotropic")
 
 _MONTHLY_MODELS = ("decline.Exponential", "decline.WeightedExponential", "decline.Hyperbolic",
     "decline.FreeB")
@@ -201,11 +208,9 @@ OPERATIONS: dict[str, Operation] = {
         "decline.ForecastRow", "decline.MonthlyVolume"),
     "production.forecast_monthly_with_availability": stable(*_MONTHLY_FITS, "AvailabilityForecast",
         "AvailabilityVolume", "MonthlyForecast", "ScenarioVolume", "decline.ForecastRow"),
-    "production.forecast_monthly_with_fallback": trial("AssumedDeclineForecast", "AverageParts",
-        "ModularMonthlyForecast", "MonthlyExponential", "MonthlyFallbackForecast",
-        "MonthlyFitDiagnostics", "MonthlyObjective", "MonthlyTHM", "MonthlyWindow",
-        "PersistenceForecast", "PersistenceRow", "ScenarioVolume", "THMRecipeP",
-        "decline.ForecastRow", "decline.MonthlyVolume"),
+    # Another method behind "recommended" raises this contract.
+    "production.forecast_monthly_with_fallback": stable("MonthlyFallbackForecast", "ScenarioVolume",
+        "decline.MonthlyVolume", refuses=(_FALLBACK_METHOD, _STARTING_RATE_RANGE)),
     "production.persist_monthly": stable("PersistenceForecast", "PersistenceRow",
         "decline.MonthlyVolume"),
     "production.project_monthly_from_recent_rates": stable("ScenarioVolume",
