@@ -115,15 +115,15 @@ def _finite(value):
 
 
 def _plain(value):
-    """A NumPy real number as the Python number with the same value; anything else unchanged.
+    """A NumPy boolean or real number as the equal Python value; anything else unchanged.
 
     NumPy is not imported: without it there is no NumPy number to convert.
     """
     numpy = modules.get("numpy")
-    if (numpy is not None and isinstance(value, (numpy.integer, numpy.floating))
+    if (numpy is not None and isinstance(value, (numpy.bool_, numpy.integer, numpy.floating))
             and not isinstance(value, numpy.timedelta64)):
         number = value.item()
-        if type(number) in (int, float):
+        if type(number) in (bool, int, float):
             return number
     return value
 

@@ -54,8 +54,8 @@ fields. The prepared kernel record stays out of the payload and loading does
 not refit the curve. For `decline.Schedule`, the constructor rebuilds
 the derived models from the stored segments.
 
-NumPy integers and floats are saved as plain JSON numbers with the same value, and load as Python
-numbers. NumPy arrays, durations and `longdouble` are refused with `unsupported_serialization`.
+NumPy integers, floats and booleans are saved as plain JSON numbers and booleans with the same value,
+and load as Python values. NumPy arrays, durations and `longdouble` are refused with `unsupported_serialization`.
 
 The codec rejects NaN and infinities with `non_finite_value`, including
 nonfinite decimals. Missing values remain JSON `null`. `dumps` writes sorted

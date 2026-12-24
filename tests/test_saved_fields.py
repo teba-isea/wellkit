@@ -95,12 +95,20 @@ def test_a_forecast_from_numpy_numbers_is_saved_with_the_same_values(operation, 
 
 @pytest.mark.parametrize("value, plain", [
     (np.float64(0.1), 0.1), (np.float32(0.1), 0.10000000149011612), (np.int8(-3), -3),
-    (np.uint64(2**64 - 1), 2**64 - 1),
+    (np.uint64(2**64 - 1), 2**64 - 1), (np.bool_(True), True), (np.bool_(False), False),
 ])
 def test_a_numpy_number_is_written_as_the_same_plain_number(value, plain):
     assert to_dict(value) == to_dict(plain)
     assert to_dict([value, {"x": (value,)}]) == to_dict([plain, {"x": (plain,)}])
     assert loads(dumps(value)) == value
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_a_record_with_a_numpy_boolean_saves_a_json_boolean(complete):
+    row = decline.MonthlyVolume(date(2024, 1, 1), 5, complete=np.bool_(complete))
+    assert json.loads(dumps(row))["data"]["complete"] is complete
+    restored = loads(dumps(row))
+    assert restored == row and restored.complete is complete
 
 
 @pytest.mark.parametrize("value", [np.float64("nan"), np.float32("inf"), np.float64("-inf")])

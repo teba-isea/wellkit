@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Saved records can gain fields: a file written before a field existed still loads when the record declares what older files mean. Every other missing field, and a field from a newer version, is refused by name. No record has such a field yet.
-- Records holding NumPy integers or floats now save as plain JSON numbers, and load equal to the original.
+- Records holding NumPy integers, floats or booleans now save as plain JSON values, and load equal to the original.
 - **Correction:** `wellkit.call` refuses an experimental option, such as `ransac`, sent inside a plain-value envelope. 0.7.0 ran it without saying so.
 - Refusals about one month of a history now name the month. Codes and what is refused do not change.
 - **Now stable, in Python and `wellkit.call`:** `pcp.displacement_from_geometry` and `volumetric_efficiency`, `diluent.blend_density` and `diluent_for_api`, `diagnostics.chan_diagnostic`, `hall_plot` and `hall_slope`, with their input and result records, `wellkit.well` with every function and record, `tubing.inflow_corners`, and `production_clock.ForecastClock` with `MonthlyAvailability` and `Interruption`. The continuous oil and gas forecasts now accept a clock as stable input, without a warning. No result of a stable function changes. `ForecastClock` keeps `monthly` and `interruptions` as tuples.
