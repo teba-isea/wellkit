@@ -130,6 +130,21 @@ def test_measured_blends_give_the_printed_errors():
             assert (round(min(values)), round(max(values))) == (low, high)
 
 
+def test_the_other_thesis_for_one_bitumen_widens_wallace_henry():
+    errors = []
+    for blend in CASES["blends"]:
+        if blend["diluent"] != "condensate":
+            continue
+        scale = 2.38 if blend["crude"] == "WC-B-B2" else 1
+        for celsius, _, crude, crude_density, light, light_density, measured, _ in blend["rows"]:
+            errors.append(viscosity(
+                temperature_f=1.8 * celsius + 32, crude_viscosity_cp=scale * crude,
+                diluent_viscosity_cp=light, crude_density_lbm_ft3=crude_density / 16.018463,
+                diluent_density_lbm_ft3=light_density / 16.018463,
+                diluent_mass_fraction=blend["mass_fraction"]).viscosity_cp / measured - 1)
+    assert (round(100 * min(errors)), round(100 * max(errors))) == (-15, 28)
+
+
 def test_other_measured_blends():
     second = EVALUATION["second_laboratory_errors"]()
     assert [round(100 * f(second[rule])) for rule in ("wallace_henry", "refutas")
@@ -265,9 +280,8 @@ def test_negative_net_crude_is_refused_with_the_inconsistency(diluent_stb, words
     (viscosity, {"crude_density_lbm_ft3": 975}, "invalid_density", "crude_density_lbm_ft3"),
     (viscosity, {"diluent_density_lbm_ft3": 61}, "diluent_not_lighter",
      "diluent_density_lbm_ft3"),
-    (viscosity, {"diluent_viscosity_cp": 0.15, "rule": "refutas"}, "rule_not_applicable",
-     "rule"),
     (viscosity, {"crude_viscosity_cp": 0}, "invalid_viscosity", "crude_viscosity_cp"),
+    (viscosity, {"diluent_viscosity_cp": 1e-320}, "invalid_viscosity", "diluent_viscosity_cp"),
     (viscosity, {"temperature_f": None}, "invalid_temperature", "temperature_f"),
     (dose, {"target_viscosity_cp": 900}, "target_unreachable", "target_viscosity_cp"),
     (dose, {"target_viscosity_cp": 0.28}, "target_unreachable", "target_viscosity_cp"),
@@ -276,6 +290,58 @@ def test_rejections(call, changes, code, field):
     with pytest.raises(WellkitError) as caught:
         call(**changes)
     assert (caught.value.code, caught.value.field) == (code, field)
+
+
+# Crude 1 g/cm3 and diluent 0.8, so that the crude has fewer cSt per cP. For Shu the crude needs
+# mu_d exp(17.04 * 0.2^0.5237 * 0.8^1.6316) = mu_d exp(5.09684) cP, from the printed equation.
+ONE_G_CM3 = 1000 / 16.018463
+SHU_LIMIT = 163.504
+
+
+@pytest.mark.parametrize("call", [viscosity, dose])
+@pytest.mark.parametrize("rule, crude, light, field, value, unit, limit", [
+    ("refutas", 871, 0.2, "diluent_viscosity_cp", 0.25, "cSt", 0.3),
+    ("refutas", 871, 0.08, "diluent_viscosity_cp", 0.1, "cSt", 0.3),
+    ("refutas", 0.29, 0.28, "crude_viscosity_cp", 0.29, "cSt", 0.3),
+    ("refutas", 0.25, 0.248, "crude_viscosity_cp", 0.25, "cSt", 0.3),
+    ("refutas", 10, 9, "crude_viscosity_cp", 10, "cSt", 11.25),
+    ("wallace_henry", 871, 0.008, "diluent_viscosity_cp", 0.01, "cSt", 0.01),
+    ("wallace_henry", 0.01, 0.009, "crude_viscosity_cp", 0.01, "cSt", 0.01),
+    ("wallace_henry", 10, 9, "crude_viscosity_cp", 10, "cSt", 11.25),
+    ("shu", 163, 1, "crude_viscosity_cp", 163, "cP", SHU_LIMIT),
+    ("shu", 871, 6, "crude_viscosity_cp", 871, "cP", 6 * SHU_LIMIT),
+    ("shu", 1.0000000000000002, 1, "crude_viscosity_cp", 1, "cP", SHU_LIMIT),
+])
+def test_each_rule_is_guarded_on_both_fluids(call, rule, crude, light, field, value, unit,
+                                             limit):
+    with pytest.raises(WellkitError) as caught:
+        call(rule=rule, crude_viscosity_cp=crude, diluent_viscosity_cp=light,
+             crude_density_lbm_ft3=ONE_G_CM3, diluent_density_lbm_ft3=0.8 * ONE_G_CM3)
+    error = caught.value
+    assert (error.code, error.field) == ("rule_not_applicable", field)
+    assert error.context["unit"] == unit
+    assert (error.context["value"], error.context["limit"]) == pytest.approx(
+        (value, limit), rel=1e-4)
+
+
+@pytest.mark.parametrize("rule, crude, light", [
+    ("refutas", 871, 0.241), ("refutas", 0.31, 0.241), ("wallace_henry", 871, 0.0081),
+    ("wallace_henry", 0.0102, 0.0081), ("shu", 164, 1), ("shu", 871, 5.3),
+])
+def test_each_rule_answers_just_inside_its_limits(rule, crude, light):
+    fluid = dict(rule=rule, crude_viscosity_cp=crude, diluent_viscosity_cp=light,
+                 crude_density_lbm_ft3=ONE_G_CM3, diluent_density_lbm_ft3=0.8 * ONE_G_CM3)
+    middle = viscosity(**fluid, diluent_mass_fraction=0.5).viscosity_cp
+    assert light < middle < crude
+    assert dose(**fluid, target_viscosity_cp=middle).diluent_mass_fraction \
+        == pytest.approx(0.5, abs=1e-6)
+
+
+def test_a_rule_without_a_value_does_not_stop_the_others():
+    result = viscosity(crude_viscosity_cp=100, diluent_viscosity_cp=1,
+                       crude_density_lbm_ft3=ONE_G_CM3, diluent_density_lbm_ft3=0.8 * ONE_G_CM3)
+    assert [item.reason is None for item in result.by_rule] == [True, True, False]
+    assert result.by_rule[2].viscosity_cp is None and "crude" in result.by_rule[2].reason
 
 
 def test_gravities_are_asked_for_only_when_they_are_used():

@@ -51,8 +51,11 @@ V is the volume fraction and r the density in g/cm³, both at the temperature. T
 Decisions the sources do not make:
 
 - **Densities at the temperature.** Using densities at 60 °F instead moved the double-log result by up to 33 % and Wallace-Henry by up to 10 % on the condensate blends.
-- **Double-log from 0.3 cSt.** The rule has no value when the diluent is at or below 0.2 cSt. Between 0.2 and 0.3 cSt its error on the condensate blends reached -39 %.
-- **Shu up to a = 1.** The weight is defined between 0 and 1.
+- **Double-log from 0.3 cSt, in both fluids.** The rule has no value when a fluid is at or below 0.2 cSt. Between 0.2 and 0.3 cSt its error on the condensate blends reached -39 %. The limit was chosen on the same blends that measure the rule, so the errors below flatter it.
+- **Wallace-Henry above 0.01 cSt, in both fluids.** The logarithm is zero at 0.01 cSt.
+- **Crude above diluent in cSt.** The two kinematic rules are refused otherwise. A crude can be more viscous in cP and less in cSt because it is denser.
+- **Shu up to a = 1.** The weight is defined between 0 and 1. The limit is a crude of mu_d exp(a ln(mu_c/mu_d)) cP, which does not depend on mu_c.
+- **Viscosities from 0.001 to 10⁹ cP.** Outside it an input is an error of units.
 
 **Inverse.** The gravity and the three rules change in one direction with the fraction, so bisection finds the least diluent that reaches the target.
 
@@ -79,7 +82,7 @@ Each function returns a frozen record with units in the names. `BlendViscosity` 
 | `unknown_volume_method`, `unknown_fraction_basis`, `unknown_water_basis`, `unknown_rule` | A choice is not one of those listed |
 | `diluent_not_lighter` | The diluent is not lighter or less viscous than the crude |
 | `outside_shrinkage_data` | A gravity is outside the data of API MPMS 12.3 |
-| `rule_not_applicable` | The named rule has no sound value for these fluids |
+| `rule_not_applicable` | The named rule has no sound value for these fluids. The error names the crude or the diluent, its value in cSt (cP for Shu) and the limit |
 | `target_unreachable` | The target is not between the crude and the diluent |
 | `missing_diluent` | The diluent volume is None |
 | `missing_gravity` | `api_12_3` is asked for without a gravity |
@@ -92,7 +95,7 @@ Each function returns a frozen record with units in the names. `BlendViscosity` 
 - **Shrinkage.** Directive 017 prints 0.3993 % and 12.38 m³ for 2300 m³ of 963 kg/m³ with 800 m³ of 700 kg/m³. James prints 0.199873 % and 22.985 m³ for 10,000 m³ of 845 kg/m³ with 1500 m³ of 645 kg/m³. Tolerances are half of the last printed digit, and one digit for James, who rounds along the way.
 - **Diluent for a density.** James prints 1500, 1561.9 and 1507.5 m³. The tolerance is 0.15 m³ because the target is printed to 0.001 kg/m³.
 - **Double-log.** Haverly prints 2.4 % of a 1.5 cSt stream to bring 34 cSt to 30 cSt, and 19 cSt with 12.3 %.
-- **Net crude.** The two shrinkage cases, inverted: the volume of the blend and the diluent must return the crude, with and without water, on both bases. The error is checked by hand, by finite differences and by random sampling.
+- **Net crude.** No published solved case was found. The two shrinkage cases, inverted: the volume of the blend and the diluent must return the crude, with and without water, on both bases. The error is checked by hand, by finite differences and by random sampling.
 
 Wallace-Henry and Shu have no readable solved case. They enter on measurements. Error in percent over 70 points of twelve blends:
 
@@ -107,7 +110,7 @@ The rules are cited from 1989 or before and the measurements are from 2013 and 2
 
 A deasphalted bitumen with 30 % of a light crude gave 754 cP at 25 °C, and the three rules are 46 to 53 % below it. The title of that table names the whole bitumen. The text of the thesis and the measured density of the blend say it is the deasphalted one.
 
-The two theses print different viscosities for bitumen WC-B-B2, with equal densities from 50 °C and a constant ratio of about 2.38. Neither explains it. Each blend is compared with the crude of its own thesis. With the higher crude, the 30 % condensate blend would give +11 to +28 % by Wallace-Henry instead of -16 to +5 %.
+The two theses print different viscosities for bitumen WC-B-B2, with equal densities from 50 °C and a constant ratio of about 2.38. Neither explains it. Each blend is compared with the crude of its own thesis. With the higher crude, the 30 % condensate blend would give +11 to +28 % by Wallace-Henry instead of -16 to +5 %, and all condensate blends -15 to +28 % instead of -16 to +9 %. The choice favours Wallace-Henry.
 
 ## Limits
 

@@ -34,7 +34,9 @@ Error against measured blends, in percent, at 25 to 175 °C. The rules are older
 | Toluene, 7 to 82, second laboratory, 30 °C | 5 | +11 to +39 | +7 to +33 | not scored |
 | Light crude, 30, in deasphalted bitumen, 25 °C | 1 | -53 | -50 | -46 |
 
-- `"refutas"` is used only when the diluent has at least 0.3 cSt, so it has fewer points: 14, 6, 2 and 9 in the first four rows. Below that limit its error reached -39 % with condensate and -43 % with pentane.
+- **The -20 to +19 % of `"refutas"` depends on a limit chosen on the same data.** The rule is used only when both fluids have at least 0.3 cSt, and that limit was picked by looking at these blends. It leaves 14, 6, 2 and 9 points in the first four rows. Between 0.2 and 0.3 cSt its error reached -39 % with condensate and -43 % with pentane.
+- **The -16 to +9 % of `"wallace_henry"` depends on which thesis is right about one bitumen.** Two theses print viscosities for WC-B-B2 that differ by a constant ratio of 2.38, and neither explains it. The table compares each blend with the crude of its own thesis, which favours this rule. With the higher viscosity the condensate row would be -15 to +28 %.
+- A rule with no sound value is refused with `rule_not_applicable`, which names the fluid, its value and the limit. `"wallace_henry"` needs more than 0.01 cSt in both fluids. Both kinematic rules need the crude above the diluent in cSt. `"shu"` needs a crude viscous enough for its weight to stay at or below 1.
 - The light crude row is one blend, and all three rules give about half the measured value. With a crude as diluent, measure the blend.
 - The spread between rules is not the error. All three can be wrong on the same side.
 - `outside_evaluated` names the inputs beyond these measurements. A naphtha heavier than 0.62 cSt is one of them.
@@ -68,6 +70,8 @@ The net crude is a difference between large numbers. With 1000 STB/d of gross li
 | 80 %, crude | 100 | 180 | 18 | 10 |
 
 The last two rows are the same readings with a different basis. Taking one basis for the other moves the answer by far more than the declared errors.
+
+No published solved case of this balance was found. What supports it: two published shrinkage cases (Directive 017 and James) solved backwards return the printed crude, the sign of the shrinkage follows section 14.3.2 of Directive 017, other cases are worked by hand, and the error agrees with finite differences and random sampling. None of this is a measured well.
 
 A negative net crude is refused with `negative_net_crude`. The message says by how much and whether the declared errors could explain it.
 

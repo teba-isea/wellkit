@@ -7,7 +7,7 @@ covers solution gas, emulsions or asphaltene stability.
 """
 from dataclasses import dataclass
 from math import hypot
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from ._kernels import diluent as _kernel
 from ._warnings import _warn_on_experimental_exports
@@ -30,6 +30,8 @@ _RULES = ("wallace_henry", "refutas", "shu")
 _WATER_60F_KG_M3 = 999.016
 # Below this the double logarithm nears its singularity at 0.2 cSt and its error grows.
 _REFUTAS_MINIMUM_CST = 0.3
+# The logarithm of the Wallace-Henry rule is zero here.
+_WALLACE_HENRY_ABOVE_CST = 0.01
 # The measured blends of evaluation/evaluate_diluent.py.
 _EVALUATED = {
     "temperature_f": (77.0, 347.0),
@@ -193,13 +195,52 @@ class BlendViscosity:
     outside_evaluated: tuple[str, ...]
 
 
+class _Obstacle(NamedTuple):
+    """The input that keeps a rule from being used."""
+
+    field: str
+    reason: str
+    value: float
+    unit: str
+    limit: float
+
+
+def _obstacles(crude_cp: float, diluent_cp: float, crude_g_cm3: float,
+               diluent_g_cm3: float) -> dict[str, _Obstacle | None]:
+    """What keeps each rule from having a sound value, looking at both fluids."""
+    crude, diluent = crude_cp / crude_g_cm3, diluent_cp / diluent_g_cm3
+    sides = (("diluent", diluent), ("crude", crude))
+
+    def kinematic(usable, limit: float, need: str) -> _Obstacle | None:
+        for name, value in sides:
+            if not usable(value):
+                return _Obstacle(f"{name}_viscosity_cp", f"the {name} has {value:.3g} cSt and "
+                                 f"the rule {need} {limit}", value, "cSt", limit)
+        if crude <= diluent:
+            return _Obstacle("crude_viscosity_cp", f"the crude has {crude:.3g} cSt and the rule "
+                             f"needs more than the {diluent:.3g} cSt of the diluent", crude,
+                             "cSt", diluent)
+        return None
+
+    least = _kernel.shu_least_crude_cp(diluent_cp, crude_g_cm3, diluent_g_cm3)
+    return {
+        "wallace_henry": kinematic(lambda value: value > _WALLACE_HENRY_ABOVE_CST,
+                                   _WALLACE_HENRY_ABOVE_CST, "needs more than"),
+        "refutas": kinematic(lambda value: value >= _REFUTAS_MINIMUM_CST,
+                             _REFUTAS_MINIMUM_CST, "is used from"),
+        "shu": None if crude_cp >= least else _Obstacle(
+            "crude_viscosity_cp", f"the crude has {crude_cp:.3g} cP and with this diluent the "
+            f"rule needs at least {least:.3g}, where its weight is 1", crude_cp, "cP", least),
+    }
+
+
 def _viscosity_inputs(temperature_f, crude_viscosity_cp, diluent_viscosity_cp,
                       crude_density_lbm_ft3, diluent_density_lbm_ft3, rule):
     """Checked temperature and rule arguments, with the reason each rule cannot be used."""
     temperature = _number(temperature_f, "invalid_temperature", "temperature_f", "degF",
                           minimum=0, maximum=700)
-    crude, diluent = (_number(value, "invalid_viscosity", field, "cP", above=0,
-                              maximum=1e9)
+    crude, diluent = (_number(value, "invalid_viscosity", field, "cP",
+                              minimum=0.001, maximum=1e9)
                       for value, field in ((crude_viscosity_cp, "crude_viscosity_cp"),
                                            (diluent_viscosity_cp, "diluent_viscosity_cp")))
     if diluent >= crude:
@@ -217,18 +258,12 @@ def _viscosity_inputs(temperature_f, crude_viscosity_cp, diluent_viscosity_cp,
                          limit=float(crude_density_lbm_ft3))
     _choice(rule, _RULES, "unknown_rule", "rule")
     values = crude, diluent, *densities
-    kinematic = diluent / densities[1]
-    weight = _kernel.shu_weight(*values)
-    reasons = {
-        "wallace_henry": None if kinematic > 0.01 else
-        f"the diluent has {kinematic:.3g} cSt and the rule needs more than 0.01",
-        "refutas": None if kinematic >= _REFUTAS_MINIMUM_CST else
-        f"the diluent has {kinematic:.3g} cSt and the rule is used from {_REFUTAS_MINIMUM_CST}",
-        "shu": None if weight <= 1.0 else
-        f"the weight of the rule is {weight:.3g} and must not exceed 1",
-    }
-    if reasons[rule] is not None:
-        raise _rejection("rule_not_applicable", "rule", f"{rule} cannot be used: {reasons[rule]}")
+    obstacles = _obstacles(*values)
+    if (obstacle := obstacles[rule]) is not None:
+        raise _rejection("rule_not_applicable", obstacle.field,
+                         f"{rule} cannot be used: {obstacle.reason}", value=obstacle.value,
+                         unit=obstacle.unit, limit=obstacle.limit)
+    reasons = {name: item and item.reason for name, item in obstacles.items()}
     return temperature, values, reasons
 
 
@@ -255,6 +290,14 @@ def blend_viscosity(*, temperature_f: float, crude_viscosity_cp: float,
     ``"shu"``. With other diluents they went from -55 to +185 %, and in one blend with a light
     crude all three gave about half the measured value. One measured blend of your fluids is
     better than any rule.
+
+    Two choices flatter the first two ranges. The double-log rule is used only from 0.3 cSt, a
+    limit chosen on these same blends: with the points between 0.2 and 0.3 cSt it reaches -39 %.
+    And two theses print viscosities 2.38 times apart for one of the bitumens. Each blend is
+    compared with the crude of its own thesis. With the higher one, Wallace-Henry goes from
+    -15 to +28 %.
+
+    A rule that has no sound value for either fluid is refused with ``rule_not_applicable``.
 
     The result is for dead, water-free, Newtonian oil. It does not see solution gas, emulsified
     water or asphaltenes that precipitate.
@@ -376,6 +419,10 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
     The errors are standard deviations, independent of each other: relative for the two
     volumes, absolute for the fraction. They are carried to first order. The net crude is a
     difference between large numbers, so its relative error can be many times theirs.
+
+    No published solved case of this balance was found. It rests on two published shrinkage
+    cases solved backwards for the crude, on cases worked by hand, and on finite differences and
+    random sampling for the error. None of them is a measured well.
 
     A negative result is refused. A positive one does not prove the inputs right: diluent
     still in the well, a wrong basis or a meter that drifts all pass unseen, and the declared
