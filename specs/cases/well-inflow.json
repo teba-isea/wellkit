@@ -1,0 +1,89 @@
+{
+  "contract": "well-inflow/v1",
+  "note": "Published inputs and printed answers. Printed pressures marked gauge stay gauge: the annular cases subtract the atmosphere again, and the inflow cases feed the printed numbers to Vogel's ratio as the sources do. Tolerances are half a unit of the last printed digit unless a reason is given.",
+  "gaseous_column": [
+    {
+      "id": "spe-14254-table-1",
+      "source": "McCoy, Podio and Huddleston, SPE 14254, Table 1",
+      "casing_pressure_psig": 100, "level_tvd_ft": 3000, "depth_tvd_ft": 7000, "intake_tvd_ft": 7000,
+      "oil_gradient_psi_per_ft": 0.353, "effective_oil_fraction": 0.62,
+      "gas_column_psi": [10, 0.5], "oil_column_psi": [875, 0.5], "pressure_psig": [985, 0.5]
+    },
+    {
+      "id": "analyzing-well-performance-xv-well-8",
+      "source": "McCoy, Podio and Huddleston, Analyzing Well Performance XV, gaseous column example and Table 2 well 8",
+      "casing_pressure_psig": 25, "level_tvd_ft": 3900, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900,
+      "oil_gradient_psi_per_ft": 0.333, "effective_oil_fraction": 0.22,
+      "gas_column_psi": [3, 0.5], "oil_column_psi": [73, 0.5], "pressure_psig": [103, 1.7],
+      "tolerance_reason": "The printed parts add to 101 and the printed total is 103. The fraction is printed to two digits, and half a unit of it over 1000 ft of 0.333 psi/ft is 1.7 psi."
+    }
+  ],
+  "pumped_wells": {
+    "source": "Analyzing Well Performance XV, Table 2: oil gradient 0.333 psi/ft, gas column Pc*L/30000, pressures gauge, pump at the formation",
+    "annular": [
+      {"id": "well-1", "casing_pressure_psig": 20, "level_tvd_ft": 4805, "depth_tvd_ft": 4800, "intake_tvd_ft": 4800, "pressure_psig": [23, 0.5]},
+      {"id": "well-2", "casing_pressure_psig": 5, "level_tvd_ft": 4800, "depth_tvd_ft": 4860, "intake_tvd_ft": 4860, "pressure_psig": [26, 0.5]},
+      {"id": "well-3", "casing_pressure_psig": 10, "level_tvd_ft": 3900, "depth_tvd_ft": 4800, "intake_tvd_ft": 4800, "pressure_psig": [311, 0.5]},
+      {"id": "well-6", "casing_pressure_psig": 750, "level_tvd_ft": 4900, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [872, 0.5]},
+      {"id": "well-7", "casing_pressure_psig": 470, "level_tvd_ft": 4910, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [547, 0.5]},
+      {"id": "well-8-shut-in", "casing_pressure_psig": 1000, "level_tvd_ft": 4900, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [1163, 0.5]}
+    ],
+    "rates": [
+      {"id": "well-2", "static_psig": 980, "producing_psig": 26, "test_oil": 98, "test_total": 105, "max_oil": [99, 0.5], "max_total": [106, 0.5]},
+      {"id": "well-3", "static_psig": 1020, "producing_psig": 311, "test_oil": 17, "test_total": 22, "max_oil": [20, 0.5], "max_total": [25, 0.5]},
+      {"id": "well-5", "static_psig": 1000, "producing_psig": 698, "test_oil": 88, "test_total": 197, "max_oil": [187, 0.5], "max_total": [419, 0.5]},
+      {"id": "well-6", "static_psig": 1040, "producing_psig": 872, "test_oil": 69, "test_total": 96, "max_oil": [256, 0.5]}
+    ],
+    "well_8_efficiency": {"static_psig": 1163, "producing_psig": 103, "producing_rate_percent": [98, 0.5]},
+    "not_used": "Wells 1, 4 and 7 print rates that differ from Vogel's equation by 1 to 3 units, which is consistent with reading the curve from a chart. The total of well 6 prints 355 where the equation gives 355.7, so only its oil rate is used. The maximum total of well 8 prints 107 where the equation gives 107.6, so its printed producing efficiency is used instead."
+  },
+  "two_levels": {
+    "source": "Analyzing Well Performance XV, Fig. 9: one well stabilized at three casing pressures",
+    "depth_tvd_ft": 6000,
+    "surveys": [
+      {"casing_pressure_psig": 100, "level_tvd_ft": 2070, "interface_psig": [107, 0.5]},
+      {"casing_pressure_psig": 250, "level_tvd_ft": 3820, "interface_psig": [282, 0.5]},
+      {"casing_pressure_psig": 400, "level_tvd_ft": 5770, "interface_psig": [477, 0.5]}
+    ],
+    "pressure_psig": [500, 0.5]
+  },
+  "inflow": [
+    {
+      "id": "xv-figure-11", "source": "Analyzing Well Performance XV, Fig. 11: 30 STB/d oil and 170 STB/d water",
+      "reservoir": 2000, "bubblepoint": 2000, "test_rate": 200, "test_pressure": 1500, "water_cut": 0.85,
+      "rates": [[0, 500, 0.5]]
+    },
+    {
+      "id": "swpsc-2023-vogel", "source": "R. Vincent, Inflow Performance Estimation, SWPSC 2023, example under Comparison of Methods",
+      "reservoir": 500, "bubblepoint": 500, "test_rate": 250, "test_pressure": 250, "water_cut": 0,
+      "rates": [[0, 357, 0.5], [100, 331, 0.5], [50, 347, 0.5]]
+    },
+    {
+      "id": "kirkuk-problem-1-3", "source": "University of Kirkuk, Production Engineering II, IPR, Problem 1-3. The printed maximum 1076.1 is a misprint of 1067.1; the printed rate at 1850 follows 1067.1.",
+      "reservoir": 2500, "bubblepoint": 2500, "test_rate": 350, "test_pressure": 2000, "water_cut": 0,
+      "rates": [[1850, 441.7, 0.05]]
+    },
+    {
+      "id": "kirkuk-problem-1-4", "source": "Same notes, Problem 1-4: test above the bubblepoint",
+      "reservoir": 3000, "bubblepoint": 2130, "test_rate": 250, "test_pressure": 2500, "water_cut": 0,
+      "index": [0.5, 0.0005],
+      "rates": [[2800, 100, 0.5], [2130, 435, 0.5], [1500, 709, 0.5], [1000, 867, 0.5], [500, 973, 0.5], [0, 1027, 0.5]]
+    },
+    {
+      "id": "kirkuk-problem-1-5", "source": "Same notes, Problem 1-5: test below the bubblepoint",
+      "reservoir": 3000, "bubblepoint": 2130, "test_rate": 630.7, "test_pressure": 1700, "water_cut": 0,
+      "index": [0.5, 0.0005],
+      "rates": [[0, 1027, 0.5]]
+    },
+    {
+      "id": "pengtools-vogel", "source": "wiki.pengtools.com, Vogel's IPR calculation example, after K. E. Brown: J = 2, so the test at the bubblepoint is 2400",
+      "reservoir": 4200, "bubblepoint": 3000, "test_rate": 2400, "test_pressure": 3000, "water_cut": 0,
+      "index": [2.0, 1e-9],
+      "rates": [[0, 5733, 0.5], [1500, 4733, 0.5]]
+    }
+  ],
+  "rejections": [
+    {"id": "drawdown-inside-uncertainty", "reservoir": 2000, "bubblepoint": 1500, "test_pressure": 1950, "reservoir_uncertainty": 30, "pressure_uncertainty": 30, "code": "unconstrained_test"},
+    {"id": "no-drawdown", "reservoir": 2000, "bubblepoint": 1500, "test_pressure": 2000, "reservoir_uncertainty": 0, "pressure_uncertainty": 0, "code": "unconstrained_test"}
+  ]
+}

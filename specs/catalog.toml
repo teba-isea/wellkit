@@ -136,6 +136,7 @@ schema = 1
 "production_clock" = "experimental"
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
+"well" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -542,6 +543,12 @@ purpose = "Oil originally in place and drive shares from pressures and productio
 example = "examples/oil_material_balance.py"
 routes = ["reservoir.oil_material_balance", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
 contracts = ["oil-material-balance"]
+
+[workflows.well_inflow]
+purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
+example = "examples/well_inflow.py"
+routes = ["well.FluidLevel", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
+contracts = ["well-inflow"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
