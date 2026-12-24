@@ -99,6 +99,11 @@ REQUESTS = {
                               "fraction_basis": "volume", "volume_method": "api_12_3"},
     "diluent.diluent_for_api": {"crude_api": 14, "diluent_api": 60, "target_api": 20,
                                 "volume_method": "ideal"},
+    "diluent.net_crude": {
+        "gross_liquid_stb": 1000, "water_sediment_fraction": 0.3, "water_sediment_basis": "blend",
+        "diluent_stb": 650, "interval_days": 1, "crude_api": 14, "diluent_api": 60,
+        "volume_method": "api_12_3", "gross_liquid_relative_error": 0.02,
+        "water_sediment_error": 0.02, "diluent_relative_error": 0.02},
     "pcp.displacement_from_geometry": {"eccentricity_mm": 10, "rotor_diameter_mm": 40,
                                        "stator_pitch_mm": 300, "radial_clearance_mm": 0},
     "pcp.volumetric_efficiency": {

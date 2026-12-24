@@ -307,8 +307,11 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.pcp.volumetric_efficiency` | Stable export |
 | `wellkit.diluent.BlendDensity` | Stable export |
 | `wellkit.diluent.DiluentForApi` | Stable export |
+| `wellkit.diluent.ErrorPart` | Stable export |
+| `wellkit.diluent.NetCrude` | Stable export |
 | `wellkit.diluent.blend_density` | Stable export |
 | `wellkit.diluent.diluent_for_api` | Stable export |
+| `wellkit.diluent.net_crude` | Stable export |
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable

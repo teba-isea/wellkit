@@ -127,6 +127,7 @@ schema = 1
 "pcp.volumetric_efficiency" = 1
 "diluent.blend_density" = 1
 "diluent.diluent_for_api" = 1
+"diluent.net_crude" = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
@@ -274,8 +275,11 @@ schema = 1
 "pcp.volumetric_efficiency" = "stable"
 "diluent.BlendDensity" = "stable"
 "diluent.DiluentForApi" = "stable"
+"diluent.ErrorPart" = "stable"
+"diluent.NetCrude" = "stable"
 "diluent.blend_density" = "stable"
 "diluent.diluent_for_api" = "stable"
+"diluent.net_crude" = "stable"
 
 [stability.members]
 "decline.Duong.cumulative_at_age" = "experimental"

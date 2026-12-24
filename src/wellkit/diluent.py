@@ -385,20 +385,22 @@ class NetCrude:
     """Crude left in a gross liquid volume after water, sediment and injected diluent.
 
     Volumes are at 60 F over the declared interval. ``error_stb_d`` is one standard deviation.
-    ``distinguishable_from_zero`` is False when the rate is under twice that error.
+    ``diagnostics`` holds ``not_distinguishable_from_zero`` when the rate is at most twice that
+    error, a limit chosen by Wellkit. Without it the declared errors alone cannot take the net
+    crude to zero, which does not mean that the inputs are right.
     """
 
     net_crude_stb: float
     net_crude_stb_d: float
     error_stb_d: float
     error_parts: tuple[ErrorPart, ...]
-    distinguishable_from_zero: bool
     crude_share_of_gross: float
     diluent_volume_fraction: float
     water_sediment_stb: float
     shrinkage_stb: float
     water_sediment_basis: Literal["blend", "crude"]
     volume_method: VolumeMethod
+    diagnostics: tuple[str, ...]
 
 
 def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
@@ -489,11 +491,11 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
         net_crude_stb=crude, net_crude_stb_d=crude / days, error_stb_d=error / days,
         error_parts=tuple(ErrorPart(field=field, error_stb_d=part / days)
                           for field, part in parts.items()),
-        distinguishable_from_zero=crude > 2.0 * error,
         crude_share_of_gross=crude / gross,
         diluent_volume_fraction=diluent / hydrocarbon if hydrocarbon else 0.0,
         water_sediment_stb=water, shrinkage_stb=max(0.0, hydrocarbon + water - gross),
-        water_sediment_basis=water_sediment_basis, volume_method=volume_method)
+        water_sediment_basis=water_sediment_basis, volume_method=volume_method,
+        diagnostics=() if crude > 2.0 * error else ("not_distinguishable_from_zero",))
 
 
 _warn_on_experimental_exports(__name__)

@@ -422,7 +422,7 @@ OPERATIONS: dict[str, Operation] = {
     "diluent.blend_viscosity": trial("BlendViscosity", "RuleViscosity"),
     "diluent.diluent_for_api": stable("BlendDensity", "DiluentForApi"),
     "diluent.diluent_for_viscosity": trial("DiluentForViscosity", "RuleFraction"),
-    "diluent.net_crude": trial("ErrorPart", "NetCrude"),
+    "diluent.net_crude": stable("ErrorPart", "NetCrude"),
     "connectivity.fit_connectivity": trial("ConnectivityFit", "HoldoutError", "Injector",
         "PairConnectivity", "Producer", "ProducerFit"),
     "waterflood.linear_waterflood": trial("FloodEstimate", "FloodPoint", "LinearWaterflood",
