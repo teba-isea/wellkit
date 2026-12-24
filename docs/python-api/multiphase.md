@@ -3,7 +3,7 @@
 Forecast associated surface phases using two independently selected ratios
 and a primary curve or monthly volumes. The module is stable and available through
 [`wellkit.call`](serialization.md#call-with-json-values). One option of the continuous forecasts
-is experimental: a THM primary curve.
+is experimental: a `SmoothTHM` primary curve.
 
 ## Effective monthly ratios
 
@@ -106,7 +106,8 @@ proportional to age. You give the slopes: `PowerRatio` does not fit them or say 
 keep its trend. Without a `maximum`, a rising ratio has no limit. The forecast does not say
 when a limit acts.
 
-A THM curve needs `PrimaryCurve(..., anchor=date)`, is experimental here and warns.
+A THM curve carries no date, so it needs `PrimaryCurve(..., anchor=date)`, the date of its day 0.
+`SegmentedTHM` is stable here, with or without a terminal. `SmoothTHM` is experimental and warns.
 
 Set `availability` to scale delivered volumes once. Set
 `minimum_rate_bbl_day` (oil, in STB/day) or `minimum_rate_scf_day` (gas) to end production

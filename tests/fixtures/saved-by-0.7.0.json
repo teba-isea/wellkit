@@ -12453,64 +12453,6 @@ null,
 "error": {
 "code": "experimental_operation",
 "field": "primary.curve",
-"message": "experimental_operation: primary.curve = SegmentedTHM. Expected an option with a stable call contract"
-},
-"ok": false,
-"operation": {
-"contract": 1,
-"id": "multiphase.forecast_oil_continuous"
-},
-"wellkit": "0.7.0"
-},
-"request": {
-"availability": 0.9,
-"gas_basis": {
-"data": {
-"pressure_psia": 14.73,
-"temperature_f": 60
-},
-"type": "multiphase.GasStandard",
-"wellkit": "0.7.0"
-},
-"gor": {
-"data": {
-"kind": "GOR",
-"value": 10
-},
-"type": "multiphase.ConstantRatio",
-"wellkit": "0.7.0"
-},
-"horizon": "2024-04-01",
-"primary": {
-"data": {
-"anchor": "2024-01-01",
-"curve": {
-"data": {},
-"type": "decline.SegmentedTHM",
-"wellkit": "0.7.0"
-},
-"rate_unit": "STB/day"
-},
-"type": "multiphase.PrimaryCurve",
-"wellkit": "0.7.0"
-},
-"start": "2024-02-01",
-"wor": {
-"data": {
-"kind": "WOR",
-"value": 1
-},
-"type": "multiphase.ConstantRatio",
-"wellkit": "0.7.0"
-}
-}
-},
-{
-"operation": "multiphase.forecast_oil_continuous",
-"reply": {
-"error": {
-"code": "experimental_operation",
-"field": "primary.curve",
 "message": "experimental_operation: primary.curve = SmoothTHM. Expected an option with a stable call contract"
 },
 "ok": false,

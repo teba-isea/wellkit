@@ -112,8 +112,8 @@ methods, so their numbers differ.
 
 ### Experimental decline and modular monthly fitting
 
-`SegmentedTHM`, `THMExponentialTerminal` and `THMHyperbolicTerminal` are stable. No stable operation
-takes them yet, so Python code calls their methods. The records of the Duong fit, `fit_monthly_rate_duong`, and the modular and assumed-decline
+`SegmentedTHM`, `THMExponentialTerminal` and `THMHyperbolicTerminal` are stable. The continuous
+forecasts of `multiphase` take them, and `decline.forecast` does not. The records of the Duong fit, `fit_monthly_rate_duong`, and the modular and assumed-decline
 forecasts of `production` are available through Python and may change in any minor
 release. Importing them emits no stability warnings.
 
@@ -195,8 +195,8 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
-| `wellkit.multiphase.forecast_gas_continuous` | With `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.multiphase.forecast_oil_continuous` | With `SegmentedTHM` or `SmoothTHM` |
+| `wellkit.multiphase.forecast_gas_continuous` | With `SmoothTHM` |
+| `wellkit.multiphase.forecast_oil_continuous` | With `SmoothTHM` |
 | `wellkit.production_clock.ForecastClock` | Stable export |
 | `wellkit.production_clock.Interruption` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
@@ -228,9 +228,9 @@ with every well of the module. `reservoir.forecast_tabulated` takes no well and 
 
 `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
 with `ConstantRatio` or `PowerRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
-ArpsProfile or ProductionCurve primary, with or without a `ForecastClock`. A
-THM primary curve (`SegmentedTHM` or `SmoothTHM`) warns on the first call that
-uses it, although `SegmentedTHM` itself is stable, and `wellkit.call` rejects it with `experimental_operation`.
+ArpsProfile, ProductionCurve or SegmentedTHM primary, with or without a `ForecastClock`. A
+`SmoothTHM` primary warns on the first call that uses it, and `wellkit.call` rejects it with
+`experimental_operation`.
 
 `statistical_decline.objective` is stable without a prior. Passing a `Prior`
 warns on its first call, even when the caller already holds the record.

@@ -200,7 +200,7 @@ def forecast_gas(
 _PrimaryShape = (decline.Arps | decline.Schedule | decline.SEPD | decline.PLE | decline.Duong
                  | decline.LateBDF | decline.ArpsProfile | decline.ProductionCurve
                  | decline.SegmentedTHM | decline.SmoothTHM)
-# THM curves have no calendar anchor of their own and remain experimental.
+# THM curves have no calendar anchor of their own.
 _THM = (decline.SegmentedTHM, decline.SmoothTHM)
 
 
@@ -301,10 +301,9 @@ def forecast_gas_continuous(
 
 
 def _warn_experimental_curve(primary):
-    if isinstance(primary, PrimaryCurve) and isinstance(primary.curve, _THM):
-        name = f"a {type(primary.curve).__name__} curve"
-        _warn_experimental(f"A continuous forecast with {name} is experimental and may change "
-                           "in any minor release.", once=f"multiphase continuous {name}", stacklevel=4)
+    if isinstance(primary, PrimaryCurve) and isinstance(primary.curve, decline.SmoothTHM):
+        _warn_experimental("A continuous forecast with a SmoothTHM curve is experimental and may change "
+                           "in any minor release.", once="multiphase continuous a SmoothTHM curve", stacklevel=4)
 
 
 def _oil_months(primary):
