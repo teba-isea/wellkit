@@ -10,7 +10,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    diagnostics, pcp,
+    diagnostics, pcp, well,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._registry import OPERATIONS
@@ -25,6 +25,11 @@ CURVE = d.Arps(JAN, 10, 0, 0)
 DAILY = tuple(clock.prepare_interval_history(
     [clock.IntervalReport(start, stop, stop, 100, 29) for start, stop in ((JAN, FEB), (FEB, MAR))],
     periods=(s.Period(JAN, FEB), s.Period(FEB, MAR)), start=JAN, cutoff=MAR))
+LEVEL = well.FluidLevel(JAN, 2000, "wellhead", 100, "gauge", 14.7)
+ANNULUS_GAS = well.AnnulusGas(0.8, 80, 155, 5000)
+INFLOW = {"tests": (well.WellTest(JAN, 200, 0.5, 1500),), "reservoir_pressure_psia": 2000,
+          "bubblepoint_pressure_psia": 1800, "reservoir_pressure_uncertainty_psi": 50,
+          "bottomhole_pressure_uncertainty_psi": 20, "rate_uncertainty_fraction": 0.05}
 HALL = {"injection_history": DAILY, "pressures_psi": (2000, 2100), "reservoir_pressure_psi": 1500,
         "prior_volume": 0, "smoothing_decades": 0}
 VOLUMES = (d.MonthlyVolume(JAN, 310), d.MonthlyVolume(FEB, 290), d.MonthlyVolume(MAR, 310))
@@ -73,6 +78,17 @@ BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_g
 
 
 REQUESTS = {
+    "tubing.inflow_corners": INFLOW,
+    "well.annulus_pressure": {
+        "level": LEVEL, "gas": ANNULUS_GAS, "depth_tvd_ft": 5200, "intake_tvd_ft": 5000,
+        "oil_gradient_psi_per_ft": 0.35, "effective_oil_fraction": 0.6,
+        "gradient_below_intake_psi_per_ft": 0.42},
+    "well.annulus_pressure_two_levels": {
+        "first": LEVEL, "second": replace(LEVEL, level_tvd_ft=4000, casing_pressure_psi=320),
+        "gas": ANNULUS_GAS, "depth_tvd_ft": 5000, "intake_tvd_ft": 5000},
+    "well.calibrate_inflow": INFLOW,
+    "well.inflow_rate": {"inflow": well.calibrate_inflow(**INFLOW),
+                         "bottomhole_pressure_psia": 500},
     "diagnostics.chan_diagnostic": {
         "oil_history": DAILY, "water_history": DAILY, "clock": "productive", "gaps": "split",
         "smoothing_decades": 0},

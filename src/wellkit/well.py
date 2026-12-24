@@ -1,8 +1,8 @@
 """Pumping wells in field units: pressure from an annular fluid level, and oil inflow.
 
 ``annulus_pressure`` and ``annulus_pressure_two_levels`` give the pressure at a true vertical
-depth from casing pressure and acoustic fluid levels. ``calibrate_inflow`` and ``inflow_rate``
-give the inflow of an oil well from dated tests. None of them diagnoses a well or sizes a pump.
+depth from casing pressure, the annular gas and acoustic fluid levels. ``calibrate_inflow`` and
+``inflow_rate`` give the inflow of an oil well from dated tests. None of them diagnoses a well or sizes a pump.
 ``wellkit.reservoir.productivity`` computes an index from geometry and rock properties in SI;
 this module calibrates one from measured tests.
 """
@@ -12,23 +12,28 @@ from math import isclose, isfinite
 from typing import Literal
 
 from ._errors import WellkitError
-from ._kernels.well import drawdown_shape_psi, fit_index, gas_column_psi
+from ._kernels.well import (FAHRENHEIT_ZERO_R, LEAN_COLDEST_F, LEAN_GRAVITY, LEAN_IMPURITIES,
+                            REDUCED_TEMPERATURES, GasColumn, GasTooDense, drawdown_shape_psi,
+                            fit_index, gas_column)
 from ._validation import _iterable
-from ._warnings import _warn_on_experimental_exports
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
-    "FluidLevel", "AnnulusPressure", "annulus_pressure",
+    "FluidLevel", "AnnulusGas", "AnnulusPressure", "annulus_pressure",
     "TwoLevelPressure", "annulus_pressure_two_levels",
     "WellTest", "FittedTest", "Inflow", "calibrate_inflow",
     "InflowRate", "inflow_rate",
 ]
 
 
+# Highest water cut for which a source reports Vogel's curve on total liquid: specs/well-inflow.md.
+_WATER_CUT_REPORTED = 0.97
+
+
 def _rejection(code: str, field: str, message: str, *, value=None, unit: str = "",
-               limit: float | None = None) -> WellkitError:
-    context: dict[str, object] = {"value": value, "unit": unit}
+               limit: float | None = None, **details) -> WellkitError:
+    context: dict[str, object] = {"value": value, "unit": unit, **details}
     if limit is not None:
         context["limit"] = limit
     return WellkitError(f"{code}: {message}", code=code, field=field, context=context)
@@ -125,6 +130,88 @@ def _level(value, field: str) -> FluidLevel:
     return value
 
 
+@dataclass(frozen=True)
+class AnnulusGas:
+    """The gas between the wellhead and the liquid, at rest, with its temperature.
+
+    ``gas_specific_gravity`` is relative to air, from 0.55 to 1.68. Temperature is a straight line
+    from ``surface_temperature_f`` at depth 0 to ``deep_temperature_f`` at
+    ``deep_temperature_tvd_ft``, a true vertical depth below the datum of the levels. That depth
+    must reach the liquid, or the depth asked for if it is above: nothing is extrapolated.
+
+    Those four are required. The gas is taken as hydrocarbon gas: CO2, H2S and N2 are not corrected.
+
+    ``co2_h2s_n2_mole_fraction`` is the sum of the three. It changes no number: a lean gas that
+    declares at most 0.02 is accepted at high pressure, where a gas with an unknown amount is
+    refused. ``annulus_pressure`` gives both ranges. The value is trusted. The function cannot check
+    it, and one that is too low opens the lean range with no warning. Methane with 16 % nitrogen
+    declared as 0.02 reads 15 % high, 68 psi at the bottom of 10,000 ft at 1,500 psig and 65 degF.
+    Leave it out unless a gas analysis gives it.
+
+    The lean range is for hydrocarbon gas. One rich in hydrogen can read about 13 % high there, also
+    with no warning.
+    """
+
+    gas_specific_gravity: float
+    surface_temperature_f: float
+    deep_temperature_f: float
+    deep_temperature_tvd_ft: float
+    co2_h2s_n2_mole_fraction: float | None = None
+
+    def __post_init__(self):
+        _number(self.gas_specific_gravity, "invalid_gas_gravity", "gas_specific_gravity",
+                "air = 1", minimum=0.55, maximum=1.68)
+        for field in ("surface_temperature_f", "deep_temperature_f"):
+            _number(getattr(self, field), "invalid_temperature", field, "degF",
+                    above=-FAHRENHEIT_ZERO_R)
+        _number(self.deep_temperature_tvd_ft, "invalid_depth", "deep_temperature_tvd_ft", "ft",
+                above=0)
+        if self.co2_h2s_n2_mole_fraction is not None:
+            _number(self.co2_h2s_n2_mole_fraction, "invalid_fraction", "co2_h2s_n2_mole_fraction",
+                    "fraction", minimum=0, maximum=1)
+
+
+def _gas(value) -> GasColumn:
+    """The gas column, with both declared temperatures inside the range of Z."""
+    if type(value) is not AnnulusGas:
+        raise _rejection("invalid_gas", "gas",
+                         f"gas must be an AnnulusGas, got a {type(value).__name__}")
+    column = gas_column(float(value.gas_specific_gravity), float(value.surface_temperature_f),
+                        float(value.deep_temperature_f), float(value.deep_temperature_tvd_ft),
+                        value.co2_h2s_n2_mole_fraction)
+    lowest, highest = (reduced * column.pseudocritical_r - FAHRENHEIT_ZERO_R
+                       for reduced in REDUCED_TEMPERATURES)
+    for field in ("surface_temperature_f", "deep_temperature_f"):
+        _number(getattr(value, field), "gas_outside_range", field, "degF", minimum=lowest,
+                maximum=highest)
+    return column
+
+
+def _gas_bottom(level: FluidLevel, value: AnnulusGas, column: GasColumn,
+                depth_ft: float) -> tuple[float, float, bool]:
+    """Pressure and gradient of the gas at ``depth_ft``, in psia and psi/ft, and if it may condense."""
+    if depth_ft > value.deep_temperature_tvd_ft:
+        raise _rejection("gas_temperature_not_covered", "deep_temperature_tvd_ft",
+                         f"the gas reaches {depth_ft} ft: declare a temperature at or below it",
+                         value=float(value.deep_temperature_tvd_ft), unit="ft", limit=depth_ft)
+    try:
+        return column.bottom(_casing_psia(level), depth_ft)
+    except GasTooDense as dense:
+        if column.lean:
+            tier, unit = "lean_gas", "psia"
+            message = (f"the gas reaches {dense.value:.0f} psia at {dense.depth_ft:.0f} ft, above "
+                       f"the limit of the lean gas range, {dense.limit:.0f} psia")
+        else:
+            tier, unit = "any_gas", "psi/ft"
+            message = (f"the gas weighs {dense.value:.4f} psi/ft at {dense.depth_ft:.0f} ft, above "
+                       f"the limit for any gas, {dense.limit} psi/ft. The lean gas range goes "
+                       f"higher: gravity up to {LEAN_GRAVITY}, co2_h2s_n2_mole_fraction declared "
+                       f"and up to {LEAN_IMPURITIES}, and no temperature below "
+                       f"{LEAN_COLDEST_F:g} degF")
+        raise _rejection("gas_outside_range", "casing_pressure_psi", message, value=dense.value,
+                         unit=unit, limit=dense.limit, tier=tier) from None
+
+
 def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[float, float, float]:
     depth = _number(depth_tvd_ft, "invalid_depth", "depth_tvd_ft", "ft", minimum=0)
     intake = _number(intake_tvd_ft, "invalid_depth", "intake_tvd_ft", "ft", above=0)
@@ -150,9 +237,15 @@ def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[floa
 class AnnulusPressure:
     """Pressure at ``depth_tvd_ft`` and its parts.
 
+    ``gas_column_psi`` is the weight of the gas from the wellhead to the liquid, or to the depth
+    asked for if it is above.
+
     ``gas_free_pressure_psia`` is the same sum with no gas in the oil column above the intake, so
     the effect of the declared fraction is visible. ``psi_per_ft_of_level`` is the change of
     ``pressure_psia`` for one foot of additional level depth: multiply it by the level error.
+
+    ``diagnostics`` may hold ``gas_may_condense``: a usual casing gas of this gravity would be below
+    its dew point somewhere in the column. The number is that of the gas without condensation.
     """
 
     date: date
@@ -167,12 +260,28 @@ class AnnulusPressure:
     pressure_psia: float
     gas_free_pressure_psia: float
     psi_per_ft_of_level: float
+    diagnostics: tuple[str, ...]
 
 
-def annulus_pressure(level: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: float,
-                     oil_gradient_psi_per_ft: float, effective_oil_fraction: float,
+def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
+                     intake_tvd_ft: float, oil_gradient_psi_per_ft: float,
+                     effective_oil_fraction: float,
                      gradient_below_intake_psi_per_ft: float | None = None) -> AnnulusPressure:
     """Casing pressure, plus gas column, plus the liquid column down to ``depth_tvd_ft``.
+
+    The gas column integrates the weight of a real gas at rest over depth, with Sutton's
+    pseudocriticals and the Z of Kareem and others, as ``fluids.gas_from_gravity``. Below a reduced
+    pressure of 0.2, about 130 psia, Z is a straight line in pressure to 1 at zero pressure.
+    ``gas`` is required: with the gravity in doubt, compute both ends of its range.
+
+    Two ranges were compared with an equation of state, and a gas outside both is refused with
+    ``gas_outside_range``. Any gas is accepted while it weighs at most 0.010 psi/ft all along the
+    column: about 445 psia for gravity 0.61 and 250 for 1.04, from 80 degF at the surface with 1.5
+    degF per 100 ft over 3,000 ft. The column was within 6 % for usual casing gases and 10 % for any
+    gas tried, pure CO2, H2S, N2 and propane included, at most 1 psi for each 1000 ft. A lean gas is
+    accepted up to a reduced pressure of 15, about 10,100 psia, and was within 5 %. It has a gravity
+    up to 0.62, at most 0.02 of CO2, H2S and N2 together, declared in ``gas``, and no temperature
+    below 65 degF.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
 
@@ -181,7 +290,10 @@ def annulus_pressure(level: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: f
     Eqs. 2 and 5). Pass 1 only when no gas rises through the annulus. The fraction has no default
     and the library does not estimate it: read it from your correlation or measure it with
     ``annulus_pressure_two_levels``. Below the intake, declare the gradient of the produced mix.
-    The gas column is the field approximation ``Pc(psig) * L / 30000``; the source states no range.
+
+    The answer is as good as the level and the fraction. A level error of 30 ft, usual for an
+    acoustic shot, and 0.1 of fraction over 1000 ft of oil are about 6 and 38 psi. Foam, an unstable
+    well, or water standing above the intake are not detected: see specs/well-inflow.md.
     """
     _level(level, "level")
     depth, intake, below_psi = _depths(level, depth_tvd_ft, intake_tvd_ft,
@@ -190,22 +302,24 @@ def annulus_pressure(level: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: f
                        "psi/ft", above=0)
     fraction = _number(effective_oil_fraction, "invalid_oil_fraction", "effective_oil_fraction",
                        "fraction", above=0, maximum=1)
+    column = _gas(gas)
     casing = _casing_psia(level)
-    gauge = casing - float(level.atmospheric_pressure_psia)
     liquid_top = float(level.level_tvd_ft)
-    gas = gas_column_psi(gauge, min(depth, liquid_top))
+    interface, gas_gradient, condenses = _gas_bottom(level, gas, column, min(depth, liquid_top))
+    gas_psi = interface - casing
     oil_length = max(min(depth, intake) - liquid_top, 0.0)
     oil = fraction * gradient * oil_length
-    pressure = casing + gas + oil + below_psi
-    slope = (gas_column_psi(gauge, 1.0) - fraction * gradient) if depth > liquid_top else 0.0
+    pressure = interface + oil + below_psi
+    slope = (gas_gradient - fraction * gradient) if depth > liquid_top else 0.0
     return AnnulusPressure(
         date=level.date, depth_datum=level.depth_datum, depth_tvd_ft=depth,
         casing_pressure_psia=casing,
         tubing_pressure_psia=(None if level.tubing_pressure_psi is None else _tubing_psia(level)),
-        gas_column_psi=gas, oil_column_psi=oil, below_intake_psi=below_psi,
+        gas_column_psi=gas_psi, oil_column_psi=oil, below_intake_psi=below_psi,
         effective_oil_fraction=fraction, pressure_psia=pressure,
-        gas_free_pressure_psia=casing + gas + gradient * oil_length + below_psi,
-        psi_per_ft_of_level=slope)
+        gas_free_pressure_psia=interface + gradient * oil_length + below_psi,
+        psi_per_ft_of_level=slope,
+        diagnostics=("gas_may_condense",) if condenses else ())
 
 
 @dataclass(frozen=True)
@@ -214,6 +328,7 @@ class TwoLevelPressure:
 
     The two ``psi_per_ft`` values are the change of ``pressure_psia`` for one foot of additional
     depth of each level. They grow as the two levels get closer: multiply each by its level error.
+    ``diagnostics`` is that of ``AnnulusPressure``, for either survey.
     """
 
     depth_datum: str
@@ -225,17 +340,20 @@ class TwoLevelPressure:
     pressure_psia: float
     psi_per_ft_of_first_level: float
     psi_per_ft_of_second_level: float
+    diagnostics: tuple[str, ...]
 
 
 def annulus_pressure_two_levels(
-        first: FluidLevel, second: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: float,
+        first: FluidLevel, second: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
+        intake_tvd_ft: float,
         gradient_below_intake_psi_per_ft: float | None = None) -> TwoLevelPressure:
     """Walker's two-level method: measure the gradient of the gaseous column (SPE 14254, Eqs. 1, 6).
 
     ``second`` is taken after casing pressure has pushed the level deeper and the well has
     stabilized again at the same production rates, which can take more than a day. The function
     cannot check that stabilization. It extends the straight line from the second interface to
-    the intake or to ``depth_tvd_ft``, whichever is shallower.
+    the intake or to ``depth_tvd_ft``, whichever is shallower. ``gas`` fills the annulus above both
+    levels, with the column and range of ``annulus_pressure``.
     """
     _level(first, "first")
     _level(second, "second")
@@ -259,12 +377,9 @@ def annulus_pressure_two_levels(
                          "depth_tvd_ft is above the second liquid level: use annulus_pressure "
                          "with one survey for a depth in the gas column", value=depth, unit="ft",
                          limit=float(second.level_tvd_ft))
-    interfaces, gas_slopes = [], []
-    for level in (first, second):
-        casing = _casing_psia(level)
-        gauge = casing - float(level.atmospheric_pressure_psia)
-        interfaces.append(casing + gas_column_psi(gauge, float(level.level_tvd_ft)))
-        gas_slopes.append(gas_column_psi(gauge, 1.0))
+    column = _gas(gas)
+    interfaces, gas_slopes, condense = zip(*(
+        _gas_bottom(level, gas, column, float(level.level_tvd_ft)) for level in (first, second)))
     gradient = (interfaces[1] - interfaces[0]) / (second.level_tvd_ft - first.level_tvd_ft)
     if not gradient > 0:
         raise _rejection("inconsistent_levels", "casing_pressure_psi",
@@ -280,7 +395,8 @@ def annulus_pressure_two_levels(
         psi_per_ft_of_first_level=(
             (gradient - gas_slopes[0]) * (reached - second.level_tvd_ft) / spacing),
         psi_per_ft_of_second_level=(
-            (gas_slopes[1] - gradient) * (reached - first.level_tvd_ft) / spacing))
+            (gas_slopes[1] - gradient) * (reached - first.level_tvd_ft) / spacing),
+        diagnostics=("gas_may_condense",) if any(condense) else ())
 
 
 @dataclass(frozen=True)
@@ -324,7 +440,9 @@ class Inflow:
     check it against; ``no_declared_uncertainty``, all three uncertainties are zero, so the
     low, middle and high values are equal because no error was declared, not because the rate
     is known; ``tests_disagree``, no single index lies inside every test's range for the declared
-    errors. An empty tuple does not say that the tests are good.
+    errors; ``water_cut_above_97_percent``, a test above that water cut with a bubblepoint above
+    0, where no source supports the curve for total liquid. An empty tuple does not say that the
+    tests are good.
     """
 
     reservoir_pressure_psia: float
@@ -349,12 +467,18 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
 
     Straight line above the bubblepoint, Vogel below, joined at the bubblepoint. A reservoir
     pressure at or below the bubblepoint gives Vogel's curve; a bubblepoint of 0 gives the
-    straight line. Several tests give the least squares index. Vogel's curve was derived by
-    simulation of solution-gas drive reservoirs: other drives, viscous oil and damaged or
-    stimulated wells are outside that derivation. Water is included by applying the curve to the
-    total liquid at the tested water cut, a published extension of the curve; the water cut
-    is not predicted at other pressures. A test whose drawdown does not exceed the two pressure
-    uncertainties together is rejected: it places no upper bound on the rate.
+    straight line. Several tests give the least squares index.
+
+    Vogel (1968) fitted the curve to simulations of 21 solution-gas drive conditions: bubblepoints
+    of 2130 and 3000 psi and oil of about 0.5 to 3 cP at the bubblepoint. He expects errors up to
+    about 20 % in the maximum rate, more with viscous oil or a damaged well, and excludes other
+    drives. He also says that it is not valid when water flows with oil and gas. Water is included
+    here by applying the curve to the total liquid at the tested water cut, a later extension that
+    its sources report up to a water cut of 97 %: a test above it adds a code to ``diagnostics``.
+    The water cut is not predicted at other pressures.
+
+    A test whose drawdown does not exceed the two pressure uncertainties together is rejected: it
+    places no upper bound on the rate.
 
     Every test passed is used. A test has no mark of being representative: leave out those you do
     not trust. A test that is wrong but alone, or wrong within the declared errors, is not
@@ -414,6 +538,8 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
         ("single_test", len(rows) == 1),
         ("no_declared_uncertainty", reservoir_error == pressure_error == rate_error == 0),
         ("tests_disagree", floor > ceiling and not isclose(floor, ceiling)),
+        ("water_cut_above_97_percent",
+         bubblepoint > 0 and any(row.water_cut > _WATER_CUT_REPORTED for row in rows)),
     ) if applies)
     return Inflow(
         reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=bubblepoint,
@@ -447,6 +573,13 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
     if type(inflow) is not Inflow:
         raise _rejection("invalid_inflow", "inflow",
                          f"inflow must be an Inflow, got a {type(inflow).__name__}")
+    # A record restored from JSON or built by hand did not pass through calibrate_inflow.
+    for field, unit, bounds in (
+            ("reservoir_pressure_psia", "psia", {"above": 0}),
+            ("bubblepoint_pressure_psia", "psia", {"minimum": 0}),
+            ("productivity_index_stb_day_per_psi", "STB/d/psi", {"above": 0}),
+            ("water_cut", "fraction", {"minimum": 0, "maximum": 1})):
+        _number(getattr(inflow, field), "invalid_inflow", field, unit, **bounds)
     pressure = _number(bottomhole_pressure_psia, "invalid_pressure", "bottomhole_pressure_psia",
                        "psia", minimum=0, maximum=inflow.reservoir_pressure_psia)
     liquid = inflow.productivity_index_stb_day_per_psi * drawdown_shape_psi(
@@ -454,6 +587,3 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
     return InflowRate(bottomhole_pressure_psia=pressure, liquid_rate_stb_day=liquid,
                       oil_rate_stb_day=liquid * (1.0 - inflow.water_cut),
                       water_rate_stb_day=liquid * inflow.water_cut)
-
-
-_warn_on_experimental_exports(__name__)

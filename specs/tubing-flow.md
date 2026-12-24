@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Experimental `wellkit.tubing`. It integrates the steady pressure from the wellhead down to the end of the production tubing, for liquid or for liquid with gas, and finds the rates where the inflow of `wellkit.well` and an optional pump balance that tubing. It does not cover gas lift, submersible or progressing cavity pump design, rod torque, surface lines, transient flow, downhill flow or injection. It recommends nothing.
+`wellkit.tubing` is experimental except `inflow_corners`, which is stable. It integrates the steady pressure from the wellhead down to the end of the production tubing, for liquid or for liquid with gas, and finds the rates where the inflow of `wellkit.well` and an optional pump balance that tubing. It does not cover gas lift, submersible or progressing cavity pump design, rod torque, surface lines, transient flow, downhill flow or injection. It recommends nothing.
 
 No readable measurement of heavy oil with free gas in a vertical pipe was found. The gas and liquid correlation has no measured error there.
 
@@ -76,7 +76,7 @@ The tolerance is at most 1 psi, the largest step tolerance that `tubing_pressure
 
 With no crossing the status says which side is above: `outflow_above_inflow` or `inflow_above_outflow`, over the rates searched. `gap_in_searched_rates` says that the side changes across rates that the curves do not cover, which a pump curve that turns back can do. A single common rate is searched too.
 
-The declared range solves every combination of the nominal inflow and its alternatives with the nominal, low and high outflow and pump. It takes the stable crossing of largest rate in each and counts the combinations that have none. `inflow_corners` supplies the alternatives, one for each combination of the ends of the reservoir pressure, tested pressure and tested rate errors. The range covers what was declared and is not a probability.
+The declared range solves every combination of the nominal inflow and its alternatives with the nominal, low and high outflow and pump. It takes the stable crossing of largest rate in each and counts the combinations that have none. `inflow_corners` supplies the alternatives, one for each combination of the ends of the reservoir pressure, tested pressure and tested rate errors: always eight, equal where an error is zero. It is the calibration of [well inflow](well-inflow.md) repeated, with its domain, and each corner carries the diagnostics of the declared calibration. On the straight line a corner is q/(Pr - Pwf) at those ends, which [the acceptance check](../evaluation/evaluate_well_promotion.py) works by hand. The range covers what was declared and is not a probability.
 
 ## Outputs
 

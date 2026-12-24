@@ -509,6 +509,7 @@ def test_declared_errors_give_a_range_that_holds_the_answer():
         [_test()], reservoir_pressure_psia=2000, bubblepoint_pressure_psia=0,
         reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=20,
         rate_uncertainty_fraction=0.1)
+    assert all(corner.diagnostics == inflow.diagnostics == ("single_test",) for corner in corners)
     result = _operate(inflow, outflow, inflow_alternatives=corners)
     # By hand: Pr +-50, test pressure 1500 +-20, rate 500 +-10 %, against each outflow line.
     rates = []

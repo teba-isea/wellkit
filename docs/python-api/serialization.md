@@ -131,7 +131,7 @@ The `spatial` operations are stable module functions too, with records such as
 `spatial.Grid` or `spatial.IDW`. `interpolate` takes `method` as an envelope,
 and every field of a record envelope must be present unless it was added later, `max_neighbors` included.
 
-The `diagnostics` operations are stable module functions, with records such as `diagnostics.HallPlot`.
+The `diagnostics` operations are stable module functions, with records such as `diagnostics.HallPlot`, and so are the `well` operations, with records such as `well.FluidLevel` and `well.Inflow`.
 `chan_diagnostic` and `hall_plot` take the prepared history rows of `production_clock` as
 envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
@@ -148,6 +148,7 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
 | `pcp.displacement_from_geometry`, `pcp.volumetric_efficiency` | `PumpDisplacement`, `IntakeFluid`, `VolumetricEfficiency` |
+| `tubing.inflow_corners` | `well.WellTest`, `well.Inflow` |
 | `diluent.blend_density`, `diluent.diluent_for_api` | `BlendDensity`, `DiluentForApi` |
 | `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
 | `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |

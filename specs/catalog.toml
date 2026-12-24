@@ -115,6 +115,11 @@ schema = 1
 "production_clock.prepare_interval_history" = 1
 "production_clock.prepare_monthly_history" = 1
 "statistical_decline.objective" = 1
+"well.annulus_pressure" = 1
+"well.annulus_pressure_two_levels" = 1
+"well.calibrate_inflow" = 1
+"well.inflow_rate" = 1
+"tubing.inflow_corners" = 1
 "diagnostics.chan_diagnostic" = 1
 "diagnostics.hall_plot" = 1
 "diagnostics.hall_slope" = 1
@@ -141,7 +146,7 @@ schema = 1
 "production_clock" = "experimental"
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
-"well" = "experimental"
+"well" = "stable"
 "tubing" = "experimental"
 "diagnostics" = "stable"
 "pcp" = "experimental"
@@ -261,6 +266,7 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+"tubing.inflow_corners" = "stable"
 "pcp.IntakeFluid" = "stable"
 "pcp.PumpDisplacement" = "stable"
 "pcp.VolumetricEfficiency" = "stable"
@@ -589,7 +595,7 @@ contracts = ["diluent"]
 [workflows.well_inflow]
 purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
 example = "examples/well_inflow.py"
-routes = ["well.FluidLevel", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
+routes = ["well.FluidLevel", "well.AnnulusGas", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
 contracts = ["well-inflow"]
 
 [workflows.tubing_operating_point]

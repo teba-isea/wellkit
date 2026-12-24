@@ -1,6 +1,6 @@
 # Tubing pressure and operating points: `wellkit.tubing`
 
-Experimental. It may change in any minor release: no measurement of heavy oil with gas has checked it, and the way a pump curve enters may change. The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
+`inflow_corners` is stable. The rest is experimental and may change in any minor release: no measurement of heavy oil with gas has checked it, and the way a pump curve enters may change. The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
 
 Units are in the names. Pressures are absolute. Depth along the hole (`md_ft`) sets friction and true vertical depth (`tvd_ft`) sets weight.
 
@@ -26,7 +26,7 @@ Those ranges end at 6.6 cP. A heavy oil with gas is outside them, and the error 
 
 - `OutflowPoint` is the pressure the tubing needs at one rate, with optional low and high ends. Build it from `tubing_pressure` or from your own curve.
 - `PumpPoint` is the rate that a pump delivers while it adds one pressure, with optional ends. The rate is in stock-tank barrels. Divide a curve in barrels at pump conditions, such as `pcp.curve_rate` returns, by the volume of fluid at the intake per stock-tank barrel, free gas included.
-- `inflow_corners` takes the arguments of `well.calibrate_inflow` and returns the inflow at each combination of the ends of your declared errors.
+- `inflow_corners` takes the arguments of `well.calibrate_inflow` and returns the inflow at each combination of the ends of your declared errors: always eight, equal where an error is 0. Each keeps the `diagnostics` of the declared calibration, so they do not say that you declared no error. It has the [limits of the inflow](well.md#what-it-does-not-tell-you), and the corners are not probabilities.
 - `operating_points(inflow, outflow, *, inflow_to_node_psi, pressure_tolerance_psi, pump=None, inflow_alternatives=())` returns `OperatingPoints`: every `Crossing` with its stability, or the status that says why there is none, and an `OperatingRange` over your declared errors. `pressure_tolerance_psi` is the error of the outflow as calculated: pass the `step_tolerance_psi` you used. Curves that touch within it give one neutral crossing, with the rates between which they stay that close: two crossings nearer than that are merged. Both tolerances are at most 1 psi. Put a larger error of the outflow in its low and high ends.
 
 `inflow_diagnostics` repeats the reasons that `well.calibrate_inflow` gave to doubt the inflow, such as `single_test`. They apply to every rate of the answer.
