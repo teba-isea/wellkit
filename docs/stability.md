@@ -21,6 +21,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.well` | experimental |
 | `wellkit.diagnostics` | experimental |
 | `wellkit.pcp` | experimental |
+| `wellkit.diluent` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
@@ -285,7 +286,7 @@ Importing a module is silent. Which experimental names warn depends on where
 they are.
 
 - In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
-  `statistical_batch`, `well`, `pcp`, `sweep` and `diagnostics`, the first access to an experimental export emits
+  `statistical_batch`, `well`, `pcp`, `sweep`, `diagnostics` and `diluent`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.
 - In `decline` and `production`, accessing an experimental export is silent, and
@@ -313,6 +314,10 @@ change when tubing flow is added.
 `wellkit.pcp` is experimental: no field well or progressing cavity pump case with
 free gas has checked it, measured torque did not confirm its formula, its interpolation between readings is a choice of
 Wellkit, and its names may change with tubing flow.
+
+`wellkit.diluent` is experimental: its mixing rules were checked on measured blends of Canadian
+heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
+and no published solved case of net crude was found.
 
 ## Promotion to stable
 

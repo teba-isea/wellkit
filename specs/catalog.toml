@@ -139,6 +139,7 @@ schema = 1
 "well" = "experimental"
 "diagnostics" = "experimental"
 "pcp" = "experimental"
+"diluent" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -548,6 +549,12 @@ purpose = "Oil originally in place and drive shares from pressures and productio
 example = "examples/oil_material_balance.py"
 routes = ["reservoir.oil_material_balance", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
 contracts = ["oil-material-balance"]
+
+[workflows.diluent]
+purpose = "Crude mixed with diluent, and the net crude of a well that receives it"
+example = "examples/diluted_well.py"
+routes = ["diluent.blend_density", "diluent.blend_viscosity", "diluent.diluent_for_api", "diluent.diluent_for_viscosity", "diluent.net_crude"]
+contracts = ["diluent"]
 
 [workflows.well_inflow]
 purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
