@@ -52,6 +52,10 @@ option marks describe compatibility in the stable modules.
 | `wellkit.sweep.trace` | With `Anisotropic` |
 | `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.decline.fit_cumulative_time` | With a free b (`b=None`) |
+| `wellkit.fluids.heavy_oil` | Entire export |
+| `wellkit.fluids.HeavyOilState` | Entire export |
+| `wellkit.fluids.oil_dead_viscosity` | Entire export |
+| `wellkit.fluids.oil` | When `dead_oil_viscosity_cp` is given |
 
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
 `Anisotropic` warns when first accessed and on its first call, and
@@ -77,6 +81,12 @@ cumulative data each error carries into the next, so the interval of b that
 decides the status assumes independence that the data do not have, and comes out
 too narrow. Declare `b`, or fit rates with `fit_rate_time`. A published interval
 for correlated errors, or validation on field data, would promote it.
+
+`wellkit.fluids.heavy_oil` and `oil_dead_viscosity` warn when first accessed.
+Independent measurements of heavy-oil viscosity were found for few oils, and none of
+bubblepoint below 10 °API inside the data. More of either would promote them.
+`wellkit.fluids.oil` is stable without `dead_oil_viscosity_cp`. With it, `oil` warns
+once and `wellkit.call` rejects it with `experimental_operation`; `null` is accepted.
 
 ### Monthly and interval rate fits
 
