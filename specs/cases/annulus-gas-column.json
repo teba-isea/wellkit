@@ -1,0 +1,241 @@
+{
+ "contract": "annulus-gas-column/v1",
+ "note": "Expectations fixed before the library changed. None comes from Wellkit.",
+ "published": [
+  {
+   "id": "ercb-1975-example-d9",
+   "source": "Energy Resources Conservation Board, Theory and Practice of the Testing of Gas Wells, 3rd ed., 1975 (AER Directive 034), Appendix D, Example D-9: computer program, pseudocriticals 665.57 psia and 401.00 R from gravity",
+   "gas_specific_gravity": 0.75,
+   "wellhead_pressure_psia": 2500,
+   "surface_temperature_f": 35,
+   "deep_temperature_f": 245,
+   "depth_ft": 10000,
+   "pressure_psia": 3388,
+   "column_tolerance_fraction": 0.02
+  },
+  {
+   "id": "lecture-example-5-2",
+   "source": "Al-Ayen University, fourth stage gas production notes, lecture 6, Example 5-2: average pressure and temperature method",
+   "gas_specific_gravity": 0.6,
+   "wellhead_pressure_psia": 4000,
+   "surface_temperature_f": 70,
+   "deep_temperature_f": 220,
+   "depth_ft": 10000,
+   "pressure_psia": 4887,
+   "column_tolerance_fraction": 0.02
+  }
+ ],
+ "tolerance_reason": "The answers are printed to 1 psi, but their Z was read from a chart or came from other pseudocriticals. McCain (SPE 18571, p. 267) reports Z within 2 % for the gravity route that Wellkit uses, and the column varies as 1/Z.",
+ "hand_worked": {
+  "source": "Energy Resources Conservation Board, Theory and Practice of the Testing of Gas Wells, 3rd ed., 1975 (AER Directive 034), Appendix B, Example B-1 and Table B-1, by the method of Cullender and Smith for the well of Example D-9",
+  "gas_specific_gravity": 0.75,
+  "depth_ft": 10000,
+  "wellhead_pressure_psia": 2500,
+  "temperatures_r": [495, 600, 705],
+  "z_factors": [0.593, 0.775, 0.892],
+  "pressures_psia": [3018, 3435],
+  "simpson_pressure_psia": 3421,
+  "tolerance_psi": 1.5,
+  "tolerance_reason": "Each printed I = T Z / p has four decimals, 0.03 % of it, or 0.3 psi of the column, and every printed step is rounded to 1 psi.",
+  "not_a_target": "The manual prints 3421 by hand and 3388 by program for one well. The hand solution reads 667 psia and 408 R from a chart. The lecture notes print 4901 by Cullender and Smith and 4887 by average properties for one well. These pairs show the spread between methods; Wellkit is held to the program and to the average-property answer."
+ },
+ "equation_of_state": {
+  "source": "CoolProp 8.1.0, HEOS mixture model, gas phase imposed, own fourth-order integration of dp/dD = g rho with 24 steps. Surface 80 F, 1.5 F per 100 ft, atmosphere 14.7 psia.",
+  "columns_are": ["casing_psig", "length_ft", "gas_column_psi"],
+  "largest_relative_error_by_casing_psig": [
+   [100, 0.01],
+   [300, 0.03],
+   [800, 0.06],
+   [1500, 0.1]
+  ],
+  "gases": [
+   {
+    "id": "lean",
+    "mole_fractions": "C1 0.92, C2 0.05, C3 0.03",
+    "gas_specific_gravity": 0.6071,
+    "inside_scope": true,
+    "columns": [
+     [0, 3000, 0.923],
+     [0, 6000, 1.828],
+     [0, 10000, 3.011],
+     [20, 3000, 2.184],
+     [20, 6000, 4.326],
+     [20, 10000, 7.124],
+     [50, 3000, 4.088],
+     [50, 6000, 8.096],
+     [50, 10000, 13.328],
+     [100, 3000, 7.297],
+     [100, 6000, 14.443],
+     [100, 10000, 23.76],
+     [300, 3000, 20.572],
+     [300, 6000, 40.626],
+     [300, 10000, 66.665],
+     [800, 3000, 56.974],
+     [800, 6000, 111.769],
+     [800, 10000, 182.075],
+     [1500, 3000, 114.737],
+     [1500, 6000, 222.753],
+     [1500, 10000, 358.931]
+    ]
+   },
+   {
+    "id": "medium",
+    "mole_fractions": "C1 0.82, C2 0.10, C3 0.06, nC4 0.02",
+    "gas_specific_gravity": 0.6895,
+    "inside_scope": true,
+    "columns": [
+     [0, 3000, 1.053],
+     [0, 6000, 2.094],
+     [0, 10000, 3.467],
+     [20, 3000, 2.495],
+     [20, 6000, 4.961],
+     [20, 10000, 8.209],
+     [50, 3000, 4.677],
+     [50, 6000, 9.297],
+     [50, 10000, 15.378],
+     [100, 3000, 8.368],
+     [100, 6000, 16.625],
+     [100, 10000, 27.48],
+     [300, 3000, 23.852],
+     [300, 6000, 47.259],
+     [300, 10000, 77.876],
+     [800, 3000, 68.249],
+     [800, 6000, 134.047],
+     [800, 10000, 218.788],
+     [1500, 3000, 143.778],
+     [1500, 6000, 278.179],
+     [1500, 10000, 447.085]
+    ]
+   },
+   {
+    "id": "rich",
+    "mole_fractions": "C1 0.70, C2 0.15, C3 0.10, nC4 0.05",
+    "gas_specific_gravity": 0.796,
+    "inside_scope": true,
+    "columns": [
+     [0, 3000, 1.223],
+     [0, 6000, 2.446],
+     [0, 10000, 4.075],
+     [20, 3000, 2.903],
+     [20, 6000, 5.802],
+     [20, 10000, 9.663],
+     [50, 3000, 5.455],
+     [50, 6000, 10.899],
+     [50, 10000, 18.143],
+     [100, 3000, 9.801],
+     [100, 6000, 19.567],
+     [100, 10000, 32.545],
+     [300, 3000, 28.451],
+     [300, 6000, 56.616],
+     [300, 10000, 93.809],
+     [800, 3000, 86.688],
+     [800, 6000, 170.295],
+     [800, 10000, 278.305],
+     [1500, 3000, 198.747],
+     [1500, 6000, 381.228],
+     [1500, 10000, 608.302]
+    ]
+   },
+   {
+    "id": "co2_10",
+    "mole_fractions": "C1 0.80, C2 0.07, C3 0.03, CO2 0.10",
+    "gas_specific_gravity": 0.7134,
+    "inside_scope": false,
+    "columns": [
+     [0, 3000, 1.09],
+     [0, 6000, 2.171],
+     [0, 10000, 3.599],
+     [20, 3000, 2.582],
+     [20, 6000, 5.14],
+     [20, 10000, 8.519],
+     [50, 3000, 4.836],
+     [50, 6000, 9.626],
+     [50, 10000, 15.947],
+     [100, 3000, 8.641],
+     [100, 6000, 17.189],
+     [100, 10000, 28.46],
+     [300, 3000, 24.471],
+     [300, 6000, 48.573],
+     [300, 10000, 80.213],
+     [800, 3000, 68.703],
+     [800, 6000, 135.413],
+     [800, 10000, 221.872],
+     [1500, 3000, 141.312],
+     [1500, 6000, 275.165],
+     [1500, 10000, 445.142]
+    ]
+   },
+   {
+    "id": "co2_40",
+    "mole_fractions": "C1 0.52, C2 0.05, C3 0.03, CO2 0.40",
+    "gas_specific_gravity": 0.9934,
+    "inside_scope": false,
+    "columns": [
+     [0, 3000, 1.541],
+     [0, 6000, 3.111],
+     [0, 10000, 5.246],
+     [20, 3000, 3.653],
+     [20, 6000, 7.373],
+     [20, 10000, 12.429],
+     [50, 3000, 6.854],
+     [50, 6000, 13.83],
+     [50, 10000, 23.309],
+     [100, 3000, 12.279],
+     [100, 6000, 24.768],
+     [100, 10000, 41.725],
+     [300, 3000, 35.21],
+     [300, 6000, 70.889],
+     [300, 10000, 119.15],
+     [800, 3000, 103.107],
+     [800, 6000, 206.095],
+     [800, 10000, 343.518],
+     [1500, 3000, 230.037],
+     [1500, 6000, 451.707],
+     [1500, 10000, 738.829]
+    ]
+   }
+  ]
+ },
+ "printed_with_the_old_rule": {
+  "source": "McCoy, Podio and Huddleston, Analyzing Well Performance XV, 1987, Table 2 and Fig. 9. Their gas column is Pc*L/30000 and no gas gravity is printed.",
+  "expectation": "The totals of the wells full of gas must lie between the answers for gravity 0.6 and 1.0 at 80 F and 1.5 F per 100 ft.",
+  "gas_specific_gravities": [0.6, 1.0],
+  "wells": [
+   {
+    "id": "well-6",
+    "casing_psig": 750,
+    "depth_ft": 4900,
+    "pressure_psig": 872
+   },
+   {
+    "id": "well-7",
+    "casing_psig": 470,
+    "depth_ft": 4900,
+    "pressure_psig": 547
+   },
+   {
+    "id": "well-8-shut-in",
+    "casing_psig": 1000,
+    "depth_ft": 4900,
+    "pressure_psig": 1163
+   }
+  ],
+  "two_levels": {
+   "depth_ft": 6000,
+   "pressure_psig": 500,
+   "surveys": [
+    [100, 2070],
+    [250, 3820],
+    [400, 5770]
+   ]
+  }
+ },
+ "vogel_1968": {
+  "source": "J. V. Vogel, SPE 1476, JPT, January 1968, example of the use of the reference curve",
+  "reservoir_psi": 2000,
+  "test_rate": 65,
+  "test_pressure_psi": 1500,
+  "max_rate": [162, 0.5],
+  "rate_at_500_psi": [146, 0.5]
+ }
+}
