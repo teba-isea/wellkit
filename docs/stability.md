@@ -19,6 +19,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.statistical_decline` | experimental |
 | `wellkit.statistical_batch` | experimental |
 | `wellkit.well` | experimental |
+| `wellkit.diagnostics` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under

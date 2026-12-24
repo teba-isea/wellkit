@@ -137,6 +137,7 @@ schema = 1
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
 "well" = "experimental"
+"diagnostics" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -549,6 +550,12 @@ purpose = "Pressure of a pumping well from a fluid level, and its inflow from te
 example = "examples/well_inflow.py"
 routes = ["well.FluidLevel", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
 contracts = ["well-inflow"]
+
+[workflows.water_diagnostics]
+purpose = "Water-oil ratio and Hall pressure integral series from prepared histories"
+example = "examples/water_diagnostics.py"
+routes = ["diagnostics.chan_diagnostic", "diagnostics.hall_plot", "diagnostics.hall_slope"]
+contracts = ["chan-water-oil-ratio", "hall-plot"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
