@@ -1,6 +1,7 @@
 """Published worked cases and limits of ``wellkit.pcp``."""
 
 import json
+from math import pi
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ BENCH = CASES["bench"]
 BENCH_DISPLACEMENT = BENCH["displacement_bbl_per_d_per_rpm"]
 # The sources round 0.0897 for V dP / 2 pi and 1.7e-5 for hp per bbl/d psi.
 TORQUE_ROUNDING = 0.0897 - 0.0893576
-HYDRAULIC_ROUNDING = 1.70154e-5 - 1.7e-5
+HYDRAULIC_ROUNDING = 1.70139e-5 - 1.7e-5
 
 
 def _printed(expected):
@@ -79,8 +80,9 @@ def test_published_bench_torque_and_shaft_power(row):
     load = _load(displacement, 100, row["rate_bbl_per_d"], 0, row["differential_pressure_psi"],
                  BENCH["friction_torque_lbf_ft"])
     rounding = TORQUE_ROUNDING * displacement * row["differential_pressure_psi"]
-    assert load.total_torque_lbf_ft == pytest.approx(row["torque_lbf_ft"], abs=0.005 + rounding)
-    assert load.shaft_power_hp == pytest.approx(row["shaft_power_hp"],
+    assert load.ideal_total_torque_lbf_ft == pytest.approx(row["torque_lbf_ft"],
+                                                           abs=0.005 + rounding)
+    assert load.ideal_shaft_power_hp == pytest.approx(row["shaft_power_hp"],
                                                 abs=0.005 + rounding * 100 / 5252)
 
 
@@ -92,7 +94,7 @@ def test_published_pump_torque(case):
     value, tolerance = case["total_torque_lbf_ft"]
     rounding = (TORQUE_ROUNDING * case["displacement_bbl_per_d_per_rpm"]
                 * load.differential_pressure_psi)
-    assert load.total_torque_lbf_ft == pytest.approx(value, abs=tolerance + rounding)
+    assert load.ideal_total_torque_lbf_ft == pytest.approx(value, abs=tolerance + rounding)
     efficiency = 100 * case["rate_bbl_per_d"] / load.theoretical_rate_bbl_per_d
     assert efficiency == _printed(case["efficiency_percent"])
 
@@ -105,8 +107,33 @@ def test_published_differential_pressure():
 
 def test_torque_times_speed_is_the_shaft_power_and_matches_the_hydraulic_power():
     load = _load(4, 250, 1000, 100, 1600, 0)
-    assert load.overall_efficiency == pytest.approx(1.0, rel=1e-12)
-    assert _load(4, 250, 1000, 100, 100, 0).overall_efficiency is None
+    assert load.ideal_overall_efficiency == pytest.approx(1.0, rel=1e-12)
+    assert _load(4, 250, 1000, 100, 100, 0).ideal_overall_efficiency is None
+
+
+def test_every_load_says_its_torque_is_not_verified():
+    assert _load(4, 250, 1000, 100, 1600, 50).diagnostics == (
+        "ideal_torque_not_verified_against_bench",)
+
+
+def test_clearance_is_the_gap_on_one_side():
+    # Gamboa Eq. 1: w = (d_r - d_st) / 2 = -0.370 mm, so the stator is 0.740 mm wider.
+    rotor, stator, e, pitch = 39.878, 39.878 + 2 * 0.370, 4.039, 119.990
+    free = (4 * e * stator + pi * (stator**2 - rotor**2) / 4) * pitch
+    result = pcp.displacement_from_geometry(
+        eccentricity_mm=e, rotor_diameter_mm=rotor, stator_pitch_mm=pitch,
+        radial_clearance_mm=0.370)
+    assert result.volume_per_revolution_cm3 == pytest.approx(free / 1000, rel=1e-12)
+
+
+def test_a_balance_that_overflows_is_refused():
+    huge = pcp.PumpCurve(1, tuple(
+        pcp.CurvePoint(n, dp, 1e300) for n in (100, 300) for dp in (0, 2000)))
+    with pytest.raises(WellkitError) as caught:
+        _check(curves=(huge,), viscosity_cp=1, discharge_pressure_psia=1500,
+               oil_rate_stb_per_d=1e-10, water_rate_stb_per_d=0)
+    assert caught.value.code == "numeric_range"
+    assert caught.value.field.startswith("rate_change_to_close")
 
 
 def test_published_intake_volumes():

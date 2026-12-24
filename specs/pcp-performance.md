@@ -18,7 +18,7 @@ A single lobe pump with rotor cross section diameter d, eccentricity e, stator p
 V = (4*e*d + 8*e*c + pi*(d*c + c^2)) * P
 ```
 
-c = 0 gives the textbook 4 e d P, which ignores the interference of an elastomer stator. The clearance terms are those of Gamboa and coauthors with their interference w = -c. With the pump constant D and speed N:
+c = 0 gives the textbook 4 e d P, which ignores the interference of an elastomer stator. The clearance terms are those of Gamboa and coauthors with their interference w = -c. Their Eq. 1 defines w as half the difference of rotor and stator diameters, so c is radial: the stator diameter is d + 2c. With the pump constant D and speed N:
 
 ```text
 q_th = D * N
@@ -43,7 +43,7 @@ total_torque = hydraulic_torque + Tf
 shaft_power = total_torque * 2*pi*N / 60
 ```
 
-V_rev is D in volume per turn. The exact unit definitions give 0.089358 lbf ft per bbl/d per rpm and psi, and 1.70154e-5 hp per bbl/d and psi. The sources print the rounded 0.0897 and 1.7e-5; the library uses the definitions, so torque times speed equals shaft power.
+V_rev is D in volume per turn. The exact unit definitions give 0.089358 lbf ft per bbl/d per rpm and psi, and 1.70139e-5 hp per bbl/d and psi. The sources print the rounded 0.0897 and 1.7e-5; the library uses the definitions, so torque times speed equals shaft power. The torque and everything from it are ideal values, not measured or design loads: `PumpLoad` names them `ideal_` and carries `ideal_torque_not_verified_against_bench` in `diagnostics`.
 
 `operating_check` takes the intake pressure p with its change S per foot of fluid level. The level error dL moves p by abs(S)*dL both ways, and the fluid table is read linearly at each pressure, never outside it. The speed error moves N. The rate error u scales oil and water by 1 - u and 1 + u, relative to the reading, as `wellkit.well` does. The gas fraction error moves the free gas share of the intake volume by that amount and keeps the liquid. Each error is taken at both ends, at the reading and at every fluid table pressure and curve node inside its range. Effects and `closes_alone` apply one error at a time; the last status combines all four. With a curve, a discharge pressure and a viscosity:
 
@@ -55,7 +55,7 @@ This takes free gas as displacing bench liquid barrel for barrel. The status is 
 
 ## Outputs
 
-Frozen records. `displacement_from_geometry` returns the volume per turn and the pump constant. `volumetric_efficiency` returns each intake volume, the gas fraction and the surface, intake liquid and intake efficiencies as fractions. `curve_rate` returns low and high rate and slip and the viscosities read. `pump_load` returns differential pressure, both powers, hydraulic, friction and total torque and the overall efficiency, None at zero shaft power. `operating_check` returns the efficiency, the margins to the declared minimum intake pressure and maximum gas fraction as read and at the worst single error, the effect of each error and, with a curve, the balance.
+Frozen records. `displacement_from_geometry` returns the volume per turn and the pump constant. `volumetric_efficiency` returns each intake volume, the gas fraction and the surface, intake liquid and intake efficiencies as fractions. `curve_rate` returns low and high rate and slip and the viscosities read. `pump_load` returns differential pressure, hydraulic power, ideal hydraulic torque, friction torque, ideal total torque, ideal shaft power, the ideal overall efficiency, None at zero shaft power, and its diagnostics. `operating_check` returns the efficiency, the margins to the declared minimum intake pressure and maximum gas fraction as read and at the worst single error, the effect of each error and, with a curve, the balance.
 
 ## Rejections
 
@@ -73,7 +73,7 @@ Not verified: field accuracy and torque. Measured torque was compared and does n
 
 ## Sources and decisions
 
-- J. Gamboa, A. Olivet, J. Iglesias and P. Gonzalez, "Understanding the Performance of a Progressive Cavity Pump with a Metallic Stator", 20th International Pump Users Symposium, 2003: Eqs. 2 to 4, Table 1 and the 300 rpm readings at 38 psi.
+- J. Gamboa, A. Olivet, J. Iglesias and P. Gonzalez, "Understanding the Performance of a Progressive Cavity Pump with a Metallic Stator", 20th International Pump Users Symposium, 2003: Eq. 1 (page 20), Fig. 3 and Eqs. 2 to 4 (page 21), Table 1 and the 300 rpm readings at 38 psi.
 - M. Hirschfeldt, manual of progressing cavity pumping, in Spanish, OilProduction.net, 2008, annex 1: 4 d E P with printed dimensions and constant. [Copy on SlideShare](https://es.slideshare.net/slideshow/pc-pump-handbook2008/34528922).
 - J. L. David Garcia, monograph on rod driven progressing cavity pumping, in Spanish, Industrial University of Santander: Eqs. 3.1, 3.2 and 5.3 to 5.8, exercises 10 and 13. [Repository](https://noesis.uis.edu.co).
 - J. R. Buitrago Esparza and H. G. Masias Manquillo, thesis on progressing cavity pumping of heavy oil in Colombia, in Spanish, Industrial University of Santander: intake and discharge pressures of one well.

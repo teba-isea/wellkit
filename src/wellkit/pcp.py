@@ -61,7 +61,8 @@ def displacement_from_geometry(*, eccentricity_mm: float, rotor_diameter_mm: flo
 
     ``rotor_diameter_mm`` is the diameter of the rotor's circular cross section, not the larger
     diameter ``d + 2e`` measured over the helix. ``stator_pitch_mm`` is twice the rotor pitch.
-    ``radial_clearance_mm`` is the gap between rotor and stator: 0 for the usual elastomer pump,
+    ``radial_clearance_mm`` is the gap between rotor and stator on one side, half the difference of
+    their diameters: 0 for the usual elastomer pump,
     whose interference this formula ignores, and positive for a rigid stator with a gap. A
     catalogue or bench pump constant describes a real pump better. Multilobe pumps are not
     covered.
@@ -289,19 +290,25 @@ def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_per_d_per_rpm:
 
 @dataclass(frozen=True)
 class PumpLoad:
-    """Load at the pump. Rod and fluid friction between the pump and the wellhead is not in it.
+    """Ideal load at the pump, not a measured or design load: do not size rods, drive or motor
+    with it.
 
-    ``overall_efficiency`` is hydraulic over shaft power, and None when the shaft power is 0.
+    The ideal torque is ``V dP / 2 pi`` plus your friction torque. It did not match measured
+    bench reports, whose torque rose 0.5 to 2.2 times as much with pressure as this formula on
+    three pumps. ``diagnostics`` holds ``ideal_torque_not_verified_against_bench`` on every
+    record. Rod and fluid friction between the pump and the wellhead is not in it.
+    ``ideal_overall_efficiency`` is hydraulic over ideal shaft power, and None when that is 0.
     """
 
     differential_pressure_psi: float
     theoretical_rate_bbl_per_d: float
     hydraulic_power_hp: float
-    hydraulic_torque_lbf_ft: float
+    ideal_hydraulic_torque_lbf_ft: float
     friction_torque_lbf_ft: float
-    total_torque_lbf_ft: float
-    shaft_power_hp: float
-    overall_efficiency: float | None
+    ideal_total_torque_lbf_ft: float
+    ideal_shaft_power_hp: float
+    ideal_overall_efficiency: float | None
+    diagnostics: tuple[str, ...]
 
 
 def _differential(intake_pressure_psia, discharge_pressure_psia) -> float:
@@ -320,7 +327,10 @@ def _differential(intake_pressure_psia, discharge_pressure_psia) -> float:
 def pump_load(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
               pumped_rate_bbl_per_d: float, intake_pressure_psia: float,
               discharge_pressure_psia: float, friction_torque_lbf_ft: float) -> PumpLoad:
-    """Torque and power from the pressure the pump adds.
+    """Ideal torque and power from the pressure the pump adds.
+
+    These are not verified against a measured torque: see ``PumpLoad`` and do not size rods,
+    drive or motor with them.
 
     Hydraulic torque is ``V dP / 2 pi`` on the displaced volume, and hydraulic power is the
     pumped rate times ``dP``. ``friction_torque_lbf_ft`` is the friction between rotor and
@@ -340,9 +350,11 @@ def pump_load(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
     shaft = SHAFT_HP_FACTOR * (torque + friction) * speed
     return _finite(PumpLoad(
         differential_pressure_psi=difference, theoretical_rate_bbl_per_d=displacement * speed,
-        hydraulic_power_hp=hydraulic, hydraulic_torque_lbf_ft=torque,
-        friction_torque_lbf_ft=friction, total_torque_lbf_ft=torque + friction,
-        shaft_power_hp=shaft, overall_efficiency=hydraulic / shaft if shaft > 0 else None))
+        hydraulic_power_hp=hydraulic, ideal_hydraulic_torque_lbf_ft=torque,
+        friction_torque_lbf_ft=friction, ideal_total_torque_lbf_ft=torque + friction,
+        ideal_shaft_power_hp=shaft,
+        ideal_overall_efficiency=hydraulic / shaft if shaft > 0 else None,
+        diagnostics=("ideal_torque_not_verified_against_bench",)))
 
 
 @dataclass(frozen=True)
@@ -529,11 +541,11 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
         surface = [end.surface_efficiency for _, end in ends]
         intake = [end.intake_efficiency for _, end in ends]
         shift = swing if source == "level" else 0.0
-        effects.append(ReadingEffect(
+        effects.append(_finite(ReadingEffect(
             source=source, intake_pressure_low_psia=pressure - shift,
             intake_pressure_high_psia=pressure + shift, surface_efficiency_low=min(surface),
             surface_efficiency_high=max(surface), intake_efficiency_low=min(intake),
-            intake_efficiency_high=max(intake)))
+            intake_efficiency_high=max(intake))))
     worst_gas = max(end.intake_gas_fraction
                     for _, end in (*moved["level"], *moved["gas_fraction"]))
 
@@ -576,20 +588,20 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
             status = "closed_by_reading_errors_together"
         else:
             status = "open_after_reading_errors"
-        balance = CurveBalance(
+        balance = _finite(CurveBalance(
             differential_pressure_psi=_differential(pressure, discharge_pressure_psia),
             expected=curve, unexplained_low_bbl_per_d=low, unexplained_high_bbl_per_d=high,
             status=status, closes_alone=tuple(closes),
             rate_change_to_close_low=need[0] / total - 1.0,
             rate_change_to_close_high=need[1] / total - 1.0,
-            gas_fraction_to_close_low=gas_needed[0], gas_fraction_to_close_high=gas_needed[1])
+            gas_fraction_to_close_low=gas_needed[0], gas_fraction_to_close_high=gas_needed[1]))
 
-    return OperatingCheck(
+    return _finite(OperatingCheck(
         intake_pressure_psia=pressure, efficiency=base,
         intake_pressure_margin_psi=pressure - minimum,
         worst_intake_pressure_margin_psi=pressure - swing - minimum,
         gas_fraction_margin=maximum - base.intake_gas_fraction,
-        worst_gas_fraction_margin=maximum - worst_gas, effects=tuple(effects), balance=balance)
+        worst_gas_fraction_margin=maximum - worst_gas, effects=tuple(effects), balance=balance))
 
 
 _warn_on_experimental_exports(__name__)

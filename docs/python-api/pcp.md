@@ -6,7 +6,7 @@ Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque
 
 ## What the pump displaces
 
-`displacement_from_geometry(eccentricity_mm=, rotor_diameter_mm=, stator_pitch_mm=, radial_clearance_mm=)` returns `PumpDisplacement` for a single lobe pump. The diameter is that of the rotor's cross section, the pitch is the stator's, and the clearance is 0 unless the stator is rigid with a gap. Prefer the maker's or the bench pump constant when you have it.
+`displacement_from_geometry(eccentricity_mm=, rotor_diameter_mm=, stator_pitch_mm=, radial_clearance_mm=)` returns `PumpDisplacement` for a single lobe pump. The diameter is that of the rotor's cross section, the pitch is the stator's, and the clearance, the gap on one side (half the difference of diameters), is 0 unless the stator is rigid with a gap. Prefer the maker's or the bench pump constant when you have it.
 
 `volumetric_efficiency(displacement_bbl_per_d_per_rpm=, speed_rpm=, oil_rate_stb_per_d=, water_rate_stb_per_d=, fluid=)` returns `VolumetricEfficiency` with `surface_efficiency` (stock tank liquid), `intake_liquid_efficiency` and `intake_efficiency` (liquid and free gas). `fluid` is an `IntakeFluid`: intake pressure, `oil_fvf_rb_per_stb`, `water_fvf_rb_per_stb` and `free_gas_bbl_per_stb_oil`, the free gas that goes through the pump.
 
@@ -16,7 +16,11 @@ Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque
 
 ## Torque and power
 
-`pump_load(displacement_bbl_per_d_per_rpm=, speed_rpm=, pumped_rate_bbl_per_d=, intake_pressure_psia=, discharge_pressure_psia=, friction_torque_lbf_ft=)` returns `PumpLoad`. Take the intake pressure from `wellkit.well` or your gauge; supply the discharge pressure.
+`pump_load(displacement_bbl_per_d_per_rpm=, speed_rpm=, pumped_rate_bbl_per_d=, intake_pressure_psia=, discharge_pressure_psia=, friction_torque_lbf_ft=)` returns `PumpLoad`, with `hydraulic_power_hp`, `ideal_hydraulic_torque_lbf_ft`, `ideal_total_torque_lbf_ft`, `ideal_shaft_power_hp` and `ideal_overall_efficiency`.
+
+**Do not size rods, drive or motor with these.** The torque is the ideal `V dP / 2 pi` plus your friction. On three measured bench reports the torque rose 2.2, 0.9 and 0.5 times as much with pressure as the formula; the reports give a percentage of the drive torque, and the difference is not explained. Every record carries `ideal_torque_not_verified_against_bench` in `diagnostics`.
+
+Take the intake pressure from `wellkit.well` or your gauge; supply the discharge pressure.
 
 ## A fluid level, a speed and a test
 
