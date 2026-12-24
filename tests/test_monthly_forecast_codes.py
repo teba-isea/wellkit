@@ -117,7 +117,8 @@ def test_former_option_warns_and_gives_the_same_result(choice):
     request = {"as_of": EVAL["AS_OF"], "months": 6}
     with pytest.warns(DeprecationWarning, match="use method") as caught:
         former = production.forecast_monthly_with_fallback(history, starting_rate_range=choice, **request)
-    assert caught[0].filename == __file__
+    assert [item.filename for item in caught] == [__file__]
+    assert type(former.method) is str
     named = of_well(choice)
     assert (former, former.detail) == (named, named.detail)
 

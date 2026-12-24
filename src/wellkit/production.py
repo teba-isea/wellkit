@@ -871,14 +871,18 @@ class MonthlyFallbackForecast:
         return f"Fallback forecast, not a fitted curve. {scope}"
 
 
-def _former_choice(value: object) -> object:
+class _FormerChoice(str):
+    """A method given through starting_rate_range, which has already warned."""
+
+
+def _former_choice(value: object) -> _FormerChoice:
     if not isinstance(value, str) or value not in ("lease_scaled", "average", "auto", "fixed"):
         raise WellkitError(
             "starting_rate_range must be 'lease_scaled', 'average', 'auto' or 'fixed'",
             code="invalid_starting_rate_range",
             field="starting_rate_range",
         )
-    return value
+    return _FormerChoice(value)
 
 
 @_renamed_arguments(starting_rate_range=("method", _former_choice))
@@ -928,9 +932,10 @@ def forecast_monthly_with_fallback(
         )
     if method == "recommended":
         method = "lease_scaled"
-    if method != "lease_scaled":
+    if method != "lease_scaled" and not isinstance(method, _FormerChoice):
         # One frame more than usual: the wrapper that accepts the former option name.
         _deprecated(f"method={method!r}", "method='lease_scaled'", stacklevel=4)
+    method = str(method)
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
     recipe = THMRecipeP(seed=20261220, perturbation_stddev=1e-6)
     try:
