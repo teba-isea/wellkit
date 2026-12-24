@@ -213,6 +213,10 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | `wellkit.statistical_decline.Weights` | Stable export |
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
+| `wellkit.tubing.GasFluidPoint` | Entire export |
+| `wellkit.tubing.GasProfilePoint` | Entire export |
+| `wellkit.tubing.GasTubingPressure` | Entire export |
+| `wellkit.tubing.gas_tubing_pressure` | Entire export |
 | `wellkit.pcp.CurveBalance` | Entire export |
 | `wellkit.pcp.OperatingCheck` | Entire export |
 | `wellkit.pcp.ReadingEffect` | Entire export |
@@ -266,9 +270,10 @@ of `wellkit.diluent` is experimental: its viscosity mixing rules were checked on
 heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
 and no published solved case of net crude was found.
 
-Every function of `wellkit.tubing` is stable. `tubing_pressure` with free gas answers only inside the
-ranges where its correlation was compared with measurements, which a heavy oil leaves. Measurements of
-heavy oil with gas in a vertical pipe would widen them.
+`wellkit.tubing.gas_tubing_pressure` warns when first accessed, and so do its three records. The rest
+of `wellkit.tubing` is stable. With free gas the measurements come from separate sets of data, and one
+measured well supports the common tubing sizes. Measured pressures in tubing of 2 to 4 in with oil and
+gas, with their fluid properties and temperatures, would promote it.
 
 ## Promotion to stable
 

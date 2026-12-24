@@ -9,6 +9,7 @@ from wellkit import pcp, tubing, well
 
 DEPTH_FT = 3000
 WELLHEAD_PSIA = 150
+BUBBLEPOINT_PSIA = 100
 TOLERANCE_PSI = 0.1
 
 # Two legs: vertical to 1000 ft, then deviated. The flowing temperatures are declared.
@@ -30,9 +31,11 @@ def outflow(rate, viscosity_factor):
                                   wellhead_pressure_psia=WELLHEAD_PSIA, step_tolerance_psi=TOLERANCE_PSI)
 
 
+# ``tubing_pressure`` is for liquid alone, so no gas may come free anywhere in the tubing.
 curve = []
 for rate in (50, 150, 250, 350, 450):
     low, middle, high = (outflow(rate, factor) for factor in (0.7, 1.0, 1.4))
+    assert min(point.pressure_psia for point in low.profile) > BUBBLEPOINT_PSIA
     curve.append(tubing.OutflowPoint(
         rate, middle.bottom_pressure_psia, low.bottom_pressure_low_psia, high.bottom_pressure_psia))
     print(f"{rate:4d} STB/d  discharge {middle.bottom_pressure_psia:6.0f} psia  gravity "
@@ -41,7 +44,7 @@ for rate in (50, 150, 250, 350, 450):
 
 tests = [well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_day=240, water_cut=0.3,
                        bottomhole_pressure_psia=700)]
-errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=400,
+errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=BUBBLEPOINT_PSIA,
               reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=30,
               rate_uncertainty_fraction=0.05)
 

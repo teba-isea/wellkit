@@ -391,6 +391,8 @@ OPERATIONS: dict[str, Operation] = {
     "well.annulus_pressure_two_levels": stable("AnnulusGas", "FluidLevel", "TwoLevelPressure"),
     "well.calibrate_inflow": stable("FittedTest", "Inflow", "WellTest"),
     "well.inflow_rate": stable("FittedTest", "Inflow", "InflowRate"),
+    "tubing.gas_tubing_pressure": trial("GasFluidPoint", "GasProfilePoint", "GasTubingPressure",
+        "Station", "TubingSection"),
     "tubing.inflow_corners": stable("well.FittedTest", "well.Inflow", "well.WellTest"),
     "tubing.operating_points": stable("Crossing", "OperatingPoints", "OperatingRange",
         "OutflowPoint", "PumpPoint", "well.FittedTest", "well.Inflow"),

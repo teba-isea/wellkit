@@ -53,7 +53,6 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
 | `coordinate_resolution` | [spatial](spatial.md) |
 | `coordinate_unit_mismatch` | [spatial](spatial.md) |
 | `correlation_undefined` | [fluids](fluids.md) |
-| `critical_flow` | [tubing](tubing.md#rejections) |
 | `crs_mismatch` | [spatial](spatial.md) |
 | `date_absent` | [series](series.md) |
 | `date_out_of_range` | [series](series.md) |
@@ -112,11 +111,9 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
 | `gas_assumption_required` | [fluids](fluids.md) |
 | `gas_basis_mismatch` | [Ratio delivery checks](ratio-fit.md#delivery-checks) |
 | `gas_outside_range` | [well](well.md#rejections) |
-| `gas_properties_required` | [tubing](tubing.md#rejections) |
 | `gas_root_not_stable` | [fluids](fluids.md) |
 | `gas_state_mismatch` | [fluids](fluids.md) |
 | `gas_temperature_not_covered` | [well](well.md#rejections) |
-| `gas_with_rods` | [tubing](tubing.md#rejections) |
 | `gradient_below_intake_required` | [well](well.md#rejections) |
 | `grid_budget_exceeded` | [decline](decline.md) |
 | `history_limit` | [closed tank](reservoir.md#rejections), [oil in place](reservoir.md#oil_material_balance), [gas in place](reservoir.md#gas_material_balance) |
@@ -419,7 +416,6 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
 | `output_limit` | [spatial](spatial.md) |
 | `outside_declared_bdf` | [decline](decline.md), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `outside_declared_bdf_window` | [decline](decline.md) |
-| `outside_gas_evidence` | [tubing](tubing.md#rejections) |
 | `outside_profile` | [Arps profiles](decline.md#arps-profiles-with-segments), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `outside_schedule` | [decline](decline.md), [closed tank](reservoir.md#rejections), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `outside_shrinkage_data` | [diluent](diluent.md) |

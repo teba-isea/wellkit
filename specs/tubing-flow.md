@@ -2,9 +2,11 @@
 
 ## Status and scope
 
-`wellkit.tubing` is stable, in Python and `wellkit.call`. It integrates the steady pressure from the wellhead down to the end of the production tubing, for liquid or for liquid with gas, and finds the rates where the inflow of `wellkit.well` and an optional pump balance that tubing. It does not cover gas lift, submersible or progressing cavity pump design, rod torque, surface lines, transient flow, downhill flow or injection. It recommends nothing.
+`wellkit.tubing` is stable for liquid, in Python and `wellkit.call`. It integrates the steady pressure of liquid from the wellhead down to the end of the production tubing, and finds the rates where the inflow of `wellkit.well` and an optional pump balance that tubing. It does not cover gas lift, submersible or progressing cavity pump design, rod torque, surface lines, transient flow, downhill flow or injection. It recommends nothing.
 
-No readable measurement of heavy oil with free gas in a vertical pipe was found. The gas and liquid correlation has no measured error there, so it is refused there.
+Flow with free gas is experimental. It has its own function, `gas_tubing_pressure`, and its own records `GasFluidPoint`, `GasProfilePoint` and `GasTubingPressure`, only in Python: `wellkit.call` and JSON refuse them. It is not stable because the ranges where its correlation was compared with measurements come from separate sets of data, and in tubing of common size one measured well supports it. No readable measurement of heavy oil with free gas in a vertical pipe was found, and it is refused there. Measured pressures in tubing of 2 to 4 in, with oil and gas, their fluid properties and temperatures, would promote it.
+
+`tubing_pressure` cannot tell whether a well has free gas. Its fluid has no field for it. The caller compares the profile with the bubblepoint.
 
 ## Inputs
 
@@ -12,7 +14,7 @@ A `Station` holds the length along the hole (MD) and the true vertical depth (TV
 
 A `TubingSection` holds its lower end in ft of MD, the inner diameter and absolute roughness in inches and, optionally, the diameter of a rod string taken as centred. Rods are not inferred.
 
-A `FluidPoint` holds, at one temperature and pressure, the volume of flowing liquid per stock-tank barrel, its density in lb/ft3 and viscosity in cP. Where gas is free it adds the free gas in ft3 at those conditions per stock-tank barrel of liquid, gas density and viscosity, and surface tension in dyn/cm. The points form a full grid of temperatures and pressures. Liquid means everything that flows as one liquid: oil, diluent and water. The viscosity is that of the mixture as it flows. The library never estimates an emulsion from the water cut.
+A `FluidPoint` holds, at one temperature and pressure, the volume of flowing liquid per stock-tank barrel, its density in lb/ft3 and viscosity in cP. A `GasFluidPoint` adds the free gas in ft3 at those conditions per stock-tank barrel of liquid and, where it is above zero, gas density and viscosity, and surface tension in dyn/cm. The points form a full grid of temperatures and pressures. Liquid means everything that flows as one liquid: oil, diluent and water. The viscosity is that of the mixture as it flows. The library never estimates an emulsion from the water cut.
 
 The caller gives the liquid rate in STB/d, the wellhead pressure in psia and the step tolerance in psi. None has a default.
 
@@ -39,7 +41,7 @@ f * Re = 64 * (1 - K)^2 * ln(1/K) / ((1 + K^2) * ln(1/K) - (1 - K^2))
 
 Above a Reynolds number of 2100 a well with rods is rejected. The equation takes a smooth rod at rest in the centre. Couplings and centralizers add friction. A rod lying on the wall lowers it. Rotation is not included.
 
-### Liquid with gas
+### Liquid with gas, experimental
 
 Beggs and Brill (1973), uphill or horizontal, with its acceleration term and without the later factors of Payne or Palmer. The pattern that it returns is the horizontal pattern, a step of the method. Its friction uses the factor above with the no-slip Reynolds number, so the transition rule applies there too. Gas around rods is rejected. A state where the acceleration term has no finite value is rejected as critical flow.
 
@@ -52,17 +54,19 @@ The ranges where a comparison with measurements was read are:
 | Superficial liquid velocity | up to 14.3 ft/s | Louisiana State University |
 | Superficial gas velocity | up to 98 ft/s | Louisiana State University |
 
-A well that leaves any range at any depth is refused with `outside_gas_evidence`, which names the quantity, its value and the limit. No option calculates it. A heavy oil leaves the first range by a factor of tens to thousands. The viscosity limit is not raised for the 23 °API well below: it is one well, its temperature is not printed and its drop came out low. Being inside the ranges is not a guarantee: they are the ends of separate data sets and not a box filled with measurements. The error inside them is stated below and grows with diameter and with slow liquid.
+A well that leaves any range at any depth is refused with `outside_gas_evidence`, which names the quantity, its value and the limit. No option calculates it. A heavy oil leaves the first range by a factor of tens to thousands. The viscosity limit is not raised for the 23 °API well below: it is one well, its temperature is not printed and its drop came out low. Being inside the ranges is not a guarantee: they are the ends of separate data sets and not a box filled with measurements. The fastest liquid and gas were run only in the 3.82 in pipe, and the two wider pipes reached 2.5 ft/s of liquid. The error inside them is stated below and grows with diameter and with slow liquid.
 
-Two places inside the ranges are named in `diagnostics`, because the measured error was largest there: `slow_liquid_under_fast_gas`, with liquid below 0.2 m/s and gas above 1 m/s, and `large_acceleration`, where acceleration is more than a fifth of the gradient. Both thresholds are ours, read from the air and water runs. A well without either can still be wrong by tens of percent.
+`diagnostics` names `tubing_size_rests_on_one_well` wherever there is gas in tubing wider than 1.5 in, the wider of the original test pipes, and narrower than 3.82 in, the narrowest of the air and water pipes. The one accepted measurement in between is the deviated 2.44 in well below, and it is refused at the coldest of its three assumed temperatures.
+
+Two more places inside the ranges are named, because the measured error was largest there: `slow_liquid_under_fast_gas`, with liquid below 0.2 m/s and gas above 1 m/s, and `large_acceleration`, where acceleration is more than a fifth of the gradient. Both thresholds are ours, read from the air and water runs. A well without any of the three can still be wrong by tens of percent.
 
 ### Fluid between grid points
 
-Properties are linear in temperature and pressure, with viscosity linear in its logarithm. Free gas times pressure and gas density over pressure are the interpolated quantities, because both are constant in an ideal gas. Nothing is extrapolated.
+Properties are linear in temperature and pressure, with viscosity linear in its logarithm. In the experimental function, free gas times pressure and gas density over pressure are the interpolated quantities, because both are constant in an ideal gas. Nothing is extrapolated.
 
 ### Integration
 
-The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The gradient jumps where the equations change, and bends where the well passes a node of the fluid grid. A step that holds such a switch is cut there: its end is located to 1e-9 of the step and the march goes on from it. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance, which is at most 1 psi. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. Over 250 random wells that pass from distributed to intermittent flow, against the same march at a tolerance ten times finer, the true error was at most 0.28 of the reported one at a tolerance of 0.1 psi and 0.16 at 0.01 psi. This is a measurement and not a proof. This error is that of the arithmetic only. It leaves out the error of a coarse fluid grid, which matters across the bubblepoint and where the viscosity of a heavy oil changes fast with temperature.
+The march goes down from the wellhead by the midpoint rule, and every station and section end is a node. The gradient jumps where the equations change, and bends where the well passes a node of the fluid grid. A step that holds such a switch is cut there: its end is located to 1e-9 of the step and the march goes on from it. The step starts at 200 ft and halves until two halvings in a row change the bottom pressure by no more than the tolerance, which is at most 1 psi. `step_error_psi` is the larger of those two changes. After ten halvings without that, the call is rejected. Over 250 random wells that pass from distributed to intermittent flow, against the same march at a tolerance ten times finer, the true error was at most 0.28 of the reported one at a tolerance of 0.1 psi and 0.16 at 0.01 psi. No well of that sample is left out. It is drawn only from wells inside the ranges with measurements: an earlier sample that also held wells outside them left out 2 at 0.1 psi and 15 at 0.01 psi, because one of the two marches did not reach its tolerance. This is a measurement and not a proof. This error is that of the arithmetic only. It leaves out the error of a coarse fluid grid, which matters across the bubblepoint and where the viscosity of a heavy oil changes fast with temperature.
 
 ### Operating points
 
@@ -84,15 +88,17 @@ The declared range solves every combination of the nominal inflow and its altern
 
 ## Outputs
 
-`tubing_pressure` returns the bottom pressure and its low end, the gravity, friction and acceleration parts, the length with free gas, the step and its error, a profile at each node and the diagnostics. `operating_points` returns the status, every crossing with its stability, the rates searched, the declared range and diagnostics. `inflow_errors_not_in_range` appears when the inflow has declared errors and no alternatives were passed, and `pump_curve_not_corrected` with any pump. `inflow_diagnostics` holds the diagnostics of the inflow received, unchanged, and not those of the alternatives. Records are frozen.
+`tubing_pressure` returns the bottom pressure and its low end, the gravity and friction parts, the step and its error, a profile at each node and the diagnostics, where only `transition_zone` can appear. `gas_tubing_pressure` adds the acceleration part, the length with free gas, the holdup and pattern at each node, and the three diagnostics of the correlation. `operating_points` returns the status, every crossing with its stability, the rates searched, the declared range and diagnostics. `inflow_errors_not_in_range` appears when the inflow has declared errors and no alternatives were passed, and `pump_curve_not_corrected` with any pump. `inflow_diagnostics` holds the diagnostics of the inflow received, unchanged, and not those of the alternatives. Records are frozen.
 
 ## Rejections
 
-`annulus_not_laminar`, `critical_flow`, `fluid_outside_grid`, `gas_properties_required`, `gas_with_rods`, `incomplete_fluid_grid`, `invalid_fluid`, `invalid_inflow`, `invalid_outflow`, `invalid_pressure`, `invalid_pump`, `invalid_rate`, `invalid_section`, `invalid_station`, `invalid_test`, `invalid_tolerance`, `no_common_rates`, `numeric_range`, `outside_gas_evidence`, `step_not_converged`. Each carries the field, and the value, unit and limit where they apply. `inflow_corners` can also raise the rejections of `well.calibrate_inflow`.
+`annulus_not_laminar`, `fluid_outside_grid`, `incomplete_fluid_grid`, `invalid_fluid`, `invalid_inflow`, `invalid_outflow`, `invalid_pressure`, `invalid_pump`, `invalid_rate`, `invalid_section`, `invalid_station`, `invalid_test`, `invalid_tolerance`, `no_common_rates`, `numeric_range`, `step_not_converged`. The experimental function adds `critical_flow`, `gas_properties_required`, `gas_with_rods` and `outside_gas_evidence`. Each carries the field, and the value, unit and limit where they apply. `inflow_corners` can also raise the rejections of `well.calibrate_inflow`.
 
 ## Cases and acceptance
 
-[Published cases](cases/tubing-flow.json) hold printed inputs, answers and measurements, and the reason for each tolerance. [The tests](../tests/test_tubing.py) run them, with constructed curves whose crossings are known by hand. [The evaluation](../evaluation/evaluate_tubing_flow.py) measures the errors below, with `--wells 250` for the step. [The acceptance cases](../evaluation/evaluate_tubing_promotion.py) go through `wellkit.call` and JSON.
+[Published cases](cases/tubing-flow.json) hold printed inputs, answers and measurements, and the reason for each tolerance. [The tests](../tests/test_tubing.py) run them, with constructed curves whose crossings are known by hand. [The evaluation](../evaluation/evaluate_tubing_flow.py) measures the errors below, with `--wells 250` for the step. [The acceptance cases](../evaluation/evaluate_tubing_promotion.py) of the stable functions go through `wellkit.call` and JSON, and check that gas is refused there.
+
+The rows with gas measure the experimental function and support no stable result. The natural flow example does not use it: its outflow is the printed curve, as a user would supply it, and `operating_points` calculates no pressure along that tubing.
 
 | Case | Result |
 | --- | --- |
@@ -109,7 +115,7 @@ The declared range solves every combination of the nominal inflow and its altern
 | Three Forties wells, pressure drop with assumed fluid correlations | +1.5 to +6.1 % |
 | Deviated 33 °API well, 2.44 in, assumed temperatures and fluid correlations | +2.0 and +4.8 % |
 | Vertical 23 °API well, 2.99 in, the same | -15 % at the hottest assumption, refused at the others |
-| Natural flow example after Mach and coauthors | 872 STB/d, as printed |
+| Natural flow example after Mach and coauthors, printed outflow | 872 STB/d, as printed |
 | Two printed pump and pipe systems | 0.0925 against 0.0926 m3/s printed, and 0.285 as printed |
 | Step error where the flow pattern switches, 250 random wells | true error at most 0.28 of the reported one |
 | Synthetic heavy oil, liquid only, against a closed form | true error below the reported step error |
@@ -118,7 +124,7 @@ No printed case of a laminar well in units of pressure was found, so laminar fri
 
 The measured wells of 2.44 and 2.99 in are the only ones here in tubing of common size with oil and gas. Their source prints pressures by depth and the fluid at the wellhead, and no temperature. The comparison assumes three pairs of temperatures, from 100 and 140 °F to 150 and 180 °F, and takes solution gas, volume and viscosity from correlations. The vertical well prints 13.09 cP at the wellhead, so with its own viscosity it is refused. At commit 39515ab, which still had an option to calculate outside the evidence, its drop came out 9 to 15 % low over the three pairs, and that of the deviated well 2 to 7 % high. Beggs and Brill as that source prints it for the deviated well is 3.5 % low.
 
-The worked example of Beggs and Brill is horizontal and 16 in wide, so the public function refuses it and the test runs the private function that holds the equations. The vertical measurements check the inclination correction only as part of the total gradient. The report prints neither the pressure nor the fluid properties of those runs. The comparison takes the gradient at 14.7 psia, with water and air at 60 degF.
+The worked example of Beggs and Brill is horizontal and 16 in wide, so `gas_tubing_pressure` refuses it and the test runs the private function that holds the equations. The vertical measurements check the inclination correction only as part of the total gradient. The report prints neither the pressure nor the fluid properties of those runs. The comparison takes the gradient at 14.7 psia, with water and air at 60 degF.
 
 The correlation fails in two separate places in those runs. Where the liquid is slower than 0.2 m/s and the gas faster than 1 m/s, 19 runs, its mean absolute error is 28 %, and in the 3.82 in pipe all six are low, by 32 % on average. Where acceleration is more than a fifth of the total, 12 runs, it can be far too high, up to 87 %. That second share is a feature of a test near the atmosphere. Both are named in `diagnostics`.
 

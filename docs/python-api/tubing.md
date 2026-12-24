@@ -1,6 +1,6 @@
 # Tubing pressure and operating points: `wellkit.tubing`
 
-Every function and record is stable, in Python and `wellkit.call`. The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
+Every function and record is stable, in Python and `wellkit.call`, except `gas_tubing_pressure` and its records, which are [experimental](#free-gas-experimental). The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
 
 Units are in the names. Pressures are absolute. Depth along the hole (`md_ft`) sets friction and true vertical depth (`tvd_ft`) sets weight.
 
@@ -9,25 +9,17 @@ Units are in the names. Pressures are absolute. Depth along the hole (`md_ft`) s
 - `Station` is a depth with its flowing temperature. You declare the temperature: the library calculates no heat loss.
 - `TubingSection` is a length of one diameter and roughness, with an optional centred rod string.
 - `FluidPoint` is the fluid at one temperature and pressure. Give one for every pair of the temperatures and pressures you choose, wide enough to cover the well.
-- `tubing_pressure(stations, sections, fluid, *, liquid_rate_stb_day, wellhead_pressure_psia, step_tolerance_psi)` returns `TubingPressure`: the pressure at the lower end, its gravity, friction and acceleration parts, the error of the step and a profile of `ProfilePoint`.
+- `tubing_pressure(stations, sections, fluid, *, liquid_rate_stb_day, wellhead_pressure_psia, step_tolerance_psi)` returns `TubingPressure`: the pressure at the lower end, its gravity and friction parts, the error of the step and a profile of `ProfilePoint`.
 
 A blend of oil and diluent enters as the density and viscosity of the blend. An emulsion enters as its own viscosity. The library does not estimate it from the water cut, and that viscosity can be many times that of the oil.
 
 Between Reynolds numbers of 2100 and 4000 friction has no established equation. `bottom_pressure_low_psia` then gives the laminar answer and `bottom_pressure_psia` the turbulent one.
 
-With free gas the method is Beggs and Brill. It answers only where it has been compared with measurements, and refuses the rest with `outside_gas_evidence`:
-
-- liquid viscosity up to 6.557 cP
-- tubing of 1 to 11.7 in
-- liquid up to 14.3 ft/s and gas up to 98 ft/s, each as if it flowed alone
-
-**A heavy oil with free gas has no answer here.** No measurement was found that says how wrong it would be. If you have a pressure curve from another source, pass it to `operating_points` as `outflow`.
-
-`diagnostics` names two places inside those ranges where the error was largest: `slow_liquid_under_fast_gas` and `large_acceleration`.
+`tubing_pressure` is for liquid without free gas, and cannot tell whether yours has any. Compare the pressures of `profile` with the bubblepoint. Below it, gas makes the column lighter and the flow faster, and this pressure is not that of the well.
 
 ## Operating points
 
-- `OutflowPoint` is the pressure the tubing needs at one rate, with optional low and high ends. Build it from `tubing_pressure` or from your own curve.
+- `OutflowPoint` is the pressure the tubing needs at one rate, with optional low and high ends. Build it from `tubing_pressure` or, for a well with free gas, from your own curve.
 - `PumpPoint` is the rate that a pump delivers while it adds one pressure, with optional ends. The rate is in stock-tank barrels. See [the pump curve](#the-pump-curve).
 - `inflow_corners` takes the arguments of `well.calibrate_inflow` and returns the inflow at each combination of the ends of your declared errors: always eight, equal where an error is 0. Each keeps the `diagnostics` of the declared calibration, so they do not say that you declared no error. It has the [limits of the inflow](well.md#what-it-does-not-tell-you), and the corners are not probabilities.
 - `operating_points(inflow, outflow, *, inflow_to_node_psi, pressure_tolerance_psi, pump=None, inflow_alternatives=())` returns `OperatingPoints`: every `Crossing` with its stability, or the status that says why there is none, and an `OperatingRange` over your declared errors. `pressure_tolerance_psi` is the error of the outflow as calculated: pass the `step_tolerance_psi` you used. Curves that touch within it give one neutral crossing, with the rates between which they stay that close: two crossings nearer than that are merged. Both tolerances are at most 1 psi. Put a larger error of the outflow in its low and high ends.
@@ -46,7 +38,26 @@ You give the curve of one pump at one speed, in stock-tank barrels of liquid. A 
 
 The answer balances the curve as you gave it. It does not correct it for the intake pressure found, viscosity, speed or wear, and says so with `pump_curve_not_corrected`.
 
+## Free gas, experimental
+
+`gas_tubing_pressure` takes the arguments of `tubing_pressure`, with a `GasFluidPoint` for each `FluidPoint`, and returns `GasTubingPressure`, with a profile of `GasProfilePoint`. It works only in Python and may change in any minor release. It warns when first accessed, and `wellkit.call` refuses it.
+
+The method is Beggs and Brill. It refuses with `outside_gas_evidence` whatever leaves these ranges:
+
+- liquid viscosity up to 6.557 cP
+- tubing of 1 to 11.7 in
+- liquid up to 14.3 ft/s and gas up to 98 ft/s, each as if it flowed alone
+
+**A heavy oil with free gas has no answer here.** No measurement was found that says how wrong it would be. If you have a pressure curve from another source, pass it to `operating_points` as `outflow`.
+
+The ranges join separate sets of measurements, so a well inside them can still be far from any. Read `diagnostics`:
+
+- `tubing_size_rests_on_one_well`: gas flows in tubing between 1.5 and 3.82 in, which holds the common sizes. One measured well supports the answer there.
+- `slow_liquid_under_fast_gas` and `large_acceleration`: the measured error was largest here.
+
 ## Measured error
+
+The rows with gas are those of the experimental function.
 
 | Case | Error |
 | --- | --- |
@@ -76,4 +87,4 @@ With gas, expect errors of tens of percent. They are largest where little liquid
 
 ## Rejections
 
-Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. The codes are listed in the [specification](../../specs/tubing-flow.md#rejections).
+Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. Those of stable and experimental functions are listed in the [specification](../../specs/tubing-flow.md#rejections).

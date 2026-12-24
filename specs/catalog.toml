@@ -203,6 +203,10 @@ schema = 1
 "statistical_decline.PowerLoss" = "stable"
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
+"tubing.GasFluidPoint" = "experimental"
+"tubing.GasProfilePoint" = "experimental"
+"tubing.GasTubingPressure" = "experimental"
+"tubing.gas_tubing_pressure" = "experimental"
 "pcp.CurveBalance" = "experimental"
 "pcp.OperatingCheck" = "experimental"
 "pcp.ReadingEffect" = "experimental"
@@ -532,7 +536,7 @@ contracts = ["well-inflow"]
 [workflows.tubing_operating_point]
 purpose = "Pressure along the production tubing, and where the well and its pump balance it"
 example = "examples/tubing_operating_point.py"
-routes = ["tubing.Station", "tubing.TubingSection", "tubing.FluidPoint", "tubing.tubing_pressure", "tubing.OutflowPoint", "tubing.PumpPoint", "tubing.inflow_corners", "tubing.operating_points"]
+routes = ["tubing.Station", "tubing.TubingSection", "tubing.FluidPoint", "tubing.tubing_pressure", "tubing.gas_tubing_pressure", "tubing.OutflowPoint", "tubing.PumpPoint", "tubing.inflow_corners", "tubing.operating_points"]
 contracts = ["tubing-flow"]
 
 [workflows.water_diagnostics]
