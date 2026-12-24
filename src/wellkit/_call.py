@@ -9,7 +9,7 @@ from typing import cast, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, diagnostics, diluent, fluids, multiphase, patterns, pcp
 from . import production, production_clock, ratio_fit, reservoir, series, spatial
-from . import statistical_decline, sweep, typewell
+from . import statistical_decline, sweep, tubing, typewell, well
 from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._kernels.pvt.water_state import water_viscosity_kestin
@@ -128,6 +128,7 @@ _OPERATIONS = {
     "sweep.isolated_radial_partition": (sweep.isolated_radial_partition, 1),
     "sweep.radial_travel_time": (sweep.radial_travel_time, 1),
     "sweep.trace": (sweep.trace, 1),
+    "tubing.inflow_corners": (tubing.inflow_corners, 1),
     "typewell.align": (typewell.align, 1),
     "typewell.cohort_volumes": (typewell.cohort_volumes, 1),
     "typewell.empirical_cdf": (typewell.empirical_cdf, 1),
@@ -135,6 +136,10 @@ _OPERATIONS = {
     "typewell.fit_normal_cdf": (typewell.fit_normal_cdf, 1),
     "typewell.forecast_p50": (typewell.forecast_p50, 1),
     "typewell.monthly_percentiles": (typewell.monthly_percentiles, 1),
+    "well.annulus_pressure": (well.annulus_pressure, 1),
+    "well.annulus_pressure_two_levels": (well.annulus_pressure_two_levels, 1),
+    "well.calibrate_inflow": (well.calibrate_inflow, 1),
+    "well.inflow_rate": (well.inflow_rate, 1),
 }
 
 # Provide wire hints for parameters whose Python signatures predate annotations.

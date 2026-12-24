@@ -54,7 +54,7 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 | Nivel del módulo | Módulos | Compatibilidad |
 | --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
+| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
 | Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Contiene nombres estables y experimentales. Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
 [Las propiedades del petróleo negro](docs/python-api/fluids.md#oil),

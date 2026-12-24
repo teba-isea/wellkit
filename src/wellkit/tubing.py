@@ -11,23 +11,15 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from itertools import product
 from math import ceil, exp, inf, isfinite, log
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
-from . import well as _well
 from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradient,
                               beggs_brill_gradient, bisect, concave_top,
                               inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
 from ._kernels.well import drawdown_shape_psi
 from ._validation import _iterable
 from ._warnings import _warn_on_experimental_exports
-from .well import _number, _rejection
-
-if TYPE_CHECKING:
-    from .well import Inflow, WellTest, calibrate_inflow
-else:
-    # The experimental warning of wellkit.well is for the access of the caller, not for this one.
-    Inflow, WellTest, calibrate_inflow = (
-        vars(_well)[name] for name in ("Inflow", "WellTest", "calibrate_inflow"))
+from .well import Inflow, WellTest, _number, _rejection, calibrate_inflow
 
 __stability__ = "experimental"
 
@@ -573,13 +565,19 @@ def inflow_corners(tests: Iterable[WellTest], *, reservoir_pressure_psia: float,
     Pass the result to ``operating_points`` as ``inflow_alternatives``. The arguments are those
     of ``well.calibrate_inflow``. The two ends that function reports are ranges of the maximum
     rate, and at a higher flowing pressure other combinations can reach further.
+
+    There are always eight, equal to each other for the errors declared as 0. In each, ``low`` and
+    ``high`` equal the middle value and ``diagnostics`` holds the codes of the inflow with the
+    declared errors. Every test moves to the same end: errors that differ between tests, the
+    bubblepoint and the choice of curve are not covered.
     """
     rows = _records(tests, WellTest, "tests", "invalid_test", 1)
-    calibrate_inflow(rows, reservoir_pressure_psia=reservoir_pressure_psia,
-                     bubblepoint_pressure_psia=bubblepoint_pressure_psia,
-                     reservoir_pressure_uncertainty_psi=reservoir_pressure_uncertainty_psi,
-                     bottomhole_pressure_uncertainty_psi=bottomhole_pressure_uncertainty_psi,
-                     rate_uncertainty_fraction=rate_uncertainty_fraction)
+    declared = calibrate_inflow(
+        rows, reservoir_pressure_psia=reservoir_pressure_psia,
+        bubblepoint_pressure_psia=bubblepoint_pressure_psia,
+        reservoir_pressure_uncertainty_psi=reservoir_pressure_uncertainty_psi,
+        bottomhole_pressure_uncertainty_psi=bottomhole_pressure_uncertainty_psi,
+        rate_uncertainty_fraction=rate_uncertainty_fraction)
     corners = []
     for reservoir, bottomhole, factor in product((-1, 1), repeat=3):
         shift = bottomhole * bottomhole_pressure_uncertainty_psi
@@ -587,12 +585,14 @@ def inflow_corners(tests: Iterable[WellTest], *, reservoir_pressure_psia: float,
             row, bottomhole_pressure_psia=max(row.bottomhole_pressure_psia + shift, 0.0),
             liquid_rate_stb_day=row.liquid_rate_stb_day
             * (1 + factor * rate_uncertainty_fraction)) for row in rows)
-        corners.append(calibrate_inflow(
+        corner = calibrate_inflow(
             moved, reservoir_pressure_psia=(
                 reservoir_pressure_psia + reservoir * reservoir_pressure_uncertainty_psi),
             bubblepoint_pressure_psia=bubblepoint_pressure_psia,
             reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
-            rate_uncertainty_fraction=0))
+            rate_uncertainty_fraction=0)
+        # A corner is solved without errors: its own codes would say that none was declared.
+        corners.append(replace(corner, diagnostics=declared.diagnostics))
     return tuple(corners)
 
 
@@ -901,5 +901,7 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
         neutral_rate_low_stb_day=touch and touch[0],
         neutral_rate_high_stb_day=touch and touch[1])
 
+
+inflow_corners.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)
