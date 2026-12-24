@@ -178,10 +178,10 @@ def test_z_is_continuous_where_the_correlation_starts():
     assert columns[1] == pytest.approx(columns[0], rel=1e-6)
 
 
-def _column(gravity, temperature_f, casing_psig, length_ft=1000):
+def _column(gravity, temperature_f, casing_psig, length_ft=1000, impurities=None):
     return well.annulus_pressure(
         _level(casing_psig, length_ft), gas=well.AnnulusGas(
-            gravity, temperature_f, temperature_f, length_ft), depth_tvd_ft=length_ft,
+            gravity, temperature_f, temperature_f, length_ft, impurities), depth_tvd_ft=length_ft,
         intake_tvd_ft=length_ft, oil_gradient_psi_per_ft=0.4, effective_oil_fraction=1)
 
 
@@ -192,6 +192,33 @@ def test_a_gas_heavier_than_the_measured_ones_is_refused_with_its_gradient():
     assert caught.value.code == "gas_outside_range"
     assert caught.value.context["unit"] == "psi/ft"
     assert caught.value.context["value"] > caught.value.context["limit"] == 0.010
+    assert caught.value.context["tier"] == "any_gas"
+
+
+@pytest.mark.parametrize("outside", [
+    {"gravity": 0.621}, {"temperature_f": 64.9}, {"impurities": 0.021}, {"impurities": None}],
+    ids=str)
+def test_a_lean_gas_passes_the_limit_for_any_gas_only_with_every_condition(outside):
+    edge = dict(gravity=0.62, temperature_f=65, casing_psig=1500, impurities=0.02)
+    assert _column(**edge).diagnostics == ()
+    with pytest.raises(WellkitError) as caught:
+        _column(**{**edge, **outside})
+    assert caught.value.code == "gas_outside_range"
+    assert caught.value.context["tier"] == "any_gas"
+
+
+def test_the_declared_fraction_changes_no_number():
+    assert _column(0.6, 80, 300, impurities=0).gas_column_psi == _column(0.6, 80, 300).gas_column_psi
+
+
+def test_a_lean_gas_past_the_highest_pressure_with_a_z_is_refused():
+    with pytest.raises(WellkitError) as caught:
+        _column(0.6, 80, 10200, impurities=0)
+    assert caught.value.code == "gas_outside_range"
+    context = caught.value.context
+    # 15 times the pseudocritical pressure of McCain, 756.8 - 131 G - 3.6 G^2.
+    assert context["limit"] == pytest.approx(15 * (756.8 - 131 * 0.6 - 3.6 * 0.36))
+    assert (context["tier"], context["unit"]) == ("lean_gas", "psia")
 
 
 def test_methane_is_accepted_and_a_gas_that_may_condense_is_named():
@@ -233,6 +260,7 @@ def test_gauge_and_absolute_readings_agree_and_tubing_does_not_enter():
     ("invalid_date", lambda: _level(100, 3000, date="2026-01-15")),
     ("invalid_depth", lambda: _level(100, float("nan"))),
     ("invalid_gas_gravity", lambda: replace(GAS, gas_specific_gravity=0.5)),
+    ("invalid_fraction", lambda: replace(GAS, co2_h2s_n2_mole_fraction=3)),
     ("invalid_temperature", lambda: replace(GAS, deep_temperature_f=float("inf"))),
     ("invalid_gas", lambda: well.annulus_pressure(
         _level(100, 3000), gas=0.8, depth_tvd_ft=3500, intake_tvd_ft=3500,

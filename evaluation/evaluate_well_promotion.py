@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 GAS = json.loads((ROOT / "specs/cases/annulus-gas-column.json").read_text(encoding="utf-8"))
 INFLOW = json.loads((ROOT / "specs/cases/well-inflow.json").read_text(encoding="utf-8"))
 ATMOSPHERE = 14.7
-GRADIENT_LIMIT = 0.010  # psi/ft
+GRADIENT_LIMIT = 0.010  # psi/ft, for any gas
+LEAN = {"gravity": 0.62, "impurities": 0.02, "coldest_f": 65}  # held to a reduced pressure of 15
 DAY = date(2026, 1, 15)
 # One psi of a gas of molar mass 28.9647 g per gravity unit: R = 8.314462618 J/(mol K),
 # standard gravity 9.80665 m/s2, 0.3048 m per ft and 1.8 R per K.
@@ -65,10 +66,10 @@ def survey(casing_psi, level_ft, basis="gauge"):
         casing_pressure_basis=basis, atmospheric_pressure_psia=ATMOSPHERE))
 
 
-def gas(gravity, surface_f=80, deep_f=230, deep_ft=10000):
+def gas(gravity, surface_f=80, deep_f=230, deep_ft=10000, impurities=None):
     return survives(well.AnnulusGas(
         gas_specific_gravity=gravity, surface_temperature_f=surface_f, deep_temperature_f=deep_f,
-        deep_temperature_tvd_ft=deep_ft))
+        deep_temperature_tvd_ft=deep_ft, co2_h2s_n2_mole_fraction=impurities))
 
 
 def column(casing_psi, length_ft, annulus_gas, basis="gauge", refused=False):
@@ -100,7 +101,7 @@ def check_pumping_wells():
 
 
 def check_deep_gas_wells():
-    """They hold the equation and Z far above the accepted gradient, and Wellkit refuses them."""
+    """One is a lean gas. The other is outside both ranges and holds only the equation and Z."""
     for case in GAS["deep_gas_wells"]["cases"]:
         top, depth = case["wellhead_pressure_psia"], case["depth_ft"]
         described = (case["gas_specific_gravity"], case["surface_temperature_f"],
@@ -108,8 +109,16 @@ def check_deep_gas_wells():
         expected = case["pressure_psia"] - top
         printed((expected, expected * case["column_tolerance_fraction"]),
                 integrated(top, depth, *described))
-        assert column(top, depth, gas(*described), "absolute", refused=True)["code"] == (
-            "gas_outside_range")
+        # The source gives no composition: the fraction of zero is an assumption of this check.
+        for impurities in (None, 0):
+            answer = (top, depth, gas(*described, impurities=impurities), "absolute")
+            if case["accepted"] and impurities == 0:
+                printed((expected, expected * case["column_tolerance_fraction"]),
+                        column(*answer).gas_column_psi)
+            else:
+                refused = column(*answer, refused=True)
+                assert refused["code"] == "gas_outside_range"
+                assert refused["context"]["tier"] == "any_gas"
 
 
 def check_equation_by_hand():
@@ -126,6 +135,44 @@ def check_equation_by_hand():
         printed((value, case["tolerance_psi"]), computed)
 
 
+def check_lean_gas():
+    """At the corner of the lean range every error is the published one and within 5 percent."""
+    reference = GAS["lean_gas"]
+    tolerance = GAS["equation_of_state"]["error_tolerance_points"]
+
+    def compare(expected, error, *request):
+        if error is None:
+            answer = column(*request, refused=True)
+            assert answer["code"] == "gas_outside_range" and answer["context"]["tier"] == "lean_gas"
+            return
+        answer = column(*request)
+        found = 100 * (answer.gas_column_psi / expected - 1)
+        assert abs(found - error) <= tolerance, (request, found, error)
+        assert abs(found) <= reference["largest_error_percent"], (request, found)
+        assert answer.diagnostics == ()  # all of these gases are single phase at 65 F and above
+
+    for mixture in reference["gases"]:
+        gravity, impurities = mixture["gas_specific_gravity"], mixture["co2_h2s_n2_mole_fraction"]
+        for surface, rise, casing, length, expected, error in mixture["columns"]:
+            compare(expected, error, casing, length, gas(
+                gravity, surface, surface + rise * length / 100, length, impurities))
+        for temperature, pressure, expected, error in mixture["states"]:
+            compare(expected, error, pressure, 1,
+                    gas(gravity, temperature, temperature, 1, impurities), "absolute")
+
+
+def check_lean_limits():
+    """Each condition alone sends the gas back to the limit for any gas."""
+    edge = (LEAN["gravity"], LEAN["coldest_f"], 215, 10000, LEAN["impurities"])
+    assert column(1500, 10000, gas(*edge)).gas_column_psi > 0
+    for changed in ((0.621, *edge[1:]), (edge[0], 64.9, *edge[2:]), (*edge[:4], 0.021),
+                    (*edge[:4], None), (edge[0], 215, 64.9, *edge[3:])):
+        answer = column(1500, 10000, gas(*changed), refused=True)
+        assert answer["code"] == "gas_outside_range" and answer["context"]["tier"] == "any_gas"
+        assert answer["context"]["limit"] == GRADIENT_LIMIT
+        assert "lean gas range" in answer["message"]
+
+
 def check_equation_of_state():
     """Every published error is reproduced to 0.1 point, and the rest is refused."""
     reference = GAS["equation_of_state"]
@@ -136,6 +183,7 @@ def check_equation_of_state():
             answer = column(*request, refused=True)
             assert answer["code"] == "gas_outside_range", answer
             assert answer["context"]["value"] > answer["context"]["limit"] == GRADIENT_LIMIT
+            assert answer["context"]["tier"] == "any_gas"
             return None
         answer = column(*request)
         found = 100 * (answer.gas_column_psi / expected - 1)
@@ -237,6 +285,30 @@ def check_integration():
                 past = column(1.1 * high, length, gas(*described), "absolute", refused=True)
                 assert past["code"] == "gas_outside_range" and past["field"] == "casing_pressure_psi"
                 assert past["context"]["unit"] == "psi/ft"
+
+
+def check_lean_integration():
+    """The same agreement for lean gas, up to the highest pressure that has a Z."""
+    for gravity in (0.55, LEAN["gravity"]):
+        critical_psia, critical_r = pseudocriticals(gravity)
+        highest, hot = 15 * critical_psia, 3 * critical_r - 459.67 - 1e-6
+        for surface, deep in ((65, 65), (65, hot), (hot, hot), (hot, 65)):
+            for length in (3000, 30000):
+                described = (gravity, surface, deep, length)
+                low, high = ATMOSPHERE, highest
+                for _ in range(12):
+                    middle = (low + high) / 2
+                    low, high = (middle, high) if traced(
+                        middle, length, *described)[0][-1] < highest else (low, middle)
+                lean = gas(*described, impurities=0)
+                for casing in (1515, 0.98 * low):
+                    expected = integrated(casing, length, *described)
+                    found = column(casing, length, lean, "absolute").gas_column_psi
+                    assert isclose(found, expected, rel_tol=1e-5), (described, casing, found, expected)
+                past = column(1.02 * high, length, lean, "absolute", refused=True)
+                assert past["code"] == "gas_outside_range" and past["field"] == "casing_pressure_psi"
+                assert past["context"]["tier"] == "lean_gas" and past["context"]["unit"] == "psia"
+                assert isclose(past["context"]["limit"], highest)
 
 
 def check_printed_liquid_columns():
@@ -360,8 +432,11 @@ def main():
     check_deep_gas_wells()
     check_equation_by_hand()
     check_equation_of_state()
+    check_lean_gas()
+    check_lean_limits()
     check_condensation()
     check_integration()
+    check_lean_integration()
     check_printed_liquid_columns()
     check_two_levels_by_hand()
     check_inflow()
