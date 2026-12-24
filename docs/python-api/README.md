@@ -26,7 +26,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, and net crude | [diluent.md](diluent.md) |
 | `wellkit.tubing` | Pressure along the production tubing and the rates where well, pump and tubing balance | [tubing.md](tubing.md) |
 | `wellkit.connectivity` | Which injectors support which producers, from rate histories (experimental) | [connectivity.md](connectivity.md) |
-| `wellkit.waterflood` | How water displaces oil along a line: front, breakthrough, recovery and water cut (experimental) | [waterflood.md](waterflood.md) |
+| `wellkit.waterflood` | How water displaces oil along a line: front, breakthrough, recovery and water cut | [waterflood.md](waterflood.md) |
 
 The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md).
 

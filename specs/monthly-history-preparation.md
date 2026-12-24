@@ -79,7 +79,8 @@ are averages over coverage and do not locate production inside it.
 
 ## Optional interpolation
 
-This step is experimental and remains a project rule without field evidence.
+This step is experimental. It is a rule of Wellkit, so it needs [field data](../docs/stability.md#evidence),
+and only [one field](#field-evidence-for-interpolation) has tested it.
 `interpolate_monthly_history(rows, *, interpolation)` takes consecutive rows
 from `prepare_monthly_history` and returns one `InterpolatedHistoryRow` for
 each: `observed` (the unchanged row), `estimate` and
@@ -137,6 +138,27 @@ for positive production and does not quantify uncertainty, resolve within-month
 ordering, or identify operating events. Keep validation target months with
 measured zero deliveries. Treat missing, incomplete, and revised target totals
 according to the stated release date.
+
+### Field evidence for interpolation
+
+On 2026-12-24 a trial outside this repository hid 172 months of six wellbores of the Volve field
+and interpolated them. The median error was 4.4 % and the mean +3.8 %, and 90 % of the errors were
+within 20.8 %. Repeating the last active rate had a median error of 10.1 %. The data are
+[Equinor's](https://www.equinor.com/energy/volve-data-sharing), under its own open licence, and are
+not in this repository.
+
+**What is missing:** the same test, with its rules fixed beforehand, on a second field. It needs
+monthly volumes and days on production by well, with a licence that allows it. The best candidate
+found is the [MSEEL gas production data](https://edx.netl.doe.gov/dataset/mseel-mip-production). It
+does not qualify yet:
+
+- It gives no time on production. Counting days with gas cannot tell a closed day from lost data.
+- Its page shows both "Creative Commons Attribution" and "License Not Specified".
+- Its daily series have missing and repeated dates.
+- The state's monthly volumes for the same wells disagree with it in some months and state no licence.
+
+No test was run on it. The daily data of the UK regulator were not checked. The function is planned
+to move unchanged to a separate preview package before 1.0.
 
 ## Relationship to statistical decline
 

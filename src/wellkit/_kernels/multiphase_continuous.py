@@ -50,12 +50,12 @@ def _log_quotient(value, reference):
 
 def _ratio(spec, kind, start, end, *, productive=False, active_age=None):
     name, unit = kind.lower(), _RATIO_UNITS[kind]
-    if not isinstance(spec, (mp.ConstantRatio, mp._PowerRatio)):
+    if not isinstance(spec, (mp.ConstantRatio, mp.PowerRatio)):
         raise _ValueRejection("invalid_ratio", name, type(spec).__name__,
                               f"a ConstantRatio or PowerRatio in {unit}", unit="")
     if type(spec.kind) is not str or spec.kind != kind:
         raise _ValueRejection("incompatible_ratio", f"{name}.kind", mp._given(spec.kind), kind, unit="")
-    power = isinstance(spec, mp._PowerRatio)
+    power = isinstance(spec, mp.PowerRatio)
     value = mp._checked(spec.value, f"{name}.value", "invalid_ratio",
                         f"a finite ratio {'above 0' if power else 'of 0 or more'} in {unit}",
                         unit=unit, strict=power)
@@ -516,7 +516,7 @@ def forecast(primary, start, horizon, hydrocarbon, water, gas_basis, availabilit
     if horizon <= start:
         raise _ValueRejection("invalid_interval", "horizon", horizon,
                               f"a month after start {start}", unit="")
-    if not isinstance(primary, mp._PrimaryCurve):
+    if not isinstance(primary, mp.PrimaryCurve):
         raise _ValueRejection("invalid_primary", "primary", type(primary).__name__,
                               "a PrimaryCurve with its rate unit", unit="")
     expected = "scf/day" if is_gas else "STB/day"

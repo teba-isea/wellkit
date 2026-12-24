@@ -134,6 +134,7 @@ schema = 1
 "diluent.diluent_for_api" = 1
 "diluent.diluent_for_viscosity" = 1
 "diluent.net_crude" = 1
+"waterflood.linear_waterflood" = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
@@ -148,8 +149,8 @@ schema = 1
 "spatial" = "stable"
 "sweep" = "stable"
 "patterns" = "stable"
-"multiphase" = "experimental"
-"ratio_fit" = "experimental"
+"multiphase" = "stable"
+"ratio_fit" = "stable"
 "production_clock" = "experimental"
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
@@ -159,7 +160,7 @@ schema = 1
 "pcp" = "stable"
 "diluent" = "stable"
 "connectivity" = "experimental"
-"waterflood" = "experimental"
+"waterflood" = "stable"
 
 [stability.exports]
 "production.AssumedDeclineForecast" = "experimental"
@@ -239,35 +240,6 @@ schema = 1
 "reservoir.radial_rate" = "stable"
 "reservoir.radial_surface_rate" = "stable"
 "sweep.Anisotropic" = "experimental"
-"multiphase.ConstantRatio" = "stable"
-"multiphase.ContinuousForecast" = "stable"
-"multiphase.GasMonthlyVolume" = "stable"
-"multiphase.GasStandard" = "stable"
-"multiphase.MonthlyRatio" = "stable"
-"multiphase.MonthlyRatios" = "stable"
-"multiphase.PhaseForecast" = "stable"
-"multiphase.PhaseForecastRow" = "stable"
-"multiphase.PhaseVolume" = "stable"
-"multiphase.PrimaryCurve" = "stable"
-"multiphase.forecast_gas" = "stable"
-"multiphase.forecast_gas_continuous" = "stable"
-"multiphase.forecast_oil" = "stable"
-"multiphase.forecast_oil_continuous" = "stable"
-"multiphase.water_cut" = "stable"
-"ratio_fit.ProjectedMonthlyRatios" = "stable"
-"ratio_fit.RatioCandidate" = "stable"
-"ratio_fit.RatioComparison" = "stable"
-"ratio_fit.RatioCurveOutcome" = "stable"
-"ratio_fit.RatioEvaluationMonth" = "stable"
-"ratio_fit.RatioExclusion" = "stable"
-"ratio_fit.RatioFit" = "stable"
-"ratio_fit.RatioHistory" = "stable"
-"ratio_fit.RatioObservation" = "stable"
-"ratio_fit.RatioPrediction" = "stable"
-"ratio_fit.compare_monthly_ratio_fits" = "stable"
-"ratio_fit.derive_monthly_ratios" = "stable"
-"ratio_fit.fit_monthly_ratio" = "stable"
-"ratio_fit.project_monthly_ratios" = "stable"
 "production_clock.ForecastClock" = "stable"
 "production_clock.Interruption" = "stable"
 "production_clock.IntervalHistoryRow" = "stable"
@@ -313,8 +285,8 @@ schema = 1
 "reservoir.productivity" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
-"multiphase.forecast_gas_continuous" = ["With `PowerRatio`", "With `SegmentedTHM` or `SmoothTHM`"]
-"multiphase.forecast_oil_continuous" = ["With `PowerRatio`", "With `SegmentedTHM` or `SmoothTHM`"]
+"multiphase.forecast_gas_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
+"multiphase.forecast_oil_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
 "statistical_decline.objective" = ["With `Prior`"]
 # end generated stability
 

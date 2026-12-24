@@ -1,6 +1,6 @@
 # Linear waterflood: `wellkit.waterflood`
 
-Experimental. It may change in any minor release: no measured flood above an oil to water viscosity ratio of 30 has checked it. The equations, sources and cases are in the [specification](../../specs/linear-waterflood.md). [`examples/linear_waterflood.py`](../../examples/linear_waterflood.py) compares a 2 cP oil with a 300 cP oil in the same rock.
+Stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-values). No measured flood above an oil to water viscosity ratio of 30 has checked it, and no measured flood with a stable front. The equations, sources and cases are in the [specification](../../specs/linear-waterflood.md). [`examples/linear_waterflood.py`](../../examples/linear_waterflood.py) compares a 1 cP oil with a 300 cP oil in the same rock.
 
 `linear_waterflood` applies Buckley-Leverett theory with Welge's tangent to one homogeneous, horizontal, linear path. A field recovers less: the result leaves out layers, the well pattern, gravity and capillary pressure.
 
@@ -17,10 +17,10 @@ Put rows close together where water starts to move. With heavy oil the front fal
 
 Each `FloodPoint` gives the recovery, average saturation and water cut after the pore volumes you choose. Read `recovery_reading` first:
 
-- `"estimate"`: the recovery of an ideal linear flood.
+- `"estimate"`: the recovery of an ideal linear flood. The front is stable by both criteria [below](#is-the-front-stable), and the rows of your table resolve it.
 - `"upper_bound"`: the most that the flood could give. Quote the `high` end, not the `value`.
 
-It is `"upper_bound"` when the front is unstable, which is usual with heavy oil, because water fingers ahead of it. Eleven floods of sand packs in one Stanford report show how far the theory can be:
+It is `"upper_bound"` for every other front. With heavy oil the front is usually unstable, because water fingers ahead of it. Eleven floods of sand packs in one Stanford report show how far the theory can be:
 
 | Flood | Oil to water viscosity ratio | Water arrived after, pore volumes | Theory | Theory / measured |
 | --- | --- | --- | --- | --- |
@@ -36,22 +36,22 @@ The `low` and `high` ends cover only the errors you declare. The real recovery o
 
 ## Is the front stable?
 
-`stability` compares two ratios of mobility, behind the front over ahead of it:
+Published work does not agree on when a front is stable. `stability` therefore compares two ratios of mobility, each with a limit of 1. `front_mobility_ratio` is Hagoort's: water and oil at the front, over oil ahead of it. `end_point_mobility_ratio` is water at residual oil, over the same oil.
 
 | Value | Meaning |
 | --- | --- |
 | `"unstable"` | `front_mobility_ratio` is above 1, Hagoort's limit |
 | `"disputed"` | It is 1 or less, but `end_point_mobility_ratio` is above 1 or unknown. Unstable floods have been published in this range |
-| `"stable"` | Both are 1 or less |
+| `"stable"` | Both are 1 or less. Only this front can read `"estimate"` |
 
-With declared errors it is the worst case. The criterion is for homogeneous rock. A streak of high permeability can channel water behind a stable front.
+With declared errors it is the worst case. `"stable"` is no proof: both criteria are disputed, and they are for homogeneous rock. A streak of high permeability can channel water behind a stable front.
 
 ## Warnings
 
 | Code | Meaning |
 | --- | --- |
 | `recovery_overstated_by_unstable_front` | Real recovery is lower and water arrives earlier, by an amount that is not known |
-| `front_stability_disputed` | Published criteria disagree about this front |
+| `front_stability_disputed` | Published criteria disagree about this front, so its recovery is an upper bound |
 | `front_not_resolved_by_table` | The front falls at or below the first row where water moves. Breakthrough can be much earlier. Add rows between the two in `front_between_rows` |
 | `several_fronts` | The curves give more than one jump, listed in `later_fronts`. Check the rows between them for errors of measurement |
 | `relative_permeability_not_measured` | You declared the curves as estimated |

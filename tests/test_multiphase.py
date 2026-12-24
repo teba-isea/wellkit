@@ -166,7 +166,6 @@ def test_numeric_range_errors_for_inputs_intervals_rates_and_cumulative(primary,
 
 
 @pytest.mark.parametrize("request_part,field", [
-    ({"gor": {"wellkit": "0", "type": "multiphase.PowerRatio", "data": {}}}, "gor"),
     ({"primary": {"wellkit": "0", "type": "multiphase.PrimaryCurve", "data": {
         "curve": {"wellkit": "0", "type": "decline.SmoothTHM", "data": {}}}}}, "primary.curve"),
 ])

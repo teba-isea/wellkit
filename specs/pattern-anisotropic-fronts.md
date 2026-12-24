@@ -223,4 +223,5 @@ the package, run `python -m unittest discover -s tests`.
 `sweep.fronts` is stable with `Isotropic()` permeability; its evidence is in
 [multiwell time](pattern-multiwell-time.md#stability-and-evidence). With
 `Anisotropic` it is experimental, see
-[anisotropy](pattern-anisotropy.md#stability-and-evidence).
+[anisotropy](pattern-anisotropy.md#stability-and-evidence), which lists what was searched
+and what is missing.

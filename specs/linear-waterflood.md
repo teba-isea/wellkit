@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-The contract is experimental and implemented as `waterflood.linear_waterflood`. It is experimental for three reasons. No measured flood above an oil to water viscosity ratio of 30.45 has checked it. Published criteria for a stable front disagree. The original papers of the method were not read.
+The contract is stable, in Python and `wellkit.call`, and implemented as `waterflood.linear_waterflood`. Three limits remain. No measured flood above an oil to water viscosity ratio of 30.45 has checked it. Published criteria for a stable front disagree, so the recovery is an estimate only when the front passes both criteria named below, and an upper bound otherwise. The original papers of the method were not read.
 
 It gives the front, breakthrough, recovery and water cut when water displaces oil along one homogeneous, horizontal, linear path. It has no layers, areal sweep, gravity, capillary pressure, free gas or correction for fingers. It recommends no injection.
 
@@ -50,7 +50,9 @@ M  = (krw(1 - Sor)/µw) / (kro(Swi)/µo)
 - `"disputed"`: `Ms ≤ 1` and `M > 1`, or `M` unknown because the table ends while oil flows. Maas et al. report experiments with an unstable front at `Ms < 1`, propose a stricter limit and say that no consensus exists.
 - `"stable"`: both at 1 or less.
 
-`recovery_reading` is `"upper_bound"` for an unstable or unresolved front, and `"estimate"` otherwise.
+`recovery_reading` is `"estimate"` only for a stable front that the table resolves, and `"upper_bound"` otherwise. A front above either limit may finger, and fingers only lower the recovery, so the theory still bounds it from above.
+
+Both criteria are disputed. Maas et al. call the end-point ratio too restrictive, because a flood may not cover the saturations up to the end point, and Hagoort's ratio in doubt, because of the floods above. They also say that their own criterion is necessary and not sufficient. It holds a front stable when `M ≤ α`, or when `Ms < Mα` with `Mα = (1 - α) / (1 - α/M)` and `0 < α < 1`. For `α < M < 1` that `Mα` is above 1, so a front with `Ms ≤ 1` and `M < 1` passes their criterion too. This last step is Wellkit's arithmetic on their equation 22, and `α` is not computed.
 
 The three errors act on one factor of the mobility ratio, from `(1 - eo)/(1 + ew)·(1 - ek)` to `(1 + eo)/(1 - ew)·(1 + ek)`. Recovery falls as the factor rises, so its range is exact at the two ends. Water cut and `Ms` need not follow that order, so 33 values of the factor are swept. Stability is the worst of them.
 
@@ -76,14 +78,16 @@ A row behind the front more than 0.01 of water cut below the envelope of the oth
 
 | Case | Quantity | Printed | Wellkit |
 | --- | --- | --- | --- |
-| PERM 4-3, viscosity ratio 100 | oil at breakthrough, `Ms` | 0.15, 1.40 | 0.148, 1.45 |
-| PERM 4-3, viscosity ratio 10 | oil at breakthrough, `Ms` | 0.35, 0.91 | 0.357, 0.96 |
-| PERM 4-3, viscosity ratio 0.4 | oil at breakthrough, `Ms` | 0.60, 0.15 | 0.600, 0.15 |
+| PERM 4-3, viscosity ratio 100, unstable | oil at breakthrough, `Ms` | 0.15, 1.40 | 0.148, 1.45 |
+| PERM 4-3, viscosity ratio 10, disputed | oil at breakthrough, `Ms` | 0.35, 0.91 | 0.357, 0.96 |
+| PERM 4-3, viscosity ratio 0.4, stable | oil at breakthrough, `Ms` | 0.60, 0.15 | 0.600, 0.15 |
 | PERM 4-2 | front saturation, water cut | 0.46, 0.85 | 0.460, 0.839 |
 | PERM 4-2 | oil after 0.46 to 16.3 pore volumes | 8 values | within 0.005 on 12 rows and 0.001 on 105 |
 | PERM 4-2 | water cut at 8 outlet saturations | 0.8668 to 0.9992 | within 0.001 on 105 rows |
 | OILANY, 2 cP | front, water cut, breakthrough | 0.535, 0.816, 0.349 | same digits |
 | OILANY, 20 cP | front, water cut, breakthrough | 0.3625, 0.625, 0.180 | same digits |
+
+The page prints `M` as 37.50, 3.75 and 0.15 for the three viscosity ratios. Only the last front passes both criteria, so only its recovery reads `"estimate"`.
 
 Three values on the PERM page are not used as printed. In Example 4-3 it gives a water cut of 0.85 at the front of the second case, where its own table has 0.699. In Example 4-2 it prints the coefficient 1.00677, which misses its own table by up to 0.01. With 1.000677 the eleven rows and eight later water cuts agree to four decimals. The slopes it prints for those water cuts are up to 8 % away from the slope of the same equations, so the test takes the slope from the equations.
 
@@ -108,6 +112,8 @@ Miller (1983) flooded unconsolidated sand packs with water at oil to water visco
 | 3/3 | 8.89 | 0.543 | 0.571 | 1.05 |
 | 4/1 | 30.45 | 0.248 | 0.434 | 1.75 |
 | 4/2 | 8.93 | 0.525 | 0.568 | 1.08 |
+
+The four floods with stored curves all have an unstable front, with `Ms` between 1.80 and 3.31. So no measurement here checks an `"estimate"`.
 
 The theory is always late. The shortfall runs from 1.05 to 1.75 at almost the same viscosity ratio, so no correction is offered.
 

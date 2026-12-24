@@ -13,9 +13,9 @@ from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable
-from ._warnings import _warn_experimental, _warn_on_experimental_exports
+from ._warnings import _mark_tiers, _warn_experimental
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "ConstantRatio",
@@ -237,7 +237,17 @@ class PrimaryCurve:
 
 @dataclass(frozen=True)
 class PowerRatio:
-    """Clipped power law with two slopes and a shared anchor at positive age."""
+    """An instantaneous ratio that follows a power law of age, between two limits.
+
+    The ratio is ``value * (age / anchor_days) ** slope``, kept between ``minimum`` and
+    ``maximum``. ``early_slope`` applies before the anchor and ``late_slope`` after it. Age is in
+    days since ``origin``, which must be before the forecast starts. A productive
+    ``ForecastClock`` counts only days on. ``value``, ``minimum`` and ``maximum`` are in
+    the units of ``kind``: scf/STB for GOR, bbl/bbl for WOR and bbl/MMscf for CGR and WGR.
+
+    You give the slopes: nothing here fits them or says that the ratio will keep its trend.
+    With ``maximum=None`` a rising ratio has no limit. The forecast does not say when a limit acts.
+    """
 
     kind: _RatioKind
     origin: date
@@ -271,7 +281,7 @@ def forecast_oil_continuous(
     """
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_inputs(primary, (gor, wor))
+    _warn_experimental_curve(primary)
     return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
                     minimum_rate_bbl_day, clock=clock, is_gas=False)
 
@@ -285,18 +295,14 @@ def forecast_gas_continuous(
     """Integrate standard gas with CGR and WGR in bbl/MMscf."""
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_inputs(primary, (cgr, wgr))
+    _warn_experimental_curve(primary)
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
                     minimum_rate_scf_day, clock=clock, is_gas=True)
 
 
-def _warn_experimental_inputs(primary, ratios):
-    used = []
-    if isinstance(primary, _PrimaryCurve) and isinstance(primary.curve, _THM):
-        used.append(f"a {type(primary.curve).__name__} curve")
-    if any(isinstance(ratio, _PowerRatio) for ratio in ratios):
-        used.append("PowerRatio")
-    for name in used:
+def _warn_experimental_curve(primary):
+    if isinstance(primary, PrimaryCurve) and isinstance(primary.curve, _THM):
+        name = f"a {type(primary.curve).__name__} curve"
         _warn_experimental(f"A continuous forecast with {name} is experimental and may change "
                            "in any minor release.", once=f"multiphase continuous {name}", stacklevel=4)
 
@@ -459,12 +465,4 @@ def _monthly_row(month, volumes, cumulative, *, is_gas):
     return PhaseForecastRow(month, days, oil, gas, condensate, water)
 
 
-# Internal imports bypass the warning at the public boundary.
-_GasMonthlyVolume = GasMonthlyVolume
-_GasStandard = GasStandard
-_MonthlyRatio = MonthlyRatio
-_MonthlyRatios = MonthlyRatios
-_PrimaryCurve = PrimaryCurve
-_PowerRatio = PowerRatio
-
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

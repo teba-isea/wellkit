@@ -14,8 +14,8 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.spatial` | stable |
 | `wellkit.sweep` | stable |
 | `wellkit.patterns` | stable |
-| `wellkit.multiphase` | experimental |
-| `wellkit.ratio_fit` | experimental |
+| `wellkit.multiphase` | stable |
+| `wellkit.ratio_fit` | stable |
 | `wellkit.production_clock` | experimental |
 | `wellkit.statistical_decline` | experimental |
 | `wellkit.statistical_batch` | experimental |
@@ -25,7 +25,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.pcp` | stable |
 | `wellkit.diluent` | stable |
 | `wellkit.connectivity` | experimental |
-| `wellkit.waterflood` | experimental |
+| `wellkit.waterflood` | stable |
 <!-- end generated modules -->
 
 The public API of these modules consists of the names they export through
@@ -56,7 +56,8 @@ option is experimental only when you use that option.
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
 `Anisotropic` warns when first accessed and on its first call, and
 `wellkit.call` rejects it with `experimental_operation`. No published solved case
-was found for anisotropic streamlines.
+was found for anisotropic streamlines. The
+[specification](../specs/pattern-anisotropy.md#stability-and-evidence) lists what was searched.
 
 `wellkit.pcp.operating_check` warns when first accessed, and so do its three records. It is a
 diagnosis of Wellkit that was never compared with a real well. Wells with the pump's own bench
@@ -140,14 +141,6 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 `wellkit.connectivity` is experimental. Its limits and refusal thresholds are
 Wellkit's own, checked only on simulated fields, and no open case prints both a
 rate history and the fitted connectivities.
-
-`wellkit.waterflood` is experimental. No measured flood above an oil to water
-viscosity ratio of 30 has checked it, published criteria for a stable front
-disagree, and the original papers of the method were not read.
-
-Every export of `wellkit.ratio_fit` is stable, including
-`compare_monthly_ratio_fits`: the module keeps its experimental tier only for
-names added later.
 
 ### Tiers that differ from the module
 
@@ -264,39 +257,8 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
-| `wellkit.multiphase.ConstantRatio` | Stable export |
-| `wellkit.multiphase.ContinuousForecast` | Stable export |
-| `wellkit.multiphase.GasMonthlyVolume` | Stable export |
-| `wellkit.multiphase.GasStandard` | Stable export |
-| `wellkit.multiphase.MonthlyRatio` | Stable export |
-| `wellkit.multiphase.MonthlyRatios` | Stable export |
-| `wellkit.multiphase.PhaseForecast` | Stable export |
-| `wellkit.multiphase.PhaseForecastRow` | Stable export |
-| `wellkit.multiphase.PhaseVolume` | Stable export |
-| `wellkit.multiphase.PrimaryCurve` | Stable export |
-| `wellkit.multiphase.forecast_gas` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | Stable export |
-| `wellkit.multiphase.forecast_gas_continuous` | With `PowerRatio` |
 | `wellkit.multiphase.forecast_gas_continuous` | With `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.multiphase.forecast_oil` | Stable export |
-| `wellkit.multiphase.forecast_oil_continuous` | Stable export |
-| `wellkit.multiphase.forecast_oil_continuous` | With `PowerRatio` |
 | `wellkit.multiphase.forecast_oil_continuous` | With `SegmentedTHM` or `SmoothTHM` |
-| `wellkit.multiphase.water_cut` | Stable export |
-| `wellkit.ratio_fit.ProjectedMonthlyRatios` | Stable export |
-| `wellkit.ratio_fit.RatioCandidate` | Stable export |
-| `wellkit.ratio_fit.RatioComparison` | Stable export |
-| `wellkit.ratio_fit.RatioCurveOutcome` | Stable export |
-| `wellkit.ratio_fit.RatioEvaluationMonth` | Stable export |
-| `wellkit.ratio_fit.RatioExclusion` | Stable export |
-| `wellkit.ratio_fit.RatioFit` | Stable export |
-| `wellkit.ratio_fit.RatioHistory` | Stable export |
-| `wellkit.ratio_fit.RatioObservation` | Stable export |
-| `wellkit.ratio_fit.RatioPrediction` | Stable export |
-| `wellkit.ratio_fit.compare_monthly_ratio_fits` | Stable export |
-| `wellkit.ratio_fit.derive_monthly_ratios` | Stable export |
-| `wellkit.ratio_fit.fit_monthly_ratio` | Stable export |
-| `wellkit.ratio_fit.project_monthly_ratios` | Stable export |
 | `wellkit.production_clock.ForecastClock` | Stable export |
 | `wellkit.production_clock.Interruption` | Stable export |
 | `wellkit.production_clock.IntervalHistoryRow` | Stable export |
@@ -328,8 +290,8 @@ caller already holds the well record. `reservoir.forecast_tabulated` takes no
 well and is stable.
 
 `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
-with `ConstantRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
-ArpsProfile or ProductionCurve primary, with or without a `ForecastClock`. A `PowerRatio` or a
+with `ConstantRatio` or `PowerRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
+ArpsProfile or ProductionCurve primary, with or without a `ForecastClock`. A
 THM primary curve (`SegmentedTHM` or `SmoothTHM`) warns on the first call that
 uses it, and `wellkit.call` rejects it with `experimental_operation`.
 
@@ -339,7 +301,7 @@ warns on its first call, even when the caller already holds the record.
 Importing a module is silent. Which experimental names warn depends on where
 they are.
 
-- In `reservoir`, `multiphase`, `production_clock`, `statistical_decline`,
+- In `reservoir`, `production_clock`, `statistical_decline`,
   `statistical_batch`, `tubing`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.

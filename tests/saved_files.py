@@ -32,9 +32,6 @@ TRANSFORMED = to_dict(d.TransformedRateOptions(
     rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .1), method="soft_l1",
     transform_scale=.1, loss_scale_bbl_day=5))
 RANSAC = _spec("ransac", ransac=d.RansacControls(seed=1, threshold_bbl_day=5, trials=16))
-RATIO = envelope("multiphase.PowerRatio", {
-    "kind": "GOR", "origin": "2024-01-01", "anchor_days": 1, "value": 1, "early_slope": 0,
-    "late_slope": 0, "minimum": 0, "maximum": None})
 
 
 def _curve(name):
@@ -71,12 +68,8 @@ REFUSED = [
     ("decline.fit_rate_time", {**_POINTS, "b": .5, "spec": RANSAC}),
     ("decline.fit_rate_time", {**_POINTS, "b_bounds": [0, 1], "spec": _spec(**SOFT)}),
     ("fluids.oil", {"dead_oil_viscosity_cp": 5}),
-    ("multiphase.forecast_oil_continuous", {"gor": RATIO}),
-    ("multiphase.forecast_oil_continuous", {"wor": RATIO}),
     ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SegmentedTHM")}),
     ("multiphase.forecast_oil_continuous", {"primary": _curve("decline.SmoothTHM")}),
-    ("multiphase.forecast_gas_continuous", {"cgr": RATIO}),
-    ("multiphase.forecast_gas_continuous", {"wgr": RATIO}),
     ("multiphase.forecast_gas_continuous", {"primary": _curve("decline.SmoothTHM")}),
     *((name, {"well": envelope(f"reservoir.{well}", _WELL)})
       for name in ("reservoir.fit", "reservoir.forecast", "reservoir.productivity")

@@ -11,10 +11,10 @@ from typing import Literal
 from ._errors import WellkitError
 from ._kernels.waterflood import Row, front, later_fronts, outlet
 from ._validation import _iterable
-from ._warnings import _warn_on_experimental_exports
+from ._warnings import _mark_tiers
 from .well import _number, _rejection
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = ["RelativePermeabilityPoint", "FloodEstimate", "FloodPoint", "LinearWaterflood",
            "linear_waterflood"]
@@ -98,9 +98,10 @@ class LinearWaterflood:
     is a front ratio of 1 or less with an end-point ratio above 1 or unknown, where published
     work disagrees. ``"stable"`` is both at 1 or less. With errors it is the worst case.
 
-    ``recovery_reading`` is ``"upper_bound"`` when the front is unstable or falls where the
-    table has no rows. No size of the shortfall is given. ``warnings`` holds codes that
-    docs/python-api/waterflood.md explains.
+    ``recovery_reading`` is ``"estimate"`` only for a ``"stable"`` front that the rows of the
+    table resolve, and ``"upper_bound"`` otherwise. No size of the shortfall is given. Published
+    work does not agree on when a front is stable, so ``"stable"`` is no proof. ``warnings``
+    holds codes that docs/python-api/waterflood.md explains.
     """
 
     relative_permeability_source: _Source
@@ -205,7 +206,9 @@ def linear_waterflood(
 
     An unstable front makes real recovery lower than this theory says. In two published core
     floods at an oil to water viscosity ratio of 30 the water arrived after 0.25 pore volumes
-    where the theory said 0.44. The result then says ``"upper_bound"``, with no correction.
+    where the theory said 0.44. The result then says ``"upper_bound"``, with no
+    correction. It says so for every front that does not pass both Hagoort's limit and the
+    end-point limit, and published work disputes both.
 
     Raises ``WellkitError`` for curves that are not monotonic, a table that does not cover the
     saturations needed, initial water that already moves and free gas.
@@ -287,7 +290,7 @@ def linear_waterflood(
         "unstable" if max(front_ratios) > 1
         else "disputed" if end_ratios is None or max(end_ratios) > 1 else "stable")
     resolved = min(flood_front.saturation for flood_front in fronts) > first_mobile
-    reading: _Reading = ("estimate" if stability != "unstable" and resolved else "upper_bound")
+    reading: _Reading = ("estimate" if stability == "stable" and resolved else "upper_bound")
     jumps = later_fronts(floods[len(floods) // 2], middle.saturation, _LATER_FRONT_DEPTH)
 
     points = []
@@ -336,4 +339,4 @@ def linear_waterflood(
         later_fronts=jumps, points=tuple(points), warnings=warnings)
 
 
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

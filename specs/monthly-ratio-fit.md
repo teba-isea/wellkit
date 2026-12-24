@@ -1,7 +1,7 @@
 # Monthly effective production ratio fits
 
-Monthly ratio derivation, fitting and projection are stable in Python and
-`wellkit.call`. Comparison of fits on reserved months is experimental.
+Every function of `wellkit.ratio_fit` is stable in Python and `wellkit.call`: derivation, fitting,
+projection and the [comparison on reserved months](monthly-ratio-comparison.md).
 
 ## Sources and scope
 

@@ -1,9 +1,9 @@
 # `wellkit.multiphase`
 
 Forecast associated surface phases using two independently selected ratios
-and a primary curve or monthly volumes. The monthly forecasts and
-`water_cut` are stable and available through [`wellkit.call`](serialization.md#call-with-json-values),
-as are the continuous forecasts with constant ratios.
+and a primary curve or monthly volumes. The module is stable and available through
+[`wellkit.call`](serialization.md#call-with-json-values). One option of the continuous forecasts
+is experimental: a THM primary curve.
 
 ## Effective monthly ratios
 
@@ -90,10 +90,23 @@ result = mp.forecast_oil_continuous(
 ```
 
 For each associated phase, pass `ConstantRatio(kind, value)`, in the units of
-the monthly interface. The experimental
-`PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope)`, with
-optional `minimum` and `maximum`, varies with age since `origin`. The
-experimental THM curves need `PrimaryCurve(..., anchor=date)`. Both warn.
+the monthly interface, or a `PowerRatio` for a ratio that changes with age:
+
+```python
+gor = mp.PowerRatio(
+    "GOR", origin=date(2024, 1, 1), anchor_days=45, value=600,
+    early_slope=-0.3, late_slope=0.7, minimum=500, maximum=900,
+)
+```
+
+The ratio is `value * (age / anchor_days) ** slope`, kept between `minimum` and `maximum`. The age
+is in days since `origin`, which must be before `start`. `early_slope` applies before the anchor
+and `late_slope` after it. A slope of 0 keeps the ratio constant, and a slope of 1 makes it
+proportional to age. You give the slopes: `PowerRatio` does not fit them or say that the ratio will
+keep its trend. Without a `maximum`, a rising ratio has no limit. The forecast does not say
+when a limit acts.
+
+The experimental THM curves need `PrimaryCurve(..., anchor=date)` and warn.
 
 Set `availability` to scale delivered volumes once. Set
 `minimum_rate_bbl_day` (oil, in STB/day) or `minimum_rate_scf_day` (gas) to end production
