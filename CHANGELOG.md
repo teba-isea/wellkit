@@ -5,6 +5,8 @@
 - New and experimental: `wellkit.well` estimates the pressure of a pumping well from casing pressure and fluid levels, and calibrates the inflow of an oil well from dated tests, in field units.
 - New and experimental: `diagnostics.chan_diagnostic` returns the water-oil ratio and its time derivative against calendar or producing time, and `diagnostics.hall_plot` and `hall_slope` return Hall's pressure integral against cumulative injection, its derivative and the slope over a window you choose. They return numbers, not the cause of water production or of an injectivity change.
 - New and experimental: `reservoir.oil_material_balance` estimates the oil originally in place and the share of each drive from cumulative volumes, average pressures and fluid properties, with a gas cap and water influx. It gives 95 % limits from the errors you declare. The lower one allows for drives you did not declare, and is None when the data set none. It gives no number, with the reasons, when the data do not support one.
+- New and experimental: `fluids.heavy_oil` gives bubblepoint, solution gas, volume factor, density and viscosity of oils from 6 to 22.3 °API with a set of correlations you name, only inside its data. Correlated viscosity can be wrong by a factor of two or more, and you can pass a measured dead-oil viscosity.
+- New and experimental: `fluids.oil_dead_viscosity` gives dead-oil viscosity from a correlation you name, up to 295 °F. `fluids.oil` takes that value, or a measured one, in the new experimental option `dead_oil_viscosity_cp`, also above 176 °F. Without it, results do not change.
 
 <a id="070"></a>
 ## [0.7.0] - 2026-12-23

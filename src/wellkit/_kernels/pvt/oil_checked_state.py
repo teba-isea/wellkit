@@ -81,8 +81,18 @@ def _gas_record(bg, fluid, p):
     return FreeGasVolumeFactor(**record)
 
 
+def measured_dead_viscosity(value):
+    """A dead-oil viscosity from the caller: finite and positive."""
+    value = _number(value, 'dead_oil_viscosity_cp')
+    if value <= 0:
+        raise OilEquilibriumError('invalid_domain', 'dead_oil_viscosity_cp', value,
+                                  'greater than 0', unit='cP')
+    return value
+
+
 def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasVolumeFactor | None = None,
-                      above_bubblepoint_compressibility_per_psi=None) -> dict:
+                      above_bubblepoint_compressibility_per_psi=None,
+                      dead_oil_viscosity_cp=None) -> dict:
     """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     Rs and Bo are refused where no correlation gives them. Compressibility and
@@ -101,6 +111,9 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
                 'invalid_domain', 'above_bubblepoint_compressibility_per_psi', supplied,
                 'from 0 to 0.001, inclusive',
             )
+    supplied_dead = dead_oil_viscosity_cp
+    if supplied_dead is not None:
+        supplied_dead = measured_dead_viscosity(supplied_dead)
     pb = _pb(values)
     t, api, g, rsb = (values[key] for key in (
         'temperature_f', 'stock_tank_api', 'gas_specific_gravity',
@@ -184,9 +197,10 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
 
     dead = bubble = live = None
     live_reasons = []
-    bubble_reasons = _outside('ng_egbogah_1983', temperature_f=t, stock_tank_api=api)
+    bubble_reasons = [] if supplied_dead is not None else _outside(
+        'ng_egbogah_1983', temperature_f=t, stock_tank_api=api)
     if not bubble_reasons:
-        dead = _dead_viscosity(t, api)
+        dead = _dead_viscosity(t, api) if supplied_dead is None else supplied_dead
         bubble_reasons = _outside('beggs_robinson_1975', temperature_f=t, pressure_psia=pb,
                                   solution_gor_scf_stb=rsb, stock_tank_api=api)
         if not bubble_reasons:
@@ -211,6 +225,14 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
 
     # Rs stays at Rsb above Pb, so eq. 7 there is eq. 8 with the co that gave Bo.
     density = (_WATER_DENSITY_LBM_FT3*oil_gravity + _GAS_MASS*rs*g) / bo
+    viscosity_model = ('ng_egbogah_dead_beggs_robinson_live_eq14_17' if p < pb else
+                       'ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19')
+    data_ranges = {name: dict(ranges) for name, ranges in _DATA_RANGES.items()}
+    if supplied_dead is not None:
+        # Ng-Egbogah took no part, so neither its name nor its data are reported.
+        viscosity_model = ('caller_supplied_dead_beggs_robinson_live_eq15_17' if p < pb else
+                           'caller_supplied_dead_beggs_robinson_vazquez_beggs_eq15_19')
+        del data_ranges['ng_egbogah_1983']
     return dict(
         phase=phase, pressure_psia=p, temperature_f=t, bubblepoint_pressure_psia=pb,
         solution_gor_scf_stb=rs, formation_volume_factor_rb_stb=_positive(bo, 'formation_volume_factor_rb_stb'),
@@ -221,11 +243,10 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
         negative_log_bo_derivative_per_psi=derivative,
         compressibility_definition=definition, compressibility_branch=branch, derivative_side=side,
         formation_volume_factor_model=bo_model,
-        viscosity_model=('ng_egbogah_dead_beggs_robinson_live_eq14_17' if p < pb else
-                         'ng_egbogah_beggs_robinson_vazquez_beggs_eq14_19'),
+        viscosity_model=viscosity_model,
         gas_volume_factor=record, above_bubblepoint_compressibility_per_psi=supplied,
         outside_data_reasons=tuple(outside), viscosity_unavailable_reason=reason,
         compressibility_unavailable_reason=co_reason,
-        data_ranges={name: dict(ranges) for name, ranges in _DATA_RANGES.items()},
+        data_ranges=data_ranges,
         standard_conditions=dict(pressure_psia=14.65, temperature_f=60.0),
         contract='pvt-oil-checked-state/v2')

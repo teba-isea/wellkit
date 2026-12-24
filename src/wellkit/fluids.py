@@ -36,6 +36,7 @@ from ._kernels.pvt.gas_gravity import (
 )
 from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
+from ._kernels.pvt.heavy_oil import dead_oil_viscosity, heavy_oil_state
 from ._kernels.pvt.oil_checked_state import _DATA_RANGES, checked_oil_state
 from ._kernels.pvt.oil_equilibrium import (
     BlackOil, OilEquilibriumError, black_oil_fluid, bubblepoint_pressure,
@@ -45,12 +46,14 @@ from ._kernels.pvt.water_effective_state import effective_state
 from ._kernels.pvt.water_state import water_viscosity_kestin
 
 from ._renamed import _renamed_arguments, _renamed_attribute
+from ._warnings import _warn_experimental, _warn_on_experimental_exports
 
 __stability__ = "stable"
 
 __all__ = [
     "BlackOil", "FreeGasVolumeFactor", "OilState",
     "oil", "oil_bubblepoint",
+    "HeavyOilState", "heavy_oil", "oil_dead_viscosity",
     "WaterState", "WaterEquilibrium", "WaterVolumetrics",
     "water", "water_viscosity_kestin",
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
@@ -367,6 +370,41 @@ class OilState:
 
 
 @dataclass(frozen=True, kw_only=True)
+class HeavyOilState:
+    """Heavy-oil state at one pressure (contract pvt-heavy-oil/v1).
+
+    ``correlations`` names the source of each value: a correlation, or
+    ``caller_supplied``. ``unavailable_reasons`` has one entry for each property
+    that is None. ``data_ranges`` holds the data of each correlation; they say
+    what it was fitted on, not how accurate it is. ``density_lbm_ft3`` is the oil
+    with its dissolved gas, without free gas. ``dumps`` does not write this record.
+    """
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    phase: str
+    pressure_psia: float
+    temperature_f: float
+    stock_tank_api: float
+    bubblepoint_pressure_psia: float
+    solution_gor_scf_stb: float | None
+    formation_volume_factor_rb_stb: float | None
+    density_lbm_ft3: float | None
+    compressibility_per_psi: float | None
+    dead_oil_viscosity_cp: float
+    bubblepoint_viscosity_cp: float | None
+    viscosity_cp: float | None
+    correlation_set: str
+    correlations: dict[str, str]
+    unavailable_reasons: dict[str, str]
+    data_ranges: dict[str, dict[str, tuple[float, float]]]
+    standard_pressure_psia: float
+    standard_temperature_f: float
+    contract: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class WaterVolumetrics:
     """McCain gas-saturated brine volume factor and densities."""
 
@@ -545,7 +583,8 @@ oil_bubblepoint.__stability__ = "stable"
 def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
         | GravityGasState | None = None,
-        above_bubblepoint_compressibility_per_psi: float | None = None) -> OilState:
+        above_bubblepoint_compressibility_per_psi: float | None = None,
+        dead_oil_viscosity_cp: float | None = None) -> OilState:
     """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     100-325 degF and 130-7000 psia, standard 14.65 psia and 60 degF.
@@ -556,12 +595,21 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
     above Pb in place of the Vazquez-Beggs one. ``density_lbm_ft3`` is the oil
     with its dissolved gas, without free gas or water. Viscosity and compressibility are
     None, with a reason, where they alone cannot be given.
+
+    ``dead_oil_viscosity_cp`` (experimental) replaces the Ng-Egbogah dead oil,
+    also above its 176 degF. It must be at this ``temperature_f``: nothing can
+    check that. Beggs-Robinson and Vazquez-Beggs still apply, each inside its data.
     """
+    if dead_oil_viscosity_cp is not None:
+        _warn_experimental(
+            "fluids.oil with dead_oil_viscosity_cp is experimental and may change in any "
+            "minor release.", once="fluids.oil dead_oil_viscosity_cp")
     data = black_oil_fluid(fluid)
     with _public_names():
         result = checked_oil_state(
             data, pressure_psia=pressure_psia, gas_volume_factor=_free_gas(gas_volume_factor),
-            above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
+            above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi,
+            dead_oil_viscosity_cp=dead_oil_viscosity_cp)
     return _record(OilState, _standard(result),
                    gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
                    negative_log_formation_volume_factor_derivative_per_psi=result[
@@ -569,6 +617,59 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
 
 
 oil.__stability__ = "stable"
+
+
+def heavy_oil(fluid: BlackOil, *, pressure_psia: float, correlation_set: str,
+              dead_oil_viscosity_cp: float | None = None,
+              above_bubblepoint_compressibility_per_psi: float | None = None) -> HeavyOilState:
+    """Experimental: Pb, Rs, Bo, density, co and viscosity of heavy oil at one pressure.
+
+    ``correlation_set`` is your choice and never changes by itself:
+    ``"de_ghetto_1995_extra_heavy"`` for 6-10 degAPI and 147.9-221.7 degF, or
+    ``"de_ghetto_1995_heavy"`` for above 10 to 22.3 degAPI and 131.4-250.7 degF.
+    Around 10 degAPI they differ by about 60 % in dead viscosity and up to 20 %
+    in Pb. Outside the data the call raises, or the property is None with its
+    reason in ``unavailable_reasons``.
+
+    Pass a measured ``dead_oil_viscosity_cp`` at this temperature when you have
+    one: on six independent oils the correlated value was from 64 % low to 134 %
+    high. On 21 independent oils of 10.9-16.0 degAPI, Pb was from 37 % low to 36 %
+    high. No independent Pb at or below 10 degAPI was found inside the data. The
+    result does not tell you whether the oil foams, holds water or diluent, or
+    stops behaving as a Newtonian liquid.
+    See docs/python-api/fluids.md#heavy_oil for the errors and their samples.
+    """
+    if not isinstance(fluid, BlackOil):
+        raise OilEquilibriumError("invalid_fluid", "fluid", fluid, "a BlackOil")
+    result = heavy_oil_state(
+        temperature_f=fluid.temperature_f, stock_tank_api=fluid.stock_tank_api,
+        gas_specific_gravity=fluid.gas_specific_gravity,
+        solution_gor_at_bubblepoint_scf_stb=fluid.solution_gor_at_bubblepoint_scf_stb,
+        pressure_psia=pressure_psia, correlation_set=correlation_set,
+        dead_oil_viscosity_cp=dead_oil_viscosity_cp,
+        above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi)
+    return _record(HeavyOilState, _standard(result))
+
+
+heavy_oil.__stability__ = "experimental"
+
+
+def oil_dead_viscosity(*, stock_tank_api: float, temperature_f: float, correlation: str) -> float:
+    """Experimental: dead-oil viscosity in cP from the correlation you name.
+
+    ``"ng_egbogah_1983"`` (59-176 degF, 5-58 degAPI), ``"beggs_robinson_1975"``
+    (70-295 degF, 16-58 degAPI), ``"de_ghetto_1995_heavy"`` (131.4-250.7 degF,
+    above 10 to 22.3 degAPI) or ``"de_ghetto_1995_extra_heavy"`` (147.9-221.7
+    degF, 6-10 degAPI). Outside the data it raises. They disagree with each other
+    and with measurements, for heavy oil by a factor of two or more: compare them,
+    and prefer a measured value. ``oil`` and ``heavy_oil`` accept either one as
+    ``dead_oil_viscosity_cp``.
+    """
+    return dead_oil_viscosity(correlation, temperature_f=temperature_f,
+                              stock_tank_api=stock_tank_api)
+
+
+oil_dead_viscosity.__stability__ = "experimental"
 
 
 # The 0.6.0 name, outside __all__, kept for one version.
@@ -824,3 +925,5 @@ def binary_gas_viscosity(components: Iterable[DiluteComponent], *,
 
 
 binary_gas_viscosity.__stability__ = "stable"
+
+_warn_on_experimental_exports(__name__)

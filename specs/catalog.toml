@@ -149,6 +149,9 @@ schema = 1
 "decline.THMExponentialTerminal" = "experimental"
 "decline.THMHyperbolicTerminal" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
+"fluids.HeavyOilState" = "experimental"
+"fluids.heavy_oil" = "experimental"
+"fluids.oil_dead_viscosity" = "experimental"
 "multiphase.ConstantRatio" = "stable"
 "multiphase.ContinuousForecast" = "stable"
 "multiphase.GasMonthlyVolume" = "stable"
@@ -617,6 +620,12 @@ contracts = [
     "pvt-oil-transport",
     "pvt-oil-reference-checks",
 ]
+
+[workflows.heavy_oil]
+purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named correlation"
+example = "examples/heavy_oil.py"
+routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
+contracts = ["pvt-heavy-oil"]
 
 [workflows.fluids]
 purpose = "Evaluate fluid properties at stated conditions"
