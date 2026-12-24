@@ -127,16 +127,30 @@ class Interruption:
 
 @dataclass(frozen=True)
 class ForecastClock:
-    """Age basis, future operations and explicit productive ages at issue."""
+    """A declared scenario of future operation for the continuous forecasts.
 
-    __stability__ = "experimental"
+    ``monthly`` gives the fraction of each day on, one value per forecast month, or
+    ``interruptions`` the dates off; give at most one. With ``mode="calendar"`` the curves age
+    every day, on or off. With ``"productive"`` they age only while on, from the productive ages
+    you give, in days: ``primary_active_days`` from the primary curve's anchor or schedule start.
+    ``hydrocarbon_active_days`` and ``water_active_days`` are ages of a ``PowerRatio``, which is
+    experimental; leave them None with constant ratios. The clock does not predict downtime or
+    model restarts, and the forecast result does not record it.
+    """
 
     mode: Literal["calendar", "productive"]
-    monthly: Iterable[MonthlyAvailability] | None = None
-    interruptions: Iterable[Interruption] | None = None
+    monthly: tuple[MonthlyAvailability, ...] | None = None
+    interruptions: tuple[Interruption, ...] | None = None
     primary_active_days: float | None = None
     hydrocarbon_active_days: float | None = None
     water_active_days: float | None = None
+
+    def __post_init__(self):
+        # Any iterable is accepted. Keeping a tuple lets a clock be reused and serialized.
+        for name in ("monthly", "interruptions"):
+            value = getattr(self, name)
+            if isinstance(value, Iterable):
+                object.__setattr__(self, name, tuple(value))
 
 
 def _nonnegative(value, field, code):

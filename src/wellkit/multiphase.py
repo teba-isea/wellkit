@@ -297,7 +297,7 @@ def forecast_oil_continuous(
     """
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_inputs(primary, (gor, wor), clock)
+    _warn_experimental_inputs(primary, (gor, wor))
     return forecast(primary, start, horizon, gor, wor, gas_basis, availability,
                     minimum_rate_bbl_day, clock=clock, is_gas=False)
 
@@ -311,7 +311,7 @@ def forecast_gas_continuous(
     """Integrate standard gas with CGR and WGR in bbl/MMscf."""
     from ._kernels.multiphase_continuous import forecast
 
-    _warn_experimental_inputs(primary, (cgr, wgr), clock)
+    _warn_experimental_inputs(primary, (cgr, wgr))
     return forecast(primary, start, horizon, cgr, wgr, gas_basis, availability,
                     minimum_rate_scf_day, clock=clock, is_gas=True)
 
@@ -320,14 +320,12 @@ for _operation in (forecast_oil_continuous, forecast_gas_continuous):
     vars(_operation)["__stability__"] = "stable"
 
 
-def _warn_experimental_inputs(primary, ratios, clock):
+def _warn_experimental_inputs(primary, ratios):
     used = []
     if isinstance(primary, _PrimaryCurve) and isinstance(primary.curve, _THM):
         used.append(f"a {type(primary.curve).__name__} curve")
     if any(isinstance(ratio, _PowerRatio) for ratio in ratios):
         used.append("PowerRatio")
-    if clock is not None:
-        used.append("a ForecastClock")
     for name in used:
         _warn_experimental(f"A continuous forecast with {name} is experimental and may change "
                            "in any minor release.", once=f"multiphase continuous {name}", stacklevel=4)

@@ -1,6 +1,6 @@
 # `wellkit.diagnostics`
 
-Two series used to watch a waterflood: Chan's water-oil ratio and its time derivative for a producer, and Hall's pressure integral for an injector. The module is experimental: see [API stability](../stability.md). It returns numbers and what was left out. It does not say why water is produced or why injectivity changes, and it draws nothing.
+Two series used to watch a waterflood: Chan's water-oil ratio and its time derivative for a producer, and Hall's pressure integral for an injector. The module is stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-values): see [API stability](../stability.md). It returns numbers and what was left out. It does not say why water is produced or why injectivity changes, and it draws nothing.
 
 | Operation | Computes | Specification |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Both take the rows of [`production_clock.prepare_monthly_history` or `prepare_in
 
 Give oil and water histories over the same periods, in one volume unit, starting at first production. No argument has a default.
 
-- `clock`: `"calendar"` or `"producing"` age at the middle of each period.
+- `clock`: `"calendar"` or `"productive"` age at the middle of each period.
 - `gaps`: `"split"` differentiates each run of consecutive usable periods on its own. `"bridge"` differentiates across excluded periods.
 - `smoothing_decades`: Bourdet smoothing length in log10 cycles of age.
 

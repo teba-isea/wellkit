@@ -14,6 +14,7 @@ import pytest
 from wellkit import (
     WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
+    diagnostics, pcp,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
 )
 from wellkit._call import _OPERATIONS
@@ -25,6 +26,11 @@ FEB = date(2024, 2, 1)
 MAR = date(2024, 3, 1)
 CUTOFF = date(2024, 3, 31)
 CURVE = d.Arps(JAN, 10, 0, 0)
+DAILY = tuple(clock.prepare_interval_history(
+    [clock.IntervalReport(start, stop, stop, 100, 29) for start, stop in ((JAN, FEB), (FEB, MAR))],
+    periods=(s.Period(JAN, FEB), s.Period(FEB, MAR)), start=JAN, cutoff=MAR))
+HALL = {"injection_history": DAILY, "pressures_psi": (2000, 2100), "reservoir_pressure_psi": 1500,
+        "prior_volume": 0, "smoothing_decades": 0}
 VOLUMES = (d.MonthlyVolume(JAN, 310), d.MonthlyVolume(FEB, 290), d.MonthlyVolume(MAR, 310))
 MONTHLY = {"history": VOLUMES, "model": d.Exponential(), "as_of": CUTOFF, "months": 1}
 RATES = (d.RatePoint(FEB, 10), d.RatePoint(MAR, 9), d.RatePoint(CUTOFF, 8))
@@ -71,6 +77,21 @@ BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_g
 
 
 REQUESTS = {
+    "diagnostics.chan_diagnostic": {
+        "oil_history": DAILY, "water_history": DAILY, "clock": "productive", "gaps": "split",
+        "smoothing_decades": 0},
+    "diagnostics.hall_plot": HALL,
+    "diagnostics.hall_slope": {"plot": diagnostics.hall_plot(**HALL), "start_volume": 0,
+                               "stop_volume": 1000},
+    "diluent.blend_density": {"crude_api": 14, "diluent_api": 60, "diluent_fraction": 0.2,
+                              "fraction_basis": "volume", "volume_method": "api_12_3"},
+    "diluent.diluent_for_api": {"crude_api": 14, "diluent_api": 60, "target_api": 20,
+                                "volume_method": "ideal"},
+    "pcp.displacement_from_geometry": {"eccentricity_mm": 10, "rotor_diameter_mm": 40,
+                                       "stator_pitch_mm": 300, "radial_clearance_mm": 0},
+    "pcp.volumetric_efficiency": {
+        "displacement_bbl_day_per_rpm": 4, "speed_rpm": 100, "oil_rate_stb_day": 100,
+        "water_rate_stb_day": 200, "fluid": pcp.IntakeFluid(500, 1.1, 1.0, 0.2)},
     "spatial.subtract": {"left": GRID, "right": GRID},
     "spatial.resample_bilinear": {"source": GRID, "destination": CENTERS},
     "spatial.interpolate": {"samples": SCATTER, "destination": CENTERS, "method": spatial.Kriging(

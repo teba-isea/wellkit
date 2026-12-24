@@ -16,7 +16,7 @@ from wellkit import (fluids,
     statistical_decline as sd, to_dict, typewell as t,
 )
 from wellkit.serialize import _MODULES
-from wellkit import patterns as pt, spatial as sp, sweep as sw
+from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw
 from wellkit._call import _OPERATIONS
 
 from .test_call import REQUESTS
@@ -282,6 +282,23 @@ def _pattern_samples():
 
 
 SAMPLES += _pattern_samples()
+_PUMP = REQUESTS["pcp.volumetric_efficiency"]
+_HALL_PLOT = REQUESTS["diagnostics.hall_slope"]["plot"]
+_CHAN = diagnostics.chan_diagnostic(**REQUESTS["diagnostics.chan_diagnostic"])
+_BLEND = diluent.diluent_for_api(**REQUESTS["diluent.diluent_for_api"])
+_AVAILABILITY = clock.MonthlyAvailability(START, 0.5)
+_OUTAGE = clock.Interruption(START, END)
+SAMPLES += (
+    pcp.displacement_from_geometry(**REQUESTS["pcp.displacement_from_geometry"]),
+    _PUMP["fluid"], pcp.volumetric_efficiency(**_PUMP),
+    _BLEND, _BLEND.blend,
+    _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
+    _HALL_PLOT, _HALL_PLOT.points[0],
+    diagnostics.hall_slope(**REQUESTS["diagnostics.hall_slope"]),
+    _AVAILABILITY, _OUTAGE,
+    clock.ForecastClock("productive", monthly=[_AVAILABILITY], interruptions=(_OUTAGE,),
+                        primary_active_days=0),
+)
 
 
 _PR_INPUTS = dict(

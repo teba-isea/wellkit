@@ -2,14 +2,14 @@
 
 ## Status and scope
 
-Experimental contract of `diagnostics.chan_diagnostic`. It returns the water-oil ratio (WOR) of a producing well and its time derivative against producing time, the two series of Chan's diagnostic plot. It does not draw the plot and it names no mechanism.
+Stable contract of `diagnostics.chan_diagnostic`, in Python and `wellkit.call`. It returns the water-oil ratio (WOR) of a producing well and its time derivative against producing time, the two series of Chan's diagnostic plot. It does not draw the plot and it names no mechanism.
 
-It is experimental because Chan's paper was not read, because the published check is one digitised simulation figure and because the smoothing and gap rules are Wellkit's own.
+The method is a ratio of two volumes and its derivative by the stable Bourdet stencil, a simple definition under the [stability policy](../docs/stability.md#promotion-to-stable). Chan's paper was not read, and the published check is one digitised simulation figure: it checks the definition and its size, not any field. The period midpoint, the gap rules and the exclusions are conventions that Wellkit defines; `gaps` and `smoothing_decades` have no default.
 
 ## Inputs
 
 - `oil_history`, `water_history`: rows of `production_clock.prepare_monthly_history` or `prepare_interval_history`, over the same periods, in one volume unit. No period may be removed from a history. Ages count from its start, so it should start at first production. For the calendar clock, periods before the first known data can be left without reports. The producing clock cannot be recovered that way: without exposure from the first day it is unknown.
-- `clock`: `"calendar"` or `"producing"`. Required.
+- `clock`: `"calendar"` or `"productive"`. Required.
 - `gaps`: `"split"` or `"bridge"`. Required.
 - `smoothing_decades`: smoothing length of the derivative in log10 cycles of age, 0 or more. Required.
 

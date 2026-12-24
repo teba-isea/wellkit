@@ -41,7 +41,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `calendar_domain` | [decline](decline.md), [typewell](typewell.md), [monthly history](production-clock.md) |
 | `collapsed_rate_bounds` | [decline](decline.md) |
 | `collinear_samples` | [spatial](spatial.md) |
-| `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history) |
+| `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history), [diagnostics](diagnostics.md#rejections) |
 | `constitutive_point_required` | [closed tank](reservoir.md#rejections) |
 | `controls_not_used` | [aquifer response](reservoir.md#aquifer_response) |
 | `coordinate_resolution` | [spatial](spatial.md) |
@@ -55,6 +55,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `degenerate_fit` | [decline](decline.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `degenerate_segment` | [sweep](sweep.md) |
 | `derivative_model_mismatch` | [fluids](fluids.md) |
+| `diluent_not_lighter` | [diluent](diluent.md) |
 | `dispersion_convention_required` | [series](series.md) |
 | `domain_boundary_ambiguous` | [closed tank](reservoir.md#rejections) |
 | `duplicate_completion` | [typewell](typewell.md) |
@@ -115,7 +116,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `insufficient_data` | [decline](decline.md), [production](production.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `insufficient_history` | [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `insufficient_observations` | [closed tank](reservoir.md#rejections), [gas in place](reservoir.md#gas_material_balance) |
-| `insufficient_points` | [decline](decline.md), [series](series.md), [spatial](spatial.md) |
+| `insufficient_points` | [decline](decline.md), [series](series.md), [spatial](spatial.md), [diagnostics](diagnostics.md#rejections) |
 | `insufficient_table` | [closed tank](reservoir.md#rejections) |
 | `integer_offset_required` | [series](series.md) |
 | `integration_failed` | [smooth THM](decline.md#smooth-transient-hyperbolic-decline) |
@@ -139,7 +140,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_bracket` | [series](series.md) |
 | `invalid_budget` | [decline](decline.md), [closed tank](reservoir.md#rejections), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response) |
 | `invalid_cancel` | [sweep](sweep.md) |
-| `invalid_clock` | [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
+| `invalid_clock` | [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain), [diagnostics](diagnostics.md#rejections) |
 | `invalid_clock_age` | [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `invalid_coefficients` | [production](production.md) |
 | `invalid_collection` | [fluids](fluids.md) |
@@ -160,6 +161,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_cumulative_order` | [decline](decline.md) |
 | `invalid_date` | [decline](decline.md), [patterns](patterns.md) |
 | `invalid_decline_limit` | [typewell](typewell.md) |
+| `invalid_displacement` | [pcp](pcp.md) |
 | `invalid_domain` | [decline](decline.md), [fluids](fluids.md), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response), [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_drainage_radius_m` | [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
 | `invalid_duplicates_policy` | [series](series.md) |
@@ -176,21 +178,25 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_fit` | [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `invalid_fit_limit` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
 | `invalid_flow` | [series](series.md) |
-| `invalid_fluid` | [fluids](fluids.md) |
+| `invalid_fluid` | [fluids](fluids.md), [pcp](pcp.md) |
 | `invalid_forecast_calendar` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
+| `invalid_fraction` | [diluent](diluent.md) |
 | `invalid_function_value` | [series](series.md) |
-| `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings) |
+| `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [diagnostics](diagnostics.md#rejections) |
 | `invalid_gas_basis` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios) |
 | `invalid_gas_volume_factor` | [fluids](fluids.md) |
+| `invalid_geometry` | [pcp](pcp.md) |
+| `invalid_gravity` | [diluent](diluent.md) |
 | `invalid_grid` | [spatial](spatial.md) |
 | `invalid_grid_steps` | [decline](decline.md) |
 | `invalid_half_width_m` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
-| `invalid_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
+| `invalid_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months), [diagnostics](diagnostics.md#rejections) |
 | `invalid_horizon` | [decline](decline.md) |
 | `invalid_identification_threshold` | [decline](decline.md) |
 | `invalid_identity` | [patterns](patterns.md), [sweep](sweep.md) |
 | `invalid_input` | [decline](decline.md), [production](production.md), [sweep](sweep.md) |
 | `invalid_interaction` | [fluids](fluids.md) |
+| `invalid_interruption` | [production clocks](production-clock.md#set-the-forecast-clock) |
 | `invalid_interval` | [decline](decline.md), [closed tank](reservoir.md#rejections), [patterns](patterns.md), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain), [radial transient](reservoir.md#radial-transient) |
 | `invalid_isolated_source` | [sweep](sweep.md) |
 | `invalid_iterable` | [fluids](fluids.md), [series](series.md), [typewell](typewell.md), [comparison on reserved months](decline.md#comparison-on-reserved-months), [aquifer response](reservoir.md#aquifer_response) |
@@ -239,14 +245,14 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_point` | [sweep](sweep.md) |
 | `invalid_polygon` | [spatial](spatial.md) |
 | `invalid_position` | [series](series.md) |
-| `invalid_pressure` | [closed tank](reservoir.md#rejections), [aquifer influx](reservoir.md#aquifer_influx) |
+| `invalid_pressure` | [closed tank](reservoir.md#rejections), [aquifer influx](reservoir.md#aquifer_influx), [diagnostics](diagnostics.md#rejections) |
 | `invalid_primary` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
 | `invalid_productivity` | [closed tank](reservoir.md#rejections) |
 | `invalid_profile_tolerance` | [decline](decline.md) |
 | `invalid_query` | [typewell](typewell.md) |
 | `invalid_radii` | [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
 | `invalid_ramp` | [decline](decline.md#classic-production-scenarios) |
-| `invalid_rate` | [series](series.md), [Arps profiles](decline.md#arps-profiles-with-segments), [closed tank](reservoir.md#rejections), [sweep](sweep.md) |
+| `invalid_rate` | [series](series.md), [Arps profiles](decline.md#arps-profiles-with-segments), [closed tank](reservoir.md#rejections), [sweep](sweep.md), [pcp](pcp.md) |
 | `invalid_rate_basis` | [sweep](sweep.md) |
 | `invalid_rate_limit` | [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `invalid_rate_sign` | [sweep](sweep.md) |
@@ -277,7 +283,8 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_side_x_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
 | `invalid_side_y_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
 | `invalid_skin` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
-| `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics) |
+| `invalid_smoothing` | [log-time diagnostics](series.md#log-time-diagnostics), [diagnostics](diagnostics.md#rejections) |
+| `invalid_speed` | [pcp](pcp.md) |
 | `invalid_starting_rate_range` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback), former option |
 | `invalid_starts` | [decline](decline.md) |
 | `invalid_statistical_input` | [Statistical objective](../statistical-decline.md#score-a-curve-against-data) |
@@ -296,14 +303,14 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_unit` | [decline](decline.md), [series](series.md), [patterns](patterns.md), [sweep](sweep.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md), [closed tank](reservoir.md#rejections) |
 | `invalid_viscosity_pa_s` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
-| `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md) |
+| `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md), [diagnostics](diagnostics.md#rejections) |
 | `invalid_weight` | [sweep](sweep.md) |
 | `invalid_weighting` | [sweep](sweep.md) |
 | `invalid_weights` | [rate fits with weights](decline.md#window-and-weights), [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
 | `invalid_well` | [sweep](sweep.md) |
 | `invalid_well_field` | [sweep](sweep.md) |
 | `invalid_well_radius_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) |
-| `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [closed tank](reservoir.md#rejections), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
+| `invalid_window` | [decline](decline.md), [production](production.md), [series](series.md), [typewell](typewell.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [closed tank](reservoir.md#rejections), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months), [diagnostics](diagnostics.md#rejections) |
 | `invalid_zero_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [patterns](patterns.md) |
 | `inward_interval` | [sweep](sweep.md) |
 | `mapping_required` | [series](series.md) |
@@ -342,7 +349,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `normalization_overflow` | [typewell](typewell.md) |
 | `not_bracketed` | [series](series.md) |
 | `not_spd` | [sweep](sweep.md) |
-| `numeric_range` | [decline](decline.md), [fluids](fluids.md), [production](production.md), [series](series.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data), [spatial](spatial.md), [radial transient](reservoir.md#radial-transient), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
+| `numeric_range` | [decline](decline.md), [fluids](fluids.md), [production](production.md), [series](series.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [monthly history](production-clock.md), [statistical objective](../statistical-decline.md#score-a-curve-against-data), [spatial](spatial.md), [radial transient](reservoir.md#radial-transient), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months), [diagnostics](diagnostics.md#rejections) |
 | `numerical_domain` | [closed tank](reservoir.md#rejections) |
 | `numerical_failure` | [aquifer response](reservoir.md#aquifer_response), [fluids](fluids.md) |
 | `observation_outside_periods` | [series](series.md) |
@@ -352,6 +359,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `outside_declared_bdf_window` | [decline](decline.md) |
 | `outside_profile` | [Arps profiles](decline.md#arps-profiles-with-segments), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
 | `outside_schedule` | [decline](decline.md), [closed tank](reservoir.md#rejections), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
+| `outside_shrinkage_data` | [diluent](diluent.md) |
 | `outside_table` | [closed tank](reservoir.md#rejections) |
 | `overallocated_weights` | [sweep](sweep.md) |
 | `overlapping_membership` | [patterns](patterns.md) |
@@ -380,7 +388,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `scaled_duration_out_of_range` | [closed tank](reservoir.md#rejections) |
 | `scaled_time_out_of_range` | [decline](decline.md) |
 | `selection_scope` | [patterns](patterns.md) |
-| `shape_mismatch` | [spatial](spatial.md) |
+| `shape_mismatch` | [spatial](spatial.md), [diagnostics](diagnostics.md#rejections) |
 | `single_phase_requires_exponential` | [decline](decline.md) |
 | `singular_system` | [spatial](spatial.md) |
 | `singularity` | [sweep](sweep.md) |
@@ -391,6 +399,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `stagnation` | [sweep](sweep.md) |
 | `standard_condition_mismatch` | [fluids](fluids.md) |
 | `sum_not_one` | [fluids](fluids.md) |
+| `target_unreachable` | [diluent](diluent.md) |
 | `time_before_anchor` | [decline](decline.md) |
 | `time_domain_limit` | [closed tank](reservoir.md#rejections) |
 | `topology_error` | [spatial](spatial.md) |
@@ -407,9 +416,11 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `unidentifiable_time_axis` | [decline](decline.md) |
 | `unit_mismatch` | [decline](decline.md) |
 | `unknown_completion` | [typewell](typewell.md) |
+| `unknown_fraction_basis` | [diluent](diluent.md) |
 | `unknown_injector` | [sweep](sweep.md) |
 | `unknown_operation` | [call](serialization.md#call-with-json-values) |
 | `unknown_producer` | [sweep](sweep.md) |
+| `unknown_volume_method` | [diluent](diluent.md) |
 | `unordered_observations` | [series](series.md) |
 | `unordered_or_duplicate_pressure` | [closed tank](reservoir.md#rejections) |
 | `unordered_or_overlapping_periods` | [series](series.md) |

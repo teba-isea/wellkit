@@ -11,9 +11,8 @@ from ._kernels.diagnostics import (
     hall_plot,
     hall_slope,
 )
-from ._warnings import _warn_on_experimental_exports
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "ChanDiagnostic",
@@ -29,5 +28,3 @@ __all__ = [
 
 for _record in (ChanDiagnostic, ChanPoint, ExcludedPeriod, HallPlot, HallPoint, HallSlope):
     _record.__module__ = __name__
-
-_warn_on_experimental_exports(__name__)

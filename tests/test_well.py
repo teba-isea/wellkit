@@ -30,7 +30,7 @@ def _printed(expected):
 
 def _calibrate(rate, pressure, reservoir, bubblepoint, water_cut=0, reservoir_error=0,
                pressure_error=0, rate_error=0, day=DAY):
-    test = well.WellTest(date=day, liquid_rate_stb_per_d=rate, water_cut=water_cut,
+    test = well.WellTest(date=day, liquid_rate_stb_day=rate, water_cut=water_cut,
                          bottomhole_pressure_psia=pressure)
     return well.calibrate_inflow(
         (test,), reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=bubblepoint,
@@ -66,15 +66,15 @@ def test_published_pumped_well_rates_with_water(case):
                         case["static_psig"],
                         water_cut=1 - case["test_oil"] / case["test_total"])
     if "max_total" in case:
-        assert inflow.max_liquid_rate_stb_per_d == _printed(case["max_total"])
+        assert inflow.max_liquid_rate_stb_day == _printed(case["max_total"])
     at_zero = well.inflow_rate(inflow, bottomhole_pressure_psia=0)
-    assert at_zero.oil_rate_stb_per_d == _printed(case["max_oil"])
+    assert at_zero.oil_rate_stb_day == _printed(case["max_oil"])
 
 
 def test_published_producing_efficiency():
     case = CASES["pumped_wells"]["well_8_efficiency"]
     inflow = _calibrate(105, case["producing_psig"], case["static_psig"], case["static_psig"])
-    assert 100 * 105 / inflow.max_liquid_rate_stb_per_d == _printed(case["producing_rate_percent"])
+    assert 100 * 105 / inflow.max_liquid_rate_stb_day == _printed(case["producing_rate_percent"])
 
 
 @pytest.mark.parametrize(("first", "second"), [(0, 1), (0, 2), (1, 2)])
@@ -95,12 +95,12 @@ def test_published_inflow(case):
     inflow = _calibrate(case["test_rate"], case["test_pressure"], case["reservoir"],
                         case["bubblepoint"], water_cut=case["water_cut"])
     if "index" in case:
-        assert inflow.productivity_index_stb_per_d_per_psi == _printed(case["index"])
+        assert inflow.productivity_index_stb_day_per_psi == _printed(case["index"])
     for pressure, rate, tolerance in case["rates"]:
         result = well.inflow_rate(inflow, bottomhole_pressure_psia=pressure)
-        assert result.liquid_rate_stb_per_d == _printed((rate, tolerance))
-        assert (result.oil_rate_stb_per_d + result.water_rate_stb_per_d
-                == pytest.approx(result.liquid_rate_stb_per_d))
+        assert result.liquid_rate_stb_day == _printed((rate, tolerance))
+        assert (result.oil_rate_stb_day + result.water_rate_stb_day
+                == pytest.approx(result.liquid_rate_stb_day))
 
 
 @pytest.mark.parametrize("case", CASES["rejections"], ids=lambda case: case["id"])
@@ -117,8 +117,8 @@ def test_weak_test_is_refused(case):
 
 def test_zero_bubblepoint_is_a_straight_line():
     inflow = _calibrate(100, 500, 1000, 0)
-    assert inflow.max_liquid_rate_stb_per_d == pytest.approx(200)
-    assert well.inflow_rate(inflow, bottomhole_pressure_psia=750).liquid_rate_stb_per_d \
+    assert inflow.max_liquid_rate_stb_day == pytest.approx(200)
+    assert well.inflow_rate(inflow, bottomhole_pressure_psia=750).liquid_rate_stb_day \
         == pytest.approx(50)
 
 
@@ -127,17 +127,17 @@ def test_uncertainty_range_brackets_the_estimate_and_is_reached_by_its_corners()
                         rate_error=0.1)
     low = _calibrate(270, 1440, 2600, 2000)
     high = _calibrate(330, 1560, 2400, 2000)
-    assert inflow.max_liquid_rate_low_stb_per_d == pytest.approx(low.max_liquid_rate_stb_per_d)
-    assert inflow.max_liquid_rate_high_stb_per_d == pytest.approx(high.max_liquid_rate_stb_per_d)
-    assert (low.max_liquid_rate_stb_per_d < inflow.max_liquid_rate_stb_per_d
-            < high.max_liquid_rate_stb_per_d)
+    assert inflow.max_liquid_rate_low_stb_day == pytest.approx(low.max_liquid_rate_stb_day)
+    assert inflow.max_liquid_rate_high_stb_day == pytest.approx(high.max_liquid_rate_stb_day)
+    assert (low.max_liquid_rate_stb_day < inflow.max_liquid_rate_stb_day
+            < high.max_liquid_rate_stb_day)
 
 
 def test_several_tests_give_the_least_squares_index_and_the_latest_water_cut():
     tests = (
-        well.WellTest(date=date(2026, 2, 1), liquid_rate_stb_per_d=110, water_cut=0.4,
+        well.WellTest(date=date(2026, 2, 1), liquid_rate_stb_day=110, water_cut=0.4,
                       bottomhole_pressure_psia=500),
-        well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_per_d=45, water_cut=0.2,
+        well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_day=45, water_cut=0.2,
                       bottomhole_pressure_psia=750),
     )
     inflow = well.calibrate_inflow(
@@ -145,9 +145,9 @@ def test_several_tests_give_the_least_squares_index_and_the_latest_water_cut():
         reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
         rate_uncertainty_fraction=0)
     # Straight line: J = (110*500 + 45*250) / (500**2 + 250**2)
-    assert inflow.productivity_index_stb_per_d_per_psi == pytest.approx(0.212)
+    assert inflow.productivity_index_stb_day_per_psi == pytest.approx(0.212)
     assert inflow.water_cut == 0.4
-    assert [fit.productivity_index_stb_per_d_per_psi for fit in inflow.tests] \
+    assert [fit.productivity_index_stb_day_per_psi for fit in inflow.tests] \
         == pytest.approx([0.22, 0.18])
 
 

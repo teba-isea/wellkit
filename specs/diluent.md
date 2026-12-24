@@ -2,9 +2,19 @@
 
 ## Status and scope
 
-Experimental `wellkit.diluent`. It gives the gravity and dead viscosity of a crude mixed with a lighter diluent, the diluent that reaches a target gravity or viscosity, and the net crude of a well that receives diluent. It is a separate module because net crude is a balance of measurements, not a fluid property.
+`wellkit.diluent`. `blend_density` and `diluent_for_api` are stable in Python and `wellkit.call`; the viscosity functions and `net_crude` are experimental. It gives the gravity and dead viscosity of a crude mixed with a lighter diluent, the diluent that reaches a target gravity or viscosity, and the net crude of a well that receives diluent. It is a separate module because net crude is a balance of measurements, not a fluid property.
 
 Not covered: water-in-oil emulsions, asphaltene stability, solution gas of the blend, vapour loss, allocation between wells, pumps and transport.
+
+## Stability and evidence of the gravity functions
+
+`blend_density` with `ideal` volumes is a mass balance. With `api_12_3` it is a correlation whose
+original, API MPMS 12.3, was not read: two independent reprints, AER Directive 017 and James,
+print the same equation, each with a solved case, and James prints the data range. Crude or
+diluent outside it is refused, never extrapolated. `diluent_for_api` inverts it by bisection and
+reproduces James's three printed diluent volumes within 0.15 m³ in 1500. The equation is stated
+at 15 °C and Wellkit applies it to densities at 60 °F, a difference no source quantifies. No
+uncertainty of the shrinkage is given by either reprint, so the results carry none.
 
 ## Sources
 

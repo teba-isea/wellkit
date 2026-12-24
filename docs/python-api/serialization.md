@@ -122,18 +122,24 @@ The `spatial` operations are stable module functions too, with records such as
 `spatial.Grid` or `spatial.IDW`. `interpolate` takes `method` as an envelope,
 and every field of a record envelope must be present, `max_neighbors` included.
 
+The `diagnostics` operations are stable module functions, with records such as `diagnostics.HallPlot`.
+`chan_diagnostic` and `hall_plot` take the prepared history rows of `production_clock` as
+envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
+
 The JSON boundary also covers these stable operations in experimental modules.
 
 | Operation | Registered inputs and results |
 | --- | --- |
 | `multiphase.forecast_oil`, `multiphase.forecast_gas`, `multiphase.water_cut` | `GasStandard`, `GasMonthlyVolume`, `ConstantRatio`, `MonthlyRatio`, `MonthlyRatios`, `PhaseForecast`, `PhaseForecastRow`, `PhaseVolume` and plain values |
-| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`; `PowerRatio`, clocks and THM curves are refused |
+| `multiphase.forecast_oil_continuous`, `multiphase.forecast_gas_continuous` | `PrimaryCurve`, the `decline` curve records, `ConstantRatio`, `GasStandard`, `ContinuousForecast`, `production_clock.ForecastClock`, `MonthlyAvailability`, `Interruption`; `PowerRatio` and THM curves are refused |
 | `ratio_fit.fit_monthly_ratio`, `ratio_fit.project_monthly_ratios` | `RatioHistory`, `RatioFit`, `ProjectedMonthlyRatios`, monthly volumes and `GasStandard` |
 | `ratio_fit.derive_monthly_ratios` | `MonthlyVolume`, `GasMonthlyVolume`, `GasStandard`, `RatioHistory`, `RatioObservation`, `RatioExclusion` |
 | `decline.compare_monthly_rate_curves` | `MonthlyReport`, `ArpsRateCandidate`, `RateTimeOptions`, `TransformedRateOptions`, `RateCurveComparison`, `RateEvaluationMonth`, `RateCurveOutcome`, `RatePrediction`, `MonthlyRateFit`, `ErrorMeasures`, `ComparisonFailure` |
 | `ratio_fit.compare_monthly_ratio_fits` | `MonthlyReport`, `GasStandard`, `RatioCandidate`, `RatioComparison`, `RatioEvaluationMonth`, `RatioCurveOutcome`, `RatioPrediction`, `RatioFit`, `decline.ErrorMeasures`, `decline.ComparisonFailure` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
+| `pcp.displacement_from_geometry`, `pcp.volumetric_efficiency` | `PumpDisplacement`, `IntakeFluid`, `VolumetricEfficiency` |
+| `diluent.blend_density`, `diluent.diluent_for_api` | `BlendDensity`, `DiluentForApi` |
 | `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
 | `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |

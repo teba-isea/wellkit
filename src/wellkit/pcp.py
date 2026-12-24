@@ -38,7 +38,7 @@ def _finite(record):
 
 
 def _displacement(value) -> float:
-    return _number(value, "invalid_displacement", "displacement_bbl_per_d_per_rpm",
+    return _number(value, "invalid_displacement", "displacement_bbl_day_per_rpm",
                    "bbl/d/rpm", above=0)
 
 
@@ -51,7 +51,7 @@ class PumpDisplacement:
     """What one rotor turn moves with a full, sealed cavity."""
 
     volume_per_revolution_cm3: float
-    displacement_bbl_per_d_per_rpm: float
+    displacement_bbl_day_per_rpm: float
 
 
 def displacement_from_geometry(*, eccentricity_mm: float, rotor_diameter_mm: float,
@@ -74,7 +74,7 @@ def displacement_from_geometry(*, eccentricity_mm: float, rotor_diameter_mm: flo
                         minimum=0)
     volume = single_lobe_volume_mm3(eccentricity, diameter, pitch, clearance)
     return _finite(PumpDisplacement(volume_per_revolution_cm3=volume / 1000.0,
-                                    displacement_bbl_per_d_per_rpm=bbl_per_d_per_rpm(volume)))
+                                    displacement_bbl_day_per_rpm=bbl_per_d_per_rpm(volume)))
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,8 @@ class IntakeFluid:
     ``free_gas_bbl_per_stb_oil`` is the volume of free gas that goes through the pump, at intake
     conditions, for each stock tank barrel of oil: what is left after dissolved gas and after
     the share that separates into the annulus. Use 0 when no free gas goes through the pump.
+    ``intake_pressure_psia`` is the pressure at which these values hold.
+    ``volumetric_efficiency`` does not use it; ``operating_check`` reads its table by it.
     """
 
     intake_pressure_psia: float
@@ -111,23 +113,23 @@ class VolumetricEfficiency:
     properties disagree.
     """
 
-    theoretical_rate_bbl_per_d: float
-    surface_liquid_rate_stb_per_d: float
+    theoretical_rate_bbl_day: float
+    surface_liquid_rate_stb_day: float
     surface_efficiency: float
-    intake_oil_bbl_per_d: float
-    intake_water_bbl_per_d: float
-    intake_free_gas_bbl_per_d: float
-    intake_total_bbl_per_d: float
+    intake_oil_bbl_day: float
+    intake_water_bbl_day: float
+    intake_free_gas_bbl_day: float
+    intake_total_bbl_day: float
     intake_gas_fraction: float
     intake_liquid_efficiency: float
     intake_efficiency: float
 
 
 def _rates(oil, water) -> tuple[float, float]:
-    oil = _number(oil, "invalid_rate", "oil_rate_stb_per_d", "STB/d", minimum=0)
-    water = _number(water, "invalid_rate", "water_rate_stb_per_d", "STB/d", minimum=0)
+    oil = _number(oil, "invalid_rate", "oil_rate_stb_day", "STB/d", minimum=0)
+    water = _number(water, "invalid_rate", "water_rate_stb_day", "STB/d", minimum=0)
     if not oil + water > 0:
-        raise _rejection("invalid_rate", "oil_rate_stb_per_d",
+        raise _rejection("invalid_rate", "oil_rate_stb_day",
                          "the liquid rate, oil plus water, must be above 0 STB/d",
                          value=oil + water, unit="STB/d", limit=0.0)
     return oil, water
@@ -140,25 +142,25 @@ def _efficiency(theoretical: float, oil: float, water: float, intake_oil: float,
         raise _rejection("numeric_range", "speed_rpm",
                          "the displaced or intake volume is too small to represent as a float")
     return _finite(VolumetricEfficiency(
-        theoretical_rate_bbl_per_d=theoretical, surface_liquid_rate_stb_per_d=oil + water,
-        surface_efficiency=(oil + water) / theoretical, intake_oil_bbl_per_d=intake_oil,
-        intake_water_bbl_per_d=intake_water, intake_free_gas_bbl_per_d=gas,
-        intake_total_bbl_per_d=total, intake_gas_fraction=gas / total,
+        theoretical_rate_bbl_day=theoretical, surface_liquid_rate_stb_day=oil + water,
+        surface_efficiency=(oil + water) / theoretical, intake_oil_bbl_day=intake_oil,
+        intake_water_bbl_day=intake_water, intake_free_gas_bbl_day=gas,
+        intake_total_bbl_day=total, intake_gas_fraction=gas / total,
         intake_liquid_efficiency=(intake_oil + intake_water) / theoretical,
         intake_efficiency=total / theoretical))
 
 
-def volumetric_efficiency(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
-                          oil_rate_stb_per_d: float, water_rate_stb_per_d: float,
+def volumetric_efficiency(*, displacement_bbl_day_per_rpm: float, speed_rpm: float,
+                          oil_rate_stb_day: float, water_rate_stb_day: float,
                           fluid: IntakeFluid) -> VolumetricEfficiency:
     """Volumetric efficiency at surface and at intake conditions from test rates.
 
     The rates must be what went through the pump: take off any diluent or other liquid that
     joins the stream above it. ``fluid`` holds the volume factors and free gas you supply.
     """
-    displacement = _displacement(displacement_bbl_per_d_per_rpm)
+    displacement = _displacement(displacement_bbl_day_per_rpm)
     speed = _speed(speed_rpm)
-    oil, water = _rates(oil_rate_stb_per_d, water_rate_stb_per_d)
+    oil, water = _rates(oil_rate_stb_day, water_rate_stb_day)
     if type(fluid) is not IntakeFluid:
         raise _rejection("invalid_fluid", "fluid",
                          f"fluid must be an IntakeFluid, got a {type(fluid).__name__}")
@@ -172,13 +174,13 @@ class CurvePoint:
 
     speed_rpm: float
     differential_pressure_psi: float
-    rate_bbl_per_d: float
+    rate_bbl_day: float
 
     def __post_init__(self):
         _number(self.speed_rpm, "invalid_curve", "speed_rpm", "rpm", above=0)
         _number(self.differential_pressure_psi, "invalid_curve", "differential_pressure_psi",
                 "psi", minimum=0)
-        _number(self.rate_bbl_per_d, "invalid_curve", "rate_bbl_per_d", "bbl/d", minimum=0)
+        _number(self.rate_bbl_day, "invalid_curve", "rate_bbl_day", "bbl/d", minimum=0)
 
 
 @dataclass(frozen=True)
@@ -209,11 +211,11 @@ class CurveRate:
     slightly negative where a reading exceeds the displacement.
     """
 
-    theoretical_rate_bbl_per_d: float
-    rate_low_bbl_per_d: float
-    rate_high_bbl_per_d: float
-    slip_low_bbl_per_d: float
-    slip_high_bbl_per_d: float
+    theoretical_rate_bbl_day: float
+    rate_low_bbl_day: float
+    rate_high_bbl_day: float
+    slip_low_bbl_day: float
+    slip_high_bbl_day: float
     lower_viscosity_cp: float
     upper_viscosity_cp: float
 
@@ -254,13 +256,13 @@ def _read(curve: PumpCurve, speed: float, pressure: float) -> float:
                 "differential_pressure_psi", "psi",
                 f"the pressures tested at {tested} rpm and {curve.viscosity_cp} cP")
         rates.append(interpolate(pressure, pressures,
-                                 tuple(float(p.rate_bbl_per_d) for p in points)))
+                                 tuple(float(p.rate_bbl_day) for p in points)))
     if len(neighbours) == 1:
         return rates[0]
     return interpolate(speed, neighbours, tuple(rates))
 
 
-def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_per_d_per_rpm: float,
+def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_day_per_rpm: float,
                speed_rpm: float, differential_pressure_psi: float,
                viscosity_cp: float) -> CurveRate:
     """Rate and slip of the curve's pump at a speed, differential pressure and viscosity.
@@ -269,7 +271,7 @@ def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_per_d_per_rpm:
     swelling in the well are not in it.
     """
     rows = _curves(curves)
-    displacement = _displacement(displacement_bbl_per_d_per_rpm)
+    displacement = _displacement(displacement_bbl_day_per_rpm)
     speed = _speed(speed_rpm)
     pressure = _number(differential_pressure_psi, "invalid_pressure",
                        "differential_pressure_psi", "psi", minimum=0)
@@ -281,9 +283,9 @@ def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_per_d_per_rpm:
     rates = sorted(_read(row, speed, pressure) for row in (below, above))
     theoretical = displacement * speed
     return _finite(CurveRate(
-        theoretical_rate_bbl_per_d=theoretical, rate_low_bbl_per_d=rates[0],
-        rate_high_bbl_per_d=rates[1], slip_low_bbl_per_d=theoretical - rates[1],
-        slip_high_bbl_per_d=theoretical - rates[0],
+        theoretical_rate_bbl_day=theoretical, rate_low_bbl_day=rates[0],
+        rate_high_bbl_day=rates[1], slip_low_bbl_day=theoretical - rates[1],
+        slip_high_bbl_day=theoretical - rates[0],
         lower_viscosity_cp=float(below.viscosity_cp),
         upper_viscosity_cp=float(above.viscosity_cp)))
 
@@ -301,7 +303,7 @@ class PumpLoad:
     """
 
     differential_pressure_psi: float
-    theoretical_rate_bbl_per_d: float
+    theoretical_rate_bbl_day: float
     hydraulic_power_hp: float
     ideal_hydraulic_torque_lbf_ft: float
     friction_torque_lbf_ft: float
@@ -324,8 +326,8 @@ def _differential(intake_pressure_psia, discharge_pressure_psia) -> float:
     return discharge - intake
 
 
-def pump_load(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
-              pumped_rate_bbl_per_d: float, intake_pressure_psia: float,
+def pump_load(*, displacement_bbl_day_per_rpm: float, speed_rpm: float,
+              pumped_rate_bbl_day: float, intake_pressure_psia: float,
               discharge_pressure_psia: float, friction_torque_lbf_ft: float) -> PumpLoad:
     """Ideal torque and power from the pressure the pump adds.
 
@@ -338,9 +340,9 @@ def pump_load(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
     the library does not compute tubing flow. The relations hold for liquid; with free gas the
     pressure does not rise evenly along the pump and they are approximations.
     """
-    displacement = _displacement(displacement_bbl_per_d_per_rpm)
+    displacement = _displacement(displacement_bbl_day_per_rpm)
     speed = _speed(speed_rpm)
-    rate = _number(pumped_rate_bbl_per_d, "invalid_rate", "pumped_rate_bbl_per_d", "bbl/d",
+    rate = _number(pumped_rate_bbl_day, "invalid_rate", "pumped_rate_bbl_day", "bbl/d",
                    minimum=0)
     difference = _differential(intake_pressure_psia, discharge_pressure_psia)
     friction = _number(friction_torque_lbf_ft, "invalid_torque", "friction_torque_lbf_ft",
@@ -349,7 +351,7 @@ def pump_load(*, displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
     torque = TORQUE_FACTOR * displacement * difference
     shaft = SHAFT_HP_FACTOR * (torque + friction) * speed
     return _finite(PumpLoad(
-        differential_pressure_psi=difference, theoretical_rate_bbl_per_d=displacement * speed,
+        differential_pressure_psi=difference, theoretical_rate_bbl_day=displacement * speed,
         hydraulic_power_hp=hydraulic, ideal_hydraulic_torque_lbf_ft=torque,
         friction_torque_lbf_ft=friction, ideal_total_torque_lbf_ft=torque + friction,
         ideal_shaft_power_hp=shaft,
@@ -386,8 +388,8 @@ class CurveBalance:
 
     differential_pressure_psi: float
     expected: CurveRate
-    unexplained_low_bbl_per_d: float
-    unexplained_high_bbl_per_d: float
+    unexplained_low_bbl_day: float
+    unexplained_high_bbl_day: float
     status: str
     closes_alone: tuple[str, ...]
     rate_change_to_close_low: float
@@ -442,8 +444,8 @@ def _fluid_at(rows: tuple[IntakeFluid, ...], pressure: float) -> IntakeFluid:
 
 
 def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: float,
-                    displacement_bbl_per_d_per_rpm: float, speed_rpm: float,
-                    oil_rate_stb_per_d: float, water_rate_stb_per_d: float,
+                    displacement_bbl_day_per_rpm: float, speed_rpm: float,
+                    oil_rate_stb_day: float, water_rate_stb_day: float,
                     fluid: tuple[IntakeFluid, ...], minimum_intake_pressure_psia: float,
                     maximum_intake_gas_fraction: float, level_uncertainty_ft: float,
                     speed_uncertainty_rpm: float, rate_uncertainty_fraction: float,
@@ -464,9 +466,9 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
                        above=0)
     slope = _number(intake_psi_per_ft_of_level, "invalid_pressure",
                     "intake_psi_per_ft_of_level", "psi/ft")
-    displacement = _displacement(displacement_bbl_per_d_per_rpm)
+    displacement = _displacement(displacement_bbl_day_per_rpm)
     speed = _speed(speed_rpm)
-    oil, water = _rates(oil_rate_stb_per_d, water_rate_stb_per_d)
+    oil, water = _rates(oil_rate_stb_day, water_rate_stb_day)
     rows = _fluid_table(fluid)
     minimum = _number(minimum_intake_pressure_psia, "invalid_limit",
                       "minimum_intake_pressure_psia", "psia", minimum=0)
@@ -553,7 +555,7 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
     if all(given):
         def expected(change) -> CurveRate:
             return curve_rate(
-                curves, displacement_bbl_per_d_per_rpm=displacement,
+                curves, displacement_bbl_day_per_rpm=displacement,
                 speed_rpm=change.get("speed", speed),
                 differential_pressure_psi=_differential(change.get("pressure", pressure),
                                                         discharge_pressure_psia),
@@ -562,8 +564,8 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
         def unexplained(change, end: VolumetricEfficiency) -> tuple[float, float]:
             # theoretical - intake - slip, with slip = theoretical - curve rate
             there = expected(change)
-            return (there.rate_low_bbl_per_d - end.intake_total_bbl_per_d,
-                    there.rate_high_bbl_per_d - end.intake_total_bbl_per_d)
+            return (there.rate_low_bbl_day - end.intake_total_bbl_day,
+                    there.rate_high_bbl_day - end.intake_total_bbl_day)
 
         def reaches_zero(cases) -> bool:
             values = [value for change, end in cases for value in unexplained(change, end)]
@@ -576,9 +578,9 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
         for values in product(*(values for _, values in ranges.values())):
             change = dict(zip((name for name, _ in ranges.values()), values))
             together.append((change, at(**change)))
-        liquid = base.intake_oil_bbl_per_d + base.intake_water_bbl_per_d
-        total = base.intake_total_bbl_per_d
-        need = (curve.rate_low_bbl_per_d, curve.rate_high_bbl_per_d)
+        liquid = base.intake_oil_bbl_day + base.intake_water_bbl_day
+        total = base.intake_total_bbl_day
+        need = (curve.rate_low_bbl_day, curve.rate_high_bbl_day)
         gas_needed = tuple(1.0 - liquid / rate if rate >= liquid else None for rate in need)
         if low <= 0 <= high:
             status, closes = "agrees_with_curve", []
@@ -590,7 +592,7 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
             status = "open_after_reading_errors"
         balance = _finite(CurveBalance(
             differential_pressure_psi=_differential(pressure, discharge_pressure_psia),
-            expected=curve, unexplained_low_bbl_per_d=low, unexplained_high_bbl_per_d=high,
+            expected=curve, unexplained_low_bbl_day=low, unexplained_high_bbl_day=high,
             status=status, closes_alone=tuple(closes),
             rate_change_to_close_low=need[0] / total - 1.0,
             rate_change_to_close_high=need[1] / total - 1.0,
@@ -603,5 +605,9 @@ def operating_check(*, intake_pressure_psia: float, intake_psi_per_ft_of_level: 
         gas_fraction_margin=maximum - base.intake_gas_fraction,
         worst_gas_fraction_margin=maximum - worst_gas, effects=tuple(effects), balance=balance))
 
+
+for _stable in (PumpDisplacement, IntakeFluid, VolumetricEfficiency, displacement_from_geometry,
+                volumetric_efficiency):
+    _stable.__stability__ = "stable"
 
 _warn_on_experimental_exports(__name__)

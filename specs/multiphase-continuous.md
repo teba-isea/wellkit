@@ -2,8 +2,8 @@
 
 Status: `forecast_oil_continuous` and `forecast_gas_continuous` in
 `wellkit.multiphase` are stable in Python and `wellkit.call`, with
-`ConstantRatio` ratios. `PowerRatio`, `ForecastClock` and THM primary curves
-are experimental.
+`ConstantRatio` ratios, with or without a
+[`ForecastClock`](production-clock.md#forecast). `PowerRatio` and THM primary curves are experimental.
 
 ## Model and sources
 
@@ -115,8 +115,8 @@ basis. It supplies no statistical interval, phase behavior or economics.
 | `invalid_gas_basis` | Missing or invalid gas reporting conditions |
 | `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid ratio, incorrect kind, or nonpositive start age |
 | `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity limit |
-| `invalid_clock`, `invalid_clock_age` | Invalid experimental clock |
-| `experimental_operation` | `wellkit.call` with `PowerRatio`, a clock or a THM curve |
+| `invalid_clock`, `invalid_clock_age` | Invalid clock |
+| `experimental_operation` | `wellkit.call` with `PowerRatio` or a THM curve |
 | `numeric_range`, `integration_limit` | Range or resolution failure |
 
 ## Evidence

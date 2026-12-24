@@ -15,7 +15,7 @@ def history(volumes, active_days):
 active = [31, 29, 31, 30, 31, 0, 31, 31, 30, 31, 30, 31]
 oil = history([50.0 * days for days in active], active)
 water = history([5.0 * days * (1 + month) for month, days in enumerate(active)], active)
-chan = diagnostics.chan_diagnostic(oil, water, clock="producing", gaps="bridge",
+chan = diagnostics.chan_diagnostic(oil, water, clock="productive", gaps="bridge",
                                    smoothing_decades=0.1)
 for point in chan.points:
     print(f"{point.age_days:6.1f} d  WOR {point.water_oil_ratio:.2f}  "

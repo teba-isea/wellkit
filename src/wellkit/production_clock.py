@@ -37,7 +37,8 @@ __all__ = [
     "prepare_monthly_history",
 ]
 
-for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistoryRow):
+for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistoryRow,
+                ForecastClock, Interruption, MonthlyAvailability):
     _record.__module__ = __name__
     _record.__stability__ = "stable"
 prepare_interval_history.__stability__ = "stable"

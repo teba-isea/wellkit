@@ -3,7 +3,8 @@
 `wellkit.production_clock` offers stable monthly and declared interval history,
 with `prepare_monthly_history`, `MonthlyReport` and `MonthlyHistoryRow` in
 Python and through [`wellkit.call`](serialization.md#call-with-json-values).
-Gap filling and forecast clocks are experimental. See the
+`ForecastClock` with `MonthlyAvailability` and `Interruption` is stable, also in the continuous
+forecasts. Gap filling is experimental. See the
 [history contract](../../specs/monthly-history-preparation.md), the
 [clock contract](../../specs/production-clock.md) and the
 [runnable example](../../examples/production_clock.py).
@@ -73,6 +74,13 @@ the curve resumes at the age reached on its chosen clock. A threshold is
 compared to capacity and ends the forecast permanently. The returned rows
 report calendar-month totals, calendar-day average rates and forecast
 cumulative volumes.
+
+The clock keeps `monthly` and `interruptions` as tuples, so one clock can be reused and
+serialized. Through `wellkit.call`, pass it as the `clock` envelope that `wellkit.to_dict`
+returns. `hydrocarbon_active_days` and `water_active_days` are ages of a `PowerRatio`, which is
+experimental: with constant ratios leave them out. The forecast result does not record the clock,
+so keep it with the result. It is a scenario you declare: it does not predict downtime or model
+what happens at a restart.
 
 ## Declared interval history
 

@@ -288,13 +288,13 @@ class WellTest:
     """One stabilized production test: surface liquid rate (oil plus water) and flowing pressure."""
 
     date: date
-    liquid_rate_stb_per_d: float
+    liquid_rate_stb_day: float
     water_cut: float
     bottomhole_pressure_psia: float
 
     def __post_init__(self):
         _date(self.date, "date")
-        _number(self.liquid_rate_stb_per_d, "invalid_rate", "liquid_rate_stb_per_d", "STB/d",
+        _number(self.liquid_rate_stb_day, "invalid_rate", "liquid_rate_stb_day", "STB/d",
                 above=0)
         _number(self.water_cut, "invalid_water_cut", "water_cut", "fraction", minimum=0,
                 maximum=1)
@@ -307,8 +307,8 @@ class FittedTest:
     """One test against the fitted curve."""
 
     date: date
-    productivity_index_stb_per_d_per_psi: float
-    fitted_liquid_rate_stb_per_d: float
+    productivity_index_stb_day_per_psi: float
+    fitted_liquid_rate_stb_day: float
 
 
 @dataclass(frozen=True)
@@ -329,12 +329,12 @@ class Inflow:
 
     reservoir_pressure_psia: float
     bubblepoint_pressure_psia: float
-    productivity_index_stb_per_d_per_psi: float
-    productivity_index_low_stb_per_d_per_psi: float
-    productivity_index_high_stb_per_d_per_psi: float
-    max_liquid_rate_stb_per_d: float
-    max_liquid_rate_low_stb_per_d: float
-    max_liquid_rate_high_stb_per_d: float
+    productivity_index_stb_day_per_psi: float
+    productivity_index_low_stb_day_per_psi: float
+    productivity_index_high_stb_day_per_psi: float
+    max_liquid_rate_stb_day: float
+    max_liquid_rate_low_stb_day: float
+    max_liquid_rate_high_stb_day: float
     water_cut: float
     tests: tuple[FittedTest, ...]
     diagnostics: tuple[str, ...]
@@ -386,7 +386,7 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
                 f"the test of {row.date} has a drawdown of {drawdown:g} psi, not above the "
                 f"pressure uncertainty of {limit:g} psi: it does not bound the inflow",
                 value=drawdown, unit="psi", limit=limit)
-    rates = tuple(float(row.liquid_rate_stb_per_d) for row in rows)
+    rates = tuple(float(row.liquid_rate_stb_day) for row in rows)
 
     def solve(pressure_shift: float, reservoir_shift: float, rate_factor: float):
         static = reservoir + reservoir_shift
@@ -417,14 +417,14 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
     ) if applies)
     return Inflow(
         reservoir_pressure_psia=reservoir, bubblepoint_pressure_psia=bubblepoint,
-        productivity_index_stb_per_d_per_psi=index,
-        productivity_index_low_stb_per_d_per_psi=low_index,
-        productivity_index_high_stb_per_d_per_psi=high_index,
-        max_liquid_rate_stb_per_d=maximum, max_liquid_rate_low_stb_per_d=low_maximum,
-        max_liquid_rate_high_stb_per_d=high_maximum, water_cut=float(latest.water_cut),
+        productivity_index_stb_day_per_psi=index,
+        productivity_index_low_stb_day_per_psi=low_index,
+        productivity_index_high_stb_day_per_psi=high_index,
+        max_liquid_rate_stb_day=maximum, max_liquid_rate_low_stb_day=low_maximum,
+        max_liquid_rate_high_stb_day=high_maximum, water_cut=float(latest.water_cut),
         tests=tuple(FittedTest(date=row.date,
-                            productivity_index_stb_per_d_per_psi=row.liquid_rate_stb_per_d / shape,
-                            fitted_liquid_rate_stb_per_d=index * shape)
+                            productivity_index_stb_day_per_psi=row.liquid_rate_stb_day / shape,
+                            fitted_liquid_rate_stb_day=index * shape)
                     for row, shape in zip(rows, shapes)),
         diagnostics=diagnostics)
 
@@ -434,9 +434,9 @@ class InflowRate:
     """Surface rates at one flowing bottomhole pressure, at the water cut of the latest test."""
 
     bottomhole_pressure_psia: float
-    liquid_rate_stb_per_d: float
-    oil_rate_stb_per_d: float
-    water_rate_stb_per_d: float
+    liquid_rate_stb_day: float
+    oil_rate_stb_day: float
+    water_rate_stb_day: float
 
 
 def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRate:
@@ -449,11 +449,11 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
                          f"inflow must be an Inflow, got a {type(inflow).__name__}")
     pressure = _number(bottomhole_pressure_psia, "invalid_pressure", "bottomhole_pressure_psia",
                        "psia", minimum=0, maximum=inflow.reservoir_pressure_psia)
-    liquid = inflow.productivity_index_stb_per_d_per_psi * drawdown_shape_psi(
+    liquid = inflow.productivity_index_stb_day_per_psi * drawdown_shape_psi(
         inflow.reservoir_pressure_psia, inflow.bubblepoint_pressure_psia, pressure)
-    return InflowRate(bottomhole_pressure_psia=pressure, liquid_rate_stb_per_d=liquid,
-                      oil_rate_stb_per_d=liquid * (1.0 - inflow.water_cut),
-                      water_rate_stb_per_d=liquid * inflow.water_cut)
+    return InflowRate(bottomhole_pressure_psia=pressure, liquid_rate_stb_day=liquid,
+                      oil_rate_stb_day=liquid * (1.0 - inflow.water_cut),
+                      water_rate_stb_day=liquid * inflow.water_cut)
 
 
 _warn_on_experimental_exports(__name__)

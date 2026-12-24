@@ -42,7 +42,7 @@ class ChanPoint:
 class ChanDiagnostic:
     """Chan series with the declared clock, gap rule and smoothing."""
 
-    clock: Literal["calendar", "producing"]
+    clock: Literal["calendar", "productive"]
     gaps: Literal["split", "bridge"]
     smoothing_decades: float
     points: tuple[ChanPoint, ...]
@@ -150,7 +150,7 @@ def _chan_exclusion(oil, water, clock):
         ("incomplete_coverage", oil.incomplete_coverage or water.incomplete_coverage),
         ("missing_volume", oil.missing_volume or water.missing_volume),
         ("zero_oil", oil.volume == 0),
-        ("unknown_clock", clock == "producing" and oil.productive_age_days is None),
+        ("unknown_clock", clock == "productive" and oil.productive_age_days is None),
     ):
         if applies:
             return reason
@@ -159,15 +159,15 @@ def _chan_exclusion(oil, water, clock):
 
 def chan_diagnostic(
     oil_history: Iterable[HistoryRow], water_history: Iterable[HistoryRow], *,
-    clock: Literal["calendar", "producing"], gaps: Literal["split", "bridge"],
+    clock: Literal["calendar", "productive"], gaps: Literal["split", "bridge"],
     smoothing_decades: float,
 ) -> ChanDiagnostic:
-    """Return the water-oil ratio and its time derivative against producing time.
+    """Return the water-oil ratio and its time derivative against productive time.
 
     Pass the rows of ``prepare_monthly_history`` or ``prepare_interval_history``
     for oil and for water over the same periods, in one volume unit, from a start
     at first production. A period's ratio is water volume over oil volume. Its age
-    is the midpoint in calendar days or in producing days (``clock``). The
+    is the midpoint in calendar days or in productive days (``clock``). The
     derivative is dWOR/dt, per day, from ``series.bourdet_derivative`` with
     ``smoothing_decades``. ``gaps="split"`` differentiates each run of consecutive
     usable periods on its own, ``"bridge"`` differentiates across excluded periods.
@@ -176,8 +176,8 @@ def chan_diagnostic(
     layers and changes in operation can give the same curves. It also carries no
     noise estimate, so it does not say which derivative points are significant.
     """
-    if clock not in ("calendar", "producing"):
-        raise WellkitError(f"clock must be 'calendar' or 'producing', got {shown(clock)}",
+    if clock not in ("calendar", "productive"):
+        raise WellkitError(f"clock must be 'calendar' or 'productive', got {shown(clock)}",
                            code="invalid_clock", field="clock")
     if gaps not in ("split", "bridge"):
         raise WellkitError(f"gaps must be 'split' or 'bridge', got {shown(gaps)}",

@@ -105,5 +105,5 @@ for the row's average rates.
 [Oil and gas examples](../../examples/multiphase_continuous.py) ·
 [Equations, units, assumptions, and error codes](../../specs/multiphase-continuous.md)
 
-Use the experimental [production clocks](production-clock.md) to select calendar or productive
+Use a [production clock](production-clock.md) to select calendar or productive
 ageing and supply a monthly availability or interruption schedule.

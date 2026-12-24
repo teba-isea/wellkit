@@ -168,7 +168,7 @@ class TubingPressure:
     of the gas and liquid evidence that the well leaves, and ``transition_zone``.
     """
 
-    liquid_rate_stb_per_d: float
+    liquid_rate_stb_day: float
     wellhead_pressure_psia: float
     bottom_pressure_psia: float
     bottom_pressure_low_psia: float
@@ -351,7 +351,7 @@ class _March:
             relative_roughness=rough, rise=rise, pressure_psia=pressure,
             laminar_limit=laminar_limit)
         if state.acceleration == inf:
-            raise _rejection("critical_flow", "liquid_rate_stb_per_d",
+            raise _rejection("critical_flow", "liquid_rate_stb_day",
                              f"gas and liquid reach critical flow at {md:.6g} ft: this rate does "
                              "not pass at this wellhead pressure", value=self.rate, unit="STB/d")
         return state, names, (fluid.cell, state.branch)
@@ -468,7 +468,7 @@ def _profile_point(station: Station, pressure: float, state: Gradient) -> Profil
 
 
 def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSection],
-                    fluid: Iterable[FluidPoint], *, liquid_rate_stb_per_d: float,
+                    fluid: Iterable[FluidPoint], *, liquid_rate_stb_day: float,
                     wellhead_pressure_psia: float, step_tolerance_psi: float,
                     outside_gas_evidence: Literal["reject", "report"] | None = None,
                     ) -> TubingPressure:
@@ -484,7 +484,7 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
     """
     intervals = _intervals(stations, sections)
     grid = _FluidGrid(_records(fluid, FluidPoint, "fluid", "invalid_fluid", 1))
-    rate = _number(liquid_rate_stb_per_d, "invalid_rate", "liquid_rate_stb_per_d", "STB/d",
+    rate = _number(liquid_rate_stb_day, "invalid_rate", "liquid_rate_stb_day", "STB/d",
                    above=0)
     wellhead = _number(wellhead_pressure_psia, "invalid_pressure", "wellhead_pressure_psia",
                        "psia", above=0)
@@ -503,7 +503,7 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
         raise _rejection("numeric_range", "bottom_pressure_psia",
                          "the bottom pressure is not representable as a float")
     return TubingPressure(
-        liquid_rate_stb_per_d=rate, wellhead_pressure_psia=wellhead,
+        liquid_rate_stb_day=rate, wellhead_pressure_psia=wellhead,
         bottom_pressure_psia=run.pressure, bottom_pressure_low_psia=low,
         gravity_psi=run.parts[0], friction_psi=run.parts[1], acceleration_psi=run.parts[2],
         gas_length_ft=run.gas_length, step_ft=step, step_error_psi=error, profile=run.profile,
@@ -512,7 +512,7 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
 
 _END_NAMES = {
     "pressure_psia": ("pressure_low_psia", "pressure_high_psia"),
-    "liquid_rate_stb_per_d": ("liquid_rate_low_stb_per_d", "liquid_rate_high_stb_per_d"),
+    "liquid_rate_stb_day": ("liquid_rate_low_stb_day", "liquid_rate_high_stb_day"),
 }
 
 
@@ -534,13 +534,13 @@ def _check_ends(record, name: str, unit: str, code: str) -> None:
 class OutflowPoint:
     """Pressure the tubing needs at its lower end to carry one rate, with its declared ends."""
 
-    liquid_rate_stb_per_d: float
+    liquid_rate_stb_day: float
     pressure_psia: float
     pressure_low_psia: float | None = None
     pressure_high_psia: float | None = None
 
     def __post_init__(self):
-        _number(self.liquid_rate_stb_per_d, "invalid_outflow", "liquid_rate_stb_per_d", "STB/d",
+        _number(self.liquid_rate_stb_day, "invalid_outflow", "liquid_rate_stb_day", "STB/d",
                 minimum=0)
         _check_ends(self, "pressure_psia", "psia", "invalid_outflow")
 
@@ -555,13 +555,13 @@ class PumpPoint:
     """
 
     added_pressure_psi: float
-    liquid_rate_stb_per_d: float
-    liquid_rate_low_stb_per_d: float | None = None
-    liquid_rate_high_stb_per_d: float | None = None
+    liquid_rate_stb_day: float
+    liquid_rate_low_stb_day: float | None = None
+    liquid_rate_high_stb_day: float | None = None
 
     def __post_init__(self):
         _number(self.added_pressure_psi, "invalid_pump", "added_pressure_psi", "psi", minimum=0)
-        _check_ends(self, "liquid_rate_stb_per_d", "STB/d", "invalid_pump")
+        _check_ends(self, "liquid_rate_stb_day", "STB/d", "invalid_pump")
 
 
 def inflow_corners(tests: Iterable[WellTest], *, reservoir_pressure_psia: float,
@@ -585,7 +585,7 @@ def inflow_corners(tests: Iterable[WellTest], *, reservoir_pressure_psia: float,
         shift = bottomhole * bottomhole_pressure_uncertainty_psi
         moved = tuple(replace(
             row, bottomhole_pressure_psia=max(row.bottomhole_pressure_psia + shift, 0.0),
-            liquid_rate_stb_per_d=row.liquid_rate_stb_per_d
+            liquid_rate_stb_day=row.liquid_rate_stb_day
             * (1 + factor * rate_uncertainty_fraction)) for row in rows)
         corners.append(calibrate_inflow(
             moved, reservoir_pressure_psia=(
@@ -609,17 +609,17 @@ class Crossing:
     The crossing is interpolated between outflow points at the two ``outflow_rate`` values.
     """
 
-    liquid_rate_stb_per_d: float
-    oil_rate_stb_per_d: float
-    water_rate_stb_per_d: float
+    liquid_rate_stb_day: float
+    oil_rate_stb_day: float
+    water_rate_stb_day: float
     bottomhole_pressure_psia: float
     node_pressure_psia: float
     added_pressure_psi: float
     stability: Literal["stable", "unstable", "neutral"]
-    outflow_rate_below_stb_per_d: float
-    outflow_rate_above_stb_per_d: float
-    neutral_rate_low_stb_per_d: float | None
-    neutral_rate_high_stb_per_d: float | None
+    outflow_rate_below_stb_day: float
+    outflow_rate_above_stb_day: float
+    neutral_rate_low_stb_day: float | None
+    neutral_rate_high_stb_day: float | None
 
 
 @dataclass(frozen=True)
@@ -631,8 +631,8 @@ class OperatingRange:
     does not settle inside the rates searched.
     """
 
-    liquid_rate_low_stb_per_d: float | None
-    liquid_rate_high_stb_per_d: float | None
+    liquid_rate_low_stb_day: float | None
+    liquid_rate_high_stb_day: float | None
     bottomhole_pressure_low_psia: float | None
     bottomhole_pressure_high_psia: float | None
     cases: int
@@ -657,8 +657,8 @@ class OperatingPoints:
     status: Literal["crossing", "outflow_above_inflow", "inflow_above_outflow",
                     "gap_in_searched_rates"]
     crossings: tuple[Crossing, ...]
-    searched_rate_low_stb_per_d: float
-    searched_rate_high_stb_per_d: float
+    searched_rate_low_stb_day: float
+    searched_rate_high_stb_day: float
     pressure_tolerance_psi: float
     declared_range: OperatingRange
     diagnostics: tuple[str, ...]
@@ -692,7 +692,7 @@ class _Balance:
     def bottomhole(self, rate: float) -> float:
         return inflow_pressure_psia(self.inflow.reservoir_pressure_psia,
                                     self.inflow.bubblepoint_pressure_psia,
-                                    rate / self.inflow.productivity_index_stb_per_d_per_psi)
+                                    rate / self.inflow.productivity_index_stb_day_per_psi)
 
     def surplus(self, parameter: float) -> float:
         rate = self.rate_of(parameter)
@@ -708,7 +708,7 @@ def _balance(inflow: Inflow, below_node: float, outflow: Knots,
     """
     reach = -1.0
     if inflow.reservoir_pressure_psia >= below_node:
-        reach = inflow.productivity_index_stb_per_d_per_psi * drawdown_shape_psi(
+        reach = inflow.productivity_index_stb_day_per_psi * drawdown_shape_psi(
             inflow.reservoir_pressure_psia, inflow.bubblepoint_pressure_psia, below_node)
     low, high = outflow[0][0], min(outflow[-1][0], reach)
     slack = 1e-12 * max(high, 1.0)
@@ -831,30 +831,30 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
                          f"inflow must be an Inflow, got a {type(inflow).__name__}")
     alternatives = _records(inflow_alternatives, Inflow, "inflow_alternatives", "invalid_inflow", 0)
     curve = _records(outflow, OutflowPoint, "outflow", "invalid_outflow", 2)
-    _increasing(curve, "liquid_rate_stb_per_d", "STB/d", "outflow", "invalid_outflow")
+    _increasing(curve, "liquid_rate_stb_day", "STB/d", "outflow", "invalid_outflow")
     below = _number(inflow_to_node_psi, "invalid_pressure", "inflow_to_node_psi", "psi", minimum=0)
     tolerance = _number(pressure_tolerance_psi, "invalid_tolerance", "pressure_tolerance_psi",
                         "psi", above=0, maximum=_TOLERANCE_PSI)
     # Not below the rounding of the pressures themselves.
     tolerance = max(tolerance, 1e-13 * max(inflow.reservoir_pressure_psia, *(
         point.pressure_psia for point in curve)))
-    outflows = _cases(curve, "pressure_psia", "liquid_rate_stb_per_d")
+    outflows = _cases(curve, "pressure_psia", "liquid_rate_stb_day")
     pumps: tuple[Knots | None, ...] = (None,)
     if pump is not None:
         machine = _records(pump, PumpPoint, "pump", "invalid_pump", 2)
         _increasing(machine, "added_pressure_psi", "psi", "pump", "invalid_pump")
-        pumps = _cases(machine, "liquid_rate_stb_per_d", "added_pressure_psi")
+        pumps = _cases(machine, "liquid_rate_stb_day", "added_pressure_psi")
 
     balance, cells = _balance(inflow, below, outflows[0], pumps[0])
     if not cells:
         raise _rejection("no_common_rates", "outflow",
                          "the inflow, the outflow and the pump share no range of rates, or the "
                          "pressure from the inflow to the node leaves no rate that reaches it",
-                         value=float(curve[0].liquid_rate_stb_per_d), unit="STB/d")
+                         value=float(curve[0].liquid_rate_stb_day), unit="STB/d")
     roots, signs = _solve(balance, cells, tolerance)
     crossings = tuple(sorted(
         (_crossing(balance, *root) for root in roots),
-        key=lambda crossing: crossing.liquid_rate_stb_per_d))
+        key=lambda crossing: crossing.liquid_rate_stb_day))
     status = "crossing"
     if not crossings:
         status = ("gap_in_searched_rates" if len(signs) == 2 else
@@ -872,13 +872,13 @@ def operating_points(inflow: Inflow, outflow: Iterable[OutflowPoint], *,
             settled.append((max(stable), trial.bottomhole(max(stable))))
     rates = [rate for rate, _ in settled] or [None]
     pressures = [pressure for _, pressure in settled] or [None]
-    errors = (inflow.productivity_index_low_stb_per_d_per_psi
-              != inflow.productivity_index_high_stb_per_d_per_psi)
+    errors = (inflow.productivity_index_low_stb_day_per_psi
+              != inflow.productivity_index_high_stb_day_per_psi)
     return OperatingPoints(
-        status=status, crossings=crossings, searched_rate_low_stb_per_d=min(ends),
-        searched_rate_high_stb_per_d=max(ends), pressure_tolerance_psi=tolerance,
+        status=status, crossings=crossings, searched_rate_low_stb_day=min(ends),
+        searched_rate_high_stb_day=max(ends), pressure_tolerance_psi=tolerance,
         declared_range=OperatingRange(
-            liquid_rate_low_stb_per_d=min(rates), liquid_rate_high_stb_per_d=max(rates),
+            liquid_rate_low_stb_day=min(rates), liquid_rate_high_stb_day=max(rates),
             bottomhole_pressure_low_psia=min(pressures),
             bottomhole_pressure_high_psia=max(pressures), cases=count,
             cases_without_stable_crossing=count - len(settled)),
@@ -893,13 +893,13 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
     water = rate * balance.inflow.water_cut
     known = [q for q, _ in balance.outflow]
     return Crossing(
-        liquid_rate_stb_per_d=rate, oil_rate_stb_per_d=rate - water, water_rate_stb_per_d=water,
+        liquid_rate_stb_day=rate, oil_rate_stb_day=rate - water, water_rate_stb_day=water,
         bottomhole_pressure_psia=bottomhole, node_pressure_psia=bottomhole - balance.below_node,
         added_pressure_psi=balance.added_of(parameter), stability=stability,
-        outflow_rate_below_stb_per_d=max((q for q in known if q <= rate), default=known[0]),
-        outflow_rate_above_stb_per_d=min((q for q in known if q >= rate), default=known[-1]),
-        neutral_rate_low_stb_per_d=touch and touch[0],
-        neutral_rate_high_stb_per_d=touch and touch[1])
+        outflow_rate_below_stb_day=max((q for q in known if q <= rate), default=known[0]),
+        outflow_rate_above_stb_day=min((q for q in known if q >= rate), default=known[-1]),
+        neutral_rate_low_stb_day=touch and touch[0],
+        neutral_rate_high_stb_day=touch and touch[1])
 
 
 _warn_on_experimental_exports(__name__)
