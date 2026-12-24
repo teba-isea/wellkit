@@ -36,7 +36,8 @@ def check_case(case):
         else nullcontext()
     )
     with solver:
-        result = production.forecast_monthly_with_fallback(iter(history), **request)
+        result = production.forecast_monthly_with_fallback(iter(history), starting_rate_range="auto", **request)
+        default = production.forecast_monthly_with_fallback(iter(history), **request)
         try:
             reference = production.forecast_monthly_modular(
                 history, production.THMRecipeP(seed=20261220, perturbation_stddev=1e-6),
@@ -74,6 +75,10 @@ def check_case(case):
         assert end.isoformat() == known_end
         assert isclose(volume, float(Fraction(known_volume)),
                        rel_tol=case.get("relative_tolerance", 2e-12))
+
+    assert default.source == result.source
+    if not result.fitted:
+        assert default == result
 
 
 if __name__ == "__main__":

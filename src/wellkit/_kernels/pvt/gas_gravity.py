@@ -34,6 +34,13 @@ def _number(value, field):
     return value
 
 
+def _sutton(gravity):
+    return PseudocriticalProperties(
+        756.8 - 131.0*gravity - 3.6*gravity**2,
+        169.2 + 349.5*gravity - 74.0*gravity**2,
+    )
+
+
 def _pseudocritical(gravity, dry_hydrocarbon_gas):
     # Sutton's data range as reprinted by Blasingame (1988), p. A-6.
     if not 0.57 <= gravity <= 1.68:
@@ -43,10 +50,7 @@ def _pseudocritical(gravity, dry_hydrocarbon_gas):
         )
     if dry_hydrocarbon_gas is not True:
         raise GasGravityInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
-    return PseudocriticalProperties(
-        756.8 - 131.0*gravity - 3.6*gravity**2,
-        169.2 + 349.5*gravity - 74.0*gravity**2,
-    )
+    return _sutton(gravity)
 
 
 def pseudocritical_mccain(*, gas_specific_gravity_air: float,

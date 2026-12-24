@@ -15,7 +15,7 @@ to try multiple methods on a shared history.
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
 | What if production jumped recently and the fit is refused? | `production.forecast_monthly_assumed_decline` (experimental) | It assumes a decline and fits nothing. Read [when to use it](python-api/production.md#forecast-after-a-recent-jump-when-the-fit-is-refused). |
-| How do I forecast with a fallback when Recipe P is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` before using the volumes. |
+| How do I forecast many wells, including those whose fit is refused? | `production.forecast_monthly_with_fallback` (experimental) | Read `source` before using the volumes, and [where it is weak](#which-monthly-forecast-to-use). |
 | What volume does a declared uptime imply? | `production.forecast_monthly_with_availability` | Fit equivalent volumes, declare future availability and check the quality of the hours. |
 | How can I apply coefficients learned on comparable wells? | `production.project_monthly_from_recent_rates` | Declare a triple per month. Record the origin, well age and horizon of the coefficients. |
 | How can I estimate variation using past errors? | `production.volume_prediction_interval` | Use comparable expired forecasts and check coverage on a separate sample. Calibrate totals directly. |
@@ -30,9 +30,8 @@ with its review code.
 
 In Wellkit Lab's final comparison on Texas oil leases, the fallback policy
 forecast 12 % below reported production at 6 months and 14 % below at
-12 months. Recipe P fit coverage was 82 %. These figures were measured before
-the `"auto"` [starting-rate default](python-api/production.md#monthly-forecast-with-fallback), which can change
-forecasts for wells that have reported more than 10,000 bbl/d. The policy does not forecast
+12 months. Recipe P fit coverage was 82 %. These figures belong to
+`starting_rate_range="fixed"` and not to [the current default](#which-monthly-forecast-to-use). The policy does not forecast
 added wells. These are aggregate results from one field comparison, and its
 inputs and runner are not in this repository. See the [policy and result fields](python-api/production.md#monthly-forecast-with-fallback).
 
@@ -41,14 +40,76 @@ volumes for each method. Compare predictions of reported production with
 later reports. An operating-hours scenario describes volume for the future
 availability you supplied.
 
+## Which monthly forecast to use
+
+`forecast_monthly_with_fallback` has two choices for new forecasts:
+
+- **`"lease_scaled"`, the default: any horizon.** It is a decline curve whose starting rate is
+  bounded by the well's own highest rate. Its parameters describe the forecast.
+- **`"average"`: up to six months.** It is the mean, month by month, of that curve and the
+  fallback. It is not a curve.
+
+Wellkit Lab compared them in one sealed test on 30,000 Texas oil leases that no study had used.
+The rules, the forecasts and their hashes were fixed before the reported volumes were opened.
+The history ended in October 2025 and the forecast months were January to June 2026. The data
+and the runner are not public.
+
+| Six months, 26,855 leases | Median error per lease | Total error | Bias |
+| --- | ---: | ---: | ---: |
+| `"auto"`, the default in 0.7.0 | 36.40 % | 30.59 % | -8.23 % |
+| `"lease_scaled"`, the default | 31.78 % | 30.46 % | -7.98 % |
+| `"average"` | 29.96 % | 29.52 % | -3.20 % |
+
+The error of a lease is the sum of its absolute monthly errors over its reported oil. The
+total error does the same over all leases. A negative bias is a forecast below reported
+production. The median covers the 21,293 leases that reported oil in those months.
+
+### Longer horizons
+
+A later exploratory study compared the choices on 7,200 other Texas leases, with cut-offs from 2005 to 2023
+([Wellkit Lab](https://github.com/teba-isea/wellkit-lab/blob/main/research/forecast-horizon-results.md), private repository).
+
+| Months ahead | `"lease_scaled"` against `"auto"` | `"average"` against `"lease_scaled"` |
+| --- | --- | --- |
+| 6 | Better in median and total | Better in both. Supported by the study's rule |
+| 12 | Better in both | Undecided. Lower median, but in months 7 to 12 up to 0.8 points more total error |
+| 24 | Better in both | Contradicted. 2.2 points more total error in months 13 to 24, cut-off 2023 |
+| 60 | Better in both | Contradicted. 4.6 points more total error, cut-off 2020 |
+| 120 | Better in both | Contradicted. 5.2 points more total error and 3.0 in the median, cut-off 2015 |
+
+The comparison with `"auto"` was made after the other results were known. Its gain is large in
+the median, 3.9 to 8.9 points, and small in the total, 0.1 to 0.7. The fallback has a flat
+base, so it ends too high at long horizons and takes the average with it.
+
+These leases were all still reporting in 2021 or later. Such survivors decline more slowly
+than leases in general, so the figures probably favour the average and make the curves look
+too low. If you ask for an average of more than 12 months, `notice` says that the curve did
+better. The method never changes with `months`: a month has the same volume whatever horizon
+you ask for.
+
+### Where the default is weak
+
+- **It forecasts too little.** The bias was -8 % at six months. At 60 and 120 months the total
+  ended 18 to 27 % below reported production, on leases that survived.
+- **Under 1 bbl/d.** The median error was 74.9 %, and Equinor DCA had 73.5 %. A quarter of these
+  leases were not scored, because they missed a report.
+- **10 to 100 bbl/d.** There is no gain: the median was 24.5 % with `"auto"` and with the default.
+- **2023-2024.** In an exploratory study its median error was above that of pyResToolbox with this same
+  fallback, by 0.3 points at 6 months and 2.2 at 12. The only sealed test covers the first
+  half of 2026.
+- **Twelve months in Brazil.** On onshore wells its median error was 1.6 and 2.2 points above
+  that of the same rival, in two periods.
+- **Gas and offshore wells.** The sealed test had neither.
+- **Leases that stop reporting.** 3,145 of the 30,000 missed at least one of the six months and
+  were left out. The forecast assumes that production continues.
+- **Pumped heavy oil and wells that receive diluent.** These studies did not separate them.
+
 ## Starting-rate range for small oil leases
 
-Use `starting_rate_range="lease_scaled"` to try the lease-scaled fit on a
-small oil lease. The study defined small as under 10 bbl/d on average across
-the last three reported months. For wells at or under 10,000 bbl/d the choice is
-opt-in, and the study gives no reason to prefer it on large leases. Above
-10,000 bbl/d the default already uses this range, because the fixed one cannot
-start a curve higher. That default does not come from this study.
+This earlier study compared the `"lease_scaled"` curve with the `"fixed"` one. The
+default is now the first of them. The study defined small as under
+10 bbl/d on average across the last three reported months, and it gives no reason to
+prefer the scaled range on large leases.
 
 A six-month test drew 5,000 Texas oil leases, scored 4,469, and dropped
 531 because a month was missing. Among the scored leases with production,

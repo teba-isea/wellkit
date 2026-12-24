@@ -24,6 +24,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.pcp` | experimental |
 | `wellkit.diluent` | experimental |
 | `wellkit.connectivity` | experimental |
+| `wellkit.waterflood` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
@@ -61,6 +62,8 @@ option marks describe compatibility in the stable modules.
 | `wellkit.fluids.heavy_oil` | Entire export |
 | `wellkit.fluids.HeavyOilState` | Entire export |
 | `wellkit.fluids.oil_dead_viscosity` | Entire export |
+| `wellkit.fluids.sour_gas` | Entire export |
+| `wellkit.fluids.SourGasState` | Entire export |
 | `wellkit.fluids.oil` | When `dead_oil_viscosity_cp` is given |
 
 `sweep.trace` and `sweep.fronts` are stable with `Isotropic()` permeability.
@@ -93,6 +96,10 @@ Independent measurements of heavy-oil viscosity were found for few oils, and non
 bubblepoint below 10 °API inside the data. More of either would promote them.
 `wellkit.fluids.oil` is stable without `dead_oil_viscosity_cp`. With it, `oil` warns
 once and `wellkit.call` rejects it with `experimental_operation`; `null` is accepted.
+
+`wellkit.fluids.sour_gas` warns when first accessed. Its largest set of measurements is
+probably the one the method was fitted to, and none was found of the viscosity of a gas
+with H₂S. Independent measurements of Z above 15 % H₂S would promote it.
 
 ### Monthly and interval rate fits
 
@@ -149,6 +156,7 @@ release. Importing them emits no stability warnings.
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
 | `wellkit.production.forecast_monthly_with_fallback` | Entire export |
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
+| `wellkit.production.AverageParts` | Entire export |
 
 ### Experimental members of stable records
 
@@ -174,6 +182,10 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 `wellkit.connectivity` is experimental. Its limits and refusal thresholds are
 Wellkit's own, checked only on simulated fields, and no open case prints both a
 rate history and the fitted connectivities.
+
+`wellkit.waterflood` is experimental. No measured flood above an oil to water
+viscosity ratio of 30 has checked it, published criteria for a stable front
+disagree, and the original papers of the method were not read.
 
 Every export of `wellkit.ratio_fit` is stable, including
 `compare_monthly_ratio_fits`: the module keeps its experimental tier only for

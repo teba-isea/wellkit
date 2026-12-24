@@ -34,6 +34,9 @@ from ._kernels.pvt.gas_gravity import (
     FreeGasVolumeFactor as _FreeGasVolumeFactor, GasGravityInputError, bg_from_z,
     pseudocritical_mccain,
 )
+from ._kernels.pvt.gas_sour import (
+    VISCOSITY_FRACTIONS as _VISCOSITY_FRACTIONS, SourGasInputError, sour_gas_state,
+)
 from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
 from ._kernels.pvt.heavy_oil import dead_oil_viscosity, heavy_oil_state
@@ -59,6 +62,7 @@ __all__ = [
     "water_saturated_volumetrics_mccain", "water_solution_gas_mccain",
     "GravityGasState", "PseudocriticalProperties", "GasFormationVolumeFactor",
     "gas_from_gravity", "gas_pseudocritical_mccain", "gas_z_kareem", "gas_volume_factor_from_z",
+    "SourGasState", "sour_gas",
     "PRComponent", "PRInteraction", "ComponentMolarMass", "PRGasVolume", "CompositionGasState",
     "gas_from_composition",
     "DiluteComponent", "DiluteLimit", "FirstDensity", "DiluteViscosity", "FirstDensityViscosity",
@@ -315,6 +319,44 @@ class GravityGasState:
     cg_per_psi = _renamed_attribute("cg_per_psi", "compressibility_per_psi")
     standard_temperature_rankine = _renamed_attribute(
         "standard_temperature_rankine", "standard_temperature_f", _to_rankine)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourGasState:
+    """State of a gas with CO2, H2S or N2 (contract pvt-sour-gas/v1).
+
+    The pseudocritical values are those after the Wichert and Aziz adjustment.
+    ``hydrocarbon_specific_gravity`` is the gravity left once CO2, H2S and N2 are taken
+    out. ``dumps`` does not write this record.
+    """
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    pressure_psia: float
+    temperature_f: float
+    gas_specific_gravity: float
+    co2_mole_fraction: float
+    h2s_mole_fraction: float
+    n2_mole_fraction: float
+    hydrocarbon_specific_gravity: float
+    molar_mass_g_mol: float
+    wichert_aziz_adjustment_r: float
+    pseudocritical_pressure_psia: float
+    pseudocritical_temperature_r: float
+    pressure_reduced: float
+    temperature_reduced: float
+    z_factor: float
+    dz_dp_per_psi: float
+    formation_volume_factor_rcf_scf: float
+    formation_volume_factor_rb_scf: float
+    density_lbm_ft3: float
+    viscosity_cp: float | None
+    compressibility_per_psi: float
+    standard_pressure_psia: float
+    standard_temperature_f: float
+    viscosity_model: str
+    viscosity_unavailable_reason: str | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -791,6 +833,60 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
 
 
 gas_from_gravity.__stability__ = "stable"
+
+
+def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_fraction: float,
+             n2_mole_fraction: float, pressure_psia: float, temperature_f: float,
+             standard_pressure_psia: float = 14.65,
+             standard_temperature_f: float = 60.0) -> SourGasState:
+    """Experimental: Z, Bg, density, viscosity and Cg of a gas with CO2, H2S or N2.
+
+    ``gas_specific_gravity`` is that of the whole gas, with its CO2, H2S and N2. The
+    Wichert and Aziz (1972) adjustment is applied to Sutton's pseudocriticals of the
+    hydrocarbon part, and Z comes from Kareem et al. (2016).
+
+    It answers inside the measurements only: CO2 to 0.545, H2S to 0.514, both together
+    to 0.557, N2 to 0.252, all three to 0.583, 40-300 degF, 154-7026 psia, Tpr 1.15-3 and
+    Ppr 0.2-15. Z was 1.3 % off on average over 805 measured points, within 2.9 % on nine
+    in ten, and from 22.6 % low to 6.4 % high at worst. The worst points lie at or below 100 degF. One
+    doubtful set of methane with H2S is up to 13 % off.
+    ``viscosity_cp`` is None with any H2S and above 0.1 of CO2 or N2, because no
+    measurement supports it there, and outside the Lee data that ``gas_from_gravity``
+    uses. ``viscosity_unavailable_reason`` says which. With CO2 or N2 it was 7 to 11 % low
+    on average at 5000-7000 psia, and nothing was measured below that.
+
+    The result does not say whether liquid drops out, and does not cover sulphur,
+    corrosion, hydrates or safety. See docs/python-api/fluids.md#sour_gas for the errors.
+    """
+    temperature, rankine = _temperature(temperature_f, "temperature_f", SourGasInputError)
+    standard, standard_rankine = _temperature(
+        standard_temperature_f, "standard_temperature_f", SourGasInputError)
+    with _public_names(temperature_rankine=(temperature, "from 40 to 300, inclusive")), \
+            _finite_ratio():
+        result = sour_gas_state(
+            gas_specific_gravity_air=gas_specific_gravity, co2_mole_fraction=co2_mole_fraction,
+            h2s_mole_fraction=h2s_mole_fraction, n2_mole_fraction=n2_mole_fraction,
+            air_molar_mass_g_mol=28.9647, pressure_psia=pressure_psia,
+            temperature_rankine=rankine, standard_pressure_psia=standard_pressure_psia,
+            standard_temperature_rankine=standard_rankine, standard_z_factor=1.0)
+    reasons = [
+        f"no measurement supports it with {name} above {_number_text(high)}"
+        for name, high in _VISCOSITY_FRACTIONS.items() if name in result.viscosity_outside]
+    outside = _lee_reason(
+        [name for name in result.viscosity_outside if name not in _VISCOSITY_FRACTIONS],
+        temperature_f=temperature, pressure_psia=result.pressure_psia,
+        molar_mass_g_mol=result.molar_mass_g_mol)
+    if outside:
+        reasons.append(outside)
+    return _record(
+        SourGasState, result, temperature_f=temperature,
+        standard_pressure_psia=float(standard_pressure_psia), standard_temperature_f=standard,
+        pseudocritical_temperature_r=result.pseudocritical_temperature_rankine,
+        viscosity_model=_LEE["viscosity_model"],
+        viscosity_unavailable_reason="; ".join(reasons) or None)
+
+
+sour_gas.__stability__ = "experimental"
 
 
 @_renamed_arguments(gas_specific_gravity_air=("gas_specific_gravity", None))

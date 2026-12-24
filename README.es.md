@@ -48,14 +48,14 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 - Ya son estables y se pueden llamar con `wellkit.call`: propiedades de fluidos, pozos y acuíferos, mapas, patrones y líneas de flujo, ajustes de tasa mensuales y por intervalos con b libre, relaciones entre fases y pronósticos multifásicos.
 - ¿Vienes de la 0.6.0? Los nombres estables siguen funcionando. Si usabas `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` o `FreeB`, lee [cómo migrar desde la 0.6.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#070), en inglés: cambiaron nombres y algunas respuestas son distintas.
-- Los pronósticos experimentales para historiales que no se pueden ajustar tienen límites medidos. Un estudio de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos) encontró que la política de respaldo pronosticó un 12 % por debajo de la producción reportada a seis meses y un 14 % por debajo a doce. Estas cifras se midieron antes de que `"auto"` fuera el rango de tasa inicial predeterminado, que puede cambiar el pronóstico de los pozos que han reportado más de 10.000 bbl/d. [Métodos de pronóstico y límites del estudio](docs/production-methods.md#compare-forecasts), en inglés.
+- Los pronósticos experimentales para historiales que no se pueden ajustar tienen límites medidos. Un estudio de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos) encontró que la política de respaldo pronosticó un 12 % por debajo de la producción reportada a seis meses y un 14 % por debajo a doce. El valor predeterminado ajusta ahora la tasa inicial a la escala de cada pozo. En una prueba sellada con otros 26.855 arrendamientos petroleros de Texas, a seis meses, bajó el error mediano por arrendamiento del 36,4 % al 31,8 %, y siguió pronosticando un 8 % de menos. [Qué pronóstico usar y dónde es débil](docs/production-methods.md#which-monthly-forecast-to-use), en inglés.
 
 ## Estabilidad de la API
 
 | Nivel del módulo | Módulos | Compatibilidad |
 | --- | --- | --- |
 | Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
-| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity` | Contiene nombres estables y experimentales. Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Contiene nombres estables y experimentales. Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
 
 [Las propiedades del petróleo negro](docs/python-api/fluids.md#oil),
 [el gas a partir de su composición](docs/python-api/fluids.md#gas_from_composition),

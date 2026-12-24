@@ -1,5 +1,5 @@
 """Closed-tank reservoir physics: well productivity, forecasts, schedules, fits, radial, aquifer
-responses and influx, and oil material balance."""
+responses and influx, and oil and gas material balance."""
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from math import isfinite, pi
@@ -54,6 +54,8 @@ __all__ = [
     "InfiniteRadialAquifer", "AquiferInfluxSample", "AquiferInflux", "aquifer_influx",
     "MaterialBalancePoint", "KnownInflux", "ScaledInflux", "MaterialBalanceRow",
     "OilMaterialBalance", "oil_material_balance",
+    "GasMaterialBalancePoint", "GasMaterialBalanceRow", "GasMaterialBalance",
+    "gas_material_balance",
 ]
 
 for _record in (RadialScales, RadialRate, RadialSurfaceRate, RadialMeanRate, ConstitutivePoint,
@@ -1366,6 +1368,209 @@ def _balance_row(pressure, influx, amount, ratio, withdrawal, oil, gas_cap,
         gas_cap_expansion_m3_m3=gas_cap, rock_water_expansion_m3_m3=rock_water,
         influx_m3=influx, residual_m3=residual, oil_share=shares[0], gas_cap_share=shares[1],
         rock_water_share=shares[2], influx_share=shares[3])
+
+
+@dataclass(frozen=True, kw_only=True)
+class GasMaterialBalancePoint:
+    """Average reservoir pressure, gas produced up to it and Z at it.
+
+    ``pressure_pa`` is absolute and is the average of the reservoir, from a shut-in long
+    enough to reach it and taken to the reservoir datum. A flowing or wellhead pressure is
+    not it. ``cumulative_gas_m3`` is produced minus injected gas at standard conditions.
+    ``time_s`` is 0 at the initial point. Only the search for a missing drive uses the times.
+    """
+
+    time_s: float
+    pressure_pa: float
+    z_factor: float
+    cumulative_gas_m3: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class GasMaterialBalanceRow:
+    """One point on the plot of p/z. The line and the residual are None without a line."""
+
+    cumulative_gas_m3: float
+    p_over_z_pa: float
+    line_p_over_z_pa: float | None
+    residual_pa: float | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class GasMaterialBalance:
+    """Gas in place with the limits its declared errors give, or the reasons why there is none.
+
+    ``diagnostics`` holds ``pressures_not_verified_as_reservoir_average`` on every result,
+    whatever the ``status``: the pressures were taken as average reservoir pressures, and
+    nothing in the points can confirm it. Shut-ins too short can leave a perfectly straight
+    line with G a third too low, outside every limit here and without any other sign.
+
+    With ``status`` ``"not_determined"`` the estimates are None and ``reasons`` says why.
+    ``"conditional"`` means that G holds only if the reservoir is volumetric and at normal
+    pressure. Check that against another source. ``"consistent_with_volumetric"`` means only
+    that influx or expansion could lower G by a fifth at most, if the pressures are right.
+
+    ``gas_in_place_interval_m3`` has 95 % limits that cover only the errors you declared, for a
+    volumetric reservoir. ``lowest_gas_in_place_m3`` allows for water influx and for the
+    expansion of rock and water. It is None when the data set no such limit: the gas could be much less than
+    ``gas_in_place_m3``. The reason ``scatter_above_errors`` can go with any status.
+    """
+
+    status: Literal["consistent_with_volumetric", "conditional", "not_determined"]
+    reasons: tuple[str, ...]
+    diagnostics: tuple[str, ...]
+    gas_in_place_m3: float | None
+    gas_in_place_interval_m3: tuple[float, float] | None
+    lowest_gas_in_place_m3: float | None
+    error_probability: float | None
+    trend_probability: float | None
+    rows: tuple[GasMaterialBalanceRow, ...]
+
+
+_GAS_POINT_UNITS = {"time_s": "s", "pressure_pa": "Pa", "z_factor": "dimensionless",
+                    "cumulative_gas_m3": "m3"}
+
+
+def _gas_points(points) -> dict[str, list[float]]:
+    rows = tuple(_items(points, "invalid_observation", "points",
+                        "a sequence of GasMaterialBalancePoint"))
+    if not 2 <= len(rows) <= 1024:
+        code = "history_limit" if len(rows) > 1024 else "insufficient_observations"
+        raise _rejection(code, "points needs the initial point and 1 to 1023 more, got "
+                         f"{len(rows)} points", "points", value=len(rows),
+                         limit=1024 if len(rows) > 1024 else 2)
+    columns = {name: [] for name in _GAS_POINT_UNITS}
+    for index, row in enumerate(rows):
+        label = f"points[{index}]"
+        if type(row) is not GasMaterialBalancePoint:
+            raise _rejection("invalid_observation", f"{label} must be a GasMaterialBalancePoint, "
+                             f"got a {type(row).__name__}", label)
+        for name, unit in _GAS_POINT_UNITS.items():
+            value = _number(getattr(row, name), "invalid_observation", f"{label}.{name}", unit,
+                            positive=name in ("pressure_pa", "z_factor"), minimum=0)
+            before = columns[name][-1] if index else None
+            columns[name].append(value)
+            if name not in ("time_s", "cumulative_gas_m3"):
+                continue
+            if index == 0 and value != 0:
+                raise _rejection("invalid_observation", f"points[0] is the initial state, so "
+                                 f"{name} must be 0 there, got {value} {unit}", f"{label}.{name}",
+                                 value=value, unit=unit, limit=0.0)
+            if name == "time_s" and index and value <= before:
+                raise _rejection("invalid_time", f"{label}.time_s must be above the {before} s "
+                                 f"of the point before it, got {value} s", f"{label}.time_s",
+                                 value=value, unit="s", limit=before)
+            if name == "cumulative_gas_m3" and index and value < before:
+                raise _rejection("invalid_observation", f"{label}.{name} must not fall below the "
+                                 f"{before} m3 of the point before it, got {value} m3",
+                                 f"{label}.{name}", value=value, unit="m3", limit=before)
+    if columns["cumulative_gas_m3"][-1] == 0:
+        raise _rejection("invalid_observation", "the points have no gas production, and the "
+                         "balance needs some", f"points[{len(rows) - 1}].cumulative_gas_m3",
+                         value=0.0, unit="m3", limit=0.0)
+    return columns
+
+
+def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
+                         pressure_error_pa: float, initial_pressure_error_pa: float,
+                         production_relative_error: float,
+                         z_relative_error: float) -> GasMaterialBalance:
+    """Gas originally in place from the straight line of p/z against cumulative gas.
+
+    p/z = (pi/zi) (1 - Gp/G) for a volumetric reservoir of dry gas. The line passes through
+    ``points[0]``, the initial state, and the rest follow in time. The pressures must be
+    average reservoir pressures: a flowing or wellhead pressure gives a wrong G, and nothing
+    here can detect it. Z is yours, for example from ``fluids.sour_gas``.
+
+    The errors are standard deviations. ``pressure_error_pa`` is independent at each point
+    after the first. ``initial_pressure_error_pa``, ``production_relative_error`` and
+    ``z_relative_error``, the error of Z relative to the initial Z, move all of them together.
+    The limits cover these errors and no other.
+
+    No estimate is given when the pressure fell less than five times its error, the 95 %
+    limit above G is over half of G away, the points bend, or G is not above the gas produced.
+
+    A straight line is not proof of a volumetric reservoir. Water influx, and rock and water
+    expansion in an abnormally pressured one, can leave a straight line whose G is too high,
+    so the status is then ``"conditional"``. Shut-ins too short to reach the average pressure
+    make G too low and leave the line straight, so ``diagnostics`` says on every result that
+    the pressures were not verified. Neither influx nor abnormal pressure is estimated.
+    Condensate and several tanks in communication are out of scope.
+    """
+    columns = _gas_points(points)
+    error = _number(pressure_error_pa, "invalid_error", "pressure_error_pa", "Pa", positive=True)
+    initial, production, z_error = (
+        _number(value, "invalid_error", name, unit, minimum=0) for name, value, unit in (
+            ("initial_pressure_error_pa", initial_pressure_error_pa, "Pa"),
+            ("production_relative_error", production_relative_error, "dimensionless"),
+            ("z_relative_error", z_relative_error, "dimensionless")))
+
+    import numpy as np
+
+    from ._kernels.pvt.gas_material_balance import fit_line
+
+    pressure, z, gas = (np.array(columns[name])
+                        for name in ("pressure_pa", "z_factor", "cumulative_gas_m3"))
+    fitted = None
+    with np.errstate(all="ignore"):
+        ratio = pressure / z
+        try:
+            fitted = fit_line(np.array(columns["time_s"]), pressure, z, gas, pressure_error=error,
+                              initial_pressure_error=initial, production_error=production,
+                              z_error=z_error)
+        except (np.linalg.LinAlgError, ValueError):
+            pass
+    if fitted is None or not np.isfinite([fitted.slope, *fitted.limits, *ratio]).all():
+        raise _rejection("model_range", "the balance is outside floating-point range; check the "
+                         "units of the points and of the errors", "points")
+
+    # The combined error of two values of p/z, as a fraction of the initial one.
+    noise = float(np.hypot(np.hypot(error, initial) / pressure[0], z_error))
+    small = 1 - float(np.min(ratio)) / float(ratio[0]) < 5 * noise
+    status, reasons = _gas_verdict(fitted, small, columns["cumulative_gas_m3"])
+    amount = interval = lowest = None
+    lines = [None] * len(gas)
+    if status != "not_determined":
+        amount = 1 / fitted.slope
+        interval = 1 / fitted.limits[1], 1 / fitted.limits[0]
+        lowest = None if fitted.lowest_gas is None else min(interval[0], fitted.lowest_gas)
+        lines = [float(value) for value in ratio[0] * (1 - fitted.slope * gas)]
+    return GasMaterialBalance(
+        status=status, reasons=reasons,
+        diagnostics=("pressures_not_verified_as_reservoir_average",), gas_in_place_m3=amount,
+        gas_in_place_interval_m3=interval,
+        lowest_gas_in_place_m3=lowest, error_probability=fitted.error_probability,
+        trend_probability=fitted.trend_probability,
+        rows=tuple(GasMaterialBalanceRow(
+            cumulative_gas_m3=float(produced), p_over_z_pa=float(value), line_p_over_z_pa=line,
+            residual_pa=None if line is None else float(value) - line)
+            for produced, value, line in zip(gas, ratio, lines)))
+
+
+def _gas_verdict(fitted, small_drop: bool, gas) -> tuple[str, tuple[str, ...]]:
+    """The status and its reasons, by the limits in specs/gas-material-balance.md."""
+    refusals = ["small_pressure_drop"] if small_drop else []
+    scatter = fitted.error_probability is not None and fitted.error_probability < 0.01
+    trend = 1.0 if fitted.trend_probability is None else fitted.trend_probability
+    if fitted.slope * gas[-1] >= 1 or fitted.slope <= 0:
+        refusals.append("unphysical_estimate")
+    # 1/limit - G over G/2, written without dividing by a limit that can be 0.
+    elif fitted.limits[0] * 1.5 < fitted.slope:
+        refusals.append("wide_interval")
+    # A missing drive also inflates the scatter that the trend is judged against.
+    if trend < (0.1 if scatter else 0.01):
+        refusals.append("residual_trend")
+    conditions = []
+    if not refusals:
+        if len(gas) < 5:
+            conditions.append("too_few_points")
+        if fitted.lowest_gas is None or 1 / fitted.slope > 1.25 * fitted.lowest_gas:
+            conditions.append("missing_drive_not_excluded")
+        if trend < 0.1:
+            conditions.append("residual_trend")
+    status = "not_determined" if refusals else (
+        "conditional" if conditions else "consistent_with_volumetric")
+    return status, (*refusals, *conditions, *(["scatter_above_errors"] if scatter else []))
 
 
 _warn_on_experimental_exports(__name__)

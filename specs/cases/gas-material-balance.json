@@ -1,0 +1,20 @@
+{
+ "contract": "gas-material-balance/v1",
+ "bell": {
+  "source": "Craft and Hawkins, example 1.6, Bell Gas Field, volumetric; pages in New Mexico case file 12017",
+  "url": "https://ocdimage.emnrd.nm.gov/Imaging/FileStore/SantaFeAdmin/CF/ADA-03-00398%20Case%20Files/ADA-03-00398%2010001-20000/12017_13805.pdf",
+  "columns": ["pressure_psia", "z", "cumulative_gas_scf"],
+  "rows": [[3250, 0.910, 0], [2864, 0.888, 1.0e9]],
+  "temperature_rankine": 673,
+  "standard_pressure_psia": 15.025,
+  "standard_temperature_rankine": 520,
+  "printed_pore_volume_cubic_feet": 56.17e6
+ },
+ "offshore_louisiana": {
+  "source": "Ramagost and Farshad (1981), abnormally pressured; data printed in Texas A&M PETE 324, exercise 7 (2009); published G from Gonzalez (2003), Table D.1",
+  "url": ["https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_09A/P324_09A_Exercises/P324_09A_ExPr_07_%5BGas_MBE%5D.pdf", "https://oaktrust.library.tamu.edu/bitstream/1969.1/1631/1/etd-tamu-2003C-PETE-Gonzalez-1.pdf"],
+  "columns": ["cumulative_gas_bscf", "p_over_z_psia"],
+  "rows": [[0.00, 7649.733], [9.92, 7422.809], [28.62, 7251.969], [53.60, 6957.143], [77.67, 6698.438], [101.42, 6427.642], [120.36, 6191.275], [145.01, 5933.276], [160.63, 5693.405], [182.34, 5375.461], [197.73, 5117.313], [215.66, 4840.271], [235.74, 4477.612], [245.90, 4220.648]],
+  "published_gas_in_place_bscf": [470.0, 497.5, 441.6]
+ }
+}

@@ -2,7 +2,7 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-The exports of `fluids` are stable, with their records and `wellkit.call` operations, except [`heavy_oil`](#heavy_oil), its `HeavyOilState`, [`oil_dead_viscosity`](#oil_dead_viscosity) and the `dead_oil_viscosity_cp` option of `oil`. These are experimental and `wellkit.call` refuses them.
+The exports of `fluids` are stable, with their records and `wellkit.call` operations, except [`heavy_oil`](#heavy_oil), its `HeavyOilState`, [`oil_dead_viscosity`](#oil_dead_viscosity), [`sour_gas`](#sour_gas), its `SourGasState` and the `dead_oil_viscosity_cp` option of `oil`. These are experimental and `wellkit.call` refuses them.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
@@ -21,6 +21,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
 | Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
+| Gas with CO₂, H₂S or N₂ from specific gravity | [`sour_gas`](#sour_gas) (experimental) | CO₂ to 0.545, H₂S to 0.514, N₂ to 0.252, 40–300 °F, 154–7026 psia; no viscosity with H₂S |
 | Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 670 mol/m³; only CO₂/N₂ checked |
@@ -418,6 +419,52 @@ gas.compressibility_per_psi          # 0.00113858
 Use `wellkit.call("fluids.gas_from_gravity", request)` for the versioned JSON operation. See the [runnable example](../../examples/water_and_gas.py).
 
 Spec: [gas state](../../specs/pvt-gas-state.md).
+
+### sour_gas
+
+```python
+fluids.sour_gas(*, gas_specific_gravity, co2_mole_fraction, h2s_mole_fraction, n2_mole_fraction,
+                pressure_psia, temperature_f, standard_pressure_psia=14.65,
+                standard_temperature_f=60.0) -> SourGasState
+```
+
+Experimental. Z, volume factor, density, compressibility and, where it was measured, viscosity of a gas with CO₂, H₂S or N₂. It applies the Wichert and Aziz (1972) adjustment to Sutton's pseudocriticals of the hydrocarbon part, and takes Z from Kareem. With the three fractions at 0 it gives the numbers of `gas_from_gravity`.
+
+`gas_specific_gravity` is that of the whole gas, as a laboratory reports it, with its CO₂, H₂S and N₂. `hydrocarbon_specific_gravity` in the result is what they leave for the rest. If it is outside 0.55 to 1.6 the call is refused, which often means that the gravity and the fractions do not belong together.
+
+It answers only inside the measurements: CO₂ to 0.545, H₂S to 0.514, both together to 0.557, N₂ to 0.252, the three to 0.583, 40–300 °F, 154–7026 psia, Tpr 1.15–3 and Ppr 0.2–15. Gas with much H₂S below about 80 °F is refused by its Tpr.
+
+Error of Z against published measurements:
+
+| Gases | Points | Mean absolute | Extremes |
+| --- | --- | --- | --- |
+| All | 805 | 1.3 % | −22.6 to +6.4 % |
+| No H₂S, CO₂ to 54.5 % | 166 | 1.4 % | −22.6 to +4.9 % |
+| H₂S to 15 % | 348 | 1.1 % | −5.2 to +6.4 % |
+| H₂S 15 to 30 % | 207 | 1.4 % | −14.8 to +4.8 % |
+| H₂S 30 to 51.4 % | 84 | 1.7 % | −5.0 to +5.7 % |
+| Independent: gas with 27 to 32 % H₂S | 7 | 2.2 % | −4.6 to −1.4 % |
+| Independent: methane with CO₂, and with N₂ | 206 | 1.3 % | −2.6 to +0.8 % |
+
+The first five rows are probably the data of the method itself. They leave out only 110 of 952 points, which are typing errors in the table, 0.1 too high. Nine in ten of the 805 are within 2.9 %. The extremes come from 21 points that GERG-2008 contradicts too. Without those the figures are 784 points, 1.2 % and −5.0 to +6.4 %, but that disagreement does not prove the measurements wrong. A set of methane with H₂S at 68 °F disagrees by up to 13 %. It contradicts itself, but nothing independent settles it. The spec has every range.
+
+**`viscosity_cp` is `None` with any H₂S.** No open measurement of such a gas was found. It is also `None` with over 0.1 of CO₂ or N₂, and outside the Lee data. `viscosity_unavailable_reason` says why. Where it is given with CO₂ or N₂, measurements exist only at 5000–7000 psia, and there it is low: 7 % on average with N₂ and 11 % with 10 % CO₂, at worst 16 %.
+
+The result does not tell you whether liquid drops out, how much water the gas carries, or anything about sulfur, corrosion, hydrates or safety.
+
+`SourGasState` has the inputs and `hydrocarbon_specific_gravity`, `molar_mass_g_mol`, `wichert_aziz_adjustment_r`, `pseudocritical_pressure_psia` and `pseudocritical_temperature_r` after the adjustment, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3`, `viscosity_cp`, `compressibility_per_psi`, `viscosity_model` and `viscosity_unavailable_reason`. `dumps` does not write it.
+
+Rejections: `invalid_domain` and `invalid_number`, with the field. A sum of fractions is named as the sum.
+
+```python
+gas = fluids.sour_gas(gas_specific_gravity=0.75, co2_mole_fraction=0.04, h2s_mole_fraction=0.06,
+                      n2_mole_fraction=0.01, pressure_psia=4000, temperature_f=200)
+gas.z_factor                         # 0.922233
+gas.formation_volume_factor_rcf_scf  # 0.00428763
+gas.viscosity_cp                     # None
+```
+
+Spec: [sour gas](../../specs/pvt-sour-gas.md). [Runnable example](../../examples/gas_in_place.py).
 
 ### gas_volume_factor_from_z
 

@@ -45,6 +45,7 @@ __all__ = [
     "AssumedDeclineForecast",
     "AvailabilityForecast",
     "AvailabilityVolume",
+    "AverageParts",
     "ModularMonthlyForecast",
     "MonthlyComparison",
     "MonthlyComparisonRow",
@@ -751,17 +752,32 @@ forecast_monthly_assumed_decline.__stability__ = "experimental"
 
 
 @dataclass(frozen=True)
-class MonthlyFallbackForecast:
-    """Experimental monthly volumes with the source and original forecast record."""
+class AverageParts:
+    """Experimental: the two forecasts that an average gives equal weight, month by month."""
 
     __stability__ = "experimental"
     __python_only__ = True
 
-    source: Literal["fit", "assumed_decline", "last_rate"]
+    fit: "MonthlyFallbackForecast"
+    fallback: "MonthlyFallbackForecast"
+
+
+@dataclass(frozen=True)
+class MonthlyFallbackForecast:
+    """Experimental monthly volumes with the source and original forecast record.
+
+    An average is not a decline curve: it has no parameters or ultimate
+    recovery. Read its two parts, each with its own volumes, in detail.
+    """
+
+    __stability__ = "experimental"
+    __python_only__ = True
+
+    source: Literal["average", "fit", "assumed_decline", "last_rate"]
     forecast: tuple[ScenarioVolume, ...]
     fit_failure_code: str | None
     fit_failure_message: str | None
-    detail: ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast
+    detail: AverageParts | ModularMonthlyForecast | AssumedDeclineForecast | PersistenceForecast
     kept_fixed_fit_reason: str | None = None
 
     @property
@@ -770,7 +786,7 @@ class MonthlyFallbackForecast:
 
     @property
     def starting_rate_range(self) -> Literal["fixed", "lease_scaled"] | None:
-        """Range used by the fit that supplied the forecast, if any."""
+        """Range used by the fit that supplied the forecast. None for an average or a fallback."""
         if self.fitted and isinstance(self.detail, ModularMonthlyForecast):
             return "fixed" if isinstance(self.detail.model, THMRecipeP) else "lease_scaled"
         return None
@@ -780,6 +796,17 @@ class MonthlyFallbackForecast:
         scope = "Added wells are not forecast."
         if self.fitted:
             return scope
+        if self.source == "average":
+            text = (
+                "Mean of a fitted curve and a fallback forecast, not a decline curve. "
+                f"It has no parameters or ultimate recovery. {scope}"
+            )
+            if len(self.forecast) > 12:
+                text += (
+                    " Its sealed test covers six months. At 24 months or more, the fitted "
+                    "curve alone had a lower total error in recent periods. Use lease_scaled."
+                )
+            return text
         return f"Fallback forecast, not a fitted curve. {scope}"
 
 
@@ -788,23 +815,27 @@ def forecast_monthly_with_fallback(
     *,
     as_of: date,
     months: int,
-    starting_rate_range: Literal["auto", "fixed", "lease_scaled"] = "auto",
+    starting_rate_range: Literal["lease_scaled", "average", "auto", "fixed"] = "lease_scaled",
 ) -> MonthlyFallbackForecast:
-    """Try Recipe P, then assumed decline or persistence after a fit refusal.
+    """Fit a decline curve, or issue an assumed decline or the last rate after a fit refusal.
 
     The policy uses the reported history through as_of. For a historical
     forecast, supply only reports and revisions available at that cutoff.
     The result identifies the method that produced the surface oil volumes.
-    The lease-scaled choice tries a second fit only after Recipe P succeeds.
-    The default, auto, makes that choice only when the highest reported
-    calendar-day rate through as_of is over 10,000 bbl/d, the upper
-    starting-rate bound of Recipe P. The result names the range used.
+
+    The default, lease_scaled, bounds the starting rate by the highest reported
+    rate. It tries that second fit only after Recipe P succeeds, and keeps
+    Recipe P if the second fit fails. fixed is Recipe P. auto uses lease_scaled
+    only when the highest reported calendar-day rate through as_of is over
+    10,000 bbl/d, the upper starting-rate bound of Recipe P. average is the mean
+    of the lease_scaled curve and the fallback, month by month. It is not a
+    decline curve. Use it for up to six months, the horizon of its sealed test.
     """
     if not isinstance(starting_rate_range, str) or starting_rate_range not in (
-        "auto", "fixed", "lease_scaled"
+        "lease_scaled", "average", "auto", "fixed"
     ):
         raise WellkitError(
-            "starting_rate_range must be 'auto', 'fixed' or 'lease_scaled'",
+            "starting_rate_range must be 'lease_scaled', 'average', 'auto' or 'fixed'",
             code="invalid_starting_rate_range",
         )
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
@@ -816,16 +847,33 @@ def forecast_monthly_with_fallback(
     except WellkitError as error:
         if error.code not in ("insufficient_data", "fit_failed", "numeric_range", "missing_month"):
             raise
-        failure_code, failure_message = error.code, str(error)
-    else:
-        kept = None
-        if starting_rate_range == "lease_scaled" or (
-            starting_rate_range == "auto" and _reported_rate_over(rows, as_of, 10_000)
-        ):
-            fit, kept = _lease_scaled_fit(rows, fit)
-        forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
-        return MonthlyFallbackForecast("fit", forecast, None, None, fit, kept)
+        return _fallback(rows, as_of, months, error.code, str(error))
 
+    kept = None
+    if starting_rate_range in ("average", "lease_scaled") or (
+        starting_rate_range == "auto" and _reported_rate_over(rows, as_of, 10_000)
+    ):
+        fit, kept = _lease_scaled_fit(rows, fit)
+    forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
+    curve = MonthlyFallbackForecast("fit", forecast, None, None, fit, kept)
+    if starting_rate_range != "average":
+        return curve
+    parts = AverageParts(curve, _fallback(rows, as_of, months, None, None))
+    # Halving each part first cannot overflow.
+    mean = tuple(
+        ScenarioVolume(one.month_end, one.volume_bbl / 2 + other.volume_bbl / 2)
+        for one, other in zip(parts.fit.forecast, parts.fallback.forecast, strict=True)
+    )
+    return MonthlyFallbackForecast("average", mean, None, None, parts)
+
+
+def _fallback(
+    rows: tuple[decline.MonthlyVolume, ...],
+    as_of: date,
+    months: int,
+    failure_code: str | None,
+    failure_message: str | None,
+) -> MonthlyFallbackForecast:
     if sum(row.volume_bbl > 0 for row in rows if row.month <= as_of) >= 3:
         try:
             assumed = forecast_monthly_assumed_decline(
