@@ -241,7 +241,7 @@ provide an uncertainty interval or project changes in the lease's well count.
 | `forecast` | One `ScenarioVolume` per month, with its month end and surface bbl |
 | `fit_failure_code`, `fit_failure_message` | Refusal of the first fit, or `None`. The wording may change |
 | `diagnostics` | [Codes](#diagnostics) in the order of their table |
-| `curve_parameters` | Name and value of each parameter of the fitted curve, with units in the names. `annual_secant` is the fraction lost in the first year |
+| `curve_parameters` | Name and value of each parameter of the fitted curve, with units in the names. `annual_secant` sets only the [initial decline](monthly-segmented-thm.md). It is the fraction that the curve would lose in 365.25 days if its first exponent, b = 2, lasted all that time. The fitted curve leaves b = 2 earlier and can lose more |
 | `parameters_at_bound` | Name of each of those parameters that rests on a limit of its range, with `lower` or `upper` |
 
 `source`, `curve_parameters` and `parameters_at_bound` stay true when the forecast is
@@ -299,7 +299,7 @@ the exclusive end of the coverage of each report, so `prepare_monthly_history` c
 
 One sealed test covers the default. Wellkit Lab drew 30,000 Texas oil leases that no study had
 used, with at least 24 reported months. It fixed the rules, the forecasts and their hashes before it opened
-the volumes. Histories ended in October 2025, the cut-off was 31 December 2025
+the volumes. The history window ended in October 2025, the cut-off was 31 December 2025
 and the targets were January to June 2026. The error of a lease is the sum of its
 absolute monthly errors over its reported oil.
 
@@ -314,8 +314,9 @@ absolute monthly errors over its reported oil.
   The forecast can still be positive.
 - `last_month_low`: it flags 16 % of the leases with oil. Their median error was 2.4 times that of
   the leases with an even last month.
-- `last_report_old`: every history ended two months before the cut-off. No error was
-  measured with a longer delay. The code marks an untested condition, not a known error.
+- `last_report_old`: the history window ended two months before the cut-off. A lease could have an
+  older last report, and the test published no separate error for those. The code marks a condition
+  without its own evidence, not a known error.
 - `beyond_tested_horizon`: longer horizons have only exploratory data, on leases that
   were still reporting years later. There the total ended 18 to 27 % low at 60 and 120 months.
 - `kept_fixed_fit`: one lease of the 30,000. That says nothing about its error.

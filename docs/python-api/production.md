@@ -344,13 +344,14 @@ fallback, and `assumed_decline` and `last_rate` fit nothing. `fit_failure_code` 
 | --- | --- | --- |
 | `last_report_zero` | The last reported volume is zero. The forecast can still be positive | Check whether the well is shut in before you add it to a total |
 | `last_month_low` | The last daily rate is under the median of up to six reports before it, divided by 1.5 | Check whether that month is partial. If it is, leave it out. [`MonthlyReport.through`](production-clock.md#monthly-history) records how far a report covers its month |
-| `last_report_old` | The last report is more than two months before `as_of` | Look for newer reports. No test covers this delay |
+| `last_report_old` | The last report is more than two months before `as_of` | Look for newer reports. No separate error is known for this delay |
 | `beyond_tested_horizon` | You asked for more than six months | Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
-| `kept_fixed_fit` | The lease-scaled fit failed and Recipe P supplied the curve | Check that no month exceeds 10,000 bbl/d, the limit of that curve |
+| `kept_fixed_fit` | The lease-scaled fit failed and Recipe P supplied the curve | Check the well's rates. That curve can only start between 10 and 10,000 bbl/d, so it can be far off for a smaller or larger well |
 
 An empty tuple does not mean that the forecast is accurate. [Exact rules and evidence](../../specs/monthly-assumed-decline.md#diagnostics).
 
 `curve_parameters` and `parameters_at_bound` describe the fitted curve only, and are empty without one.
+`annual_secant` sets the initial decline and is [not the loss of the first year](../../specs/monthly-assumed-decline.md#output).
 In an average the curve is one of two parts, so its parameters do not reproduce the volumes. A
 parameter on a limit was set by Wellkit's range and not by the data.
 
