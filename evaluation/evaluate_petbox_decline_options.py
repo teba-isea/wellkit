@@ -95,26 +95,28 @@ def arps(source=None):
 
 
 def segmented(source=None):
-    for final_b, style, setting in ((.7, "none", 0), (.7, "early", 45.5),
-                                     (.7, "late", 365.25), (.7, "floor", .04),
-                                     (.7, "collapse", .9), (0, "collapse", .04)):
+    # Petbox moves these terminals or lowers their decline. Wellkit refuses them.
+    for terminal, code in ((decline.THMHyperbolicTerminal(at_days=45.5, b=.2), "invalid_terminal"),
+                           (decline.THMExponentialTerminal(annual_tangent=.9), "invalid_terminal_decline")):
+        rejects(code, lambda terminal=terminal: decline.SegmentedTHM.from_annual_secant(
+            q0_bbl_day=420, annual_secant=.72, initial_b=1.65, final_b=.7, telf_days=25, terminal=terminal))
+    for final_b, style, setting in ((.7, "none", 0), (.7, "late", 365.25), (.7, "floor", .04),
+                                     (0, "unreached", .04)):
         bi, telf, q0, annual = 1.65, 25, 420, .72
         d0 = ((1 - annual) ** -bi - 1) / (bi * 365.25)
         knots = [0, (e - 1) * telf, (e + 1) * telf]
         bs = [bi, bi - (bi - final_b) / e, final_b]
         terminal = None
-        if style in ("early", "late"):
+        if style == "late":
             terminal = decline.THMHyperbolicTerminal(at_days=setting, b=.2)
-            knots.append(7 * telf if style == "early" else setting)
+            knots.append(setting)
             bs.append(.2)
-        if style in ("floor", "collapse"):
+        if style in ("floor", "unreached"):
             terminal = decline.THMExponentialTerminal(annual_tangent=setting)
             d3_inverse = 1 / d0 + bs[0] * knots[1] + bs[1] * (knots[2] - knots[1])
             if style == "floor":
                 knots.append(knots[2] + (365.25 / -log(1 - setting) - d3_inverse) / final_b)
                 bs.append(0)
-            else:
-                bs[-1] = 0
         curve = decline.SegmentedTHM.from_annual_secant(
             q0_bbl_day=q0, annual_secant=annual, initial_b=bi, final_b=final_b,
             telf_days=telf, terminal=terminal,
@@ -148,7 +150,7 @@ def segmented(source=None):
         near(curve.volume(active - .25, active + .75),
              quad(lambda day: state(day)[0], active - .25, active + .75, points=[active])[0])
         if source:
-            args = ((.2, setting / 365.25) if style in ("early", "late") else (setting, 0))
+            args = ((.2, setting / 365.25) if style == "late" else (setting, 0))
             other = source.THM(q0, annual, bi, final_b, telf, *args)
             for method in ("rate", "cum", "D", "beta", "b"):
                 points = [t for t in times if all(abs(t-k) > 1e-8 for k in knots[1:])] if method == "b" else times
