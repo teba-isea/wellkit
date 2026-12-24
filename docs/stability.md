@@ -221,11 +221,7 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable
-with a `VerticalRectangle`, `VerticalDisk`, `FracturedSlabs` or
-`ConstantProductivity` well. The other listed
-well models warn on their first call to each of these functions, even when the
-caller already holds the well record. `reservoir.forecast_tabulated` takes no
-well and is stable.
+with every well of the module. `reservoir.forecast_tabulated` takes no well and is stable.
 
 `multiphase.forecast_oil_continuous` and `forecast_gas_continuous` are stable
 with `ConstantRatio` or `PowerRatio` ratios and an Arps, Schedule, SEPD, PLE, Duong, LateBDF,
