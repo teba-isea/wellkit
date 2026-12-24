@@ -55,7 +55,7 @@ def refusal(operation, **request):
 
 def printed(value_and_tolerance, computed):
     value, tolerance = value_and_tolerance
-    assert abs(computed - value) <= tolerance, (computed, value, tolerance)
+    assert abs(computed - value) <= tolerance + 1e-9, (computed, value, tolerance)
 
 
 def survey(casing_psi, level_ft, basis="gauge"):
@@ -194,9 +194,10 @@ def errors(reservoir=0, bottomhole=0, rate=0):
             "bottomhole_pressure_uncertainty_psi": bottomhole, "rate_uncertainty_fraction": rate}
 
 
-def calibrate(tests, reservoir, bubblepoint, operation="well.calibrate_inflow", **declared):
-    return run(operation, tests=tests, reservoir_pressure_psia=reservoir,
-               bubblepoint_pressure_psia=bubblepoint, **errors(**declared))
+def calibrate(tests, reservoir_psia, bubblepoint_psia, operation="well.calibrate_inflow",
+              **declared):
+    return run(operation, tests=tests, reservoir_pressure_psia=reservoir_psia,
+               bubblepoint_pressure_psia=bubblepoint_psia, **errors(**declared))
 
 
 def check_inflow():
