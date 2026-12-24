@@ -2,7 +2,7 @@
 
 ``displacement_from_geometry`` and ``volumetric_efficiency`` compare readings with what the
 pump displaces. ``curve_rate`` reads the caller's catalogue or bench curve. ``pump_load`` gives
-torque and power from a differential pressure. ``operating_check`` puts a fluid level, a speed
+the hydraulic torque of a differential pressure, which is not shaft torque. ``operating_check`` puts a fluid level, a speed
 and test rates together and reports how far the reading errors move the answer. Nothing here
 names a cause of failure, sizes a pump or computes flow in the tubing.
 """
@@ -10,8 +10,8 @@ from dataclasses import dataclass, fields
 from itertools import product
 from math import isfinite
 
-from ._kernels.pcp import (HYDRAULIC_HP_FACTOR, SHAFT_HP_FACTOR, TORQUE_FACTOR,
-                           bbl_per_d_per_rpm, interpolate, single_lobe_volume_mm3)
+from ._kernels.pcp import (TORQUE_FACTOR, bbl_per_d_per_rpm, interpolate,
+                           single_lobe_volume_mm3)
 from ._validation import _iterable
 from ._warnings import _warn_on_experimental_exports
 from .well import _number, _rejection
@@ -292,24 +292,16 @@ def curve_rate(curves: tuple[PumpCurve, ...], *, displacement_bbl_day_per_rpm: f
 
 @dataclass(frozen=True)
 class PumpLoad:
-    """Ideal load at the pump, not a measured or design load: do not size rods, drive or motor
-    with it.
+    """Hydraulic torque: the part of the pump torque that raises the pressure, and nothing else.
 
-    The ideal torque is ``V dP / 2 pi`` plus your friction torque. It did not match measured
-    bench reports, whose torque rose 0.5 to 2.2 times as much with pressure as this formula on
-    three pumps. ``diagnostics`` holds ``ideal_torque_not_verified_against_bench`` on every
-    record. Rod and fluid friction between the pump and the wellhead is not in it.
-    ``ideal_overall_efficiency`` is hydraulic over ideal shaft power, and None when that is 0.
+    It is not shaft torque and must not be used alone to size rods, drive or motor. The shaft
+    also carries the friction of rotor against stator, viscous drag, and the friction of rods and
+    fluid up to the wellhead. ``diagnostics`` holds ``not_shaft_torque`` and
+    ``not_for_sizing_alone`` on every record.
     """
 
     differential_pressure_psi: float
-    theoretical_rate_bbl_day: float
-    hydraulic_power_hp: float
-    ideal_hydraulic_torque_lbf_ft: float
-    friction_torque_lbf_ft: float
-    ideal_total_torque_lbf_ft: float
-    ideal_shaft_power_hp: float
-    ideal_overall_efficiency: float | None
+    hydraulic_torque_not_shaft_lbf_ft: float
     diagnostics: tuple[str, ...]
 
 
@@ -326,37 +318,25 @@ def _differential(intake_pressure_psia, discharge_pressure_psia) -> float:
     return discharge - intake
 
 
-def pump_load(*, displacement_bbl_day_per_rpm: float, speed_rpm: float,
-              pumped_rate_bbl_day: float, intake_pressure_psia: float,
-              discharge_pressure_psia: float, friction_torque_lbf_ft: float) -> PumpLoad:
-    """Ideal torque and power from the pressure the pump adds.
+def pump_load(*, displacement_bbl_day_per_rpm: float, intake_pressure_psia: float,
+              discharge_pressure_psia: float) -> PumpLoad:
+    """Hydraulic torque of the pressure that the pump adds, not its shaft torque.
 
-    These are not verified against a measured torque: see ``PumpLoad`` and do not size rods,
-    drive or motor with them.
+    It is ``V dP / 2 pi`` on the displaced volume. Do not size rods, drive or motor with it
+    alone: in bench reports of three pumps the reported torque rose 2.2, 0.9 and 0.5 times as
+    fast with pressure, and a handbook puts friction at 10 to 40 % of it for a well fitted pump
+    and above all of it for a tight one.
 
-    Hydraulic torque is ``V dP / 2 pi`` on the displaced volume, and hydraulic power is the
-    pumped rate times ``dP``. ``friction_torque_lbf_ft`` is the friction between rotor and
-    stator, from a bench test or the maker; it has no default. Supply the discharge pressure:
-    the library does not compute tubing flow. The relations hold for liquid; with free gas the
-    pressure does not rise evenly along the pump and they are approximations.
+    Supply the discharge pressure: the library does not compute tubing flow here. The relation
+    holds for liquid. With free gas the pressure does not rise evenly along the pump and it is an
+    approximation.
     """
     displacement = _displacement(displacement_bbl_day_per_rpm)
-    speed = _speed(speed_rpm)
-    rate = _number(pumped_rate_bbl_day, "invalid_rate", "pumped_rate_bbl_day", "bbl/d",
-                   minimum=0)
     difference = _differential(intake_pressure_psia, discharge_pressure_psia)
-    friction = _number(friction_torque_lbf_ft, "invalid_torque", "friction_torque_lbf_ft",
-                       "lbf ft", minimum=0)
-    hydraulic = HYDRAULIC_HP_FACTOR * rate * difference
-    torque = TORQUE_FACTOR * displacement * difference
-    shaft = SHAFT_HP_FACTOR * (torque + friction) * speed
     return _finite(PumpLoad(
-        differential_pressure_psi=difference, theoretical_rate_bbl_day=displacement * speed,
-        hydraulic_power_hp=hydraulic, ideal_hydraulic_torque_lbf_ft=torque,
-        friction_torque_lbf_ft=friction, ideal_total_torque_lbf_ft=torque + friction,
-        ideal_shaft_power_hp=shaft,
-        ideal_overall_efficiency=hydraulic / shaft if shaft > 0 else None,
-        diagnostics=("ideal_torque_not_verified_against_bench",)))
+        differential_pressure_psi=difference,
+        hydraulic_torque_not_shaft_lbf_ft=TORQUE_FACTOR * displacement * difference,
+        diagnostics=("not_shaft_torque", "not_for_sizing_alone")))
 
 
 @dataclass(frozen=True)

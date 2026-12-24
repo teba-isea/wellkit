@@ -302,8 +302,10 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.tubing.inflow_corners` | Stable export |
 | `wellkit.pcp.IntakeFluid` | Stable export |
 | `wellkit.pcp.PumpDisplacement` | Stable export |
+| `wellkit.pcp.PumpLoad` | Stable export |
 | `wellkit.pcp.VolumetricEfficiency` | Stable export |
 | `wellkit.pcp.displacement_from_geometry` | Stable export |
+| `wellkit.pcp.pump_load` | Stable export |
 | `wellkit.pcp.volumetric_efficiency` | Stable export |
 <!-- end generated tiers -->
 

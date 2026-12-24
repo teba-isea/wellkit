@@ -416,7 +416,7 @@ OPERATIONS: dict[str, Operation] = {
     "pcp.displacement_from_geometry": stable("PumpDisplacement"),
     "pcp.operating_check": trial("CurveBalance", "CurvePoint", "CurveRate", "IntakeFluid",
         "OperatingCheck", "PumpCurve", "ReadingEffect", "VolumetricEfficiency"),
-    "pcp.pump_load": trial("PumpLoad"),
+    "pcp.pump_load": stable("PumpLoad"),
     "pcp.volumetric_efficiency": stable("IntakeFluid", "VolumetricEfficiency"),
     "diluent.blend_density": stable("BlendDensity"),
     "diluent.blend_viscosity": stable("BlendViscosity", "RuleViscosity"),

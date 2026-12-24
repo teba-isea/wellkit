@@ -1,4 +1,4 @@
-"""A progressing cavity pump from a fluid level to torque and a check against its curve.
+"""A progressing cavity pump from a fluid level to hydraulic torque and a check against its curve.
 
 Synthetic well and curve. Fluid properties are made up for the example: supply your own.
 """
@@ -33,18 +33,15 @@ check = pcp.operating_check(
     level_uncertainty_ft=100, speed_uncertainty_rpm=5, rate_uncertainty_fraction=0.1,
     gas_fraction_uncertainty=0.05, curves=(bench,), discharge_pressure_psia=1600,
     viscosity_cp=100)
-# Ideal torque and power. They did not match measured bench torque: do not size equipment.
+# Hydraulic torque only. The shaft also carries friction: do not size equipment with this alone.
 load = pcp.pump_load(
-    displacement_bbl_day_per_rpm=displacement, speed_rpm=200,
-    pumped_rate_bbl_day=check.efficiency.intake_total_bbl_day,
-    intake_pressure_psia=intake.pressure_psia, discharge_pressure_psia=1600,
-    friction_torque_lbf_ft=50)
+    displacement_bbl_day_per_rpm=displacement, intake_pressure_psia=intake.pressure_psia,
+    discharge_pressure_psia=1600)
 
 print(f"intake pressure      {check.intake_pressure_psia:7.1f} psia")
 print(f"surface efficiency   {check.efficiency.surface_efficiency:7.1%}")
 print(f"intake efficiency    {check.efficiency.intake_efficiency:7.1%}")
 print(f"unexplained          {check.balance.unexplained_low_bbl_day:7.1f} bbl/d, "
       f"{check.balance.status}")
-print(f"ideal total torque   {load.ideal_total_torque_lbf_ft:7.0f} lbf ft")
-print(f"ideal shaft power    {load.ideal_shaft_power_hp:7.1f} hp")
-print(f"diagnostics          {', '.join(load.diagnostics)}")
+print(f"hydraulic torque     {load.hydraulic_torque_not_shaft_lbf_ft:7.0f} lbf ft, "
+      f"{', '.join(load.diagnostics)}")

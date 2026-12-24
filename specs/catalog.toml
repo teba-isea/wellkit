@@ -124,6 +124,7 @@ schema = 1
 "diagnostics.hall_plot" = 1
 "diagnostics.hall_slope" = 1
 "pcp.displacement_from_geometry" = 1
+"pcp.pump_load" = 1
 "pcp.volumetric_efficiency" = 1
 "diluent.blend_density" = 1
 "diluent.blend_viscosity" = 1
@@ -272,8 +273,10 @@ schema = 1
 "tubing.inflow_corners" = "stable"
 "pcp.IntakeFluid" = "stable"
 "pcp.PumpDisplacement" = "stable"
+"pcp.PumpLoad" = "stable"
 "pcp.VolumetricEfficiency" = "stable"
 "pcp.displacement_from_geometry" = "stable"
+"pcp.pump_load" = "stable"
 "pcp.volumetric_efficiency" = "stable"
 
 [stability.members]

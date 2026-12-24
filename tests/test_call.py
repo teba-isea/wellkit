@@ -112,6 +112,8 @@ REQUESTS = {
         "water_sediment_error": 0.02, "diluent_relative_error": 0.02},
     "pcp.displacement_from_geometry": {"eccentricity_mm": 10, "rotor_diameter_mm": 40,
                                        "stator_pitch_mm": 300, "radial_clearance_mm": 0},
+    "pcp.pump_load": {"displacement_bbl_day_per_rpm": 4, "intake_pressure_psia": 100,
+                      "discharge_pressure_psia": 1600},
     "pcp.volumetric_efficiency": {
         "displacement_bbl_day_per_rpm": 4, "speed_rpm": 100, "oil_rate_stb_day": 100,
         "water_rate_stb_day": 200, "fluid": pcp.IntakeFluid(500, 1.1, 1.0, 0.2)},

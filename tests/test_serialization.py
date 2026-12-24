@@ -295,6 +295,7 @@ _OUTAGE = clock.Interruption(START, END)
 SAMPLES += (
     pcp.displacement_from_geometry(**REQUESTS["pcp.displacement_from_geometry"]),
     _PUMP["fluid"], pcp.volumetric_efficiency(**_PUMP),
+    pcp.pump_load(**REQUESTS["pcp.pump_load"]),
     _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
     _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
     _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
