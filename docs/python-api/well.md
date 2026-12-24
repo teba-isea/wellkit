@@ -8,12 +8,12 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 - `FluidLevel` holds one dated survey: level, datum, casing pressure and basis, atmosphere and, optionally, tubing pressure. Tubing pressure is reported back and enters no calculation.
 - `annulus_pressure(level, depth_tvd_ft=, intake_tvd_ft=, oil_gradient_psi_per_ft=, effective_oil_fraction=, gradient_below_intake_psi_per_ft=None)` returns `AnnulusPressure`. Gas rising through the annular liquid lightens it: you declare the fraction, and 1 means no gas. `gas_free_pressure_psia` shows what the same level would give without gas.
-- `annulus_pressure_two_levels(first, second, depth_tvd_ft=, intake_tvd_ft=, gradient_below_intake_psi_per_ft=None)` measures the gaseous gradient from two stabilized levels and returns `TwoLevelPressure`. Prefer it when gas is significant.
+- `annulus_pressure_two_levels(first, second, depth_tvd_ft=, intake_tvd_ft=, gradient_below_intake_psi_per_ft=None)` measures the gaseous gradient from two stabilized levels and returns `TwoLevelPressure`, with the change of pressure per foot of each level. Prefer it when gas is significant and the two levels are far apart: close levels amplify survey error.
 
 ## From tests to inflow
 
 - `WellTest` is a dated test: liquid rate, water cut and flowing bottomhole pressure in psia.
-- `calibrate_inflow(tests, reservoir_pressure_psia=, bubblepoint_pressure_psia=, reservoir_pressure_uncertainty_psi=, bottomhole_pressure_uncertainty_psi=, rate_uncertainty_fraction=)` returns `Inflow`, with the productivity index, the maximum liquid rate and both ends of their ranges. A bubblepoint of 0 gives the straight line.
+- `calibrate_inflow(tests, reservoir_pressure_psia=, bubblepoint_pressure_psia=, reservoir_pressure_uncertainty_psi=, bottomhole_pressure_uncertainty_psi=, rate_uncertainty_fraction=)` returns `Inflow`, with the productivity index, the maximum liquid rate and both ends of their ranges. The range covers only the pressure and rate errors you declare, not the bubblepoint or disagreement between tests (`Inflow.tests`). A bubblepoint of 0 gives the straight line.
 - `inflow_rate(inflow, bottomhole_pressure_psia=)` returns `InflowRate`: liquid, oil and water.
 
 ## What it does not tell you
@@ -21,12 +21,12 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 - The effective oil fraction. Read it from your correlation or measure it with two levels. The widely used correlation of McCoy and coauthors was built on 32 to 43 degrees API, is reported to underestimate liquid by about 10 points below 15 degrees API, and can be far off in gassy wells.
 - Whether the annulus is stabilized, or whether the level you read is the liquid top.
 - The gas column is a field approximation with no stated range.
-- Inflow below the bubblepoint follows Vogel's curve, derived for solution-gas drive. Water drive, gas-cap drive, viscous heavy oil and damaged or stimulated wells are outside that derivation. Water cut is held at the tested value.
+- Inflow below the bubblepoint follows Vogel's curve, derived for solution-gas drive. Water drive, gas-cap drive, viscous heavy oil and damaged or stimulated wells are outside that derivation. Water is added to the curve as total liquid, a published extension, and the water cut is held at the tested value.
 - What a pump delivers, its slip, or the flow in the tubing.
 
 ## Relation to `reservoir.productivity`
 
-`wellkit.reservoir.productivity` predicts an index from drainage geometry and rock and fluid properties, in m3 of reservoir volume per second per Pa, for single-phase flow. `calibrate_inflow` measures one from tests, in stock-tank barrels of liquid per day per psi. To compare them, divide the geometric index by the formation volume factor and convert: 1 m3/(Pa s) is 3.746e9 barrels per day per psi.
+`wellkit.reservoir.productivity` predicts an index from drainage geometry and rock and fluid properties, in m3 of reservoir volume per second per Pa, for single-phase flow. `calibrate_inflow` measures one from tests, in stock-tank barrels of liquid per day per psi. To compare them, divide the geometric index by the formation volume factor and convert: 1 m3/(Pa s) is 3.747e9 barrels per day per psi.
 
 ## How field errors move the result
 
@@ -39,6 +39,12 @@ Two synthetic wells with reservoir pressure 1500 psia, bubblepoint 1100 psia, ma
 | Rate 10 % low / high | -10 % / +10 % | -10 % / +10 % |
 | Oil fraction 0.1 low / high | -0.8 % / +0.9 % | -12.5 % / +19.1 % |
 | Casing pressure 10 psi low / high | -0.4 % / +0.4 % | -1.3 % / +1.4 % |
+
+With the two-level method the spacing between the levels sets the error. Same well, levels measured at 800 ft and either 2400 ft (wide) or 950 ft (narrow), pressure error at the 3500 ft intake:
+
+| Error in the second level | Wide spacing | Narrow spacing |
+| --- | --- | --- |
+| 30 ft shallower / deeper | +14 / -14 psi | +196 / -131 psi |
 
 A rate error passes one to one. A pressure error matters more as the drawdown gets smaller, and the oil fraction matters most when the column of gaseous liquid is tall.
 

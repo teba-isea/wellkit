@@ -24,7 +24,7 @@ The pressure at depth D with level L, intake Di, oil gradient go, effective oil 
 P = Pc_abs + Pgc(min(D, L)) + fo * go * max(min(D, Di) - L, 0) + gb * max(D - Di, 0)
 ```
 
-A depth below the intake without gb is rejected. A level below the intake is rejected. The library does not estimate fo: the published correlation that gives it is a graph.
+A depth at or above the level is in the gas column: the intake does not enter. A depth below the level and the intake without gb is rejected, and so is a depth below a level that is itself below the intake. The library does not estimate fo: the published correlation that gives it is a graph.
 
 Two stabilized surveys at different casing pressures and the same production rates give the gradient of the gaseous column. With interface pressures P1 and P2 at levels L1 and L2:
 
@@ -33,7 +33,12 @@ g = (P2 - P1) / (L2 - L1)
 P = P2 + g * (min(D, Di) - L2) + gb * max(D - Di, 0)
 ```
 
-L2 must be deeper than L1, g must be positive and D must be at or below L2.
+L2 must be deeper than L1 and not below the intake, g must be positive and D must be at or below L2. With X = min(D, Di) and c = Pc/30000 of each survey, the sensitivities to the two level depths are:
+
+```text
+dP/dL1 = (g - c1) * (X - L2) / (L2 - L1)
+dP/dL2 = (c2 - g) * (X - L1) / (L2 - L1)
+```
 
 The inflow uses the reservoir pressure Pr, the bubblepoint Pb taken as Pk = min(Pb, Pr), and the flowing pressure Pwf:
 
@@ -48,13 +53,13 @@ The ratio below the bubblepoint is Pwf/Pk. Some course material prints Pwf/Pr th
 J = sum(q * s) / sum(s^2)
 ```
 
-Water is included by applying the curve to total liquid at the tested water cut, which is field practice in the source and is not derived from the simulation. Oil and water at another pressure keep the water cut of the latest test.
+Water is included by applying the curve to total liquid, q/qmax with q = qo + qw, at the tested water cut. The Kirkuk notes state this substitution and, like Vincent, report it valid up to a water cut of 97 percent; the McCoy paper uses it in Fig. 11. It is an extension that the simulation behind the curve did not derive, and the library has not checked the 97 percent. Oil and water at another pressure keep the water cut of the latest test.
 
-The low end of the range shifts every flowing pressure down, the reservoir pressure up and the rate down by the declared uncertainties; the high end does the opposite. A test is rejected when its drawdown does not exceed the sum of the two pressure uncertainties, because the high end has no upper bound there.
+The low end of the range shifts every flowing pressure down, the reservoir pressure up and the rate down by the declared uncertainties; the high end does the opposite. The range covers only those declared errors: not the bubblepoint, the choice of curve or disagreement between tests. A test is rejected when its drawdown does not exceed the sum of the two pressure uncertainties, because the high end has no upper bound there.
 
 ## Outputs
 
-`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure and the change in psi per foot of level. `annulus_pressure_two_levels` returns both interface pressures, the gradient and the pressure. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr. Records are frozen.
+`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure and the change in psi per foot of level. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure and the change per foot of each level. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr. Records are frozen.
 
 ## Rejections
 
@@ -64,7 +69,7 @@ The low end of the range shifts every flowing pressure down, the reservoir press
 
 [Published cases](cases/well-inflow.json) hold printed inputs and answers, with a tolerance of half a unit of the last printed digit unless the case gives its reason. [The tests](../tests/test_well.py) run them. [The sensitivity evaluation](../evaluation/evaluate_well_inflow.py) computes synthetic wells with its own arithmetic and checks the installed package against them.
 
-Not verified: field accuracy. No heavy oil and no progressing cavity pump case with printed inputs and answer could be read.
+Not verified: field accuracy. No heavy oil and no progressing cavity pump case with printed inputs and answer was read. Checked for one without finding it: Bikbulatov and coauthors, arXiv physics/0504083 (pumped well from fluid level). Refused automated access: a Montanuniversitaet Leoben thesis on transient fluid level analysis and an SPE design page with a 12 degrees API PCP example.
 
 ## Sources and decisions
 
@@ -76,4 +81,4 @@ Not verified: field accuracy. No heavy oil and no progressing cavity pump case w
 
 Not opened: J. V. Vogel, "Inflow Performance Relationships for Solution-Gas Drive Wells", JPT, 1968, and K. E. Brown, The Technology of Artificial Lift Methods. Both are cited through the sources above.
 
-Left out. The effective oil fraction curve of SPE 14254 has no equation; its data are 32 to 43 degrees API, McCoy and coauthors report that it underestimates the liquid by about 10 points below 15 degrees API (Podio, McCoy and Rowlan, pump intake pressure comparison, 2009), and a later short course paper (2018) shows a well calculated at 640 psi against 1737 psi measured with the industry method. The Petrobras composite water-cut curve is left out because no printed numeric answer was found. Estimating an unknown reservoir pressure from two tests is left out because no printed case was found.
+Left out. The effective oil fraction curve of SPE 14254 has no equation; its data are 32 to 43 degrees API, McCoy and coauthors report that it underestimates the liquid by about 10 points below 15 degrees API (Podio, McCoy and Rowlan, pump intake pressure comparison, 2009), and a later short course paper (2018) shows a well calculated at 640 psi against 1737 psi measured with the industry method. The Petrobras composite water-cut curve is left out because no printed numeric answer was read: the pengtools page and a Texas A&M thesis give the formulation without one, and an LSU dissertation refused automated access. Estimating an unknown reservoir pressure from two tests is left out because no printed case was found.

@@ -20,15 +20,16 @@ intake = well.annulus_pressure(
 print(f"producing pressure  {intake.pressure_psia - ATMOSPHERE:6.0f} psig (published 311)")
 print(f"one foot of level   {intake.psi_per_ft_of_level:6.3f} psi")
 
-# The source feeds gauge pressures to Vogel's ratio; do the same to compare with its table.
+# The inflow takes absolute pressures. The source fed gauge values to Vogel's ratio, so its
+# printed maximum of 25 STB/d differs slightly from this one.
 test = well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_per_d=22, water_cut=1 - 17 / 22,
-                     bottomhole_pressure_psia=intake.pressure_psia - ATMOSPHERE)
+                     bottomhole_pressure_psia=intake.pressure_psia)
 inflow = well.calibrate_inflow(
-    (test,), reservoir_pressure_psia=1020, bubblepoint_pressure_psia=1020,
-    reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=20,
-    rate_uncertainty_fraction=0.1)
+    (test,), reservoir_pressure_psia=1020 + ATMOSPHERE,
+    bubblepoint_pressure_psia=1020 + ATMOSPHERE, reservoir_pressure_uncertainty_psi=50,
+    bottomhole_pressure_uncertainty_psi=20, rate_uncertainty_fraction=0.1)
 empty = well.inflow_rate(inflow, bottomhole_pressure_psia=0)
-print(f"maximum liquid      {inflow.max_liquid_rate_stb_per_d:6.1f} STB/d (published 25)")
-print(f"maximum oil         {empty.oil_rate_stb_per_d:6.1f} STB/d (published 20)")
+print(f"maximum liquid      {inflow.max_liquid_rate_stb_per_d:6.1f} STB/d")
+print(f"maximum oil         {empty.oil_rate_stb_per_d:6.1f} STB/d")
 print(f"declared range      {inflow.max_liquid_rate_low_stb_per_d:6.1f} to "
       f"{inflow.max_liquid_rate_high_stb_per_d:.1f} STB/d")

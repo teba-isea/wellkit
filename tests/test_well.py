@@ -160,6 +160,23 @@ def test_pressure_sensitivity_to_the_level_matches_a_moved_level():
         == pytest.approx(100 * base.psi_per_ft_of_level)
 
 
+@pytest.mark.parametrize("which", ["first", "second"])
+def test_two_level_sensitivity_matches_a_moved_level(which):
+    levels = {"first": 2000.0, "second": 3500.0}
+    casing = {"first": 100, "second": 250}
+
+    def solve(step):
+        moved = dict(levels)
+        moved[which] += step
+        return well.annulus_pressure_two_levels(
+            _level(casing["first"], moved["first"]), _level(casing["second"], moved["second"]),
+            depth_tvd_ft=5000, intake_tvd_ft=5000)
+
+    slope = getattr(solve(0), f"psi_per_ft_of_{which}_level")
+    assert (solve(0.01).pressure_psia - solve(-0.01).pressure_psia) / 0.02 \
+        == pytest.approx(slope, rel=1e-6)
+
+
 def test_below_the_intake_needs_its_own_gradient():
     arguments = dict(depth_tvd_ft=5200, intake_tvd_ft=5000, oil_gradient_psi_per_ft=0.4,
                      effective_oil_fraction=1)
@@ -191,7 +208,7 @@ def test_gauge_and_absolute_readings_agree_and_tubing_does_not_enter():
     ("invalid_date", lambda: _level(100, 3000, date="2026-01-15")),
     ("invalid_depth", lambda: _level(100, float("nan"))),
     ("level_below_intake", lambda: well.annulus_pressure(
-        _level(100, 3000), depth_tvd_ft=2000, intake_tvd_ft=2500, oil_gradient_psi_per_ft=0.4,
+        _level(100, 3000), depth_tvd_ft=3500, intake_tvd_ft=2500, oil_gradient_psi_per_ft=0.4,
         effective_oil_fraction=1)),
     ("invalid_oil_fraction", lambda: well.annulus_pressure(
         _level(100, 3000), depth_tvd_ft=4000, intake_tvd_ft=4000, oil_gradient_psi_per_ft=0.4,

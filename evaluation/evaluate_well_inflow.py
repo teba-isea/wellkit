@@ -79,6 +79,33 @@ def main():
             print(f"  {label:<20} pwf {moved_pressure.pressure_psia - pressure:+7.1f} psi   "
                   f"maximum {moved.max_liquid_rate_stb_per_d / truth_max - 1:+7.1%}")
 
+    two_level_errors()
+
+
+def two_level_errors():
+    """Pressure error at the intake from the second level, wide and narrow spacing."""
+    def survey(level_ft, casing):
+        return well.FluidLevel(
+            date=date(2026, 1, 1), level_tvd_ft=level_ft, depth_datum="wellhead",
+            casing_pressure_psi=casing, casing_pressure_basis="gauge",
+            atmospheric_pressure_psia=ATMOSPHERE)
+
+    pressure = true_pressure(800.0)
+    for name, second_level in (("wide", 2400.0), ("narrow", 950.0)):
+        # The casing pressure that holds the second level with the same intake pressure.
+        column = FRACTION * GRADIENT * (INTAKE - second_level)
+        casing = (pressure - ATMOSPHERE - column) / (1 + second_level / 30000)
+        first = survey(800.0, CASING_PSIG)
+        base = well.annulus_pressure_two_levels(
+            first, survey(second_level, casing), depth_tvd_ft=INTAKE, intake_tvd_ft=INTAKE)
+        assert isclose(base.pressure_psia, pressure, rel_tol=1e-12)
+        for error in (-30, 30):
+            moved = well.annulus_pressure_two_levels(
+                first, survey(second_level + error, casing), depth_tvd_ft=INTAKE,
+                intake_tvd_ft=INTAKE)
+            print(f"two levels, {name}, second level {error:+d} ft: "
+                  f"pressure {moved.pressure_psia - pressure:+.0f} psi")
+
 
 if __name__ == "__main__":
     main()

@@ -21,11 +21,11 @@
   "pumped_wells": {
     "source": "Analyzing Well Performance XV, Table 2: oil gradient 0.333 psi/ft, gas column Pc*L/30000, pressures gauge, pump at the formation",
     "annular": [
-      {"id": "well-1", "casing_pressure_psig": 20, "level_tvd_ft": 4805, "depth_tvd_ft": 4800, "intake_tvd_ft": 4900, "pressure_psig": [23, 0.5]},
+      {"id": "well-1", "casing_pressure_psig": 20, "level_tvd_ft": 4805, "depth_tvd_ft": 4800, "intake_tvd_ft": 4800, "pressure_psig": [23, 0.5]},
       {"id": "well-2", "casing_pressure_psig": 5, "level_tvd_ft": 4800, "depth_tvd_ft": 4860, "intake_tvd_ft": 4860, "pressure_psig": [26, 0.5]},
       {"id": "well-3", "casing_pressure_psig": 10, "level_tvd_ft": 3900, "depth_tvd_ft": 4800, "intake_tvd_ft": 4800, "pressure_psig": [311, 0.5]},
       {"id": "well-6", "casing_pressure_psig": 750, "level_tvd_ft": 4900, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [872, 0.5]},
-      {"id": "well-7", "casing_pressure_psig": 470, "level_tvd_ft": 4910, "depth_tvd_ft": 4900, "intake_tvd_ft": 4910, "pressure_psig": [547, 0.5]},
+      {"id": "well-7", "casing_pressure_psig": 470, "level_tvd_ft": 4910, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [547, 0.5]},
       {"id": "well-8-shut-in", "casing_pressure_psig": 1000, "level_tvd_ft": 4900, "depth_tvd_ft": 4900, "intake_tvd_ft": 4900, "pressure_psig": [1163, 0.5]}
     ],
     "rates": [
@@ -35,7 +35,7 @@
       {"id": "well-6", "static_psig": 1040, "producing_psig": 872, "test_oil": 69, "test_total": 96, "max_oil": [256, 0.5]}
     ],
     "well_8_efficiency": {"static_psig": 1163, "producing_psig": 103, "producing_rate_percent": [98, 0.5]},
-    "not_used": "Wells 1, 4 and 7 print rates that differ from Vogel's equation by 1 to 3 units, which is consistent with reading the curve from a chart. The total of well 6 prints 355 where the equation gives 355.7, so only its oil rate is used."
+    "not_used": "Wells 1, 4 and 7 print rates that differ from Vogel's equation by 1 to 3 units, which is consistent with reading the curve from a chart. The total of well 6 prints 355 where the equation gives 355.7, so only its oil rate is used. The maximum total of well 8 prints 107 where the equation gives 107.6, so its printed producing efficiency is used instead."
   },
   "two_levels": {
     "source": "Analyzing Well Performance XV, Fig. 9: one well stabilized at three casing pressures",

@@ -128,7 +128,7 @@ def _level(value, field: str) -> FluidLevel:
 def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[float, float, float]:
     depth = _number(depth_tvd_ft, "invalid_depth", "depth_tvd_ft", "ft", minimum=0)
     intake = _number(intake_tvd_ft, "invalid_depth", "intake_tvd_ft", "ft", above=0)
-    if level.level_tvd_ft > intake:
+    if depth > level.level_tvd_ft > intake:
         raise _rejection("level_below_intake", "level_tvd_ft",
                          f"the fluid level at {level.level_tvd_ft} ft is below the intake at "
                          f"{intake} ft: check the survey or the intake depth",
@@ -136,7 +136,7 @@ def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[floa
     if below is not None:
         below = _number(below, "invalid_gradient", "gradient_below_intake_psi_per_ft", "psi/ft",
                         above=0)
-    if depth <= intake:
+    if depth <= intake or depth <= level.level_tvd_ft:
         return depth, intake, 0.0
     if below is None:
         raise _rejection("gradient_below_intake_required", "gradient_below_intake_psi_per_ft",
@@ -174,6 +174,8 @@ def annulus_pressure(level: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: f
                      gradient_below_intake_psi_per_ft: float | None = None) -> AnnulusPressure:
     """Casing pressure, plus gas column, plus the liquid column down to ``depth_tvd_ft``.
 
+    A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
+
     Above the intake the liquid of a stabilized annulus is oil: pass its gas-free gradient and
     ``effective_oil_fraction``, the gradient of the gaseous column over that gradient (SPE 14254,
     Eqs. 2 and 5). Pass 1 only when no gas rises through the annulus. The fraction has no default
@@ -208,7 +210,11 @@ def annulus_pressure(level: FluidLevel, *, depth_tvd_ft: float, intake_tvd_ft: f
 
 @dataclass(frozen=True)
 class TwoLevelPressure:
-    """Pressure from two stabilized levels: the gas/liquid interfaces and the line through them."""
+    """Pressure from two stabilized levels: the gas/liquid interfaces and the line through them.
+
+    The two ``psi_per_ft`` values are the change of ``pressure_psia`` for one foot of additional
+    depth of each level. They grow as the two levels get closer: multiply each by its level error.
+    """
 
     depth_datum: str
     depth_tvd_ft: float
@@ -217,6 +223,8 @@ class TwoLevelPressure:
     gradient_psi_per_ft: float
     below_intake_psi: float
     pressure_psia: float
+    psi_per_ft_of_first_level: float
+    psi_per_ft_of_second_level: float
 
 
 def annulus_pressure_two_levels(
@@ -242,26 +250,37 @@ def annulus_pressure_two_levels(
                          limit=float(first.level_tvd_ft))
     depth, intake, below_psi = _depths(second, depth_tvd_ft, intake_tvd_ft,
                                        gradient_below_intake_psi_per_ft)
+    if second.level_tvd_ft > intake:
+        raise _rejection("level_below_intake", "level_tvd_ft",
+                         "the two-level method needs liquid above the intake at both levels",
+                         value=float(second.level_tvd_ft), unit="ft", limit=intake)
     if depth < second.level_tvd_ft:
         raise _rejection("depth_above_level", "depth_tvd_ft",
                          "depth_tvd_ft is above the second liquid level: use annulus_pressure "
                          "with one survey for a depth in the gas column", value=depth, unit="ft",
                          limit=float(second.level_tvd_ft))
-    interfaces = []
+    interfaces, gas_slopes = [], []
     for level in (first, second):
         casing = _casing_psia(level)
-        interfaces.append(casing + gas_column_psi(
-            casing - float(level.atmospheric_pressure_psia), float(level.level_tvd_ft)))
+        gauge = casing - float(level.atmospheric_pressure_psia)
+        interfaces.append(casing + gas_column_psi(gauge, float(level.level_tvd_ft)))
+        gas_slopes.append(gas_column_psi(gauge, 1.0))
     gradient = (interfaces[1] - interfaces[0]) / (second.level_tvd_ft - first.level_tvd_ft)
     if not gradient > 0:
         raise _rejection("inconsistent_levels", "casing_pressure_psi",
                          "the interface pressure must rise with level depth; got a gradient of "
                          f"{gradient!r} psi/ft", value=gradient, unit="psi/ft", limit=0.0)
-    pressure = interfaces[1] + gradient * (min(depth, intake) - second.level_tvd_ft) + below_psi
+    reached = min(depth, intake)
+    spacing = second.level_tvd_ft - first.level_tvd_ft
+    pressure = interfaces[1] + gradient * (reached - second.level_tvd_ft) + below_psi
     return TwoLevelPressure(
         depth_datum=second.depth_datum, depth_tvd_ft=depth, first_interface_psia=interfaces[0],
         second_interface_psia=interfaces[1], gradient_psi_per_ft=gradient,
-        below_intake_psi=below_psi, pressure_psia=pressure)
+        below_intake_psi=below_psi, pressure_psia=pressure,
+        psi_per_ft_of_first_level=(
+            (gradient - gas_slopes[0]) * (reached - second.level_tvd_ft) / spacing),
+        psi_per_ft_of_second_level=(
+            (gas_slopes[1] - gradient) * (reached - first.level_tvd_ft) / spacing))
 
 
 @dataclass(frozen=True)
@@ -297,8 +316,9 @@ class Inflow:
     """A calibrated oil inflow curve, in surface liquid volumes.
 
     The ``low`` and ``high`` values come from shifting every test and the reservoir pressure to
-    the ends of the declared uncertainties. They are not a confidence interval. ``water_cut`` is
-    that of the latest test.
+    the ends of the declared uncertainties. They cover only those pressure and rate errors: not
+    the bubblepoint, the choice of curve or disagreement between tests, which ``tests`` shows.
+    They are not a confidence interval. ``water_cut`` is that of the latest test.
     """
 
     reservoir_pressure_psia: float
@@ -325,7 +345,7 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
     straight line. Several tests give the least squares index. Vogel's curve was derived by
     simulation of solution-gas drive reservoirs: other drives, viscous oil and damaged or
     stimulated wells are outside that derivation. Water is included by applying the curve to the
-    total liquid at the tested water cut, the field practice of McCoy and others; the water cut
+    total liquid at the tested water cut, a published extension of the curve; the water cut
     is not predicted at other pressures. A test whose drawdown does not exceed the two pressure
     uncertainties together is rejected: it places no upper bound on the rate.
     """
