@@ -42,7 +42,7 @@ This contract completes selection of **observable objectives** of the physical f
 in an explicit useful domain: homogeneous closed linear single-phase tank, constant
 bottomhole pressure and SI units.
 J comes from any tank closure behind the public well records (vertical disk or rectangle, the
-three horizontal models, the two fracture models, or a supplied constant J),
+horizontal well, the two fracture models, or a supplied constant J),
 with constant effective storage S.
 Historical selection and bounds are required. Geometry, PVT properties or time
 origin are not estimated.

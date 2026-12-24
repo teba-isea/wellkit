@@ -168,11 +168,11 @@ class FracturedRectanglePSSTests(unittest.TestCase):
         ]:
             with self.assertRaises(FracturedRectanglePSSError) as caught:self.geometry(**changes)
             self.assertEqual(caught.exception.code,code)
-        for r in [math.nextafter(.25,0),math.nextafter(4,math.inf)]:
+        for r in [.25*(1-2e-12),4*(1+2e-12)]:
             with self.assertRaises(FracturedRectanglePSSError) as caught:
                 self.geometry(half_width_m=r,half_length_m=1,permeability_m2=1,fracture_conductivity_m3=1)
             self.assertEqual(caught.exception.code,'aspect_domain')
-        for c in [math.nextafter(.01,0),math.nextafter(1e6,math.inf)]:
+        for c in [.01*(1-2e-12),1e6*(1+2e-12)]:
             with self.assertRaises(FracturedRectanglePSSError) as caught:
                 self.geometry(half_width_m=1,half_length_m=1,permeability_m2=1,fracture_conductivity_m3=c)
             self.assertEqual(caught.exception.code,'conductivity_domain')

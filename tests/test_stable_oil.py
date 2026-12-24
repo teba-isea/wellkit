@@ -324,13 +324,6 @@ response = json.loads(json.dumps(call("fluids.oil", {"fluid": json.loads(dumps(o
 assert response["ok"] and from_dict(response["result"]) == state, response
 response = call("fluids.oil_bubblepoint", {"fluid": json.loads(dumps(oil))})
 assert response["ok"] and from_dict(response["result"]) == pb, response
-from wellkit import reservoir
-try:
-    reservoir.FracturedRectangle
-except ExperimentalWarning:
-    pass
-else:
-    raise AssertionError("FracturedRectangle did not warn")
 """
 
 

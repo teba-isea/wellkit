@@ -147,10 +147,6 @@ _THM_CURVE = _record(
 _PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
-_TRIAL_WELLS = Option(
-    "With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`",
-    None, ("reservoir.FracturedRectangle", "reservoir.HorizontalIsotropic",
-           "reservoir.HorizontalAnisotropic", "reservoir.HorizontalPartial"))
 
 
 _FALLBACK_METHOD = Option(
@@ -177,8 +173,8 @@ _REDUCTIONS = ("series.Sum", "series.Mean", "series.Min", "series.Max", "series.
     "series.Last", "series.Variance", "series.StandardDeviation", "series.AbsoluteDeviation")
 _GAS_FACTORS = ("fluids.FreeGasVolumeFactor", "fluids.GasFormationVolumeFactor",
     "fluids.GravityGasState")
-_WELLS = ("reservoir.VerticalRectangle", "reservoir.VerticalDisk", "reservoir.FracturedSlabs",
-    "reservoir.ConstantProductivity")
+_WELLS = ("reservoir.VerticalRectangle", "reservoir.VerticalDisk", "reservoir.HorizontalWell",
+    "reservoir.FracturedSlabs", "reservoir.FracturedRectangle", "reservoir.ConstantProductivity")
 _HISTORY_ROWS = ("production_clock.MonthlyHistoryRow", "production_clock.IntervalHistoryRow",
     "series.Period")
 
@@ -299,17 +295,16 @@ OPERATIONS: dict[str, Operation] = {
     "reservoir.aquifer_response": stable("AquiferResponse", "AquiferSample", "InfiniteAquifer",
         "SealedAquifer"),
     "reservoir.fit": stable(*_WELLS, "CumulativeObservation", "FitProductivityAndStorage",
-        "FitStorage", "PSSState", "PhysicalFit", "PressureObservation", "RateObservation",
-        refuses=(_TRIAL_WELLS,)),
+        "FitStorage", "PSSState", "PhysicalFit", "PressureObservation", "RateObservation"),
     "reservoir.forecast": stable(*_WELLS, "Forecast", "ForecastState", "PressureInterval",
-        "Productivity", refuses=(_TRIAL_WELLS,)),
+        "Productivity"),
     "reservoir.forecast_tabulated": stable("ConstitutivePoint", "TabulatedOptions",
         "VariablePSSResult", "VariablePSSState"),
     "reservoir.gas_material_balance": stable("GasMaterialBalance", "GasMaterialBalancePoint",
         "GasMaterialBalanceRow"),
     "reservoir.oil_material_balance": stable("KnownInflux", "MaterialBalancePoint",
         "MaterialBalanceRow", "OilMaterialBalance", "ScaledInflux"),
-    "reservoir.productivity": stable(*_WELLS, "Productivity", refuses=(_TRIAL_WELLS,)),
+    "reservoir.productivity": stable(*_WELLS, "Productivity"),
     "reservoir.radial_mean_rate": stable("RadialMeanRate"),
     "reservoir.radial_rate": stable("RadialRate"),
     "reservoir.radial_surface_rate": stable("RadialRate", "RadialScales", "RadialSurfaceRate"),

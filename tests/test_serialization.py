@@ -156,8 +156,15 @@ DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_p
                               well_radius_m=0.1, drainage_radius_m=500, skin=0)
 SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
                                  half_width_m=200, viscosity_pa_s=0.001)
+FRACTURED = reservoir.FracturedRectangle(
+    permeability_m2=1e-14, fracture_conductivity_m3=1e-12, half_width_m=100, half_length_m=80,
+    thickness_m=10, viscosity_pa_s=0.001)
+HORIZONTAL = reservoir.HorizontalWell(
+    permeability_x_m2=1e-13, permeability_y_m2=2e-13, permeability_z_m2=1e-14, viscosity_pa_s=0.001,
+    box_x_m=800, box_y_m=600, thickness_m=20, well_length_m=400, well_radius_m=0.1, well_x_m=350,
+    well_y_m=280, well_z_m=8)
 SAMPLES = (
-    DISK, SLABS,
+    DISK, SLABS, FRACTURED, HORIZONTAL,
     PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED,
     fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012, pressure_psia=2000,
                                temperature_f=220),

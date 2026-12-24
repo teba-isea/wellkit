@@ -10,7 +10,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.typewell` | stable |
 | `wellkit.series` | stable |
 | `wellkit.fluids` | stable |
-| `wellkit.reservoir` | experimental |
+| `wellkit.reservoir` | stable |
 | `wellkit.spatial` | stable |
 | `wellkit.sweep` | stable |
 | `wellkit.patterns` | stable |
@@ -150,8 +150,7 @@ rate history and the fitted connectivities.
 
 An export that is not in this table has the tier of its module. A stable export in an experimental
 module has the same deprecation policy as any other stable API. `wellkit.call` refuses every row that
-starts with "With" with `experimental_operation`, except the reservoir wells: they have no JSON form,
-so it answers `invalid_envelope`. In Python, `__stability__` on a function or record gives its tier.
+starts with "With" with `experimental_operation`. In Python, `__stability__` on a function or record gives its tier.
 
 <!-- begin generated tiers: run python docs/render_stability.py -->
 | API | Scope |
@@ -193,58 +192,6 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.decline.fit_rate_time` | With `method="soft_l1"` and `b_bounds` |
 | `wellkit.fluids.HeavyOilState` | Entire export |
 | `wellkit.fluids.heavy_oil` | Entire export |
-| `wellkit.reservoir.AquiferInflux` | Stable export |
-| `wellkit.reservoir.AquiferInfluxSample` | Stable export |
-| `wellkit.reservoir.AquiferResponse` | Stable export |
-| `wellkit.reservoir.AquiferSample` | Stable export |
-| `wellkit.reservoir.ConstantProductivity` | Stable export |
-| `wellkit.reservoir.ConstitutivePoint` | Stable export |
-| `wellkit.reservoir.CumulativeObservation` | Stable export |
-| `wellkit.reservoir.FitProductivityAndStorage` | Stable export |
-| `wellkit.reservoir.FitStorage` | Stable export |
-| `wellkit.reservoir.Forecast` | Stable export |
-| `wellkit.reservoir.ForecastState` | Stable export |
-| `wellkit.reservoir.FracturedSlabs` | Stable export |
-| `wellkit.reservoir.GasMaterialBalance` | Stable export |
-| `wellkit.reservoir.GasMaterialBalancePoint` | Stable export |
-| `wellkit.reservoir.GasMaterialBalanceRow` | Stable export |
-| `wellkit.reservoir.InfiniteAquifer` | Stable export |
-| `wellkit.reservoir.InfiniteRadialAquifer` | Stable export |
-| `wellkit.reservoir.KnownInflux` | Stable export |
-| `wellkit.reservoir.MaterialBalancePoint` | Stable export |
-| `wellkit.reservoir.MaterialBalanceRow` | Stable export |
-| `wellkit.reservoir.OilMaterialBalance` | Stable export |
-| `wellkit.reservoir.PSSState` | Stable export |
-| `wellkit.reservoir.PhysicalFit` | Stable export |
-| `wellkit.reservoir.PressureInterval` | Stable export |
-| `wellkit.reservoir.PressureObservation` | Stable export |
-| `wellkit.reservoir.Productivity` | Stable export |
-| `wellkit.reservoir.RadialMeanRate` | Stable export |
-| `wellkit.reservoir.RadialRate` | Stable export |
-| `wellkit.reservoir.RadialScales` | Stable export |
-| `wellkit.reservoir.RadialSurfaceRate` | Stable export |
-| `wellkit.reservoir.RateObservation` | Stable export |
-| `wellkit.reservoir.ScaledInflux` | Stable export |
-| `wellkit.reservoir.SealedAquifer` | Stable export |
-| `wellkit.reservoir.TabulatedOptions` | Stable export |
-| `wellkit.reservoir.VariablePSSResult` | Stable export |
-| `wellkit.reservoir.VariablePSSState` | Stable export |
-| `wellkit.reservoir.VerticalDisk` | Stable export |
-| `wellkit.reservoir.VerticalRectangle` | Stable export |
-| `wellkit.reservoir.aquifer_influx` | Stable export |
-| `wellkit.reservoir.aquifer_response` | Stable export |
-| `wellkit.reservoir.fit` | Stable export |
-| `wellkit.reservoir.fit` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
-| `wellkit.reservoir.forecast` | Stable export |
-| `wellkit.reservoir.forecast` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
-| `wellkit.reservoir.forecast_tabulated` | Stable export |
-| `wellkit.reservoir.gas_material_balance` | Stable export |
-| `wellkit.reservoir.oil_material_balance` | Stable export |
-| `wellkit.reservoir.productivity` | Stable export |
-| `wellkit.reservoir.productivity` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
-| `wellkit.reservoir.radial_mean_rate` | Stable export |
-| `wellkit.reservoir.radial_rate` | Stable export |
-| `wellkit.reservoir.radial_surface_rate` | Stable export |
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |
@@ -292,7 +239,7 @@ warns on its first call, even when the caller already holds the record.
 Importing a module is silent. Which experimental names warn depends on where
 they are.
 
-- In `reservoir`, `production_clock`, `statistical_decline`,
+- In `production_clock`, `statistical_decline`,
   `statistical_batch`, `tubing`, `pcp`, `sweep` and `diluent`, the first access to an experimental export emits
   `wellkit.ExperimentalWarning`, once per module in each Python process. It says
   the module still has experimental API and names that export.

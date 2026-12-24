@@ -148,7 +148,7 @@ schema = 1
 "typewell" = "stable"
 "series" = "stable"
 "fluids" = "stable"
-"reservoir" = "experimental"
+"reservoir" = "stable"
 "spatial" = "stable"
 "sweep" = "stable"
 "patterns" = "stable"
@@ -185,55 +185,6 @@ schema = 1
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
 "fluids.heavy_oil" = "experimental"
-"reservoir.AquiferInflux" = "stable"
-"reservoir.AquiferInfluxSample" = "stable"
-"reservoir.AquiferResponse" = "stable"
-"reservoir.AquiferSample" = "stable"
-"reservoir.ConstantProductivity" = "stable"
-"reservoir.ConstitutivePoint" = "stable"
-"reservoir.CumulativeObservation" = "stable"
-"reservoir.FitProductivityAndStorage" = "stable"
-"reservoir.FitStorage" = "stable"
-"reservoir.Forecast" = "stable"
-"reservoir.ForecastState" = "stable"
-"reservoir.FracturedSlabs" = "stable"
-"reservoir.GasMaterialBalance" = "stable"
-"reservoir.GasMaterialBalancePoint" = "stable"
-"reservoir.GasMaterialBalanceRow" = "stable"
-"reservoir.InfiniteAquifer" = "stable"
-"reservoir.InfiniteRadialAquifer" = "stable"
-"reservoir.KnownInflux" = "stable"
-"reservoir.MaterialBalancePoint" = "stable"
-"reservoir.MaterialBalanceRow" = "stable"
-"reservoir.OilMaterialBalance" = "stable"
-"reservoir.PSSState" = "stable"
-"reservoir.PhysicalFit" = "stable"
-"reservoir.PressureInterval" = "stable"
-"reservoir.PressureObservation" = "stable"
-"reservoir.Productivity" = "stable"
-"reservoir.RadialMeanRate" = "stable"
-"reservoir.RadialRate" = "stable"
-"reservoir.RadialScales" = "stable"
-"reservoir.RadialSurfaceRate" = "stable"
-"reservoir.RateObservation" = "stable"
-"reservoir.ScaledInflux" = "stable"
-"reservoir.SealedAquifer" = "stable"
-"reservoir.TabulatedOptions" = "stable"
-"reservoir.VariablePSSResult" = "stable"
-"reservoir.VariablePSSState" = "stable"
-"reservoir.VerticalDisk" = "stable"
-"reservoir.VerticalRectangle" = "stable"
-"reservoir.aquifer_influx" = "stable"
-"reservoir.aquifer_response" = "stable"
-"reservoir.fit" = "stable"
-"reservoir.forecast" = "stable"
-"reservoir.forecast_tabulated" = "stable"
-"reservoir.gas_material_balance" = "stable"
-"reservoir.oil_material_balance" = "stable"
-"reservoir.productivity" = "stable"
-"reservoir.radial_mean_rate" = "stable"
-"reservoir.radial_rate" = "stable"
-"reservoir.radial_surface_rate" = "stable"
 "sweep.Anisotropic" = "experimental"
 "production_clock.ForecastClock" = "stable"
 "production_clock.Interruption" = "stable"
@@ -271,9 +222,6 @@ schema = 1
 "decline.fit_interval_rate" = ["With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"reservoir.fit" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.forecast" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.productivity" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
 "multiphase.forecast_gas_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
@@ -483,6 +431,18 @@ example = "examples/disk_and_slab_wells.py"
 routes = ["reservoir.forecast", "reservoir.VerticalDisk", "reservoir.FracturedSlabs"]
 contracts = ["pvt-vertical-pss", "pvt-fractured-linear-pss"]
 
+[workflows.fractured_rectangle]
+purpose = "Productivity gained with the conductivity of a fracture across a sealed square"
+example = "examples/fractured_rectangle.py"
+routes = ["reservoir.productivity", "reservoir.FracturedRectangle"]
+contracts = ["pvt-fractured-rectangle-pss"]
+
+[workflows.horizontal_well]
+purpose = "Productivity of a horizontal well anywhere in a sealed anisotropic box"
+example = "examples/horizontal_well.py"
+routes = ["reservoir.productivity", "reservoir.HorizontalWell"]
+contracts = ["pvt-horizontal-well"]
+
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"
 example = "examples/closed_tank.py"
@@ -493,9 +453,7 @@ routes = [
     "reservoir.VerticalRectangle",
     "reservoir.FracturedSlabs",
     "reservoir.FracturedRectangle",
-    "reservoir.HorizontalIsotropic",
-    "reservoir.HorizontalAnisotropic",
-    "reservoir.HorizontalPartial",
+    "reservoir.HorizontalWell",
     "reservoir.PressureInterval",
     "reservoir.ConstantProductivity",
     "reservoir.forecast_tabulated",
@@ -512,10 +470,7 @@ contracts = [
     "pvt-fractured-linear-pss",
     "pvt-fractured-rectangle-pss",
     "pvt-fracture-coverage-contract",
-    "pvt-horizontal-pss",
-    "pvt-horizontal-partial-pss",
-    "pvt-horizontal-anisotropic-pss",
-    "pvt-horizontal-coverage-contract",
+    "pvt-horizontal-well",
     "pvt-pressure-schedules",
     "pvt-pss-material-balance",
     "pvt-pss-variable",
