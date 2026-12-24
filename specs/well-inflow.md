@@ -34,17 +34,19 @@ Below a reduced pressure of 0.2, about 105 to 136 psia, the correlation of Z has
 
 The rest is rejected with `gas_outside_range`, which carries the value and its limit. A gas rejected for its gradient or its pressure also carries `tier`, `any_gas` or `lean_gas`: the range that was applied.
 
-For any gas the limit is on the gradient because the error of Z from gravity follows the density of the gas, and neither its pressure nor its gravity alone. The gradient rises with pressure, so a gas cannot pass the limit and come back. At the limit an error of 10 percent is 1 psi per 1,000 ft, so over 6,000 ft it is about what a level wrong by 30 ft costs. At 0.015 psi/ft the largest error found rises to 16 percent. The highest casing pressure it allows is:
+For any gas the limit is on the gradient because the error of Z from gravity follows the density of the gas, and neither its pressure nor its gravity alone. The gradient rises with pressure, so a gas cannot pass the limit and come back. At the limit an error of 10 percent is 1 psi per 1,000 ft, so over 6,000 ft it is about what a level wrong by 30 ft costs. At 0.015 psi/ft the largest error found rises to 16 percent. The highest casing pressure it allows, rounded, for a gas that warms by 1.5 degF per 100 ft over a column of 3,000 ft:
 
 | Gas gravity | 80 degF at surface | 120 degF at surface |
 | --- | --- | --- |
 | 0.554 | 477 psig | 518 psig |
 | 0.65 | 402 psig | 437 psig |
 | 0.80 | 320 psig | 349 psig |
-| 1.00 | 250 psig | 273 psig |
-| 1.20 | too cold | 223 psig |
+| 1.00 | 246 psig | 270 psig |
+| 1.20 | too cold | 215 psig |
 
 For lean gas no limit of pressure is needed below the end of Z, because each of its three conditions holds one part of the error. Gravity: a methane and ethane gas of 0.65 is 7 percent low at 1,500 psig over 20,000 ft at 65 degF. Impurities: methane with 23 percent of undeclared nitrogen also has a gravity of 0.65, and its density is 22 percent high at 1,500 psia and 35 degF. Temperature: gases of gravity up to 0.65 with up to 3 percent of impurities reach about 10 percent at 0 degF. With 3 percent of nitrogen instead of 2, methane passes 5 percent over 30,000 ft. A gas without a declared fraction stays in the range for any gas.
+
+The declared fraction is trusted and cannot be checked. Methane with 16 percent nitrogen, declared as 0.02, reads 15 percent high, 68 psi at the bottom of 10,000 ft at 1,500 psig and a constant 65 degF. The range is for hydrocarbon gas: hydrogen was not among the measured gases, and a gas rich in it can read about 13 percent high.
 
 **Condensation.** `gas_may_condense` is added to `diagnostics` when, somewhere in the column:
 

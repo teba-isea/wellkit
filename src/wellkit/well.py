@@ -141,9 +141,15 @@ class AnnulusGas:
 
     Those four are required. The gas is taken as hydrocarbon gas: CO2, H2S and N2 are not corrected.
 
-    ``co2_h2s_n2_mole_fraction`` is the sum of the three, when you know it. It changes no number: a
-    lean gas that declares at most 0.02 is accepted at high pressure, where a gas with an unknown
-    amount is refused. ``annulus_pressure`` gives both ranges.
+    ``co2_h2s_n2_mole_fraction`` is the sum of the three. It changes no number: a lean gas that
+    declares at most 0.02 is accepted at high pressure, where a gas with an unknown amount is
+    refused. ``annulus_pressure`` gives both ranges. The value is trusted. The function cannot check
+    it, and one that is too low opens the lean range with no warning. Methane with 16 % nitrogen
+    declared as 0.02 reads 15 % high, 68 psi at the bottom of 10,000 ft at 1,500 psig and 65 degF.
+    Leave it out unless a gas analysis gives it.
+
+    The lean range is for hydrocarbon gas. One rich in hydrogen can read about 13 % high there, also
+    with no warning.
     """
 
     gas_specific_gravity: float
@@ -270,11 +276,12 @@ def annulus_pressure(level: FluidLevel, *, gas: AnnulusGas, depth_tvd_ft: float,
 
     Two ranges were compared with an equation of state, and a gas outside both is refused with
     ``gas_outside_range``. Any gas is accepted while it weighs at most 0.010 psi/ft all along the
-    column: about 445 psia at 80 degF for gravity 0.61 and 255 for 1.04. The column was within 6 %
-    for usual casing gases and 10 % for any gas tried, pure CO2, H2S, N2 and propane included, at
-    most 1 psi for each 1000 ft. A lean gas is accepted up to a reduced pressure of 15, about 10,100
-    psia, and was within 5 %. It has a gravity up to 0.62, at most 0.02 of CO2, H2S and N2 together,
-    declared in ``gas``, and no temperature below 65 degF.
+    column: about 445 psia for gravity 0.61 and 250 for 1.04, from 80 degF at the surface with 1.5
+    degF per 100 ft over 3,000 ft. The column was within 6 % for usual casing gases and 10 % for any
+    gas tried, pure CO2, H2S, N2 and propane included, at most 1 psi for each 1000 ft. A lean gas is
+    accepted up to a reduced pressure of 15, about 10,100 psia, and was within 5 %. It has a gravity
+    up to 0.62, at most 0.02 of CO2, H2S and N2 together, declared in ``gas``, and no temperature
+    below 65 degF.
 
     A level at or below ``depth_tvd_ft`` gives casing pressure and gas column only.
 

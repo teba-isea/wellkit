@@ -22,15 +22,17 @@ It integrates the weight of a real gas over depth, with Z from the same correlat
 | Any gas | gravity 0.55 to 1.68 | 0.010 psi/ft anywhere in the column | 6 for casing gases, 10 for any gas tried |
 | Lean gas | gravity up to 0.62, `co2_h2s_n2_mole_fraction` declared and up to 0.02, no temperature below 65 °F | reduced pressure of 15, about 10,100 psia, anywhere in the column | 5 |
 
-In the range for any gas, 0.010 psi/ft is 10 psi for each 1,000 ft. The highest casing pressure depends on the gas:
+In the range for any gas, 0.010 psi/ft is 10 psi for each 1,000 ft. The highest casing pressure depends on the gas and the temperatures. Rounded, for a gas that warms by 1.5 °F for each 100 ft over a column of 3,000 ft:
 
 | Gas gravity | 80 degF at surface | 120 degF at surface |
 | --- | --- | --- |
 | 0.554 | 477 psig | 518 psig |
 | 0.65 | 402 psig | 437 psig |
 | 0.80 | 320 psig | 349 psig |
-| 1.00 | 250 psig | 273 psig |
-| 1.20 | too cold | 223 psig |
+| 1.00 | 246 psig | 270 psig |
+| 1.20 | too cold | 215 psig |
+
+A longer column of heavy gas, or a colder one, allows less: for gravity 1.0 from 120 °F the limit is 261 psig over 10,000 ft.
 
 Up to 0.010 psi/ft the column was within 6 % of an equation of state for casing gases of gravity 0.55 to 1.04, and within 10 % for every gas tried. The largest error is therefore 1 psi for each 1,000 ft. Largest error by gas and casing pressure, in percent of the column:
 
@@ -62,7 +64,9 @@ In the range for lean gas the error is a percentage of a larger column: 4.1 % at
 | Methane, 2 % N2 | 0.56 | 1.1 | 4.2 | 4.0 | 3.6 | 3.0 | 1.3 |
 | Methane, 2 % CO2 | 0.57 | 1.0 | 3.2 | 3.3 | 3.0 | 2.5 | 0.3 |
 
-- The library does not correct for CO2, H2S or N2. The first error table shows what they cost at low pressure. At high pressure they cost more: 23 % of undeclared nitrogen at 1,500 psia and 35 °F is a 22 % error. Declare the fraction from a gas analysis and leave it out if you have none.
+- The library does not correct for CO2, H2S or N2. The first error table shows what they cost at low pressure. At high pressure they cost more: 23 % of undeclared nitrogen at 1,500 psia and 35 °F is a 22 % error.
+- **`co2_h2s_n2_mole_fraction` is trusted.** The function cannot check it, and a value that is too low opens the range for lean gas with no warning. Methane with 16 % nitrogen declared as 0.02 reads 15 % high: 68 psi at the bottom of a 10,000 ft column at 1,500 psig and a constant 65 °F. Leave it out unless a gas analysis gives it.
+- The range for lean gas is for hydrocarbon gas. One rich in hydrogen can read about 13 % high there, also with no warning.
 - A heavy gas must be warm: at least 2 °F for gravity 0.8, 52 °F for 1.0 and 95 °F for 1.2. A colder one is refused with `gas_outside_range`.
 - `diagnostics` never names condensation in the range for lean gas, because it starts at 65 °F. That does not rule it out for a gas with a tail of pentane or heavier.
 - `diagnostics` holds `gas_may_condense` when a usual casing gas of that gravity would drop liquid somewhere in the column. The pressure is then that of the gas without condensation. A gas with an unusual tail of pentane or heavier can condense earlier, without the code.
