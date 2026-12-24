@@ -1,0 +1,85 @@
+# pcp-performance
+
+## Status and scope
+
+Experimental `wellkit.pcp`. It states what a progressing cavity pump displaces, how its volumetric efficiency reads at surface and at intake conditions, what rate and slip the caller's catalogue or bench curve gives, what torque and power a differential pressure asks for, and how reading errors move those answers. It does not choose a pump, compute tubing flow or rod stresses, select an elastomer, hold catalogue data, optimise, or name a cause of failure.
+
+## Inputs
+
+Rates are in bbl/d: surface rates in stock tank barrels, intake and pumped volumes in barrels at those conditions. Pressures are absolute, in psia, and differences in psi. Speed is in rpm, torque in lbf ft, power in hp, viscosity in cP, pump dimensions in mm, and the pump constant in bbl/d per rpm.
+
+The pump constant is above 0 and the speed is above 0. Oil and water rates are each 0 or more and their sum is above 0. A fluid row holds the intake pressure, the oil and water volume factors and the free gas that goes through the pump, in barrels at intake per stock tank barrel of oil; the caller removes dissolved gas and gas separated to the annulus before giving it. A curve holds readings of speed, differential pressure and rate with one test viscosity. Friction torque, clearance, limits and reading errors have no default.
+
+## Rules
+
+A single lobe pump with rotor cross section diameter d, eccentricity e, stator pitch P and radial clearance c moves per turn:
+
+```text
+V = (4*e*d + 8*e*c + pi*(d*c + c^2)) * P
+```
+
+c = 0 gives the textbook 4 e d P, which ignores the interference of an elastomer stator. The clearance terms are those of Gamboa and coauthors with their interference w = -c. With the pump constant D and speed N:
+
+```text
+q_th = D * N
+q_surface = qo + qw
+q_intake = qo*Bo + qw*Bw + qo*g
+efficiency_surface = q_surface / q_th
+efficiency_intake = q_intake / q_th
+slip = q_th - q_bench
+```
+
+g is the free gas in barrels per stock tank barrel of oil. Efficiencies above 1 are returned.
+
+A curve is read by straight lines in differential pressure at each of the two tested speeds around N, then by a straight line in speed. Nothing is read outside the tested speeds, or outside the pressures tested at either of those speeds. At a tested viscosity its curve answers. Between two tested viscosities both neighbouring curves are read and the smaller and larger rate are returned: no law of slip against viscosity is assumed, and nothing is read outside the tested viscosities. The two readings are not sure bounds: curves of different liquids can cross. The straight lines are a decision of Wellkit, not of a source.
+
+At the pump, with differential pressure dp, pumped rate q, pump constant D and friction torque Tf:
+
+```text
+dp = discharge - intake
+hydraulic_torque = V_rev * dp / (2*pi)
+hydraulic_power = q * dp
+total_torque = hydraulic_torque + Tf
+shaft_power = total_torque * 2*pi*N / 60
+```
+
+V_rev is D in volume per turn. The exact unit definitions give 0.089358 lbf ft per bbl/d per rpm and psi, and 1.70154e-5 hp per bbl/d and psi. The sources print the rounded 0.0897 and 1.7e-5; the library uses the definitions, so torque times speed equals shaft power.
+
+`operating_check` takes the intake pressure p with its change S per foot of fluid level. The level error dL moves p by abs(S)*dL both ways, and the fluid table is read linearly at each pressure, never outside it. The speed error moves N. The rate error u scales oil and water by 1 - u and 1 + u, relative to the reading, as `wellkit.well` does. The gas fraction error moves the free gas share of the intake volume by that amount and keeps the liquid. Each error is taken at both ends, at the reading and at every fluid table pressure and curve node inside its range. Effects and `closes_alone` apply one error at a time; the last status combines all four. With a curve, a discharge pressure and a viscosity:
+
+```text
+unexplained = q_bench - q_intake
+```
+
+This takes free gas as displacing bench liquid barrel for barrel. The status is `agrees_with_curve` when the range of unexplained over the viscosity neighbours holds 0, which needs two viscosities around the one asked for; else `closed_by_one_reading_error` when one declared error alone brings it to 0; else `closed_by_reading_errors_together` when a combination of the four does; else `open_after_reading_errors`. None of them identifies a cause: one measured volume cannot separate slip, free gas and a wrong rate. The values a rate or a gas fraction would need to close the balance are q_bench / q_intake - 1 and 1 - q_liquid / q_bench.
+
+## Outputs
+
+Frozen records. `displacement_from_geometry` returns the volume per turn and the pump constant. `volumetric_efficiency` returns each intake volume, the gas fraction and the surface, intake liquid and intake efficiencies as fractions. `curve_rate` returns low and high rate and slip and the viscosities read. `pump_load` returns differential pressure, both powers, hydraulic, friction and total torque and the overall efficiency, None at zero shaft power. `operating_check` returns the efficiency, the margins to the declared minimum intake pressure and maximum gas fraction as read and at the worst single error, the effect of each error and, with a curve, the balance.
+
+## Rejections
+
+`incomplete_curve_inputs`, `invalid_curve`, `invalid_displacement`, `invalid_fluid`, `invalid_geometry`, `invalid_limit`, `invalid_pressure`, `invalid_rate`, `invalid_speed`, `invalid_torque`, `invalid_uncertainty`, `invalid_viscosity`, `numeric_range`, `pressure_outside_curve`, `pressure_outside_fluid_table`, `speed_outside_curve`, `viscosity_outside_curve`. Each carries the field, and the value, unit and limit where they apply. An error range that leaves the curve or the fluid table is refused too, not cut.
+
+## Cases and acceptance
+
+[Published cases](cases/pcp-performance.json) hold printed inputs and answers. The tolerance is half a unit of the last printed digit, plus the rounding of a source's printed constant where it applies. [The tests](../tests/test_pcp.py) run them. [The evaluation](../evaluation/evaluate_pcp_performance.py) computes a synthetic well with its own arithmetic and checks the installed package against it; on the published bench table it leaves out one tested speed, where interpolation misses by up to 6.1 %, or one pressure reading, up to 4.4 %.
+
+The measured extract is checked for efficiency. On it, at 200 rpm, the readings at 68 cP fall between the curves of 0.5 and 180 cP (4 of 4), and at 180 cP one of 5 falls outside those of 68 and 600 cP, by 1.2 %. On all the annex readings of that pump, not stored here, 3 of 13 fall outside, by up to 1.3 %.
+
+Not verified: field accuracy, and torque against a bench. In the measured reports torque is a percentage of the drive torque: over 1580 psi on water at 300 rpm it rises 411 lbf ft where V dP / 2 pi gives 818, and this is not explained. The classroom bench table reproduces the arithmetic of a classroom exercise: its rates at 500 psi are 0.95 of those at 0 psi, its slip uses 3.98 bbl/d/rpm and its torque 4, and only its 100 rpm torques equal friction plus 0.0897 q dp. The intake volume case comes from an electrical pump design; no progressing cavity pump case with free gas and printed answers was read. A single phase curve does not carry over to gas: Gamboa and coauthors report that free gas raised the total rate of a rigid stator pump at some differential pressures and lowered it at others.
+
+## Sources and decisions
+
+- J. Gamboa, A. Olivet, J. Iglesias and P. Gonzalez, "Understanding the Performance of a Progressive Cavity Pump with a Metallic Stator", 20th International Pump Users Symposium, 2003: Eqs. 2 to 4, Table 1 and the 300 rpm readings at 38 psi.
+- M. Hirschfeldt, manual of progressing cavity pumping, in Spanish, OilProduction.net, 2008, annex 1: 4 d E P with printed dimensions and constant. [Copy on SlideShare](https://es.slideshare.net/slideshow/pc-pump-handbook2008/34528922).
+- J. L. David Garcia, monograph on rod driven progressing cavity pumping, in Spanish, Industrial University of Santander: Eqs. 3.1, 3.2 and 5.3 to 5.8, exercises 10 and 13. [Repository](https://noesis.uis.edu.co).
+- J. R. Buitrago Esparza and H. G. Masias Manquillo, thesis on progressing cavity pumping of heavy oil in Colombia, in Spanish, Industrial University of Santander: intake and discharge pressures of one well.
+- E. Chaparro Fonseca, thesis on water cut, viscosity and volumetric efficiency of progressing cavity pumps, in Spanish, Industrial University of Santander, 2008: annex B, measured bench reports, scanned. [Repository](https://noesis.uis.edu.co).
+- [production-technology.org](https://production-technology.org/esp-design-hand-calculations/), hand calculation of an electrical pump design: oil, water and free gas volumes at intake. Its own solution gas ratio gives 3.40 Mscf of free gas where it prints 3.29, so the case starts from the printed 10.15 bbl/d.
+
+Read and not used for a value: C. A. Sanchez, thesis on a rigid stator pump, in Spanish, Central University of Venezuela, 2002.
+
+Not opened, the sites refused automated access: a Texas A&M University thesis on multiphase progressing cavity pumps, the PetroWiki pages on progressing cavity and electrical pump design and a Southwestern Petroleum Short Course paper.
+
+Left out. Any slip model: no published equation with a worked case for elastomer pumps was read, and the measured data do not follow a simple one. In the Chaparro Fonseca extract, slip at 200 rpm and 1180 psi is 1.11 times higher at 68 cP than at 180 cP, where inverse viscosity gives 2.65, and it is lower at 180 cP than at 600 cP (0.84 against 3.33). The thesis states that slip at a given pressure does not depend on speed; on water the displacement minus the rate at 1180 psi grows from 79 to 183 bbl/d between 100 and 300 rpm, part of it already there at 0 psi, so the library interpolates the curve in speed and assumes neither. Sanchez prints slip of a rigid stator pump at two viscosities, 22 and 36 bbl/d at 134 and 75 cP for one rotor and 209 and 267 bbl/d for another: the ratios are 1.64 and 1.28, where slip proportional to the inverse of viscosity gives 1.79. Multilobe geometry is left out for lack of a printed displacement case. The hydraulic power factor of Hirschfeldt, 0.0014 for m3/d and kg/cm2, is not used: the unit definitions give about 0.00152.
