@@ -19,7 +19,7 @@ The [API stability policy](../stability.md) lists each module’s tier, the depr
 | `wellkit.patterns` | Pattern membership, monthly allocation and aggregation, pattern geometry | [patterns.md](patterns.md) |
 | `wellkit.sweep` | Streamlines, travel times, fronts and injector–producer allocation from a flow field | [sweep.md](sweep.md) |
 | `wellkit.fluids` | Oil, water and gas properties from correlations or composition | [fluids.md](fluids.md) |
-| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses | [reservoir.md](reservoir.md) |
+| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil in place by material balance | [reservoir.md](reservoir.md) |
 
 The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md).
 

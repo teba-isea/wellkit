@@ -13,6 +13,7 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 | [`radial_rate`, `radial_surface_rate`, `radial_mean_rate`](#radial-transient) | Constant-pwf radial rate, infinite exterior | [fetkovich-radial](../../specs/fetkovich-radial.md) |
 | [`aquifer_response`](#aquifer_response) | Dimensionless Wd or pD, infinite or sealed exterior | [pvt-aquifer-coverage-contract](../../specs/pvt-aquifer-coverage-contract.md) |
 | [`aquifer_influx`](#aquifer_influx) | Water influx under a boundary pressure history, infinite radial aquifer | [pvt-aquifer-influx](../../specs/pvt-aquifer-influx.md) |
+| [`oil_material_balance`](#oil_material_balance) | Oil originally in place and drive shares, experimental | [oil-material-balance](../../specs/oil-material-balance.md) |
 
 Units are SI (Pa, m3, s, m2, Pa*s).
 
@@ -21,7 +22,8 @@ Units are SI (Pa, m3, s, m2, Pa*s).
 and the three horizontal wells warn on their first call: no published case inside
 their accepted range has been checked.
 `forecast_tabulated`, the three radial transient functions, `aquifer_response` and
-`aquifer_influx` are stable. See [API stability](../stability.md).
+`aquifer_influx` are stable. `oil_material_balance` and its records are experimental.
+See [API stability](../stability.md).
 
 ## Well specs
 
@@ -333,5 +335,69 @@ Rejections:
 - An aquifer or influx outside floating-point range (`model_range`).
 
 The runnable [example](../../examples/aquifer_influx.py) repeats a published case and then uses a time step ten times shorter.
+
+## `oil_material_balance`
+
+```python
+oil_material_balance(points, *, water_volume_factor_m3_m3, connate_water_saturation,
+                     water_compressibility_per_pa, rock_compressibility_per_pa,
+                     gas_cap_ratio, influx, pressure_error_pa, initial_pressure_error_pa,
+                     production_relative_error) -> OilMaterialBalance
+```
+
+Oil originally in place from the straight line of Havlena and Odeh. Experimental: the limits that decide when there is no number are Wellkit's own.
+
+Each `MaterialBalancePoint` has a time, the average reservoir pressure, the cumulative volumes and the fluid properties at that pressure. The first point is the initial state, with every cumulative at 0. The properties can come from the laboratory or from [`fluids`](fluids.md), and the volumes are in standard m³.
+
+| From field units | To the field of the point |
+| --- | --- |
+| Bo in RB/STB, Bg in rcf/scf | the same number |
+| Bg in RB/scf | times 5.614583 |
+| Rs in scf/STB | times 0.178108 |
+| Total factor Bt | `oil_volume_factor_m3_m3`, with `solution_gas_ratio_m3_m3` held at its initial value |
+
+| Declare | How |
+| --- | --- |
+| Gas cap | `gas_cap_ratio`: 0 for none, a number if you know it, None to fit it |
+| Aquifer | `influx`: None for none, `KnownInflux(cumulative_m3, relative_error)`, or `ScaledInflux(cumulative_shape)` to fit a multiplier. Both take the volumes of [`aquifer_influx`](#aquifer_influx), one per point |
+| Injection | subtract it in `cumulative_net_gas_m3` and `cumulative_net_water_m3` |
+| Errors | standard deviations. The intervals are only as good as these |
+
+Read `status` before the number. With normal measurement errors it is almost never `"estimated"`: what is useful is `oil_in_place_m3`, its upper limit and the reason `residual_trend`, which warns when the data do not follow the line of the drives you declared.
+
+| `status` | Meaning |
+| --- | --- |
+| `"estimated"` | The data determine N: even with aquifers or a gas cap you did not declare, N is at most 1.25 times its lower limit. This needs accurate data and is rare |
+| `"conditional"` | There is a number, and it holds only if no drive is missing. With an aquifer left out it can be far too high, about 50 % in one measured case. Check it against a volumetric estimate |
+| `"not_determined"` | Every estimate is None. `reasons` says why |
+
+| Reason | What to do |
+| --- | --- |
+| `small_pressure_drop`, `wide_interval` | Wait for more pressure drop, or measure pressure better |
+| `inseparable_terms` | Give the gas cap ratio or the influx from another source |
+| `residual_trend` | Look for an aquifer, a gas cap or a wrong aquifer model |
+| `unphysical_estimate` | The declared drives do not fit the history. Check the units first |
+| `missing_drive_not_excluded` | The data could hide an aquifer or a gas cap, or more influx than you declared. Almost every history gives this one |
+| `scatter_above_errors` | The scatter is larger than the errors you declared, and the intervals are already widened |
+
+`oil_in_place_interval_m3` is `(lower, upper)`. The lower limit allows for aquifers and a gas cap you did not declare. It is None when the data set no lower limit, and then the oil could be much less than `oil_in_place_m3`. The upper limit takes your declared drives as right. If you know from other evidence that no drive is missing, the lower limit is `2 * oil_in_place_m3 - upper`.
+
+`rows` has F, the expansions of oil, gas cap, and rock and water, the influx, the residual and the share of each drive.
+
+**What the result does not say.**
+
+- Whether a drive is missing. It says how low N could be if one is.
+- How errors in the fluid properties, in the compressibilities, in a given gas cap ratio or in the form of the influx change N. Repeat the call with other values to see it.
+- How much oil can be recovered, or what the reservoir will produce.
+- Anything about volatile oil, or about compartments at different pressures.
+
+Rejections:
+- A point with a wrong type, a number outside its domain, gas fields in some points only, a cumulative that does not start at 0, or no oil production (`invalid_observation`), or times that do not increase (`invalid_time`).
+- Too few points for the unknowns (`insufficient_observations`), or over 1024 (`history_limit`).
+- A negative gas cap ratio, or a gas cap without gas properties (`invalid_gas_cap`).
+- Water or rock properties outside their domain (`invalid_rock_water`), an influx without one value per point or not starting at 0 (`invalid_influx`), or an error that is negative, or 0 for `pressure_error_pa` (`invalid_error`).
+- A balance outside floating-point range (`model_range`).
+
+The runnable [example](../../examples/oil_material_balance.py) solves a published case, then a synthetic reservoir with properties from `fluids` and an aquifer from `aquifer_influx`. The [specification](../../specs/oil-material-balance.md) has the equations, the limits and the measured error rates.
 
 Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module.

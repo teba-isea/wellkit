@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New and experimental: `reservoir.oil_material_balance` estimates the oil originally in place and the share of each drive from cumulative volumes, average pressures and fluid properties, with a gas cap and water influx. It gives 95 % limits from the errors you declare. The lower one allows for drives you did not declare, and is None when the data set none. It gives no number, with the reasons, when the data do not support one.
+
 <a id="070"></a>
 ## [0.7.0] - 2026-12-23
 

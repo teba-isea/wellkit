@@ -537,6 +537,12 @@ example = "examples/aquifer_influx.py"
 routes = ["reservoir.aquifer_influx", "reservoir.InfiniteRadialAquifer"]
 contracts = ["pvt-aquifer-influx"]
 
+[workflows.oil_material_balance]
+purpose = "Oil originally in place and drive shares from pressures and production"
+example = "examples/oil_material_balance.py"
+routes = ["reservoir.oil_material_balance", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
+contracts = ["oil-material-balance"]
+
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"
 example = "examples/brine_viscosity.py"
