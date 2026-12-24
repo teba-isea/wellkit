@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The default of the experimental `production.forecast_monthly_with_fallback` changes its numbers.** It is now `starting_rate_range="lease_scaled"` for every well, which bounds the starting rate by the well's own highest rate. A history whose fit is refused, or that has passed 10,000 bbl/d, keeps the same forecast. Pass `"auto"` for the default of 0.7.0. `"auto"`, `"fixed"` and `"lease_scaled"` give the same numbers as before.
+  - On 26,855 Texas oil leases that no study had used, at six months, the median error fell from 36.4 % to 31.8 %. The forecast is still 8 % low in total. Read [where it is weak](docs/production-methods.md#which-monthly-forecast-to-use).
+  - The new choice `"average"` is the mean of that curve and the fallback, for up to six months: its median error was 30.0 % and its bias -3.2 %. `source` is then `"average"`, and the new record `AverageParts`, in `detail`, keeps both parts. An average has no curve parameters or ultimate recovery.
+  - Rebuild a `volume_prediction_interval` calibration made with the former default, or pass the choice you calibrated with.
 - New and experimental: `wellkit.pcp` gives the displacement of a progressing cavity pump, its volumetric efficiency at surface and intake conditions, rate and slip from your bench curve, torque and power, and a check of readings against them with their errors, in field units.
 - New and experimental: `wellkit.diluent` gives the gravity and dead viscosity of crude mixed with diluent, the diluent that reaches a target, and the net crude of a well that receives diluent, with its error from the errors you declare. You name the mixing rule and see the others. A missing diluent volume is refused, never taken as zero.
 - Experimental results now say when to doubt them. `well.Inflow.diagnostics` reports one test, no declared uncertainty or tests that disagree beyond the declared errors. `diagnostics.HallSlope.diagnostics` reports a period injecting at a pressure not above the reservoir pressure. No number changes.

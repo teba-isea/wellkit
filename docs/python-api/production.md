@@ -315,20 +315,18 @@ SciPy are loaded on the first solve. See the [synthetic example](../../examples/
 
 ## Monthly forecast with fallback
 
-`forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="auto") -> MonthlyFallbackForecast`
-uses Recipe P with the fixed settings from Wellkit Lab's Texas oil lease
-comparison. Since that comparison, the default [starting-rate range](#monthly-forecast-with-fallback) changed
-for wells over 10,000 bbl/d, as described below. When Recipe P refuses a fit, the policy tries an assumed decline
-if at least three reported months through `as_of` have positive volumes.
-It repeats the last rate if there are fewer positive months or if the
+`forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="lease_scaled") -> MonthlyFallbackForecast`
+fits a decline curve. When Recipe P refuses the fit, it issues a fallback that fits
+nothing: an assumed decline if at least three reported months through `as_of` have positive
+volumes. It repeats the last rate if there are fewer positive months or if the
 assumed decline runs outside the numeric range. Invalid input raises.
 
 `forecast` holds month ends and surface bbl. Use `source` to distinguish
-`fit`, `assumed_decline`, and `last_rate`. `fitted` is true only for `fit`.
-`detail` holds the original result, including the `AssumedDeclineForecast`
+`average`, `fit`, `assumed_decline`, and `last_rate`. `fitted` is true only for `fit`.
+For a single method, `detail` holds the original result, including the `AssumedDeclineForecast`
 when that method repeats the last rate. `fit_failure_code` and
 `fit_failure_message` give the fit refusal when a fallback issues the volumes.
-The `notice` identifies a fallback and states that added wells are outside
+The `notice` identifies an average or a fallback and states that added wells are outside
 the forecast scope.
 
 This experimental API moves to the fallback
@@ -336,18 +334,25 @@ on `missing_month`, and `fit_failure_message` states how many months are missing
 The code in the next section instead attempts a second fit that skips gaps, which
 gives more fits but [not reliably a lower error](#what-skipping-missing-months-does). [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
 
-`starting_rate_range` sets the bounds of the fitted starting rate:
+`starting_rate_range` chooses the method and the bounds of the fitted starting rate:
 
-| Choice | Bounds |
-| --- | --- |
-| `"auto"` (default) | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
-| `"fixed"` | 10 to 10,000 bbl/d |
-| `"lease_scaled"` | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
+| Choice | Use it for | Bounds |
+| --- | --- | --- |
+| `"lease_scaled"` (default) | New forecasts, at any horizon | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
+| `"average"` | Up to six months | Those of `"lease_scaled"`, for the curve that it averages |
+| `"auto"`, the default in 0.7.0 | Repeating earlier forecasts | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
+| `"fixed"` | Repeating Recipe P | 10 to 10,000 bbl/d |
+
+`"average"` is the mean of the `"lease_scaled"` curve and the fallback, month by month.
+**It is not a decline curve.** It has no parameters and no ultimate recovery of its own.
+`detail` is then an `AverageParts` record with the two forecasts in `fit` and `fallback`.
+Each is a complete result with its own `source`, `forecast` and `detail`, so the curve's
+parameters are in `result.detail.fit.detail`. They describe that part and not the average.
+A refused fit leaves nothing to average, so the fallback supplies the volumes.
 
 The fixed range cannot start a curve above 10,000 bbl/d, so its forecast
 of a larger well can be far too low or too high. `"auto"` changes only wells that have reported more than that. A
-well at exactly 10,000 bbl/d keeps the fixed range. Pass `"lease_scaled"` to try
-the scaled range on a small oil lease.
+well at exactly 10,000 bbl/d keeps the fixed range.
 
 The lease-scaled range always runs the fixed policy first, and a refused fixed fit
 goes to the fallback. A successful one triggers a second solve of up to 400
@@ -356,11 +361,14 @@ fails, the fixed fit supplies the volumes. Read the result's
 `starting_rate_range` for the range actually used, `"fixed"` or `"lease_scaled"`,
 or `None` for a fallback. It never says `"auto"`.
 `kept_fixed_fit_reason` explains why the fixed fit was kept after the second
-attempt.
+attempt. On an average both are `None`. Read them in `result.detail.fit`.
 
-If you calibrated `volume_prediction_interval` with past forecasts made with
-`"fixed"`, those errors do not describe the default for wells over 10,000 bbl/d.
-Pass `"fixed"` or rebuild the calibration. See the [six-month study results and limits](../production-methods.md#starting-rate-range-for-small-oil-leases).
+If you calibrated `volume_prediction_interval` with past forecasts of one choice, those
+errors do not describe another choice. Pass the one you calibrated with or rebuild
+the calibration.
+
+Read [what was measured and what is not proved](../production-methods.md#which-monthly-forecast-to-use)
+before you use the default.
 
 ## Forecast after a recent jump when the fit is refused
 
