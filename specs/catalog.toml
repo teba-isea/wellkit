@@ -124,10 +124,15 @@ schema = 1
 "diagnostics.chan_diagnostic" = 1
 "diagnostics.hall_plot" = 1
 "diagnostics.hall_slope" = 1
+"pcp.curve_rate" = 1
 "pcp.displacement_from_geometry" = 1
+"pcp.pump_load" = 1
 "pcp.volumetric_efficiency" = 1
 "diluent.blend_density" = 1
+"diluent.blend_viscosity" = 1
 "diluent.diluent_for_api" = 1
+"diluent.diluent_for_viscosity" = 1
+"diluent.net_crude" = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
@@ -150,8 +155,8 @@ schema = 1
 "well" = "stable"
 "tubing" = "experimental"
 "diagnostics" = "stable"
-"pcp" = "experimental"
-"diluent" = "experimental"
+"pcp" = "stable"
+"diluent" = "stable"
 "connectivity" = "experimental"
 "waterflood" = "experimental"
 
@@ -266,15 +271,10 @@ schema = 1
 "statistical_decline.Weights" = "stable"
 "statistical_decline.objective" = "stable"
 "tubing.inflow_corners" = "stable"
-"pcp.IntakeFluid" = "stable"
-"pcp.PumpDisplacement" = "stable"
-"pcp.VolumetricEfficiency" = "stable"
-"pcp.displacement_from_geometry" = "stable"
-"pcp.volumetric_efficiency" = "stable"
-"diluent.BlendDensity" = "stable"
-"diluent.DiluentForApi" = "stable"
-"diluent.blend_density" = "stable"
-"diluent.diluent_for_api" = "stable"
+"pcp.CurveBalance" = "experimental"
+"pcp.OperatingCheck" = "experimental"
+"pcp.ReadingEffect" = "experimental"
+"pcp.operating_check" = "experimental"
 
 [stability.members]
 "production.MonthlyFallbackForecast.detail" = "experimental"

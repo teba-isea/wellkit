@@ -76,6 +76,13 @@ def _square(low, high):
 BLACK_OIL = fluids.BlackOil(temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
                             solution_gor_at_bubblepoint_scf_stb=600)
 
+HEAVY_OIL_AND_CONDENSATE = {
+    "temperature_f": 122, "crude_viscosity_cp": 871, "diluent_viscosity_cp": 0.28,
+    "crude_density_lbm_ft3": 60.84, "diluent_density_lbm_ft3": 42.01, "rule": "shu"}
+PUMP_CURVES = tuple(pcp.PumpCurve(viscosity, tuple(
+    pcp.CurvePoint(speed, pressure, 4 * speed - slip * pressure)
+    for speed in (100, 300) for pressure in (0, 2000))) for viscosity, slip in ((1, 0.1), (100, 0.05)))
+
 
 REQUESTS = {
     "tubing.inflow_corners": INFLOW,
@@ -99,8 +106,20 @@ REQUESTS = {
                               "fraction_basis": "volume", "volume_method": "api_12_3"},
     "diluent.diluent_for_api": {"crude_api": 14, "diluent_api": 60, "target_api": 20,
                                 "volume_method": "ideal"},
+    "diluent.blend_viscosity": {**HEAVY_OIL_AND_CONDENSATE, "diluent_mass_fraction": 0.06},
+    "diluent.diluent_for_viscosity": {**HEAVY_OIL_AND_CONDENSATE, "target_viscosity_cp": 250},
+    "diluent.net_crude": {
+        "gross_liquid_stb": 1000, "water_sediment_fraction": 0.3, "water_sediment_basis": "blend",
+        "diluent_stb": 650, "interval_days": 1, "crude_api": 14, "diluent_api": 60,
+        "volume_method": "api_12_3", "gross_liquid_relative_error": 0.02,
+        "water_sediment_error": 0.02, "diluent_relative_error": 0.02},
     "pcp.displacement_from_geometry": {"eccentricity_mm": 10, "rotor_diameter_mm": 40,
                                        "stator_pitch_mm": 300, "radial_clearance_mm": 0},
+    "pcp.curve_rate": {
+        "curves": PUMP_CURVES, "displacement_bbl_day_per_rpm": 4, "speed_rpm": 200,
+        "differential_pressure_psi": 1500, "viscosity_cp": 40},
+    "pcp.pump_load": {"displacement_bbl_day_per_rpm": 4, "intake_pressure_psia": 100,
+                      "discharge_pressure_psia": 1600},
     "pcp.volumetric_efficiency": {
         "displacement_bbl_day_per_rpm": 4, "speed_rpm": 100, "oil_rate_stb_day": 100,
         "water_rate_stb_day": 200, "fluid": pcp.IntakeFluid(500, 1.1, 1.0, 0.2)},

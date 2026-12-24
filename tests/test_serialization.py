@@ -287,12 +287,19 @@ _PUMP = REQUESTS["pcp.volumetric_efficiency"]
 _HALL_PLOT = REQUESTS["diagnostics.hall_slope"]["plot"]
 _CHAN = diagnostics.chan_diagnostic(**REQUESTS["diagnostics.chan_diagnostic"])
 _BLEND = diluent.diluent_for_api(**REQUESTS["diluent.diluent_for_api"])
+_NET_CRUDE = diluent.net_crude(**REQUESTS["diluent.net_crude"])
+_BLEND_VISCOSITY = diluent.blend_viscosity(**REQUESTS["diluent.blend_viscosity"])
+_VISCOSITY_DOSE = diluent.diluent_for_viscosity(**REQUESTS["diluent.diluent_for_viscosity"])
 _AVAILABILITY = clock.MonthlyAvailability(START, 0.5)
 _OUTAGE = clock.Interruption(START, END)
 SAMPLES += (
     pcp.displacement_from_geometry(**REQUESTS["pcp.displacement_from_geometry"]),
     _PUMP["fluid"], pcp.volumetric_efficiency(**_PUMP),
-    _BLEND, _BLEND.blend,
+    pcp.pump_load(**REQUESTS["pcp.pump_load"]),
+    REQUESTS["pcp.curve_rate"]["curves"][0], REQUESTS["pcp.curve_rate"]["curves"][0].points[0],
+    pcp.curve_rate(**REQUESTS["pcp.curve_rate"]),
+    _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
+    _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
     _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
     _HALL_PLOT, _HALL_PLOT.points[0],
     diagnostics.hall_slope(**REQUESTS["diagnostics.hall_slope"]),
@@ -367,6 +374,9 @@ PYTHON_ONLY_RECORDS = {
     "decline.THMHyperbolicTerminal",
     "fluids.HeavyOilState",
     "fluids.SourGasState",
+    "pcp.CurveBalance",
+    "pcp.OperatingCheck",
+    "pcp.ReadingEffect",
     "production.AssumedDeclineForecast",
     "production.AverageParts",
     "production.ModularMonthlyForecast",
