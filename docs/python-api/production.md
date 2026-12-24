@@ -315,39 +315,76 @@ SciPy are loaded on the first solve. See the [synthetic example](../../examples/
 
 ## Monthly forecast with fallback
 
-`forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="lease_scaled") -> MonthlyFallbackForecast`
+`forecast_monthly_with_fallback(history, *, as_of, months, method="recommended") -> MonthlyFallbackForecast`
 fits a decline curve. When Recipe P refuses the fit, it issues a fallback that fits
 nothing: an assumed decline if at least three reported months through `as_of` have positive
 volumes. It repeats the last rate if there are fewer positive months or if the
 assumed decline runs outside the numeric range. Invalid input raises.
 
-`forecast` holds month ends and surface bbl. Use `source` to distinguish
-`average`, `fit`, `assumed_decline`, and `last_rate`. `fitted` is true only for `fit`.
-For a single method, `detail` holds the original result, including the `AssumedDeclineForecast`
-when that method repeats the last rate. `fit_failure_code` and
-`fit_failure_message` give the fit refusal when a fallback issues the volumes.
-The `notice` identifies an average or a fallback and states that added wells are outside
-the forecast scope.
+```python
+from datetime import date
+
+from wellkit import decline, dumps, loads, production
+
+rates = [90, 88, 86, 84, 82, 80, 78, 30]
+history = [decline.MonthlyVolume(date(2024, month, 1), rate * 30) for month, rate in enumerate(rates, 1)]
+result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 8, 31), months=6)
+assert (result.method, result.source) == ("lease_scaled", "fit")
+assert result.diagnostics == ("last_month_low",)
+assert loads(dumps(result)) == result
+```
+
+Read `source` first. `fit` is one fitted curve, `average` is the mean of a curve and a
+fallback, and `assumed_decline` and `last_rate` fit nothing. `fit_failure_code` and
+`fit_failure_message` then give the fit refusal. `forecast` holds month ends and surface bbl.
+
+`diagnostics` names reasons to doubt the answer. No code changes a volume.
+
+| Code | What it means | What to do |
+| --- | --- | --- |
+| `last_report_zero` | The last reported volume is zero. The forecast can still be positive | Check whether the well is shut in before you add it to a total |
+| `last_month_low` | The last daily rate is under the median of up to six reports before it, divided by 1.5 | Check whether that month is partial. If it is, leave it out. [`MonthlyReport.through`](production-clock.md#monthly-history) records how far a report covers its month |
+| `last_report_old` | The last report is more than two months before `as_of` | Look for newer reports. No test covers this delay |
+| `beyond_tested_horizon` | You asked for more than six months | Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
+| `kept_fixed_fit` | The lease-scaled fit failed and Recipe P supplied the curve | Check that no month exceeds 10,000 bbl/d, the limit of that curve |
+
+An empty tuple does not mean that the forecast is accurate. [Exact rules and evidence](../../specs/monthly-assumed-decline.md#diagnostics).
+
+`curve_parameters` and `parameters_at_bound` describe the fitted curve only, and are empty without one.
+In an average the curve is one of two parts, so its parameters do not reproduce the volumes. A
+parameter on a limit was set by Wellkit's range and not by the data.
+
+The result does not tell you how wrong the forecast can be, whether the well will keep
+producing, or why its rate changed. It does not forecast added wells.
+
+The fields can be [saved as JSON](serialization.md). `detail` and
+`kept_fixed_fit_reason` are Python members and stay out. The function always sets `detail`, so
+`None` means that the result was loaded from JSON. A later minor release may not load a
+file saved while this API is experimental. Results pickled with 0.7.0 do not load. Run the forecast again.
 
 This experimental API moves to the fallback
 on `missing_month`, and `fit_failure_message` states how many months are missing.
 The code in the next section instead attempts a second fit that skips gaps, which
 gives more fits but [not reliably a lower error](#what-skipping-missing-months-does). [Policy contract](../../specs/monthly-assumed-decline.md#monthly-forecast-with-fallback).
 
-`starting_rate_range` chooses the method and the bounds of the fitted starting rate:
+`method` chooses the calculation and the bounds of the fitted starting rate:
 
-| Choice | Use it for | Bounds |
+| `method` | Use it for | Bounds |
 | --- | --- | --- |
-| `"lease_scaled"` (default) | New forecasts, at any horizon | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
+| `"recommended"` (default) | New forecasts. It is `"lease_scaled"` today and can change in a later release | Those of the method it names |
+| `"lease_scaled"` | The same calculation in every release, at any horizon | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
 | `"average"` | Up to six months | Those of `"lease_scaled"`, for the curve that it averages |
 | `"auto"`, the default in 0.7.0 | Repeating earlier forecasts | `"lease_scaled"` if any reported month through `as_of` averages over 10,000 bbl/d across its calendar days, otherwise `"fixed"` |
 | `"fixed"` | Repeating Recipe P | 10 to 10,000 bbl/d |
 
+`result.method` names the method used, never `"recommended"` or `"auto"`.
+The former option `starting_rate_range` takes the last four names and emits a `DeprecationWarning`.
+So do the former members `fitted`, `starting_rate_range` and `notice`.
+
 `"average"` is the mean of the `"lease_scaled"` curve and the fallback, month by month.
-**It is not a decline curve.** It has no parameters and no ultimate recovery of its own.
+**It is not a decline curve** and has no ultimate recovery of its own.
 `detail` is then an `AverageParts` record with the two forecasts in `fit` and `fallback`.
-Each is a complete result with its own `source`, `forecast` and `detail`, so the curve's
-parameters are in `result.detail.fit.detail`. They describe that part and not the average.
+Each is a complete result with its own `source`, `forecast` and `detail`.
 A refused fit leaves nothing to average, so the fallback supplies the volumes.
 
 The fixed range cannot start a curve above 10,000 bbl/d, so its forecast
@@ -357,11 +394,8 @@ well at exactly 10,000 bbl/d keeps the fixed range.
 The lease-scaled range always runs the fixed policy first, and a refused fixed fit
 goes to the fallback. A successful one triggers a second solve of up to 400
 evaluations, without Recipe P's small random perturbation. If the second fit
-fails, the fixed fit supplies the volumes. Read the result's
-`starting_rate_range` for the range actually used, `"fixed"` or `"lease_scaled"`,
-or `None` for a fallback. It never says `"auto"`.
-`kept_fixed_fit_reason` explains why the fixed fit was kept after the second
-attempt. On an average both are `None`. Read them in `result.detail.fit`.
+fails, the fixed fit supplies the curve, `diagnostics` has `kept_fixed_fit` and
+`kept_fixed_fit_reason` explains why.
 
 If you calibrated `volume_prediction_interval` with past forecasts of one choice, those
 errors do not describe another choice. Pass the one you calibrated with or rebuild

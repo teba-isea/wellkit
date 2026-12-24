@@ -1,4 +1,4 @@
-"""Names from 0.6.0 that keep working for one version."""
+"""Former names that keep working for one version."""
 
 from functools import wraps
 from typing import Any, Callable, ParamSpec, TypeVar

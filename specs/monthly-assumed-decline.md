@@ -125,7 +125,7 @@ and 0.461, which is 45 % and 44 % lower. The study did not test failures of
 
 ### Status and inputs
 
-`production.forecast_monthly_with_fallback(history, *, as_of, months, starting_rate_range="lease_scaled")` is an
+`production.forecast_monthly_with_fallback(history, *, as_of, months, method="recommended")` is an
 experimental Python API. It joins three existing methods under the policy that
 passed Wellkit Lab's sealed test on Texas oil leases.
 
@@ -159,7 +159,7 @@ available through the cutoff.
 
 ### Average
 
-With `starting_rate_range="average"`:
+With `method="average"`:
 
 1. Try the fit of step 1. If it is refused, the fallback of steps 2 and 3
    supplies the volumes, with the refusal code. Nothing is averaged.
@@ -172,14 +172,18 @@ The equal weights are those of the sealed test and were not tuned. The mean of
 two forecasts is a combination of volumes, not a decline curve: no rate-time
 equation with fitted parameters describes it, and the function reports no
 ultimate recovery for it. The method does not depend on the number of months.
-The sealed test covers six, and `notice` says so on an average of more than 12. The other choices issue the curve alone.
+The sealed test covers six. The other choices issue the curve alone.
 
-### Starting-rate range
+### Method and starting-rate range
 
-`starting_rate_range` is `lease_scaled` by default. The choices of a curve use one
-of the two ranges below.
+`method="recommended"` is the default and means `lease_scaled` today. A later release
+may give it another method, with a changelog entry. A named method keeps its calculation.
+The former option `starting_rate_range` takes the same four names, gives the same
+result and emits a `DeprecationWarning`.
 
-| Choice | Range of the starting rate |
+The methods of a curve use one of the two ranges below.
+
+| `method` | Range of the starting rate |
 | --- | --- |
 | `fixed` | Recipe P's 10 to 10000 bbl/d, in every history |
 | `lease_scaled` | The range below, in every history whose fixed fit succeeds |
@@ -203,8 +207,8 @@ flatter decline. Its forecast can be far too low or too high. Following the
 well's own rates is a Wellkit decision. The step at 10000 bbl/d is too: a well
 just under the limit keeps the fixed range, even if its fit ends near the bound.
 
-`starting_rate_range="fixed"` uses the original policy. With
-`starting_rate_range="lease_scaled"`, first require a successful fixed fit.
+`method="fixed"` uses the original policy. With
+`method="lease_scaled"`, first require a successful fixed fit.
 For each reported month through the cutoff, divide its surface oil volume in
 bbl by its calendar days. Let q_peak be the largest resulting rate in bbl/d.
 The second fit bounds its starting rate to `[0.01 * q_peak, 10 * q_peak]`.
@@ -217,28 +221,122 @@ alone cannot remove the second solve because the perturbation also differs.
 A failed fixed fit follows the original fallback rules. A refused or crashed
 second fit, or one returning a negative or nonfinite volume, keeps the fixed
 fit. An unexpected second-fit calendar raises `invalid_forecast_calendar`.
-An unknown choice raises `invalid_starting_rate_range`.
+An unknown method raises `invalid_method`. An unknown value of the former option
+raises `invalid_starting_rate_range`.
 
 The lease-scaled range follows a six-month experiment on Texas oil leases. It does not
 provide an uncertainty interval or project changes in the lease's well count.
 
 ### Output
 
-`MonthlyFallbackForecast` is a frozen record. `forecast` contains a
-`ScenarioVolume` per requested month with its month end and surface bbl.
-`source` is `average`, `fit`, `assumed_decline` or `last_rate`. `fitted` is true
-only for `fit`. For an average, `detail` is an `AverageParts` record. Its `fit`
-and `fallback` are complete `MonthlyFallbackForecast` records. The first equals
-the result of `lease_scaled`. The second has no refusal code, because no fit was
-refused. If the assumed-decline function repeats the last rate,
-`source` is `last_rate` and `detail` retains the
-`AssumedDeclineForecast`. Without an average, `detail` is the original result
-of the method that supplied the volumes. `fit_failure_code` and
-`fit_failure_message` preserve the fit refusal, including how many months are
-missing after a `missing_month` refusal, and are `None` after
-a successful fit. `notice` states the scope, identifies a fallback
-as a forecast without a fitted curve, and says that an average has no parameters
-or ultimate recovery.
+`MonthlyFallbackForecast` is a frozen record with these fields.
+
+| Field | Meaning |
+| --- | --- |
+| `as_of` | Month end given by the caller |
+| `method` | The method used: `lease_scaled`, `average` or `fixed`. `recommended` and `auto` never appear, because the record names what they chose |
+| `source` | What issued the volumes: `fit`, `average`, `assumed_decline` or `last_rate` |
+| `last_observed` | The last reported month through `as_of`, with its volume |
+| `months_since_last_observation` | Calendar months from that month to `as_of` |
+| `forecast` | One `ScenarioVolume` per month, with its month end and surface bbl |
+| `fit_failure_code`, `fit_failure_message` | Refusal of the first fit, or `None`. The wording may change |
+| `diagnostics` | [Codes](#diagnostics) in the order of their table |
+| `curve_parameters` | Name and value of each parameter of the fitted curve, with units in the names. `annual_secant` is the fraction lost in the first year |
+| `parameters_at_bound` | Name of each of those parameters that rests on a limit of its range, with `lower` or `upper` |
+
+`source`, `curve_parameters` and `parameters_at_bound` stay true when the forecast is
+not one curve. `source` describes the volumes. The other two describe only the
+fitted curve and are empty without one. With `average`, that curve is one of two
+parts and its parameters do not reproduce the volumes. The record does not hold the
+date of age zero, which is in `detail`. A new method, source or code needs no new field,
+so programs must handle a value that they do not know.
+
+If the assumed-decline function repeats the last rate, `source` is `last_rate`.
+
+`detail` is a Python member outside the fields. It holds the original record of
+the method that supplied the volumes. For an average it is an `AverageParts` record
+whose `fit` and `fallback` are complete results. The first equals the result of
+`lease_scaled`. The second has no refusal code, because no fit was refused.
+`kept_fixed_fit_reason` is a second Python member. It gives the refusal code of the lease-scaled
+fit, `wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
+exception, or `invalid_forecast` for invalid volumes. Neither member takes part in equality.
+
+The JSON functions store and load the fields. The function always sets `detail`, so a `detail` of
+`None` means that the result was loaded from JSON. The code `kept_fixed_fit` survives
+and its reason does not. While the record is experimental, any minor release may
+change its fields and stop loading earlier files. `wellkit.call` does not offer the function.
+A result pickled by Wellkit 0.7.0 raises `unsupported_serialization`. It lacks the rates that
+`last_month_low` needs, so it cannot be converted.
+
+The former members `fitted`, `starting_rate_range` and `notice` still answer, with a
+`DeprecationWarning`.
+
+### Diagnostics
+
+A code changes no volume. The absence of codes does not mean that the forecast is
+accurate. The first three describe the history, whatever the method did about it.
+"Reported" means reported through `as_of`.
+
+| Code | Exact rule |
+| --- | --- |
+| `last_report_zero` | The volume of the last reported month is 0 |
+| `last_month_low` | `rate < median(previous) / 1.5`, where `rate` is the last reported volume divided by the days of its month and `previous` holds the same rate of the six reported months before it, or of those there are. A missing month is skipped. With no earlier report the code is absent |
+| `last_report_old` | `months_since_last_observation > 2` |
+| `beyond_tested_horizon` | `months > 6` |
+| `kept_fixed_fit` | The lease-scaled fit was attempted, alone or for an average, and was refused, crashed or gave an invalid volume. The curve is Recipe P's |
+
+The limits 1.5, six reports, two months and six months are Wellkit decisions. The
+first two are the grouping rule that Wellkit Lab fixed before its sealed test. The
+other two are the conditions of that test. A zero after producing months raises both
+`last_report_zero` and `last_month_low`, as in the test's groups.
+
+`last_month_low` cannot tell a partial month from a real drop. If you know that the
+last month is partial, leave it out. `as_of` can stay. `MonthlyVolume` with `complete=False` is
+refused. [`MonthlyReport.through`](../docs/python-api/production-clock.md#monthly-history) records
+the exclusive end of the coverage of each report, so `prepare_monthly_history` can show which month is partial.
+
+### Evidence and limits
+
+One sealed test covers the default. Wellkit Lab drew 30,000 Texas oil leases that no study had
+used, with at least 24 reported months. It fixed the rules, the forecasts and their hashes before it opened
+the volumes. Histories ended in October 2025, the cut-off was 31 December 2025
+and the targets were January to June 2026. The error of a lease is the sum of its
+absolute monthly errors over its reported oil.
+
+| Group, `lease_scaled` | Leases scored | With oil in the six months | Median error |
+| --- | ---: | ---: | ---: |
+| All | 26,855 | 21,293 | 31.8 % |
+| Last report zero | 6,514 | 1,224 | 100.0 % |
+| Last month low, zeros included | 3,820 | 3,491 | 59.5 % |
+| Last month neither low nor high | 20,641 | 15,498 | 24.8 % |
+
+- `last_report_zero`: 5,290 of the 6,514 leases, 81 %, produced no oil in the six months.
+  The forecast can still be positive.
+- `last_month_low`: it flags 16 % of the leases with oil. Their median error was 2.4 times that of
+  the leases with an even last month.
+- `last_report_old`: every history ended two months before the cut-off. No error was
+  measured with a longer delay. The code marks an untested condition, not a known error.
+- `beyond_tested_horizon`: longer horizons have only exploratory data, on leases that
+  were still reporting years later. There the total ended 18 to 27 % low at 60 and 120 months.
+- `kept_fixed_fit`: one lease of the 30,000. That says nothing about its error.
+- `parameters_at_bound` has no field evidence. In 60 synthetic hyperbolic histories of
+  36 months with noise, 41 fits had a parameter on a limit, so it is common and is not a code.
+
+Limits of the test:
+
+- The bias over all leases was -8.0 %, a forecast below reported production.
+- 3,145 leases missed a target month and were not scored.
+- Under 1 bbl/d the median error was 74.9 %. It had no gas and no offshore wells.
+- It covers one half-year. The two-month delay is simulated.
+- It had no history of fewer than 24 reported months, so shorter ones are untested. It did not
+  separate wells with diluent or pumped heavy oil.
+- The data and the runner are not public. The counts and medians come from the lab's
+  records of the run, which are in a private repository.
+
+The function gives no range of error. It does not say whether a well will keep producing or why
+its rate changed.
+
+### Synthetic cases
 
 [Synthetic cases](cases/monthly-fallback-forecast.json) fix the expected
 calendar, volumes, source and refusal codes. The fit case uses a relative
@@ -246,16 +344,13 @@ tolerance of 0.0002 across solver builds. The calendar and harmonic
 fallback cases use a relative tolerance of 2e-12. Each forecast must also
 equal the issuing method's forecast exactly.
 
-`starting_rate_range` names the range used by the fit that supplied the
-volumes, `fixed` or `lease_scaled`, or is `None` for a fallback or an average. It is never
-`auto`. An average also leaves `kept_fixed_fit_reason` as `None`, and its `fit`
-part has both. If the lease-scaled fit was attempted, by request or by `auto`,
-and the fixed fit was kept, `kept_fixed_fit_reason` records the refusal code,
-`wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
-exception, or `invalid_forecast` for invalid volumes. Otherwise the reason
-is `None`. The [starting-rate cases](cases/monthly-fallback-starting-rate.json)
+The [starting-rate cases](cases/monthly-fallback-starting-rate.json)
 compare both ranges with independently integrated exponential histories.
 They also integrate a three-segment decline from 30000 bbl/d and from ten times
 that rate. `auto` must forecast each month within 1 %, and the larger well
 at ten times the smaller within 0.1 %. `average` is compared with the mean of
 the integrated exponential and a harmonic decline in closed form.
+
+The [diagnostic cases](cases/monthly-fallback-diagnostics.json) give rates and
+the codes worked by hand from the rules above. Each code has a case that raises
+it and a nearby one that does not.
