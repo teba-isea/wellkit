@@ -142,6 +142,7 @@ schema = 1
 "pcp" = "experimental"
 "diluent" = "experimental"
 "connectivity" = "experimental"
+"waterflood" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -590,6 +591,12 @@ purpose = "Which injectors support which producers, from injection and productio
 example = "examples/connectivity.py"
 routes = ["connectivity.fit_connectivity", "connectivity.Injector", "connectivity.Producer"]
 contracts = ["connectivity-crm"]
+
+[workflows.linear-waterflood]
+purpose = "Front, breakthrough, recovery and water cut of a linear waterflood"
+example = "examples/linear_waterflood.py"
+routes = ["waterflood.RelativePermeabilityPoint", "waterflood.linear_waterflood"]
+contracts = ["linear-waterflood"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"

@@ -55,7 +55,7 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 | Module tier | Modules | Compatibility |
 | --- | --- | --- |
 | Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
 [Black-oil properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#oil),
 [gas from composition](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_composition),
