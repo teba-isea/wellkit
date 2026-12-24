@@ -631,10 +631,12 @@ def heavy_oil(fluid: BlackOil, *, pressure_psia: float, correlation_set: str,
     in Pb. Outside the data the call raises, or the property is None with its
     reason in ``unavailable_reasons``.
 
-    Pass a measured ``dead_oil_viscosity_cp`` at this temperature when you have
-    one: on six independent oils the correlated value was from 64 % low to 134 %
-    high. On 21 independent oils of 10.9-16.0 degAPI, Pb was from 37 % low to 36 %
-    high. No independent Pb at or below 10 degAPI was found inside the data. The
+    Correlated viscosity can be wrong by a factor of about five. On six
+    independent oils of 10.9-15.4 degAPI, viscosity at Pb was 35 to 78 % low; on
+    bitumens of 7-8 degAPI, dead viscosity was from 64 % low to 134 % high. Pass
+    a measured ``dead_oil_viscosity_cp`` at this temperature when you have one.
+    On 21 independent oils of 10.9-16.0 degAPI, Pb was from 37 % low to 36 % high.
+    No independent Pb at or below 10 degAPI was found inside the data. The
     result does not tell you whether the oil foams, holds water or diluent, or
     stops behaving as a Newtonian liquid.
     See docs/python-api/fluids.md#heavy_oil for the errors and their samples.
@@ -660,9 +662,10 @@ def oil_dead_viscosity(*, stock_tank_api: float, temperature_f: float, correlati
     ``"ng_egbogah_1983"`` (59-176 degF, 5-58 degAPI), ``"beggs_robinson_1975"``
     (70-295 degF, 16-58 degAPI), ``"de_ghetto_1995_heavy"`` (131.4-250.7 degF,
     above 10 to 22.3 degAPI) or ``"de_ghetto_1995_extra_heavy"`` (147.9-221.7
-    degF, 6-10 degAPI). Outside the data it raises. They disagree with each other
-    and with measurements, for heavy oil by a factor of two or more: compare them,
-    and prefer a measured value. ``oil`` and ``heavy_oil`` accept either one as
+    degF, 6-10 degAPI). Outside the data it raises. For heavy oil prefer a measured
+    value. Ng-Egbogah is the only one that answers below 131 degF. On bitumens of
+    7-8 degAPI at 67-131 degF it was 37 to 96 % low, up to 25 times. Beggs-Robinson was 29
+    to 77 % low on 17 oils of 16.5-22.3 degAPI above 176 degF. ``oil`` and ``heavy_oil`` accept either one as
     ``dead_oil_viscosity_cp``.
     """
     return dead_oil_viscosity(correlation, temperature_f=temperature_f,

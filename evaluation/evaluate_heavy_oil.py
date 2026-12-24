@@ -52,9 +52,25 @@ def state(api, temperature, gravity, gor, pressure=None, **options):
                             correlation_set=chosen_set(api), **options)
 
 
+def solution_gor_error(api, temperature, pb, gor, gravity):
+    """Error of Rs at the measured bubble point.
+
+    Rs below Pb does not depend on the Rsb given. A larger Rsb puts the correlated Pb
+    above the measured one, so that Rs is read there. None when no Rsb inside the data does.
+    """
+    for factor in (1, 1.25, 1.5, 2, 2.5, 3, 4):
+        try:
+            result = state(api, temperature, gravity, gor * factor, pb)
+        except WellkitError:
+            continue
+        if result.phase == "saturated_oil_with_free_gas" and result.solution_gor_scf_stb:
+            return error(result.solution_gor_scf_stb, gor)
+    return None
+
+
 def bubblepoint_errors(rows, *, density):
     """Errors at the bubble point; ``rows`` as api, T, Pb, Rs, gravity, Bo or None, density."""
-    errors = dict(bubblepoint_pressure=[], volume_factor=[], density=[])
+    errors = dict(bubblepoint_pressure=[], solution_gor=[], volume_factor=[], density=[])
     refused = 0
     for api, temperature, pb, gor, gravity, bo, rho in rows:
         try:
@@ -63,6 +79,9 @@ def bubblepoint_errors(rows, *, density):
             refused += 1
             continue
         errors["bubblepoint_pressure"].append(error(result.bubblepoint_pressure_psia, pb))
+        gor_error = solution_gor_error(api, temperature, pb, gor, gravity)
+        if gor_error is not None:
+            errors["solution_gor"].append(gor_error)
         if bo is not None:
             errors["volume_factor"].append(error(result.formation_volume_factor_rb_stb, bo))
         if density:
@@ -110,13 +129,26 @@ def independent_live():
     return rows
 
 
+def independent_default():
+    """Viscosity at the bubble point when no dead viscosity is given, by sample."""
+    result = {}
+    for sample, api, _, gor, measured, temperature in DATA["mexico_at_bubblepoint"]["rows"]:
+        try:
+            # The gas gravity is not printed there and does not enter this value.
+            value = state(api, temperature, 0.9, gor).bubblepoint_viscosity_cp
+        except WellkitError:
+            continue
+        result[sample] = [error(value, measured)]
+    return result
+
+
 def fitting_data(low, high):
     """The samples of the fit, low < api <= high."""
     rows = [row for row in DATA["agip"]["rows"] if low < row[1] <= high]
     result = bubblepoint_errors(
         [(api, t, pb, gor, g, bo, None) for _, api, t, _, gor, pb, g, bo, *_ in rows if g],
         density=False)
-    dead, bubble, live, none = [], [], [], 0
+    dead, bubble, default, live, none = [], [], [], [], 0
     for _, api, t, p, gor, _, g, _, dead_cp, bubble_cp, live_cp in rows:
         dead.append(error(fluids.oil_dead_viscosity(
             stock_tank_api=api, temperature_f=t, correlation=chosen_set(api)), dead_cp))
@@ -127,11 +159,13 @@ def fitting_data(low, high):
         except WellkitError:
             continue
         bubble.append(error(value.bubblepoint_viscosity_cp, bubble_cp))
+        default.append(error(state(api, t, g, gor).bubblepoint_viscosity_cp, bubble_cp))
         if value.viscosity_cp is None:
             none += 1
         else:
             live.append(error(value.viscosity_cp, live_cp))
     return result | dict(dead_viscosity=summary(dead), bubblepoint_viscosity=summary(bubble),
+                         bubblepoint_viscosity_all_correlated=summary(default),
                          reservoir_viscosity=summary(live), reservoir_viscosity_none=none)
 
 
@@ -158,11 +192,12 @@ def main():
     show("Mexican PVT reports, up to 10 degAPI", mexico(0, 10.001))
     show("Mexican PVT reports, above 10 to under 16.5 degAPI", mexico(10.001, 16.5))
     show("Mexican PVT reports, 16.5 to 22.3 degAPI", mexico(16.5, 22.3))
-    for correlation in (EXTRA_HEAVY, HEAVY):
+    for correlation in (EXTRA_HEAVY, HEAVY, "ng_egbogah_1983"):
         rows = independent_dead(correlation)
         show(f"Dead viscosity, {correlation}: degC and error of each point",
              {oil: ", ".join(f"{celsius}: {100 * value:+.0f}" for celsius, value in points)
               for oil, points in rows.items()})
+    show("Viscosity at the bubble point, all correlated, each oil", independent_default())
     show("Viscosity with dissolved gas and a measured dead oil, each point", independent_live())
     for low, high in ((16.5, 22.3), (22.3, 45), (16.5, 45)):
         show(f"Dead viscosity at 176 to 295 degF, {low} to {high} degAPI",
