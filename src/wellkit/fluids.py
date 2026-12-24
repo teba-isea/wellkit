@@ -664,7 +664,7 @@ def oil_dead_viscosity(*, stock_tank_api: float, temperature_f: float, correlati
     above 10 to 22.3 degAPI) or ``"de_ghetto_1995_extra_heavy"`` (147.9-221.7
     degF, 6-10 degAPI). Outside the data it raises. For heavy oil prefer a measured
     value. Ng-Egbogah is the only one that answers below 131 degF. On bitumens of
-    7-8 degAPI at 67-131 degF it was 37 to 96 % low, up to 25 times. Beggs-Robinson was 29
+    7-8 degAPI at 67-131 degF it was 37 to 96 % low, up to 23 times. Beggs-Robinson was 29
     to 77 % low on 17 oils of 16.5-22.3 degAPI above 176 degF. ``oil`` and ``heavy_oil`` accept either one as
     ``dead_oil_viscosity_cp``.
     """
