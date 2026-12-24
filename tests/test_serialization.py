@@ -19,7 +19,7 @@ from wellkit import (fluids,
 from wellkit._registry import OPERATIONS
 from wellkit.serialize import _export
 from wellkit import (
-    diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, waterflood, well,
+    diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, tubing, waterflood, well,
 )
 
 from .test_call import REQUESTS
@@ -306,6 +306,9 @@ _PUMP = REQUESTS["pcp.volumetric_efficiency"]
 _HALL_PLOT = REQUESTS["diagnostics.hall_slope"]["plot"]
 _CHAN = diagnostics.chan_diagnostic(**REQUESTS["diagnostics.chan_diagnostic"])
 _BLEND = diluent.diluent_for_api(**REQUESTS["diluent.diluent_for_api"])
+_PIPE = tubing.tubing_pressure(**REQUESTS["tubing.tubing_pressure"])
+_CROSSING_REQUEST = REQUESTS["tubing.operating_points"]
+_CROSSING = tubing.operating_points(**_CROSSING_REQUEST)
 _NET_CRUDE = diluent.net_crude(**REQUESTS["diluent.net_crude"])
 _BLEND_VISCOSITY = diluent.blend_viscosity(**REQUESTS["diluent.blend_viscosity"])
 _VISCOSITY_DOSE = diluent.diluent_for_viscosity(**REQUESTS["diluent.diluent_for_viscosity"])
@@ -318,6 +321,10 @@ SAMPLES += (
     pcp.pump_load(**REQUESTS["pcp.pump_load"]),
     REQUESTS["pcp.curve_rate"]["curves"][0], REQUESTS["pcp.curve_rate"]["curves"][0].points[0],
     pcp.curve_rate(**REQUESTS["pcp.curve_rate"]),
+    *REQUESTS["tubing.tubing_pressure"]["stations"][:1],
+    *REQUESTS["tubing.tubing_pressure"]["sections"], *REQUESTS["tubing.tubing_pressure"]["fluid"][:1],
+    _PIPE, _PIPE.profile[0], *_CROSSING_REQUEST["outflow"][1:], *_CROSSING_REQUEST["pump"][:1],
+    _CROSSING, _CROSSING.crossings[0], _CROSSING.declared_range,
     _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
     _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
     REQUESTS["waterflood.linear_waterflood"]["relative_permeability"][0],
@@ -410,6 +417,9 @@ PYTHON_ONLY_RECORDS = {
     "production.MonthlyTHM",
     "production.MonthlyWindow",
     "production.THMRecipeP",
+    "tubing.GasFluidPoint",
+    "tubing.GasProfilePoint",
+    "tubing.GasTubingPressure",
 }
 
 

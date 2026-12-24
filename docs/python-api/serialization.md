@@ -141,6 +141,8 @@ envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
 The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`. `pcp.operating_check` is experimental and refused.
 
+The `tubing` operations take lists of its records, such as `tubing.Station` and `tubing.FluidPoint`, and `well.Inflow` or `well.WellTest`. `tubing.gas_tubing_pressure` is experimental and refused.
+
 `waterflood.linear_waterflood` takes a list of `waterflood.RelativePermeabilityPoint` envelopes and plain values.
 
 The JSON boundary also covers these stable operations.
@@ -155,7 +157,6 @@ The JSON boundary also covers these stable operations.
 | `ratio_fit.compare_monthly_ratio_fits` | `MonthlyReport`, `GasStandard`, `RatioCandidate`, `RatioComparison`, `RatioEvaluationMonth`, `RatioCurveOutcome`, `RatioPrediction`, `RatioFit`, `decline.ErrorMeasures`, `decline.ComparisonFailure` |
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
-| `tubing.inflow_corners` | `well.WellTest`, `well.Inflow` |
 | `reservoir.productivity` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `FracturedRectangle`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
 | `reservoir.forecast` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `FracturedRectangle`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |

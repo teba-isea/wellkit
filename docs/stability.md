@@ -20,7 +20,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.statistical_decline` | experimental |
 | `wellkit.statistical_batch` | experimental |
 | `wellkit.well` | stable |
-| `wellkit.tubing` | experimental |
+| `wellkit.tubing` | stable |
 | `wellkit.diagnostics` | stable |
 | `wellkit.pcp` | stable |
 | `wellkit.diluent` | stable |
@@ -213,7 +213,10 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | `wellkit.statistical_decline.Weights` | Stable export |
 | `wellkit.statistical_decline.objective` | Stable export |
 | `wellkit.statistical_decline.objective` | With `Prior` |
-| `wellkit.tubing.inflow_corners` | Stable export |
+| `wellkit.tubing.GasFluidPoint` | Entire export |
+| `wellkit.tubing.GasProfilePoint` | Entire export |
+| `wellkit.tubing.GasTubingPressure` | Entire export |
+| `wellkit.tubing.gas_tubing_pressure` | Entire export |
 | `wellkit.pcp.CurveBalance` | Entire export |
 | `wellkit.pcp.OperatingCheck` | Entire export |
 | `wellkit.pcp.ReadingEffect` | Entire export |
@@ -267,9 +270,10 @@ of `wellkit.diluent` is experimental: its viscosity mixing rules were checked on
 heavy oil and bitumen with condensate and pure solvents, not with naphtha or Venezuelan crude,
 and no published solved case of net crude was found.
 
-`wellkit.tubing.inflow_corners` is stable: it repeats `well.calibrate_inflow` at the ends of the
-declared errors. The rest of `wellkit.tubing` is experimental: no measurement of heavy oil with gas
-or of a pumped well has checked it, and the way a pump curve enters may change.
+`wellkit.tubing.gas_tubing_pressure` warns when first accessed, and so do its three records. The rest
+of `wellkit.tubing` is stable. With free gas the measurements come from separate sets of data, and one
+measured well supports the common tubing sizes. Measured pressures in tubing of 2 to 4 in with oil and
+gas, with their fluid properties and temperatures, would promote it.
 
 ## Promotion to stable
 

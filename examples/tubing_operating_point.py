@@ -9,6 +9,7 @@ from wellkit import pcp, tubing, well
 
 DEPTH_FT = 3000
 WELLHEAD_PSIA = 150
+BUBBLEPOINT_PSIA = 100
 TOLERANCE_PSI = 0.1
 
 # Two legs: vertical to 1000 ft, then deviated. The flowing temperatures are declared.
@@ -30,9 +31,11 @@ def outflow(rate, viscosity_factor):
                                   wellhead_pressure_psia=WELLHEAD_PSIA, step_tolerance_psi=TOLERANCE_PSI)
 
 
+# ``tubing_pressure`` is for liquid alone, so no gas may come free anywhere in the tubing.
 curve = []
 for rate in (50, 150, 250, 350, 450):
     low, middle, high = (outflow(rate, factor) for factor in (0.7, 1.0, 1.4))
+    assert min(point.pressure_psia for point in low.profile) > BUBBLEPOINT_PSIA
     curve.append(tubing.OutflowPoint(
         rate, middle.bottom_pressure_psia, low.bottom_pressure_low_psia, high.bottom_pressure_psia))
     print(f"{rate:4d} STB/d  discharge {middle.bottom_pressure_psia:6.0f} psia  gravity "
@@ -41,15 +44,16 @@ for rate in (50, 150, 250, 350, 450):
 
 tests = [well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_day=240, water_cut=0.3,
                        bottomhole_pressure_psia=700)]
-errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=400,
+errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=BUBBLEPOINT_PSIA,
               reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=30,
               rate_uncertainty_fraction=0.05)
 
 # Bench tests of the pump with two liquids, and what one stock-tank barrel of liquid takes at the
-# intake, free gas included, which you declare for the intake pressure of the answer.
+# intake, free gas included. It holds at one intake pressure, assumed here and checked at the end.
 SPEED_RPM = 200
 DISPLACEMENT = 1.7
 INTAKE_BBL_PER_STB = 1.04
+ASSUMED_INTAKE_PSIA = 575
 bench = tuple(pcp.PumpCurve(viscosity, tuple(
     pcp.CurvePoint(speed, added, DISPLACEMENT * speed - slip * added)
     for speed in (100, 300) for added in (0, 1000, 2000)))
@@ -71,6 +75,8 @@ for point in answer.crossings:
     print(f"{point.stability}: {point.liquid_rate_stb_day:.0f} STB/d of liquid, "
           f"{point.oil_rate_stb_day:.0f} of oil, intake {point.node_pressure_psia:.0f} psia, "
           f"pump adds {point.added_pressure_psi:.0f} psi")
+    if abs(point.node_pressure_psia - ASSUMED_INTAKE_PSIA) > 25:
+        print(f"convert the pump curve again: it assumes {ASSUMED_INTAKE_PSIA} psia at the intake")
 span = answer.declared_range
 print(f"declared errors: {span.liquid_rate_low_stb_day:.0f} to "
       f"{span.liquid_rate_high_stb_day:.0f} STB/d over {span.cases} cases, "

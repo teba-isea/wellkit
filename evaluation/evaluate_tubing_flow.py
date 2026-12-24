@@ -1,8 +1,9 @@
 """Error of the tubing pressure against measurements, and of its step, on declared cases.
 
 Run against the installed package: ``python evaluation/evaluate_tubing_flow.py``.
-To run the same measured cases with pyResToolbox, use an environment that has it and no Wellkit:
-``python evaluation/evaluate_tubing_flow.py --library pyrestoolbox``.
+To run the same cases with the open libraries, use an environment that has them and no Wellkit:
+``python evaluation/evaluate_tubing_flow.py --library pyrestoolbox`` with pyrestoolbox 3.10.3, or
+``--library fluids`` with fluids 1.3.0. pyResToolbox is GPL-3.0 and is only imported.
 """
 
 import argparse
@@ -60,6 +61,57 @@ def crude(case, pressure):
     return volume, density, viscosity, (ratio - dissolved) * 0.02827 * space, 2.7 * gravity / space
 
 
+def gassy_well(case, warmer):
+    """One measured well in the form ``crude`` reads, at one pair of assumed temperatures."""
+    data = CASES["measured_gassy_wells"]
+    oil = case["liquid_rate_stb_day"] * (1 - case["water_cut"])
+    return {**case, "oil_rate_stb_day": oil,
+            "gas_rate_mscf_per_d": oil * case["gas_oil_ratio_scf_per_stb"] / 1000,
+            "top_degf": data["wellhead_temperatures_degf"][warmer],
+            "bottom_degf": data["bottomhole_temperatures_degf"][warmer]}
+
+
+def gassy_wells():
+    """Measured wells in tubing of 2.99 and 2.44 in, over the assumed temperatures."""
+    from wellkit import WellkitError, tubing
+
+    print("Wells of Hasan and Kabir, pressure drop to the deepest gauge")
+    for case in CASES["measured_gassy_wells"]["wells"]:
+        for warmer in range(3):
+            well, cut = gassy_well(case, warmer), case["water_cut"]
+            points = []
+            for temperature in (well["top_degf"], well["bottom_degf"]):
+                for i in range(41):
+                    pressure = 150 * (6000 / 150)**(i / 40)
+                    volume, density, viscosity, free, gas_density = crude(
+                        {**well, "temperature_degf": temperature}, pressure)
+                    # Water of 63.5 lb/ft3 rides with the oil, whose viscosity is kept.
+                    both = (1 - cut) * volume + cut
+                    points.append(tubing.GasFluidPoint(
+                        temperature, pressure, both,
+                        ((1 - cut) * volume * density + cut * 63.5) / both, viscosity,
+                        (1 - cut) * free, gas_density, 0.018, 30))
+            length, top = case["depths_ft"][-1], case["wellhead_psig"]
+            name = f"  {case['id']}, {well['top_degf']} to {well['bottom_degf']} degF: "
+            try:
+                result = tubing.gas_tubing_pressure(
+                    [tubing.Station(0, 0, well["top_degf"]),
+                     tubing.Station(length, length * cos(radians(case["deviation_deg"])),
+                                    well["bottom_degf"])],
+                    [tubing.TubingSection(length, case["inner_diameter_in"], 0.0018)], points,
+                    liquid_rate_stb_day=case["liquid_rate_stb_day"],
+                    wellhead_pressure_psia=top + 14.7, step_tolerance_psi=0.1)
+            except WellkitError as error:
+                print(f"{name}{error.code}, {error}")
+                continue
+            drop = result.bottom_pressure_psia - 14.7 - top
+            print(f"{name}{100 * (drop / (case['measured_psig'][-1] - top) - 1):+.1f} %")
+        if printed := case.get("printed_beggs_brill_psig"):
+            measured = case["measured_psig"][-1] - case["wellhead_psig"]
+            print(f"  {case['id']}, Beggs and Brill as the thesis prints it: "
+                  f"{100 * ((printed[-1] - case['wellhead_psig']) / measured - 1):+.1f} %")
+
+
 def wellkit_errors():
     from wellkit import tubing
 
@@ -73,15 +125,15 @@ def wellkit_errors():
         for liquid, gas, measured in pipe["rows"]:
             rate = liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL
             volume = gas / M_PER_FT * area_ft2(inner) * 86400 / rate
-            points = [tubing.FluidPoint(
+            points = [tubing.GasFluidPoint(
                 60, p, 1, fluid["liquid_density_lb_per_ft3"], fluid["liquid_viscosity_cp"],
                 volume * base / p, fluid["gas_density_lb_per_ft3"] * p / base,
                 fluid["gas_viscosity_cp"], fluid["surface_tension_dyn_per_cm"])
                 for p in (base, 10 * base)]
-            result = tubing.tubing_pressure(
+            result = tubing.gas_tubing_pressure(
                 [tubing.Station(0, 0, 60), tubing.Station(AIR_WATER_FT, AIR_WATER_FT, 60)],
                 [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_day=rate,
-                wellhead_pressure_psia=base, step_tolerance_psi=1e-4, outside_gas_evidence="report")
+                wellhead_pressure_psia=base, step_tolerance_psi=1e-4)
             drop = result.bottom_pressure_psia - base
             errors.append(drop / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000 / measured - 1)
             if liquid < 0.2 and gas > 1:
@@ -99,16 +151,16 @@ def wellkit_errors():
         for i in range(60):
             pressure = 150 * (5000 / 150)**(i / 59)
             volume, density, viscosity, free, gas_density = crude(well, pressure)
-            points.append(tubing.FluidPoint(well["temperature_degf"], pressure, volume, density,
-                                            viscosity, free, gas_density, 0.015, 10))
+            points.append(tubing.GasFluidPoint(
+                well["temperature_degf"], pressure, volume, density, viscosity, free, gas_density,
+                0.015, 10))
         length, temperature = well["length_ft"], well["temperature_degf"]
-        result = tubing.tubing_pressure(
+        result = tubing.gas_tubing_pressure(
             [tubing.Station(0, 0, temperature),
              tubing.Station(length, length * cos(radians(well["inclination_deg"])), temperature)],
             [tubing.TubingSection(length, CASES["forties_wells"]["inner_diameter_in"], 0.0006)],
             points, liquid_rate_stb_day=well["oil_rate_stb_day"],
-            wellhead_pressure_psia=well["outlet_psia"], step_tolerance_psi=0.1,
-            outside_gas_evidence="report")
+            wellhead_pressure_psia=well["outlet_psia"], step_tolerance_psi=0.1)
         measured = well["inlet_psia"] - well["outlet_psia"]
         forties.append((result.bottom_pressure_psia - well["outlet_psia"]) / measured - 1)
         print(f"  {well['id']}: {100 * forties[-1]:+.1f} %, step error "
@@ -201,16 +253,15 @@ def switching_steps(wells):
         rate, wellhead, rise = draw.uniform(100, 3000), draw.uniform(60, 500), draw.uniform(0.6, 1)
         pressures = sorted({50.0, bubblepoint, 12000.0,
                             *(50 * (bubblepoint / 50)**(i / 8) for i in range(1, 8))})
-        fluid = [tubing.FluidPoint(
+        fluid = [tubing.GasFluidPoint(
             100, p, 1.0, density, viscosity, gas_volume * max(bubblepoint - p, 0) / p, 0.004 * p,
             0.015, 25) for p in pressures]
 
         def solve(tolerance, depths):
-            return tubing.tubing_pressure(
+            return tubing.gas_tubing_pressure(
                 [tubing.Station(md, rise * md, 100) for md in depths],
                 [tubing.TubingSection(depth, inner, 0.0018)], fluid, liquid_rate_stb_day=rate,
-                wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance,
-                outside_gas_evidence="report")
+                wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance)
 
         try:
             coarse = solve(1.0, [depth * i / 40 for i in range(40)] + [depth])
@@ -273,11 +324,77 @@ def pyrestoolbox_errors():
             forties.append((pressure - well["outlet_psia"])
                            / (well["inlet_psia"] - well["outlet_psia"]) - 1)
         summary("Forties, 3 wells", forties)
+        for gassy in CASES["measured_gassy_wells"]["wells"]:
+            errors = []
+            for warmer in range(3):
+                well = gassy_well(gassy, warmer)
+                ratio, gravity = gassy["gas_oil_ratio_scf_per_stb"], gassy["gas_gravity"]
+                pressure = nodal.fbhp(
+                    thp=gassy["wellhead_psig"] + 14.7, vlpmethod=method, well_type="oil",
+                    completion=nodal.Completion(segments=[nodal.WellSegment(
+                        md=gassy["depths_ft"][-1], id=gassy["inner_diameter_in"],
+                        deviation=gassy["deviation_deg"], roughness=0.0018)],
+                        tht=well["top_degf"], bht=well["bottom_degf"]),
+                    qt_stbpd=gassy["liquid_rate_stb_day"], gor=ratio, wc=gassy["water_cut"],
+                    api=gassy["api"], gsg=gravity, sgsp=gravity, rsb=ratio,
+                    pb=float(oil.oil_pbub(api=gassy["api"], degf=well["bottom_degf"], rsb=ratio,
+                                          sg_g=gravity)))
+                measured = gassy["measured_psig"][-1] - gassy["wellhead_psig"]
+                errors.append((pressure - 14.7 - gassy["wellhead_psig"]) / measured - 1)
+            print(f"  {gassy['id']} well over the assumed temperatures: "
+                  + ", ".join(f"{100 * error:+.1f} %" for error in errors))
+
+
+def fluids_errors():
+    """The ``fluids`` library, MIT, on the same inputs: it has no pressure along a well."""
+    from fluids import friction_factor
+    from fluids.two_phase import Beggs_Brill
+
+    kg_m3, metre = 0.45359237 / M_PER_FT**3, M_PER_FT / 12
+
+    def friction_psi(density, viscosity_cp, inner_in, roughness_in, rate_bbl_day, length_ft):
+        velocity = rate_bbl_day * FT3_PER_BBL / 86400 / area_ft2(inner_in) * M_PER_FT
+        diameter = inner_in * metre
+        factor = friction_factor(density * kg_m3 * velocity * diameter / viscosity_cp * 1000,
+                                 eD=roughness_in / inner_in)
+        return (factor * length_ft * M_PER_FT / diameter * density * kg_m3 * velocity**2 / 2
+                / PA_PER_PSI)
+
+    case = CASES["vertical_liquid_well"]
+    inner = case["inner_diameter_in"]
+    weight = case["density_lb_per_ft3"] * case["length_ft"] * cos(
+        radians(case["deviation_deg"])) / 144
+    friction = friction_psi(case["density_lb_per_ft3"], case["viscosity_cp"], inner,
+                            case["relative_roughness"] * inner, case["liquid_rate_stb_day"],
+                            case["length_ft"])
+    print(f"Printed well of 350 psi: {weight + friction:.2f} psi, with the weight by hand")
+    case = CASES["turbulent_drillpipe"]
+    print("Printed drillpipe of 756 psi: {:.2f} psi".format(friction_psi(
+        case["density_lb_per_gal"] * 1728 / 231, case["viscosity_cp"], case["inner_diameter_in"],
+        case["roughness_in"], case["rate_gal_per_min"] * 1440 / 42, case["length_ft"])))
+
+    case = CASES["vertical_air_water"]
+    fluid = case["assumed"]
+    liquid, gas = (fluid[f"{phase}_density_lb_per_ft3"] * kg_m3 for phase in ("liquid", "gas"))
+    print("Air and water, Beggs and Brill")
+    for pipe in case["pipes"]:
+        errors, area = [], area_ft2(pipe["inner_diameter_in"]) * M_PER_FT**2
+        for slow, fast, measured in pipe["rows"]:
+            flow = area * (slow * liquid + fast * gas)
+            drop = Beggs_Brill(
+                m=flow, x=area * fast * gas / flow, rhol=liquid, rhog=gas,
+                mul=fluid["liquid_viscosity_cp"] / 1000, mug=fluid["gas_viscosity_cp"] / 1000,
+                sigma=fluid["surface_tension_dyn_per_cm"] / 1000,
+                P=fluid["pressure_psia"] * PA_PER_PSI, D=pipe["inner_diameter_in"] * metre,
+                angle=90, L=1)
+            errors.append(drop / 1000 / measured - 1)
+        summary(f"{pipe['inner_diameter_in']} in, {len(errors)}", errors)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--library", choices=("wellkit", "pyrestoolbox"), default="wellkit")
+    parser.add_argument("--library", choices=("wellkit", "pyrestoolbox", "fluids"),
+                        default="wellkit")
     parser.add_argument("--wells", type=int, default=40,
                         help="random wells for the step error; the specification uses 250")
     warnings.simplefilter("ignore")
@@ -285,10 +402,14 @@ def main():
     if options.library == "pyrestoolbox":
         pyrestoolbox_errors()
         return
+    if options.library == "fluids":
+        fluids_errors()
+        return
     smooth_pipe()
     heavy_oil_steps()
     switching_steps(options.wells)
     wellkit_errors()
+    gassy_wells()
 
 
 if __name__ == "__main__":

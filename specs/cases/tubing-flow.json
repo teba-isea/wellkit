@@ -449,5 +449,103 @@
   ],
   "max_rate_stb_day": [1400, 0.5],
   "liquid_rate_stb_day": [872, 0.5]
+ },
+ "vertical_liquid_well": {
+  "source": "B. Guo and others, Petroleum Production Engineering, Example Problem 4.1, numbers read in slides 21 to 26 of the deck MEB and Wellbore Performance, https://www.slideshare.net/slideshow/meb-and-wellbore-performance/127130605, a third-party upload",
+  "source_note": "The deck prints the example number and its solution, and cites Guo elsewhere. That the example is from that book is our reading. The book was not opened.",
+  "liquid_rate_stb_day": 1000,
+  "density_lb_per_ft3": 51.57,
+  "viscosity_cp": 1.2,
+  "inner_diameter_in": 2.259,
+  "relative_roughness": 0.001,
+  "deviation_deg": 15,
+  "length_ft": 1000,
+  "assumed": {
+   "wellhead_pressure_psia": 100,
+   "temperature_degf": 100,
+   "liquid_volume_factor_bbl_per_stb": 1
+  },
+  "assumed_note": "With constant properties the drop depends on none of these.",
+  "pressure_drop_psi": [350, 0.5],
+  "reynolds": [28115, 100],
+  "tolerance_reason": "Half a unit of the printed drop. The printed Reynolds number uses the factor 1.48, rounded to 0.34 percent.",
+  "limits": "Friction is 1.2 percent of the drop, so this tests weight closely and friction weakly."
+ },
+ "turbulent_drillpipe": {
+  "source": "T. Nguyen, New Mexico Institute of Mining and Technology, Drilling Engineering, Turbulent Flow in Pipes and Annuli, slides 11 and 12, https://www.slideshare.net/Xavierr/4-turbulent-flow, a third-party upload",
+  "rate_gal_per_min": 400,
+  "density_lb_per_gal": 9,
+  "viscosity_cp": 20,
+  "inner_diameter_in": 3.826,
+  "roughness_in": 1.3e-05,
+  "length_ft": 10000,
+  "friction_psi": [756, 1.3],
+  "reynolds": [17831, 20],
+  "tolerance_reason": "The printed drop comes from a friction factor of 0.00666 and a velocity of 11.16 ft/s, rounded to 0.08 and 0.04 percent, the second squared, and is itself rounded to 1 psi: 0.6 + 0.7 psi, less than half a unit more. The Reynolds number uses the factor 928 and that velocity, which allow 0.1 percent.",
+  "limits": "All of the drop is friction, in turbulent flow in a nearly smooth pipe with the equation of Colebrook. The slides work the pressure loss only, not the weight."
+ },
+ "pumped_systems": {
+  "source": "C. Wassgren, Purdue University, ME 30800, solved examples pump_12 and pump_13, https://engineering.purdue.edu/~wassgren/teaching/ME30800/Examples/pump_12.pdf and pump_13.pdf",
+  "note": "Water lifted between two tanks. The head of the system is a + c Q^2 and that of the pump is a + b Q + c Q^2, in m with Q in m3/s. The tank is an inflow of constant pressure. They test the balance of a pump, not a well.",
+  "density_kg_per_m3": 1000,
+  "gravity_m_per_s2": 9.81,
+  "systems": [
+   {
+    "id": "pump_12",
+    "system_head": [2, 501],
+    "pump_head": [32.3, 165, -4820],
+    "rates_m3_per_s": [0.02, 0.098],
+    "rate_m3_per_s": [0.0926, 0.0002],
+    "tolerance_reason": "Half a unit of the last digit of the three pump coefficients moves the rate by 0.00017 in all, and the printed rate is rounded to 0.00005."
+   },
+   {
+    "id": "pump_13",
+    "system_head": [7, 228],
+    "pump_head": [27.8, 1.23, -32.5],
+    "rates_m3_per_s": [0.02, 0.9],
+    "rate_m3_per_s": [0.285, 0.0005],
+    "tolerance_reason": "Half a unit of the last printed digit. It is the rate at the friction factor of fully rough flow, equation 7 of the solution."
+   }
+  ]
+ },
+ "measured_gassy_wells": {
+  "source": "J. Cao, Unified mechanistic model of multiphase flow in pipes and wells, thesis, Colorado School of Mines, Tables 7-2 and 7-4, after Hasan and Kabir (2002), https://repository.mines.edu/server/api/core/bitstreams/92d4ebd8-3bab-4c42-850e-01f8ac9fe4cf/content",
+  "note": "Measured pressures by depth. The thesis prints the fluid at the wellhead and no temperature. Any comparison assumes the temperature and takes PVT correlations, so it is a comparison and not a printed answer to reproduce.",
+  "wellhead_temperatures_degf": [100, 120, 150],
+  "bottomhole_temperatures_degf": [140, 160, 180],
+  "wells": [
+   {
+    "id": "vertical",
+    "oil_gravity": 0.9159,
+    "api": 23,
+    "gas_gravity": 0.8,
+    "gas_oil_ratio_scf_per_stb": 450,
+    "water_cut": 0,
+    "liquid_rate_stb_day": 1140,
+    "inner_diameter_in": 2.99,
+    "deviation_deg": 0,
+    "wellhead_psig": 505,
+    "wellhead_liquid_viscosity_cp": 13.09,
+    "depths_ft": [400, 650, 1150, 1650, 2150, 2650, 3150, 3650, 4150, 4650, 5151],
+    "measured_psig": [587, 647, 777, 920, 1074, 1237, 1407, 1582, 1850, 1960, 2105],
+    "reading_note": "The pressure at 4150 ft is out of line with its neighbours in the table and in its figure. It is kept as printed and is not used in the comparison, which takes the deepest point."
+   },
+   {
+    "id": "deviated",
+    "oil_gravity": 0.8602,
+    "api": 33,
+    "gas_gravity": 0.6,
+    "gas_oil_ratio_scf_per_stb": 447,
+    "water_cut": 0.2002,
+    "liquid_rate_stb_day": 2922,
+    "inner_diameter_in": 2.44,
+    "deviation_deg": 17.5,
+    "wellhead_psig": 361,
+    "wellhead_liquid_viscosity_cp": 2.25,
+    "depths_ft": [1000, 2000, 3000, 4000, 5250, 5750, 6000, 6250],
+    "measured_psig": [611, 876, 1161, 1473, 1875, 2084, 2189, 2238],
+    "printed_beggs_brill_psig": [609, 861, 1144, 1447, 1845, 2009, 2091, 2173]
+   }
+  ]
  }
 }
