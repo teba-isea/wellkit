@@ -155,6 +155,7 @@ release. Importing them emits no stability warnings.
 | `wellkit.production.forecast_monthly_assumed_decline` | Entire export |
 | `wellkit.production.forecast_monthly_with_fallback` | Entire export |
 | `wellkit.production.MonthlyFallbackForecast` | Entire export |
+| `wellkit.production.AverageParts` | Entire export |
 
 ### Experimental members of stable records
 

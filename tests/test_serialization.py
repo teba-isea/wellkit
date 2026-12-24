@@ -339,6 +339,7 @@ PYTHON_ONLY_RECORDS = {
     "fluids.HeavyOilState",
     "fluids.SourGasState",
     "production.AssumedDeclineForecast",
+    "production.AverageParts",
     "production.ModularMonthlyForecast",
     "production.MonthlyExponential",
     "production.MonthlyFallbackForecast",
