@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from wellkit import WellkitError, call, decline, dumps, from_dict, loads, production, serialize, to_dict
-from wellkit._registry import added_later
+from wellkit._registry import added_later, release_number
 from wellkit.serialize import _export
 
 
@@ -34,7 +34,7 @@ def reading(monkeypatch):
     return lambda version, **data: {"type": "decline.Reading", "wellkit": version, "data": data}
 
 
-@pytest.mark.parametrize("version", ["0.7.0", "0.9.12", "0.9"])
+@pytest.mark.parametrize("version", ["0.7.0", "0.9.12", "0.9", "0.9.0rc1", "0.9.5.dev3", "0.9.0+local"])
 def test_an_older_file_loads_with_the_value_that_old_files_mean(reading, version):
     value = from_dict(reading(version, volume_bbl=5, complete=True))
     assert value == Reading(5, "unknown") and value != Reading(5)
@@ -42,11 +42,21 @@ def test_an_older_file_loads_with_the_value_that_old_files_mean(reading, version
     assert loads(dumps(value)) == value
 
 
-@pytest.mark.parametrize("version", ["0.10.0", "0.11.0", "1.0.0", "0+unknown", "0.10.0rc1", "x", "9" * 5000])
+@pytest.mark.parametrize("version", ["0.10", "0.10.0", "0.10.0.0", "0.10.1", "0.11", "1", "1.0.0",
+                                     "0.10rc1", "0.10.0rc1", "0.10.0.dev3", "0.11.0.dev1",
+                                     "0+unknown", "x", "0.9.", "-1", "9" * 5000])
 def test_a_marked_field_is_required_from_the_version_that_added_it(reading, version):
     with pytest.raises(WellkitError, match="missing fields for decline.Reading: 'doubled_bbl', 'source'") as caught:
         from_dict(reading(version, volume_bbl=5, complete=True))
     assert caught.value.code == "invalid_envelope"
+
+
+@pytest.mark.parametrize("marked", ["0.10", "0.10.0"])
+def test_versions_compare_as_padded_numbers(marked):
+    since = release_number(marked)
+    assert all(release_number(older) < since for older in ("0", "0.2", "0.9", "0.9.99", "0.9.1rc2"))
+    assert all(release_number(same) == since for same in ("0.10", "0.10.0", "0.10.0rc1", "0.10.dev4"))
+    assert all(release_number(newer) > since for newer in ("0.10.0.1", "0.10.1.dev1", "0.11", "0.100", "1"))
 
 
 def test_a_missing_field_without_a_mark_is_refused_by_name(reading):

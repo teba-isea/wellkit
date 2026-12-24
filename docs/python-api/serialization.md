@@ -27,7 +27,8 @@ shape. It can read an envelope from another version:
 
 - **A field added after the file was written** takes the value that older files mean, when the record
   declares the version that added it. A field missing without that declaration, or missing from a file
-  of that version or later, is refused by name with `invalid_envelope`.
+  of that version or later, is refused by name with `invalid_envelope`. Versions compare as numbers:
+  0.9 is older than 0.10, which equals 0.10.0. A pre-release of 0.10.0 counts as 0.10.0.
 - **A field this version does not know**, as in a file from a newer Wellkit, is refused by name with
   `invalid_envelope`, never dropped. Read the file with the version in its `wellkit` key or a later one.
 

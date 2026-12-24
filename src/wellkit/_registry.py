@@ -9,6 +9,7 @@ This module names functions and records as text and imports none of them, becaus
 module reads its tiers from here.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
@@ -460,12 +461,24 @@ def saved_records() -> frozenset[str]:
 ADDED_LATER = "wellkit_added_later"
 
 
+_VERSION = re.compile(r"([0-9]{1,9}(?:\.[0-9]{1,9}){0,9})"
+                      r"(?:(?:a|b|rc)[0-9]+)?(?:\.post[0-9]+)?(?:\.dev[0-9]+)?(?:\+[a-z0-9.]+)?")
+
+
 def release_number(version):
-    """(0, 8, 1) for "0.8.1", or None for text that is not a plain release number."""
-    parts = version.split(".")
-    if all(part.isascii() and part.isdecimal() and len(part) < 10 for part in parts):
-        return tuple(map(int, parts))
-    return None
+    """The release a version belongs to, to compare: (0, 10) for "0.10", "0.10.0" and "0.10.0rc1".
+
+    A development or pre-release version counts as its release, because it may already write the
+    fields that release adds. None is text without a known release, such as "0+unknown", the
+    version of a Wellkit that is not installed.
+    """
+    match = _VERSION.fullmatch(version)
+    if match is None or version == "0+unknown":
+        return None
+    parts = [int(part) for part in match[1].split(".")]
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
 
 
 def added_later(version, *, old_files_mean):
