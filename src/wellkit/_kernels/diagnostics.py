@@ -162,12 +162,12 @@ def chan_diagnostic(
     clock: Literal["calendar", "productive"], gaps: Literal["split", "bridge"],
     smoothing_decades: float,
 ) -> ChanDiagnostic:
-    """Return the water-oil ratio and its time derivative against producing time.
+    """Return the water-oil ratio and its time derivative against productive time.
 
     Pass the rows of ``prepare_monthly_history`` or ``prepare_interval_history``
     for oil and for water over the same periods, in one volume unit, from a start
     at first production. A period's ratio is water volume over oil volume. Its age
-    is the midpoint in calendar days or in producing days (``clock``). The
+    is the midpoint in calendar days or in productive days (``clock``). The
     derivative is dWOR/dt, per day, from ``series.bourdet_derivative`` with
     ``smoothing_decades``. ``gaps="split"`` differentiates each run of consecutive
     usable periods on its own, ``"bridge"`` differentiates across excluded periods.
