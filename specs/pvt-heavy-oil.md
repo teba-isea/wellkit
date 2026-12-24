@@ -2,9 +2,8 @@
 
 ## Status and scope
 
-Contract `pvt-heavy-oil/v1`, experimental, through `wellkit.fluids.heavy_oil`,
-`fluids.oil_dead_viscosity` and the record `HeavyOilState`. `wellkit.call` does not
-offer them. They are experimental because independent evidence for viscosity comes
+Contract `pvt-heavy-oil/v1`, experimental, through `wellkit.fluids.heavy_oil` and the
+record `HeavyOilState`. `wellkit.call` does not offer them. They are experimental because independent evidence for viscosity comes
 from few oils, none for bubblepoint exists below 10 °API, and the original paper of
 De Ghetto was not opened.
 
@@ -28,7 +27,7 @@ Opened:
   19 April 2009, and its table of data ranges, page images in the
   [public course archive](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_24A/P324_24A_Web_Reference/Refs_PVT_%28v20230618%29.zip).
 - A. El-Banbi, A. Alzahabi and A. El-Maraghi (2018), PVT Property Correlations, same
-  archive: De Ghetto, Al-Shammasi and Beggs–Robinson equations and data ranges.
+  archive: De Ghetto and Al-Shammasi equations and data ranges.
 - Granados and González (2014), bachelor's thesis, UNAM,
   [PDF](https://tesiunamdocumentos.dgb.unam.mx/ptd2014/febrero/0709287/0709287.pdf),
   appendix B: De Ghetto's extra-heavy equations and the data ranges of Table B.4.
@@ -45,7 +44,7 @@ Opened:
 - [Condensate and live bitumen measurements (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11137701/).
 
 Not opened, because no open lawful copy was found: De Ghetto, Paone and Villa (1995),
-SPE 30316; Al-Shammasi (1999); Beggs and Robinson (1975). Their equations rest on
+SPE 30316; Al-Shammasi (1999). Their equations rest on
 copies that agree, which shows careful copying and not that the original is right.
 
 Two copies differ. El-Banbi prints 0.01694 in the extra-heavy Rs and 0.00169 in the
@@ -145,16 +144,9 @@ Bergman–Sutton: 6–61.7 °API, 63–342 °F, Rs 3–6525 scf/STB, dead oil 0.
 oil 0.045–3285 cP. Al-Shammasi: 6–63.7 °API, 74–342 °F, Rs 6–3299 scf/STB, gas gravity
 0.51–3.44. A measured dead viscosity above 4277 cP is kept, and the live values are `None`.
 
-`oil_dead_viscosity` offers four correlations by name and refuses outside their data:
-Ng–Egbogah (59–176 °F, 5–58 °API), Beggs–Robinson (70–295 °F, 16–58 °API) and the two of
-De Ghetto. Beggs–Robinson is
-
-```text
-mu_dead = 10^X - 1        X = 10^(3.0324 - 0.02023*API) * T^-1.163
-```
-
-No solved case with printed inputs was found for the dead-oil equations of De Ghetto and
-Beggs–Robinson. They are compared with measurements only.
+No solved case with printed inputs was found for the dead-oil equations of De Ghetto. They are
+compared with measurements only, and `oil_dead_viscosity` does not offer them. The result of
+`heavy_oil` gives their value in `dead_oil_viscosity_cp`.
 
 ## Measured error
 
@@ -225,17 +217,7 @@ measured one; both were computed outside the public API. A co that high makes Bo
 1.6 % low at 1700 psia. Pass a measured co if you have one.
 
 Below 131 °F no set answers. At 68 to 104 °F the extra-heavy equation would be up to 90 %
-low on the bitumens above. Ng–Egbogah does answer there through `oil_dead_viscosity`,
-because its published data are 5 to 58 °API from 59 °F, and it is no better:
-
-| Ng–Egbogah | °API | Error |
-| --- | --- | --- |
-| MacKay River | 8.33 | 68 °F −95, 86 °F −93, 104 °F −90, 122 °F −85, 140 °F −78, 158 °F −68, 176 °F −54 |
-| Christina Lake | 7.24 | 68 °F −96, 86 °F −94, 104 °F −91, 122 °F −87, 140 °F −80, 158 °F −70, 176 °F −58 |
-| WC-B-B1 | 7.4 | 69 °F −64, 77 °F −68, 104 °F −59, 122 °F −44, 131 °F −37, 167 °F +8, 176 °F +42 |
-| WC-B-B2 | 7.4 | 67 °F −68, 95 °F −65, 122 °F −49, 167 °F 0 |
-| WC-B-B3 | 7.2 | 68 °F −75, 122 °F −55, 167 °F −9 |
-| WC-HO-S1 | 10.4 | 77 °F −42, 122 °F −42, 167 °F −8 |
+low on the bitumens above. Only a measured viscosity is sound there.
 
 ### On the data of the fit
 
@@ -254,12 +236,6 @@ row does not say otherwise, viscosity with gas uses the measured dead oil and th
 | Reservoir viscosity | n 12, mean −11.7, absolute 13.8, SD 12.8 | n 11, mean +5.8, absolute 16.0, SD 20.9 |
 
 Two and four samples lack a gas gravity or have a Pb that the function refuses.
-
-### Dead oil above 176 °F, from 16.5 to 45 °API
-
-Beggs–Robinson on 78 of De Ghetto's samples at 176 to 295 °F, independent of its fit: mean
-−22.4, absolute 33.5, SD 33.4, −77 to +70. From 16.5 to 22.3 °API (17 samples) it is always
-low: mean −57.1, SD 14.1, −77 to −29.
 
 ## Comparison with pyResToolbox 3.10.3
 
@@ -286,7 +262,6 @@ the 17 bitumen and heavy-oil points.
 | --- | --- | --- |
 | Error of De Ghetto's Rs on 42 Mexican samples, Table B.3 | −14.58, 19.59, 19.44 % | 0.1, from the digits of the inputs |
 | Error of Al-Shammasi's Bo on the same, Table B.5 | 1.17, 1.79, 2.08 % | 0.1 |
-| Blasingame A-9, `oil` with the printed dead oil of 1.1520 cP | 0.4082, 0.3603, 0.4165 cP | 0.35 %, rounding, 0.15 %, from the 6.6 psi between its Pb and Standing's |
 
 Only one of the 42 samples is below 10 °API, so the first case barely tests the extra-heavy
 constants. The [case file](cases/pvt-heavy-oil.json) holds every measurement.
@@ -294,7 +269,7 @@ constants. The [case file](cases/pvt-heavy-oil.json) holds every measurement.
 ## Rejections
 
 `WellkitError` with `code` and `field`: `invalid_fluid`, `invalid_number`,
-`invalid_domain`, `invalid_option` (`correlation_set` or `correlation`), `numeric_range`
+`invalid_domain`, `invalid_option` (`correlation_set`), `numeric_range`
 and `unused_compressibility`. A property without basis is `None`, with an entry in
 `unavailable_reasons`.
 
@@ -303,7 +278,7 @@ and `unused_compressibility`. A property without basis is `None`, with an entry 
 A blend with diluent will need, from this interface:
 
 - the dead viscosity of the oil and of the diluent at the same temperature, measured or
-  from `oil_dead_viscosity`;
+  the `dead_oil_viscosity_cp` that `heavy_oil` returns;
 - both tank gravities as densities at 60 °F, and the fraction on a stated basis;
 - a way back in: `dead_oil_viscosity_cp` already takes the viscosity of a blend, measured
   or calculated;

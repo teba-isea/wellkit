@@ -10,7 +10,7 @@ productivity J, initial mean pressure and bottomhole pressure fixed and explicit
 It does not infer geometry from data nor accept a generic prediction callback.
 
 J comes from any tank closure behind the public well records (vertical disk or rectangle, the
-three horizontal models, the two fracture models, or a supplied constant J).
+horizontal well, the two fracture models, or a supplied constant J).
 Each keeps the assumptions, limits and units of its own contract, over the
 [closed single-phase PSS balance](pvt-pss-material-balance.md).
 

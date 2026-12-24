@@ -5,12 +5,8 @@ The numerical flood moves water through cells with its own arithmetic and no tan
 """
 import json
 from pathlib import Path
-import warnings
 
-from wellkit import ExperimentalWarning
-
-warnings.filterwarnings("ignore", category=ExperimentalWarning)
-from wellkit.waterflood import RelativePermeabilityPoint, linear_waterflood  # noqa: E402
+from wellkit.waterflood import RelativePermeabilityPoint, linear_waterflood
 
 CASES = json.loads((Path(__file__).resolve().parents[1]
                     / "specs/cases/linear-waterflood.json").read_text(encoding="utf-8"))

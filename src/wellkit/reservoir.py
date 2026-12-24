@@ -16,9 +16,7 @@ from ._kernels.pvt.fetkovich_transient import (RadialMeanRate, RadialRate, Radia
                                                RadialSurfaceRate, interval_mean)
 from ._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
 from ._kernels.pvt.fractured_rectangle_pss import FracturedRectanglePSS
-from ._kernels.pvt.horizontal_anisotropic_pss import CenteredAnisotropicHorizontalPSS
-from ._kernels.pvt.horizontal_partial_pss import CenteredPartialHorizontalPSS
-from ._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
+from ._kernels.pvt.horizontal_well_pss import HorizontalWellPSS
 from ._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
 from ._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
 from ._kernels.pvt.physical_typecurve_observables import (
@@ -35,13 +33,13 @@ from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
-from ._warnings import _warn_experimental, _warn_on_experimental_exports
+from ._warnings import _mark_tiers
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
-    "VerticalDisk", "VerticalRectangle", "HorizontalIsotropic", "HorizontalAnisotropic",
-    "HorizontalPartial", "FracturedSlabs", "FracturedRectangle", "ConstantProductivity", "Well",
+    "VerticalDisk", "VerticalRectangle", "HorizontalWell", "FracturedSlabs",
+    "FracturedRectangle", "ConstantProductivity", "Well",
     "Productivity", "PSSState", "ForecastState", "Forecast", "productivity",
     "PressureInterval", "forecast",
     "ConstitutivePoint", "VariablePSSState", "VariablePSSResult", "TabulatedOptions",
@@ -105,23 +103,22 @@ class VerticalRectangle:
 
 
 @dataclass(frozen=True, kw_only=True)
-class HorizontalIsotropic:
-    """Babu-Odeh centered horizontal well, full penetration, isotropic box."""
+class HorizontalWell:
+    """Horizontal well parallel to y, anywhere in a sealed box: Babu and Odeh's method.
 
-    permeability_m2: float
-    viscosity_pa_s: float
-    box_x_m: float
-    box_y_m: float
-    thickness_m: float
-    well_length_m: float
-    well_radius_m: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class HorizontalAnisotropic:
-    """Babu-Odeh centered horizontal well, full penetration, diagonal kx/kz anisotropy."""
+    ``well_x_m`` and ``well_y_m`` place the midpoint of the well from one corner
+    of the box, and ``well_z_m`` is its height above the base. Inflow is uniform
+    along the well and the bottomhole pressure is that of its midpoint. A well at
+    one pressure delivers more: 5 % and 10 % in the two published examples, up to
+    60 % in the least favourable boxes measured. The largest errors of J found
+    against the exact solution of those conditions are -10 % and +9 %. At constant
+    bottomhole pressure ``forecast`` and ``fit`` declined 0.87 to 1.57 times as fast
+    as the true late decline in 800 boxes drawn over the accepted range. The extremes
+    known are 0.79 and 1.62.
+    """
 
     permeability_x_m2: float
+    permeability_y_m2: float
     permeability_z_m2: float
     viscosity_pa_s: float
     box_x_m: float
@@ -129,19 +126,9 @@ class HorizontalAnisotropic:
     thickness_m: float
     well_length_m: float
     well_radius_m: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class HorizontalPartial:
-    """Babu-Odeh Case 1 centered isotropic horizontal well, 0.5 <= L/b <= 1."""
-
-    permeability_m2: float
-    viscosity_pa_s: float
-    box_x_m: float
-    box_y_m: float
-    thickness_m: float
-    well_length_m: float
-    well_radius_m: float
+    well_x_m: float
+    well_y_m: float
+    well_z_m: float
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -160,7 +147,19 @@ class FracturedSlabs:
 
 @dataclass(frozen=True, kw_only=True)
 class FracturedRectangle:
-    """Finite-conductivity full-span fracture in a closed rectangle."""
+    """Finite-conductivity fracture across the whole of a sealed rectangle.
+
+    The well is at the middle of the fracture. ``half_width_m`` runs from the
+    fracture to each sealed side and ``half_length_m`` from the well to each end of
+    the fracture, which is also the end of the rectangle: a shorter fracture is not
+    covered. ``fracture_conductivity_m3`` is fracture permeability times width.
+
+    J is pseudo-steady, on the mean pressure, and leaves out damage and non-Darcy
+    flow. A published formula checks it in a square for proppant numbers 10 to 100,
+    and a numerical solution over the whole accepted range. At constant bottomhole
+    pressure ``forecast`` and ``fit`` decline 0.5 % to 22 % faster than the true
+    late decline.
+    """
 
     permeability_m2: float
     fracture_conductivity_m3: float
@@ -177,19 +176,14 @@ class ConstantProductivity:
     productivity_m3_per_pa_s: float
 
 
-Well = Union[VerticalDisk, VerticalRectangle, HorizontalIsotropic, HorizontalAnisotropic,
-             HorizontalPartial, FracturedSlabs, FracturedRectangle, ConstantProductivity]
+Well = Union[VerticalDisk, VerticalRectangle, HorizontalWell, FracturedSlabs,
+             FracturedRectangle, ConstantProductivity]
 
 _KERNELS = {
     VerticalDisk: (VerticalPSS, dict(context="closed_disk_centered_single_phase_pss", **_SI)),
     VerticalRectangle: (CenteredRectanglePSS, dict(
         context="closed_rectangle_centered_line_source_single_phase_pss", **_SI)),
-    HorizontalIsotropic: (CenteredHorizontalPSS, dict(
-        context="babu_odeh_1989_centered_isotropic_full_penetration_pss", **_SI)),
-    HorizontalAnisotropic: (CenteredAnisotropicHorizontalPSS, dict(
-        context="babu_odeh_1989_centered_anisotropic_full_penetration_pss_mean_extrema", **_SI)),
-    HorizontalPartial: (CenteredPartialHorizontalPSS, dict(
-        context="babu_odeh_1989_case1_centered_isotropic_longitudinal_partial_pss_midpoint", **_SI)),
+    HorizontalWell: (HorizontalWellPSS, {}),
     FracturedSlabs: (FracturedLinearPSS, dict(
         context="closed_equal_slabs_infinite_conductivity_linear_pss", permeability_unit="m2",
         area_unit="m2", length_unit="m", viscosity_unit="Pa*s")),
@@ -283,20 +277,15 @@ class PressureInterval:
                              "stop_s", value=self.stop_s, unit="s", limit=self.start_s)
 
 
-def _warn_well(operation: str, well: object) -> None:
-    """Warn for the well models that are not stable yet; reject unknown records."""
+def _check_well(well: object) -> None:
     if type(well) not in _KERNELS and type(well) is not ConstantProductivity:
         raise _rejection("unsupported_well", "well must be a supported well record, got "
                          f"{type(well).__name__}", "well")
-    if type(well).__stability__ == "experimental":
-        scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
-        _warn_experimental(f"{scope} is experimental and may change in any minor release.",
-                           once=scope, stacklevel=4)
 
 
 def productivity(well: Well) -> Productivity:
     """Return J in reservoir m³/(Pa·s), with resistance terms for geometry inputs."""
-    _warn_well("productivity", well)
+    _check_well(well)
     return _productivity(well)
 
 
@@ -326,10 +315,12 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
 
     J from a well geometry is pseudo-steady. At constant bottomhole pressure the
     forecast declines faster than the true late decline: up to 22 % for
-    ``VerticalDisk`` and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle``
-    of aspect 4 with the widest well accepted.
+    ``VerticalDisk``, ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
+    of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was
+    0.87 to 1.57 times the true late rate in 800 boxes drawn over the accepted range,
+    and the extremes known are 0.79 and 1.62.
     """
-    _warn_well("forecast", well)
+    _check_well(well)
     j = _productivity(well)
     initial = _number(initial_pressure_pa, "invalid_pressure", "initial_pressure_pa", "Pa",
                       minimum=0)
@@ -582,11 +573,13 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
     volume. ``parameters`` picks S alone, with J from the well, or J and S.
 
     The model keeps the pseudo-steady J at constant bottomhole pressure, where it
-    declines faster than the true late decline: up to 22 % for ``VerticalDisk``
-    and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle`` of aspect 4 with
-    the widest well accepted. Fitted values carry that bias.
+    declines faster than the true late decline: up to 22 % for ``VerticalDisk``,
+    ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
+    of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was 0.87 to
+    1.57 times the true late rate in 800 boxes drawn over the accepted range, and the
+    extremes known are 0.79 and 1.62. Fitted values carry that bias.
     """
-    _warn_well("fit", well)
+    _check_well(well)
     fitted = type(parameters)
     if fitted not in (FitStorage, FitProductivityAndStorage):
         raise _rejection("unsupported_fit", "parameters must be FitStorage or "
@@ -1447,4 +1440,4 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
             for produced, value, line in zip(gas, ratio, lines)))
 
 
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

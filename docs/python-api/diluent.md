@@ -21,7 +21,7 @@ Crude heavier than 13 °API is outside the API data and is refused with `"api_12
 
 `blend_viscosity(temperature_f=, crude_viscosity_cp=, diluent_viscosity_cp=, crude_density_lbm_ft3=, diluent_density_lbm_ft3=, diluent_mass_fraction=, rule=)` returns `BlendViscosity`. You name the rule, and `by_rule` shows both together. `diluent_for_viscosity` takes `target_viscosity_cp` instead of the fraction and returns the mass fraction.
 
-**Measure both viscosities.** `fluids.heavy_oil` estimated viscosity at the bubblepoint 35 to 78 % low on six independent heavy oils, and an error in the crude passes to the blend. Below 131 °F only a measured viscosity is sound. `fluids.oil_dead_viscosity` covers no diluent above 58 °API.
+**Measure both viscosities.** `fluids.heavy_oil` estimated viscosity at the bubblepoint 35 to 78 % low on six independent heavy oils, and an error in the crude passes to the blend. Below 131 °F only a measured viscosity is sound. `fluids.oil_dead_viscosity` covers 16 to 58 °API and is a rough estimate.
 
 | `rule` | What it is | What checks it |
 | --- | --- | --- |

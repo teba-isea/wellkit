@@ -3,7 +3,8 @@
 ## Smooth THM
 
 `decline.SmoothTHM(q0_bbl_day=Q, decline_per_day=D0, final_b=B, telf_days=T)`
-is a frozen experimental Python curve. It uses the segmented curve's
+is a frozen experimental Python curve, [deprecated](../docs/stability.md#deprecated-decline-options):
+use `SegmentedTHM`. It uses the segmented curve's
 scalar elapsed-age interface. `rate(t)` returns surface bbl/d,
 `cumulative(t)` and `volume(start, stop)` return surface bbl,
 `D(t)` returns nominal decline in inverse days, and `beta(t)` and

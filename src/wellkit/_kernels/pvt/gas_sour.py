@@ -8,10 +8,7 @@ import math
 from ..._errors import _ValueRejection, _number_text
 from .gas_gravity import GasGravityInputError, _sutton, bg_from_z
 from .gas_state import _kareem_slope
-from .gas_transport import (
-    VISCOSITY_DOMAIN, GasTransportInputError, cg_from_z_derivative, density_from_z,
-    viscosity_lee1966,
-)
+from .gas_transport import GasTransportInputError, cg_from_z_derivative, density_from_z
 from .gas_z import GasZInputError, z_kareem
 
 # Critical temperature in degR, critical pressure in psia and molar mass in g/mol.
@@ -26,9 +23,6 @@ FRACTION_LIMITS = {"co2_mole_fraction": 0.545, "h2s_mole_fraction": 0.514,
 ACID_LIMIT, IMPURITY_LIMIT = 0.557, 0.583
 STATE_LIMITS = {"pressure_psia": (154.0, 7026.0), "temperature_rankine": (499.67, 759.67)}
 GRAVITY_LIMITS = (0.55, 1.6)
-# Measurements of viscosity exist up to these, and none for a gas with H2S.
-VISCOSITY_FRACTIONS = {"co2_mole_fraction": 0.1, "h2s_mole_fraction": 0.0,
-                       "n2_mole_fraction": 0.1}
 
 
 class SourGasInputError(_ValueRejection):
@@ -55,10 +49,7 @@ class SourGasState:
     bg_rcf_scf: float
     bg_rb_scf: float
     density_lbm_ft3: float
-    density_g_cm3: float
-    viscosity_cp: float | None
     cg_per_psi: float
-    viscosity_outside: tuple[str, ...]
 
 
 def _number(field, value):
@@ -112,7 +103,7 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
                    n2_mole_fraction, air_molar_mass_g_mol, pressure_psia, temperature_rankine,
                    standard_pressure_psia, standard_temperature_rankine,
                    standard_z_factor) -> SourGasState:
-    """Z, Bg, density, Cg and, where measured, Lee viscosity of the whole gas."""
+    """Z, Bg, density and Cg of the whole gas."""
     gravity = _number("gas_specific_gravity_air", gas_specific_gravity_air)
     fractions = {name: _number(name, value) for name, value in (
         ("co2_mole_fraction", co2_mole_fraction), ("h2s_mole_fraction", h2s_mole_fraction),
@@ -134,10 +125,6 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
     hydrocarbon, adjustment, critical_temperature, critical_pressure = _pseudocritical_sour(
         gravity, co2, h2s, n2, air_molar_mass=air)
     reduced = pressure / critical_pressure, temperature / critical_temperature
-    outside = tuple(
-        [name for name, high in VISCOSITY_FRACTIONS.items() if fractions[name] > high]
-        + [name for name, (low, high) in VISCOSITY_DOMAIN.items()
-           if not low <= (state | {"molar_mass_g_mol": mass})[name] <= high])
     try:
         # These kernels ask for a dry sweet gas so that nobody forgets the correction. Here
         # it is already in the reduced state, and the molar mass is that of the whole gas.
@@ -147,10 +134,6 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
         density = density_from_z(
             pressure_psia=pressure, temperature_rankine=temperature, z_factor=z,
             molar_mass_g_mol=mass, dry_sweet_hydrocarbon_gas=True)
-        metric = density * .45359237 / .3048**3 / 1000
-        viscosity = None if outside else viscosity_lee1966(
-            pressure_psia=pressure, temperature_rankine=temperature, molar_mass_g_mol=mass,
-            density_g_cm3=metric, dry_sweet_hydrocarbon_gas=True)
         compressibility = cg_from_z_derivative(
             pressure_psia=pressure, z_factor=z, dz_dp_per_psi=slope,
             dry_sweet_hydrocarbon_gas=True)
@@ -173,4 +156,4 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
     return SourGasState(
         pressure, temperature, gravity, co2, h2s, n2, hydrocarbon, mass, adjustment,
         critical_pressure, critical_temperature, *reduced, z, slope, volume.bg_rcf_scf,
-        volume.bg_rb_scf, density, metric, viscosity, compressibility, outside)
+        volume.bg_rb_scf, density, compressibility)

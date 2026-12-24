@@ -125,28 +125,28 @@ def test_missing_month_in_a_very_large_well_uses_the_fallback():
 def test_auto_reports_a_refused_second_fit(monkeypatch):
     history, _ = EVAL["segmented_reference"](CASE["very_large"]["q0_bbl_day"])
     fixed = forecast(history, method="fixed")
-    modular = production.forecast_monthly_modular
+    modular = production._modular_forecast
 
     def refuse_scaled(rows, model, **options):
         if isinstance(model, production.THMRecipeP):
             return modular(rows, model, **options)
         raise WellkitError("synthetic candidate refusal", code="fit_failed")
 
-    monkeypatch.setattr(production, "forecast_monthly_modular", refuse_scaled)
+    monkeypatch.setattr(production, "_modular_forecast", refuse_scaled)
     kept = forecast(history)
     assert_kept_fixed_fit(kept, fixed, "fit_failed")
 
 
 def test_candidate_settings(monkeypatch):
     calls = []
-    modular = production.forecast_monthly_modular
+    modular = production._modular_forecast
 
     def record_fit(rows, model, **options):
         if isinstance(model, production.MonthlyTHM):
             calls.append((model, options))
         return modular(rows, model, **options)
 
-    monkeypatch.setattr(production, "forecast_monthly_modular", record_fit)
+    monkeypatch.setattr(production, "_modular_forecast", record_fit)
     history, _ = EVAL["reference"](3)
     production.forecast_monthly_with_fallback(
         history, as_of=AS_OF, months=MONTHS, method="lease_scaled"
@@ -195,7 +195,7 @@ def test_fixed_refusal_keeps_existing_fallback(monkeypatch, code):
         calls.append(model)
         raise WellkitError("synthetic fixed refusal", code=code)
 
-    monkeypatch.setattr(production, "forecast_monthly_modular", refuse)
+    monkeypatch.setattr(production, "_modular_forecast", refuse)
     history = [
         decline.MonthlyVolume(date(2024, 1, 1), 310),
         decline.MonthlyVolume(date(2024, 3, 1), 620),
@@ -219,7 +219,7 @@ def test_candidate_refusal_keeps_the_fixed_fit(monkeypatch, reason):
     history, _ = EVAL["reference"](3)
     request = {"as_of": AS_OF, "months": MONTHS}
     fixed = production.forecast_monthly_with_fallback(history, method="fixed", **request)
-    modular = production.forecast_monthly_modular
+    modular = production._modular_forecast
 
     def try_fit(rows, model, **options):
         if isinstance(model, production.THMRecipeP):
@@ -233,7 +233,7 @@ def test_candidate_refusal_keeps_the_fixed_fit(monkeypatch, reason):
             return replace(fixed.detail, forecast=(row, *tail))
         raise WellkitError("synthetic candidate refusal", code=None if reason == "wellkit_error" else reason)
 
-    monkeypatch.setattr(production, "forecast_monthly_modular", try_fit)
+    monkeypatch.setattr(production, "_modular_forecast", try_fit)
     if reason == "wrong_calendar":
         with pytest.raises(WellkitError) as caught:
             production.forecast_monthly_with_fallback(history, method="lease_scaled", **request)
@@ -256,7 +256,7 @@ def test_candidate_volume_validation(monkeypatch, volume):
     history, _ = EVAL["reference"](3)
     request = {"as_of": AS_OF, "months": MONTHS}
     fixed = production.forecast_monthly_with_fallback(history, method="fixed", **request)
-    modular = production.forecast_monthly_modular
+    modular = production._modular_forecast
 
     def replace_candidate_volume(rows, model, **options):
         fit = modular(rows, model, **options)
@@ -265,7 +265,7 @@ def test_candidate_volume_validation(monkeypatch, volume):
         head, *tail = fit.forecast
         return replace(fit, forecast=(replace(head, volume_bbl=volume), *tail))
 
-    monkeypatch.setattr(production, "forecast_monthly_modular", replace_candidate_volume)
+    monkeypatch.setattr(production, "_modular_forecast", replace_candidate_volume)
     result = production.forecast_monthly_with_fallback(
         history, method="lease_scaled", **request
     )
@@ -322,7 +322,7 @@ def test_average_uses_the_last_rate_when_the_assumed_decline_is_out_of_range(mon
     def refuse(*args, **kwargs):
         raise WellkitError("synthetic refusal", code="numeric_range")
 
-    monkeypatch.setattr(production, "forecast_monthly_assumed_decline", refuse)
+    monkeypatch.setattr(production, "_assumed_decline", refuse)
     history, _ = EVAL["reference"](3)
     result = forecast(history, method="average")
     assert result.source == "average"

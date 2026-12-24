@@ -133,8 +133,8 @@ class ForecastClock:
     ``interruptions`` the dates off; give at most one. With ``mode="calendar"`` the curves age
     every day, on or off. With ``"productive"`` they age only while on, from the productive ages
     you give, in days: ``primary_active_days`` from the primary curve's anchor or schedule start.
-    ``hydrocarbon_active_days`` and ``water_active_days`` are ages of a ``PowerRatio``, which is
-    experimental; leave them None with constant ratios. The clock does not predict downtime or
+    ``hydrocarbon_active_days`` and ``water_active_days`` are ages of a ``PowerRatio``;
+    leave them None with constant ratios. The clock does not predict downtime or
     model restarts, and the forecast result does not record it.
     """
 

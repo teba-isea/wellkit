@@ -1,0 +1,49 @@
+{
+ "source": "Worked by hand from the definition in specs/multiphase-continuous.md. The law is the anchored two-slope power law that petbox-dca documents as PLYield, after Fulford (2018), which was not read.",
+ "rule": "R(t) = clip(value (t / anchor_days)^slope, minimum, maximum), with t the age in days since the ratio origin, the early slope before the anchor and the late slope after it. Volume = integral of q(t) R(t) dt, over 1e6 for CGR and WGR.",
+ "window": {
+  "start": "2023-02-01", "horizon": "2023-03-01", "ratio_origin": "2022-12-27",
+  "start_age_days": 36, "end_age_days": 64,
+  "why": "The origin is 36 days before the start and February 2023 has 28 days, so ages run from 36 to 64, both perfect squares."
+ },
+ "relative_tolerance": 1e-11,
+ "constant_rate": {
+  "primary_rate": 90,
+  "cases": [
+   {"name": "square root", "anchor_days": 36, "value": 600, "early_slope": 0.5, "late_slope": 0.5, "minimum": 0, "maximum": null,
+    "work": "600/6 * (2/3) * (64^1.5 - 36^1.5) = 100 * (2/3) * (512 - 216) = 59200/3; times 90", "volume": 1776000},
+   {"name": "straight line", "anchor_days": 50, "value": 500, "early_slope": 1, "late_slope": 1, "minimum": 0, "maximum": null,
+    "work": "10 * (64^2 - 36^2) / 2 = 5 * 2800 = 14000; times 90", "volume": 1260000},
+   {"name": "falling as one over age", "anchor_days": 36, "value": 600, "early_slope": -1, "late_slope": -1, "minimum": 0, "maximum": null,
+    "work": "600 * 36 * ln(64/36) = 21600 ln(16/9); times 90", "volume_over_ln_16_9": 1944000},
+   {"name": "maximum reached at age 50", "anchor_days": 36, "value": 360, "early_slope": 1, "late_slope": 1, "minimum": 0, "maximum": 500,
+    "work": "10 * (50^2 - 36^2) / 2 + 500 * (64 - 50) = 6020 + 7000 = 13020; times 90", "volume": 1171800},
+   {"name": "minimum left at age 40", "anchor_days": 64, "value": 640, "early_slope": 1, "late_slope": 1, "minimum": 400, "maximum": null,
+    "work": "400 * (40 - 36) + 10 * (64^2 - 40^2) / 2 = 1600 + 12480 = 14080; times 90", "volume": 1267200},
+   {"name": "two slopes", "anchor_days": 50, "value": 500, "early_slope": 0, "late_slope": 1, "minimum": 0, "maximum": null,
+    "work": "500 * (50 - 36) + 10 * (64^2 - 50^2) / 2 = 7000 + 7980 = 14980; times 90", "volume": 1348200},
+   {"name": "minimum, early slope, anchor, late slope and maximum", "anchor_days": 50, "value": 500, "early_slope": 1, "late_slope": 2, "minimum": 400, "maximum": 720,
+    "work": "400 * (40 - 36) + 10 * (50^2 - 40^2) / 2 + 0.2 * (60^3 - 50^3) / 3 + 720 * (64 - 60) = 1600 + 4500 + 18200/3 + 2880; the late branch is 500 (t/50)^2 = 0.2 t^2, which is 720 at age 60; times 90", "volume": 1354200},
+   {"name": "zero slopes are a constant ratio", "anchor_days": 50, "value": 500, "early_slope": 0, "late_slope": 0, "minimum": 0, "maximum": null,
+    "work": "500 * 28 = 14000; times 90", "volume": 1260000}
+  ]
+ },
+ "halving_rate": {
+  "primary_rate": 90, "decline": "ln(2) / 28 per day, so the rate halves over the window",
+  "anchor_days": 50, "value": 500, "slope": 1,
+  "work": "With T = 28 / ln 2, integral of 90 exp(-(t - 36)/T) 10 t dt = 900 T [(36 + T) - (64 + T)/2] = 900 T (4 + T/2)"
+ },
+ "gas_primary": {
+  "primary_rate_scf_day": 2000000,
+  "cgr": {"anchor_days": 50, "value": 5, "early_slope": -1, "late_slope": -1},
+  "wgr": {"anchor_days": 50, "value": 5, "early_slope": 1, "late_slope": 1},
+  "work": "2 MMscf/day. Condensate: 2 * 5 * 50 * ln(64/36) = 500 ln(16/9) bbl. Water: 2 * 0.1 * (64^2 - 36^2) / 2 = 280 bbl",
+  "condensate_over_ln_16_9": 500, "water": 280
+ },
+ "clock": {
+  "off_from": "2023-02-11", "off_until": "2023-02-21",
+  "anchor_days": 50, "value": 500, "slope": 1, "primary_rate": 90, "active_age_at_start_days": 36,
+  "work": "The well is off for ten days. By calendar age it misses ages 46 to 56: 10 * [(46^2 - 36^2) + (64^2 - 56^2)] / 2 = 5 * (820 + 960) = 8900. By productive age it covers ages 36 to 54 without a gap: 10 * (54^2 - 36^2) / 2 = 8100. Both times 90",
+  "calendar_volume": 801000, "productive_volume": 729000
+ }
+}

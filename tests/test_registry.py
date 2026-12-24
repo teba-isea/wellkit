@@ -13,10 +13,10 @@ import pytest
 
 from wellkit import call, dumps, loads
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, _full, tier_of
+from wellkit._registry import OPERATIONS, STABLE_RECORDS, _full, records_of, tier_of
 from wellkit.serialize import _export
 
-from .saved_files import RANSAC, REFUSED, _candidate, envelope, refused_requests
+from .saved_files import RANSAC, REFUSED, REFUSED_SINCE, _candidate, envelope, refused_requests
 from .test_call import REQUESTS, _wire
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,9 @@ RANSAC_REFUSED_BY_THE_FIT = {
     "decline.fit_interval_rate": {"options": RANSAC},
     "decline.fit_monthly_rate_window": {"options": RANSAC},
 }
+# Refusals of 0.7.0 that changed when "soft_l1" with a declared b became stable, by position in
+# REFUSED, with the error code of today. None means that the request now runs.
+CHANGED_SINCE = {3: None, 5: None, 6: "experimental_operation", 9: "invalid_options", 12: None}
 
 
 def test_every_public_function_and_record_has_an_entry():
@@ -47,6 +50,7 @@ def test_every_public_function_and_record_has_an_entry():
     named = {record for name, entry in OPERATIONS.items()
              for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
     assert named == set(RECORDS.values())
+    assert not records_of("stable").intersection(STABLE_RECORDS)
 
 
 def test_every_operation_with_a_saved_reply_is_still_stable():
@@ -134,7 +138,17 @@ def test_call_refuses_every_experimental_option(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
-    assert call(name, request) == call(name, saved["request"]) == saved["reply"]
+    reply = call(name, request)
+    assert reply == call(name, saved["request"])
+    if index in CHANGED_SINCE:
+        assert reply.get("error", {}).get("code") == CHANGED_SINCE[index], reply
+        return
+    if REFUSED[index][1].get("well", {}).get("type") == "reservoir.FracturedRectangle":
+        # The record is stable now. This request lacks its fields, so only the message changes.
+        assert reply["error"].pop("message") != saved["reply"]["error"]["message"]
+        saved = saved | {"reply": saved["reply"] | {"error": {
+            key: value for key, value in saved["reply"]["error"].items() if key != "message"}}}
+    assert reply == saved["reply"]
     # Main accepted several of these: an envelope hid the option from its checks.
     wrapped = request | {key: _enveloped(request[key]) for key in REFUSED[index][1] if key != "points"
                          and key != "origin"}
@@ -143,12 +157,20 @@ def test_call_refuses_every_experimental_option(index):
         saved["reply"]["error"]["code"], saved["reply"]["error"]["field"])
 
 
+@pytest.mark.parametrize("name, changes", REFUSED_SINCE)
+def test_call_refuses_the_options_of_later_promotions(name, changes):
+    (field, value), = changes.items()
+    for sent in (value, _enveloped(value)):
+        reply = call(name, _wire(REQUESTS[name]) | {field: sent})
+        assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", field)
+        assert reply["operation"] == {"id": name, "contract": OPERATIONS[name].contract}
+
+
 @pytest.mark.parametrize("name, changes, field", [
     ("decline.compare_monthly_rate_curves", {"start_rule": NULL}, "start_rule"),
     ("decline.fit_monthly_rate_window", {"start_rule": NULL}, "start_rule"),
     ("decline.fit_monthly_rate_window", {"b_grid": NULL}, "b_grid"),
     ("decline.fit_rate_time", {**SOFT_POINTS, "b": .5, "b_bounds": NULL}, "spec.method"),
-    ("fluids.oil", {"dead_oil_viscosity_cp": NULL}, "dead_oil_viscosity_cp"),
 ])
 def test_an_option_given_as_an_enveloped_null_is_refused_as_before(name, changes, field):
     reply = call(name, _wire(REQUESTS[name] | changes))
@@ -156,7 +178,7 @@ def test_an_option_given_as_an_enveloped_null_is_refused_as_before(name, changes
 
 
 def test_every_declared_option_has_a_refused_request():
-    requests = refused_requests()
+    requests = refused_requests(REFUSED + REFUSED_SINCE)
     untested = [(name, option.scope) for name, entry in OPERATIONS.items() for option in entry.refuses
                 if option.find is not None
                 and not any(option.find(_opened(request)) for operation, request in requests if operation == name)]
@@ -164,12 +186,17 @@ def test_every_declared_option_has_a_refused_request():
 
 
 @pytest.mark.parametrize("name, changes", [
-    case for case in REFUSED if case[0] in ("decline.fit_monthly_rate_window", "decline.fit_cumulative_time",
-                                            "fluids.oil", "sweep.trace")])
+    case for index, case in enumerate(REFUSED) if CHANGED_SINCE.get(index, "") is not None and case[0] in (
+        "decline.fit_monthly_rate_window", "decline.fit_cumulative_time", "sweep.trace")])
 def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
     monkeypatch.setitem(OPERATIONS, name, replace(OPERATIONS[name], refuses=()))
     reply = call(name, _wire(REQUESTS[name] | changes))
     assert reply["error"]["code"] == "experimental_operation", reply
+
+
+# Fields and contracts newer than the saved files: name -> (fields of the result, contract).
+ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []}}
+RAISED = {"fluids.oil": 2}
 
 
 @pytest.mark.parametrize("name", sorted(SAVED["records"]))
@@ -178,7 +205,10 @@ def test_records_saved_before_the_registry_load_and_save_the_same(name):
     value = loads(text)
     assert type(value) is _export(name)
     # The envelope carries the installed version; everything else is the same text.
-    assert json.loads(dumps(value), object_hook=_without_version) == json.loads(text, object_hook=_without_version)
+    old = json.loads(text, object_hook=_without_version)
+    if name in ADDED:
+        old["data"].update(ADDED[name])
+    assert json.loads(dumps(value), object_hook=_without_version) == old
 
 
 def _without_version(value):
@@ -204,4 +234,8 @@ def _same(new, old, path=""):
 @pytest.mark.parametrize("name", sorted(SAVED["calls"]))
 def test_requests_saved_before_the_registry_give_the_same_reply(name):
     saved = SAVED["calls"][name]
-    _same(call(name, saved["request"]), saved["reply"])
+    reply = json.loads(json.dumps(saved["reply"]))
+    if name in ADDED:
+        reply["result"]["data"].update(ADDED[name])
+        reply["operation"]["contract"] = RAISED[name]
+    _same(call(name, saved["request"]), reply)

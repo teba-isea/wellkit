@@ -97,12 +97,19 @@ def mexico(low, high):
     return bubblepoint_errors(rows, density=True)
 
 
+def dead(api, temperature, correlation):
+    """Dead-oil viscosity of a set. The gas gravity and GOR do not enter it."""
+    fluid = fluids.BlackOil(temperature_f=temperature, stock_tank_api=api,
+                            gas_specific_gravity=0.8, solution_gor_at_bubblepoint_scf_stb=100)
+    return fluids.heavy_oil(fluid, pressure_psia=1000,
+                            correlation_set=correlation).dead_oil_viscosity_cp
+
+
 def independent_dead(correlation):
     rows = {}
     for oil, api, celsius, measured in DATA["bitumen"]["dead"]:
         try:
-            value = fluids.oil_dead_viscosity(
-                stock_tank_api=api, temperature_f=celsius * 1.8 + 32, correlation=correlation)
+            value = dead(api, celsius * 1.8 + 32, correlation)
         except WellkitError:
             continue
         rows.setdefault(oil, []).append((celsius, error(value, measured)))
@@ -148,10 +155,9 @@ def fitting_data(low, high):
     result = bubblepoint_errors(
         [(api, t, pb, gor, g, bo, None) for _, api, t, _, gor, pb, g, bo, *_ in rows if g],
         density=False)
-    dead, bubble, default, live, none = [], [], [], [], 0
+    dead_oil, bubble, default, live, none = [], [], [], [], 0
     for _, api, t, p, gor, _, g, _, dead_cp, bubble_cp, live_cp in rows:
-        dead.append(error(fluids.oil_dead_viscosity(
-            stock_tank_api=api, temperature_f=t, correlation=chosen_set(api)), dead_cp))
+        dead_oil.append(error(dead(api, t, chosen_set(api)), dead_cp))
         if not g:
             continue
         try:
@@ -164,16 +170,9 @@ def fitting_data(low, high):
             none += 1
         else:
             live.append(error(value.viscosity_cp, live_cp))
-    return result | dict(dead_viscosity=summary(dead), bubblepoint_viscosity=summary(bubble),
+    return result | dict(dead_viscosity=summary(dead_oil), bubblepoint_viscosity=summary(bubble),
                          bubblepoint_viscosity_all_correlated=summary(default),
                          reservoir_viscosity=summary(live), reservoir_viscosity_none=none)
-
-
-def hot_dead(correlation, low, high):
-    """Dead oil above 176 degF, low <= api < high."""
-    return summary([error(fluids.oil_dead_viscosity(
-        stock_tank_api=api, temperature_f=t, correlation=correlation), measured)
-        for _, api, t, measured, *_ in DATA["agip_hot"]["rows"] if low <= api < high])
 
 
 def show(title, result):
@@ -192,16 +191,13 @@ def main():
     show("Mexican PVT reports, up to 10 degAPI", mexico(0, 10.001))
     show("Mexican PVT reports, above 10 to under 16.5 degAPI", mexico(10.001, 16.5))
     show("Mexican PVT reports, 16.5 to 22.3 degAPI", mexico(16.5, 22.3))
-    for correlation in (EXTRA_HEAVY, HEAVY, "ng_egbogah_1983"):
+    for correlation in (EXTRA_HEAVY, HEAVY):
         rows = independent_dead(correlation)
         show(f"Dead viscosity, {correlation}: degC and error of each point",
              {oil: ", ".join(f"{celsius}: {100 * value:+.0f}" for celsius, value in points)
               for oil, points in rows.items()})
     show("Viscosity at the bubble point, all correlated, each oil", independent_default())
     show("Viscosity with dissolved gas and a measured dead oil, each point", independent_live())
-    for low, high in ((16.5, 22.3), (22.3, 45), (16.5, 45)):
-        show(f"Dead viscosity at 176 to 295 degF, {low} to {high} degAPI",
-             {"beggs_robinson_1975": hot_dead("beggs_robinson_1975", low, high)})
     print("\nTHE DATA OF THE FIT, NOT INDEPENDENT")
     show("6 to 10 degAPI", fitting_data(0, 10))
     show("above 10 to 16.5 degAPI", fitting_data(10, 16.5))

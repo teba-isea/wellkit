@@ -9,6 +9,7 @@ schema = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
 "production.forecast_monthly_with_availability" = 1
+"production.forecast_monthly_with_fallback" = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
@@ -67,8 +68,10 @@ schema = 1
 "fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
 "fluids.gas_z_kareem" = 1
-"fluids.oil" = 1
+"fluids.oil" = 2
 "fluids.oil_bubblepoint" = 1
+"fluids.oil_dead_viscosity" = 1
+"fluids.sour_gas" = 1
 "fluids.water" = 1
 "fluids.water_saturated_volumetrics_mccain" = 1
 "fluids.water_solution_gas_mccain" = 1
@@ -134,6 +137,7 @@ schema = 1
 "diluent.diluent_for_api" = 1
 "diluent.diluent_for_viscosity" = 1
 "diluent.net_crude" = 1
+"waterflood.linear_waterflood" = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
@@ -144,12 +148,12 @@ schema = 1
 "typewell" = "stable"
 "series" = "stable"
 "fluids" = "stable"
-"reservoir" = "experimental"
+"reservoir" = "stable"
 "spatial" = "stable"
 "sweep" = "stable"
 "patterns" = "stable"
-"multiphase" = "experimental"
-"ratio_fit" = "experimental"
+"multiphase" = "stable"
+"ratio_fit" = "stable"
 "production_clock" = "experimental"
 "statistical_decline" = "experimental"
 "statistical_batch" = "experimental"
@@ -159,14 +163,13 @@ schema = 1
 "pcp" = "stable"
 "diluent" = "stable"
 "connectivity" = "experimental"
-"waterflood" = "experimental"
+"waterflood" = "stable"
 
 [stability.exports]
 "production.AssumedDeclineForecast" = "experimental"
 "production.AverageParts" = "experimental"
 "production.ModularMonthlyForecast" = "experimental"
 "production.MonthlyExponential" = "experimental"
-"production.MonthlyFallbackForecast" = "experimental"
 "production.MonthlyFitDiagnostics" = "experimental"
 "production.MonthlyObjective" = "experimental"
 "production.MonthlyTHM" = "experimental"
@@ -174,100 +177,15 @@ schema = 1
 "production.THMRecipeP" = "experimental"
 "production.forecast_monthly_assumed_decline" = "experimental"
 "production.forecast_monthly_modular" = "experimental"
-"production.forecast_monthly_with_fallback" = "experimental"
 "decline.DuongRateCandidate" = "experimental"
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
 "decline.RansacControls" = "experimental"
-"decline.SegmentedTHM" = "experimental"
 "decline.SmoothTHM" = "experimental"
-"decline.THMExponentialTerminal" = "experimental"
-"decline.THMHyperbolicTerminal" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
 "fluids.HeavyOilState" = "experimental"
-"fluids.SourGasState" = "experimental"
 "fluids.heavy_oil" = "experimental"
-"fluids.oil_dead_viscosity" = "experimental"
-"fluids.sour_gas" = "experimental"
-"reservoir.AquiferInflux" = "stable"
-"reservoir.AquiferInfluxSample" = "stable"
-"reservoir.AquiferResponse" = "stable"
-"reservoir.AquiferSample" = "stable"
-"reservoir.ConstantProductivity" = "stable"
-"reservoir.ConstitutivePoint" = "stable"
-"reservoir.CumulativeObservation" = "stable"
-"reservoir.FitProductivityAndStorage" = "stable"
-"reservoir.FitStorage" = "stable"
-"reservoir.Forecast" = "stable"
-"reservoir.ForecastState" = "stable"
-"reservoir.FracturedSlabs" = "stable"
-"reservoir.GasMaterialBalance" = "stable"
-"reservoir.GasMaterialBalancePoint" = "stable"
-"reservoir.GasMaterialBalanceRow" = "stable"
-"reservoir.InfiniteAquifer" = "stable"
-"reservoir.InfiniteRadialAquifer" = "stable"
-"reservoir.KnownInflux" = "stable"
-"reservoir.MaterialBalancePoint" = "stable"
-"reservoir.MaterialBalanceRow" = "stable"
-"reservoir.OilMaterialBalance" = "stable"
-"reservoir.PSSState" = "stable"
-"reservoir.PhysicalFit" = "stable"
-"reservoir.PressureInterval" = "stable"
-"reservoir.PressureObservation" = "stable"
-"reservoir.Productivity" = "stable"
-"reservoir.RadialMeanRate" = "stable"
-"reservoir.RadialRate" = "stable"
-"reservoir.RadialScales" = "stable"
-"reservoir.RadialSurfaceRate" = "stable"
-"reservoir.RateObservation" = "stable"
-"reservoir.ScaledInflux" = "stable"
-"reservoir.SealedAquifer" = "stable"
-"reservoir.TabulatedOptions" = "stable"
-"reservoir.VariablePSSResult" = "stable"
-"reservoir.VariablePSSState" = "stable"
-"reservoir.VerticalDisk" = "stable"
-"reservoir.VerticalRectangle" = "stable"
-"reservoir.aquifer_influx" = "stable"
-"reservoir.aquifer_response" = "stable"
-"reservoir.fit" = "stable"
-"reservoir.forecast" = "stable"
-"reservoir.forecast_tabulated" = "stable"
-"reservoir.gas_material_balance" = "stable"
-"reservoir.oil_material_balance" = "stable"
-"reservoir.productivity" = "stable"
-"reservoir.radial_mean_rate" = "stable"
-"reservoir.radial_rate" = "stable"
-"reservoir.radial_surface_rate" = "stable"
 "sweep.Anisotropic" = "experimental"
-"multiphase.ConstantRatio" = "stable"
-"multiphase.ContinuousForecast" = "stable"
-"multiphase.GasMonthlyVolume" = "stable"
-"multiphase.GasStandard" = "stable"
-"multiphase.MonthlyRatio" = "stable"
-"multiphase.MonthlyRatios" = "stable"
-"multiphase.PhaseForecast" = "stable"
-"multiphase.PhaseForecastRow" = "stable"
-"multiphase.PhaseVolume" = "stable"
-"multiphase.PrimaryCurve" = "stable"
-"multiphase.forecast_gas" = "stable"
-"multiphase.forecast_gas_continuous" = "stable"
-"multiphase.forecast_oil" = "stable"
-"multiphase.forecast_oil_continuous" = "stable"
-"multiphase.water_cut" = "stable"
-"ratio_fit.ProjectedMonthlyRatios" = "stable"
-"ratio_fit.RatioCandidate" = "stable"
-"ratio_fit.RatioComparison" = "stable"
-"ratio_fit.RatioCurveOutcome" = "stable"
-"ratio_fit.RatioEvaluationMonth" = "stable"
-"ratio_fit.RatioExclusion" = "stable"
-"ratio_fit.RatioFit" = "stable"
-"ratio_fit.RatioHistory" = "stable"
-"ratio_fit.RatioObservation" = "stable"
-"ratio_fit.RatioPrediction" = "stable"
-"ratio_fit.compare_monthly_ratio_fits" = "stable"
-"ratio_fit.derive_monthly_ratios" = "stable"
-"ratio_fit.fit_monthly_ratio" = "stable"
-"ratio_fit.project_monthly_ratios" = "stable"
 "production_clock.ForecastClock" = "stable"
 "production_clock.Interruption" = "stable"
 "production_clock.IntervalHistoryRow" = "stable"
@@ -290,31 +208,24 @@ schema = 1
 "pcp.operating_check" = "experimental"
 
 [stability.members]
-"decline.Duong.cumulative_at_age" = "experimental"
-"decline.Duong.rate_at_age" = "experimental"
-"decline.Duong.volume_between_ages" = "experimental"
-"decline.PLE.cumulative_at_age" = "experimental"
-"decline.PLE.rate_at_age" = "experimental"
-"decline.PLE.volume_between_ages" = "experimental"
-"decline.SEPD.cumulative_at_age" = "experimental"
-"decline.SEPD.rate_at_age" = "experimental"
-"decline.SEPD.volume_between_ages" = "experimental"
+"production.MonthlyFallbackForecast.detail" = "experimental"
+"production.MonthlyFallbackForecast.fitted" = "experimental"
+"production.MonthlyFallbackForecast.kept_fixed_fit_reason" = "experimental"
+"production.MonthlyFallbackForecast.notice" = "experimental"
+"production.MonthlyFallbackForecast.starting_rate_range" = "experimental"
 
 [stability.options]
-"decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid`, transformed `\"soft_l1\"` or `\"soft_l1\"` with `b_bounds`"]
-"decline.eur_sensitivity" = ["With `method=\"soft_l1\"` or `\"ransac\"`"]
+"production.forecast_monthly_with_fallback" = ["With `method=\"average\"`, `\"auto\"` or `\"fixed\"`", "With `starting_rate_range`"]
+"decline.compare_monthly_rate_curves" = ["With `start_rule=\"latest_peak\"`", "With `DuongRateCandidate`", "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`"]
+"decline.eur_sensitivity" = ["With `method=\"ransac\"`"]
 "decline.fit_cumulative_time" = ["With a free b (`b=None`)"]
-"decline.fit_interval_rate" = ["With transformed rates and `method=\"soft_l1\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With transformed rates and `method=\"soft_l1\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
+"decline.fit_interval_rate" = ["With `method=\"soft_l1\"` and `b_bounds`"]
+"decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
-"fluids.oil" = ["With `dead_oil_viscosity_cp`"]
-"reservoir.fit" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.forecast" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.productivity" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
-"multiphase.forecast_gas_continuous" = ["With `PowerRatio`", "With `SegmentedTHM` or `SmoothTHM`"]
-"multiphase.forecast_oil_continuous" = ["With `PowerRatio`", "With `SegmentedTHM` or `SmoothTHM`"]
+"multiphase.forecast_gas_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
+"multiphase.forecast_oil_continuous" = ["With `SegmentedTHM` or `SmoothTHM`"]
 "statistical_decline.objective" = ["With `Prior`"]
 # end generated stability
 
@@ -520,6 +431,18 @@ example = "examples/disk_and_slab_wells.py"
 routes = ["reservoir.forecast", "reservoir.VerticalDisk", "reservoir.FracturedSlabs"]
 contracts = ["pvt-vertical-pss", "pvt-fractured-linear-pss"]
 
+[workflows.fractured_rectangle]
+purpose = "Productivity gained with the conductivity of a fracture across a sealed square"
+example = "examples/fractured_rectangle.py"
+routes = ["reservoir.productivity", "reservoir.FracturedRectangle"]
+contracts = ["pvt-fractured-rectangle-pss"]
+
+[workflows.horizontal_well]
+purpose = "Productivity of a horizontal well anywhere in a sealed anisotropic box"
+example = "examples/horizontal_well.py"
+routes = ["reservoir.productivity", "reservoir.HorizontalWell"]
+contracts = ["pvt-horizontal-well"]
+
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"
 example = "examples/closed_tank.py"
@@ -530,9 +453,7 @@ routes = [
     "reservoir.VerticalRectangle",
     "reservoir.FracturedSlabs",
     "reservoir.FracturedRectangle",
-    "reservoir.HorizontalIsotropic",
-    "reservoir.HorizontalAnisotropic",
-    "reservoir.HorizontalPartial",
+    "reservoir.HorizontalWell",
     "reservoir.PressureInterval",
     "reservoir.ConstantProductivity",
     "reservoir.forecast_tabulated",
@@ -549,10 +470,7 @@ contracts = [
     "pvt-fractured-linear-pss",
     "pvt-fractured-rectangle-pss",
     "pvt-fracture-coverage-contract",
-    "pvt-horizontal-pss",
-    "pvt-horizontal-partial-pss",
-    "pvt-horizontal-anisotropic-pss",
-    "pvt-horizontal-coverage-contract",
+    "pvt-horizontal-well",
     "pvt-pressure-schedules",
     "pvt-pss-material-balance",
     "pvt-pss-variable",
@@ -705,7 +623,7 @@ contracts = [
 purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named correlation"
 example = "examples/heavy_oil.py"
 routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
-contracts = ["pvt-heavy-oil"]
+contracts = ["pvt-heavy-oil", "pvt-dead-oil-viscosity"]
 
 [workflows.gas_in_place]
 purpose = "Properties of a gas with CO2, H2S or N2, and gas in place from p/z"

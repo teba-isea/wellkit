@@ -2,15 +2,17 @@
 
 ## Status and scope
 
-`fluids.sour_gas` and its `SourGasState` are experimental (contract `pvt-sour-gas/v1`). They
-give Z, volume factor, density, compressibility and, where measurements support it, viscosity
+Contract `pvt-sour-gas/v1`, stable through `fluids.sour_gas`, its record `SourGasState` and
+`wellkit.call`. It gives Z, and the volume factor, density and compressibility that follow from Z,
 of one gas phase from its gravity and its CO₂, H₂S and N₂. `fluids.gas_from_gravity` covers
 only dry sweet gas, and `fluids.gas_from_composition` needs a full composition with every
-interaction coefficient and gives no viscosity.
+interaction coefficient.
 
-The function is experimental because the largest set of measurements is probably the one the
-adjustment was fitted to, and the independent one is small. More independent Z above 15 %
-H₂S, and any viscosity with H₂S, would promote it. `wellkit.call` does not offer it.
+It gives no viscosity. [The evidence](#viscosity-was-removed) shows an error of up to 16 % with CO₂ or
+N₂, and no measurement with H₂S.
+
+The largest set of measurements is probably the one the adjustment was fitted to, and the
+independent one with H₂S is small. The errors below keep the two apart.
 
 Out of scope: condensate dropout, water content, sulfur deposition, corrosion, hydrates, CO₂
 storage and safety.
@@ -30,6 +32,9 @@ storage and safety.
 CO₂ and H₂S together stay within 0.557, and the three gases within 0.583. No fraction has a
 default: pass 0 to state that a gas is absent.
 
+With H₂S, the compressibility rests on only six points, all from the set of measurements that is in
+doubt ([Cases and acceptance](#cases-and-acceptance)).
+
 These limits are the extremes of the measurements that the function answers, except for
 pressure and CO₂, which are those of Wichert and Aziz as PetroWiki prints them (154 to 7026
 psia, CO₂ below 54.4 %). They allow H₂S to 73.8 %, but there the reduced temperature of every
@@ -48,21 +53,18 @@ With A = yCO₂ + yH₂S and B = yH₂S:
 4. Wichert and Aziz, in °R: ε = 120 (A^0.9 − A^1.6) + 15 (B^0.5 − B^4), T′ = T − ε and
    p′ = p T′/(T + B (1 − B) ε).
 5. Z and its slope: [Kareem](pvt-gas-explicit-z.md) at p/p′ and T/T′.
-6. Density and volume factor from the gas law with the molar mass of the whole gas.
-   Viscosity from [Lee, Gonzalez and Eakin](pvt-gas-transport.md) at that density.
+6. Density and volume factor from the gas law with the molar mass of the whole gas, and
+   compressibility 1/p − (dZ/dp)/Z.
 
-Without CO₂, H₂S and N₂ the result is that of `gas_from_gravity`, digit for digit. The only
+Without CO₂, H₂S and N₂ each value is that of `gas_from_gravity`, digit for digit. The only
 difference is the domain: Sutton is used down to a gravity of 0.55 because 29 gases of the
 measurements, near pure methane, are below his 0.57.
-
-`viscosity_cp` is None, with `viscosity_unavailable_reason`, for any H₂S, for CO₂ or N₂ above
-0.1, and outside the pressure, temperature and molar mass of the Lee data.
 
 ## Outputs
 
 `SourGasState` repeats the inputs and gives the hydrocarbon gravity, ε, the adjusted
 pseudocritical values, the reduced state, Z, dZ/dp, the volume factor in rcf/scf and RB/scf,
-the density, the viscosity and the compressibility.
+the density and the compressibility.
 
 ## Rejections
 
@@ -74,7 +76,7 @@ fractions is named as the sum. `numeric_range` when a result cannot be represent
 [Published measurements](cases/pvt-sour-gas.json), run by `tests/test_sour_gas.py` and
 `evaluation/evaluate_sour_gas.py` through the public API.
 
-**The adjustment.** A lecture of King Saud University prints 368.64 °R and 630.44 psia for 5 %
+**The adjustment, and its disputed sign.** A lecture of King Saud University prints 368.64 °R and 630.44 psia for 5 %
 CO₂ and 10 % H₂S, and the equation gives them. PetroWiki prints a minus sign before
 B (1 − B) ε, and its example, 628.21 psia, follows it. The thesis prints 1.9 for the exponent
 1.6, and the ε of both examples, 20.735 and 21.278 °R, confirm 1.6. The lecture, a thesis of Texas Tech and
@@ -132,7 +134,7 @@ Only one gas has more than 30 % CO₂ without H₂S. Of the 842 points 36 are re
 | Four separate gases, H₂S to 17 % | 4 | 0.99 % | −2.4 to +0.8 % |
 | Methane with 10, 20 and 40 % CO₂ | 84 | 0.83 % | −2.0 to +0.8 % |
 | Methane with 10 and 20 % N₂ | 122 | 1.60 % | −2.6 to +0.1 % |
-| Methane with 13, 18 and 29 % H₂S, 68 °F | 179 | 5.93 % | −1.4 to +13.4 % |
+| Methane with 13, 18 and 29 % H₂S, 68 °F ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2016.08.002.html)) | 179 | 5.93 % | −1.4 to +13.4 % |
 
 Six more separate gases of Table 4.5 repeat points of the table of Wichert, so they are not counted.
 
@@ -143,7 +145,16 @@ independent set settles it, so an error of that size cannot be excluded for that
 
 A gas with 64 to 67 % CO₂ is refused. The same equations would be 1 to 6 % low on its 7 points.
 
-**Viscosity.** Against methane with N₂ or CO₂ (Davani), at 5000, 6000 and 7000 psia, 120 to 300 °F
+**Compressibility.** Cg against the slope of the measured Z between neighbouring pressures of the two
+methane sets: with CO₂, 66 points, mean absolute 1.1 %, −3.3 to +2.2 %; with N₂, 14 points, 1.4 %,
++0.3 to +2.3 %. The set with H₂S, in doubt, gives 6 points: 3.5 %, +0.4 to +5.6 %.
+Each slope is a parabola through three neighbouring points at least 100 psi apart and at most 1200 psi
+in all.
+
+### Viscosity was removed
+
+An unreleased version returned the viscosity of [Lee, Gonzalez and Eakin](pvt-gas-transport.md) up to 10 %
+CO₂ or N₂. These errors are why it is gone. Against methane with N₂ or CO₂ (Davani), at 5000, 6000 and 7000 psia, 120 to 300 °F
 with N₂ and 100 to 280 °F with CO₂:
 
 | Gas | Points | Mean | Extremes |
@@ -155,7 +166,9 @@ with N₂ and 100 to 280 °F with CO₂:
 No measurement of these gases was found below 5000 psia. A gas of Carr with 15.8 % N₂ at 2012
 psia and 150 °F has 0.0172 cP, and PetroWiki gets 0.01625 cP from the same equation.
 In methane with 43 and 52 % CO₂ the equation is about 25 to 30 % low at low pressure and up to
-130 % high at high density, which is why the function stops at 10 %. No open measurement of a gas with H₂S was found.
+130 % high at high density. No open measurement of a gas with H₂S was found.
+
+### Other methods and libraries
 
 **Another correction.** Piper, McCain and Corredor (1993) replaces the steps 1 to 4. On the 805
 points it gives 1.34 % against 1.30 %, better up to 30 % H₂S, worse above and without H₂S, and on methane with 40 %
@@ -174,15 +187,15 @@ CO₂ 4.3 % against 1.1 %. It is better in no range by enough to offer a second 
 | Methane with CO₂ | 0.83 % | 0.44 % | 1.90 % | 2.74 % |
 | Methane with N₂ | 1.60 % | 1.51 % | 1.04 % | 1.32 % |
 | Methane with H₂S, in doubt | 5.93 % | 6.06 % | 4.70 % | 4.08 % |
-| Viscosity, 5 % N₂ | 6.8 % | 3.0 % | 3.7 % | 6.3 % |
-| Viscosity, 10 % N₂ | 7.5 % | 3.7 % | 4.6 % | 7.3 % |
-| Viscosity, 10 % CO₂ | 11.5 % | 7.2 % | 5.7 % | 12.0 % |
 
 It is closer above 30 % H₂S and near Tpr 1.15, where the equation for Z matters more than the
-correction, and it answers below that Tpr. In viscosity it is closer because it uses the
-9.379 set of coefficients, which the [transport spec](pvt-gas-transport.md) keeps out; with
-that set the errors here would be −3.2, −4.0 and −7.5 %. The stable functions use
-the other set, so the choice is not reopened here.
+correction, and it answers below that Tpr.
+
+**bluebonnet 0.2.2**, with its Sutton and Wichert–Aziz point and its Dranchuk–Abou-Kassem Z, is
+10.6 % off on the 805 points and 26.1 % above 30 % H₂S. Its pseudocritical points are close to those
+here. Its Z is not: its code multiplies A1 by A2/Tr where the published equation adds them. With
+only that line corrected, the median error on every eighth point falls from 7.8 to 1.0 %; a few
+points stay far off, where its solver does not converge. [The script](../evaluation/compare_fluids.py) runs both libraries on these points.
 
 ## Sources and decisions
 
@@ -209,4 +222,4 @@ Not read, behind a paywall or not reached: Wichert and Aziz (1972), the thesis o
 (1970), Sutton (1985), Piper, McCain and Corredor (1993), Carr, Kobayashi and Burrows (1954).
 
 Decisions of this project: the plus sign, the hydrocarbon part, the screen of 0.04, the limits,
-and no viscosity where there is no measurement.
+and no viscosity.

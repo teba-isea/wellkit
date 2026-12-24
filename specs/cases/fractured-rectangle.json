@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "source": "Energies 11(7), 1720 (2018), Appendix A, equations A1 to A7 and Table A2, https://www.mdpi.com/1996-1073/11/7/1720 (CC BY 4.0); the formula is that of Valko and Economides",
+  "definitions": "x_e along the fracture and y_e across it; proppant number N = (x_f/(x_e/2))^2 * CfD * x_e/y_e; CfD = kf*w/(k*x_f); J_D is the largest dimensionless productivity index",
+  "inferred": "The article does not state the pressure of J_D. J_D = q*mu/(2*pi*k*h*(mean pressure - bottomhole pressure)) is inferred from its Dietz shape factors in equation A6 and confirmed by evaluation/evaluate_fractured_rectangle.py",
+  "optimum": [
+    {"ye_over_xe": 1.0, "a": 17.2, "b": 54.5, "c": 52.5, "d": 16.9},
+    {"ye_over_xe": 0.7, "a": 17.4, "b": 55.5, "c": 53.3, "d": 16.9},
+    {"ye_over_xe": 0.5, "a": 21.4, "b": 54.3, "c": 56.3, "d": 16.9},
+    {"ye_over_xe": 0.25, "a": 38.3, "b": 46, "c": 71.1, "d": 15.84}
+  ],
+  "common": {"a_prime": 10, "b_prime": 36, "c_prime": 33}
+}

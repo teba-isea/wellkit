@@ -113,14 +113,6 @@ for name, args, options in requests:
     reply = wellkit.call("reservoir." + name, json.loads(json.dumps(request)))
     assert reply["ok"], reply
     assert serialize.from_dict(reply["result"]) == direct, name
-for neighbour in ("FracturedRectangle", "HorizontalPartial"):
-    try:
-        getattr(reservoir, neighbour)
-    except wellkit.ExperimentalWarning:
-        pass
-    else:
-        raise AssertionError(neighbour)
-    break
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 

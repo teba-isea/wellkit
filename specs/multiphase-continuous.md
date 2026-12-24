@@ -2,8 +2,8 @@
 
 Status: `forecast_oil_continuous` and `forecast_gas_continuous` in
 `wellkit.multiphase` are stable in Python and `wellkit.call`, with
-`ConstantRatio` ratios, with or without a
-[`ForecastClock`](production-clock.md#forecast). `PowerRatio` and THM primary curves are experimental.
+`ConstantRatio` or `PowerRatio` ratios, with or without a
+[`ForecastClock`](production-clock.md#forecast). THM primary curves are experimental.
 
 ## Model and sources
 
@@ -54,7 +54,7 @@ to use the supplied ratio and the realized primary volume for that month.
 - `ConstantRatio(kind, value)`, the record of the monthly forecasts, is a
   finite nonnegative ratio that holds at every instant.
 - `PowerRatio(kind, origin, anchor_days, value, early_slope, late_slope,
-  minimum=0, maximum=None)` is experimental. It defines
+  minimum=0, maximum=None)` defines
   $R(t)=\operatorname{clip}(C(t/t_a)^m,R_{\min},R_{\max})$.
   Here $t$ is elapsed calendar days since the date `origin`, $t_a>0$ is the
   anchor age, and $C>0$ is its value within the bounds. The early slope applies
@@ -116,7 +116,7 @@ basis. It supplies no statistical interval, phase behavior or economics.
 | `invalid_ratio`, `incompatible_ratio`, `ratio_domain` | Invalid ratio, incorrect kind, or nonpositive start age |
 | `invalid_availability`, `invalid_rate_limit` | Invalid scenario fraction or capacity limit |
 | `invalid_clock`, `invalid_clock_age` | Invalid clock |
-| `experimental_operation` | `wellkit.call` with `PowerRatio` or a THM curve |
+| `experimental_operation` | `wellkit.call` with a THM curve |
 | `numeric_range`, `integration_limit` | Range or resolution failure |
 
 ## Evidence
@@ -149,16 +149,31 @@ through both forecasts, in
 `ArpsProfile`, `ProductionCurve` and the other curves are checked against their
 own public `volume` methods.
 
-`PowerRatio` stays experimental. [API stability](../docs/stability.md) asks for
-a published solved case, and none was found for a ratio that grows with time.
-Its integral agrees with two analytic solutions (constant and exponential
-primary rate, relative error below $10^{-15}$) and, for a harmonic primary
-rate, with an independent quadrature to the same level. petbox-dca 2.3.1 is a
-second library; its numbers are program output from the evidence run of this
-change's plan, not a publication: for 1,000 bbl/d, 50 %/year, b = 1,
-GOR 1.2 to day 180 and then slope 0.6, it gives 301,709.964 scf for days 31 to
-365 and 973,145.109 scf for days 31 to 1,095, and Wellkit gives 301,709.982
-and 973,145.216, about $10^{-7}$ above. The quadrature agrees with Wellkit.
+`PowerRatio`: the ratio is a definition and the volume is the integral of its product with the
+primary rate, so the [stability policy](../docs/stability.md#evidence) accepts cases worked by hand
+with a source for the definition. The source is the documentation and code of petbox-dca linked
+above, which name Fulford (2018). The paper itself was not read. No published case with a
+printed answer was found for a ratio that changes with time.
+[Eleven cases](cases/power-ratio.json) have their arithmetic written out: slopes of 0.5, 1 and -1,
+each limit alone, two slopes, all five parts of the law in one month, zero slopes, a primary rate
+that halves, a gas primary with CGR and WGR, and an outage under each clock.
+[The evaluator](../evaluation/evaluate_ratio_waterflood_promotion.py) runs them through
+`wellkit.call` to a relative $10^{-11}$. Two more integrals, with a constant and an exponential
+primary rate, agree with the incomplete gamma function in
+[tests/test_multiphase_continuous.py](../tests/test_multiphase_continuous.py).
+
+[A comparison on the same cases](../evaluation/compare_power_ratio.py), run on 2026-12-24:
+
+- petbox-dca 2.3.1 (MIT) has the same law and both limits, and refuses a slope above 1. It
+  integrates numerically and differs from the hand values by up to $8\times 10^{-7}$. Wellkit
+  differs by less than $2\times 10^{-15}$.
+- pyResToolbox 3.10.3 (GPL-3.0, only called) has a power law of time with one slope and no limits.
+  It multiplies each step's primary volume by the mean of the ratio at its two ends. The error
+  is up to $8\times 10^{-5}$ with steps of one day and $1.2\times 10^{-3}$ with steps of four.
+- Neither ages the ratio by days on production.
+
+The forecast does not fit the slopes, does not say whether the ratio will keep its trend, and does
+not report when a limit acts. With `maximum=None` a rising ratio has no limit.
 
 ## Independent expectations
 

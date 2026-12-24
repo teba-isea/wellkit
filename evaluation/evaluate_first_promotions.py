@@ -225,12 +225,6 @@ def check_forecast_clock():
         "clock": to_dict(production_clock.ForecastClock("calendar", interruptions=outage))})
     assert isclose(gas.rows[0].condensate.volume, 152, rel_tol=1e-12)
 
-    # A power ratio stays experimental, with a clock too.
-    power = {"wellkit": "0", "type": "multiphase.PowerRatio", "data": {}}
-    refused = call("multiphase.forecast_oil_continuous", request | {
-        "gor": power, "clock": to_dict(production_clock.ForecastClock("calendar"))})
-    assert refused["error"]["code"] == "experimental_operation"
-
 
 def main():
     check_pcp()

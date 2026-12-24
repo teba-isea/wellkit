@@ -15,7 +15,7 @@ weight) pairs, exactly one per usable month in that window, before any
 `latest_peak` trim. A weight is finite and 0 or more; 0 excludes the month and
 None means all 1. The loss is `sum(w_i L(r_i))` with the weights as given. The
 solver scales them to a mean of 1 and the reported objectives are scaled back.
-`start_rule="latest_peak"` is experimental.
+`start_rule="latest_peak"` is [deprecated](../docs/stability.md#deprecated-decline-options): pass `start`.
 
 For `b_bounds` with the ordinary loss, the 95 % profile interval of b is the one
 of the [rate-time fits](decline-rate-time-refinement.md): refit q0 and D with b
@@ -23,7 +23,7 @@ held and keep every b whose weighted sum of squares stays within
 `loss (1 + F(0.95; 1, n-3) / (n-3))`. A model is returned only when no parameter
 rests on a bound and the interval reaches neither b bound. It assumes
 independent errors of equal variance after weighting. With `soft_l1` and free b,
-which is experimental, no interval is computed.
+which is deprecated, no interval is computed.
 
 ### Evidence
 

@@ -151,13 +151,9 @@ def test_call_and_json_round_trip_match_the_direct_result(operation):
     assert loads(dumps(direct)) == direct
 
 
-@pytest.mark.parametrize("options", [
-    {"method": "soft_l1", "loss_scale_bbl_day": 2.0},
-    {"method": "ransac",
-     "ransac": decline.RansacControls(seed=1, threshold_bbl_day=1.0, trials=4)},
-])
-def test_call_rejects_the_experimental_methods(options):
-    points, arguments = sensitivity(0.5, 0.843e6, **options)
+def test_call_rejects_ransac():
+    points, arguments = sensitivity(0.5, 0.843e6, method="ransac",
+                                    ransac=decline.RansacControls(seed=1, threshold_bbl_day=1.0, trials=4))
     request = {key: value if type(value) in (int, float) else wire(value)
                for key, value in {"points": points, **arguments}.items()}
     error = call("decline.eur_sensitivity", request)["error"]

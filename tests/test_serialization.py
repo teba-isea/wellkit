@@ -18,7 +18,9 @@ from wellkit import (fluids,
 )
 from wellkit._registry import OPERATIONS
 from wellkit.serialize import _export
-from wellkit import diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, well
+from wellkit import (
+    diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, waterflood, well,
+)
 
 from .test_call import REQUESTS
 
@@ -154,13 +156,22 @@ DISK = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=10, viscosity_p
                               well_radius_m=0.1, drainage_radius_m=500, skin=0)
 SLABS = reservoir.FracturedSlabs(permeability_m2=1e-15, area_per_side_m2=4000,
                                  half_width_m=200, viscosity_pa_s=0.001)
+FRACTURED = reservoir.FracturedRectangle(
+    permeability_m2=1e-14, fracture_conductivity_m3=1e-12, half_width_m=100, half_length_m=80,
+    thickness_m=10, viscosity_pa_s=0.001)
+HORIZONTAL = reservoir.HorizontalWell(
+    permeability_x_m2=1e-13, permeability_y_m2=2e-13, permeability_z_m2=1e-14, viscosity_pa_s=0.001,
+    box_x_m=800, box_y_m=600, thickness_m=20, well_length_m=400, well_radius_m=0.1, well_x_m=350,
+    well_y_m=280, well_z_m=8)
 SAMPLES = (
-    DISK, SLABS,
+    DISK, SLABS, FRACTURED, HORIZONTAL,
     PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED,
     fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012, pressure_psia=2000,
                                temperature_f=220),
     fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65),
     fluids.gas_from_gravity(gas_specific_gravity=0.75, pressure_psia=2000, temperature_f=180),
+    fluids.sour_gas(gas_specific_gravity=0.75, co2_mole_fraction=.04, h2s_mole_fraction=.06,
+                    n2_mole_fraction=.01, pressure_psia=2000, temperature_f=180),
     fluids.water_saturated_volumetrics_mccain(temperature_f=150, pressure_psia=2000,
                                               salinity_weight_percent=5),
     WATER, WATER.equilibrium,
@@ -298,6 +309,7 @@ _BLEND = diluent.diluent_for_api(**REQUESTS["diluent.diluent_for_api"])
 _NET_CRUDE = diluent.net_crude(**REQUESTS["diluent.net_crude"])
 _BLEND_VISCOSITY = diluent.blend_viscosity(**REQUESTS["diluent.blend_viscosity"])
 _VISCOSITY_DOSE = diluent.diluent_for_viscosity(**REQUESTS["diluent.diluent_for_viscosity"])
+_FLOOD = waterflood.linear_waterflood(**REQUESTS["waterflood.linear_waterflood"])
 _AVAILABILITY = clock.MonthlyAvailability(START, 0.5)
 _OUTAGE = clock.Interruption(START, END)
 SAMPLES += (
@@ -308,6 +320,9 @@ SAMPLES += (
     pcp.curve_rate(**REQUESTS["pcp.curve_rate"]),
     _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
     _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
+    REQUESTS["waterflood.linear_waterflood"]["relative_permeability"][0],
+    _FLOOD, _FLOOD.points[0], _FLOOD.breakthrough_pore_volumes,
+    mp.PowerRatio("GOR", START, 45, 600, -0.3, 0.7, 500, 900),
     _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
     _HALL_PLOT, _HALL_PLOT.points[0],
     diagnostics.hall_slope(**REQUESTS["diagnostics.hall_slope"]),
@@ -371,17 +386,18 @@ SAMPLES += (
 )
 
 
+_THM_ENDS = (d.THMHyperbolicTerminal(at_days=400, b=.3), d.THMExponentialTerminal(annual_tangent=.08))
+SAMPLES += (*_THM_ENDS, d.SegmentedTHM(q0_bbl_day=500, decline_per_day=.013, final_b=.75, telf_days=25.125,
+                                       terminal=_THM_ENDS[0]))
+
+
 # These public experimental records belong to the Python API only.
 PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "decline.SegmentedTHM",
     "decline.SmoothTHM",
-    "decline.THMExponentialTerminal",
-    "decline.THMHyperbolicTerminal",
     "fluids.HeavyOilState",
-    "fluids.SourGasState",
     "pcp.CurveBalance",
     "pcp.OperatingCheck",
     "pcp.ReadingEffect",

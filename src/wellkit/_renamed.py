@@ -16,12 +16,12 @@ _UNIT_CHANGES = {
 }
 
 
-def _deprecated(old: str, new: str) -> None:
+def _deprecated(old: str, new: str, stacklevel: int = 3) -> None:
     # PseudocriticalProperties.temperature_rankine stays in degR, so it needs no note.
     changes = old in _UNIT_CHANGES and not new.endswith("_r")
     note = f" ({_UNIT_CHANGES[old]})" if changes else ""
     warn(f"{old} is deprecated and will be removed in the next minor release; use {new}{note}",
-         DeprecationWarning, stacklevel=3)
+         DeprecationWarning, stacklevel=stacklevel)
 
 
 def _renamed_arguments(**names: tuple[str, Callable[[Any], Any] | None],

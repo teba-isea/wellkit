@@ -23,8 +23,8 @@ class Option:
     """An experimental option of a stable operation, which ``wellkit.call`` refuses.
 
     ``find`` takes the JSON request and returns the field and value that select the option, or
-    None. ``scope`` is its row in docs/stability.md. ``records`` are the experimental records that
-    only this option brings in. ``find=None`` leaves the refusal to the codec, which does not know
+    None. ``scope`` is its row in docs/stability.md. ``records`` are the records that only this
+    option brings in, experimental unless STABLE_RECORDS names them. ``find=None`` leaves the refusal to the codec, which does not know
     those records and answers ``invalid_envelope``. ``decoded`` waits until every argument has been
     read, so an unreadable argument is reported first.
     """
@@ -104,13 +104,6 @@ def _soft_free_b(field):
     return find
 
 
-def _soft_transformed(request):
-    options = request.get("options")
-    if _kind(options) == "decline.TransformedRateOptions" and _data(options).get("method") == "soft_l1":
-        return "options.method", "soft_l1 transformed rates"
-    return None
-
-
 def _candidates(request):
     candidates = request.get("candidates")
     return enumerate(candidates if type(candidates) is list else ())
@@ -126,21 +119,18 @@ def _candidate_options(request):
         fields = _data(candidate)
         if fields.get("b_grid") is not None:
             return f"candidates[{index}].b_grid", "a grid of b"
-        if found := _soft_transformed(fields) or _soft_free_b("options")(fields):
+        if found := _soft_free_b("options")(fields):
             return f"candidates[{index}].{found[0]}", found[1]
     return None
 
 
 _START_RULE = _given("start_rule", "latest_peak", 'With `start_rule="latest_peak"`')
 _B_GRID = _given("b_grid", "a grid of b", "With `b_grid`")
-_DEAD_OIL_VISCOSITY = _given("dead_oil_viscosity_cp", "a supplied value", "With `dead_oil_viscosity_cp`")
-_SOFT_TRANSFORMED = Option('With transformed rates and `method="soft_l1"`', _soft_transformed)
 _SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("options"))
 _SPEC_SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("spec"))
 _RANSAC = Option('With `method="ransac"`', _method("spec", "ransac"), ("decline.RansacControls",))
-_EUR_METHOD = Option(
-    'With `method="soft_l1"` or `"ransac"`', _method("options", "soft_l1", "ransac"),
-    ("decline.RansacControls",), "only method='ordinary' has a stable call contract", decoded=True)
+_EUR_RANSAC = Option('With `method="ransac"`', _method("options", "ransac"), ("decline.RansacControls",),
+    "method='ransac' has no stable call contract. Use 'ordinary' or 'soft_l1'", decoded=True)
 _FREE_B = Option(
     "With a free b (`b=None`)", _free_b,
     message="experimental_operation: b = null (free b) has no stable call contract. "
@@ -148,7 +138,7 @@ _FREE_B = Option(
 _DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
     "decline.DuongRateCandidate", "decline.DuongRateFit", "decline.DuongRateOptions"))
 _CANDIDATE_OPTIONS = Option(
-    "With a candidate that uses `b_grid`, transformed `\"soft_l1\"` or `\"soft_l1\"` with `b_bounds`",
+    "With a candidate that uses `b_grid` or `\"soft_l1\"` with `b_bounds`",
     _candidate_options, decoded=True)
 _THM_CURVE = _record(
     ("primary.curve",), "decline.SegmentedTHM", "decline.SmoothTHM",
@@ -157,18 +147,20 @@ _THM_CURVE = _record(
 _PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
-_TRIAL_WELLS = Option(
-    "With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`",
-    None, ("reservoir.FracturedRectangle", "reservoir.HorizontalIsotropic",
-           "reservoir.HorizontalAnisotropic", "reservoir.HorizontalPartial"))
 
 
-def _power_ratio(*fields):
-    return _record(fields, "multiphase.PowerRatio", scope="With `PowerRatio`")
+_FALLBACK_METHOD = Option(
+    'With `method="average"`, `"auto"` or `"fixed"`',
+    lambda request: ("method", request["method"]) if request.get("method") in ("average", "auto", "fixed") else None,
+    ("production.AverageParts",))
+_STARTING_RATE_RANGE = _given("starting_rate_range", "a supplied value", "With `starting_rate_range`")
 
+# Stable records that no stable operation takes or returns yet. Python code calls their methods.
+STABLE_RECORDS = ("decline.SegmentedTHM", "decline.THMExponentialTerminal",
+    "decline.THMHyperbolicTerminal")
 
 # Experimental records that have a JSON form. A minor release may stop loading their files.
-SAVED_TRIALS = ("decline.RansacControls", "production.MonthlyFallbackForecast", "sweep.Anisotropic")
+SAVED_TRIALS = ("decline.RansacControls", "sweep.Anisotropic")
 
 _MONTHLY_MODELS = ("decline.Exponential", "decline.WeightedExponential", "decline.Hyperbolic",
     "decline.FreeB")
@@ -181,8 +173,8 @@ _REDUCTIONS = ("series.Sum", "series.Mean", "series.Min", "series.Max", "series.
     "series.Last", "series.Variance", "series.StandardDeviation", "series.AbsoluteDeviation")
 _GAS_FACTORS = ("fluids.FreeGasVolumeFactor", "fluids.GasFormationVolumeFactor",
     "fluids.GravityGasState")
-_WELLS = ("reservoir.VerticalRectangle", "reservoir.VerticalDisk", "reservoir.FracturedSlabs",
-    "reservoir.ConstantProductivity")
+_WELLS = ("reservoir.VerticalRectangle", "reservoir.VerticalDisk", "reservoir.HorizontalWell",
+    "reservoir.FracturedSlabs", "reservoir.FracturedRectangle", "reservoir.ConstantProductivity")
 _HISTORY_ROWS = ("production_clock.MonthlyHistoryRow", "production_clock.IntervalHistoryRow",
     "series.Period")
 
@@ -201,11 +193,9 @@ OPERATIONS: dict[str, Operation] = {
         "decline.ForecastRow", "decline.MonthlyVolume"),
     "production.forecast_monthly_with_availability": stable(*_MONTHLY_FITS, "AvailabilityForecast",
         "AvailabilityVolume", "MonthlyForecast", "ScenarioVolume", "decline.ForecastRow"),
-    "production.forecast_monthly_with_fallback": trial("AssumedDeclineForecast", "AverageParts",
-        "ModularMonthlyForecast", "MonthlyExponential", "MonthlyFallbackForecast",
-        "MonthlyFitDiagnostics", "MonthlyObjective", "MonthlyTHM", "MonthlyWindow",
-        "PersistenceForecast", "PersistenceRow", "ScenarioVolume", "THMRecipeP",
-        "decline.ForecastRow", "decline.MonthlyVolume"),
+    # Another method behind "recommended" raises this contract.
+    "production.forecast_monthly_with_fallback": stable("MonthlyFallbackForecast", "ScenarioVolume",
+        "decline.MonthlyVolume", refuses=(_FALLBACK_METHOD, _STARTING_RATE_RANGE)),
     "production.persist_monthly": stable("PersistenceForecast", "PersistenceRow",
         "decline.MonthlyVolume"),
     "production.project_monthly_from_recent_rates": stable("ScenarioVolume",
@@ -220,13 +210,12 @@ OPERATIONS: dict[str, Operation] = {
     "decline.convert_decline": stable(),
     "decline.effective_to_nominal": stable(),
     "decline.eur_sensitivity": stable("Arps", "EURScenario", "EURSensitivity", "RatePoint",
-        "RateTimeOptions", "WindowedRateTimeFit", refuses=(_EUR_METHOD,)),
+        "RateTimeOptions", "WindowedRateTimeFit", refuses=(_EUR_RANSAC,)),
     "decline.fit_cumulative_time": stable("Arps", "CumulativeTimeFit", "CumulativeTimePoint",
         "FreeBEvidence", refuses=(_FREE_B,)),
     "decline.fit_interval_rate": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "IntervalRateFit", "IntervalRateObservation", "RateTimeOptions",
-        "production_clock.IntervalReport", "series.Period", refuses=(_SOFT_TRANSFORMED,
-        _SOFT_FREE_B)),
+        "production_clock.IntervalReport", "series.Period", refuses=(_SOFT_FREE_B,)),
     "decline.fit_late": stable("FreeBEvidence", "FreeBLateFit", "LateBDF", "LateFit", "LateFreeB",
         "RatePoint", "RateTimeFixedB", "RefinementControls"),
     "decline.fit_monthly": stable(*_MONTHLY_MODELS, *_MONTHLY_FITS),
@@ -235,7 +224,7 @@ OPERATIONS: dict[str, Operation] = {
     "decline.fit_monthly_rate_window": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateTimeOptions", "TransformedRateOptions",
         "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_START_RULE, _B_GRID,
-        _SOFT_TRANSFORMED, _SOFT_FREE_B)),
+        _SOFT_FREE_B)),
     "decline.fit_rate_cumulative": stable("CumulativePoint", "RateCumulativeBounds",
         "RateCumulativeFit"),
     "decline.fit_rate_time": stable("Arps", "FreeBEvidence", "FreeBRateTimeFit", "RatePoint",
@@ -293,10 +282,10 @@ OPERATIONS: dict[str, Operation] = {
     "fluids.gas_volume_factor_from_z": stable("GasFormationVolumeFactor"),
     "fluids.gas_z_kareem": stable(),
     "fluids.heavy_oil": trial("BlackOil", "HeavyOilState"),
-    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", refuses=(_DEAD_OIL_VISCOSITY,)),
+    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", contract=2),
     "fluids.oil_bubblepoint": stable("BlackOil"),
-    "fluids.oil_dead_viscosity": trial(),
-    "fluids.sour_gas": trial("SourGasState"),
+    "fluids.oil_dead_viscosity": stable(),
+    "fluids.sour_gas": stable("SourGasState"),
     "fluids.water": stable(*_GAS_FACTORS, "WaterEquilibrium", "WaterState"),
     "fluids.water_saturated_volumetrics_mccain": stable("WaterVolumetrics"),
     "fluids.water_solution_gas_mccain": stable(),
@@ -306,17 +295,16 @@ OPERATIONS: dict[str, Operation] = {
     "reservoir.aquifer_response": stable("AquiferResponse", "AquiferSample", "InfiniteAquifer",
         "SealedAquifer"),
     "reservoir.fit": stable(*_WELLS, "CumulativeObservation", "FitProductivityAndStorage",
-        "FitStorage", "PSSState", "PhysicalFit", "PressureObservation", "RateObservation",
-        refuses=(_TRIAL_WELLS,)),
+        "FitStorage", "PSSState", "PhysicalFit", "PressureObservation", "RateObservation"),
     "reservoir.forecast": stable(*_WELLS, "Forecast", "ForecastState", "PressureInterval",
-        "Productivity", refuses=(_TRIAL_WELLS,)),
+        "Productivity"),
     "reservoir.forecast_tabulated": stable("ConstitutivePoint", "TabulatedOptions",
         "VariablePSSResult", "VariablePSSState"),
     "reservoir.gas_material_balance": stable("GasMaterialBalance", "GasMaterialBalancePoint",
         "GasMaterialBalanceRow"),
     "reservoir.oil_material_balance": stable("KnownInflux", "MaterialBalancePoint",
         "MaterialBalanceRow", "OilMaterialBalance", "ScaledInflux"),
-    "reservoir.productivity": stable(*_WELLS, "Productivity", refuses=(_TRIAL_WELLS,)),
+    "reservoir.productivity": stable(*_WELLS, "Productivity"),
     "reservoir.radial_mean_rate": stable("RadialMeanRate"),
     "reservoir.radial_rate": stable("RadialRate"),
     "reservoir.radial_surface_rate": stable("RadialRate", "RadialScales", "RadialSurfaceRate"),
@@ -356,17 +344,17 @@ OPERATIONS: dict[str, Operation] = {
     "multiphase.forecast_gas": stable("ConstantRatio", "GasMonthlyVolume", "GasStandard",
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume"),
     "multiphase.forecast_gas_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
-        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PrimaryCurve",
+        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_power_ratio("cgr", "wgr"), _THM_CURVE)),
+        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.forecast_oil": stable(*_MONTHLY_FITS, "ConstantRatio", "GasStandard",
         "MonthlyRatio", "MonthlyRatios", "PhaseForecast", "PhaseForecastRow", "PhaseVolume",
         "decline.ForecastRow", "production.AvailabilityForecast", "production.MonthlyForecast",
         "production.ScenarioVolume"),
     "multiphase.forecast_oil_continuous": stable(*_CURVES, "ConstantRatio", "ContinuousForecast",
-        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PrimaryCurve",
+        "GasStandard", "PhaseForecastRow", "PhaseVolume", "PowerRatio", "PrimaryCurve",
         "production_clock.ForecastClock", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", refuses=(_power_ratio("gor", "wor"), _THM_CURVE)),
+        "production_clock.MonthlyAvailability", refuses=(_THM_CURVE,)),
     "multiphase.water_cut": stable(),
     "ratio_fit.compare_monthly_ratio_fits": stable("RatioCandidate", "RatioComparison",
         "RatioCurveOutcome", "RatioEvaluationMonth", "RatioExclusion", "RatioFit",
@@ -425,7 +413,7 @@ OPERATIONS: dict[str, Operation] = {
     "diluent.net_crude": stable("ErrorPart", "NetCrude"),
     "connectivity.fit_connectivity": trial("ConnectivityFit", "HoldoutError", "Injector",
         "PairConnectivity", "Producer", "ProducerFit"),
-    "waterflood.linear_waterflood": trial("FloodEstimate", "FloodPoint", "LinearWaterflood",
+    "waterflood.linear_waterflood": stable("FloodEstimate", "FloodPoint", "LinearWaterflood",
         "RelativePermeabilityPoint"),
 }
 
@@ -446,7 +434,7 @@ def tier_of(name: str) -> Tier | None:
     """Tier of a public function or record, or None when no entry names it."""
     if name in OPERATIONS:
         return OPERATIONS[name].tier
-    if name in records_of("stable"):
+    if name in records_of("stable") or name in STABLE_RECORDS:
         return "stable"
     refused = (option.records for operation in OPERATIONS.values() for option in operation.refuses)
     return "experimental" if name in records_of("experimental").union(*refused) else None
@@ -454,7 +442,7 @@ def tier_of(name: str) -> Tier | None:
 
 def saved_records() -> frozenset[str]:
     """Full names of the records with a JSON form."""
-    return records_of("stable").union(SAVED_TRIALS)
+    return records_of("stable").union(STABLE_RECORDS, SAVED_TRIALS)
 
 
 # Key of the field metadata that added_later returns.

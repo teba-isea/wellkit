@@ -18,10 +18,14 @@ Composition and impurities are another capability and are not implemented here.
 1. Lee, A.L., Gonzalez, M.H. and Eakin, B.E., *The Viscosity of Natural Gases*, JPT
    18(8), 997–1000 (1966), [DOI](https://doi.org/10.2118/1340-PA).
    The 1966 original was not read. The equations are taken from the authors' own later
-monograph, Gonzalez, M.H., Eakin, B.E. and Lee, A.L., *Viscosity of Natural Gases*,
-Monograph on API Research Project 65 (1970), p. 17, equations 6–9, read in the TAMU
-scan. It is the variant fitted with estimated densities, not equations 2–5 nor the
-9.379 set that circulates under the same name.
+   monograph, Gonzalez, M.H., Eakin, B.E. and Lee, A.L., *Viscosity of Natural Gases*,
+   Monograph on API Research Project 65 (1970), p. 17, equations 6–9, read as a page image on
+   2026-12-24 in the Texas A&M
+   [public course archive](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_24A/P324_24A_Web_Reference/Refs_PVT_%28v20230618%29.zip),
+   file `[1970]_(PVT)_API_65_(Lee_Gonzalez_Eakin)_Viscosity_of_Natural_Gases.pdf`, PDF page 17.
+   It is the variant fitted with estimated densities, not equations 2–5.
+   Which set the 1966 paper prints is not settled: source 2 credits the 9.379 set to it. The
+   name `lee_gonzalez_eakin_1966` in results means the set of the monograph.
 2. Londono, Archer and Blasingame, *Simplified Correlations for Hydrocarbon Gas
    Viscosity and Gas Density*, SPE 75721 (2002),
    [TAMU original](https://blasingame.engr.tamu.edu/0_TAB_Public/TAB_Publications/SPE_075721_%28Londono%29_Gas_Density_y_Viscosity.pdf),
@@ -98,6 +102,33 @@ the heaviest (values computed here), written to one decimal without leaving eith
 gas out. Density is an input and must only be positive: it follows from p, T and M,
 and the monograph tabulates from below 0.01 up to 0.3660 g/cm³. Range checks do not
 certify phase stability, and the caller establishes a dry, sweet gas.
+
+### Accuracy against measurements that are not in the fit
+
+Methane with 5 % propane ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1021/je500857w.html), 13
+points) and with 5 % n-butane ([NIST ThermoML](https://trc.nist.gov/ThermoML/10.1021/acs.jced.5b00635.html),
+39 points): 52 points of 395–4517 psia and
+100–303 °F, with the density that `gas_from_gravity` computes. Percent, calculated minus measured.
+The numbers come from a separate study of 2026-12-24; no script in this repository repeats them.
+
+| Points | Number | This set: mean, worst | The 9.379 set: mean, worst |
+| --- | --- | --- | --- |
+| All | 52 | +0.9, −5.2 | +3.2, +6.6 |
+| 100 to 1000 psia | 6 | +2.3, +3.8 | +2.3, +3.6 |
+| 1000 to 3000 psia | 22 | +1.6, +4.5 | +3.3, +4.7 |
+| 3000 to 5000 psia | 24 | −0.2, −5.2 | +3.2, +6.6 |
+| 100 to 160 °F | 18 | −1.3, −5.2 | +2.0, +3.6 |
+| 160 to 250 °F | 25 | +1.2, +3.4 | +3.3, +4.3 |
+| 250 to 340 °F | 9 | +4.1, +4.8 | +5.1, +6.6 |
+
+On the same points pyResToolbox 3.10.3, which uses the 9.379 set, has mean +2.5 and worst +6.1, and
+bluebonnet 0.2.2, with another equation, −12.5 and −29.2.
+
+**Above about 4500 psia, or for gas heavier than 18.2 g/mol, the accuracy is not settled.** On
+the authors' own gas of 22.31 g/mol at 100 °F this set is 6.9 % low at 3000 psia and 7.0 % low at 8000
+psia, where the 9.379 set is 1.4 and 0.4 % low. Those are few values, and the tables do not say
+which were measured. The coefficients stay as they are: inside the measured range this set is
+closer, and the evidence for the other is outside it.
 
 Empirical fit uncertainty is not confused with computation tolerance. Published
 precision for specific mixtures is not promised for a new sample.

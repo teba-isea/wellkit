@@ -5,9 +5,10 @@
 The API is `wellkit.decline.fit_rate_time(points, options, *, origin,
 start=None, stop=None, weights=None, b=None, b_bounds=None)` with a
 `RateTimeOptions`. It is stable with `method="ordinary"`, and with `"soft_l1"`
-for a declared b; `"ransac"`, and `"soft_l1"` with `b_bounds`, are experimental.
+for a declared b; `"ransac"`, and `"soft_l1"` with `b_bounds`, are
+[deprecated](../docs/stability.md#deprecated-decline-options).
 It returns `RateTimeResidualFit`. `eur_sensitivity`
-is stable with `method="ordinary"`.
+is stable with `method="ordinary"` and `"soft_l1"`.
 
 ```python
 options = RateTimeOptions(
@@ -68,8 +69,8 @@ bounds and keeps the best. `status` is `"converged"`, or `"bound_limited"` or
 `"b_unidentified"` with `model` None. The result carries the candidate and the
 approximate 95 % interval of b in `free_b`; status, equation, source and limits
 are in the [API reference](../docs/python-api/decline.md#free-b). The sum of
-squares there is the weighted one. With `soft_l1` and free b the status is
-experimental: the fit is refitted at the two b bounds and each must raise the
+squares there is the weighted one. With `soft_l1` and free b, which is
+deprecated, the fit is refitted at the two b bounds and each must raise the
 objective by more than `4 σ² / sqrt(1 + (σ/s)²) * n/(n - 3)` times the mean
 weight of the fitted points, with `σ = 1.4826 median|r|`. No published rule
 supports this, so no interval is reported and `wellkit.call` rejects it.
@@ -150,9 +151,11 @@ range. The range has no probability or confidence interpretation.
 ### Stable scope, evidence and uncertainty
 
 `wellkit.call("decline.eur_sensitivity", request)` is method contract version 1.
-It accepts `method="ordinary"`. A request with `"soft_l1"` or `"ransac"` is
-rejected with `experimental_operation`, field `options.method`. Those two
-methods stay experimental in `eur_sensitivity`.
+It accepts `method="ordinary"` and `"soft_l1"`. A request with `"ransac"` is
+rejected with `experimental_operation`, field `options.method`. Each scenario is
+the stable `fit_rate_time` with that declared b, so `"soft_l1"` needs no other
+evidence of its own. The [evaluator](../evaluation/evaluate_decline_promotion.py)
+checks that the two agree.
 
 The rate law and the remaining volume are exact Arps relations
 ([Arps, 1945](https://doi.org/10.2118/945228-G)). The fit is a bounded

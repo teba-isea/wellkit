@@ -272,8 +272,8 @@ with warnings.catch_warnings():
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     fit = decline.fit_cumulative_time(points, b=None, **options)
-assert [item.category for item in caught] == [ExperimentalWarning], caught
-assert "fit rates" in str(caught[0].message) and caught[0].filename == "<string>", caught[0]
+assert sorted(item.category.__name__ for item in caught) == ["DeprecationWarning", "ExperimentalWarning"], caught
+assert {item.filename for item in caught} == {"<string>"}, caught
 assert fit.status == "converged"
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
@@ -323,7 +323,7 @@ with warnings.catch_warnings():
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     decline.fit_rate_time(points, options, origin=day(0), b_bounds=(0, 1))
-assert [item.category for item in caught] == [ExperimentalWarning], caught
+assert sorted(item.category.__name__ for item in caught) == ["DeprecationWarning", "ExperimentalWarning"], caught
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 

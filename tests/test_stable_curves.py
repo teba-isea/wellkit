@@ -212,12 +212,7 @@ for curve in curves:
     assert call("decline.forecast",
                 {"curve": to_dict(curve), "as_of": "2001-01-31", "months": 1})["ok"]
 for curve in curves[2:]:
-    try:
-        curve.rate_at_age(2)
-    except ExperimentalWarning:
-        pass
-    else:
-        raise AssertionError("fractional ages stay experimental")
+    assert curve.volume_between_ages(0, 2) == curve.cumulative_at_age(2) > curve.rate_at_age(2)
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
