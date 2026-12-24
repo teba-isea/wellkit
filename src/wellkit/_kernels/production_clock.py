@@ -127,7 +127,16 @@ class Interruption:
 
 @dataclass(frozen=True)
 class ForecastClock:
-    """Age basis, future operations and explicit productive ages at issue."""
+    """A declared scenario of future operation for the continuous forecasts.
+
+    ``monthly`` gives the fraction of each day on, one value per forecast month, or
+    ``interruptions`` the dates off; give at most one. With ``mode="calendar"`` the curves age
+    every day, on or off. With ``"productive"`` they age only while on, from the productive ages
+    you give, in days: ``primary_active_days`` from the primary curve's anchor or schedule start.
+    ``hydrocarbon_active_days`` and ``water_active_days`` are ages of a ``PowerRatio``, which is
+    experimental; leave them None with constant ratios. The clock does not predict downtime or
+    model restarts, and the forecast result does not record it.
+    """
 
     mode: Literal["calendar", "productive"]
     monthly: tuple[MonthlyAvailability, ...] | None = None

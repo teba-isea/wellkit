@@ -84,6 +84,8 @@ class IntakeFluid:
     ``free_gas_bbl_per_stb_oil`` is the volume of free gas that goes through the pump, at intake
     conditions, for each stock tank barrel of oil: what is left after dissolved gas and after
     the share that separates into the annulus. Use 0 when no free gas goes through the pump.
+    ``intake_pressure_psia`` is the pressure at which these values hold.
+    ``volumetric_efficiency`` does not use it; ``operating_check`` reads its table by it.
     """
 
     intake_pressure_psia: float

@@ -48,6 +48,9 @@ def check_pcp():
             "eccentricity_mm", "rotor_diameter_mm", "stator_pitch_mm", "radial_clearance_mm")})
         if "volume_per_revolution_cm3" in geometry:
             printed(geometry["volume_per_revolution_cm3"], pump.volume_per_revolution_cm3)
+            # 42 US gallons of 231 cubic inches is 0.158987294928 m3.
+            printed(geometry["displacement_m3_per_d_per_rpm"],
+                    pump.displacement_bbl_day_per_rpm * 0.158987294928)
             continue
         # A measured rate over the displaced rate, as the paper reports efficiency.
         fluid = survives(pcp.IntakeFluid(1000, 1, 1, 0))
@@ -97,6 +100,23 @@ def check_diluent():
             "target_api": api(shared["target_kg_m3"]), "volume_method": "api_12_3"})
         printed((row["diluent_m3"], shared["tolerance_m3"]),
                 result.diluent_per_crude * shared["crude_m3"])
+
+
+def check_ideal_mixing():
+    # James's volumes with ideal mixing, by hand: 10000 m3 of 845 and 1500 m3 of 645 kg/m3 weigh
+    # 9417500 kg in 11500 m3, and the diluent is 967500 kg of them.
+    for basis, fraction in (("volume", 1500 / 11500), ("mass", 967_500 / 9_417_500)):
+        result = run("diluent.blend_density", {
+            "crude_api": api(845), "diluent_api": api(645), "diluent_fraction": fraction,
+            "fraction_basis": basis, "volume_method": "ideal"})
+        assert isclose(result.blend_specific_gravity * 999.016, 9_417_500 / 11_500)
+        assert isclose(result.diluent_volume_fraction, 1500 / 11500)
+        assert isclose(result.diluent_mass_fraction, 967_500 / 9_417_500)
+        assert result.shrinkage_fraction == 0
+    dose = run("diluent.diluent_for_api", {
+        "crude_api": api(845), "diluent_api": api(645), "target_api": api(9_417_500 / 11_500),
+        "volume_method": "ideal"})
+    assert isclose(dose.diluent_per_crude, 0.15, rel_tol=1e-9)
 
 
 def history(volumes, active):
@@ -215,6 +235,7 @@ def check_forecast_clock():
 def main():
     check_pcp()
     check_diluent()
+    check_ideal_mixing()
     check_chan()
     check_hall()
     check_forecast_clock()
