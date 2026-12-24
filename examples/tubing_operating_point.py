@@ -26,7 +26,7 @@ def outflow(rate, viscosity_factor):
         liquid_volume_factor_bbl_per_stb=1.01, liquid_density_lb_per_ft3=60.5,
         liquid_viscosity_cp=viscosity * viscosity_factor)
         for temperature, viscosity in ((95, 1800), (130, 420)) for pressure in (100, 6000)]
-    return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_per_d=rate,
+    return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_day=rate,
                                   wellhead_pressure_psia=WELLHEAD_PSIA, step_tolerance_psi=TOLERANCE_PSI)
 
 
@@ -39,7 +39,7 @@ for rate in (50, 150, 250, 350, 450):
           f"{middle.gravity_psi:5.0f}  friction {middle.friction_psi:5.0f}  step error "
           f"{middle.step_error_psi:.2g} psi")
 
-tests = [well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_per_d=240, water_cut=0.3,
+tests = [well.WellTest(date=date(2026, 1, 15), liquid_rate_stb_day=240, water_cut=0.3,
                        bottomhole_pressure_psia=700)]
 errors = dict(reservoir_pressure_psia=1150, bubblepoint_pressure_psia=400,
               reservoir_pressure_uncertainty_psi=50, bottomhole_pressure_uncertainty_psi=30,
@@ -56,10 +56,10 @@ bench = tuple(pcp.PumpCurve(viscosity, tuple(
     for viscosity, slip in ((100, 0.03), (1000, 0.01)))
 pump = []
 for added in (0, 500, 1000, 1500, 2000):
-    read = pcp.curve_rate(bench, displacement_bbl_per_d_per_rpm=DISPLACEMENT, speed_rpm=SPEED_RPM,
+    read = pcp.curve_rate(bench, displacement_bbl_day_per_rpm=DISPLACEMENT, speed_rpm=SPEED_RPM,
                           differential_pressure_psi=added, viscosity_cp=420)
     low, high = (rate / INTAKE_BBL_PER_STB
-                 for rate in (read.rate_low_bbl_per_d, read.rate_high_bbl_per_d))
+                 for rate in (read.rate_low_bbl_day, read.rate_high_bbl_day))
     pump.append(tubing.PumpPoint(added, 0.5 * (low + high), low, high))
 
 answer = tubing.operating_points(
@@ -68,10 +68,10 @@ answer = tubing.operating_points(
     inflow_alternatives=tubing.inflow_corners(tests, **errors))
 print(answer.status)
 for point in answer.crossings:
-    print(f"{point.stability}: {point.liquid_rate_stb_per_d:.0f} STB/d of liquid, "
-          f"{point.oil_rate_stb_per_d:.0f} of oil, intake {point.node_pressure_psia:.0f} psia, "
+    print(f"{point.stability}: {point.liquid_rate_stb_day:.0f} STB/d of liquid, "
+          f"{point.oil_rate_stb_day:.0f} of oil, intake {point.node_pressure_psia:.0f} psia, "
           f"pump adds {point.added_pressure_psi:.0f} psi")
 span = answer.declared_range
-print(f"declared errors: {span.liquid_rate_low_stb_per_d:.0f} to "
-      f"{span.liquid_rate_high_stb_per_d:.0f} STB/d over {span.cases} cases, "
+print(f"declared errors: {span.liquid_rate_low_stb_day:.0f} to "
+      f"{span.liquid_rate_high_stb_day:.0f} STB/d over {span.cases} cases, "
       f"{span.cases_without_stable_crossing} without a stable crossing")

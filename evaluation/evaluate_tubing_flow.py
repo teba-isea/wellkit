@@ -47,7 +47,7 @@ def crude(case, pressure):
     """Standing for solution gas and volume, Beggs and Robinson for viscosity."""
     api = 141.5 / case["oil_gravity"] - 131.5
     temperature, gravity = case["temperature_degf"], case["gas_gravity"]
-    ratio = case["gas_rate_mscf_per_d"] * 1000 / case["oil_rate_stb_per_d"]
+    ratio = case["gas_rate_mscf_per_d"] * 1000 / case["oil_rate_stb_day"]
     dissolved = min(ratio, gravity * ((pressure / 18.2 + 1.4)
                                       * 10**(0.0125 * api - 0.00091 * temperature))**1.2048)
     volume = 0.9759 + 0.00012 * (dissolved * (gravity / case["oil_gravity"])**0.5
@@ -80,7 +80,7 @@ def wellkit_errors():
                 for p in (base, 10 * base)]
             result = tubing.tubing_pressure(
                 [tubing.Station(0, 0, 60), tubing.Station(AIR_WATER_FT, AIR_WATER_FT, 60)],
-                [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_per_d=rate,
+                [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_day=rate,
                 wellhead_pressure_psia=base, step_tolerance_psi=1e-4, outside_gas_evidence="report")
             drop = result.bottom_pressure_psia - base
             errors.append(drop / AIR_WATER_FT * PA_PER_PSI / M_PER_FT / 1000 / measured - 1)
@@ -106,7 +106,7 @@ def wellkit_errors():
             [tubing.Station(0, 0, temperature),
              tubing.Station(length, length * cos(radians(well["inclination_deg"])), temperature)],
             [tubing.TubingSection(length, CASES["forties_wells"]["inner_diameter_in"], 0.0006)],
-            points, liquid_rate_stb_per_d=well["oil_rate_stb_per_d"],
+            points, liquid_rate_stb_day=well["oil_rate_stb_day"],
             wellhead_pressure_psia=well["outlet_psia"], step_tolerance_psi=0.1,
             outside_gas_evidence="report")
         measured = well["inlet_psia"] - well["outlet_psia"]
@@ -128,7 +128,7 @@ def smooth_pipe():
         result = tubing.tubing_pressure(
             [tubing.Station(0, 0, 70), tubing.Station(10, 0, 70)],
             [tubing.TubingSection(10, inner, 0)], fluid,
-            liquid_rate_stb_per_d=velocity * area_ft2(inner) * 86400 / FT3_PER_BBL,
+            liquid_rate_stb_day=velocity * area_ft2(inner) * 86400 / FT3_PER_BBL,
             wellhead_pressure_psia=100, step_tolerance_psi=1e-6)
         errors.append(result.friction_psi * PA_PER_PSI
                       / (10 * M_PER_FT * case["pressure_drop_pa_per_m"]) - 1)
@@ -142,7 +142,7 @@ def smooth_pipe():
             [tubing.Station(0, 0, 70), tubing.Station(10, 0, 70)],
             [tubing.TubingSection(10, inner, inner / (2 * ratio))],
             [tubing.FluidPoint(70, p, 1, density, viscosity) for p in (1, 1000)],
-            liquid_rate_stb_per_d=velocity * area_ft2(inner) * 86400 / FT3_PER_BBL,
+            liquid_rate_stb_day=velocity * area_ft2(inner) * 86400 / FT3_PER_BBL,
             wellhead_pressure_psia=100, step_tolerance_psi=1e-6)
         drop = density * velocity**2 * 10 / (2 * 32.174 * inner / 12) / 144
         errors.append(result.friction_psi / drop / (10**log_factor / 100) - 1)
@@ -171,14 +171,14 @@ def heavy_oil_steps():
     print("Synthetic heavy oil, 300 STB/d, 3.5 in")
     for tolerance in (1.0, 0.01):
         result = tubing.tubing_pressure(
-            stations, [tubing.TubingSection(4500, 3.5, 0.002)], fluid, liquid_rate_stb_per_d=300,
+            stations, [tubing.TubingSection(4500, 3.5, 0.002)], fluid, liquid_rate_stb_day=300,
             wellhead_pressure_psia=150, step_tolerance_psi=tolerance)
         actual = abs(result.friction_psi - exact)
         print(f"  tolerance {tolerance:g} psi: friction {result.friction_psi:.3f} psi, reported "
               f"step error {result.step_error_psi:.2g} psi, true error {actual:.2g} psi")
         assert actual <= tolerance
     rods = tubing.tubing_pressure(
-        stations, [tubing.TubingSection(4500, 3.5, 0.002, 1.0)], fluid, liquid_rate_stb_per_d=300,
+        stations, [tubing.TubingSection(4500, 3.5, 0.002, 1.0)], fluid, liquid_rate_stb_day=300,
         wellhead_pressure_psia=150, step_tolerance_psi=0.01)
     print(f"  with a centred rod of 1 in: friction {rods.friction_psi:.1f} psi, "
           f"{rods.friction_psi / exact:.2f} times")
@@ -208,7 +208,7 @@ def switching_steps(wells):
         def solve(tolerance, depths):
             return tubing.tubing_pressure(
                 [tubing.Station(md, rise * md, 100) for md in depths],
-                [tubing.TubingSection(depth, inner, 0.0018)], fluid, liquid_rate_stb_per_d=rate,
+                [tubing.TubingSection(depth, inner, 0.0018)], fluid, liquid_rate_stb_day=rate,
                 wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance,
                 outside_gas_evidence="report")
 
@@ -259,7 +259,7 @@ def pyrestoolbox_errors():
         forties = []
         for well in wells["wells"]:
             api = 141.5 / well["oil_gravity"] - 131.5
-            ratio = well["gas_rate_mscf_per_d"] * 1000 / well["oil_rate_stb_per_d"]
+            ratio = well["gas_rate_mscf_per_d"] * 1000 / well["oil_rate_stb_day"]
             gravity, temperature = well["gas_gravity"], well["temperature_degf"]
             tubing = nodal.Completion(segments=[nodal.WellSegment(
                 md=well["length_ft"], id=wells["inner_diameter_in"],
@@ -267,7 +267,7 @@ def pyrestoolbox_errors():
                 tht=temperature, bht=temperature)
             pressure = nodal.fbhp(
                 thp=well["outlet_psia"], completion=tubing, vlpmethod=method, well_type="oil",
-                qt_stbpd=well["oil_rate_stb_per_d"], gor=ratio, wc=0, api=api, gsg=gravity,
+                qt_stbpd=well["oil_rate_stb_day"], gor=ratio, wc=0, api=api, gsg=gravity,
                 sgsp=gravity, rsb=ratio,
                 pb=float(oil.oil_pbub(api=api, degf=temperature, rsb=ratio, sg_g=gravity)))
             forties.append((pressure - well["outlet_psia"])

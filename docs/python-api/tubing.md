@@ -9,7 +9,7 @@ Units are in the names. Pressures are absolute. Depth along the hole (`md_ft`) s
 - `Station` is a depth with its flowing temperature. You declare the temperature: the library calculates no heat loss.
 - `TubingSection` is a length of one diameter and roughness, with an optional centred rod string.
 - `FluidPoint` is the fluid at one temperature and pressure. Give one for every pair of the temperatures and pressures you choose, wide enough to cover the well.
-- `tubing_pressure(stations, sections, fluid, *, liquid_rate_stb_per_d, wellhead_pressure_psia, step_tolerance_psi, outside_gas_evidence=None)` returns `TubingPressure`: the pressure at the lower end, its gravity, friction and acceleration parts, the error of the step and a profile of `ProfilePoint`.
+- `tubing_pressure(stations, sections, fluid, *, liquid_rate_stb_day, wellhead_pressure_psia, step_tolerance_psi, outside_gas_evidence=None)` returns `TubingPressure`: the pressure at the lower end, its gravity, friction and acceleration parts, the error of the step and a profile of `ProfilePoint`.
 
 A blend of oil and diluent enters as the density and viscosity of the blend. An emulsion enters as its own viscosity. The library does not estimate it from the water cut, and that viscosity can be many times that of the oil.
 

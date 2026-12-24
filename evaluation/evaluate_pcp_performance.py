@@ -56,8 +56,8 @@ def check(level_error, speed_error, rate_error, gas_error):
         for n in (100.0, 300.0) for dp in (0.0, 2000.0)))
     return pcp.operating_check(
         intake_pressure_psia=intake_pressure(LEVEL), intake_psi_per_ft_of_level=(
-            CASING_PSIG / 30000 - GRADIENT), displacement_bbl_per_d_per_rpm=DISPLACEMENT,
-        speed_rpm=SPEED, oil_rate_stb_per_d=OIL, water_rate_stb_per_d=WATER, fluid=fluid,
+            CASING_PSIG / 30000 - GRADIENT), displacement_bbl_day_per_rpm=DISPLACEMENT,
+        speed_rpm=SPEED, oil_rate_stb_day=OIL, water_rate_stb_day=WATER, fluid=fluid,
         minimum_intake_pressure_psia=150.0, maximum_intake_gas_fraction=0.4,
         level_uncertainty_ft=level_error, speed_uncertainty_rpm=speed_error,
         rate_uncertainty_fraction=rate_error, gas_fraction_uncertainty=gas_error,
@@ -84,7 +84,7 @@ for effect in result.effects:
 pressure = intake_pressure(LEVEL)
 slip = SLIP_PER_PSI * (DISCHARGE - pressure)
 unexplained = DISPLACEMENT * SPEED - sum(volumes(pressure)) - slip
-assert isclose(result.balance.unexplained_low_bbl_per_d, unexplained, rel_tol=1e-9)
+assert isclose(result.balance.unexplained_low_bbl_day, unexplained, rel_tol=1e-9)
 assert result.balance.status == "closed_by_reading_errors_together"
 print(f"shortfall beyond the curve: {unexplained:.1f} bbl/d, {result.balance.status}")
 assert check(10.0, 1.0, 0.02, 0.01).balance.status == "open_after_reading_errors"
@@ -95,7 +95,7 @@ print(f"with 20 % rate and 0.15 gas errors: {wider.status} {wider.closes_alone}"
 # Leave a tested speed, or one pressure reading, out of the bench table and interpolate it.
 cases = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pcp-performance.json")
                    .read_text(encoding="utf-8"))["bench"]["points"]
-table = {(c["speed_rpm"], c["differential_pressure_psi"]): c["rate_bbl_per_d"] for c in cases}
+table = {(c["speed_rpm"], c["differential_pressure_psi"]): c["rate_bbl_day"] for c in cases}
 for axis, name in ((0, "speed"), (1, "pressure")):
     errors = []
     for (speed, difference), measured in table.items():
@@ -107,8 +107,8 @@ for axis, name in ((0, "speed"), (1, "pressure")):
         others = tuple(pcp.CurvePoint(n, dp, q) for (n, dp), q in table.items()
                        if (n, dp) != (speed, difference) and (axis == 1 or n != speed))
         read = pcp.curve_rate(
-            (pcp.PumpCurve(1.0, others),), displacement_bbl_per_d_per_rpm=3.98, speed_rpm=speed,
-            differential_pressure_psi=difference, viscosity_cp=1.0).rate_low_bbl_per_d
+            (pcp.PumpCurve(1.0, others),), displacement_bbl_day_per_rpm=3.98, speed_rpm=speed,
+            differential_pressure_psi=difference, viscosity_cp=1.0).rate_low_bbl_day
         errors.append(100 * abs(read / measured - 1))
     print(f"{name} left out: largest error {max(errors):.1f} %, {len(errors)} readings")
 
@@ -116,16 +116,16 @@ for axis, name in ((0, "speed"), (1, "pressure")):
 # the rate lost to pressure at 200 rpm compare with inverse viscosity?
 measured = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pcp-performance.json")
                       .read_text(encoding="utf-8"))["measured_bench"]
-pump = measured["displacement_bbl_per_d_per_rpm"]
+pump = measured["displacement_bbl_day_per_rpm"]
 curves = {c["viscosity_cp"]: pcp.PumpCurve(c["viscosity_cp"], tuple(
-    pcp.CurvePoint(r["speed_rpm"], r["differential_pressure_psi"], r["rate_bbl_per_d"])
+    pcp.CurvePoint(r["speed_rpm"], r["differential_pressure_psi"], r["rate_bbl_day"])
     for r in c["readings"])) for c in measured["curves"]}
 
 
 def rate(viscosity, difference):
     return pcp.curve_rate(
-        (curves[viscosity],), displacement_bbl_per_d_per_rpm=pump, speed_rpm=200,
-        differential_pressure_psi=difference, viscosity_cp=viscosity).rate_low_bbl_per_d
+        (curves[viscosity],), displacement_bbl_day_per_rpm=pump, speed_rpm=200,
+        differential_pressure_psi=difference, viscosity_cp=viscosity).rate_low_bbl_day
 
 
 for low, middle, high in ((0.5, 68, 180), (68, 180, 600)):
@@ -140,9 +140,9 @@ for low, middle, high in ((0.5, 68, 180), (68, 180, 600)):
         except WellkitError:
             continue
         compared += 1
-        gap = max(min(ends) - point.rate_bbl_per_d, point.rate_bbl_per_d - max(ends))
+        gap = max(min(ends) - point.rate_bbl_day, point.rate_bbl_day - max(ends))
         if gap > 0:
-            outside.append(100 * gap / point.rate_bbl_per_d)
+            outside.append(100 * gap / point.rate_bbl_day)
     print(f"{middle} cP between {low} and {high}: {len(outside)} of {compared} readings outside,"
           f" by up to {max(outside, default=0):.1f} %")
 for low, high in ((68, 180), (180, 600)):
@@ -157,8 +157,8 @@ water = curves[0.5].points
 
 def on_water(points, speed, difference):
     return pcp.curve_rate(
-        (pcp.PumpCurve(0.5, points),), displacement_bbl_per_d_per_rpm=pump, speed_rpm=speed,
-        differential_pressure_psi=difference, viscosity_cp=0.5).rate_low_bbl_per_d
+        (pcp.PumpCurve(0.5, points),), displacement_bbl_day_per_rpm=pump, speed_rpm=speed,
+        differential_pressure_psi=difference, viscosity_cp=0.5).rate_low_bbl_day
 
 
 print("water loss at 1180 psi by speed: " + ", ".join(
@@ -173,5 +173,5 @@ for name in ("speed", "pressure"):
             read = on_water(others, speed, difference)
         except WellkitError:
             continue
-        errors.append(100 * abs(read / point.rate_bbl_per_d - 1))
+        errors.append(100 * abs(read / point.rate_bbl_day - 1))
     print(f"measured, {name} left out: largest error {max(errors):.1f} %, {len(errors)} readings")

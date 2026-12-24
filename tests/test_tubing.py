@@ -46,7 +46,7 @@ def _gas(viscosity=1.0, gas_at_1000=2.0, pressures=(50.0, 1000.0, 4000.0)):
 
 
 def _solve(stations, sections, fluid, rate=300.0, wellhead=100.0, tolerance=0.01, **extra):
-    return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_per_d=rate,
+    return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_day=rate,
                                   wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance,
                                   **extra)
 
@@ -320,7 +320,7 @@ def _inflow(index=1.0, reservoir=2000.0, bubblepoint=0.0, water_cut=0.0, reservo
 
 
 def _test(index=1.0, reservoir=2000.0, water_cut=0.0):
-    return well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_per_d=index * 500,
+    return well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_day=index * 500,
                          water_cut=water_cut, bottomhole_pressure_psia=reservoir - 500)
 
 
@@ -339,34 +339,34 @@ def test_published_natural_flow_point():
     # At a flowing pressure above the bubblepoint the test gives the printed index exactly.
     inflow = well.calibrate_inflow(
         [well.WellTest(date=date(2026, 1, 1), water_cut=0, bottomhole_pressure_psia=2000,
-                       liquid_rate_stb_per_d=200 * case["productivity_index_stb_per_d_per_psi"])],
+                       liquid_rate_stb_day=200 * case["productivity_index_stb_day_per_psi"])],
         reservoir_pressure_psia=case["reservoir_pressure_psia"],
         bubblepoint_pressure_psia=case["bubblepoint_pressure_psia"],
         reservoir_pressure_uncertainty_psi=0, bottomhole_pressure_uncertainty_psi=0,
         rate_uncertainty_fraction=0)
     result = _operate(inflow, _curve(*case["outflow"]))
-    assert inflow.max_liquid_rate_stb_per_d == _printed(case["max_rate_stb_per_d"])
+    assert inflow.max_liquid_rate_stb_day == _printed(case["max_rate_stb_day"])
     stable = [row for row in result.crossings if row.stability == "stable"]
-    assert [row.liquid_rate_stb_per_d for row in stable] == [_printed(case["liquid_rate_stb_per_d"])]
+    assert [row.liquid_rate_stb_day for row in stable] == [_printed(case["liquid_rate_stb_day"])]
 
 
 def test_two_crossings_are_both_reported_with_their_stability():
     # Pwf = 2000 - q against 2300 - 3 q to q = 400, then 1100 + (q - 400) / 2.
     result = _operate(_inflow(water_cut=0.25), _curve((0, 2300), (400, 1100), (1400, 1600)))
     low, high = result.crossings
-    assert (low.liquid_rate_stb_per_d, low.stability) == (pytest.approx(150), "unstable")
-    assert (high.liquid_rate_stb_per_d, high.stability) == (pytest.approx(2200 / 3), "stable")
+    assert (low.liquid_rate_stb_day, low.stability) == (pytest.approx(150), "unstable")
+    assert (high.liquid_rate_stb_day, high.stability) == (pytest.approx(2200 / 3), "stable")
     assert high.bottomhole_pressure_psia == pytest.approx(2000 - 2200 / 3)
-    assert high.oil_rate_stb_per_d == pytest.approx(550)
-    assert (high.outflow_rate_below_stb_per_d, high.outflow_rate_above_stb_per_d) == (400, 1400)
+    assert high.oil_rate_stb_day == pytest.approx(550)
+    assert (high.outflow_rate_below_stb_day, high.outflow_rate_above_stb_day) == (400, 1400)
     assert result.status == "crossing"
-    assert result.declared_range.liquid_rate_low_stb_per_d == pytest.approx(2200 / 3)
+    assert result.declared_range.liquid_rate_low_stb_day == pytest.approx(2200 / 3)
 
 
 def test_a_touching_curve_is_neutral():
     # Pwf = 2000 - q touches the corner of the outflow at q = 500.
     result = _operate(_inflow(), _curve((0, 2500), (500, 1500), (1000, 1500)))
-    assert [(row.liquid_rate_stb_per_d, row.stability) for row in result.crossings] == [
+    assert [(row.liquid_rate_stb_day, row.stability) for row in result.crossings] == [
         (pytest.approx(500), "neutral")]
     assert result.declared_range.cases_without_stable_crossing == 1
 
@@ -392,7 +392,7 @@ def test_a_smooth_touch_within_the_tolerance_is_one_neutral_crossing(touch, last
     result = _tangent(touch, 0, last, offset)
     assert [row.stability for row in result.crossings] == expected
     if expected == ["neutral"]:
-        assert result.crossings[0].liquid_rate_stb_per_d == pytest.approx(touch, abs=0.01)
+        assert result.crossings[0].liquid_rate_stb_day == pytest.approx(touch, abs=0.01)
     if not expected:
         assert result.status == "outflow_above_inflow"
 
@@ -402,21 +402,21 @@ def test_a_touch_where_the_searched_rates_end_is_neutral(first, last):
     # The surplus at 597 and at 603 is about -0.004 psi, inside the tolerance of 0.01.
     result = _tangent(600, first, last)
     (point,) = result.crossings
-    assert (point.liquid_rate_stb_per_d, point.stability) == (pytest.approx(600, abs=0.01),
+    assert (point.liquid_rate_stb_day, point.stability) == (pytest.approx(600, abs=0.01),
                                                               "neutral")
-    assert first <= point.neutral_rate_low_stb_per_d < 600 < point.neutral_rate_high_stb_per_d
-    assert point.neutral_rate_high_stb_per_d <= last
+    assert first <= point.neutral_rate_low_stb_day < 600 < point.neutral_rate_high_stb_day
+    assert point.neutral_rate_high_stb_day <= last
     assert result.declared_range.cases_without_stable_crossing == 1
 
 
 def test_a_merged_pair_shows_its_rates_and_the_tolerance():
     apart = _tangent(600, 0, 900, offset=-0.5)
-    low, high = (point.liquid_rate_stb_per_d for point in apart.crossings)
-    assert [point.neutral_rate_low_stb_per_d for point in apart.crossings] == [None, None]
+    low, high = (point.liquid_rate_stb_day for point in apart.crossings)
+    assert [point.neutral_rate_low_stb_day for point in apart.crossings] == [None, None]
     merged = _tangent(600, 0, 900, offset=-0.5, tolerance=1)
     (point,) = merged.crossings
     assert point.stability == "neutral" and merged.pressure_tolerance_psi == 1
-    assert point.neutral_rate_low_stb_per_d < low < high < point.neutral_rate_high_stb_per_d
+    assert point.neutral_rate_low_stb_day < low < high < point.neutral_rate_high_stb_day
     for tolerance in (2, 100):
         error = _rejects("invalid_tolerance", _tangent, 600, 0, 900, -1, tolerance,
                          field="pressure_tolerance_psi")
@@ -426,7 +426,7 @@ def test_a_merged_pair_shows_its_rates_and_the_tolerance():
 def test_a_touch_from_above_and_curves_that_coincide_are_neutral():
     # Pwf = 2000 - q stays above the outflow except at its corner at q = 500.
     above = _operate(_inflow(), _curve((0, 1500), (500, 1500), (1000, 500)))
-    assert [(row.liquid_rate_stb_per_d, row.stability) for row in above.crossings] == [
+    assert [(row.liquid_rate_stb_day, row.stability) for row in above.crossings] == [
         (pytest.approx(500), "neutral")]
     same = _operate(_inflow(), _curve((0, 2000), (1000, 1000)))
     assert [row.stability for row in same.crossings] == ["neutral"]
@@ -434,7 +434,7 @@ def test_a_touch_from_above_and_curves_that_coincide_are_neutral():
 
 def test_a_crossing_at_a_point_of_the_outflow_is_one_crossing():
     result = _operate(_inflow(), _curve((0, 1000), (500, 1500), (1000, 2000)))
-    assert [(row.liquid_rate_stb_per_d, row.stability) for row in result.crossings] == [
+    assert [(row.liquid_rate_stb_day, row.stability) for row in result.crossings] == [
         (pytest.approx(500), "stable")]
 
 
@@ -449,10 +449,10 @@ def test_a_straight_line_inflow_is_read_up_to_its_maximum_rate():
 def test_one_common_rate_is_enough():
     # At q = 1500 the inflow leaves 500 psia, all of it taken below the node.
     alone = _operate(_inflow(), _curve((1500, 0), (3000, 400)), inflow_to_node_psi=500)
-    assert [row.liquid_rate_stb_per_d for row in alone.crossings] == [pytest.approx(1500)]
+    assert [row.liquid_rate_stb_day for row in alone.crossings] == [pytest.approx(1500)]
     short = _operate(_inflow(), _curve((1500, 100), (3000, 400)), inflow_to_node_psi=500)
     assert short.status == "outflow_above_inflow"
-    assert short.searched_rate_low_stb_per_d == short.searched_rate_high_stb_per_d
+    assert short.searched_rate_low_stb_day == short.searched_rate_high_stb_day
 
 
 def test_a_side_that_changes_across_a_gap_is_said():
@@ -466,10 +466,10 @@ def test_a_side_that_changes_across_a_gap_is_said():
 def test_no_crossing_says_which_side_is_above():
     dead = _operate(_inflow(), _curve((100, 2500), (1000, 2600)))
     assert dead.status == "outflow_above_inflow" and dead.crossings == ()
-    assert dead.declared_range.liquid_rate_high_stb_per_d is None
+    assert dead.declared_range.liquid_rate_high_stb_day is None
     beyond = _operate(_inflow(), _curve((100, 200), (300, 210)))
     assert beyond.status == "inflow_above_outflow"
-    assert (beyond.searched_rate_low_stb_per_d, beyond.searched_rate_high_stb_per_d) == (100, 300)
+    assert (beyond.searched_rate_low_stb_day, beyond.searched_rate_high_stb_day) == (100, 300)
 
 
 def test_a_pump_adds_its_pressure_at_its_rate():
@@ -478,7 +478,7 @@ def test_a_pump_adds_its_pressure_at_its_rate():
     pump = [tubing.PumpPoint(0, 600), tubing.PumpPoint(3000, 0)]
     result = _operate(_inflow(), _curve((0, 2500), (1000, 2600)), pump=pump, inflow_to_node_psi=300)
     (point,) = result.crossings
-    assert point.liquid_rate_stb_per_d == pytest.approx(2200 / 6.1)
+    assert point.liquid_rate_stb_day == pytest.approx(2200 / 6.1)
     assert point.added_pressure_psi == pytest.approx(3000 - 5 * 2200 / 6.1)
     assert point.node_pressure_psia == pytest.approx(1700 - 2200 / 6.1)
     assert point.stability == "stable"
@@ -488,12 +488,12 @@ def test_a_pump_of_constant_rate_and_its_declared_ends():
     pump = [tubing.PumpPoint(dp, 400, 350, 420) for dp in (0, 1000, 3000)]
     result = _operate(_inflow(), _curve((0, 2500, 2400, 2700), (1000, 2600, 2500, 2800)), pump=pump)
     (point,) = result.crossings
-    assert point.liquid_rate_stb_per_d == pytest.approx(400)
+    assert point.liquid_rate_stb_day == pytest.approx(400)
     # 2500 + 40 is needed and the well gives 1600.
     assert point.added_pressure_psi == pytest.approx(940)
     assert point.stability == "stable"
     span = result.declared_range
-    assert (span.liquid_rate_low_stb_per_d, span.liquid_rate_high_stb_per_d) == (
+    assert (span.liquid_rate_low_stb_day, span.liquid_rate_high_stb_day) == (
         pytest.approx(350), pytest.approx(420))
     assert (span.bottomhole_pressure_low_psia, span.bottomhole_pressure_high_psia) == (
         pytest.approx(1580), pytest.approx(1650))
@@ -519,8 +519,8 @@ def test_declared_errors_give_a_range_that_holds_the_answer():
                 rates += [(reservoir - start) / (1 / index + (end - start) / 2000)
                           for start, end in ((1200, 1600), (1150, 1500), (1260, 1720))]
     span = result.declared_range
-    assert span.liquid_rate_low_stb_per_d == pytest.approx(min(rates))
-    assert span.liquid_rate_high_stb_per_d == pytest.approx(max(rates))
+    assert span.liquid_rate_low_stb_day == pytest.approx(min(rates))
+    assert span.liquid_rate_high_stb_day == pytest.approx(max(rates))
     assert span.cases == 27 and result.diagnostics == ()
 
 
@@ -531,7 +531,7 @@ def test_the_doubts_about_the_inflow_reach_the_answer():
             reservoir_pressure_uncertainty_psi=reservoir_error,
             bottomhole_pressure_uncertainty_psi=0, rate_uncertainty_fraction=0)
 
-    second = well.WellTest(date=date(2026, 2, 1), liquid_rate_stb_per_d=800, water_cut=0,
+    second = well.WellTest(date=date(2026, 2, 1), liquid_rate_stb_day=800, water_cut=0,
                            bottomhole_pressure_psia=1200)
     outflow = _curve((0, 1200), (2000, 1600))
     doubtful = _operate(calibrate([_test()], 0), outflow)

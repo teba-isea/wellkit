@@ -396,7 +396,7 @@
   "wells": [
    {
     "id": "well-1",
-    "oil_rate_stb_per_d": 26800,
+    "oil_rate_stb_day": 26800,
     "gas_rate_mscf_per_d": 9026,
     "inlet_psia": 2418,
     "outlet_psia": 249,
@@ -408,7 +408,7 @@
    },
    {
     "id": "well-2",
-    "oil_rate_stb_per_d": 19750,
+    "oil_rate_stb_day": 19750,
     "gas_rate_mscf_per_d": 6379,
     "inlet_psia": 2069,
     "outlet_psia": 215,
@@ -421,7 +421,7 @@
    },
    {
     "id": "well-3",
-    "oil_rate_stb_per_d": 12300,
+    "oil_rate_stb_day": 12300,
     "gas_rate_mscf_per_d": 4143,
     "inlet_psia": 2477,
     "outlet_psia": 388,
@@ -437,7 +437,7 @@
   "source": "pengtools, Well nodal analysis, after Mach, Proano and Brown, SPE 8025",
   "reservoir_pressure_psia": 2200,
   "bubblepoint_pressure_psia": 1800,
-  "productivity_index_stb_per_d_per_psi": 1,
+  "productivity_index_stb_day_per_psi": 1,
   "outflow": [
    [0, 1929],
    [200, 1065],
@@ -447,7 +447,7 @@
    [1000, 1289],
    [1400, 1399]
   ],
-  "max_rate_stb_per_d": [1400, 0.5],
-  "liquid_rate_stb_per_d": [872, 0.5]
+  "max_rate_stb_day": [1400, 0.5],
+  "liquid_rate_stb_day": [872, 0.5]
  }
 }

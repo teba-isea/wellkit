@@ -43,7 +43,7 @@ def estimate(level_ft, *, casing=CASING_PSIG, fraction=FRACTION, rate):
     pressure = well.annulus_pressure(
         survey, depth_tvd_ft=INTAKE, intake_tvd_ft=INTAKE, oil_gradient_psi_per_ft=GRADIENT,
         effective_oil_fraction=fraction)
-    test = well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_per_d=rate, water_cut=0,
+    test = well.WellTest(date=date(2026, 1, 1), liquid_rate_stb_day=rate, water_cut=0,
                          bottomhole_pressure_psia=pressure.pressure_psia)
     inflow = well.calibrate_inflow(
         (test,), reservoir_pressure_psia=RESERVOIR, bubblepoint_pressure_psia=BUBBLEPOINT,
@@ -60,7 +60,7 @@ def main():
         rate = INDEX * true_shape(pressure)
         base_pressure, base = estimate(level, rate=rate)
         assert isclose(base_pressure.pressure_psia, pressure, rel_tol=1e-12)
-        assert isclose(base.max_liquid_rate_stb_per_d, truth_max, rel_tol=1e-12)
+        assert isclose(base.max_liquid_rate_stb_day, truth_max, rel_tol=1e-12)
         print(f"\n{name}: level {level:g} ft, pwf {pressure:.1f} psia, "
               f"drawdown {RESERVOIR - pressure:.1f} psi, rate {rate:.1f} STB/d, "
               f"true maximum {truth_max:.1f} STB/d")
@@ -77,7 +77,7 @@ def main():
                 print(f"  {label:<20} refused: {error.code}")
                 continue
             print(f"  {label:<20} pwf {moved_pressure.pressure_psia - pressure:+7.1f} psi   "
-                  f"maximum {moved.max_liquid_rate_stb_per_d / truth_max - 1:+7.1%}")
+                  f"maximum {moved.max_liquid_rate_stb_day / truth_max - 1:+7.1%}")
 
     two_level_errors()
 

@@ -61,14 +61,14 @@ def test_inflow_from_tests_that_agree_carries_no_diagnostic():
 
 def test_inflow_says_the_tests_disagree_beyond_the_declared_errors():
     result = inflow(GOOD_TESTS + (BAD_TEST,))
-    assert round(inflow().max_liquid_rate_stb_per_d) == 334
-    assert round(result.max_liquid_rate_stb_per_d) == 235
+    assert round(inflow().max_liquid_rate_stb_day) == 334
+    assert round(result.max_liquid_rate_stb_day) == 235
     assert result.diagnostics == ("tests_disagree",)
 
 
 def test_inflow_from_one_test_without_declared_errors_says_both():
     result = inflow(GOOD_TESTS[:1], errors=(0, 0, 0))
-    assert result.max_liquid_rate_low_stb_per_d == result.max_liquid_rate_high_stb_per_d
+    assert result.max_liquid_rate_low_stb_day == result.max_liquid_rate_high_stb_day
     assert result.diagnostics == ("single_test", "no_declared_uncertainty")
 
 
@@ -188,4 +188,4 @@ def test_documented_check_of_a_declared_bubblepoint():
     estimate = heavy_oil(oil, pressure_psia=600,
                          correlation_set="de_ghetto_1995_heavy").bubblepoint_pressure_psia
     assert round(estimate) == 659
-    assert round(inflow(bubblepoint=estimate).max_liquid_rate_stb_per_d) == 296
+    assert round(inflow(bubblepoint=estimate).max_liquid_rate_stb_day) == 296
