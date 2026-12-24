@@ -121,10 +121,11 @@ def integrated(casing_psia, length, gravity, surface_f, deep_f, deep_ft):
     def slope(depth, state):
         temperature = surface_f + (deep_f - surface_f) * depth / deep_ft + 459.67
         reduced = 2.718281828459045 ** state[0] / critical.pseudocritical_pressure_psia
-        edge = max(reduced, 0.2)
+        edge = min(max(reduced, 0.2), 15)  # a trial stage may pass 15; no answer does
         z = fluids.gas_z_kareem(
             pressure_reduced=edge,
-            temperature_reduced=temperature / critical.pseudocritical_temperature_r)
+            temperature_reduced=min(max(
+                temperature / critical.pseudocritical_temperature_r, 1.15), 3))
         # Below the correlation Z is linear in pressure and is 1 at zero pressure.
         z = 1 + (z - 1) * min(reduced / 0.2, 1)
         return [WEIGHT * gravity / (z * temperature)]
@@ -145,6 +146,31 @@ def check_integration():
                 found = column(casing, length, gas(gravity, surface, deep, 15000)).gas_column_psi
                 assert isclose(found, expected, rel_tol=1e-5, abs_tol=1e-6), (
                     gravity, casing, length, found, expected)
+
+
+def check_integration_at_the_limits():
+    """Within 1e-5 of the column at both ends of temperature, up to the highest pressure with a Z."""
+    for gravity in (0.57, 1.0, 1.68):
+        critical = fluids.gas_pseudocritical_mccain(gas_specific_gravity=gravity)
+        cold, hot = (reduced * critical.pseudocritical_temperature_r - 459.67
+                     for reduced in (1.15 + 1e-9, 3 - 1e-9))
+        highest = 15 * critical.pseudocritical_pressure_psia
+        for surface, deep in ((cold, cold), (cold, hot), (hot, hot), (hot, cold)):
+            for length in (3000, 15000):
+                # Bisect the casing pressure whose column ends just below the highest pressure.
+                low, high = ATMOSPHERE, highest
+                for _ in range(12):
+                    middle = (low + high) / 2
+                    bottom = middle + integrated(middle, length, gravity, surface, deep, length)
+                    low, high = (middle, high) if bottom < 0.999 * highest else (low, middle)
+                for casing in (ATMOSPHERE, 600, low):
+                    expected = integrated(casing, length, gravity, surface, deep, length)
+                    if casing + expected >= highest:
+                        continue
+                    found = column(casing, length, gas(gravity, surface, deep, length),
+                                   "absolute").gas_column_psi
+                    assert isclose(found, expected, rel_tol=1e-5), (
+                        gravity, surface, deep, length, casing, found, expected)
 
 
 def check_cases_printed_with_the_old_rule():
@@ -263,6 +289,17 @@ def check_refusals():
     assert dense["code"] == "gas_outside_range" and dense["field"] == "casing_pressure_psi"
 
 
+def check_damaged_inflow():
+    """An Inflow read from JSON is not one that calibrate_inflow returned."""
+    good = to_dict(calibrate((test_of(100, 1000, 0.5),), 2000, 2000))
+    for field, value in (("water_cut", 1.5), ("productivity_index_stb_day_per_psi", -1),
+                         ("bubblepoint_pressure_psia", -5), ("reservoir_pressure_psia", -5)):
+        damaged = {**good, "data": {**good["data"], field: value}}
+        answer = call("well.inflow_rate", {"inflow": damaged, "bottomhole_pressure_psia": 0})
+        assert not answer["ok"] and answer["error"]["code"] == "invalid_inflow", (field, answer)
+        assert answer["error"]["field"] == field
+
+
 def main():
     assert well.__stability__ == "stable"
     assert tubing.inflow_corners.__stability__ == "stable"
@@ -270,12 +307,14 @@ def main():
     check_equation_by_hand()
     check_equation_of_state()
     check_integration()
+    check_integration_at_the_limits()
     check_cases_printed_with_the_old_rule()
     check_two_levels_by_hand()
     check_inflow()
     check_water_cut_code()
     check_corners()
     check_refusals()
+    check_damaged_inflow()
     print("well and inflow_corners reproduce their cases through wellkit.call")
 
 
