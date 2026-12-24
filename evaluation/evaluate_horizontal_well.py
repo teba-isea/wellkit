@@ -35,7 +35,8 @@ JUMP = 0.04
 WORST = {1: ((135., 161., 1., 107., 67.5, 107.5, 0.5, 0.025, 1., 1., 1.), 0.08),
          2: ((200., 267., 1., 100., 100., 133.5, 0.5, 0.03, 1., 1., 1.), -0.09)}
 ONE_PRESSURE = (0.60, 1.002)
-DECLINE = (0.80, 1.62)
+DECLINE = (0.80, 1.62)  # Of the boxes drawn.
+SLOWEST = (0.78, 0.80)  # Of the worst box of case 2, with 20 segments.
 
 
 def well(a, b, h, length, x, y, z, rw, kx, ky, kz):
@@ -239,6 +240,11 @@ def main():
         assert ONE_PRESSURE[0] < min(values) and max(values) < ONE_PRESSURE[1], name
     print("  tank decline / true late decline:", shown(decline))
     assert DECLINE[0] < min(decline) and max(decline) < DECLINE[1]
+    box, _ = WORST[2]
+    j = reservoir.productivity(well(*box)).productivity_m3_per_pa_s
+    slowest = j / (box[0] * box[1] * box[2]) / one_pressure(box, 20)[1]
+    print(f"  the same, worst box of case 2: {slowest:.3f}")
+    assert SLOWEST[0] < slowest < SLOWEST[1]
 
 
 if __name__ == "__main__":

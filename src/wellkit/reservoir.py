@@ -113,7 +113,8 @@ class HorizontalWell:
     60 % in the least favourable boxes measured. The largest errors of J found
     against the exact solution of those conditions are -10 % and +9 %. At constant
     bottomhole pressure ``forecast`` and ``fit`` declined 0.87 to 1.57 times as fast
-    as the true late decline.
+    as the true late decline in 800 boxes drawn over the accepted range. The extremes
+    known are 0.79 and 1.62.
     """
 
     permeability_x_m2: float
@@ -316,7 +317,8 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
     forecast declines faster than the true late decline: up to 22 % for
     ``VerticalDisk``, ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
     of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was
-    0.87 to 1.57 times the true late rate in the boxes measured.
+    0.87 to 1.57 times the true late rate in 800 boxes drawn over the accepted range,
+    and the extremes known are 0.79 and 1.62.
     """
     _check_well(well)
     j = _productivity(well)
@@ -574,7 +576,8 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
     declines faster than the true late decline: up to 22 % for ``VerticalDisk``,
     ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
     of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was 0.87 to
-    1.57 times the true late rate in the boxes measured. Fitted values carry that bias.
+    1.57 times the true late rate in 800 boxes drawn over the accepted range, and the
+    extremes known are 0.79 and 1.62. Fitted values carry that bias.
     """
     _check_well(well)
     fitted = type(parameters)

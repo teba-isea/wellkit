@@ -67,7 +67,8 @@ For the disk and the two fractured wells, `forecast` and `fit` use the pseudo-st
 bottomhole pressure, so the forecast declines faster than the true late decline:
 by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
 goes from 1e-6 to 1, by 21.6% for the two slabs, and by 0.5% to 22% for the fractured rectangle. For `HorizontalWell` the tank
-declined at 0.87 to 1.57 times the true late rate in the boxes measured.
+declined at 0.87 to 1.57 times the true late rate in 800 boxes drawn over the accepted range,
+and the extremes known are 0.79 and 1.62.
 See the measured errors in the contracts.
 
 For `VerticalRectangle`, `Productivity.terms` contains these entries.

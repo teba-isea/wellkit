@@ -198,8 +198,10 @@ delivers more than this J. Measured with the well cut in ten segments of free in
 
 `forecast` and `fit` keep this J at constant bottomhole pressure. Over the same 800 boxes, the tank
 declines at 0.87 to 1.57 times the true late rate of a well at one pressure, 1.21 in the median. The
-ratio can reach 1.62 for a long thin box with the well one third of the way across: two
-unequal halves drain at different rates, and the tank has only one. The onset of pseudo-steady flow
+draw does not hold the extremes. The ratio falls to 0.79 in the box of the largest error of J in
+Case 2, a short well in a wide thin box. It rises towards 1.62 for a long thin box with the well one
+third of the way across: two unequal halves drain at different rates, and the tank has only one.
+A search from the extreme boxes of other draws found none outside 0.79 to 1.62. The onset of pseudo-steady flow
 is not computed.
 
 ### The three former wells
