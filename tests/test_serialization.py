@@ -417,6 +417,9 @@ PYTHON_ONLY_RECORDS = {
     "production.MonthlyTHM",
     "production.MonthlyWindow",
     "production.THMRecipeP",
+    "tubing.GasFluidPoint",
+    "tubing.GasProfilePoint",
+    "tubing.GasTubingPressure",
 }
 
 

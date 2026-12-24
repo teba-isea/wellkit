@@ -73,12 +73,6 @@ def liquid(density, viscosity):
     return [tubing.FluidPoint(100, p, 1, density, viscosity) for p in (1, 1e5)]
 
 
-def gassy(viscosity, gas_ft3_per_stb, pressure=1000):
-    """Liquid with an ideal gas that takes that volume at that pressure."""
-    return [tubing.FluidPoint(100, p, 1, 55, viscosity, gas_ft3_per_stb * pressure / p,
-                              0.004 * p, 0.015, 30) for p in (0.1 * pressure, 10 * pressure)]
-
-
 def check_printed_liquid():
     case = CASES["vertical_liquid_well"]
     inner = case["inner_diameter_in"]
@@ -118,33 +112,22 @@ def check_laminar_liquid():
         near(fanning * result.profile[0].reynolds, (printed, CASES["annulus_laminar"]["tolerance"]))
 
 
-def check_gas_limits():
-    """Inside the evidence there is an answer; one step outside any limit there is none."""
-    def request(viscosity=2.0, inner=2.441, liquid_velocity=2.0, gas_velocity=5.0):
-        return pipe(inner, 1, 1, gassy(viscosity, FT3_PER_BBL * gas_velocity / liquid_velocity),
-                    rate_stb_day(liquid_velocity, inner), 1000)
-
-    assert run("tubing.tubing_pressure", **request()).gas_length_ft == 1
-    for field, limit, inside, outside in (
-            ("liquid_viscosity", 6.557, {"viscosity": 6.55}, {"viscosity": 6.57}),
-            ("inner_diameter", 11.7, {"inner": 11.69}, {"inner": 11.71}),
-            ("inner_diameter", 1, {"inner": 1.01}, {"inner": 0.99}),
-            ("liquid_velocity", 14.3, {"liquid_velocity": 14.29}, {"liquid_velocity": 14.31}),
-            ("gas_velocity", 98, {"gas_velocity": 97.9}, {"gas_velocity": 98.1})):
-        run("tubing.tubing_pressure", **request(**inside))
-        error = refused("tubing.tubing_pressure", **request(**outside))
-        assert (error["code"], error["field"], error["context"]["limit"]) == (
-            "outside_gas_evidence", field, limit), error
-    # A heavy oil with free gas has no answer, and nothing in the request can ask for one.
-    heavy = request(viscosity=2000)
-    assert refused("tubing.tubing_pressure", **heavy)["code"] == "outside_gas_evidence"
-    assert not answer("tubing.tubing_pressure", {**heavy, "outside_gas_evidence": "report"})["ok"]
-
-    slow = run("tubing.tubing_pressure", **request(liquid_velocity=0.6, gas_velocity=3.4))
-    assert slow.diagnostics == ("slow_liquid_under_fast_gas",)
-    for safe in ({"liquid_velocity": 0.7, "gas_velocity": 3.4},
-                 {"liquid_velocity": 0.6, "gas_velocity": 3.2}):
-        assert run("tubing.tubing_pressure", **request(**safe)).diagnostics == ()
+def check_gas_is_refused():
+    """Free gas has no stable answer: its function is experimental and only Python reaches it."""
+    request = pipe(2.441, 1000, 1, liquid(55, 2), 300, 100)
+    error = refused("tubing.gas_tubing_pressure", **request)
+    assert (error["code"], error["field"]) == ("unknown_operation", "operation_id"), error
+    points = [to_dict(point) for point in request["fluid"]]
+    wire = {**{key: to_dict(value) for key, value in request.items()}, "fluid": points}
+    assert call("tubing.tubing_pressure", wire)["ok"]
+    points[0]["data"]["free_gas_ft3_per_stb"] = 5.0
+    assert not call("tubing.tubing_pressure", wire)["ok"]
+    try:
+        tubing.gas_tubing_pressure
+    except ExperimentalWarning as warning:
+        assert "gas_tubing_pressure" in str(warning)
+    else:
+        raise AssertionError("the experimental function did not warn")
 
 
 def constant_pressure(pressure_psia):
@@ -224,7 +207,7 @@ def main():
     assert tubing.__stability__ == "stable"
     check_printed_liquid()
     check_laminar_liquid()
-    check_gas_limits()
+    check_gas_is_refused()
     check_printed_crossings()
     check_pump_by_hand()
 

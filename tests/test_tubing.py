@@ -1,15 +1,18 @@
 """Published cases, constructed curves and limits of ``wellkit.tubing``."""
 
 import json
+import warnings
 from datetime import date
 from math import cos, log, pi, radians
 from pathlib import Path
 
 import pytest
 
-from wellkit import WellkitError, tubing, well
+from wellkit import ExperimentalWarning, WellkitError, tubing, well
 from wellkit._kernels.tubing import beggs_brill_gradient
 
+
+pytestmark = pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/tubing-flow.json")
                    .read_text(encoding="utf-8"))
@@ -42,14 +45,15 @@ def _liquid(viscosity=1000.0, density=60.0, temperatures=(100.0,), pressures=(1.
 
 def _gas(viscosity=1.0, gas_at_1000=2.0, pressures=(50.0, 1000.0, 4000.0)):
     """Liquid with an ideal gas that never dissolves."""
-    return [tubing.FluidPoint(100, p, 1.0, 55.0, viscosity, gas_at_1000 * 1000 / p, 0.004 * p,
+    return [tubing.GasFluidPoint(100, p, 1.0, 55.0, viscosity, gas_at_1000 * 1000 / p, 0.004 * p,
                               0.015, 30) for p in pressures]
 
 
-def _solve(stations, sections, fluid, rate=300.0, wellhead=100.0, tolerance=0.01, **extra):
-    return tubing.tubing_pressure(stations, sections, fluid, liquid_rate_stb_day=rate,
-                                  wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance,
-                                  **extra)
+def _solve(stations, sections, fluid, rate=300.0, wellhead=100.0, tolerance=0.01):
+    gassy = isinstance(fluid[0], tubing.GasFluidPoint)
+    solve = tubing.gas_tubing_pressure if gassy else tubing.tubing_pressure
+    return solve(stations, sections, fluid, liquid_rate_stb_day=rate,
+                 wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance)
 
 
 def _rejects(code, call, *args, field=None, **kwargs):
@@ -66,7 +70,7 @@ def _two_phase(case, inner, liquid, gas, pressure, rise, length):
     rate = _rate(liquid, inner)
     volume = gas * _area_ft2(inner) * 86400 / rate
     fluid = case.get("assumed", case)
-    points = [tubing.FluidPoint(
+    points = [tubing.GasFluidPoint(
         fluid["temperature_degf"], p, 1.0, fluid["liquid_density_lb_per_ft3"],
         fluid["liquid_viscosity_cp"], volume * pressure / p,
         fluid["gas_density_lb_per_ft3"] * p / pressure, fluid["gas_viscosity_cp"],
@@ -135,7 +139,6 @@ def test_laminar_liquid_follows_hagen_poiseuille_and_vertical_depth():
     assert result.bottom_pressure_psia == pytest.approx(
         100 + result.gravity_psi + result.friction_psi)
     assert result.bottom_pressure_low_psia == result.bottom_pressure_psia
-    assert result.acceleration_psi == 0 and result.gas_length_ft == 0
     assert result.diagnostics == ()
 
 
@@ -221,24 +224,25 @@ def test_measured_vertical_air_and_water(pipe, count, mean, absolute):
 
 
 def test_free_gas_starts_where_the_fluid_states_it():
-    fluid = [tubing.FluidPoint(100, 100, 1.0, 55, 2.0, 5.0, 0.4, 0.013, 25),
-             tubing.FluidPoint(100, 1000, 1.05, 53, 1.5),
-             tubing.FluidPoint(100, 5000, 1.04, 54, 1.7)]
+    fluid = [tubing.GasFluidPoint(100, 100, 1.0, 55, 2.0, 5.0, 0.4, 0.013, 25),
+             tubing.GasFluidPoint(100, 1000, 1.05, 53, 1.5, 0),
+             tubing.GasFluidPoint(100, 5000, 1.04, 54, 1.7, 0)]
     result = _solve(_straight(6000), [tubing.TubingSection(6000, 2.441, 0.0018)], fluid,
                     rate=800)
     assert 0 < result.gas_length_ft < 6000
     assert result.profile[0].flow_pattern != "liquid"
     assert result.profile[-1].flow_pattern == "liquid"
-    assert result.diagnostics == ()
+    assert result.diagnostics == ("tubing_size_rests_on_one_well",)
     assert result.step_error_psi <= 0.01
 
 
 def test_the_step_error_holds_where_the_flow_pattern_switches():
-    fluid = [tubing.FluidPoint(100, p, 1.0, 55.0, 2.0, 30 * (1200 - p) / p if p < 1200 else 0,
-                               0.004 * p, 0.015, 30)
+    fluid = [tubing.GasFluidPoint(100, p, 1.0, 55.0, 2.0,
+                                  30 * (1200 - p) / p if p < 1200 else 0, 0.004 * p, 0.015, 30)
              for p in (50, 200, 600, 1000, 1190, 1200, 1210, 2000, 4000)]
     section = [tubing.TubingSection(3000, 2.441, 0.0018)]
-    reported, fine = (_solve(_straight(3000), section, fluid, rate=800, tolerance=tolerance) for tolerance in (0.01, 1e-4))
+    reported, fine = (_solve(_straight(3000), section, fluid, rate=800, tolerance=tolerance)
+                      for tolerance in (0.01, 1e-4))
     # The limit of a plain midpoint march in steps of 0.05 ft that does not locate the switch.
     assert fine.bottom_pressure_psia == pytest.approx(505.1243, abs=1e-4)
     assert abs(reported.bottom_pressure_psia - fine.bottom_pressure_psia) <= reported.step_error_psi
@@ -253,6 +257,35 @@ def test_heavy_oil_with_gas_is_refused():
     assert error.context["value"] == pytest.approx(2000)
     _rejects("gas_with_rods", _solve, _straight(3000),
              [tubing.TubingSection(3000, 2.992, 0.0018, 0.875)], _gas())
+
+
+def _short_pipe(viscosity=2.0, inner=2.441, liquid=2.0, gas=5.0):
+    """One foot at 1,000 psia with superficial velocities in ft/s."""
+    volume = 5.614583333333333 * gas / liquid
+    return _solve(_straight(1), [tubing.TubingSection(1, inner, 0)],
+                  _gas(viscosity, volume, pressures=(100.0, 10000.0)), rate=_rate(liquid, inner),
+                  wellhead=1000, tolerance=0.001)
+
+
+@pytest.mark.parametrize("field, limit, inside, outside", [
+    ("liquid_viscosity", 6.557, {"viscosity": 6.55}, {"viscosity": 6.57}),
+    ("inner_diameter", 11.7, {"inner": 11.69}, {"inner": 11.71}),
+    ("inner_diameter", 1, {"inner": 1.01}, {"inner": 0.99}),
+    ("liquid_velocity", 14.3, {"liquid": 14.29}, {"liquid": 14.31}),
+    ("gas_velocity", 98, {"gas": 97.9}, {"gas": 98.1}),
+])
+def test_gas_is_refused_one_step_outside_each_measured_range(field, limit, inside, outside):
+    assert _short_pipe(**inside).gas_length_ft == 1
+    error = _rejects("outside_gas_evidence", _short_pipe, **outside, field=field)
+    assert error.context["limit"] == limit
+
+
+@pytest.mark.parametrize("liquid, gas, said", [(0.6, 3.4, True), (0.7, 3.4, False),
+                                               (0.6, 3.2, False)])
+def test_slow_liquid_under_fast_gas_is_said(liquid, gas, said):
+    slow = ("slow_liquid_under_fast_gas",) if said else ()
+    assert _short_pipe(liquid=liquid, gas=gas).diagnostics == (
+        *slow, "tubing_size_rests_on_one_well")
 
 
 def test_large_acceleration_is_said():
@@ -271,6 +304,35 @@ def test_large_acceleration_is_said():
 def test_critical_flow_has_no_number():
     _rejects("critical_flow", _solve, _straight(1000), [tubing.TubingSection(1000, 1.995, 0)],
              _gas(gas_at_1000=1, pressures=(1.0, 5000.0)), rate=300, wellhead=2)
+
+
+@pytest.mark.parametrize("inner, said", [
+    (1.5, False), (1.995, True), (2.375, True), (2.992, True), (3.5, True), (3.82, False)])
+def test_common_tubing_with_gas_says_it_rests_on_one_well(inner, said):
+    result = _solve(_straight(3000), [tubing.TubingSection(3000, inner, 0.0018)],
+                    _gas(viscosity=6.0, gas_at_1000=10 * 5.614583333333333),
+                    rate=_rate(2, inner), wellhead=1000)
+    assert ("tubing_size_rests_on_one_well" in result.diagnostics) is said
+
+
+def test_without_free_gas_both_functions_agree_and_nothing_is_doubted():
+    gas_free = [tubing.GasFluidPoint(100, p, 1.0, 60.0, 1000.0, 0) for p in (1.0, 1e5)]
+    section = [tubing.TubingSection(5000, 2.992, 0.0018, 0.875)]
+    gassy, liquid = (_solve(_straight(), section, fluid) for fluid in (gas_free, _liquid()))
+    assert gassy.gas_length_ft == gassy.acceleration_psi == 0 and gassy.diagnostics == ()
+    assert gassy.bottom_pressure_psia == liquid.bottom_pressure_psia
+    assert gassy.step_error_psi == liquid.step_error_psi
+
+
+def test_the_stable_function_takes_no_gas():
+    arguments = dict(liquid_rate_stb_day=300, wellhead_pressure_psia=100, step_tolerance_psi=0.01)
+    section = [tubing.TubingSection(5000, 3, 0)]
+    _rejects("invalid_fluid", tubing.tubing_pressure, _straight(), section, _gas(), **arguments)
+    with pytest.raises(TypeError):
+        tubing.FluidPoint(100, 1000, 1, 60, 5, 2.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ExperimentalWarning)
+        tubing.tubing_pressure(_straight(), section, _liquid(), **arguments)
 
 
 # Rejections
@@ -316,7 +378,7 @@ def test_invalid_sections_and_fluids():
     _rejects("invalid_section", tubing.TubingSection, 100, 3, 1.0, field="roughness_in")
     _rejects("invalid_section", tubing.TubingSection, 100, 3, 0, 3, field="rod_diameter_in")
     _rejects("invalid_fluid", tubing.FluidPoint, 100, 1000, 1, 60, 0, field="liquid_viscosity_cp")
-    _rejects("gas_properties_required", tubing.FluidPoint, 100, 1000, 1, 60, 5, 2.0,
+    _rejects("gas_properties_required", tubing.GasFluidPoint, 100, 1000, 1, 60, 5, 2.0,
              field="gas_density_lb_per_ft3")
     _rejects("annulus_not_laminar", _solve, _straight(),
              [tubing.TubingSection(5000, 3, 0, 0.875)], _liquid(1.0), rate=2000)

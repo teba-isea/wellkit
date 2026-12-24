@@ -87,14 +87,14 @@ def gassy_wells():
                         {**well, "temperature_degf": temperature}, pressure)
                     # Water of 63.5 lb/ft3 rides with the oil, whose viscosity is kept.
                     both = (1 - cut) * volume + cut
-                    points.append(tubing.FluidPoint(
+                    points.append(tubing.GasFluidPoint(
                         temperature, pressure, both,
                         ((1 - cut) * volume * density + cut * 63.5) / both, viscosity,
                         (1 - cut) * free, gas_density, 0.018, 30))
             length, top = case["depths_ft"][-1], case["wellhead_psig"]
             name = f"  {case['id']}, {well['top_degf']} to {well['bottom_degf']} degF: "
             try:
-                result = tubing.tubing_pressure(
+                result = tubing.gas_tubing_pressure(
                     [tubing.Station(0, 0, well["top_degf"]),
                      tubing.Station(length, length * cos(radians(case["deviation_deg"])),
                                     well["bottom_degf"])],
@@ -125,12 +125,12 @@ def wellkit_errors():
         for liquid, gas, measured in pipe["rows"]:
             rate = liquid / M_PER_FT * area_ft2(inner) * 86400 / FT3_PER_BBL
             volume = gas / M_PER_FT * area_ft2(inner) * 86400 / rate
-            points = [tubing.FluidPoint(
+            points = [tubing.GasFluidPoint(
                 60, p, 1, fluid["liquid_density_lb_per_ft3"], fluid["liquid_viscosity_cp"],
                 volume * base / p, fluid["gas_density_lb_per_ft3"] * p / base,
                 fluid["gas_viscosity_cp"], fluid["surface_tension_dyn_per_cm"])
                 for p in (base, 10 * base)]
-            result = tubing.tubing_pressure(
+            result = tubing.gas_tubing_pressure(
                 [tubing.Station(0, 0, 60), tubing.Station(AIR_WATER_FT, AIR_WATER_FT, 60)],
                 [tubing.TubingSection(AIR_WATER_FT, inner, 0)], points, liquid_rate_stb_day=rate,
                 wellhead_pressure_psia=base, step_tolerance_psi=1e-4)
@@ -151,10 +151,11 @@ def wellkit_errors():
         for i in range(60):
             pressure = 150 * (5000 / 150)**(i / 59)
             volume, density, viscosity, free, gas_density = crude(well, pressure)
-            points.append(tubing.FluidPoint(well["temperature_degf"], pressure, volume, density,
-                                            viscosity, free, gas_density, 0.015, 10))
+            points.append(tubing.GasFluidPoint(
+                well["temperature_degf"], pressure, volume, density, viscosity, free, gas_density,
+                0.015, 10))
         length, temperature = well["length_ft"], well["temperature_degf"]
-        result = tubing.tubing_pressure(
+        result = tubing.gas_tubing_pressure(
             [tubing.Station(0, 0, temperature),
              tubing.Station(length, length * cos(radians(well["inclination_deg"])), temperature)],
             [tubing.TubingSection(length, CASES["forties_wells"]["inner_diameter_in"], 0.0006)],
@@ -252,12 +253,12 @@ def switching_steps(wells):
         rate, wellhead, rise = draw.uniform(100, 3000), draw.uniform(60, 500), draw.uniform(0.6, 1)
         pressures = sorted({50.0, bubblepoint, 12000.0,
                             *(50 * (bubblepoint / 50)**(i / 8) for i in range(1, 8))})
-        fluid = [tubing.FluidPoint(
+        fluid = [tubing.GasFluidPoint(
             100, p, 1.0, density, viscosity, gas_volume * max(bubblepoint - p, 0) / p, 0.004 * p,
             0.015, 25) for p in pressures]
 
         def solve(tolerance, depths):
-            return tubing.tubing_pressure(
+            return tubing.gas_tubing_pressure(
                 [tubing.Station(md, rise * md, 100) for md in depths],
                 [tubing.TubingSection(depth, inner, 0.0018)], fluid, liquid_rate_stb_day=rate,
                 wellhead_pressure_psia=wellhead, step_tolerance_psi=tolerance)
