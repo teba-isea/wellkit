@@ -151,14 +151,14 @@ The JSON boundary also covers these stable operations in experimental modules.
 | `production_clock.prepare_interval_history` | `Period`, `IntervalReport`, `IntervalHistoryRow` |
 | `production_clock.prepare_monthly_history` | `MonthlyReport`, `MonthlyHistoryRow` |
 | `tubing.inflow_corners` | `well.WellTest`, `well.Inflow` |
-| `reservoir.productivity` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
-| `reservoir.forecast` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
+| `reservoir.productivity` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `Productivity` |
+| `reservoir.forecast` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `PressureInterval`, `Forecast`, `ForecastState` |
 | `reservoir.forecast_tabulated` | `ConstitutivePoint`, `TabulatedOptions`, `VariablePSSResult`, `VariablePSSState` |
 | `reservoir.radial_surface_rate` | `RadialScales`, `RadialSurfaceRate`, `RadialRate` |
 | `reservoir.radial_rate`, `reservoir.radial_mean_rate` | `RadialRate`, `RadialMeanRate` |
 | `reservoir.aquifer_influx` | `InfiniteRadialAquifer`, `AquiferInflux`, `AquiferInfluxSample` |
 | `reservoir.aquifer_response` | `InfiniteAquifer`, `SealedAquifer`, `AquiferResponse`, `AquiferSample` |
-| `reservoir.fit` | `VerticalDisk`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
+| `reservoir.fit` | `VerticalDisk`, `HorizontalWell`, `FracturedSlabs`, `VerticalRectangle`, `ConstantProductivity`, `RateObservation`, `PressureObservation`, `CumulativeObservation`, `FitStorage`, `FitProductivityAndStorage`, `PhysicalFit`, `PSSState` |
 | `statistical_decline.objective` | `Observation`, `Noise`, `PowerLoss`, `Weights`, `Loss` |
 | `fluids.oil` | `BlackOil`, `OilState`; `gas_volume_factor` takes `FreeGasVolumeFactor`, `GasFormationVolumeFactor` or `GravityGasState` |
 | `fluids.oil_bubblepoint` | `BlackOil` and plain values |

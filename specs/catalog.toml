@@ -199,6 +199,7 @@ schema = 1
 "reservoir.Forecast" = "stable"
 "reservoir.ForecastState" = "stable"
 "reservoir.FracturedSlabs" = "stable"
+"reservoir.HorizontalWell" = "stable"
 "reservoir.InfiniteAquifer" = "stable"
 "reservoir.InfiniteRadialAquifer" = "stable"
 "reservoir.PSSState" = "stable"
@@ -296,9 +297,9 @@ schema = 1
 "decline.fit_monthly_rate_window" = ["With `start_rule=\"latest_peak\"`", "With `b_grid`", "With transformed rates and `method=\"soft_l1\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "decline.fit_rate_time" = ["With `method=\"ransac\"`", "With `method=\"soft_l1\"` and `b_bounds`"]
 "fluids.oil" = ["With `dead_oil_viscosity_cp`"]
-"reservoir.fit" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.forecast" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
-"reservoir.productivity" = ["With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`"]
+"reservoir.fit" = ["With `FracturedRectangle`"]
+"reservoir.forecast" = ["With `FracturedRectangle`"]
+"reservoir.productivity" = ["With `FracturedRectangle`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
 "multiphase.forecast_gas_continuous" = ["With `PowerRatio`", "With `SegmentedTHM` or `SmoothTHM`"]
@@ -508,6 +509,12 @@ example = "examples/disk_and_slab_wells.py"
 routes = ["reservoir.forecast", "reservoir.VerticalDisk", "reservoir.FracturedSlabs"]
 contracts = ["pvt-vertical-pss", "pvt-fractured-linear-pss"]
 
+[workflows.horizontal_well]
+purpose = "Productivity of a horizontal well anywhere in a sealed anisotropic box"
+example = "examples/horizontal_well.py"
+routes = ["reservoir.productivity", "reservoir.HorizontalWell"]
+contracts = ["pvt-horizontal-well"]
+
 [workflows.depletion]
 purpose = "Forecast closed-tank pressure, rate and withdrawal"
 example = "examples/closed_tank.py"
@@ -518,9 +525,7 @@ routes = [
     "reservoir.VerticalRectangle",
     "reservoir.FracturedSlabs",
     "reservoir.FracturedRectangle",
-    "reservoir.HorizontalIsotropic",
-    "reservoir.HorizontalAnisotropic",
-    "reservoir.HorizontalPartial",
+    "reservoir.HorizontalWell",
     "reservoir.PressureInterval",
     "reservoir.ConstantProductivity",
     "reservoir.forecast_tabulated",
@@ -537,10 +542,7 @@ contracts = [
     "pvt-fractured-linear-pss",
     "pvt-fractured-rectangle-pss",
     "pvt-fracture-coverage-contract",
-    "pvt-horizontal-pss",
-    "pvt-horizontal-partial-pss",
-    "pvt-horizontal-anisotropic-pss",
-    "pvt-horizontal-coverage-contract",
+    "pvt-horizontal-well",
     "pvt-pressure-schedules",
     "pvt-pss-material-balance",
     "pvt-pss-variable",

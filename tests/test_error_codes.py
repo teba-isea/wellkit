@@ -58,6 +58,7 @@ PROMOTED_SOURCES = {
                "_curves", "_inside", "_read", "curve_rate", "_differential", "pump_load"},
     "_kernels/pvt/vertical_rectangle_pss.py": {"CenteredRectanglePSS", "_positive_result"},
     "_kernels/pvt/vertical_pss.py": {"VerticalPSS"},
+    "_kernels/pvt/horizontal_well_pss.py": None,
     "_kernels/pvt/fractured_linear_pss.py": {"FracturedLinearPSS", "_representable"},
     "_kernels/pvt/well_rejection.py": {"check_skin", "number"},
     "fluids.py": {
@@ -90,6 +91,9 @@ FORMATTED_CODES = {
             "invalid_drainage_radius_m", "invalid_area_per_side_m2", "invalid_half_width_m",
             "invalid_permeability_m2", "invalid_thickness_m", "invalid_viscosity_pa_s",
             "invalid_well_radius_m", "invalid_side_x_m", "invalid_side_y_m", "invalid_skin",
+            "invalid_permeability_x_m2", "invalid_permeability_y_m2", "invalid_permeability_z_m2",
+            "invalid_box_x_m", "invalid_box_y_m", "invalid_well_length_m", "invalid_well_x_m",
+            "invalid_well_y_m", "invalid_well_z_m",
         },
     },
 }
@@ -144,6 +148,7 @@ FORWARDING = {
     "ratio_fit.py": {"_number": 2, "_checked": 2, "_choice": 3},
     "vertical_rectangle_pss.py": {"_positive_result": 1},
     "fractured_linear_pss.py": {"_representable": 1},
+    "horizontal_well_pss.py": {"_refuse": 0, "_within": 0},
 }
 
 

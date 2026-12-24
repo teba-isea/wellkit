@@ -113,7 +113,7 @@ for name, args, options in requests:
     reply = wellkit.call("reservoir." + name, json.loads(json.dumps(request)))
     assert reply["ok"], reply
     assert serialize.from_dict(reply["result"]) == direct, name
-for neighbour in ("FracturedRectangle", "HorizontalPartial"):
+for neighbour in ("FracturedRectangle",):
     try:
         getattr(reservoir, neighbour)
     except wellkit.ExperimentalWarning:

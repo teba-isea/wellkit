@@ -6,7 +6,7 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 
 | Operation | Computes | Specification |
 | --- | --- | --- |
-| [`productivity`](#productivity) | J and geometry terms of a well spec | [vertical](../../specs/pvt-vertical-coverage.md), [horizontal](../../specs/pvt-horizontal-coverage-contract.md), [fractured](../../specs/pvt-fracture-coverage-contract.md) |
+| [`productivity`](#productivity) | J and geometry terms of a well spec | [vertical](../../specs/pvt-vertical-coverage.md), [horizontal](../../specs/pvt-horizontal-well.md), [fractured](../../specs/pvt-fracture-coverage-contract.md) |
 | [`forecast`](#forecast) | Closed tank with constant J and S, at constant pwf or through steps and ramps | [pvt-pss-material-balance](../../specs/pvt-pss-material-balance.md) |
 | [`forecast_tabulated`](#forecast_tabulated) | Closed tank with tabulated S(p) and J(p) | [pvt-pss-variable](../../specs/pvt-pss-variable.md) |
 | [`fit`](#fit) | Bounded S or J,S fit to rate, pressure or cumulative data | [pvt-physical-typecurve-observables](../../specs/pvt-physical-typecurve-observables.md) |
@@ -19,9 +19,9 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 Units are SI (Pa, m3, s, m2, Pa*s).
 
 `productivity`, `forecast` and `fit` are stable with a `VerticalRectangle`,
-`VerticalDisk`, `FracturedSlabs` or `ConstantProductivity` well. `FracturedRectangle`
-and the three horizontal wells warn on their first call: no published case inside
-their accepted range has been checked.
+`VerticalDisk`, `HorizontalWell`, `FracturedSlabs` or `ConstantProductivity` well.
+`FracturedRectangle` warns on its first call: no published case inside its accepted
+range has been checked.
 `forecast_tabulated`, the three radial transient functions, `aquifer_response` and
 `aquifer_influx` are stable. `oil_material_balance`,
 `gas_material_balance` and their records are experimental.
@@ -29,20 +29,18 @@ See [API stability](../stability.md).
 
 ## Well specs
 
-A well spec is a frozen keyword-only record. `Well` is the union of the eight specs. All lengths are positive. `side_*`, `box_*` and `well_length_m` are full dimensions; `half_width_m` and `half_length_m` are measured from the well or fracture.
+A well spec is a frozen keyword-only record. `Well` is the union of the six specs. All lengths are positive. `side_*`, `box_*` and `well_length_m` are full dimensions; `well_x_m`, `well_y_m` and `well_z_m` place the midpoint of the well; `half_width_m` and `half_length_m` are measured from the well or fracture.
 
 | Spec | Fields | Domain |
 | --- | --- | --- |
 | `VerticalDisk` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, drainage_radius_m, skin` | Centered well in a sealed disk; `drainage_radius_m > well_radius_m`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 `drainage_radius_m` |
 | `VerticalRectangle` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, side_x_m, side_y_m, skin` | Centered line source; long/short side ≤ 4; `well_radius_m / short side ≤ 1e-3`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 equal-area radius |
-| `HorizontalIsotropic` | `permeability_m2, viscosity_pa_s, box_x_m, box_y_m, thickness_m, well_length_m, well_radius_m` | Babu-Odeh full penetration: `well_length_m == box_y_m`; 5 ≤ a/h ≤ 20; b/h ≥ 10; 1e-6 ≤ rw/h ≤ 1e-3 |
-| `HorizontalAnisotropic` | `permeability_x_m2, permeability_z_m2`, then as `HorizontalIsotropic` without `permeability_m2` | Full penetration; 1 ≤ kx/kz ≤ 100; scaled aspect, length and radius in the isotropic window. pwf is the mean of the perimeter extrema |
-| `HorizontalPartial` | as `HorizontalIsotropic` | Babu-Odeh Case 1: 0.5 ≤ L/b ≤ 1; a ≥ 0.75 b. pwf is at the well midpoint |
+| `HorizontalWell` | `permeability_x_m2, permeability_y_m2, permeability_z_m2, viscosity_pa_s, box_x_m, box_y_m, thickness_m, well_length_m, well_radius_m, well_x_m, well_y_m, well_z_m` | Babu-Odeh well parallel to y, anywhere in a sealed box; [accepted range](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `FracturedSlabs` | `permeability_m2, area_per_side_m2, half_width_m, viscosity_pa_s` | Infinite-conductivity fracture between two equal closed slabs; `half_width_m` runs from the fracture to each sealed end |
 | `FracturedRectangle` | `permeability_m2, fracture_conductivity_m3, half_width_m, half_length_m, thickness_m, viscosity_pa_s` | Full-span finite-conductivity fracture; 1/4 ≤ half_width/half_length ≤ 4; 0.01 ≤ kf·w/(k·H) ≤ 1e6 |
 | `ConstantProductivity` | `productivity_m3_per_pa_s` | A J you already have, finite and ≥ 0 |
 
-The three horizontal specs stay separate because each defines the representative bottomhole pressure differently. Anisotropy with partial penetration is not supported.
+`HorizontalWell` takes equal inflow along the well and the pressure of its midpoint. A well at one pressure along its length delivers more: 5 % and 10 % more in the two published examples, and up to 60 % more in the least favourable boxes measured. [The specification](../../specs/pvt-horizontal-well.md#how-far-to-trust-it) gives the errors measured. It replaces `HorizontalIsotropic`, `HorizontalAnisotropic` and `HorizontalPartial`: give the same permeability on the three axes where there was one, and half of each side for a centred well.
 
 ## `productivity`
 
@@ -50,14 +48,15 @@ The three horizontal specs stay separate because each defines the representative
 productivity(well: Well) -> Productivity
 ```
 
-Returns `Productivity(well, productivity_m3_per_pa_s, terms)`. `terms` maps the geometry quantities behind J to their values, for example `total_resistance` and `dietz_shape_factor` for `VerticalRectangle`, `total_resistance` and `restricted_entry_skin` for `HorizontalPartial`, or `resistance_pa_s_per_m3` for the fractured specs. `terms` is empty for `ConstantProductivity`.
+Returns `Productivity(well, productivity_m3_per_pa_s, terms)`. `terms` maps the geometry quantities behind J to their values, for example `total_resistance` and `dietz_shape_factor` for `VerticalRectangle`, `total_resistance` and `restricted_entry_skin` for `HorizontalWell`, or `resistance_pa_s_per_m3` for the fractured specs. `terms` is empty for `ConstantProductivity`.
 
-The `VerticalRectangle`, `VerticalDisk`, `FracturedSlabs` and `ConstantProductivity`
-modes are stable in Python and JSON.
+The `VerticalRectangle`, `VerticalDisk`, `HorizontalWell`, `FracturedSlabs` and
+`ConstantProductivity` modes are stable in Python and JSON.
 It gives J in reservoir m³/(Pa·s). Its input and result records can be serialized
 with the [envelope API](serialization.md). Other well modes warn when called.
 See the [rectangle](../../specs/pvt-vertical-rectangle.md),
-[disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
+[disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
+[horizontal](../../specs/pvt-horizontal-well.md) and
 [two-slab](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts, the
 [rectangle example](../../examples/vertical_rectangle_productivity.py) and the
 [disk and slab example](../../examples/disk_and_slab_wells.py).
@@ -65,12 +64,15 @@ See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 | Well | `terms` keys | Unit |
 | --- | --- | --- |
 | `VerticalDisk` | `geometric_resistance`, `total_resistance` | Dimensionless; J = 2πkh/(μ·total) |
+| `HorizontalWell` | `penetration_ratio`, `log_shape_factor`, `restricted_entry_skin`, `total_resistance` | Dimensionless; J = 2π·`effective_permeability_m2`·b/(μ·total) |
+| `HorizontalWell` | `effective_permeability_m2` | m² |
 | `FracturedSlabs` | `resistance_per_side_pa_s_per_m3`, `resistance_pa_s_per_m3` | Pa·s/m³ |
 
-For these two wells, `forecast` and `fit` use the pseudo-steady J at constant
+For the disk and the two slabs, `forecast` and `fit` use the pseudo-steady J at constant
 bottomhole pressure, so the forecast declines faster than the true late decline:
 by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
-goes from 1e-6 to 1, and by 21.6% for the two slabs.
+goes from 1e-6 to 1, and by 21.6% for the two slabs. For `HorizontalWell` the tank
+declined at 0.87 to 1.57 times the true late rate in the boxes measured.
 See the measured errors in the contracts.
 
 For `VerticalRectangle`, `Productivity.terms` contains these entries.
@@ -176,7 +178,7 @@ This is a bounded least-squares fit of the closed-tank model with fixed pressure
 
 Every well model works. Average pressure observes only J/S, so it cannot give both. Cumulative volume is counted from model time zero. Times must be positive and unique. Rows that are not selected, have a `None` value, or fall outside `[fit_start_s, fit_stop_s)` are excluded and counted.
 
-A J fit returns the well with its permeability scaled (kx and kz together; permeability and fracture conductivity together for `FracturedRectangle`), or with the fitted constant J. For `ConstantProductivity` the value you pass is not used when fitting J.
+A J fit returns the well with its permeability scaled (the three of a `HorizontalWell` together; permeability and fracture conductivity together for `FracturedRectangle`), or with the fitted constant J. For `ConstantProductivity` the value you pass is not used when fitting J.
 
 `PhysicalFit` fields:
 - `observable` and `fitted_parameters`.

@@ -5,7 +5,7 @@
 Advance of «Physical typecurve fitting with explicit parameters and geometry»:
 **two bounded positive parameters**, J and S, are fitted to rates of a homogeneous
 closed single-phase tank. The reference geometry is any tank closure behind the public well records (vertical disk or rectangle, the
-three horizontal models, the two fracture models, or a supplied constant J).
+horizontal well, the two fracture models, or a supplied constant J).
 Its dimensions, viscosity and skin remain fixed. No dimension is estimated nor is
 geometry selected from the signal. The worked example below uses `VerticalPSS`.
 

@@ -93,12 +93,7 @@ def test_rejections_name_field_value_unit_and_limit(well, changes, code, field, 
     json.dumps(error.to_dict(), allow_nan=False)
 
 
-BOX = dict(viscosity_pa_s=0.001, box_x_m=100, thickness_m=10, well_radius_m=0.005)
 EXPERIMENTAL = {
-    "HorizontalIsotropic": dict(permeability_m2=1e-13, box_y_m=200, well_length_m=200, **BOX),
-    "HorizontalAnisotropic": dict(permeability_x_m2=1.2e-13, permeability_z_m2=1e-13,
-                                  box_y_m=200, well_length_m=200, **BOX),
-    "HorizontalPartial": dict(permeability_m2=1e-13, box_y_m=130, well_length_m=90, **BOX),
     "FracturedRectangle": dict(permeability_m2=1e-14, fracture_conductivity_m3=1e-12,
                                half_width_m=100, half_length_m=80, thickness_m=10,
                                viscosity_pa_s=0.001),

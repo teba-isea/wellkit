@@ -7,7 +7,7 @@ import unittest
 
 from wellkit._kernels.pvt.physical_typecurve_fit import PhysicalFitError,RateObservation,fit_storage
 from wellkit._kernels.pvt.vertical_pss import VerticalPSS
-from wellkit._kernels.pvt.horizontal_pss import CenteredHorizontalPSS
+from wellkit._kernels.pvt.horizontal_well_pss import HorizontalWellPSS
 from wellkit._kernels.pvt.pss_material_balance import MaterialBalanceError
 
 FIXTURE=Path(__file__).resolve().parents[1]/'specs/cases/pvt-physical-typecurve-fit.json'
@@ -98,10 +98,10 @@ class PhysicalFitTests(unittest.TestCase):
         self.assertEqual(result.observations[0].rate_m3_per_s,0)
 
     def test_horizontal_public_geometry_remains_explicit_and_fixed(self):
-        geometry=CenteredHorizontalPSS(permeability_m2=1e-13,viscosity_pa_s=.001,
-                  box_x_m=100,box_y_m=1000,thickness_m=10,well_length_m=1000,well_radius_m=.01,
-                  context='babu_odeh_1989_centered_isotropic_full_penetration_pss',
-                  permeability_unit='m2',length_unit='m',viscosity_unit='Pa*s')
+        geometry=HorizontalWellPSS(permeability_x_m2=1e-13,permeability_y_m2=1e-13,
+                  permeability_z_m2=1e-13,viscosity_pa_s=.001,box_x_m=100,box_y_m=1000,
+                  thickness_m=10,well_length_m=1000,well_radius_m=.01,
+                  well_x_m=50,well_y_m=500,well_z_m=5)
         true_storage=1e-5
         j=geometry.productivity_m3_per_pa_s
         times=[true_storage/j*v for v in (.5,1,2,3)]

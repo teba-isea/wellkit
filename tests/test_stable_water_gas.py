@@ -436,7 +436,7 @@ for operation, request in {OPERATIONS!r}.items():
 for name in ("WaterState", "WaterEquilibrium", "WaterVolumetrics", "GravityGasState",
              "PseudocriticalProperties", "FreeGasVolumeFactor"):
     getattr(fluids, name)
-for name in ("FracturedRectangle", "HorizontalPartial"):
+for name in ("FracturedRectangle",):
     try:
         getattr(reservoir, name)
     except ExperimentalWarning as error:

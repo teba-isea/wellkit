@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import exp, fsum, isfinite, log, sqrt
 
-from .horizontal_pss import CenteredHorizontalPSS
+from .horizontal_well_pss import HorizontalWellPSS
 from .tank_wells import TANK_WELLS
 from .vertical_pss import VerticalPSS
 
@@ -37,7 +37,7 @@ class RateObservation:
 
 @dataclass(frozen=True)
 class StorageFit:
-    geometry: VerticalPSS | CenteredHorizontalPSS
+    geometry: VerticalPSS | HorizontalWellPSS
     initial_pressure_pa: float
     bottomhole_pressure_pa: float
     storage_m3_per_pa: float

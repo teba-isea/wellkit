@@ -158,9 +158,7 @@ _PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
 _TRIAL_WELLS = Option(
-    "With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial`",
-    None, ("reservoir.FracturedRectangle", "reservoir.HorizontalIsotropic",
-           "reservoir.HorizontalAnisotropic", "reservoir.HorizontalPartial"))
+    "With `FracturedRectangle`", None, ("reservoir.FracturedRectangle",))
 
 
 def _power_ratio(*fields):
@@ -182,7 +180,7 @@ _REDUCTIONS = ("series.Sum", "series.Mean", "series.Min", "series.Max", "series.
 _GAS_FACTORS = ("fluids.FreeGasVolumeFactor", "fluids.GasFormationVolumeFactor",
     "fluids.GravityGasState")
 _WELLS = ("reservoir.VerticalRectangle", "reservoir.VerticalDisk", "reservoir.FracturedSlabs",
-    "reservoir.ConstantProductivity")
+    "reservoir.HorizontalWell", "reservoir.ConstantProductivity")
 _HISTORY_ROWS = ("production_clock.MonthlyHistoryRow", "production_clock.IntervalHistoryRow",
     "series.Period")
 

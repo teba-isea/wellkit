@@ -221,6 +221,7 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.reservoir.Forecast` | Stable export |
 | `wellkit.reservoir.ForecastState` | Stable export |
 | `wellkit.reservoir.FracturedSlabs` | Stable export |
+| `wellkit.reservoir.HorizontalWell` | Stable export |
 | `wellkit.reservoir.InfiniteAquifer` | Stable export |
 | `wellkit.reservoir.InfiniteRadialAquifer` | Stable export |
 | `wellkit.reservoir.PSSState` | Stable export |
@@ -242,12 +243,12 @@ so it answers `invalid_envelope`. In Python, `__stability__` on a function or re
 | `wellkit.reservoir.aquifer_influx` | Stable export |
 | `wellkit.reservoir.aquifer_response` | Stable export |
 | `wellkit.reservoir.fit` | Stable export |
-| `wellkit.reservoir.fit` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.fit` | With `FracturedRectangle` |
 | `wellkit.reservoir.forecast` | Stable export |
-| `wellkit.reservoir.forecast` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.forecast` | With `FracturedRectangle` |
 | `wellkit.reservoir.forecast_tabulated` | Stable export |
 | `wellkit.reservoir.productivity` | Stable export |
-| `wellkit.reservoir.productivity` | With `FracturedRectangle`, `HorizontalIsotropic`, `HorizontalAnisotropic` or `HorizontalPartial` |
+| `wellkit.reservoir.productivity` | With `FracturedRectangle` |
 | `wellkit.reservoir.radial_mean_rate` | Stable export |
 | `wellkit.reservoir.radial_rate` | Stable export |
 | `wellkit.reservoir.radial_surface_rate` | Stable export |
