@@ -141,6 +141,7 @@ schema = 1
 "diagnostics" = "experimental"
 "pcp" = "experimental"
 "diluent" = "experimental"
+"connectivity" = "experimental"
 
 [stability.exports]
 "decline.DuongRateCandidate" = "experimental"
@@ -580,6 +581,12 @@ purpose = "How a progressing cavity pump performs against its displacement and c
 example = "examples/pcp_performance.py"
 routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load", "pcp.operating_check"]
 contracts = ["pcp-performance"]
+
+[workflows.connectivity]
+purpose = "Which injectors support which producers, from injection and production history"
+example = "examples/connectivity.py"
+routes = ["connectivity.fit_connectivity", "connectivity.Injector", "connectivity.Producer"]
+contracts = ["connectivity-crm"]
 
 [workflows.brine_viscosity]
 purpose = "Calculate liquid NaCl brine viscosity at stated conditions"

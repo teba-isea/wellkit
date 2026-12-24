@@ -14,7 +14,7 @@ PACKAGE = ROOT / "src/wellkit"
 PUBLIC = (
     "production", "decline", "typewell", "series", "spatial", "patterns", "sweep",
     "fluids", "reservoir", "multiphase", "ratio_fit", "production_clock", "statistical_decline",
-    "statistical_batch", "well", "tubing", "pcp", "diagnostics", "diluent",
+    "statistical_batch", "well", "tubing", "pcp", "diagnostics", "diluent", "connectivity",
 )
 
 # Kernel functions no public module calls, with the reason they remain.

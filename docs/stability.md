@@ -23,6 +23,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.diagnostics` | experimental |
 | `wellkit.pcp` | experimental |
 | `wellkit.diluent` | experimental |
+| `wellkit.connectivity` | experimental |
 
 The public API of these modules consists of the names they export through
 `__all__`. Names beginning with an underscore and everything under
@@ -169,6 +170,10 @@ See the [decline API](python-api/decline.md#fractional-decline-ages).
 | `wellkit.decline.Duong.volume_between_ages` | Entire member |
 
 ## Experimental modules
+
+`wellkit.connectivity` is experimental. Its limits and refusal thresholds are
+Wellkit's own, checked only on simulated fields, and no open case prints both a
+rate history and the fitted connectivities.
 
 Every export of `wellkit.ratio_fit` is stable, including
 `compare_monthly_ratio_fits`: the module keeps its experimental tier only for
