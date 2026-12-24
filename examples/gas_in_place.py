@@ -19,7 +19,6 @@ state = gas(4000)
 print(f"4000 psia, 200 degF: Z = {state.z_factor:.4f}, "
       f"Bg = {state.formation_volume_factor_rcf_scf:.6f} rcf/scf, "
       f"density = {state.density_lbm_ft3:.2f} lbm/ft3")
-print(f"  viscosity = {state.viscosity_cp}: {state.viscosity_unavailable_reason}")
 
 # Years, average reservoir pressure in psia after a long shut-in, and Bscf produced.
 history = [(0, 4000, 0), (1, 3800, 5.0), (2, 3590, 10.5), (3.5, 3215, 21.0), (5, 2870, 31.0),

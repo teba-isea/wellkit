@@ -133,7 +133,6 @@ def _candidate_options(request):
 
 _START_RULE = _given("start_rule", "latest_peak", 'With `start_rule="latest_peak"`')
 _B_GRID = _given("b_grid", "a grid of b", "With `b_grid`")
-_DEAD_OIL_VISCOSITY = _given("dead_oil_viscosity_cp", "a supplied value", "With `dead_oil_viscosity_cp`")
 _SOFT_TRANSFORMED = Option('With transformed rates and `method="soft_l1"`', _soft_transformed)
 _SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("options"))
 _SPEC_SOFT_FREE_B = Option('With `method="soft_l1"` and `b_bounds`', _soft_free_b("spec"))
@@ -293,10 +292,10 @@ OPERATIONS: dict[str, Operation] = {
     "fluids.gas_volume_factor_from_z": stable("GasFormationVolumeFactor"),
     "fluids.gas_z_kareem": stable(),
     "fluids.heavy_oil": trial("BlackOil", "HeavyOilState"),
-    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", refuses=(_DEAD_OIL_VISCOSITY,)),
+    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", contract=2),
     "fluids.oil_bubblepoint": stable("BlackOil"),
-    "fluids.oil_dead_viscosity": trial(),
-    "fluids.sour_gas": trial("SourGasState"),
+    "fluids.oil_dead_viscosity": stable(),
+    "fluids.sour_gas": stable("SourGasState"),
     "fluids.water": stable(*_GAS_FACTORS, "WaterEquilibrium", "WaterState"),
     "fluids.water_saturated_volumetrics_mccain": stable("WaterVolumetrics"),
     "fluids.water_solution_gas_mccain": stable(),

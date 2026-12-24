@@ -6,7 +6,6 @@ from .oil_checked_state import (
     _GAS_MASS, _UNIT, _WATER_DENSITY_LBM_FT3, measured_dead_viscosity,
 )
 from .oil_equilibrium import OilEquilibriumError, _number, _positive
-from .oil_transport import _dead_viscosity
 
 EXTRA_HEAVY = 'de_ghetto_1995_extra_heavy'
 HEAVY = 'de_ghetto_1995_heavy'
@@ -34,13 +33,6 @@ _SHARED = {
     'bergman_sutton_2007': dict(
         stock_tank_api=(6.0, 61.7), temperature_f=(63.0, 342.0), solution_gor_scf_stb=(3.0, 6525.0),
         dead_oil_viscosity_cp=(0.21, 4277.0), bubblepoint_viscosity_cp=(0.045, 3285.0)),
-}
-# Dead oil by explicit choice: temperature and gravity of the data.
-_DEAD_OIL = {
-    'ng_egbogah_1983': dict(temperature_f=(59.0, 176.0), stock_tank_api=(5.0, 58.0)),
-    'beggs_robinson_1975': dict(temperature_f=(70.0, 295.0), stock_tank_api=(16.0, 58.0)),
-    **{name: {key: _SETS[name][key] for key in ('temperature_f', 'stock_tank_api')}
-       for name in (EXTRA_HEAVY, HEAVY)},
 }
 _UNITS = _UNIT | dict(
     dead_oil_viscosity_cp='cP', bubblepoint_viscosity_cp='cP', undersaturated_viscosity_cp='cP',
@@ -80,21 +72,8 @@ def _inside(correlation, ranges, field, value, name=None):
     raise OilEquilibriumError('invalid_domain', name or field, value, expected, unit=unit)
 
 
-def dead_oil_viscosity(correlation, *, temperature_f, stock_tank_api):
-    """Dead-oil viscosity in cP of one named correlation, only inside its data."""
-    _choice(correlation, 'correlation', _DEAD_OIL)
-    t, api = _number(temperature_f, 'temperature_f'), _number(stock_tank_api, 'stock_tank_api')
-    _inside(correlation, _DEAD_OIL[correlation], 'temperature_f', t)
-    _inside(correlation, _DEAD_OIL[correlation], 'stock_tank_api', api)
-    return _dead(correlation, t, api)
-
-
 def _dead(correlation, t, api):
-    if correlation == 'ng_egbogah_1983':
-        return _dead_viscosity(t, api)
-    if correlation == 'beggs_robinson_1975':
-        exponent = 10**(3.0324 - .02023*api) * t**-1.163
-    elif correlation == EXTRA_HEAVY:
+    if correlation == EXTRA_HEAVY:
         exponent = 10**(1.90296 - .012619*api - .61748*math.log10(t))
     else:
         exponent = 10**(2.06492 - .0179*api - .70226*math.log10(t))

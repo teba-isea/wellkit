@@ -33,6 +33,9 @@ _DATA_RANGES = {
         pressure_psia=(140.65, 9514.65), solution_gor_scf_stb=(9.3, 2199.0),
         stock_tank_api=(15.3, 59.5), gas_specific_gravity=(0.511, 1.351)),
 }
+# Above this dead-oil viscosity Beggs-Robinson was low on every measured oil: a choice of
+# Wellkit, with its evidence in specs/pvt-dead-oil-viscosity.md.
+_VISCOUS_DEAD_OIL_CP = 20.0
 _UNIT = dict(temperature_f='degF', pressure_psia='psia', bubblepoint_pressure_psia='psia',
              solution_gor_scf_stb='scf/STB', stock_tank_api='degAPI',
              gas_specific_gravity='(air = 1)', viscosity_cp='cP')
@@ -223,6 +226,8 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
                     live = _positive(value, 'viscosity_cp')
     reason = '; '.join(dict.fromkeys(bubble_reasons + live_reasons)) or None
 
+    viscous = dead is not None and dead > _VISCOUS_DEAD_OIL_CP and (bubble, live) != (None, None)
+
     # Rs stays at Rsb above Pb, so eq. 7 there is eq. 8 with the co that gave Bo.
     density = (_WATER_DENSITY_LBM_FT3*oil_gravity + _GAS_MASS*rs*g) / bo
     viscosity_model = ('ng_egbogah_dead_beggs_robinson_live_eq14_17' if p < pb else
@@ -247,6 +252,7 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
         gas_volume_factor=record, above_bubblepoint_compressibility_per_psi=supplied,
         outside_data_reasons=tuple(outside), viscosity_unavailable_reason=reason,
         compressibility_unavailable_reason=co_reason,
+        diagnostics=('viscous_oil_may_read_low',) if viscous else (),
         data_ranges=data_ranges,
         standard_conditions=dict(pressure_psia=14.65, temperature_f=60.0),
         contract='pvt-oil-checked-state/v2')
