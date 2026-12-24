@@ -134,7 +134,14 @@ def test_call_refuses_every_experimental_option(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
-    assert call(name, request) == call(name, saved["request"]) == saved["reply"]
+    now = call(name, saved["request"])
+    assert call(name, request) == now
+    if REFUSED[index][1].get("well", {}).get("type") == "reservoir.FracturedRectangle":
+        # The record is stable now. This request lacks its fields, so only the message changes.
+        assert now["error"].pop("message") != saved["reply"]["error"]["message"]
+        saved = saved | {"reply": saved["reply"] | {"error": {
+            key: value for key, value in saved["reply"]["error"].items() if key != "message"}}}
+    assert now == saved["reply"]
     # Main accepted several of these: an envelope hid the option from its checks.
     wrapped = request | {key: _enveloped(request[key]) for key in REFUSED[index][1] if key != "points"
                          and key != "origin"}

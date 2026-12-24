@@ -12,6 +12,9 @@ from .well_rejection import WellRejection, finite, number, ratio
 
 __all__ = ['FracturedRectanglePSSError', 'FracturedRectanglePSS']
 
+# Rounding of the inputs may put a well this far past a limit, as a fit does when it scales k.
+SLACK = Fraction(1, 10**12)
+
 
 class FracturedRectanglePSSError(WellRejection):
     """Rejected geometry, numerical window or representable range."""
@@ -103,13 +106,13 @@ class FracturedRectanglePSS:
         H = Fraction(self.half_length_m)
         aspect = Fraction(self.half_width_m)/H
         conductivity = Fraction(self.fracture_conductivity_m3)/(k*H)
-        # Compare exact ratios of supplied floats before conversion; do not clip.
-        if not Fraction(1, 4) <= aspect <= 4:
+        # Exact ratios of the supplied floats; not clipped.
+        if not Fraction(1, 4)*(1-SLACK) <= aspect <= 4*(1+SLACK):
             raise FracturedRectanglePSSError('aspect_domain',
                 f'half_width_m / half_length_m must be from 0.25 to 4, got {ratio(aspect)}',
                 field='half_width_m', value=finite(ratio(aspect)), unit='dimensionless',
                 limit=[0.25, 4])
-        if not Fraction(1, 100) <= conductivity <= 10**6:
+        if not Fraction(1, 100)*(1-SLACK) <= conductivity <= 10**6*(1+SLACK):
             raise FracturedRectanglePSSError('conductivity_domain',
                 'fracture_conductivity_m3 / (permeability_m2 * half_length_m) must be from 0.01 '
                 f'to 1e+06, got {ratio(conductivity)}', field='fracture_conductivity_m3',

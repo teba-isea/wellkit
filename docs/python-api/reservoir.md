@@ -18,11 +18,7 @@ Tank forecasts and fits use reservoir volumes. The radial transient route `radia
 
 Units are SI (Pa, m3, s, m2, Pa*s).
 
-`productivity`, `forecast` and `fit` are stable with a `VerticalRectangle`,
-`VerticalDisk`, `HorizontalWell`, `FracturedSlabs` or `ConstantProductivity` well.
-`FracturedRectangle` warns on its first call: no published case inside its accepted
-range has been checked.
-The other functions of the module are stable.
+Every function and record is stable, with every well, in Python and through `wellkit.call`.
 See [API stability](../stability.md).
 
 ## Well specs
@@ -35,7 +31,7 @@ A well spec is a frozen keyword-only record. `Well` is the union of the six spec
 | `VerticalRectangle` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, side_x_m, side_y_m, skin` | Centered line source; long/short side ≤ 4; `well_radius_m / short side ≤ 1e-3`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 equal-area radius |
 | `HorizontalWell` | `permeability_x_m2, permeability_y_m2, permeability_z_m2, viscosity_pa_s, box_x_m, box_y_m, thickness_m, well_length_m, well_radius_m, well_x_m, well_y_m, well_z_m` | Babu-Odeh well parallel to y, anywhere in a sealed box; [accepted range](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `FracturedSlabs` | `permeability_m2, area_per_side_m2, half_width_m, viscosity_pa_s` | Infinite-conductivity fracture between two equal closed slabs; `half_width_m` runs from the fracture to each sealed end |
-| `FracturedRectangle` | `permeability_m2, fracture_conductivity_m3, half_width_m, half_length_m, thickness_m, viscosity_pa_s` | Full-span finite-conductivity fracture; 1/4 ≤ half_width/half_length ≤ 4; 0.01 ≤ kf·w/(k·H) ≤ 1e6 |
+| `FracturedRectangle` | `permeability_m2, fracture_conductivity_m3, half_width_m, half_length_m, thickness_m, viscosity_pa_s` | Finite-conductivity fracture across the whole rectangle, well in the middle; 1/4 ≤ half_width/half_length ≤ 4; 0.01 ≤ kf·w/(k·H) ≤ 1e6 |
 | `ConstantProductivity` | `productivity_m3_per_pa_s` | A J you already have, finite and ≥ 0 |
 
 `HorizontalWell` takes equal inflow along the well and the pressure of its midpoint. A well at one pressure along its length delivers more: 5 % and 10 % more in the two published examples, and up to 60 % more in the least favourable boxes measured. [The specification](../../specs/pvt-horizontal-well.md#how-far-to-trust-it) gives the errors measured. It replaces `HorizontalIsotropic`, `HorizontalAnisotropic` and `HorizontalPartial`: give the same permeability on the three axes where there was one, and half of each side for a centred well.
@@ -48,14 +44,13 @@ productivity(well: Well) -> Productivity
 
 Returns `Productivity(well, productivity_m3_per_pa_s, terms)`. `terms` maps the geometry quantities behind J to their values, for example `total_resistance` and `dietz_shape_factor` for `VerticalRectangle`, `total_resistance` and `restricted_entry_skin` for `HorizontalWell`, or `resistance_pa_s_per_m3` for the fractured specs. `terms` is empty for `ConstantProductivity`.
 
-The `VerticalRectangle`, `VerticalDisk`, `HorizontalWell`, `FracturedSlabs` and
-`ConstantProductivity` modes are stable in Python and JSON.
-It gives J in reservoir m³/(Pa·s). Its input and result records can be serialized
-with the [envelope API](serialization.md). Other well modes warn when called.
+`productivity` gives J in reservoir m³/(Pa·s). Its input and result records can be serialized
+with the [envelope API](serialization.md).
 See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
-[horizontal](../../specs/pvt-horizontal-well.md) and
-[two-slab](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) contracts, the
+[horizontal](../../specs/pvt-horizontal-well.md),
+[two-slab](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) and
+[fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) contracts, the
 [rectangle example](../../examples/vertical_rectangle_productivity.py) and the
 [disk and slab example](../../examples/disk_and_slab_wells.py).
 
@@ -65,11 +60,13 @@ See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 | `HorizontalWell` | `penetration_ratio`, `log_shape_factor`, `restricted_entry_skin`, `total_resistance` | Dimensionless; J = 2π·`effective_permeability_m2`·b/(μ·total) |
 | `HorizontalWell` | `effective_permeability_m2` | m² |
 | `FracturedSlabs` | `resistance_per_side_pa_s_per_m3`, `resistance_pa_s_per_m3` | Pa·s/m³ |
+| `FracturedRectangle` | `aspect_ratio`, `dimensionless_conductivity`, `dimensionless_resistance` | Dimensionless; J = kh/(μ·`dimensionless_resistance`) |
+| `FracturedRectangle` | `resistance_pa_s_per_m3` | Pa·s/m³ |
 
-For the disk and the two slabs, `forecast` and `fit` use the pseudo-steady J at constant
+For the disk and the two fractured wells, `forecast` and `fit` use the pseudo-steady J at constant
 bottomhole pressure, so the forecast declines faster than the true late decline:
 by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
-goes from 1e-6 to 1, and by 21.6% for the two slabs. For `HorizontalWell` the tank
+goes from 1e-6 to 1, by 21.6% for the two slabs, and by 1% to 22% for the fractured rectangle. For `HorizontalWell` the tank
 declined at 0.87 to 1.57 times the true late rate in the boxes measured.
 See the measured errors in the contracts.
 

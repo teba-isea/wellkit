@@ -17,8 +17,9 @@ The method contracts also describe domain errors for the
 [ratio derivation, fit and projection](../../specs/monthly-ratio-fit.md),
 [declared interval history](production-clock.md#declared-interval-history),
 [rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs),
-the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
-[two-slab](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) wells and the [closed tank](reservoir.md#rejections).
+the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
+[two-slab](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) and
+[fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) wells and the [closed tank](reservoir.md#rejections).
 
 | Code | Module or codec |
 | --- | --- |
@@ -31,7 +32,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `ambiguous_water_cut` | [well](well.md#rejections) |
 | `anisotropy_domain` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `area_range` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs) |
-| `aspect_domain` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
+| `aspect_domain` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `asymptotic_target` | [decline](decline.md#classic-production-scenarios) |
 | `axis_not_strictly_increasing` | [series](series.md) |
 | `backend_failure` | [patterns](patterns.md) |
@@ -44,6 +45,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `calendar_domain` | [decline](decline.md), [typewell](typewell.md), [monthly history](production-clock.md) |
 | `collapsed_rate_bounds` | [decline](decline.md) |
 | `collinear_samples` | [spatial](spatial.md) |
+| `conductivity_domain` | [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `conflicting_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history), [diagnostics](diagnostics.md#rejections) |
 | `constitutive_point_required` | [closed tank](reservoir.md#rejections) |
 | `controls_not_used` | [aquifer response](reservoir.md#aquifer_response) |
@@ -199,6 +201,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_fluid` | [fluids](fluids.md), [pcp](pcp.md) |
 | `invalid_forecast_calendar` | [monthly forecast with fallback](production.md#monthly-forecast-with-fallback) |
 | `invalid_fraction` | [diluent](diluent.md), [well](well.md#rejections) |
+| `invalid_fracture_conductivity_m3` | [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `invalid_function_value` | [series](series.md) |
 | `invalid_gap_policy` | [modular monthly fitting](production.md#fit-monthly-average-rates-with-independent-curve-and-objective-settings), [diagnostics](diagnostics.md#rejections) |
 | `invalid_gas` | [well](well.md#rejections) |
@@ -211,7 +214,8 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_gravity` | [diluent](diluent.md) |
 | `invalid_grid` | [spatial](spatial.md) |
 | `invalid_grid_steps` | [decline](decline.md) |
-| `invalid_half_width_m` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
+| `invalid_half_length_m` | [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
+| `invalid_half_width_m` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `invalid_history` | [Declared interval history](production-clock.md#declared-interval-history), [monthly history](production-clock.md#monthly-history), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months), [diagnostics](diagnostics.md#rejections) |
 | `invalid_horizon` | [decline](decline.md) |
 | `invalid_identification_threshold` | [decline](decline.md) |
@@ -266,7 +270,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_path` | [sweep](sweep.md) |
 | `invalid_period` | [series](series.md) |
 | `invalid_period_unit` | [series](series.md) |
-| `invalid_permeability_m2` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
+| `invalid_permeability_m2` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `invalid_permeability_x_m2` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `invalid_permeability_y_m2` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `invalid_permeability_z_m2` | [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
@@ -328,7 +332,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_termination` | [sweep](sweep.md) |
 | `invalid_test` | [well](well.md#rejections) |
 | `invalid_text` | [fluids](fluids.md) |
-| `invalid_thickness_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
+| `invalid_thickness_m` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `invalid_time` | [decline](decline.md), [series](series.md), [typewell](typewell.md), [Arps profiles](decline.md#arps-profiles-with-segments), [closed tank](reservoir.md#rejections), [sweep](sweep.md), [aquifer influx](reservoir.md#aquifer_influx) |
 | `invalid_times` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_tolerance` | [series](series.md), [closed tank](reservoir.md#rejections), [radial transient](reservoir.md#radial-transient), [aquifer response](reservoir.md#aquifer_response) |
@@ -338,7 +342,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `invalid_unit` | [decline](decline.md), [series](series.md), [patterns](patterns.md), [sweep](sweep.md) |
 | `invalid_value` | [series](series.md), [typewell](typewell.md), [closed tank](reservoir.md#rejections) |
 | `invalid_viscosity` | [diluent](diluent.md), [pcp](pcp.md) |
-| `invalid_viscosity_pa_s` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
+| `invalid_viscosity_pa_s` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `invalid_volume` | [decline](decline.md), [production](production.md), [series](series.md), [diagnostics](diagnostics.md#rejections), [diluent](diluent.md) |
 | `invalid_water_cut` | [well](well.md#rejections) |
 | `invalid_weight` | [sweep](sweep.md) |
@@ -422,7 +426,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `pressure_outside_curve` | [pcp](pcp.md) |
 | `pressure_outside_table` | [closed tank](reservoir.md#rejections) |
 | `primary_mismatch` | [Ratio delivery checks](ratio-fit.md#delivery-checks) |
-| `productivity_range` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range) |
+| `productivity_range` | [Rectangular-well productivity](../../specs/pvt-vertical-rectangle.md#inputs), [disk well](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk), [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [horizontal well](../../specs/pvt-horizontal-well.md#accepted-range), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `projection_overlap` | [typewell](typewell.md) |
 | `quadrature_limit` | [closed tank](reservoir.md#rejections) |
 | `quadrature_not_converged` | [radial transient](reservoir.md#radial-transient) |
@@ -431,7 +435,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk) and
 | `rank_deficient` | [series](series.md) |
 | `ratio_coverage` | [Monthly phase forecasts](multiphase.md#effective-monthly-ratios), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
 | `ratio_domain` | [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md), [Continuous phase forecasts](../../specs/multiphase-continuous.md#results-and-numerical-domain) |
-| `resistance_range` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs) |
+| `resistance_range` | [two-slab fracture](../../specs/pvt-fractured-linear-pss.md#public-contract-fracturedslabs), [fractured rectangle](../../specs/pvt-fractured-rectangle-pss.md#public-contract) |
 | `result_out_of_range` | [series](series.md), [closed tank](reservoir.md#rejections) |
 | `reversed_interval` | [series](series.md) |
 | `root_limit` | [closed tank](reservoir.md#rejections) |

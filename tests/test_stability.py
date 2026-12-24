@@ -20,8 +20,8 @@ from wellkit.serialize import _RECORDS
 
 
 STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
-          "diagnostics", "well", "diluent", "pcp")
-EXPERIMENTAL = ("reservoir", "multiphase", "ratio_fit",
+          "diagnostics", "well", "diluent", "pcp", "reservoir")
+EXPERIMENTAL = ("multiphase", "ratio_fit",
                 "production_clock", "statistical_decline", "statistical_batch", "tubing",
                 "connectivity", "waterflood")
 ROOT = Path(__file__).resolve().parents[1]
@@ -177,7 +177,7 @@ def test_neighbours_of_promoted_operations_warn():
     code = """
 from dataclasses import fields
 import warnings
-from wellkit import ExperimentalWarning, multiphase, production_clock, reservoir
+from wellkit import ExperimentalWarning, multiphase, production_clock
 from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
@@ -185,7 +185,6 @@ exports = {
     multiphase: ("PowerRatio",),
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation"),
     statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
-    reservoir: ("FracturedRectangle",),
 }
 for module, names in exports.items():
     for name in names:
@@ -195,53 +194,6 @@ for module, names in exports.items():
             assert name in str(exc)
         else:
             raise AssertionError(name)
-
-for name in ("FracturedRectangle",):
-    # Exercise dispatch with a previously obtained input, independently of export access.
-    record = vars(reservoir)[name]
-    well = record(**{field.name: 1 for field in fields(record)})
-    try:
-        reservoir.productivity(well)
-    except ExperimentalWarning as exc:
-        assert name in str(exc)
-    else:
-        raise AssertionError(name)
-    for operation, arguments in (
-        (reservoir.forecast, ([0],)),
-        (reservoir.fit, ()),
-    ):
-        options = dict(initial_pressure_pa=2, bottomhole_pressure_pa=1)
-        if operation is reservoir.forecast:
-            options.update(storage_m3_per_pa=1)
-            call = (well, *arguments)
-        else:
-            options.update(well=well, parameters=None, fit_start_s=0, fit_stop_s=1)
-            call = ([],)
-        try:
-            operation(*call, **options)
-        except ExperimentalWarning as exc:
-            assert name in str(exc) and operation.__name__ in str(exc)
-        else:
-            raise AssertionError(name)
-
-# The warning names the caller's line, not the library's.
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always", ExperimentalWarning)
-    from wellkit import _warnings
-    _warnings._warned.clear()
-    well = reservoir.FracturedRectangle(permeability_m2=1e-14, fracture_conductivity_m3=1e-12,
-                                        half_width_m=100, half_length_m=80, thickness_m=10,
-                                        viscosity_pa_s=0.001)
-    reservoir.productivity(well)
-    reservoir.forecast(well, [0], initial_pressure_pa=2, bottomhole_pressure_pa=1,
-                       storage_m3_per_pa=1)
-    try:
-        reservoir.fit([], well=well, parameters=None, initial_pressure_pa=2,
-                      bottomhole_pressure_pa=1, fit_start_s=0, fit_stop_s=1)
-    except ValueError:
-        pass
-calls = [item.filename for item in caught if " with FracturedRectangle " in str(item.message)]
-assert calls == ["<string>"] * 3, caught
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
@@ -387,14 +339,14 @@ def test_operations_declare_the_experimental_records_their_code_accepts():
     declared = {name: set().union(*(option.records for option in entry.refuses))
                 for name, entry in OPERATIONS.items()}
     assert {name: records - declared[name] for name, records in options.items() if records - declared[name]} == {}
-    assert len(options) >= 9  # The walk above still finds the options it is meant to check.
+    assert len(options) >= 6  # The walk above still finds the options it is meant to check.
 
 
-def test_kestin_is_stable_and_experimental_neighbours_still_warn(tmp_path):
+def test_kestin_is_stable(tmp_path):
     code = """
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids, reservoir
+from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
 
 warnings.simplefilter("error", ExperimentalWarning)
 request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}
@@ -403,13 +355,6 @@ assert loads(dumps(viscosity)) == viscosity
 response = json.loads(json.dumps(call("fluids.water_viscosity_kestin", request)))
 assert response["ok"], response
 assert from_dict(response["result"]) == viscosity
-for name in ("FracturedRectangle",):
-    try:
-        getattr(reservoir, name)
-    except ExperimentalWarning as error:
-        assert f"wellkit.reservoir.{name}" in str(error)
-    else:
-        raise AssertionError(f"{name} did not warn")
 """
     result = subprocess.run(
         [sys.executable, "-I", "-c", code], cwd=tmp_path, capture_output=True, text=True,

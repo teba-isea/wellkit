@@ -33,9 +33,9 @@ from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
-from ._warnings import _warn_experimental, _warn_on_experimental_exports
+from ._warnings import _mark_tiers
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "VerticalDisk", "VerticalRectangle", "HorizontalWell", "FracturedSlabs",
@@ -146,7 +146,17 @@ class FracturedSlabs:
 
 @dataclass(frozen=True, kw_only=True)
 class FracturedRectangle:
-    """Finite-conductivity full-span fracture in a closed rectangle."""
+    """Finite-conductivity fracture across the whole of a sealed rectangle.
+
+    The well is at the middle of the fracture. ``half_width_m`` runs from the
+    fracture to each sealed side and ``half_length_m`` from the well to each end of
+    the fracture, which is also the end of the rectangle: a shorter fracture is not
+    covered. ``fracture_conductivity_m3`` is fracture permeability times width.
+
+    J is pseudo-steady, on the mean pressure, and leaves out damage and non-Darcy
+    flow. At constant bottomhole pressure ``forecast`` and ``fit`` decline 1 % to
+    22 % faster than the true late decline.
+    """
 
     permeability_m2: float
     fracture_conductivity_m3: float
@@ -264,20 +274,15 @@ class PressureInterval:
                              "stop_s", value=self.stop_s, unit="s", limit=self.start_s)
 
 
-def _warn_well(operation: str, well: object) -> None:
-    """Warn for the well models that are not stable yet; reject unknown records."""
+def _check_well(well: object) -> None:
     if type(well) not in _KERNELS and type(well) is not ConstantProductivity:
         raise _rejection("unsupported_well", "well must be a supported well record, got "
                          f"{type(well).__name__}", "well")
-    if type(well).__stability__ == "experimental":
-        scope = f"wellkit.reservoir.{operation} with {type(well).__name__}"
-        _warn_experimental(f"{scope} is experimental and may change in any minor release.",
-                           once=scope, stacklevel=4)
 
 
 def productivity(well: Well) -> Productivity:
     """Return J in reservoir m³/(Pa·s), with resistance terms for geometry inputs."""
-    _warn_well("productivity", well)
+    _check_well(well)
     return _productivity(well)
 
 
@@ -307,11 +312,11 @@ def forecast(well: Well, times_s: tuple[float, ...], *, initial_pressure_pa: flo
 
     J from a well geometry is pseudo-steady. At constant bottomhole pressure the
     forecast declines faster than the true late decline: up to 22 % for
-    ``VerticalDisk`` and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle``
+    ``VerticalDisk``, ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
     of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was
     0.87 to 1.57 times the true late rate in the boxes measured.
     """
-    _warn_well("forecast", well)
+    _check_well(well)
     j = _productivity(well)
     initial = _number(initial_pressure_pa, "invalid_pressure", "initial_pressure_pa", "Pa",
                       minimum=0)
@@ -568,7 +573,7 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
     and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle`` of aspect 4 with
     the widest well accepted. Fitted values carry that bias.
     """
-    _warn_well("fit", well)
+    _check_well(well)
     fitted = type(parameters)
     if fitted not in (FitStorage, FitProductivityAndStorage):
         raise _rejection("unsupported_fit", "parameters must be FitStorage or "
@@ -1429,4 +1434,4 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
             for produced, value, line in zip(gas, ratio, lines)))
 
 
-_warn_on_experimental_exports(__name__)
+_mark_tiers(__name__)

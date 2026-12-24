@@ -54,8 +54,8 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 | Module tier | Modules | Compatibility |
 | --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `reservoir`, `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent`, `reservoir` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
+| Experimental | `multiphase`, `ratio_fit`, `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity`, `waterflood` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
 
 [Black-oil properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#oil),
 [gas from composition](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_composition),
@@ -81,10 +81,7 @@ See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/do
 
 Stable names in the experimental modules include monthly and continuous phase
 forecasts, water cut, ratio fits and their comparison, interval and monthly
-history, the statistical curve objective, radial and aquifer response, water
-influx, pressure
-forecasts and fits, and productivity for centered vertical wells in rectangles
-and disks and full-width fractures between two slabs.
+history, and the statistical curve objective. Every name of `reservoir` is stable.
 See the [Python module references](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) and
 [JSON operations](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/serialization.md#call-with-json-values).
 

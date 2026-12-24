@@ -1,6 +1,6 @@
 # Fractured geometry: independent PSS contract
 
-In the public `reservoir` module, `FracturedSlabs` is stable and `FracturedRectangle` is experimental.
+In the public `reservoir` module, `FracturedSlabs` and `FracturedRectangle` are stable.
 
 ## Status and scope
 
