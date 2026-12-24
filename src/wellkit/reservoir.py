@@ -154,8 +154,10 @@ class FracturedRectangle:
     covered. ``fracture_conductivity_m3`` is fracture permeability times width.
 
     J is pseudo-steady, on the mean pressure, and leaves out damage and non-Darcy
-    flow. At constant bottomhole pressure ``forecast`` and ``fit`` decline 1 % to
-    22 % faster than the true late decline.
+    flow. A published formula checks it in a square for proppant numbers 10 to 100,
+    and a numerical solution over the whole accepted range. At constant bottomhole
+    pressure ``forecast`` and ``fit`` decline 0.5 % to 22 % faster than the true
+    late decline.
     """
 
     permeability_m2: float
@@ -569,9 +571,10 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
     volume. ``parameters`` picks S alone, with J from the well, or J and S.
 
     The model keeps the pseudo-steady J at constant bottomhole pressure, where it
-    declines faster than the true late decline: up to 22 % for ``VerticalDisk``
-    and ``FracturedSlabs``, and 18 % for a ``VerticalRectangle`` of aspect 4 with
-    the widest well accepted. Fitted values carry that bias.
+    declines faster than the true late decline: up to 22 % for ``VerticalDisk``,
+    ``FracturedSlabs`` and ``FracturedRectangle``, and 18 % for a ``VerticalRectangle``
+    of aspect 4 with the widest well accepted. For ``HorizontalWell`` it was 0.87 to
+    1.57 times the true late rate in the boxes measured. Fitted values carry that bias.
     """
     _check_well(well)
     fitted = type(parameters)

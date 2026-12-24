@@ -31,7 +31,7 @@ A well spec is a frozen keyword-only record. `Well` is the union of the six spec
 | `VerticalRectangle` | `permeability_m2, thickness_m, viscosity_pa_s, well_radius_m, side_x_m, side_y_m, skin` | Centered line source; long/short side ≤ 4; `well_radius_m / short side ≤ 1e-3`; negative skin: `well_radius_m * exp(-skin)` ≤ 0.1 equal-area radius |
 | `HorizontalWell` | `permeability_x_m2, permeability_y_m2, permeability_z_m2, viscosity_pa_s, box_x_m, box_y_m, thickness_m, well_length_m, well_radius_m, well_x_m, well_y_m, well_z_m` | Babu-Odeh well parallel to y, anywhere in a sealed box; [accepted range](../../specs/pvt-horizontal-well.md#accepted-range) |
 | `FracturedSlabs` | `permeability_m2, area_per_side_m2, half_width_m, viscosity_pa_s` | Infinite-conductivity fracture between two equal closed slabs; `half_width_m` runs from the fracture to each sealed end |
-| `FracturedRectangle` | `permeability_m2, fracture_conductivity_m3, half_width_m, half_length_m, thickness_m, viscosity_pa_s` | Finite-conductivity fracture across the whole rectangle, well in the middle; 1/4 ≤ half_width/half_length ≤ 4; 0.01 ≤ kf·w/(k·H) ≤ 1e6 |
+| `FracturedRectangle` | `permeability_m2, fracture_conductivity_m3, half_width_m, half_length_m, thickness_m, viscosity_pa_s` | Finite-conductivity fracture across the whole rectangle, well in the middle; 1/4 ≤ half_width/half_length ≤ 4; 0.01 ≤ kf·w/(k·H) ≤ 1e6. Checked by a [published formula](../../specs/pvt-fractured-rectangle-pss.md#published-comparison) in a square for proppant numbers 10 to 100, and numerically over the whole range |
 | `ConstantProductivity` | `productivity_m3_per_pa_s` | A J you already have, finite and ≥ 0 |
 
 `HorizontalWell` takes equal inflow along the well and the pressure of its midpoint. A well at one pressure along its length delivers more: 5 % and 10 % more in the two published examples, and up to 60 % more in the least favourable boxes measured. [The specification](../../specs/pvt-horizontal-well.md#how-far-to-trust-it) gives the errors measured. It replaces `HorizontalIsotropic`, `HorizontalAnisotropic` and `HorizontalPartial`: give the same permeability on the three axes where there was one, and half of each side for a centred well.
@@ -66,7 +66,7 @@ See the [rectangle](../../specs/pvt-vertical-rectangle.md),
 For the disk and the two fractured wells, `forecast` and `fit` use the pseudo-steady J at constant
 bottomhole pressure, so the forecast declines faster than the true late decline:
 by 0.1% to 22% for a disk without skin, as `well_radius_m / drainage_radius_m`
-goes from 1e-6 to 1, by 21.6% for the two slabs, and by 1% to 22% for the fractured rectangle. For `HorizontalWell` the tank
+goes from 1e-6 to 1, by 21.6% for the two slabs, and by 0.5% to 22% for the fractured rectangle. For `HorizontalWell` the tank
 declined at 0.87 to 1.57 times the true late rate in the boxes measured.
 See the measured errors in the contracts.
 

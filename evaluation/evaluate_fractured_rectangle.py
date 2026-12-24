@@ -23,11 +23,11 @@ from wellkit import reservoir
 
 CASES = json.loads((Path(__file__).resolve().parents[1]
                     / "specs/cases/fractured-rectangle.json").read_text(encoding="utf-8"))
-ASPECTS = (0.25, 0.5, 1.0, 2.0, 4.0)
+ASPECTS = (0.25, 0.5, 1.0, 1.1, 2.0, 4.0)
 CONDUCTIVITIES = (0.01, 0.1, 1.0, 10.0, 100.0, 1e4, 1e6)
 # The numbers in specs/pvt-fractured-rectangle-pss.md.
 GRID_ERROR = 3e-5
-DECLINE = (1.0, 1.217)
+DECLINE = (1.005, 1.216)
 NEARLY_WHOLE = 0.93
 PUBLISHED = {1.0: 0.009, 0.7: 0.012, 0.5: 0.012, 0.25: 0.018}  # by y_e/x_e
 
@@ -111,8 +111,9 @@ def main():
         line = []
         for conductivity in CONDUCTIVITIES:
             j = productivity(aspect, conductivity)
-            (coarse, _), (fine, rate) = (solve(aspect, conductivity, n) for n in (60, 120))
+            (coarse, slow), (fine, rate) = (solve(aspect, conductivity, n) for n in (60, 120))
             reference = fine + (fine - coarse) / 3  # The error falls four times per refinement.
+            rate += (rate - slow) / 3
             assert abs(j / fine - 1) < 1e-3
             ratios.append(j / (4 * aspect) / rate)
             line.append(f"{conductivity:g}: {j / reference - 1:+.1e} {ratios[-1]:.3f}")

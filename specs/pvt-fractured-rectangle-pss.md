@@ -98,9 +98,10 @@ numerical solution below and by the limits, not by a publication.
 volumes on a refined grid. It does not use the formula of this page.
 
 - J agrees with the numerical pseudo-steady solution, extrapolated from two grids, within
-  5e-6 relative for r of 0.25, 0.5, 1, 2 and 4 and c from 0.01 to 1e6.
+  5e-6 relative for r of 0.25, 0.5, 1, 1.1, 2 and 4 and c from 0.01 to 1e6.
 - `forecast` and `fit` keep that J at constant bottomhole pressure. The tank declined at
-  1.006 to 1.217 times the true late rate. It is nearest at low conductivity, and reaches
+  1.005 to 1.216 times the true late rate, extrapolated from two grids. It is nearest at
+  c = 0.01 in a rectangle close to a square (r about 1.1), and reaches
   12/pi^2 = 1.216, that of [the two slabs](pvt-fractured-linear-pss.md#measured-errors), at
   high conductivity.
 - At high conductivity J tends to that of `FracturedSlabs` with area 2Hh per side, and J_D of
