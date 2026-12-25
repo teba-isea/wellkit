@@ -6,7 +6,7 @@ import pickle
 import platform
 from calendar import monthrange
 from datetime import date
-from math import exp
+from math import exp, expm1, log, log1p, sqrt
 from pathlib import Path
 
 import numpy as np
@@ -18,10 +18,16 @@ from wellkit import WellkitError, call, decline, dumps, from_dict, loads, multip
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "specs/cases/monthly-blended-decline.json").read_text())
 CASES = FIXTURE["cases"]
-# The volumes are equal to the bit where they were written. Another libm or BLAS can move a fit.
+# The volumes are equal to the bit where they were written. Elsewhere the solver can stop at another point of
+# the same minimum: it stops when a step lowers the loss very little. History 193-1 with NumPy 2.4.6 and SciPy
+# 1.17.1 ends with 2.1e-7 more relative loss and volumes 2.3e-4 away, and a tight solve from either point
+# reaches one minimum. Near a minimum the loss grows with the square of the distance, so volumes move with the
+# square root of the excess loss. The largest factor measured over the fixture is 2.2. LOSS_MARGIN is five times
+# the largest excess measured, and the volume limit with a curve follows from it.
 SAME_MACHINE = FIXTURE["written_on"] == {
     "platform": platform.platform(), "numpy": np.__version__, "scipy": scipy.__version__}
-TOLERANCE = FIXTURE["relative_tolerance_elsewhere"]
+LOSS_MARGIN = 1e-6
+TOLERANCE = {"with_curve": 2.2 * sqrt(LOSS_MARGIN), "without_curve": 2e-12}
 OPERATION = "production.forecast_monthly_with_fallback"
 END = date(2025, 12, 31)
 NEW_CODES = ("recent_level_used", "short_history", "recent_start_assumed")
@@ -58,6 +64,32 @@ def assert_volumes(result, expected_hex, curve):
             expected, rel=TOLERANCE["with_curve" if curve else "without_curve"], abs=0)
 
 
+def curve_loss(parameters, history):
+    """The soft L1 loss of a curve on the calendar-day rates from the first peak, by its own equations."""
+    parameters = dict(parameters)
+    days = [monthrange(row.month.year, row.month.month)[1] for row in history]
+    rates = [row.volume_bbl / length for row, length in zip(history, days)]
+    peak = max(range(len(rates)), key=rates.__getitem__)
+    curve = decline.SegmentedTHM(
+        q0_bbl_day=parameters["q0_bbl_day"], final_b=parameters["final_b"], telf_days=parameters["telf_days"],
+        decline_per_day=expm1(-2 * log1p(-parameters["annual_secant"])) / 730.5)
+    total = 0.0
+    for row, length, rate in zip(history[peak:], days[peak:], rates[peak:]):
+        age = (row.month - history[peak].month).days + length / 2 - days[peak] / 2
+        residual = log(rate + 1e-6) - log(curve.rate(age) + 1e-6)
+        total += 0.35**2 * (sqrt(1 + (residual / 0.35) ** 2) - 1)
+    return total
+
+
+def assert_no_worse_loss(result, reference, history):
+    """The curve fits the history as well as that of the file. Another minimum or recipe does not pass."""
+    if reference is None:
+        assert result.curve_parameters == ()
+    else:
+        limit = curve_loss(reference, history) * (1 + LOSS_MARGIN) + 1e-12
+        assert curve_loss(result.curve_parameters, history) <= limit
+
+
 def test_the_fixture_covers_what_it_says():
     assert len(CASES) >= 200
     assert {(case["row"], case["curve"]) for case in CASES} == {(row, curve) for row in (0, 1, 2)
@@ -70,6 +102,9 @@ def test_the_volumes_of_the_sealed_test(case):
     for months in (6, 12, 24):
         result = forecast(history, months, as_of)
         assert_volumes(result, case["blend_bbl_hex"][:months], case["curve"])
+        start = (as_of.year * 12 + as_of.month) - 59
+        window = [row for row in history if row.month.year * 12 + row.month.month >= start]
+        assert_no_worse_loss(result, case["blend_curve_parameters"], window)
         assert result.method == "blended_decline"
         assert (result.source == "blend") == case["curve"]
         assert result.source in ("blend", "assumed_decline", "declining_rate")
@@ -85,6 +120,7 @@ def test_lease_scaled_is_what_it_was(case):
             assert hashlib.sha256(data).hexdigest() == former["sha256_of_json_data"][str(months)]
     assert (result.source, list(result.diagnostics)) == (former["source"], former["diagnostics"])
     assert_volumes(result, former["bbl_hex"], former["source"] == "fit")
+    assert_no_worse_loss(result, former["curve_parameters"], history)
 
 
 def flat(first=date(2021, 1, 1), last=100, extra=()):
@@ -246,7 +282,9 @@ TABLE = """| Months ahead | Median error of a lease | Total error | Total foreca
 | 12 | 34.58 % | 34.05 % | 9.0 % too little | 36.86 / 36.02 / -12.42 % |
 | 24 | 40.55 % | 36.36 % | 10.5 % too little | 42.77 / 37.59 / -12.79 % |"""
 UPGRADE = ("""**`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass """
-           """`method="lease_scaled"` to keep the former numbers, to the last bit.""",
+           """`method="lease_scaled"` to keep the former numbers, to the last bit on the same platform, NumPy and """
+           """SciPy. Another build of them can stop a curve fit at a slightly different point: in our tests volumes """
+           """then differed by up to 0.023 %.""",
            """**If you calibrated `volume_prediction_interval` with the former default, that calibration does not """
            """describe the new forecasts.** Do one of two things. Keep `method="lease_scaled"` in the forecast and """
            """keep your calibration. Or rebuild it: for each past cut-off, run `method="blended_decline"` with only """

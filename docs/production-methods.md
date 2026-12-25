@@ -83,7 +83,8 @@ On the same leases, at 24 months, pyResToolbox with Wellkit's fallback had a med
 error of 45.62 %. [Exact rules](../specs/monthly-blended-decline.md).
 
 > **`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass `method="lease_scaled"`
-> to keep the former numbers, to the last bit.
+> to keep the former numbers, to the last bit on the same platform, NumPy and SciPy. Another build of them can stop
+> a curve fit at a slightly different point: in our tests volumes then differed by up to 0.023 %.
 > **If you calibrated `volume_prediction_interval` with the former default, that calibration does not
 > describe the new forecasts.** Do one of two things. Keep `method="lease_scaled"` in the forecast and keep
 > your calibration. Or rebuild it: for each past cut-off, run `method="blended_decline"` with only the reports

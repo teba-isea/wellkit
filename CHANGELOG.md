@@ -5,7 +5,8 @@
 - **New recommended monthly forecast: `method="blended_decline"`** of `production.forecast_monthly_with_fallback`, the mean of the fitted decline curve and the recent rate, which declines as similar leases did. It passed a sealed test at 6, 12 and 24 months; it still forecasts too little in total. New sources `blend` and `declining_rate`, and new codes `recent_level_used`, `short_history` and `recent_start_assumed`. `beyond_tested_horizon` appears beyond 24 months with it. Its contract in `wellkit.call` is 2. [What was measured](docs/production-methods.md#which-monthly-forecast-to-use).
 
 > **`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass `method="lease_scaled"`
-> to keep the former numbers, to the last bit.
+> to keep the former numbers, to the last bit on the same platform, NumPy and SciPy. Another build of them can stop
+> a curve fit at a slightly different point: in our tests volumes then differed by up to 0.023 %.
 > **If you calibrated `volume_prediction_interval` with the former default, that calibration does not
 > describe the new forecasts.** Do one of two things. Keep `method="lease_scaled"` in the forecast and keep
 > your calibration. Or rebuild it: for each past cut-off, run `method="blended_decline"` with only the reports

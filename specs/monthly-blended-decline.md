@@ -16,7 +16,7 @@ starts in January four years before the cut-off, so the two agree at December cu
 
 ## Rules
 
-The order is part of the contract, because it fixes the volumes to the bit.
+The order is part of the contract, because it fixes the volumes to the bit for one platform, NumPy and SciPy.
 
 1. Validate every reported month through `as_of`, also those that step 2 drops, and sort them.
 2. Keep the 60 calendar months that end with `as_of`, never before year 1. If none is left, raise
@@ -75,8 +75,20 @@ A duplicate, partial or negative month is refused as by `lease_scaled`, also whe
 
 [Cases](cases/monthly-blended-decline.json) hold invented histories with the volumes of the reference
 implementation of the sealed test and the answers of `lease_scaled` before this method existed. They are equal
-to the bit with the versions and platform named in the file. Elsewhere the relative tolerance is 0.0002
-with a curve and 2e-12 without. The tests add cases worked by hand through the installed public API.
+to the bit with the versions and platform named in the file.
+
+Elsewhere the solver of the curve can stop at a slightly different point of the same minimum, because it
+stops when a step lowers the loss very little. With NumPy 2.4.6 and SciPy 1.17.1 one history in the file
+stops with a loss 2.1e-7 higher, in relative terms, and volumes 0.023 % away. A tight solve from either point
+reaches one minimum. The loss rises with the square of the distance from its minimum, so volumes move with
+the square root of the excess loss. The largest factor measured between them is 2.2. The test therefore
+allows, elsewhere:
+
+- a loss of the curve at most 1e-6 above that of the file, in relative terms, plus 1e-12, computed from
+  `curve_parameters` with the equations of the curve. A lower loss is accepted;
+- volumes within 2.2 times the square root of 1e-6, which is 0.0022, with a curve, and 2e-12 without.
+
+The tests add cases worked by hand through the installed public API.
 
 ## Evidence and limits
 
