@@ -37,8 +37,9 @@ Its default, `"auto"`, is not in 0.8.0:
 
 - **`starting_rate_range` is removed.** If you wrote `starting_rate_range="lease_scaled"`, write
   `method="lease_scaled"`: the calculation is the same. If you used the default of 0.7.0, `"auto"`,
-  or `"fixed"`, **0.8.0 cannot reproduce those numbers**. `method="lease_scaled"` is the closest and
-  differs for many wells. To keep them, stay on `wellkit==0.7.0`. A calibration made with those
+  or `"fixed"`, **0.8.0 cannot reproduce those numbers**. `method="lease_scaled"` is the closest. On 30
+  synthetic histories, its six-month totals differed from those of `"auto"` by up to 32 %. If you need
+  the old numbers, stay on `wellkit==0.7.0`. A calibration made with those
   numbers has to be rebuilt.
 - Members of its result that are gone:
 
