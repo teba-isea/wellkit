@@ -191,9 +191,10 @@ def test_a_removed_option_given_as_null_asks_for_nothing(name, option, others):
 
 
 # Fields and contracts newer than the saved files: name -> (fields of the result, contract).
-ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []},
+ADDED = {"fluids.OilState": {"diagnostics": None, "bubblepoint_model": "standing_1947"},
+         "fluids.oil": {"diagnostics": [], "bubblepoint_model": "standing_1947"},
          "well.annulus_pressure": {}}
-RAISED = {"fluids.oil": 2, "well.annulus_pressure": 2,
+RAISED = {"fluids.oil": 3, "well.annulus_pressure": 2,
           # "recommended" became blended_decline.
           "production.forecast_monthly_with_fallback": 2, **dict.fromkeys((
     # Their results lost the fields of REMOVED_FIELDS.
