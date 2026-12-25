@@ -188,9 +188,6 @@ optional JSON boolean, `false` by default. The result envelope has
 `"type": "float"` and its `data` is the viscosity in cP. For the input
 ranges, see [Water correlations](fluids.md#water-correlations).
 
-See [API stability](../stability.md) for the experimental modes available
-through the Python API.
-
 `decline.forecast` accepts every stable curve, including `ArpsProfile` with its
 `ArpsSegment` records and `ProductionCurve` with `Ramp` and `Plateau`.
 [Arps profiles](decline.md#arps-profiles-with-segments) ·

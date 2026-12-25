@@ -10,7 +10,7 @@ All dates are `datetime.date` values without a time. Rates are instantaneous sur
 
 The specifications linked in each section give the equations, sources and validation cases.
 
-The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental paths in this stable module.
+The [API stability policy](../stability.md#removed-api) lists what this module no longer has.
 
 ## Records
 

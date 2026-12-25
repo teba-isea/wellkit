@@ -75,4 +75,4 @@ With gas, expect errors of tens of percent. They are largest where little liquid
 
 ## Rejections
 
-Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. Those of stable and experimental functions are listed in the [specification](../../specs/tubing-flow.md#rejections).
+Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. They are listed in the [specification](../../specs/tubing-flow.md#rejections).

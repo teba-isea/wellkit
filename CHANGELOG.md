@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Nothing in Wellkit is experimental any more.** `ExperimentalWarning` is removed: delete the filter or import that names it.
+- **Moved to the separate `wellkit-preview` package**, which is not published: `fluids.heavy_oil`, `connectivity`, `decline.fit_monthly_rate_duong` with `DuongRateCandidate`, `pcp.operating_check`, `sweep.Anisotropic`, `production_clock.interpolate_monthly_history` and `tubing.gas_tubing_pressure`, with their records. An import, a call or a saved record of one of them says where it went. Their numbers do not change. See [the list](docs/stability.md#moved-to-wellkit-preview).
+- **Removed:** `statistical_decline.fit_monthly`, `forecast_paths`, `Prior`, `objective(prior=...)` and `statistical_batch`. A study of their ranges ended; use `production.volume_prediction_interval`. `objective` without a prior does not change.
+- **Removed:** `MonthlyFallbackForecast.kept_fixed_fit_reason`; `diagnostics` still has `kept_fixed_fit`. The error of the monthly rate fit no longer carries the key `proposed_start`.
+
 - Saved records can gain fields: a file written before a field existed still loads when the record declares what older files mean. Every other missing field, and a field from a newer version, is refused by name. `fluids.OilState` is the first with such a field.
 - Records holding NumPy integers, floats or booleans now save as plain JSON values, and load equal to the original.
 - **Correction:** `wellkit.call` refuses an experimental or removed option, such as `ransac`, sent inside a plain-value envelope. 0.7.0 ran it without saying so.

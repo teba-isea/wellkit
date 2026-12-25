@@ -42,7 +42,7 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 
 Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supone que la tasa cae en la misma proporción durante intervalos iguales. Falta el reporte de marzo, así que el calendario avanza sin añadir una observación. El ajuste usa datos hasta el 31 de mayo y la proyección comienza el 1 de junio. [Adapta `forecast.py` a tus datos mensuales de petróleo](docs/arps-monthly.md) en inglés.
 
-`decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas, hiperbólicas y de Duong en los mismos meses reservados; su candidato Duong es experimental. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
+`decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas e hiperbólicas en los mismos meses reservados; el ajuste de Duong está en el paquete aparte `wellkit-preview`. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
 
 ## Novedades de la 0.7.0
 
@@ -52,10 +52,9 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 ## Estabilidad de la API
 
-| Nivel del módulo | Módulos | Compatibilidad |
-| --- | --- | --- |
-| Estable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent`, `multiphase`, `ratio_fit`, `waterflood`, `reservoir`, `tubing` | Los nombres estables reciben al menos una versión menor de aviso de obsolescencia. La política enumera las excepciones experimentales. |
-| Experimental | `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity` | Contiene nombres estables y experimentales. Las exportaciones experimentales pueden cambiar en cualquier versión menor. El primer acceso a una de ellas emite un aviso por módulo y por proceso de Python. |
+Todo lo que Wellkit exporta es estable: los nombres reciben al menos una versión menor de aviso
+de obsolescencia. Los métodos sin evidencia suficiente están en un paquete aparte,
+[`wellkit-preview`](preview/README.md), que no está publicado.
 
 [Las propiedades del petróleo negro](docs/python-api/fluids.md#oil),
 [el gas a partir de su composición](docs/python-api/fluids.md#gas_from_composition),
@@ -66,8 +65,7 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 [la viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)
 son exportaciones estables de `fluids`, disponibles mediante `wellkit.call`.
 
-Una función puede pasar a estable junto con sus tipos de entrada y resultado
-dentro de un módulo experimental. La promoción exige que la API esté lista y
+Una función entra en Wellkit junto con sus tipos de entrada y resultado. La promoción exige que la API esté lista y
 que la evidencia corresponda al método. Usa la fuente original, una revisión
 de unidades, casos límite y un caso resuelto publicado. Para una definición
 simple basta un caso calculado a mano y una fuente o la indicación de que
@@ -76,17 +74,11 @@ y el comportamiento fuera de él. Si el original es de pago, cita un ejemplo
 resuelto publicado y dos reimpresiones independientes que coincidan, e indica
 que el original no se leyó. Los métodos numéricos requieren medir el error
 frente a una solución analítica o una tabla publicada. Solo las reglas propias
-requieren datos de campo. Marca las opciones y los valores predeterminados
-propios por separado.
+requieren datos de campo. Las opciones y los valores predeterminados
+propios se evalúan por separado.
 
 Consulta la [política de estabilidad de la API](docs/stability.md) en inglés.
 
-Los nombres estables de los módulos experimentales incluyen los pronósticos
-por fase mensuales y continuos, el corte de agua, los ajustes de relaciones y su
-comparación, el historial mensual y por intervalos, la comparación estadística de
-una curva con datos, la respuesta radial y de acuíferos, el influjo de agua, los pronósticos y
-ajustes de presión y la productividad de pozos verticales centrados en
-rectángulos y en discos, y de fracturas de ancho completo entre dos bloques.
 Consulta la [referencia de Python](docs/python-api/README.md) y las
 [operaciones JSON](docs/python-api/serialization.md#call-with-json-values).
 
