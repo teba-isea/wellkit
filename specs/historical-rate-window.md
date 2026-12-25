@@ -39,7 +39,7 @@ solver and the interval.
 
 `history_start` and `cutoff` are ordered first-of-month dates defining the
 history envelope `[history_start, cutoff)`. The latest report released by
-cutoff (inclusive) supplies each month. The envelope defines both the months
+`as_of` (inclusive; a date on or after cutoff, by default cutoff) supplies each month. The envelope defines both the months
 audited and the model origin. Pass report volumes in bbl and measured exposure
 in active days. For a month of length L with volume V and A active days,
 fit the active rate V/A (bbl/day) at the calendar midpoint t, in elapsed days

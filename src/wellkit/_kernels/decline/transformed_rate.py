@@ -7,6 +7,7 @@ from statistics import median
 from typing import Literal
 
 from ..._errors import WellkitError
+from ..._validation import _iterable
 from ._least_squares import dependencies
 from .arps_general import Arps, _rate_at_scaled_age
 from .historical_rate_window import (
@@ -309,8 +310,8 @@ def _vanishes(ages, smoothed, volume, predicted, b, options):
     return False
 
 
-def _sample(reports, history_start, cutoff, left, right, age_window, weights, last_n, required):
-    from ..production_clock import prepare_monthly_history
+def _sample(reports, history_start, cutoff, left, right, age_window, weights, last_n, required, as_of):
+    from ..production_clock import _why_too_few, prepare_monthly_history
 
     context = {
         "history_start": history_start.isoformat(), "cutoff": cutoff.isoformat(),
@@ -320,7 +321,8 @@ def _sample(reports, history_start, cutoff, left, right, age_window, weights, la
         "exclusions": [], "required": required, "retained": 0, "trials": [],
     }
     try:
-        history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
+        reports = tuple(_iterable(reports, "reports", code="invalid_history"))
+        history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff, as_of=as_of)
         rows, factors, start, stop, exclusions = _select(
             history, left=left, right=right, age_window=age_window, cutoff=cutoff,
             weights=weights, last_n=last_n)
@@ -333,14 +335,15 @@ def _sample(reports, history_start, cutoff, left, right, age_window, weights, la
                    exclusions=[[month.isoformat(), why] for month, why in exclusions],
                    retained=len(rows))
     if len(rows) < required:
-        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
+        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}"
+                           + _why_too_few(exclusions, reports, as_of or cutoff),
                            code="insufficient_data", context=context)
     return rows, factors, start, stop, exclusions, context
 
 
 def fit(reports, *, history_start, cutoff, options, b, window_start=None, window_stop=None,
         age_window_days=None, last_n=None, weights=None, half_life_months=None,
-        base_weight="uniform") -> TransformedRateFit:
+        base_weight="uniform", as_of=None) -> TransformedRateFit:
     """Fit bounded transformed Arps lines to release-isolated monthly history."""
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n)
@@ -354,7 +357,8 @@ def fit(reports, *, history_start, cutoff, options, b, window_start=None, window
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
     required = max(3, last_n or 0)
     rows, factors, start, stop, exclusions, context = _sample(
-        reports, history_start, cutoff, left, right, age_window, weights, last_n, required)
+        reports, history_start, cutoff, left, right, age_window, weights, last_n, required,
+        as_of)
     rates = tuple(row.active_rate for row in rows)
     ages = tuple(row.calendar_age_days for row in rows)
     if any(q <= 0 for q in rates):

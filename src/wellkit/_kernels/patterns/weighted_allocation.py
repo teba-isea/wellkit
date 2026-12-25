@@ -305,7 +305,7 @@ def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[
     if (len(boundaries) != injector.seed_count+1 or
             any(type(value) not in (int, Fraction) for value in boundaries)):
         _fail("invalid_partition",
-              f"boundaries_in_turns holds another type or count. Expected int or Fraction values, "
+              f"boundaries_in_turns holds another type or count, got {shown(boundaries)}. Expected int or Fraction values, "
               f"one more than seed_count {shown(injector.seed_count)}", "boundaries_in_turns")
     boundaries = tuple(Fraction(value) for value in boundaries)
     if (boundaries[0] != 0 or boundaries[-1] != 1 or

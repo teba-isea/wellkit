@@ -8,6 +8,7 @@ from ..._errors import WellkitError, _naming
 from dataclasses import dataclass
 from datetime import date
 from math import isfinite
+from ..._validation import _each
 
 
 class AllocationError(WellkitError):
@@ -137,8 +138,7 @@ def assign_monthly(months: Iterable[date],
     Months must be unique; absent membership produces no assignment.
     """
     months = tuple(_iterable(months, "months", code="invalid_record"))
-    for month in months:
-        _date(month, "months", month=True)
+    _each(months, "months", lambda month: _date(month, "months", month=True))
     if len(set(months)) != len(months):
         repeated = next(month for month in months if months.count(month) > 1)
         _fail("duplicate_month", f"months repeats {repeated}. Expected unique months", "months")

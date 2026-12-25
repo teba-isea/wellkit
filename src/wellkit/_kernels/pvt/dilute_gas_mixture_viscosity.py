@@ -3,6 +3,7 @@ from ..._errors import _ValueRejection
 from dataclasses import dataclass
 from fractions import Fraction
 from math import fsum, isfinite
+from ..._validation import _each
 
 
 class DiluteViscosityError(_ValueRejection):
@@ -66,8 +67,7 @@ def binary_dilute_viscosity(components, *, interaction_viscosity_pa_s,
         raise DiluteViscosityError("invalid_iterable", "components", components, "two components") from exc
     if len(rows) != 2:
         raise DiluteViscosityError("binary_required", "components", len(rows), "exactly 2 components")
-    clean = []
-    for row in rows:
+    def component(row):
         if type(row) is not DiluteComponent:
             raise DiluteViscosityError("invalid_component", "components", row, "a DiluteComponent")
         if type(row.name) is not str or not row.name.strip():
@@ -77,7 +77,9 @@ def binary_dilute_viscosity(components, *, interaction_viscosity_pa_s,
             raise DiluteViscosityError("invalid_domain", "mole_fraction", x, "from 0 to 1, inclusive")
         mass = _number(row.molar_mass_kg_per_mol, 'molar_mass_kg_per_mol')
         viscosity = _number(row.viscosity_pa_s, 'viscosity_pa_s')
-        clean.append(DiluteComponent(row.name,x,mass,viscosity))
+        return DiluteComponent(row.name,x,mass,viscosity)
+
+    clean = _each(rows, 'components', component)
     first, second = clean
     if first.name == second.name:
         raise DiluteViscosityError("duplicate_name", "name", first.name, "distinct component names")

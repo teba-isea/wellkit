@@ -68,7 +68,8 @@ volumes can make the fraction sensitive to errors in either measurement.
 
 - `wellkit.multiphase.forecast_oil(primary, *, gor, wor, gas_basis)` accepts an
   iterable of complete `decline.MonthlyVolume` records in stock-tank barrels or a
-  `production.MonthlyForecast` or `production.AvailabilityForecast` result.
+  `production.MonthlyForecast`, `production.AvailabilityForecast` or
+  `production.MonthlyFallbackForecast` result.
   The monthly forecast contributes future interval volumes after its cutoff
   marker. The availability result contributes realized scenario volumes from
   its `rows`. Bare decline forecasts can be converted explicitly from future

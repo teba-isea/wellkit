@@ -4,6 +4,7 @@ from functools import wraps
 from typing import Any, Callable, ParamSpec, TypeVar
 from warnings import warn
 
+from ._warnings import _caller_level
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
@@ -16,12 +17,13 @@ _UNIT_CHANGES = {
 }
 
 
-def _deprecated(old: str, new: str) -> None:
+def _deprecated(old: str, new: str, stacklevel: int | None = None) -> None:
+    """Without ``stacklevel`` the warning names the user's line."""
     # PseudocriticalProperties.temperature_rankine stays in degR, so it needs no note.
     changes = old in _UNIT_CHANGES and not new.endswith("_r")
     note = f" ({_UNIT_CHANGES[old]})" if changes else ""
     warn(f"{old} is deprecated and will be removed in the next minor release; use {new}{note}",
-         DeprecationWarning, stacklevel=3)
+         DeprecationWarning, stacklevel=_caller_level() - 1 if stacklevel is None else stacklevel)
 
 
 def _renamed_arguments(**names: tuple[str, Callable[[Any], Any] | None],

@@ -67,7 +67,7 @@ class PolynomialTests(unittest.TestCase):
         self.assertEqual(result.predict([-2, -1, 0, 1, 2]), reference.predict([-2, -1, 0, 1, 2]))
         self.assertNotEqual(fit_polynomial(c["points"][:6], degree=2, missing="raise").coefficients,
                             reference.coefficients)
-        with self.assertRaisesRegex(ValueError, "^incomplete_pair$"):
+        with self.assertRaisesRegex(ValueError, r"^incomplete_pair\b"):
             fit_polynomial(c["points"], degree=2, missing="raise", selected=c["selected"])
         self.assertEqual(fit_polynomial([(0, 0), (1, 1), (None, None)], degree=1, missing="raise",
                          selected=[True, True, False]).omitted, 0)
@@ -94,7 +94,7 @@ class PolynomialTests(unittest.TestCase):
         model = fit_polynomial([(-1, 1e308), (0, -1e308), (1, 1e308)], degree=2, missing="raise")
         self.assertEqual(model.predict([-1, 0, 1]), (1e308, -1e308, 1e308))
         self.assertGreater(model.coefficients[2], F(1e308))
-        with self.assertRaisesRegex(ValueError, "^prediction_out_of_range$"):
+        with self.assertRaisesRegex(ValueError, r"^prediction_out_of_range\b"):
             model.predict([2])
         base = 10**16
         model = fit_polynomial([(0, base), (1, base+1), (2, base+2)], degree=1, missing="raise")
@@ -105,7 +105,7 @@ class PolynomialTests(unittest.TestCase):
         for points, degree, error in [([], 1, "insufficient_points"), ([(0, 0)], 1, "insufficient_points"),
             ([(0, 0), (0, 2)], 1, "rank_deficient"), ([(0, 1), (1, 2), (1, 3)], 2, "rank_deficient"),
             ([(0, None), (1, 1)], 1, "insufficient_points")]:
-            with self.assertRaisesRegex(ValueError, "^"+error+"$"):
+            with self.assertRaisesRegex(ValueError, "^" + error + r"\b"):
                 fit_polynomial(points, degree=degree, missing="omit")
         for degree in (1, 2):
             model = fit_polynomial([(0, 0), (1, 0), (2, 0), (2, 0)], degree=degree, missing="raise")
@@ -125,18 +125,18 @@ class PolynomialTests(unittest.TestCase):
     def test_selection_numeric_and_option_validation(self):
         points = [(0, 0), (1, 1), (2, 4)]
         for degree in (0, 3, 12, True, 1.0, "1"):
-            with self.assertRaisesRegex(ValueError, "^unsupported_degree$"):
+            with self.assertRaisesRegex(ValueError, r"^unsupported_degree\b"):
                 fit_polynomial(points, degree=degree, missing="raise")
         for selected in ([True], [True, True, True, True], [1, 1, 1], [True, None, False]):
-            with self.assertRaisesRegex(ValueError, "^invalid_selection$"):
+            with self.assertRaisesRegex(ValueError, r"^invalid_selection\b"):
                 fit_polynomial(points, degree=1, missing="omit", selected=selected)
-        with self.assertRaisesRegex(ValueError, "^invalid_missing_policy$"):
+        with self.assertRaisesRegex(ValueError, r"^invalid_missing_policy\b"):
             fit_polynomial(points, degree=1, missing="fill")
         for bad in (True, "1", math.nan, math.inf, -math.inf, 10**1000, object()):
             for pair in [(bad, None), (None, bad)]:
-                with self.assertRaisesRegex(ValueError, "^invalid_number$"):
+                with self.assertRaisesRegex(ValueError, r"^invalid_number\b"):
                     fit_polynomial([*points, pair], degree=1, missing="omit", selected=[True, True, True, False])
-            with self.assertRaisesRegex(ValueError, "^invalid_number$"):
+            with self.assertRaisesRegex(ValueError, r"^invalid_number\b"):
                 fit_polynomial(points, degree=1, missing="raise").predict([bad])
         self.assertEqual(points, [(0, 0), (1, 1), (2, 4)])
 

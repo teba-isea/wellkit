@@ -114,7 +114,7 @@ class ComparisonTests(unittest.TestCase):
                      lambda: observation_change(base=1e-300, current=1e308),
                      lambda: combine_columns([dict(a=1e308, b=1e308)], columns=["a", "b"],
                               operation="sum", null_policy="omit", min_points=1)]:
-            with self.assertRaisesRegex(ValueError, "^result_out_of_range$"):
+            with self.assertRaisesRegex(ValueError, r"^result_out_of_range\b"):
                 call()
 
     def test_pearson_validation(self):
@@ -135,7 +135,7 @@ class ComparisonTests(unittest.TestCase):
                          lambda: observation_change(base=None, current=bad),
                          lambda: observation_change(base=bad, current=None),
                          lambda: select_positions([(date.min, bad)], positions=[], missing="null")]:
-                with self.assertRaisesRegex(ValueError, "^invalid_value$"):
+                with self.assertRaisesRegex(ValueError, r"^invalid_value\b"):
                     call()
 
     def test_column_validation(self):

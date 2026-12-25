@@ -11,7 +11,7 @@ from sys import float_info
 from typing import Protocol
 
 from ..._errors import WellkitError
-from ..._validation import _iterable, shown
+from ..._validation import _iterable, point_out, shown
 
 
 def _finite_number(value: object) -> bool:
@@ -138,10 +138,15 @@ def prepare(observations, *, start: date | None = None,
     _validate_window(start, stop)
     selected = []
     seen = set()
-    for obs in _iterable(observations, "observations", code="invalid_observation"):
+    for index, obs in enumerate(_iterable(observations, "observations", code="invalid_observation")):
         if not isinstance(obs, MonthlyVolume):
-            raise WellkitError("observations must contain MonthlyVolume records", code="invalid_observation")
-        _first(obs.month)
+            raise WellkitError("observations must contain MonthlyVolume records, but row "
+                               f"{index} is {shown(obs)}", code="invalid_observation")
+        try:
+            _first(obs.month)
+        except WellkitError as error:
+            point_out(error, f"observation in row {index}")
+            raise
         if not _in_window(obs.month, start, stop):
             continue
         if obs.month in seen:
@@ -240,7 +245,7 @@ def fit(data: Prepared, *, start: date | None = None,
     if zero is not None:
         raise FitError(f"measured zero inside fit window, first in {zero}", code="measured_zero")
     if len(data.observations) < 3:
-        raise FitError("at least three positive monthly observations required", code="insufficient_data")
+        raise FitError(f"at least three positive monthly observations required, got {len(data.observations)}", code="insufficient_data")
     upper = max_decline_per_day
     _validate_max_decline(upper)
     y = [o.volume_bbl for o in data.observations]

@@ -7,7 +7,8 @@ from types import FunctionType, ModuleType
 from typing import TYPE_CHECKING
 from warnings import warn
 
-from ._registry import tier_of
+from ._boundary import accepts_numpy, convert_when_built
+from ._registry import OPERATIONS, tier_of
 
 
 class ExperimentalWarning(UserWarning):
@@ -18,7 +19,8 @@ _warned: set[str] = set()
 _used: ContextVar[list[str] | None] = ContextVar("wellkit_experimental_use", default=None)
 
 
-def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
+def _warn_experimental(message: str, *, once: str, stacklevel: int | None = None) -> None:
+    """Warn once. Without ``stacklevel`` the warning names the user's line."""
     used = _used.get()
     if used is not None:
         used.append(message)
@@ -29,7 +31,7 @@ def _warn_experimental(message: str, *, once: str, stacklevel: int = 3) -> None:
         f"{message} "
         "See https://github.com/teba-isea/wellkit/blob/main/docs/stability.md",
         ExperimentalWarning,
-        stacklevel=stacklevel,
+        stacklevel=_caller_level() - 1 if stacklevel is None else stacklevel,
     )
     _warned.add(once)
 
@@ -67,11 +69,21 @@ def _export_stability(module: ModuleType, name: str) -> str:
 
 
 def _mark_tiers(module: str) -> None:
-    """Set ``__stability__`` on the functions and classes that a public module exports."""
+    """Set ``__stability__`` on the functions and classes that a public module exports.
+
+    The stable functions and the records also start to accept NumPy numbers here.
+    """
     namespace = vars(modules[module])
     for name in namespace["__all__"]:
-        if isinstance(namespace[name], (type, FunctionType)):
-            namespace[name].__stability__ = _export_stability(modules[module], name)
+        export = namespace[name]
+        if not isinstance(export, (type, FunctionType)):
+            continue
+        tier = _export_stability(modules[module], name)
+        if isinstance(export, type):
+            convert_when_built(export)
+        elif tier == "stable" and f"{module.rpartition('.')[2]}.{name}" in OPERATIONS:
+            export = namespace[name] = accepts_numpy(export, module)
+        export.__stability__ = tier  # type: ignore[attr-defined]
 
 
 class _ExperimentalModule(ModuleType):

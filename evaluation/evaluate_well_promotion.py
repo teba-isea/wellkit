@@ -44,7 +44,7 @@ def reply(operation, **request):
 def run(operation, **request):
     answer = reply(operation, **request)
     assert answer["ok"], answer
-    assert answer["operation"] == {"id": operation, "contract": 1}
+    assert answer["operation"] == {"id": operation, "contract": 2 if operation == "well.annulus_pressure" else 1}
     result = from_dict(answer["result"])
     return tuple(map(survives, result)) if type(result) is tuple else survives(result)
 

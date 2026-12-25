@@ -69,7 +69,7 @@ class InterpolationTests(unittest.TestCase):
         for method in METHODS:
             self.assertEqual(evaluate(c["missing_points"], queries=c["missing_queries"], method=method,
                              outside="raise", missing="null"), tuple(c["missing_evaluations"][method]))
-            with self.assertRaisesRegex(ValueError, "^missing_support$"):
+            with self.assertRaisesRegex(ValueError, r"^missing_support\b"):
                 evaluate(c["missing_points"], queries=[2], method=method, outside="raise", missing="raise")
         self.assertEqual(evaluate([(0, 0), (1, None), (2, 4)], queries=[0, 2], method="linear",
                          outside="raise", missing="raise"), (0, 4))
@@ -90,7 +90,7 @@ class InterpolationTests(unittest.TestCase):
             self.assertFalse(propagated.complete)
             self.assertEqual(propagated.supported_segments, result.supported_segments)
             self.assertEqual(propagated.missing_segments, result.missing_segments)
-            with self.assertRaisesRegex(ValueError, "^missing_support$"):
+            with self.assertRaisesRegex(ValueError, r"^missing_support\b"):
                 integrate(c["missing_points"], **options, missing="raise")
         for method in METHODS:
             result = integrate([(0, None), (1, None)], start=0, stop=1, method=method, missing="omit")
@@ -130,7 +130,7 @@ class InterpolationTests(unittest.TestCase):
         self.assertEqual(integrate([(big, 0), (big+1, 2)], start=big, stop=big+1,
                          method="linear", missing="raise").area, 1)
         for method in METHODS:
-            with self.assertRaisesRegex(ValueError, "^result_out_of_range$"):
+            with self.assertRaisesRegex(ValueError, r"^result_out_of_range\b"):
                 integrate([(0, 1e308), (2, 1e308)], start=0, stop=2, method=method, missing="raise")
 
     def test_axis_and_number_validation(self):
@@ -144,21 +144,21 @@ class InterpolationTests(unittest.TestCase):
                          lambda: evaluate([(0, bad)], queries=[], method="linear", outside="null", missing="null"),
                          lambda: evaluate([(0, 1)], queries=[bad], method="linear", outside="null", missing="null"),
                          lambda: integrate([(0, 1), (1, 2)], start=bad, stop=1, method="linear", missing="omit")]:
-                with self.assertRaisesRegex(ValueError, "^invalid_number$"):
+                with self.assertRaisesRegex(ValueError, r"^invalid_number\b"):
                     call()
         for call in [lambda: evaluate([(None, 0)], queries=[], method="linear", outside="null", missing="null"),
                      lambda: evaluate([(0, 1)], queries=[None], method="linear", outside="null", missing="null")]:
-            with self.assertRaisesRegex(ValueError, "^invalid_number$"):
+            with self.assertRaisesRegex(ValueError, r"^invalid_number\b"):
                 call()
 
     def test_domain_options_and_immutability(self):
         points = [(0, 0), (1, 1)]
         for query in (-1, 2):
-            with self.assertRaisesRegex(ValueError, "^query_outside_domain$"):
+            with self.assertRaisesRegex(ValueError, r"^query_outside_domain\b"):
                 evaluate(points, queries=[query], method="previous", outside="raise", missing="null")
         for start, stop, error in [(-1, 0, "interval_outside_domain"), (0, 2, "interval_outside_domain"),
                                    (2, 2, "interval_outside_domain"), (1, 0, "reversed_interval")]:
-            with self.assertRaisesRegex(ValueError, "^" + error + "$"):
+            with self.assertRaisesRegex(ValueError, "^" + error + r"\b"):
                 integrate(points, start=start, stop=stop, method="linear", missing="omit")
         for change in (dict(method="cubic"), dict(outside="extrapolate"), dict(missing="bridge")):
             with self.assertRaises(ValueError):

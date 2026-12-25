@@ -137,7 +137,12 @@ def moving_reduce(values: Iterable[float | None], reduction: Sum | Mean, *,
 def reduce_periods(observations: Iterable[tuple[date, float | None]], reduction: Reduction, *,
                    periods: Iterable[Period], min_points: int,
                    null_policy: NullPolicy) -> tuple[PeriodReduction, ...]:
-    """Reduce dated observations inside each explicit period; every observation must be covered."""
+    """Reduce dated observations inside each explicit period; every observation must be covered.
+
+    ``null_policy`` acts on rows whose value is None. A day with no row is not a null day: nothing
+    says that it is absent. With one row per day, compare ``count`` with the days of the period,
+    ``(row.period.stop - row.period.start).days``, before using a total.
+    """
     return _reductions.reduce_periods(observations, periods=periods,
                                       operation=_operation(reduction), min_points=min_points,
                                       null_policy=null_policy, **_conventions(reduction))

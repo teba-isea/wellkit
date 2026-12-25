@@ -10,7 +10,7 @@ from typing import Literal
 from ..._errors import WellkitError
 from ..._removed import refuses_removed_arguments
 from ..._validation import _iterable
-from ..._warnings import _caller_level, _warn_experimental
+from ..._warnings import _warn_experimental
 from ..comparison import (ComparisonFailure, ErrorMeasures, _candidates, _error_measures,
                           _items, _test_weights, _window)
 from . import monthly_rate
@@ -20,6 +20,7 @@ from .duong_rate_fit import DuongRateFit, DuongRateOptions
 from .monthly_rate import MonthlyRateFit
 from .rate_time_window import RateTimeOptions
 from .transformed_rate import TransformedRateOptions
+from ..._validation import point_out
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -204,11 +205,12 @@ def _method(candidate):
 
 
 def compare(reports, *, history_start, test_start, test_stop, candidates, test_weights, start,
-            weights) -> RateCurveComparison:
+            weights, as_of) -> RateCurveComparison:
     """Fit declared candidates before test_start and report errors on later months."""
-    from ..production_clock import prepare_monthly_history
+    from ..production_clock import _release_limit, prepare_monthly_history
 
     _window(history_start, test_start, test_stop)
+    _release_limit(as_of, test_stop, "test_stop")
     candidates = _candidates(candidates, (ArpsRateCandidate, DuongRateCandidate))
     for index, candidate in enumerate(candidates):
         expected = ((DuongRateOptions,) if type(candidate) is DuongRateCandidate
@@ -222,26 +224,31 @@ def compare(reports, *, history_start, test_start, test_stop, candidates, test_w
     if any(type(candidate) is DuongRateCandidate for candidate in candidates):
         _warn_experimental("decline.compare_monthly_rate_curves with DuongRateCandidate is "
                            "experimental and may change in any minor release.",
-                           once="decline.compare_monthly_rate_curves DuongRateCandidate",
-                           stacklevel=_caller_level())
+                           once="decline.compare_monthly_rate_curves DuongRateCandidate")
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     if weights is not None:
         weights = tuple(_items(weights, "weights", "invalid_weights"))
     offset = (test_start - history_start).days
     history_rows = tuple(
         _evaluation_month(row, 0)
-        for row in prepare_monthly_history(reports, start=history_start, cutoff=test_start))
+        for row in prepare_monthly_history(reports, start=history_start, cutoff=test_start, as_of=as_of))
     test_rows = tuple(
         _evaluation_month(row, offset)
-        for row in prepare_monthly_history(reports, start=test_start, cutoff=test_stop))
+        for row in prepare_monthly_history(reports, start=test_start, cutoff=test_stop, as_of=as_of))
     scored = tuple(row for row in test_rows if row.scored)
     factors = _test_weights(test_weights, tuple(row.month for row in scored), test_start, test_stop)
     common = dict(reports=reports, history_start=history_start, cutoff=test_start, start=start,
-                  stop=None, weights=weights)
+                  stop=None, weights=weights, as_of=as_of)
     training = None
     outcomes = []
-    for candidate in candidates:
-        fit, failure = _run_fit(candidate, common)
+    for index, candidate in enumerate(candidates):
+        try:
+            fit, failure = _run_fit(candidate, common)
+        except WellkitError as error:
+            # A refusal of the history or weights is the same for every candidate and names its own row.
+            if str(error).startswith(("b ", "b_bounds", "options", "max_nfev")):
+                point_out(error, f"candidates[{index}]")
+            raise
         predictions = ()
         fit_months = ()
         if fit is not None:

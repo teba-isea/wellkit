@@ -1,5 +1,5 @@
 """Explicit selection from one resolved, date-ordered numeric series."""
-from ..._validation import _iterable, _pairs
+from ..._validation import _iterable, _pairs, point_out, shown
 from ._error import SeriesError
 from datetime import date
 
@@ -13,10 +13,16 @@ def _observations(observations):
     previous = date.min
     for at, value in _pairs(observations, "observations", code="invalid_pairs"):
         if type(at) is not date:
-            raise SeriesError("date_required")
+            raise SeriesError("date_required", f"date_required: observations[{len(rows)}] has {shown(at)}. "
+                              "Expected a datetime.date without time")
         if at < previous:
-            raise SeriesError("unordered_observations")
-        _number(value)
+            raise SeriesError("unordered_observations", f"unordered_observations: observations[{len(rows)}] is "
+                              f"from {at}, before {previous}")
+        try:
+            _number(value)
+        except SeriesError as error:
+            point_out(error, f"observations[{len(rows)}], {at}")
+            raise
         rows.append((at, value))
         previous = at
     return tuple(rows)
@@ -34,10 +40,12 @@ def select_positions(observations, *, positions, missing):
     result = []
     for index in _iterable(positions, "positions", code="invalid_iterable"):
         if type(index) is not int or index < 0:
-            raise SeriesError("invalid_position")
+            raise SeriesError("invalid_position", f"invalid_position: positions[{len(result)}] = {shown(index)}. "
+                              "Expected an integer of 0 or more")
         if index >= len(rows):
             if missing == "raise":
-                raise SeriesError("position_absent")
+                raise SeriesError("position_absent", f"position_absent: positions[{len(result)}] = {index}, "
+                                  f"and there are {len(rows)} observations")
             result.append(None)
         else:
             result.append(rows[index])
@@ -61,12 +69,13 @@ def select_dates(observations, *, dates, duplicates, missing):
     result = []
     for at in _iterable(dates, "dates", code="invalid_iterable"):
         if type(at) is not date:
-            raise SeriesError("date_required")
+            raise SeriesError("date_required", f"date_required: dates[{len(result)}] = {shown(at)}. "
+                              "Expected a datetime.date without time")
         matches = tuple(grouped.get(at, ()))
         if not matches and missing == "raise":
-            raise SeriesError("date_absent")
+            raise SeriesError("date_absent", f"date_absent: no observation on {at}")
         if len(matches) > 1 and duplicates == "raise":
-            raise SeriesError("duplicate_date")
+            raise SeriesError("duplicate_date", f"duplicate_date: {len(matches)} observations on {at}")
         if duplicates == "first":
             matches = matches[:1]
         elif duplicates == "last":

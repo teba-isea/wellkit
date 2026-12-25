@@ -33,7 +33,7 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
         raise FitError(f"measured zero inside fit window, first in {zero}", code="measured_zero")
     if len(observations) < 3:
         raise FitError(
-            "at least three positive monthly observations required",
+            f"at least three positive monthly observations required, got {len(observations)}",
             code="insufficient_data",
         )
 

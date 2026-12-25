@@ -27,13 +27,13 @@ def _month(value):
 
 def _number(value, *, positive=False):
     if type(value) not in (int, float):
-        _fail("invalid_factor" if positive else "invalid_value", "expected int or float")
+        _fail("invalid_factor" if positive else "invalid_value", f"expected int or float, got {shown(value)}")
     try:
         valid = isfinite(value) and (value > 0 if positive else value >= 0)
     except OverflowError:
         valid = False
     if not valid:
-        _fail("invalid_factor" if positive else "invalid_value", "out of finite domain")
+        _fail("invalid_factor" if positive else "invalid_value", f"out of finite domain, got {shown(value)}")
     return value
 
 
@@ -68,11 +68,12 @@ def align(observations: Iterable[MonthlyValue], *, mode: str = "first_valid",
         _fail("invalid_mode", "expected first_valid, peak or event")
     grouped = {}
     seen = set()
-    for obs in _iterable(observations, "observations", code="invalid_iterable"):
+    for index, obs in enumerate(_iterable(observations, "observations", code="invalid_iterable")):
         if not isinstance(obs, MonthlyValue):
-            _fail("invalid_observation", "expected MonthlyValue")
+            _fail("invalid_observation", f"expected MonthlyValue, got {shown(obs)} in observations[{index}]")
         if type(obs.completion_id) is not str or not obs.completion_id.strip():
-            _fail("invalid_completion", "expected nonblank completion identifier")
+            _fail("invalid_completion", f"expected nonblank completion identifier, got {shown(obs.completion_id)} "
+                  f"in observations[{index}]")
         _month(obs.month)
         key = (obs.completion_id, obs.month)
         if key in seen:

@@ -8,14 +8,15 @@ from sys import maxsize
 from typing import Iterable
 
 from ..._errors import WellkitError
-from ..._validation import _iterable
+from ..._validation import _iterable, shown
 from ._error import SeriesError
 
 _LN10 = log(10)
 
 
 def _number(value, code):
-    if isinstance(value, bool) or not isinstance(value, Real):
+    # The first test only spares a float the slower check against the abstract class.
+    if type(value) is not float and (isinstance(value, bool) or not isinstance(value, Real)):
         raise SeriesError(code)
     try:
         result = float(value)
@@ -108,7 +109,7 @@ def _sample(value, code: str, field: str) -> float:
         if isinstance(exc.__cause__, OverflowError):
             got = "a number beyond the floating-point range"
         else:
-            got = repr(value) if type(value) in (float, type(None), bool) else type(value).__name__
+            got = shown(value)
         raise SeriesError(code, f"{field} must be a finite real number, got {got}",
                           field=field) from exc
 

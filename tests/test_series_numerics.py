@@ -85,14 +85,14 @@ class NumericsTests(unittest.TestCase):
 
     def test_no_bracket_and_invalid_function(self):
         # Residual tolerance cannot excuse a missing sign bracket.
-        with self.assertRaisesRegex(ValueError, "^not_bracketed$"):
+        with self.assertRaisesRegex(ValueError, r"^not_bracketed\b"):
             bisect_root(lambda x: 0.1, lower=0, upper=1, **(ROOT_OPTIONS | dict(f_atol=1)))
         for bad in (None, True, "0", math.inf, math.nan, 10**1000):
-            with self.assertRaisesRegex(ValueError, "^invalid_function_value$"):
+            with self.assertRaisesRegex(ValueError, r"^invalid_function_value\b"):
                 bisect_root(lambda x: bad, lower=0, upper=1, **ROOT_OPTIONS)
         def broken(x):
             raise RuntimeError("synthetic callback failure")
-        with self.assertRaisesRegex(ValueError, "^function_evaluation_failed$") as caught:
+        with self.assertRaisesRegex(ValueError, r"^function_evaluation_failed\b") as caught:
             bisect_root(broken, lower=0, upper=1, **ROOT_OPTIONS)
         self.assertIsInstance(caught.exception.__cause__, RuntimeError)
         with self.assertRaisesRegex(ValueError, "invalid_function_value"):
@@ -137,7 +137,7 @@ class NumericsTests(unittest.TestCase):
         rows = [(0, 0), (None, 7), (2, 1), (8, None), (None, None)]
         result = r_squared(rows, missing="propagate", min_pairs=2)
         self.assertEqual((result.count, result.omitted, result.status, result.score), (2, 3, "missing_pairs", None))
-        with self.assertRaisesRegex(ValueError, "^incomplete_pair$"):
+        with self.assertRaisesRegex(ValueError, r"^incomplete_pair\b"):
             r_squared(rows, missing="raise", min_pairs=2)
         self.assertEqual(r_squared(rows, missing="omit", min_pairs=3).status, "insufficient_pairs")
         self.assertEqual(r_squared([(None, None)], missing="propagate", min_pairs=2).status, "missing_pairs")
@@ -151,13 +151,13 @@ class NumericsTests(unittest.TestCase):
         base = 10**16
         self.assertEqual(r_squared([(base, base+1), (base+1, base+2), (base+2, base+3)],
                          missing="raise", min_pairs=2).score, -0.5)
-        with self.assertRaisesRegex(ValueError, "^result_out_of_range$"):
+        with self.assertRaisesRegex(ValueError, r"^result_out_of_range\b"):
             r_squared([(1e-300, 1e308), (-1e-300, -1e308)], missing="raise", min_pairs=2)
 
     def test_r2_validation(self):
         for bad in (True, "1", math.inf, -math.inf, math.nan, 10**1000, object()):
             for pair in [(bad, None), (None, bad)]:
-                with self.assertRaisesRegex(ValueError, "^invalid_number$"):
+                with self.assertRaisesRegex(ValueError, r"^invalid_number\b"):
                     r_squared([pair], missing="propagate", min_pairs=2)
         for options in (dict(missing="fill"), dict(min_pairs=1), dict(min_pairs=True), dict(min_pairs=2.0)):
             with self.assertRaises(ValueError):

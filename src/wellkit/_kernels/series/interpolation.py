@@ -1,6 +1,6 @@
 """Piecewise linear/step evaluation and signed area on explicit XY support."""
-from ..._validation import _iterable, _pairs
-from ._error import SeriesError
+from ..._validation import _iterable, _pairs, point_out
+from ._error import SeriesError, refused
 from bisect import bisect_left
 from dataclasses import dataclass
 from fractions import Fraction
@@ -14,12 +14,12 @@ def _number(value, *, nullable=False):
     if value is None and nullable:
         return None
     if type(value) not in (int, float):
-        raise SeriesError("invalid_number")
+        raise refused("invalid_number", value, "a finite int or float")
     try:
         if not isfinite(float(value)):
-            raise SeriesError("invalid_number")
+            raise refused("invalid_number", value, "a finite int or float")
     except OverflowError as exc:
-        raise SeriesError("invalid_number") from exc
+        raise refused("invalid_number", value, "a finite int or float") from exc
     return Fraction(value)
 
 
@@ -35,12 +35,17 @@ def _float(value):
 
 def _points(points):
     xs, ys = [], []
-    for x, y in _pairs(points, "points", code="invalid_pairs"):
-        x, y = _number(x), _number(y, nullable=True)
-        if xs and x <= xs[-1]:
-            raise SeriesError("axis_not_strictly_increasing")
-        xs.append(x)
-        ys.append(y)
+    try:
+        for x, y in _pairs(points, "points", code="invalid_pairs"):
+            x, y = _number(x), _number(y, nullable=True)
+            if xs and x <= xs[-1]:
+                raise SeriesError("axis_not_strictly_increasing",
+                                  f"axis_not_strictly_increasing: x = {float(x)!r} follows {float(xs[-1])!r}")
+            xs.append(x)
+            ys.append(y)
+    except SeriesError as error:
+        point_out(error, f"points[{len(xs)}]")
+        raise
     if not xs:
         raise SeriesError("empty_points")
     return xs, ys
@@ -79,13 +84,18 @@ def evaluate(points, *, queries, method, outside, missing):
     xs, ys = _points(points)
     result = []
     for query in _iterable(queries, "queries", code="invalid_iterable"):
-        query = _number(query)
+        try:
+            query = _number(query)
+        except SeriesError as error:
+            point_out(error, f"queries[{len(result)}]")
+            raise
         index = bisect_left(xs, query)
         if index < len(xs) and xs[index] == query:
             value = ys[index]
         elif index == 0 or index == len(xs):
             if outside == "raise":
-                raise SeriesError("query_outside_domain")
+                raise SeriesError("query_outside_domain", f"query_outside_domain: queries[{len(result)}] = "
+                                  f"{float(query)!r}. Expected {float(xs[0])!r} to {float(xs[-1])!r}")
             result.append(None)
             continue
         elif not _supported(ys, index - 1, method):
@@ -95,7 +105,8 @@ def evaluate(points, *, queries, method, outside, missing):
         else:
             value = ys[index - 1 if method == "previous" else index]
         if value is None and missing == "raise":
-            raise SeriesError("missing_support")
+            raise SeriesError("missing_support", f"missing_support: a point that queries[{len(result)}] = "
+                              f"{float(query)!r} needs has no value")
         result.append(None if value is None else _float(value))
     return tuple(result)
 

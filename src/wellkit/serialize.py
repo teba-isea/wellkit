@@ -8,11 +8,11 @@ from fractions import Fraction
 from functools import cache
 from importlib import import_module
 from math import isfinite
-from sys import modules
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
 from . import __version__, decline, typewell
+from ._boundary import plain_number
 from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
@@ -20,6 +20,7 @@ from ._registry import ADDED_LATER, release_number, saved_records
 from ._removed import refuse_removed_name as _refuse_removed_name
 from ._removed import refuse_removed_record as _refuse_removed_record
 from ._removed import without_removed_arguments as _without_removed_arguments
+from ._validation import shown
 
 __all__ = ["to_dict", "from_dict", "dumps", "loads"]
 
@@ -45,6 +46,17 @@ def _envelope(name, data):
 
 def _mismatch(message):
     return WellkitError(message, code="invalid_envelope")
+
+
+def _inside(error, step):
+    """Remember that a refusal came from one item or field. Only the message will change."""
+    error._where = f"{step}{getattr(error, '_where', '')}"
+
+
+def _say_where(error, root=""):
+    where = f"{root}{error.__dict__.pop('_where', '')}".removeprefix(".")
+    if where != root and error.args:
+        error.args = (f"{error.args[0]} (at {where})", *error.args[1:])
 
 
 def _checked_fields(name, record, payload, written_by):
@@ -117,20 +129,6 @@ def _finite(value):
     return value
 
 
-def _plain(value):
-    """A NumPy boolean or real number as the equal Python value; anything else unchanged.
-
-    NumPy is not imported: without it there is no NumPy number to convert.
-    """
-    numpy = modules.get("numpy")
-    if (numpy is not None and isinstance(value, (numpy.bool_, numpy.integer, numpy.floating))
-            and not isinstance(value, numpy.timedelta64)):
-        number = value.item()
-        if type(number) in (bool, int, float):
-            return number
-    return value
-
-
 def _encode(value, hint=None):
     kind = type(value)
     if kind in (bool, int, float, str, type(None)):
@@ -165,38 +163,61 @@ def _encode(value, hint=None):
         return _envelope("dict", items) if wrapped else items
     if isinstance(value, WellkitError):
         return _envelope("WellkitError", value.to_dict())
-    if (number := _plain(value)) is not value:
+    if (number := plain_number(value)) is not value:
         return _finite(number)
     raise WellkitError(f"unsupported value type: {kind.__name__}", code="unsupported_serialization")
 
 
 def _read_atom(kind, value):
     if type(value) is not str:
-        raise _mismatch(f"expected a string for {kind.__name__}")
+        raise _mismatch(f"expected a string for {kind.__name__}, got {shown(value)}")
     try:
         return _finite(_ATOMS[kind](value))
     except (InvalidOperation, ValueError, ZeroDivisionError) as exc:
         if isinstance(exc, WellkitError):
             raise
-        raise _mismatch(f"invalid {kind.__name__}") from exc
+        raise _mismatch(f"invalid {kind.__name__}, got {shown(value)}") from exc
+
+
+def _decoded_items(items, hints):
+    result = []
+    try:
+        for item, hint in zip(items, hints):
+            result.append(_decode(item, hint))
+    except WellkitError as error:
+        _inside(error, f"[{len(result)}]")
+        raise
+    return result
+
+
+def _decoded_fields(data, hints):
+    result = {}
+    key = None
+    try:
+        for key, hint in hints.items():
+            if key in data:
+                result[key] = _decode(data[key], hint)
+    except WellkitError as error:
+        _inside(error, f".{key}")
+        raise
+    return result
 
 
 def _decode(value, hint=None, *, envelope=True):
     kind = type(value)
     if kind is dict:
         if envelope and value.keys() == _ENVELOPE_KEYS:
-            return from_dict(value)
+            return _read(value)
         if any(type(key) is not str for key in value):
             raise _mismatch("dictionary keys must be strings")
         args = get_args(_shape(hint, dict))
-        return {key: _decode(item, args[1] if args else None) for key, item in value.items()}
+        return _decoded_fields(value, dict.fromkeys(value, args[1] if args else None))
     if kind is list:
         shape = _shape(hint, tuple)
         if shape is not None:
-            return tuple(_decode(item, item_hint)
-                         for item, item_hint in zip(value, _item_hints(shape, len(value))))
+            return tuple(_decoded_items(value, _item_hints(shape, len(value))))
         args = get_args(_shape(hint, list))
-        return [_decode(item, args[0] if args else None) for item in value]
+        return _decoded_items(value, (args[0] if args else None,) * len(value))
     if kind is str:
         atoms = [atom for atom in _ATOMS if _shape(hint, atom) is not None]
         if len(atoms) == 1 and _shape(hint, str) is None:
@@ -209,7 +230,7 @@ def _decode(value, hint=None, *, envelope=True):
 
 def to_dict(obj: object) -> dict:
     """Encode a supported value as a strict JSON-safe envelope."""
-    obj = _plain(obj)
+    obj = plain_number(obj)
     encoded = _encode(obj)
     if type(obj) is dict:
         data = encoded["data"] if obj.keys() == _ENVELOPE_KEYS else encoded
@@ -233,6 +254,14 @@ def _restore_error(data):
 
 def from_dict(data: dict) -> object:
     """Read a supported envelope without importing types named by the input."""
+    try:
+        return _read(data)
+    except WellkitError as error:
+        _say_where(error)
+        raise
+
+
+def _read(data):
     if (type(data) is not dict or data.keys() != _ENVELOPE_KEYS
             or type(data["wellkit"]) is not str or not data["wellkit"]
             or type(data["type"]) is not str):
@@ -247,7 +276,7 @@ def from_dict(data: dict) -> object:
             payload = _without_removed_arguments(name, payload, _decode)
         hints = _record_fields(record)
         old = _checked_fields(name, record, payload, data["wellkit"])
-        values = {key: _decode(payload[key], hint) for key, hint in hints.items() if key in payload}
+        values = _decoded_fields(payload, hints)
         if record is typewell.P50Forecast:
             values["fit_data"] = Prepared(values.pop("fit_observations"), values.pop("fit_start"))
         _refuse_removed_record(name, values)
@@ -262,7 +291,7 @@ def from_dict(data: dict) -> object:
     if kind in _ATOMS:
         return _read_atom(kind, payload)
     if kind is tuple and type(payload) is list:
-        return tuple(_decode(item) for item in payload)
+        return tuple(_decoded_items(payload, (None,) * len(payload)))
     if kind is None or type(payload) is not kind:
         raise _mismatch(f"invalid data or unsupported type: {name}")
     return _decode(payload, envelope=False)

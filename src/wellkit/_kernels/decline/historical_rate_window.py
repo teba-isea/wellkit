@@ -409,9 +409,9 @@ def _midpoint_rate(model, age):
 
 def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, window_start=None,
         window_stop=None, age_window_days=None, last_n=None, weights=None,
-        half_life_months=None, base_weight="uniform", primary=FitStart(), alternatives=()):
+        half_life_months=None, base_weight="uniform", primary=FitStart(), alternatives=(), as_of=None):
     # History preparation depends on production, which imports the public decline module.
-    from ..production_clock import prepare_monthly_history
+    from ..production_clock import _why_too_few, prepare_monthly_history
 
     left, right, age_window = _window_request(
         history_start, cutoff, window_start, window_stop, age_window_days, last_n)
@@ -423,7 +423,8 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         half_life_months = _number(half_life_months, "half_life_months", "invalid_weights")
         if half_life_months <= 0:
             raise WellkitError("half_life_months must be positive", code="invalid_weights")
-    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
+    reports = tuple(_iterable(reports, "reports", code="invalid_history"))
+    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff, as_of=as_of)
     rows, factors, start, stop, exclusions = _select(
         history, left=left, right=right, age_window=age_window, cutoff=cutoff,
         weights=weights, last_n=last_n)
@@ -439,7 +440,8 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         "required": required, "retained": len(rows),
     }
     if len(rows) < required:
-        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
+        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}"
+                           + _why_too_few(exclusions, reports, as_of or cutoff),
                            code="insufficient_data", context=context)
     effective = _effective_weights(rows, factors, base_weight, half_life_months)
     attempts, values = _optimize(

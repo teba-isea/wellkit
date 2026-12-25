@@ -23,7 +23,7 @@ Each coordinate locates an effective interval observation at its calendar or pri
 
 ## Compare fits on reserved months
 
-Call `compare_monthly_ratio_fits` with one `production_clock.MonthlyReport` series per phase and labelled `RatioCandidate` records. Set `history_start`, `test_start` and `test_stop` to ordered first-of-month dates. Candidates are fitted on the months before `test_start`, as reported by then. Errors use the months in [`test_start`, `test_stop`), as reported by `test_stop`. `test_weights` takes one (month, weight) pair per usable test month; `None` weighs every month 1. The function is stable, also through `wellkit.call`.
+Call `compare_monthly_ratio_fits` with one `production_clock.MonthlyReport` series per phase and labelled `RatioCandidate` records. Set `history_start`, `test_start` and `test_stop` to ordered first-of-month dates. Candidates are fitted on the months before `test_start`, as reported by then. Errors use the months in [`test_start`, `test_stop`), as reported by `test_stop`. `as_of`, on or after `test_stop`, replaces both release dates for [reports loaded in bulk](production-clock.md#reports-loaded-in-bulk). `test_weights` takes one (month, weight) pair per usable test month; `None` weighs every month 1. The function is stable, also through `wellkit.call`.
 
 Each `RatioCurveOutcome` gives `label`, `domain`, `method`, `status`, `fit`, `fit_months`, `test_months`, `predictions` and `errors`. `errors` holds two `decline.ErrorMeasures`, for associated volume and for ratio, with `rmse`, `mae`, `mean_error`, `unit`, `months` and their `definition`. A candidate that fails has a `decline.ComparisonFailure` in `failure` and no errors. Inspect `history_rows` and `test_rows` for release dates and exclusions.
 

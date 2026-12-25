@@ -1,6 +1,6 @@
 """Exact least squares for explicitly chosen degree-one/two polynomial families."""
-from ..._validation import _iterable, _pairs
-from ._error import SeriesError
+from ..._validation import _iterable, _pairs, point_out
+from ._error import SeriesError, refused
 from dataclasses import dataclass
 from fractions import Fraction
 from math import isfinite
@@ -10,12 +10,12 @@ __all__ = ["PolynomialFit", "fit_polynomial"]
 
 def _number(value):
     if type(value) not in (int, float):
-        raise SeriesError("invalid_number")
+        raise refused("invalid_number", value, "a finite int or float")
     try:
         if not isfinite(float(value)):
-            raise SeriesError("invalid_number")
+            raise refused("invalid_number", value, "a finite int or float")
     except OverflowError as exc:
-        raise SeriesError("invalid_number") from exc
+        raise refused("invalid_number", value, "a finite int or float") from exc
     return Fraction(value)
 
 
@@ -100,19 +100,26 @@ def fit_polynomial(points, *, degree, missing, selected=None):
             raise SeriesError("invalid_selection")
     complete = []
     excluded = omitted = 0
-    for (x, y), include in zip(points, selected):
-        x = None if x is None else _number(x)
-        y = None if y is None else _number(y)
+    for index, ((x, y), include) in enumerate(zip(points, selected)):
+        try:
+            x = None if x is None else _number(x)
+            y = None if y is None else _number(y)
+        except SeriesError as error:
+            point_out(error, f"points[{index}]")
+            raise
         if not include:
             excluded += 1
         elif x is None or y is None:
             if missing == "raise":
-                raise SeriesError("incomplete_pair")
+                raise SeriesError("incomplete_pair", f"incomplete_pair: points[{index}] has no "
+                                  f"{'x' if x is None else 'y'}")
             omitted += 1
         else:
             complete.append((x, y))
     if len(complete) < degree + 1:
-        raise SeriesError("insufficient_points")
+        raise SeriesError("insufficient_points", f"insufficient_points: degree {degree} needs {degree + 1} complete "
+                          f"points, got {len(complete)} of {len(points)}: {omitted} without x or y and "
+                          f"{excluded} not selected")
     xs = {x for x, _ in complete}
     if len(xs) < degree + 1:
         raise SeriesError("rank_deficient")

@@ -103,7 +103,7 @@ The low end of the range shifts every flowing pressure down, the reservoir press
 
 ## Outputs
 
-`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure, the change in psi per foot of level and `diagnostics`. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure, the change per foot of each level and `diagnostics`. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr, and refuses with `invalid_inflow` a record whose pressures, index or water cut are out of range. Records are frozen.
+`annulus_pressure` returns the pressure in psia, the gas, oil and below-intake parts, the gas-free pressure, the change in psi per foot of level and `diagnostics`, which holds `level_below_intake` when the level is deeper than the intake. The code changes no number. It often means a measured depth given as vertical. `annulus_pressure_two_levels` returns both interface pressures, the gradient, the pressure, the change per foot of each level and `diagnostics`. `calibrate_inflow` returns the index and maximum liquid rate with their ranges, the water cut and each test against the fit. `inflow_rate` returns liquid, oil and water rates for 0 <= Pwf <= Pr, and refuses with `invalid_inflow` a record whose pressures, index or water cut are out of range. Records are frozen.
 
 ## Doubtful data
 

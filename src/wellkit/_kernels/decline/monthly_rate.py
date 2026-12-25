@@ -226,14 +226,15 @@ def _judge(model, attempts, observations, options, b_bounds):
     return status, model if status == "converged" else None, active, diagnostics, evidence
 
 
-def _eligible_months(reports, history_start, cutoff, start, stop):
+def _eligible_months(reports, history_start, cutoff, start, stop, as_of):
     from ..production_clock import prepare_monthly_history
 
-    return [row.month for row in prepare_monthly_history(reports, start=history_start, cutoff=cutoff)
+    return [row.month for row in prepare_monthly_history(
+                reports, start=history_start, cutoff=cutoff, as_of=as_of)
             if start <= row.month < stop and row.exclusion is None]
 
 
-def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, stop, weights):
+def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, stop, weights, as_of=None):
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
         raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
                            f"{_got(options)}", code="invalid_options", field="options")
@@ -246,11 +247,11 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, 
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
     if weights is not None:
-        factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right))
+        factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right, as_of))
     common = dict(history_start=history_start, cutoff=cutoff, options=options,
                   window_start=left, window_stop=right, age_window_days=None, last_n=None,
                   weights=factors, half_life_months=None,
-                  base_weight="uniform")
+                  base_weight="uniform", as_of=as_of)
     if transformed:
         fitted = transformed_rate.fit(reports, b=b, **common)
     else:
@@ -288,14 +289,16 @@ def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, 
 
 
 def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bounds, start, stop,
-                 weights):
-    from ..production_clock import prepare_interval_history
+                 weights, as_of):
+    from ..production_clock import _why_too_few, prepare_interval_history
 
     left, right = _window(history_start, cutoff, start, stop, months=False)
     options, b, b_bounds, bounds, starts = history_fit._fit_controls(
         options, b, b_bounds, history_fit.FitStart(), ())
     refuse_soft_free_b(options, b_bounds)
-    history = prepare_interval_history(reports, periods=periods, start=history_start, cutoff=cutoff)
+    reports = tuple(_iterable(reports, "reports", code="invalid_history"))
+    history = prepare_interval_history(reports, periods=periods, start=history_start, cutoff=cutoff,
+                                       as_of=as_of)
     for row in history:
         for field, edge in (("start", left), ("stop", right)):
             if row.period.start < edge < row.period.stop:
@@ -318,7 +321,8 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
         "required": required, "retained": len(rows),
     }
     if len(rows) < required:
-        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}",
+        raise WellkitError(f"fit needs {required} eligible observations, got {len(rows)}"
+                           + _why_too_few(exclusions, reports, as_of or cutoff),
                            code="insufficient_data", context=context)
     given = [1.0 if factors is None else factors[row.period.start] for row in rows]
     solver = history_fit._normalize_log_weights([history_fit.log(w) for w in given])
@@ -345,15 +349,15 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
         evidence)
 
 
-def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights):
+def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights, as_of=None):
     left, right = _window(history_start, cutoff, start, stop, months=True)
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     factors = None
     if weights is not None:
-        factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right))
+        factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right, as_of))
     fitted = duong_rate_fit.fit(
         reports, history_start=history_start, cutoff=cutoff, options=options, window_start=left,
-        window_stop=right, weights=factors)
+        window_stop=right, weights=factors, as_of=as_of)
     if factors is None:
         return fitted
     scale = _scale(factors, [o.month for o in fitted.observations])

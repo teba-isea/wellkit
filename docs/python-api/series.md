@@ -159,6 +159,15 @@ rows = series.reduce_periods([(date(2024, 1, 1), 0.0), (date(2024, 1, 2), 4.0),
 # [(2, 4.0), (0, None), (1, -2.0)]
 ```
 
+**A day with no row is not a null day.** `null_policy` acts on rows whose value is `None`. A day that is absent from the data is not seen at all: a month with 20 daily rows gives the sum of those 20 days, with no warning, even with `null_policy="propagate"`. With one row per day, compare `count` with the days of the period before using a total:
+
+```python
+incomplete = [r.period.start for r in rows if r.count < (r.period.stop - r.period.start).days]
+# [date(2024, 1, 1), date(2024, 2, 1), date(2024, 3, 1)]
+```
+
+`count` leaves out null values, so this finds absent days and null days alike. Two rows with the same date count twice and can hide an absent day.
+
 ### `cumulative_reduce(values, reduction, *, reset_before, min_points, null_policy) -> tuple[float | None, ...]`
 
 Reduces each prefix since the latest reset. `reset_before` is a strictly increasing list of row indices. The accumulator restarts at each of those rows. A null does not reset it.

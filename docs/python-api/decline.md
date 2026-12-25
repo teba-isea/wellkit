@@ -90,7 +90,8 @@ fit and scenario failures, and extrapolation limits.
 
 ```python
 fit_monthly_rate_window(reports, *, history_start, cutoff, options, b=None, b_bounds=None,
-                        start=None, stop=None, weights=None) -> MonthlyRateFit
+                        start=None, stop=None, weights=None,
+                        as_of=None) -> MonthlyRateFit
 ```
 
 Stable. It fits one Arps curve to one oil well's
@@ -125,6 +126,9 @@ fit = decline.fit_monthly_rate_window(
   in months is `2 ** (-months_back / H)`; exposure weighting is
   `row.availability`; volume weighting is `row.volume`.
 - To fit from the peak, pass its month as `start`. Wellkit does not look for it.
+- `as_of`, on or after `cutoff`, is the last release date to use. Without it that is
+  `cutoff`. Pass it for [reports loaded in bulk](production-clock.md#reports-loaded-in-bulk),
+  which otherwise count as missing.
 - With `b_bounds` the rule of [free b](#free-b) applies: `status` is
   `"converged"` with a model only when nothing rests on a bound and the 95 %
   profile interval of b reaches neither b bound.
@@ -160,7 +164,7 @@ and a late revision.
 
 ```python
 fit_interval_rate(reports, *, periods, history_start, cutoff, options, b=None,
-                  b_bounds=None, start=None, stop=None, weights=None) -> IntervalRateFit
+                  b_bounds=None, start=None, stop=None, weights=None, as_of=None) -> IntervalRateFit
 ```
 
 Stable. The same fit on rates for periods of any length, such as daily, weekly or
@@ -178,7 +182,7 @@ raises. See the [contract](../../specs/interval-rate-fit.md) and
 Experimental: no published solved case of a Duong least-squares fit was found.
 
 `fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=..., start=None,
-stop=None, weights=None)` takes the window and weights as
+stop=None, weights=None, as_of=None)` takes the window, weights and `as_of` as
 `fit_monthly_rate_window` does. It fits at least four retained monthly active rates. In `DuongRateOptions`,
 declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
 and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
@@ -200,7 +204,9 @@ start to check for a better solution on the same data, weights and loss.
 `fit_monthly_rate_window`; `DuongRateCandidate` carries `DuongRateOptions`.
 Candidates are fitted on the months before `test_start`, with shared `start` and
 `weights`. Errors use the months in
-[`test_start`, `test_stop`) as reported by `test_stop`. `test_weights` takes one
+[`test_start`, `test_stop`) as reported by `test_stop`. `as_of`, on or after
+`test_stop`, replaces both release dates for [reports loaded in
+bulk](production-clock.md#reports-loaded-in-bulk). `test_weights` takes one
 (month, weight) pair per usable test month; `None` weighs every month 1. Choose
 bounds, loss scales and the Duong origin before inspecting the test
 months. It is stable, also through `wellkit.call`, with `ArpsRateCandidate`.

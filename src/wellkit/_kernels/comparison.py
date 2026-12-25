@@ -6,6 +6,7 @@ from math import fsum, hypot, sqrt
 from typing import Literal
 
 from .._errors import WellkitError, _naming, _ValueRejection
+from .._validation import shown
 
 _DEFINITION = (
     "d = predicted - observed at each test month and w = its test weight; "
@@ -103,17 +104,16 @@ def _test_weights(weights, scored, test_start, test_stop):
     for index, pair in enumerate(_items(weights, "test_weights", "invalid_weights")):
         name = f"test_weights[{index}]"
         if type(pair) not in (tuple, list) or len(pair) != 2:
-            reject(type(pair).__name__, "a (month, weight) pair", name=name)
+            reject(shown(pair), "a (month, weight) pair", name=name)
         month, weight = pair
         if type(month) is not date or month.day != 1 or not test_start <= month < test_stop:
-            shown = month if type(month) is date else type(month).__name__
-            reject(shown, f"a first-of-month date from {test_start} up to but excluding {test_stop}",
+            reject(month if type(month) is date else shown(month), f"a first-of-month date from {test_start} up to but excluding {test_stop}",
                    name=name)
         if month in factors:
             reject(month, "each month only once", name=name)
         with _naming(month):
             if type(weight) not in (int, float):
-                reject(type(weight).__name__, "a finite number of 0 or more", name=name)
+                reject(shown(weight), "a finite number of 0 or more", name=name)
             try:
                 number = float(weight)
             except OverflowError:
