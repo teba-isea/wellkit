@@ -4,7 +4,7 @@
 
 The exports of `fluids` are stable, with their records and `wellkit.call` operations.
 
-Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
+Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, are deprecated: they still work, emit a `DeprecationWarning` with the new name and can be removed in a later minor release. The [changelog](../../CHANGELOG.md) lists them.
 
 Every operation checks its whole applicability window and raises `WellkitError` outside it. No operation switches correlation or fills a missing input. `oil` returns Rs and Bo beyond Standing's data, up to the 325 °F McCain states, and names it in `outside_data_reasons`; no other value is extrapolated past what its section says. Each rejection sets `error.code` to a stable reason, and most also set `error.field`.
 
@@ -114,7 +114,7 @@ With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 
 
 Main rejections: `invalid_domain`, `invalid_option` for another `volume_factor_correlation`, `missing_compressibility` above Pb when the Vazquez–Beggs co is not positive and you gave none, `unused_compressibility` at or below Pb, `unused_gas_volume_factor` at or above Pb, and `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record.
 
-`oil_equilibrium`, the 0.6.0 function for Rs, Bo and Pb, is now part of `oil`. The old name still works for one version, emits a `DeprecationWarning` and returns an `OilState`.
+`oil_equilibrium`, the 0.6.0 function for Rs, Bo and Pb, is now part of `oil`. The old name is deprecated: it still works, emits a `DeprecationWarning`, returns an `OilState` and can be removed in a later minor release.
 
 ```python
 from wellkit import fluids

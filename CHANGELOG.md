@@ -2,8 +2,30 @@
 
 ## Unreleased
 
-- **`fluids.oil` answers more oils:** gas gravity to 1.7 (was 0.95), tank gravity to 57 °API (was under 45) and Rsb to 2200 scf/STB (was 1425). Every result for an input accepted before is unchanged. Outside those former limits Bo comes from Al-Marhoun (1992), new option `volume_factor_correlation`, new field `bubblepoint_model` and code `extrapolated_bubblepoint`; its contract in `wellkit.call` is 3. `oil_bubblepoint` keeps its former limits; use `oil` outside them. **The new bubblepoints can be far off:** about 20 % with gas above 0.95. [Measured errors](specs/pvt-oil-checked-state.md#measured-error).
-- **New and stable: `production.monthly_volumes_from_daily`** sums daily volumes by calendar month, in Python and `wellkit.call`, and gives the forecast only the months in which every day is known. It estimates no day; `absent_day="closed"` declares that an absent day was a closed well. [How to use it](docs/python-api/production.md#daily-volumes-to-months).
+<a id="090"></a>
+## [0.9.0] - 2026-12-25
+
+`fluids.oil` answers more oils, and daily volumes can be summed into the monthly history that the
+forecasts read. No name is removed, and results for inputs that 0.8.0 accepted are unchanged.
+
+### Upgrading from 0.8.0
+
+- **`fluids.oil` answers inputs that it used to refuse:** gas gravity above 0.95 and up to 1.7, tank
+  gravity from 45 to 57 °API and Rsb above 1425 and up to 2200 scf/STB. If you relied on
+  `invalid_domain` to screen your fluids, screen them yourself. Refusals outside the new limits name
+  those limits.
+- **A new diagnostic code, `extrapolated_bubblepoint`,** can appear in `diagnostics`, alone or with
+  `viscous_oil_may_read_low`. A tank gravity from 45 to 57 °API alone does not raise it.
+- **`OilState` has a new field, `bubblepoint_model`.** Records saved by 0.8.0 load. An `OilState`
+  saved by 0.9.0 does not load in 0.8.0.
+- **In `wellkit.call` the contract of `fluids.oil` is 3.** Accept that number if you check it.
+- The deprecated `fluids` names of 0.6.0, such as `oil_equilibrium` and `temperature_rankine`, still
+  work and still warn.
+
+### Added and changed
+
+- **`fluids.oil` answers more oils:** gas gravity to 1.7 (was 0.95), tank gravity to 57 °API (was under 45) and Rsb to 2200 scf/STB (was 1425). Outside those former limits Bo comes from Al-Marhoun (1992); the new option `volume_factor_correlation` names the equation. `oil_bubblepoint` keeps its former limits; use `oil` outside them. Oils under 16.5 °API are still refused. **The new bubblepoints can be far off:** about 20 % with gas above 0.95. [Measured errors](specs/pvt-oil-checked-state.md#measured-error).
+- **New and stable: `production.monthly_volumes_from_daily`**, with the records `MonthlyTotal` and `MonthlyTotals`, sums daily volumes by calendar month, in Python and `wellkit.call`, and gives the forecast only the months in which every day is known. It never estimates a missing day; `absent_day="closed"` declares that an absent day was a closed well. [How to use it](docs/python-api/production.md#daily-volumes-to-months).
 
 <a id="080"></a>
 ## [0.8.0] - 2026-12-25

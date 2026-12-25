@@ -31,7 +31,7 @@ outside the checkout. On this machine that was:
 ```sh
 uv build --wheel --out-dir /tmp/wellkit-bench/dist
 uv venv /tmp/wellkit-bench/venv --python 3.11
-uv pip install --python /tmp/wellkit-bench/venv/bin/python /tmp/wellkit-bench/dist/wellkit-0.8.0-py3-none-any.whl
+uv pip install --python /tmp/wellkit-bench/venv/bin/python /tmp/wellkit-bench/dist/wellkit-0.9.0-py3-none-any.whl
 cd /tmp/wellkit-bench
 /tmp/wellkit-bench/venv/bin/python -I /path/to/wellkit/evaluation/evaluate.py
 ```

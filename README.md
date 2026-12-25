@@ -44,13 +44,11 @@ These synthetic volumes follow an exponential decline. The model assumes that th
 
 Compare declared exponential, harmonic and hyperbolic curves on the same reserved months with `decline.compare_monthly_rate_curves`. The Duong fit is in the separate `wellkit-preview` package. The example reports fit error, reserved-month errors and fit failures, without ranking the curves. [Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/compare_rate_curves.py).
 
-## What's new in 0.8.0
+## What's new in 0.9.0
 
-- **The default monthly forecast changes** in `production.forecast_monthly_with_fallback`: it is now `"blended_decline"`, the mean of the fitted decline curve and the recent rate. In one sealed test of Wellkit Lab on Texas oil leases (data and runner not public), the median error per lease was 29.1%, 34.6% and 40.6% at 6, 12 and 24 months, and **totals came out low**: 2.5%, 9.0% and 10.5% too little. The 6 and 12 month figures used a table that declines up to 2.2 points a year faster than the one shipped. Beyond 24 months, histories under 24 reported months, gas and offshore were not tested, and no range of error is offered. [What was measured and where it is weak](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use)
-- `method="lease_scaled"` is still available and gives the numbers of 0.7.0's `starting_rate_range="lease_scaled"`. **The results of the 0.7.0 default, `starting_rate_range="auto"`, cannot be reproduced in 0.8.0**: on 30 synthetic histories, six-month totals with `"lease_scaled"` differed from them by up to 32%. If you need the old numbers, stay on `wellkit==0.7.0`.
-- Everything Wellkit exports is stable. Experimental names were removed or moved to `wellkit-preview`, which is not published.
-- New: oil and gas material balance, horizontal wells, sour gas, waterflood, tubing pressure, pumping wells, progressing cavity pumps, diluent and water diagnostics. Stable operations accept NumPy numbers.
-- Upgrading from 0.7.0? [Read the breaking changes first](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080): each says what to write instead.
+- New: `production.monthly_volumes_from_daily` sums daily volumes by calendar month and gives the forecast only the months in which every day is known. **A missing day is never estimated.** [Daily volumes to months](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/production.md#daily-volumes-to-months)
+- `fluids.oil` answers more oils: gas gravity to 1.7, tank gravity to 57 °API and Rsb to 2200 scf/STB. Results for inputs that 0.8.0 accepted are unchanged. **With gas gravity above 0.95 the bubblepoint is about 20 % off**, and oils under 16.5 °API are refused. [Measured errors](https://github.com/teba-isea/wellkit/blob/main/specs/pvt-oil-checked-state.md#measured-error)
+- Upgrading from 0.8.0? [Read what can surprise you](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#090). From 0.7.0, read also the [breaking changes of 0.8.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080).
 
 ## API stability
 
