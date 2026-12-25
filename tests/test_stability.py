@@ -21,8 +21,8 @@ from wellkit.serialize import _RECORDS
 
 STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
           "diagnostics", "well", "diluent", "pcp", "multiphase", "ratio_fit", "waterflood", "reservoir",
-          "tubing")
-EXPERIMENTAL = ("production_clock", "statistical_decline", "statistical_batch", "connectivity")
+          "tubing", "statistical_decline")
+EXPERIMENTAL = ("production_clock", "connectivity")
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
 
@@ -70,9 +70,6 @@ with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
     module = importlib.import_module(name)
     assert not caught, caught
-    if name in ("wellkit.statistical_decline", "wellkit.statistical_batch"):
-        assert {"numpy", "scipy"}.isdisjoint(sys.modules)
-
     first = next(export for export in module.__all__
                  if getattr(vars(module)[export], "__stability__", module.__stability__) == "experimental")
     getattr(module, first)
@@ -176,12 +173,10 @@ def test_neighbours_of_promoted_operations_warn():
 from dataclasses import fields
 import warnings
 from wellkit import ExperimentalWarning, production_clock
-from wellkit import statistical_decline
 
 warnings.filterwarnings("error", category=ExperimentalWarning)
 exports = {
     production_clock: ("interpolate_monthly_history", "HistoryInterpolation"),
-    statistical_decline: ("fit_monthly", "forecast_paths", "Prior"),
 }
 for module, names in exports.items():
     for name in names:
@@ -334,7 +329,7 @@ def test_operations_declare_the_experimental_records_their_code_accepts():
                 for name, entry in OPERATIONS.items()}
     assert {name: records - declared[name] for name, records in options.items() if records - declared[name]} == {}
     # The walk above still finds the options it is meant to check.
-    assert options.keys() == {"decline.compare_monthly_rate_curves", "statistical_decline.objective",
+    assert options.keys() == {"decline.compare_monthly_rate_curves",
                               "sweep.fronts", "sweep.trace"}
 
 

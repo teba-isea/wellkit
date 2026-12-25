@@ -157,8 +157,7 @@ schema = 1
 "multiphase" = "stable"
 "ratio_fit" = "stable"
 "production_clock" = "experimental"
-"statistical_decline" = "experimental"
-"statistical_batch" = "experimental"
+"statistical_decline" = "stable"
 "well" = "stable"
 "tubing" = "stable"
 "diagnostics" = "stable"
@@ -184,12 +183,6 @@ schema = 1
 "production_clock.MonthlyReport" = "stable"
 "production_clock.prepare_interval_history" = "stable"
 "production_clock.prepare_monthly_history" = "stable"
-"statistical_decline.Loss" = "stable"
-"statistical_decline.Noise" = "stable"
-"statistical_decline.Observation" = "stable"
-"statistical_decline.PowerLoss" = "stable"
-"statistical_decline.Weights" = "stable"
-"statistical_decline.objective" = "stable"
 "tubing.GasFluidPoint" = "experimental"
 "tubing.GasProfilePoint" = "experimental"
 "tubing.GasTubingPressure" = "experimental"
@@ -206,7 +199,6 @@ schema = 1
 "decline.compare_monthly_rate_curves" = ["With `DuongRateCandidate`"]
 "sweep.fronts" = ["With `Anisotropic`"]
 "sweep.trace" = ["With `Anisotropic`"]
-"statistical_decline.objective" = ["With `Prior`"]
 # end generated stability
 
 [superseded]
@@ -337,27 +329,11 @@ example = "examples/compare_rate_curves.py"
 routes = ["decline.compare_monthly_rate_curves"]
 contracts = ["rate-curve-comparison"]
 
-[workflows.statistical_decline]
-purpose = "Fit a single well on released oil history and simulate production paths"
-example = "examples/statistical_decline.py"
-routes = [
-    "statistical_decline.fit_monthly",
-    "statistical_decline.objective",
-    "statistical_decline.forecast_paths",
-]
-contracts = ["statistical-decline", "statistical-paths"]
-
 [workflows.curve_objective]
 purpose = "Score a decline curve against observed rates under a declared loss and weighting"
 example = "examples/curve_objective.py"
 routes = ["statistical_decline.objective"]
 contracts = ["statistical-decline"]
-
-[workflows.statistical_batch]
-purpose = "Fit monthly oil batches as of one issue date and aggregate group paths"
-example = "examples/statistical_batch.py"
-routes = ["statistical_batch.forecast_batch"]
-contracts = ["statistical-batch"]
 
 [workflows.ratio_fit]
 purpose = "Fit effective calendar-month production ratios and project their schedules"

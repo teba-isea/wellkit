@@ -91,7 +91,6 @@ def _duong_candidate(request):
 
 _DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
     "decline.DuongRateCandidate", "decline.DuongRateFit", "decline.DuongRateOptions"))
-_PRIOR = _record(("prior",), "statistical_decline.Prior", scope="With `Prior`")
 _ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
                        decoded=True)
 
@@ -304,20 +303,7 @@ OPERATIONS: dict[str, Operation] = {
     "production_clock.prepare_interval_history": stable("IntervalHistoryRow", "IntervalReport",
         "series.Period"),
     "production_clock.prepare_monthly_history": stable("MonthlyHistoryRow", "MonthlyReport"),
-    "statistical_decline.fit_monthly": trial("Curve", "Fit", "FitOptions", "Prior",
-        "production_clock.MonthlyReport"),
-    "statistical_decline.forecast_paths": trial("Curve", "Fit", "FitOptions", "Loss", "Noise",
-        "Observation", "PathForecast", "PathMonth", "Prior", "VolumeSummary", "Weights",
-        "production_clock.MonthlyHistoryRow"),
-    "statistical_decline.objective": stable("Loss", "Noise", "Observation", "PowerLoss", "Weights",
-        refuses=(_PRIOR,)),
-    "statistical_batch.forecast_batch": trial("BatchResult", "Group", "GroupMonth", "GroupResult",
-        "MedianPrior", "WellInput", "WellResult", "production_clock.Interruption",
-        "production_clock.MonthlyAvailability", "production_clock.MonthlyHistoryRow",
-        "production_clock.MonthlyReport", "statistical_decline.Curve", "statistical_decline.Fit",
-        "statistical_decline.FitOptions", "statistical_decline.Loss", "statistical_decline.Noise",
-        "statistical_decline.Observation", "statistical_decline.Prior",
-        "statistical_decline.VolumeSummary", "statistical_decline.Weights"),
+    "statistical_decline.objective": stable("Loss", "Noise", "Observation", "PowerLoss", "Weights"),
     "well.annulus_pressure": stable("AnnulusGas", "AnnulusPressure", "FluidLevel", contract=2),
     "well.annulus_pressure_two_levels": stable("AnnulusGas", "FluidLevel", "TwoLevelPressure"),
     "well.calibrate_inflow": stable("FittedTest", "Inflow", "WellTest"),

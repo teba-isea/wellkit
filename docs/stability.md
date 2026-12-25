@@ -17,8 +17,7 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.multiphase` | stable |
 | `wellkit.ratio_fit` | stable |
 | `wellkit.production_clock` | experimental |
-| `wellkit.statistical_decline` | experimental |
-| `wellkit.statistical_batch` | experimental |
+| `wellkit.statistical_decline` | stable |
 | `wellkit.well` | stable |
 | `wellkit.tubing` | stable |
 | `wellkit.diagnostics` | stable |
@@ -174,13 +173,6 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | `wellkit.production_clock.MonthlyReport` | Stable export |
 | `wellkit.production_clock.prepare_interval_history` | Stable export |
 | `wellkit.production_clock.prepare_monthly_history` | Stable export |
-| `wellkit.statistical_decline.Loss` | Stable export |
-| `wellkit.statistical_decline.Noise` | Stable export |
-| `wellkit.statistical_decline.Observation` | Stable export |
-| `wellkit.statistical_decline.PowerLoss` | Stable export |
-| `wellkit.statistical_decline.Weights` | Stable export |
-| `wellkit.statistical_decline.objective` | Stable export |
-| `wellkit.statistical_decline.objective` | With `Prior` |
 | `wellkit.tubing.GasFluidPoint` | Entire export |
 | `wellkit.tubing.GasProfilePoint` | Entire export |
 | `wellkit.tubing.GasTubingPressure` | Entire export |

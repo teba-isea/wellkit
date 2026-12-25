@@ -12,7 +12,7 @@ from typing import get_args
 import pytest
 
 import wellkit
-from wellkit import WellkitError, call, decline, loads, production, to_dict
+from wellkit import _removed, WellkitError, call, decline, loads, production, to_dict
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import _RECORDS, _record_fields
 from wellkit.series import Period
@@ -243,7 +243,7 @@ def test_a_removed_field_loads_only_with_its_empty_value(sample, field, empty, u
 
 
 def test_the_refusals_are_not_names_of_the_public_modules():
-    names = [f"{path.stem}.{name}" for path in Path(wellkit.__file__).parent.glob("[!_]*.py")
+    names = [f"{path.stem}.{name}" for path in Path(wellkit.__file__).parent.glob("[!_]*.py") if path.stem not in _removed.MODULES
              for name, value in vars(import_module(f"wellkit.{path.stem}")).items()
              if not name.startswith("_") and getattr(value, "__module__", None) == "wellkit._removed"]
     assert names == []

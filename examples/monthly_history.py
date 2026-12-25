@@ -5,7 +5,6 @@ from datetime import date
 from wellkit.production_clock import (
     HistoryInterpolation, MonthlyReport, interpolate_monthly_history, prepare_monthly_history,
 )
-from wellkit.statistical_decline import FitOptions, fit_monthly, forecast_paths
 
 
 def main():
@@ -33,16 +32,8 @@ def main():
           f"{february.observed.active_days:g} measured active days | "
           f"anchors {estimate.anchor_months[0]:%Y-%m}, {estimate.anchor_months[1]:%Y-%m}")
 
-    # Fit the original measurements at issue. Use a scenario of full future
-    # availability chosen at issue. The validation closure is a later result.
-    options = FitOptions(bounds=((-20., 20.),) * 3 + ((.1, .1), (.2, .2), (1.9, 1.9)))
-    fit = fit_monthly(reports, start=start, cutoff=issue, clock="productive",
-                      time_unit="day", options=options)
-    forecast = forecast_paths(fit, horizon=stop, seed=42, simulations=128)
     observed = validation[0]
-    print(f"{observed.month:%Y-%m} | {forecast.months[0].central_volume:.2f} forecast bbl "
-          f"| {observed.volume:g} measured bbl")
-    print(f"Productive age at issue: {fit.cutoff_age:g} measured active days")
+    print(f"{observed.month:%Y-%m} | {observed.volume:g} measured bbl, released after the issue date")
 
 
 if __name__ == "__main__":

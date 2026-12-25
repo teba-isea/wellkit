@@ -20,10 +20,20 @@ _SOFT_L1 = "method='soft_l1' with a declared b"
 _START = "start, the first month to fit"
 _BOUNDS = "b_bounds with RateTimeOptions(method='ordinary')"
 _DECLARED = "a declared b, or fit b on rates with decline.fit_interval_rate or decline.fit_rate_time"
+_INTERVAL = "production.volume_prediction_interval"
+_STATISTICAL = (*(f"statistical_decline.{name}" for name in (
+    "Curve", "Fit", "FitOptions", "PathForecast", "PathMonth", "Prior", "VolumeSummary", "fit_monthly",
+    "forecast_paths")),
+    *(f"statistical_batch.{name}" for name in (
+        "BatchResult", "Group", "GroupMonth", "GroupResult", "MedianPrior", "WellInput", "WellResult",
+        "forecast_batch")))
+# Modules that only say where their content went. Importing one raises ImportError.
+MODULES = ("statistical_batch",)
 _CONSENSUS = dict.fromkeys(("consensus_indices", "trials_attempted", "hypotheses_solved"), _SOFT_L1)
 
 # Full name of a public function or record -> its replacement.
 NAMES = {
+    **dict.fromkeys(_STATISTICAL, _INTERVAL),
     **dict.fromkeys((
         "production.forecast_monthly_modular", "production.forecast_monthly_assumed_decline",
         "production.AssumedDeclineForecast", "production.ModularMonthlyForecast",
@@ -48,6 +58,7 @@ ARGUMENTS = {
     "decline.WindowedRateTimeFit": _CONSENSUS,
     "decline.RateTimeResidualFit": _CONSENSUS,
     "decline.TransformedRateTrial": {"tied": _BOUNDS},
+    "statistical_decline.objective": {"prior": _INTERVAL},
 }
 # The value of a removed argument or field that was not in use, where it is not None.
 _EMPTY = {"trials_attempted": 0, "hypotheses_solved": 0, "tied": False}

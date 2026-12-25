@@ -8,7 +8,7 @@ import json
 import sys
 import warnings
 
-from wellkit import ExperimentalWarning, WellkitError, decline, production_clock as clock, statistical_decline
+from wellkit import ExperimentalWarning, WellkitError, decline, production_clock as clock
 # The selection, weighting and solver-start rules below are those of the kernel that the
 # reserved-month comparison runs; check_public repeats through the public function every
 # call that it can express.
@@ -109,8 +109,6 @@ def legacy_snapshot():
     for options in (decline.RateTimeOptions(**BOUNDS),
                     decline.RateTimeOptions(**BOUNDS, method="soft_l1", loss_scale_bbl_day=4)):
         print(decline.fit_rate_time(points, options, origin=START, start=START, stop=CUTOFF, b=.4))
-    print(statistical_decline.fit_monthly(source, start=START, cutoff=CUTOFF,
-                                         clock="calendar", time_unit="day"))
 
 
 def fit(source=None, **kwargs):
@@ -234,7 +232,7 @@ def check_rejections_and_attempts():
     rejection("invalid_weights", weights={**explicit_weights(), month(3): 1})
     rejection("invalid_weights", half_life_months=0)
     rejection("numeric_range", half_life_months=1e-300)
-    rejection("invalid_options", options=statistical_decline.FitOptions())
+    rejection("invalid_options", options=object())
     rejection("invalid_options", options=decline.RateTimeOptions(**BOUNDS, method="other"))
 
     poor = FitStart(initial=(250, .015), max_nfev=1)

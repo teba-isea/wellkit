@@ -12,6 +12,7 @@ from typing import get_args, get_type_hints
 import pytest
 
 from wellkit import WellkitError, call, dumps, loads
+from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
 from wellkit._registry import OPERATIONS, _full, tier_of
 from wellkit.serialize import _export
@@ -43,12 +44,13 @@ CHANGED_SINCE = {
         0: "start_rule", 2: "b_grid", 4: "options.method", 6: "options", 7: "b", 8: "options.method",
         10: "start_rule", 11: "b_grid", 13: "options.method", 14: "spec", 15: "options.method",
         16: "primary", 17: "primary"}.items()},
+    30: ("removed_api", "prior"),
 }
 
 
 def test_every_public_function_and_record_has_an_entry():
     public = {path.stem for path in (ROOT / "src" / "wellkit").glob("*.py")
-              if not path.stem.startswith("_") and path.stem != "serialize"}
+              if not path.stem.startswith("_") and path.stem not in ("serialize", *REMOVED_MODULES)}
     assert set(MODULES) == public
     assert {name for name, value in EXPORTS.items() if inspect.isfunction(value)} == set(OPERATIONS)
     assert [name for name in RECORDS.values() if tier_of(name) is None] == []

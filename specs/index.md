@@ -11,9 +11,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Transformed monthly Arps fitting](transformed-monthly-rate.md) (stable with a declared b) and [example](../examples/compare_rate_curves.py).
 - [Anchored Duong rate fitting](duong-rate-fit.md) (experimental) and [example](../examples/compare_rate_curves.py).
 - [Decline curve comparison](rate-curve-comparison.md) and [example](../examples/compare_rate_curves.py).
-- [Statistical decline](statistical-decline.md) (stable objective), [fit example](../examples/statistical_decline.py) and [objective example](../examples/curve_objective.py).
-- [Single-well statistical production paths](statistical-paths.md).
-- [Statistical decline batches and group forecasts](statistical-batch.md).
+- [Curve objective](statistical-decline.md) and its [example](../examples/curve_objective.py).
 - [Monthly effective ratio fits and windows](monthly-ratio-fit.md) and [example](../examples/monthly_ratio_fit.py).
 - [Monthly ratio fit comparison on reserved months](monthly-ratio-comparison.md) and [example](../examples/monthly_ratio_comparison.py).
 - [Oil forecast](../examples/production_forecast.py) and [cohort comparison](../examples/typewell_calendar.py).
