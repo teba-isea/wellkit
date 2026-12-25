@@ -31,9 +31,8 @@ def check_case(case):
     request = {
         "as_of": date(year, cutoff_month, monthrange(year, cutoff_month)[1]),
         "months": len(case["forecast"]),
+        "method": "lease_scaled",
     }
-    default = production.forecast_monthly_with_fallback(iter(history), **request)
-    assert default == production.forecast_monthly_with_fallback(history, method="lease_scaled", **request)
     if case["failure"] == "fit_failed":
         solver = patch("scipy.optimize.least_squares", side_effect=ValueError("synthetic solver refusal"))
     elif case["source"] == "fit":

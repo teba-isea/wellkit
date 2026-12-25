@@ -26,7 +26,7 @@ def test_very_large_wells_are_followed_and_scale():
     EVAL["check_very_large"]()
 
 
-def forecast(history, method="recommended"):
+def forecast(history, method="lease_scaled"):
     return production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS, method=method)
 
 
@@ -106,7 +106,8 @@ def test_a_refused_first_fit_uses_the_fallback(monkeypatch, code):
 
     monkeypatch.setattr(production, "_fit_first_peak", refuse)
     history = [decline.MonthlyVolume(date(2024, 1, 1), 310), decline.MonthlyVolume(date(2024, 3, 1), 620)]
-    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1)
+    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1,
+        method="lease_scaled")
     assert len(calls) == 1 and is_first_fit(calls[0])
     assert result.source == "last_rate"
     assert result.forecast == (production.ScenarioVolume(date(2024, 4, 30), 600),)
@@ -170,8 +171,8 @@ def test_a_reported_zero_stays_in_the_fit():
 
 
 @pytest.mark.parametrize("group", ["small_bbl_day", "large_bbl_day"])
-def test_the_default_is_the_lease_scaled_curve(group):
+def test_lease_scaled_is_the_lease_scaled_curve(group):
     history, _ = EVAL["reference"](CASE[group])
-    default = production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS)
+    default = production.forecast_monthly_with_fallback(history, as_of=AS_OF, months=MONTHS, method="lease_scaled")
     assert default == forecast(history, method="lease_scaled")
     assert (default.source, default.method) == ("fit", "lease_scaled")

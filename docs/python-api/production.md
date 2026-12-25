@@ -262,13 +262,15 @@ on a separate sample that reflects the intended forecasting conditions.
 ## Monthly forecast with fallback
 
 `forecast_monthly_with_fallback(history, *, as_of, months, method="recommended") -> MonthlyFallbackForecast`
-fits a decline curve. When Recipe P refuses the fit, it issues a fallback that fits
+forecasts monthly surface oil. `"lease_scaled"` fits a decline curve. When Recipe P refuses the fit, it issues a fallback that fits
 nothing: an assumed decline if at least three reported months through `as_of` have positive
 volumes. It repeats the last rate if there are fewer positive months or if the
 assumed decline runs outside the numeric range. Invalid input raises.
 
-The function is stable with `method="recommended"` and `"lease_scaled"`, and so is every field of its result.
-[`wellkit.call`](serialization.md#call-with-json-values) offers it with those two methods.
+The function is stable with `method="recommended"`, `"blended_decline"` and `"lease_scaled"`, and so is every field of its result.
+[`wellkit.call`](serialization.md#call-with-json-values) offers it with those three methods, as contract 2.
+`"recommended"`, the default, is `"blended_decline"`: the mean of the fitted decline curve and the recent rate,
+which declines as similar leases did.
 
 ```python
 from datetime import date
@@ -278,41 +280,82 @@ from wellkit import decline, dumps, loads, production
 rates = [90, 88, 86, 84, 82, 80, 78, 30]
 history = [decline.MonthlyVolume(date(2024, month, 1), rate * 30) for month, rate in enumerate(rates, 1)]
 result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 8, 31), months=6)
-assert (result.method, result.source) == ("lease_scaled", "fit")
+assert (result.method, result.source) == ("blended_decline", "blend")
 assert result.diagnostics == ("last_month_low",)
 assert loads(dumps(result)) == result
 ```
 
-Read `source` first. `fit` is one fitted curve. `assumed_decline` and `last_rate` fit nothing, and
+Read `source` first. `blend` is the mean of a fitted curve and the declining rate, and `fit` is one fitted curve.
+`assumed_decline`, `declining_rate` and `last_rate` have no curve, and
 `fit_failure_code` and `fit_failure_message` then give the fit refusal. `forecast` holds month ends and surface bbl.
 
-`diagnostics` names reasons to doubt the answer. No code changes a volume.
+`diagnostics` names reasons to doubt the answer. A code reports, it does not act. `recent_level_used` and `recent_start_assumed` name a choice that the
+method made.
 
 | Code | What it means | What to do |
 | --- | --- | --- |
 | `last_report_zero` | The last reported volume is zero. The forecast can still be positive | Check whether the well is shut in before you add it to a total |
 | `last_month_low` | The last daily rate is under the median of up to six reports before it, divided by 1.5 | Check whether that month is partial. If it is, leave it out. [`MonthlyReport.through`](production-clock.md#monthly-history) records how far a report covers its month |
 | `last_report_old` | The last report is more than two months before `as_of` | Look for newer reports. No separate error is known for this delay |
-| `beyond_tested_horizon` | You asked for more than six months | Treat it as untested. Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
+| `beyond_tested_horizon` | You asked for more than 24 months, or more than six with `lease_scaled` | Treat it as untested. Expect a low total at long horizons. [What was measured](../production-methods.md#longer-horizons) |
 | `kept_fixed_fit` | The lease-scaled fit failed and Recipe P supplied the curve | Check the well's rates. That curve can only start between 10 and 10,000 bbl/d, so it can be far off for a smaller or larger well |
+| `recent_level_used` | The last rate is under half the median of the six before, so the declining rate starts from the median of the last six. Only `blended_decline` | Check the last report |
+| `short_history` | Fewer than 24 reported months in the 60 read. Untested. Only `blended_decline` | Check the forecast by hand |
+| `recent_start_assumed` | The well was read as a new one and declines faster. Only `blended_decline` | Check that the well really started there. If the file is cut, send all 60 months or use `lease_scaled` |
 
 An empty tuple does not mean that the forecast is accurate. [Exact rules and evidence](../../specs/monthly-assumed-decline.md#diagnostics).
 
 `curve_parameters` and `parameters_at_bound` describe the fitted curve only, and are empty without one.
+They do not reproduce the volumes when `source` is `blend`.
 `annual_secant` sets the initial decline and is [not the loss of the first year](../../specs/monthly-assumed-decline.md#output).
 A parameter on a limit was set by Wellkit's range and not by the data.
 
 The result does not tell you how wrong the forecast can be, whether the well will keep
 producing, or why its rate changed. It does not forecast added wells.
 
-What is known about its error comes from one sealed test, on Texas oil leases, six months ahead:
+### What is known about `blended_decline`
 
-- The median error was 31.8 %, over the 21,293 leases that produced oil. The total over all 26,855 leases was
-  8.0 % below reported production.
-- Under 1 bbl/d the median error was 74.9 %.
-- Beyond six months the error grows and the evidence is only exploratory.
-- It covers oil only. No gas or offshore well was tested.
-- There is no range of error to offer.
+One sealed test of Wellkit Lab, run on 24 December 2026 on Texas oil leases that no study had used, with
+19,516, 19,859 and 19,771 leases scored:
+
+| Months ahead | Median error of a lease | Total error | Total forecast | `lease_scaled`: median / total / bias |
+|---:|---:|---:|---:|---:|
+| 6 | 29.06 % | 28.65 % | 2.5 % too little | 31.61 / 30.89 / -6.15 % |
+| 12 | 34.58 % | 34.05 % | 9.0 % too little | 36.86 / 36.02 / -12.42 % |
+| 24 | 40.55 % | 36.36 % | 10.5 % too little | 42.77 / 37.59 / -12.79 % |
+
+The published figures at 6 and 12 months used a table that falls up to 2.2 points a year faster. Wellkit
+ships the table of the 24-month test.
+
+It speaks for leases with 24 or more reported months that still reported near the cut-off. The leases
+were new, the period was not. Not tested: beyond 24 months, shorter histories, cut-offs other than
+December, gas, offshore. It gives no range of error and does not know if a well will stop.
+
+- **It forecasts too little in total** at the three horizons.
+- **The test stops at 24 months.** Beyond 24 months nothing is claimed. This rule failed its own
+  confirmation at 60 months. Expect a low total. The declining rate fades, so far ahead the forecast tends
+  to half of the fitted curve. Do not use it for reserves. The result has the code `beyond_tested_horizon`.
+- **A file that is cut makes an old well look new.** If an old well arrives with only its last 30 months,
+  Wellkit cannot know it and declines the recent rate 36 % a year instead of 8.5 %. If curve and recent rate
+  are equal, 24 months come out 15 % lower in total and month 24 comes out 26 % lower. Send at least the last
+  60 months of each well. `recent_start_assumed` means: check that the well really started there. If the file
+  is cut, send all 60 months or use `lease_scaled`.
+- **A new well steps up.** When it reaches its 36th and 48th report its row changes. Where curve and recent
+  rate are equal, month 24 then rises about 16 % and 28 % from one run to the next. This is the tested rule.
+
+[Exact rules](../../specs/monthly-blended-decline.md)
+
+### Upgrading
+
+> **`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass `method="lease_scaled"`
+> to keep the former numbers, to the last bit.
+> **If you calibrated `volume_prediction_interval` with the former default, that calibration does not
+> describe the new forecasts.** Do one of two things. Keep `method="lease_scaled"` in the forecast and keep
+> your calibration. Or rebuild it: for each past cut-off, run `method="blended_decline"` with only the reports
+> available then, for the same number of months, and replace `forecast_bbl`. `observed_bbl` stays.
+> `scale_bbl` stays unless you took it from the forecast. Never mix methods in one calibration.
+> `result.method` says which one made each forecast, and saving it with the calibration avoids this next time.
+> Wellkit cannot detect the mix.
 
 The fields can be [saved as JSON](serialization.md) and load equal.
 Results pickled with 0.7.0 do not load. Run the forecast again.
@@ -327,7 +370,8 @@ months are missing. It never skips a gap.
 
 | `method` | Use it for | Bounds |
 | --- | --- | --- |
-| `"recommended"` (default) | New forecasts. It is `"lease_scaled"` today. A minor release may move it to a better method, with a changelog entry | Those of the method it names |
+| `"recommended"` (default) | New forecasts. It is `"blended_decline"` today. A minor release may move it to a better method, with a changelog entry | Those of the method it names |
+| `"blended_decline"` | The same calculation in every release | Those of `"lease_scaled"` for its curve |
 | `"lease_scaled"` | The same calculation in every release | 0.01 to 10 times the highest reported monthly calendar-day rate through `as_of` |
 
 `result.method` names the method used, never `"recommended"`.

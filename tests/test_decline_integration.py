@@ -89,7 +89,8 @@ def test_recipe_p_months_can_feed_monthly_phase_forecast(july_rate, expected_bbl
     history = tuple(decline.MonthlyVolume(date(2024, month, 1), rate * monthrange(2024, month)[1])
                     for month, rate in enumerate(rates, 1))
     with REFUSED_SECOND_SOLVE():
-        fit = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3)
+        fit = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3,
+                                                        method="lease_scaled")
     assert (fit.source, fit.diagnostics) == ("fit", ("kept_fixed_fit",))
 
     volumes = tuple(decline.MonthlyVolume(row.month_end.replace(day=1), row.volume_bbl)

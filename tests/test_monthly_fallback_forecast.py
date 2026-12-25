@@ -23,7 +23,8 @@ def test_fallback_sources_and_volumes(case):
 def test_fallback_says_how_many_months_are_missing():
     rates = {1: 10, 2: 20, 3: 100, 6: 80, 8: 70}
     history = [decline.MonthlyVolume(date(2024, m, 1), rate * monthrange(2024, m)[1]) for m, rate in rates.items()]
-    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 8, 31), months=2)
+    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 8, 31), months=2,
+        method="lease_scaled")
     assert result.fit_failure_code == "missing_month"
     assert result.fit_failure_message == (
         "3 months are missing from the fitted period, 2024-03-01 through 2024-08-01. The first is 2024-04-01"
@@ -43,7 +44,8 @@ def test_fallback_says_how_many_months_are_missing():
 def test_invalid_request_raises(volume, as_of, months, code):
     history = [decline.MonthlyVolume(date(2024, 1, 1), volume)]
     with pytest.raises(WellkitError) as caught:
-        production.forecast_monthly_with_fallback(history, as_of=as_of, months=months)
+        production.forecast_monthly_with_fallback(history, as_of=as_of, months=months,
+        method="lease_scaled")
     assert caught.value.code == code
 
 
@@ -58,7 +60,8 @@ def test_unexpected_optimizer_exception_raises(monkeypatch):
     monkeypatch.setattr(scipy.optimize, "least_squares", crash)
     history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
     with pytest.raises(RuntimeError) as caught:
-        production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
+        production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1,
+        method="lease_scaled")
     assert caught.value is error
 
 
@@ -69,7 +72,8 @@ def test_fit_uses_the_studied_evaluation_limit(monkeypatch):
 
     monkeypatch.setattr("scipy.optimize.least_squares", refuse)
     history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
-    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
+    result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1,
+        method="lease_scaled")
     assert result.fit_failure_code == "fit_failed"
 
 
@@ -82,7 +86,8 @@ def test_missing_fit_dependency_raises(monkeypatch):
     monkeypatch.setattr("wellkit._kernels.decline.monthly_thm.dependencies", refuse)
     history = [decline.MonthlyVolume(date(2024, m, 1), 1000 - m) for m in range(1, 7)]
     with pytest.raises(WellkitError) as caught:
-        production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1)
+        production.forecast_monthly_with_fallback(history, as_of=date(2024, 6, 30), months=1,
+        method="lease_scaled")
     assert caught.value is error
 
 
@@ -95,7 +100,8 @@ def test_assumed_decline_error_other_than_numeric_range_raises(monkeypatch):
     monkeypatch.setattr(production, "_assumed_decline", refuse)
     history = [decline.MonthlyVolume(date(2024, m, 1), 310) for m in range(1, 4)]
     with pytest.raises(WellkitError) as caught:
-        production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1)
+        production.forecast_monthly_with_fallback(history, as_of=date(2024, 3, 31), months=1,
+        method="lease_scaled")
     assert caught.value is error
 
 

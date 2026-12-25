@@ -9,7 +9,7 @@ schema = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
 "production.forecast_monthly_with_availability" = 1
-"production.forecast_monthly_with_fallback" = 1
+"production.forecast_monthly_with_fallback" = 2
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
@@ -188,6 +188,7 @@ contracts = [
     "monthly-comparison",
     "monthly-forecast-methods",
     "monthly-assumed-decline",
+    "monthly-blended-decline",
     "monthly-segmented-thm",
     "petbox-decline-options",
     "arps-monthly",

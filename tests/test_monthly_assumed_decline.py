@@ -27,7 +27,8 @@ def no_curve(monkeypatch):
 def forecast(case):
     history = [decline.MonthlyVolume(date.fromisoformat(month), volume) for month, volume in case["history"]]
     return production.forecast_monthly_with_fallback(
-        history, as_of=date.fromisoformat(case["as_of"]), months=case["months"])
+        history, as_of=date.fromisoformat(case["as_of"]), months=case["months"],
+        method="lease_scaled")
 
 
 @pytest.mark.parametrize("case", CASES["cases"], ids=lambda case: case["id"])

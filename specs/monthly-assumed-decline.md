@@ -115,8 +115,9 @@ Recipe P.
 ### Status and inputs
 
 `production.forecast_monthly_with_fallback(history, *, as_of, months, method="recommended")` is
-stable in Python and `wellkit.call`. `method` is `"recommended"` or `"lease_scaled"`. It joins three methods under the policy that
-passed Wellkit Lab's sealed test on Texas oil leases.
+stable in Python and `wellkit.call`. `method` is `"recommended"`, `"blended_decline"` or `"lease_scaled"`.
+`"recommended"`, the default, is `"blended_decline"`, which has [its own contract](monthly-blended-decline.md).
+This section defines `lease_scaled` and the record of both methods.
 
 Supply complete `decline.MonthlyVolume` records in surface bbl, dated on
 month starts. `as_of` is a month end and `months` is a nonnegative count of
@@ -148,8 +149,8 @@ available through the cutoff.
 
 ### Method and second fit
 
-`method="recommended"` is the default and means `lease_scaled` today. A later release
-may give it another method, with a changelog entry and a higher contract number. A named method keeps its
+A later release may give `recommended`
+another method, with a changelog entry and a higher contract number. A named method keeps its
 calculation. For `lease_scaled` that covers Recipe P as the first fit, the second fit, the order of the
 fallback and its three constants. A call or a file that names one of the
 former methods or `starting_rate_range` is refused with `removed_api`.
@@ -180,8 +181,8 @@ provide an uncertainty interval or project changes in the lease's well count.
 | Field | Meaning |
 | --- | --- |
 | `as_of` | Month end given by the caller |
-| `method` | The method used, `lease_scaled`. `recommended` never appears, because the record names what it chose |
-| `source` | What issued the volumes: `fit`, `assumed_decline` or `last_rate` |
+| `method` | The method used, `blended_decline` or `lease_scaled`. `recommended` never appears, because the record names what it chose |
+| `source` | What issued the volumes: `fit`, `assumed_decline` or `last_rate` for `lease_scaled`. [Those of `blended_decline`](monthly-blended-decline.md#outputs) |
 | `last_observed` | The last reported month through `as_of`, with its volume |
 | `months_since_last_observation` | Calendar months from that month to `as_of` |
 | `forecast` | One `ScenarioVolume` per month, with its month end and surface bbl |
@@ -203,7 +204,7 @@ A result pickled by Wellkit 0.7.0 raises `unsupported_serialization`. It lacks t
 
 ### Diagnostics
 
-A code changes no volume. The absence of codes does not mean that the forecast is
+A code reports, it does not act. The absence of codes does not mean that the forecast is
 accurate. The first three describe the history, whatever the method did about it.
 "Reported" means reported through `as_of`.
 
@@ -212,7 +213,7 @@ accurate. The first three describe the history, whatever the method did about it
 | `last_report_zero` | The volume of the last reported month is 0 |
 | `last_month_low` | `rate < median(previous) / 1.5`, where `rate` is the last reported volume divided by the days of its month and `previous` holds the same rate of the six reported months before it, or of those there are. A missing month is skipped. With no earlier report the code is absent |
 | `last_report_old` | `months_since_last_observation > 2` |
-| `beyond_tested_horizon` | `months > 6` |
+| `beyond_tested_horizon` | `months > 6`. For `blended_decline`, `months > 24` |
 | `kept_fixed_fit` | The lease-scaled fit was attempted and was refused, crashed or gave an invalid volume. The curve is Recipe P's |
 
 The limits 1.5, six reports, two months and six months are Wellkit decisions. The
@@ -227,7 +228,7 @@ the exclusive end of the coverage of each report, so `prepare_monthly_history` c
 
 ### Evidence and limits
 
-One sealed test covers the default. Wellkit Lab drew 30,000 Texas oil leases that no study had
+One sealed test covers `lease_scaled`, the default until `blended_decline`. Wellkit Lab drew 30,000 Texas oil leases that no study had
 used, with at least 24 reported months. It fixed the rules, the forecasts and their hashes before it opened
 the volumes. The history window ended in October 2025, the cut-off was 31 December 2025
 and the targets were January to June 2026. The error of a lease is the sum of its
