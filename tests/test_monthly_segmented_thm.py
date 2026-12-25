@@ -26,7 +26,8 @@ from wellkit import decline, production
 assert not any(name.partition('.')[0] in {'numpy', 'scipy'} for name in sys.modules)
 from datetime import date
 rows = [decline.MonthlyVolume(date(2024, month, 1), 1000 - 50 * month) for month in range(1, 7)]
-result = production.forecast_monthly_with_fallback(rows, as_of=date(2024, 6, 30), months=1)
+result = production.forecast_monthly_with_fallback(rows, as_of=date(2024, 6, 30), months=1,
+                                                    method="lease_scaled")
 assert result.source == 'fit'
 assert {'numpy', 'scipy'} <= sys.modules.keys()
 assert result.forecast[0].volume_bbl > 0

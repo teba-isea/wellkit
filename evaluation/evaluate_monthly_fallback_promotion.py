@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "specs/cases/monthly-fallback-promotion.json").read_text(encoding="utf-8"))
 CURVES = run_path(str(ROOT / "evaluation/evaluate_monthly_starting_rate.py"))
 THM = run_path(str(ROOT / "evaluation/evaluate_segmented_thm.py"))
-METHODS = ("recommended", "lease_scaled")
+METHODS = ("lease_scaled",)
 STABLE_FIELDS = ("as_of", "method", "source", "last_observed", "months_since_last_observation",
                  "forecast", "fit_failure_code", "fit_failure_message", "diagnostics",
                  "curve_parameters", "parameters_at_bound")

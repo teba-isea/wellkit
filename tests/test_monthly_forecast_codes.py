@@ -29,7 +29,7 @@ def volumes(rates):
             for month, rate in enumerate(rates, 1) if rate is not None]
 
 
-def of_well(method="recommended"):
+def of_well(method="lease_scaled"):
     history, _ = EVAL["reference"](1000)
     return production.forecast_monthly_with_fallback(history, as_of=EVAL["AS_OF"], months=6, method=method)
 
@@ -41,14 +41,20 @@ def test_codes_of_the_history_and_the_request(case, method):
     result = production.forecast_monthly_with_fallback(
         volumes(case["rates"]), as_of=month_end(last + old), months=case.get("months", 1), method=method
     )
-    assert result.diagnostics == tuple(case["codes"])
+    if method == "lease_scaled":
+        assert result.diagnostics == tuple(case["codes"])
+    else:  # The same codes of the history. blended_decline was tested to 24 months and adds its own.
+        added = ("recent_level_used", "short_history", "recent_start_assumed")
+        former = [code for code in case["codes"] if code != "beyond_tested_horizon"]
+        assert [code for code in result.diagnostics if code not in added] == former
     assert result.last_observed.month == date(2024, last, 1)
     assert result.months_since_last_observation == old
 
 
 def test_row_order_and_later_months_do_not_change_the_codes():
     rows = volumes([90] * 7 + [59, 900])
-    result = production.forecast_monthly_with_fallback(reversed(rows), as_of=month_end(8), months=1)
+    result = production.forecast_monthly_with_fallback(reversed(rows), as_of=month_end(8), months=1,
+                                                       method="lease_scaled")
     assert result.diagnostics == ("last_month_low",)
     assert result.last_observed == rows[7]
 
@@ -108,10 +114,10 @@ def test_call_gives_the_python_result_through_json(rates, options):
     request = {"history": [to_dict(row) for row in history], "as_of": as_of.isoformat(), "months": 3, **options}
     reply = json.loads(json.dumps(call(OPERATION, request), allow_nan=False))
     assert reply["ok"], reply
-    assert reply["operation"] == {"id": OPERATION, "contract": 1}
+    assert reply["operation"] == {"id": OPERATION, "contract": 2}
     result = from_dict(reply["result"])
     assert result == production.forecast_monthly_with_fallback(history, as_of=as_of, months=3, **options)
-    assert result.method == "lease_scaled"
+    assert result.method == ("lease_scaled" if options.get("method") == "lease_scaled" else "blended_decline")
 
 
 @pytest.mark.parametrize("method", ["best", ["fixed"], {"fixed": 1}, None, 1])

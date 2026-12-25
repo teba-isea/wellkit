@@ -1,4 +1,4 @@
-"""Forecast synthetic months with a fitted curve, and with the fallback when the fit is refused."""
+"""Forecast synthetic months with the recommended method, with a fitted curve and without one."""
 
 from calendar import monthrange
 from datetime import date

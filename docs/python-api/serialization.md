@@ -120,8 +120,8 @@ An opt-in addition that leaves existing requests and their responses unchanged
 keeps the same contract version, so `decline.fit_monthly` stays at version 1.
 The audit reports its own version in `schema_version`.
 
-`production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default, or
-`"lease_scaled"`.
+`production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default,
+`"blended_decline"` or `"lease_scaled"`.
 
 A request or a file that names something [removed](../stability.md#removed-api) is refused with
 `removed_api`, and the message says what to use. A removed argument that is null is accepted and

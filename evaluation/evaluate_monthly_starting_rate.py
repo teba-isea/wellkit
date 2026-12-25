@@ -55,7 +55,8 @@ def check_very_large():
     volumes = []
     for factor in (1, case["scale_factor"]):
         history, truth = segmented_reference(factor * case["q0_bbl_day"])
-        result = production.forecast_monthly_with_fallback(iter(history), as_of=AS_OF, months=len(truth))
+        result = production.forecast_monthly_with_fallback(iter(history), as_of=AS_OF, months=len(truth),
+                                                          method="lease_scaled")
         assert result.source == "fit"
         assert "kept_fixed_fit" not in result.diagnostics
         assert all(isclose(row.volume_bbl, expected, rel_tol=case["relative_truth_tolerance"])
@@ -67,7 +68,8 @@ def check_very_large():
 
 def check_decline(q0):
     history, truth = reference(q0)
-    result = production.forecast_monthly_with_fallback(iter(history), as_of=AS_OF, months=len(truth))
+    result = production.forecast_monthly_with_fallback(iter(history), as_of=AS_OF, months=len(truth),
+                                                          method="lease_scaled")
     assert (result.source, result.method) == ("fit", "lease_scaled")
     assert "kept_fixed_fit" not in result.diagnostics
     peak = history[0].volume_bbl / 31

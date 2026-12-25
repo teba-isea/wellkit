@@ -42,10 +42,60 @@ availability you supplied.
 
 ## Which monthly forecast to use
 
-Use `forecast_monthly_with_fallback` with its default, `"recommended"`. Today that is `"lease_scaled"`, a
-decline curve whose starting rate is bounded by the well's own highest rate. Its sealed test covers six
-months ahead. A minor release may move `"recommended"` to a better method, with a changelog entry. Pass
-`"lease_scaled"` to keep the same calculation in every release.
+Use `forecast_monthly_with_fallback` with its default, `"recommended"`. Today that is `"blended_decline"`, the
+mean of the fitted decline curve and the recent rate, which declines as similar leases did. A minor release
+may move `"recommended"` to a better method, with a changelog entry. `"lease_scaled"` keeps the same calculation
+in every release.
+
+One sealed test of Wellkit Lab, run on 24 December 2026 on Texas oil leases that no study had used, with
+19,516, 19,859 and 19,771 leases scored:
+
+| Months ahead | Median error of a lease | Total error | Total forecast | `lease_scaled`: median / total / bias |
+|---:|---:|---:|---:|---:|
+| 6 | 29.06 % | 28.65 % | 2.5 % too little | 31.61 / 30.89 / -6.15 % |
+| 12 | 34.58 % | 34.05 % | 9.0 % too little | 36.86 / 36.02 / -12.42 % |
+| 24 | 40.55 % | 36.36 % | 10.5 % too little | 42.77 / 37.59 / -12.79 % |
+
+The published figures at 6 and 12 months used a table that falls up to 2.2 points a year faster. Wellkit
+ships the table of the 24-month test.
+
+It speaks for leases with 24 or more reported months that still reported near the cut-off. The leases
+were new, the period was not. Not tested: beyond 24 months, shorter histories, cut-offs other than
+December, gas, offshore. It gives no range of error and does not know if a well will stop.
+
+- **It forecasts too little in total** at the three horizons.
+- **The test stops at 24 months.** Beyond 24 months nothing is claimed. This rule failed its own
+  confirmation at 60 months. Expect a low total. The declining rate fades, so far ahead the forecast tends
+  to half of the fitted curve. Do not use it for reserves. The result has the code `beyond_tested_horizon`.
+- **A file that is cut makes an old well look new.** If an old well arrives with only its last 30 months,
+  Wellkit cannot know it and declines the recent rate 36 % a year instead of 8.5 %. Suppose the cut changes
+  neither the curve nor the fallback, the fallback starts from a flat rate, and curve and fallback give the
+  same volume in every month once the right row has declined the fallback. Then 24 months come out 15 % lower in total and month 24 comes out 26 % lower.
+  Without a curve they come out 29 % and 51 % lower. Send at least the last
+  60 months of each well. `recent_start_assumed` means: check that the well really started there. If the file
+  is cut, send all 60 months or use `lease_scaled`.
+- **A new well steps up.** When it reaches its 36th and 48th report its row changes. If the new report changes
+  nothing else, month 24 of a well without a curve then rises 33 % and 55 %. With a curve it rises half as
+  much, about 16 % and 28 %, where curve and fallback give the same volume in month 24 before the change.
+  This is the tested rule.
+
+On the same leases, at 24 months, pyResToolbox with Wellkit's fallback had a median of 45.80 % and a total
+error of 45.62 %. [Exact rules](../specs/monthly-blended-decline.md).
+
+> **`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass `method="lease_scaled"`
+> to keep the former numbers, to the last bit on the same platform, NumPy and SciPy. Another build of them can stop
+> a curve fit at a slightly different point: in our tests volumes then differed by up to 0.023 %.
+> **If you calibrated `volume_prediction_interval` with the former default, that calibration does not
+> describe the new forecasts.** Do one of two things. Keep `method="lease_scaled"` in the forecast and keep
+> your calibration. Or rebuild it: for each past cut-off, run `method="blended_decline"` with only the reports
+> available then, for the same number of months, and replace `forecast_bbl`. `observed_bbl` stays.
+> `scale_bbl` stays unless you took it from the forecast. Never mix methods in one calibration.
+> `result.method` says which one made each forecast, and saving it with the calibration avoids this next time.
+> Wellkit cannot detect the mix.
+
+### Earlier test of `lease_scaled`
+
+This test ran while `"lease_scaled"` was the default.
 
 The tables below name two methods that Wellkit no longer has. `"auto"` used the starting-rate range
 of `"lease_scaled"` only for leases that had passed 10,000 bbl/d, and 10 to 10,000 bbl/d for the
@@ -60,7 +110,7 @@ and the runner are not public.
 | Six months, 26,855 leases | Median error per lease | Total error | Bias |
 | --- | ---: | ---: | ---: |
 | `"auto"`, the default in 0.7.0 | 36.40 % | 30.59 % | -8.23 % |
-| `"lease_scaled"`, the default | 31.78 % | 30.46 % | -7.98 % |
+| `"lease_scaled"`, the default then | 31.78 % | 30.46 % | -7.98 % |
 | `"average"` | 29.96 % | 29.52 % | -3.20 % |
 
 The error of a lease is the sum of its absolute monthly errors over its reported oil. The
@@ -88,21 +138,21 @@ base, so it ends too high at long horizons and takes the average with it.
 
 These leases were all still reporting in 2021 or later. Such survivors decline more slowly
 than leases in general, so the figures probably favour the average and make the curves look
-too low. A request for more than six months gets the code `beyond_tested_horizon`. The method never changes with `months`: a month has the same volume whatever horizon
+too low. A request to `lease_scaled` for more than six months gets the code `beyond_tested_horizon`. The method never changes with `months`: a month has the same volume whatever horizon
 you ask for.
 
-### Where the default is weak
+### Where `lease_scaled` is weak
 
-- **Beyond six months.** No sealed test covers it. The error was larger in the exploratory study above, and the
+- **Beyond six months.** This test does not cover it. The error was larger in the exploratory study above, and the
   result has the code `beyond_tested_horizon`.
 - **It has no range of error.** Ranges built from past errors failed their own test, so none is offered.
 - **It forecasts too little.** The bias was -8 % at six months. At 60 and 120 months the total
   ended 18 to 27 % below reported production, on leases that survived.
 - **Under 1 bbl/d.** The median error was 74.9 %, and Equinor DCA had 73.5 %. A quarter of these
   leases were not scored, because they missed a report.
-- **10 to 100 bbl/d.** There is no gain: the median was 24.5 % with `"auto"` and with the default.
+- **10 to 100 bbl/d.** There is no gain: the median was 24.5 % with `"auto"` and with `"lease_scaled"`.
 - **2023-2024.** In an exploratory study its median error was above that of pyResToolbox with this same
-  fallback, by 0.3 points at 6 months and 2.2 at 12. The only sealed test covers the first
+  fallback, by 0.3 points at 6 months and 2.2 at 12. That test covers the first
   half of 2026.
 - **Twelve months in Brazil.** On onshore wells its median error was 1.6 and 2.2 points above
   that of the same rival, in two periods.
@@ -117,7 +167,7 @@ you ask for.
 ## Starting-rate range for small oil leases
 
 This earlier study compared the `"lease_scaled"` curve with Recipe P, whose starting rate lies
-between 10 and 10,000 bbl/d. The default is now the first of them. The study defined small as under
+between 10 and 10,000 bbl/d. The first of them became `"lease_scaled"`. The study defined small as under
 10 bbl/d on average across the last three reported months, and it gives no reason to
 prefer the scaled range on large leases.
 

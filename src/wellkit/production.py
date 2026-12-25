@@ -626,35 +626,55 @@ def _last_rate(last: decline.MonthlyVolume, **request) -> tuple[ScenarioVolume, 
     return tuple(ScenarioVolume(row.month_end, row.persistence_bbl) for row in rows)
 
 
+# The recommended forecast reads this many calendar months up to as_of. It declines the recent rate by the
+# yearly change of the row of the well, from the table of the 24-month sealed test of Wellkit Lab.
+_WINDOW_MONTHS = 60
+_NEW_WELL_CHANGE = -0.4511554887171517
+_YOUNG_WELL_CHANGE = -0.3096577932948017
+_OTHER_CHANGE = -0.08935584246798628
+
+
 @dataclass(frozen=True)
 class MonthlyFallbackForecast:
     """Monthly surface oil volumes, the method that produced them and reasons to doubt them.
 
-    ``source`` says what issued the volumes: ``fit``, one fitted curve; ``assumed_decline`` or
-    ``last_rate``, a fallback without a curve.
-    Later releases may add methods, sources and codes, so handle a value you do not know.
+    ``source`` says what issued the volumes: ``blend``, the mean of a fitted curve and the declining
+    rate; ``fit``, one fitted curve; ``assumed_decline`` or ``declining_rate``, no curve; ``last_rate``,
+    the last rate repeated. ``blended_decline`` never says ``fit`` or ``last_rate``, and ``lease_scaled``
+    never says ``blend`` or ``declining_rate``. Later releases may add methods, sources and codes, so
+    handle a value you do not know.
 
-    ``diagnostics`` names reasons to doubt the answer. The first three describe the history,
-    whatever the method did about it. No code changes a volume, and an empty tuple does not
-    mean that the forecast is accurate.
+    ``diagnostics`` names reasons to doubt the answer. A code reports, it does not act.
+    ``recent_level_used`` and ``recent_start_assumed`` name a choice that the method made. An empty
+    tuple does not mean that the forecast is accurate.
 
     - ``last_report_zero``: the last reported volume is zero.
     - ``last_month_low``: the last daily rate is under the median of up to six reports before it,
       divided by 1.5. It cannot tell a partial month from a real drop.
     - ``last_report_old``: the last report is more than two months before ``as_of``.
-    - ``beyond_tested_horizon``: more than six months were requested.
+    - ``beyond_tested_horizon``: more than 24 months were requested of ``blended_decline``, or more
+      than six of ``lease_scaled``.
     - ``kept_fixed_fit``: the lease-scaled fit failed and Recipe P supplied the curve.
+    - ``recent_level_used``: the last rate is under half the median of the six before it, so the
+      declining rate starts from the median of the last six.
+    - ``short_history``: fewer than 24 reported months in the 60 that were read.
+    - ``recent_start_assumed``: the first report is in the fifth month of those 60 or later and there
+      are fewer than 48, so the well was read as a new one. Check that it really started there. If
+      the file is cut, send all 60 months or use ``lease_scaled``.
+
+    The last three never appear with ``lease_scaled``.
 
     ``curve_parameters`` and ``parameters_at_bound`` describe the fitted curve only, and are empty
-    without one. They do not carry the date of age zero.
+    without one. They do not carry the date of age zero. They do not reproduce the volumes when
+    ``source`` is ``blend``.
 
     The record does not say how wrong the forecast can be. The fields are stable. The wording of
     ``fit_failure_message`` is not.
     """
 
     as_of: date
-    method: Literal["lease_scaled"]
-    source: Literal["fit", "assumed_decline", "last_rate"]
+    method: Literal["blended_decline", "lease_scaled"]
+    source: Literal["blend", "fit", "assumed_decline", "declining_rate", "last_rate"]
     last_observed: decline.MonthlyVolume
     months_since_last_observation: int
     forecast: tuple[ScenarioVolume, ...]
@@ -682,55 +702,130 @@ def forecast_monthly_with_fallback(
     *,
     as_of: date,
     months: int,
-    method: Literal["recommended", "lease_scaled"] = "recommended",
+    method: Literal["recommended", "blended_decline", "lease_scaled"] = "recommended",
 ) -> MonthlyFallbackForecast:
-    """Fit a decline curve, or issue an assumed decline or the last rate after a fit refusal.
+    """Forecast monthly surface oil from a fitted decline curve and the recent rate.
 
     The policy uses the reported history through as_of. For a historical
     forecast, supply only reports and revisions available at that cutoff.
-    The result identifies what produced the surface oil volumes, and its
-    diagnostics name reasons to doubt the history or the request.
+    The result identifies what produced the volumes, and its diagnostics name
+    reasons to doubt the history or the request.
 
-    recommended is lease_scaled today and may become a better method in a minor
-    release, with a changelog entry. lease_scaled always keeps its calculation.
+    recommended is blended_decline today and may become a better method in a
+    minor release, with a changelog entry. blended_decline is the mean of the
+    fitted decline curve and the recent rate, which declines as similar leases
+    did. It reads the last 60 calendar months up to as_of. A file that is cut
+    makes an old well look new, and its forecast too low. One sealed test on
+    Texas oil leases covers it at 6, 12 and 24 months: at 24 the median error
+    of a lease was 40.55 % and the total was 10.5 % low. The figures at 6 and
+    12 months used a slightly different table. Beyond 24 months nothing is
+    claimed.
 
-    lease_scaled bounds the starting rate by the highest reported rate. It tries
-    that second fit only after Recipe P, a fit with a starting rate of 10 to
-    10,000 bbl/d, succeeds, and keeps Recipe P if the second fit fails. After a
-    refusal of Recipe P, the last rate above an earlier base loses 65 % in its
-    first year, or the last rate is repeated.
+    lease_scaled always keeps its calculation. It bounds the starting rate by
+    the highest reported rate. It tries that second fit only after Recipe P, a
+    fit with a starting rate of 10 to 10,000 bbl/d, succeeds, and keeps Recipe P
+    if the second fit fails. After a refusal of Recipe P, the last rate above an
+    earlier base loses 65 % in its first year, or the last rate is repeated.
 
-    One sealed test covers the default: Texas oil leases, six months ahead. The
-    median error of a lease was 31.8 % and the total was 8.0 % low. Under 1 bbl/d
-    the median error was 74.9 %. Beyond six months the evidence is exploratory,
-    and there is none for gas.
-
-    The function gives no range of error, does not know whether the well will
-    keep producing, and does not forecast added wells.
+    Neither method gives a range of error, knows whether the well will keep
+    producing, or forecasts added wells. There is no evidence for gas.
     """
-    if not isinstance(method, str) or method not in ("recommended", "lease_scaled"):
+    if not isinstance(method, str) or method not in ("recommended", "blended_decline", "lease_scaled"):
         _refuse_removed_method(method)
-        raise WellkitError("method must be 'recommended' or 'lease_scaled'",
+        raise WellkitError("method must be 'recommended', 'blended_decline' or 'lease_scaled'",
                            code="invalid_method", field="method")
     rows = tuple(_iterable(history, "observations", code="invalid_observation"))
+    if method != "lease_scaled":
+        return _blended_decline(rows, as_of=as_of, months=months)
+    fit, kept, failure = _curve(rows, as_of=as_of, months=months)
+    if fit is None:
+        source, forecast = _fallback(rows, as_of, months)
+    else:
+        source, forecast = "fit", tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
+    return _fallback_result(rows, source, forecast, as_of=as_of, method="lease_scaled", tested_months=6,
+                            fit=fit, failure=failure, kept=kept)
+
+
+def _curve(
+    rows: tuple[decline.MonthlyVolume, ...], *, as_of: date, months: int
+) -> tuple[_MonthlyTHMFit | None, str | None, WellkitError | None]:
+    """The lease-scaled curve and why Recipe P's was kept, or the refusal that leaves no curve."""
     try:
-        fit = _fit_first_peak(rows, as_of=as_of, months=months)
+        fixed = _fit_first_peak(rows, as_of=as_of, months=months)
     except WellkitError as error:
         if error.code not in ("insufficient_data", "fit_failed", "numeric_range", "missing_month"):
             raise
-        source, forecast = _fallback(rows, as_of, months)
-        return _fallback_result(rows, source, forecast, as_of=as_of, failure=error)
-    fit, kept = _lease_scaled_fit(rows, fit, as_of=as_of, months=months)
-    forecast = tuple(ScenarioVolume(row.month_end, row.volume_bbl) for row in fit.forecast)
-    return _fallback_result(rows, "fit", forecast, as_of=as_of, fit=fit, kept=kept)
+        return None, None, error
+    fit, kept = _lease_scaled_fit(rows, fixed, as_of=as_of, months=months)
+    return fit, kept, None
+
+
+def _months_after(month: date, count: int) -> date:
+    """The first day of the month ``count`` months after ``month``, never before year 1."""
+    year, index = divmod(max(month.year * 12 + month.month - 1 + count, 12), 12)
+    return date(year, index + 1, 1)
+
+
+def _blended_decline(
+    rows: tuple[decline.MonthlyVolume, ...], *, as_of: date, months: int
+) -> MonthlyFallbackForecast:
+    """The mean of the lease-scaled curve and the declining recent rate. The order of the steps is fixed."""
+    # Every month up to as_of is validated, also those that the window then drops.
+    reported = _prepare(rows, stop=_forecast_start(as_of, months)).observations
+    start = _months_after(as_of, 1 - _WINDOW_MONTHS)
+    window = tuple(row for row in reported if row.month >= start)
+    if not window:
+        raise WellkitError(
+            f"no report in the {_WINDOW_MONTHS} months up to as_of {as_of}. "
+            f"The last reported month is {reported[-1].month}",
+            code="insufficient_data", field="history")
+    fit, kept, failure = _curve(window, as_of=as_of, months=months)
+    base_source, base = _fallback(window, as_of, months)
+
+    rates = tuple(float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1] for row in window)
+    recent_level_used = len(rates) > 1 and rates[-1] < 0.5 * median(rates[-7:-1])
+    volumes = [row.volume_bbl for row in base]
+    if recent_level_used:
+        level = median(rates[-6:])
+        if rates[-1] > 0:
+            volumes = [volume * min(level / rates[-1], 50) for volume in volumes]
+        else:
+            volumes = [level * row.month_end.day for row in base]
+
+    # A start later than the fourth month of the window is a start that the history shows.
+    new = window[0].month >= _months_after(start, 4) and len(window) < 48
+    change = _OTHER_CHANGE if not new else _NEW_WELL_CHANGE if len(window) < 36 else _YOUNG_WELL_CHANGE
+    volumes = [volume * exp(change * k / 12) for k, volume in enumerate(volumes, 1)]
+    if fit is not None:
+        volumes = [(row.volume_bbl + volume) / 2 for row, volume in zip(fit.forecast, volumes, strict=True)]
+    for row, volume in zip(base, volumes, strict=True):
+        if not isfinite(volume):
+            raise WellkitError(f"forecast volume of the month ending {row.month_end} is outside "
+                               "floating-point range", code="numeric_range")
+
+    if fit is not None:
+        source = "blend"
+    else:
+        source = "assumed_decline" if base_source == "assumed_decline" else "declining_rate"
+    forecast = tuple(ScenarioVolume(row.month_end, volume) for row, volume in zip(base, volumes, strict=True))
+    notes = tuple(code for code, applies in (
+        ("recent_level_used", recent_level_used),
+        ("short_history", len(window) < 24),
+        ("recent_start_assumed", new),
+    ) if applies)
+    return _fallback_result(window, source, forecast, as_of=as_of, method="blended_decline", tested_months=24,
+                            fit=fit, failure=failure, kept=kept, notes=notes)
 
 
 def _fallback_result(
     rows: tuple[decline.MonthlyVolume, ...],
-    source: Literal["fit", "assumed_decline", "last_rate"],
+    source: Literal["blend", "fit", "assumed_decline", "declining_rate", "last_rate"],
     forecast: tuple[ScenarioVolume, ...],
     *,
     as_of: date,
+    method: Literal["blended_decline", "lease_scaled"],
+    tested_months: int,
+    notes: tuple[str, ...] = (),
     fit: _MonthlyTHMFit | None = None,
     failure: WellkitError | None = None,
     kept: str | None = None,
@@ -746,12 +841,12 @@ def _fallback_result(
         ("last_report_zero", last.volume_bbl == 0),
         ("last_month_low", bool(before) and last_rate < median(before) / 1.5),
         ("last_report_old", elapsed > 2),
-        ("beyond_tested_horizon", len(forecast) > 6),
+        ("beyond_tested_horizon", len(forecast) > tested_months),
         ("kept_fixed_fit", kept is not None),
-    ) if applies)
+    ) if applies) + notes
     return MonthlyFallbackForecast(
         as_of=as_of,
-        method="lease_scaled",
+        method=method,
         source=source,
         last_observed=last,
         months_since_last_observation=elapsed,

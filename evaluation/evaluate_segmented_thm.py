@@ -115,7 +115,8 @@ def check_recipe():
             for month, rate in enumerate((75, 105, 105, 89, 86, 78, july, 73, 68, 63, 65, 59), 1)
         ]
         with refused_second_solve():
-            result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3)
+            result = production.forecast_monthly_with_fallback(history, as_of=date(2024, 12, 31), months=3,
+                                                                method="lease_scaled")
         assert result.diagnostics == ("kept_fixed_fit",)
         assert result.parameters_at_bound == active
         for (_, actual), target in zip(result.curve_parameters, params, strict=True):
