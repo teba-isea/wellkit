@@ -73,19 +73,19 @@ any of these.
 
 ### Viscosity with gas from a measured dead oil
 
-`fluids.oil` was given the measured dead viscosity and Rs of the same samples. Ten are outside its
-domain. The table is the error at the bubblepoint.
+`fluids.oil` was given the measured dead viscosity and Rs of the same samples. Nine get no viscosity: outside
+its domain or outside the data of Beggs–Robinson. The table is the error at the bubblepoint.
 
 | Measured dead oil | Samples | Mean |
 | --- | --- | --- |
-| Up to 2 cP | 57 | +5.3 |
+| Up to 2 cP | 58 | +4.7 |
 | 2 to 5 cP | 28 | −19.7 |
 | 5 to 10 cP | 5 | −22.3 |
 | 10 to 20 cP | 14 | −18.6 |
 | 20 to 50 cP | 18 | −30.1 |
 | 50 to 200 cP | 6 | −37.7 |
 
-Up to 20 cP (104 samples) the mean is −6.0, the mean absolute 22.7 and the standard deviation 41.3.
+Up to 20 cP (105 samples) the mean is −6.2, the mean absolute 22.8 and the standard deviation 41.2.
 Above 20 cP all 24 samples read low: mean −32.0, standard deviation 16.5, from −68.7 to −1.2.
 
 ### The code `viscous_oil_may_read_low`
@@ -118,12 +118,12 @@ not make a value accurate: from 2 to 20 cP the mean is already about 20 % low.
 [The script](../evaluation/compare_fluids.py) gives the same samples to pyResToolbox 3.10.3 and
 bluebonnet 0.2.2, in their own environment. Neither accepts a measured dead viscosity.
 
-| Viscosity at the bubblepoint | Dead oil to 20 cP, 104 samples: mean, mean absolute | Above 20 cP, 24 samples |
+| Viscosity at the bubblepoint | Dead oil to 20 cP, 105 samples: mean, mean absolute | Above 20 cP, 24 samples |
 | --- | --- | --- |
-| Wellkit, measured dead oil | −6.0, 22.7 | −32.0, 32.0 |
-| Wellkit, Beggs–Robinson dead oil | −8.1, 34.1 | −47.4, 81.5 |
-| pyResToolbox | −8.1, 34.1 | −47.4, 81.5 |
-| bluebonnet | −8.1, 34.1 | −47.4, 81.5 |
+| Wellkit, measured dead oil | −6.2, 22.8 | −32.0, 32.0 |
+| Wellkit, Beggs–Robinson dead oil | −8.4, 34.1 | −47.4, 81.5 |
+| pyResToolbox | −8.4, 34.1 | −47.4, 81.5 |
+| bluebonnet | −8.4, 34.1 | −47.4, 81.5 |
 
 The three agree on the equations: they give 8.238, 8.237 and 8.237 cP on the published case. What
 improves the result is the measured dead oil. Above 20 cP the values from Beggs–Robinson go from

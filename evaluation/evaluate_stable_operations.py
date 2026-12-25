@@ -19,7 +19,7 @@ from wellkit import (
 def check_route(operation, result, request):
     reply = json.loads(json.dumps(call(operation, request), allow_nan=False))
     assert reply["ok"], reply
-    assert reply["operation"] == {"id": operation, "contract": 2 if operation in ("fluids.oil", "well.annulus_pressure") else 1}
+    assert reply["operation"] == {"id": operation, "contract": {"fluids.oil": 3, "well.annulus_pressure": 2}.get(operation, 1)}
     assert from_dict(reply["result"]) == loads(dumps(result)) == result
 
 

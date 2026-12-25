@@ -36,7 +36,8 @@ def _positive(value, field):
     return value
 
 
-def _fluid(fluid):
+def _fluid(fluid, *, api_high=None, gas_high=.95, rs_high=1425):
+    """Validate the mapping. ``api_high`` None is the kernels' own limit, 16.5 <= API < 45."""
     if not isinstance(fluid,dict) or set(fluid) != _FIELDS:
         raise OilEquilibriumError('invalid_fluid','fluid', fluid, 'a black-oil property mapping')
     if fluid['fluid_kind'] != 'black_oil':
@@ -53,13 +54,13 @@ def _fluid(fluid):
             (result['standard_pressure_psia'], result['standard_temperature_f']),
             '14.65 psia and 60 °F',
         )
-    for key,lo,hi in (('temperature_f',100,325),('stock_tank_api',16.5,45),
-                      ('gas_specific_gravity',.59,.95),
-                      ('solution_gor_at_bubblepoint_scf_stb',20,1425)):
+    for key,lo,hi in (('temperature_f',100,325),('stock_tank_api',16.5,api_high or 45),
+                      ('gas_specific_gravity',.59,gas_high),
+                      ('solution_gor_at_bubblepoint_scf_stb',20,rs_high)):
         value = result[key]
         if not lo <= value <= hi:
             raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
-        if key == 'stock_tank_api' and value == 45:
+        if key == 'stock_tank_api' and api_high is None and value == 45:
             raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, excluding 45')
     return result
 
@@ -102,13 +103,13 @@ def black_oil_fluid(oil: BlackOil) -> dict:
                 standard_pressure_psia=14.65, standard_temperature_f=60.0, units=_UNITS.copy())
 
 
-def bubblepoint_pressure(fluid: dict) -> float:
+def bubblepoint_pressure(fluid: dict, *, api_high=None) -> float:
     """Standing Pb in psia as printed in McCain (1991) equations 2–3.
 
     See specs/pvt-oil-equilibrium.md for explicit field units, reference
     convention, restricted input window and the limits of source evidence.
     """
-    return _pb(_fluid(fluid))
+    return _pb(_fluid(fluid, api_high=api_high))
 
 
 def oil_equilibrium(fluid: dict, *, pressure_psia, phase: str,
