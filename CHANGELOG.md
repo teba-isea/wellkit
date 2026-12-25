@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **`fluids.oil` answers more oils:** gas gravity to 1.7 (was 0.95), tank gravity to 57 °API (was under 45) and Rsb to 2200 scf/STB (was 1425). Every result for an input accepted before is unchanged. Outside those former limits Bo comes from Al-Marhoun (1992), new option `volume_factor_correlation`, new field `bubblepoint_model` and code `extrapolated_bubblepoint`; its contract in `wellkit.call` is 3. `oil_bubblepoint` takes API to 57. **The new bubblepoints can be far off:** about 20 % with gas above 0.95. [Measured errors](specs/pvt-oil-checked-state.md#measured-error).
+- **`fluids.oil` answers more oils:** gas gravity to 1.7 (was 0.95), tank gravity to 57 °API (was under 45) and Rsb to 2200 scf/STB (was 1425). Every result for an input accepted before is unchanged. Outside those former limits Bo comes from Al-Marhoun (1992), new option `volume_factor_correlation`, new field `bubblepoint_model` and code `extrapolated_bubblepoint`; its contract in `wellkit.call` is 3. `oil_bubblepoint` keeps its former limits; use `oil` outside them. **The new bubblepoints can be far off:** about 20 % with gas above 0.95. [Measured errors](specs/pvt-oil-checked-state.md#measured-error).
 
 <a id="080"></a>
 ## [0.8.0] - 2026-12-25

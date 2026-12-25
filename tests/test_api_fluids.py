@@ -147,7 +147,7 @@ class FluidsApiTest(unittest.TestCase):
                      "unused_compressibility")
         self.rejects(lambda: fluids.oil(hot, pressure_psia=7001), "invalid_domain")
         self.rejects(lambda: fluids.oil_bubblepoint(fluids.BlackOil(
-            temperature_f=150, stock_tank_api=57.5, gas_specific_gravity=.75,
+            temperature_f=150, stock_tank_api=45, gas_specific_gravity=.75,
             solution_gor_at_bubblepoint_scf_stb=600)), "invalid_domain")
 
     def test_water_matches_effective_state_fixture(self):

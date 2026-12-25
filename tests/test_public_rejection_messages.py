@@ -39,8 +39,8 @@ def coverage():
 
 
 REJECTIONS = [
-    (lambda: fluids.oil_bubblepoint(replace(oil(), stock_tank_api=58)),
-     "stock_tank_api", ("58.0", "°API", "16.5 to 57")),
+    (lambda: fluids.oil_bubblepoint(replace(oil(), stock_tank_api=45)),
+     "stock_tank_api", ("45.0", "°API", "excluding 45")),
     (lambda: fluids.oil(oil(), pressure_psia=100),
      "pressure_psia", ("100.0", "psia", "130 to 7000")),
     (lambda: fluids.oil(oil(), pressure_psia=8000),

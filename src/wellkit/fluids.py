@@ -551,9 +551,9 @@ def _public_free_gas(record):
 def oil_bubblepoint(fluid: BlackOil) -> float:
     """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3).
 
-    100-258 degF, 16.5-57 degAPI, gas gravity 0.59-0.95, Rsb 20-1425 scf/STB,
-    result 130-7000 psia. From 45 to 57 degAPI only four measured oils had gas of
-    up to 0.95: the errors were -36, -29, -20 and +51 %. A plain
+    100-258 degF, 16.5 to under 45 degAPI, gas gravity 0.59-0.95, Rsb 20-1425
+    scf/STB, result 130-7000 psia. It is narrower than ``oil``, which takes API to
+    57, gas to 1.7 and Rsb to 2200 and marks its answer. A plain
     number cannot carry a mark, so above 258 degF this raises; ``oil`` gives
     ``bubblepoint_pressure_psia`` there, up to 325 degF, and marks it in
     ``outside_data_reasons``.
@@ -568,7 +568,7 @@ def oil_bubblepoint(fluid: BlackOil) -> float:
                 expected += (". oil() gives bubblepoint_pressure_psia above it, up to 325 °F, "
                              "and marks it in outside_data_reasons")
             raise OilEquilibriumError("invalid_domain", "temperature_f", temperature, expected)
-    return bubblepoint_pressure(black_oil_fluid(fluid), api_high=57)
+    return bubblepoint_pressure(black_oil_fluid(fluid))
 
 
 def oil(fluid: BlackOil, *, pressure_psia: float,

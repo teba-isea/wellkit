@@ -430,12 +430,13 @@ def test_limits_of_the_window(field, values):
                  pressure_psia=3000)
 
 
-def test_bubblepoint_number_widens_in_api_only():
-    assert fluids.oil_bubblepoint(black_oil(150, 57, 0.95, 600)) > 130
-    for fluid in (black_oil(150, 57.1, 0.75, 600), black_oil(150, 50, 0.96, 600),
-                  black_oil(150, 50, 0.75, 1426)):
-        with pytest.raises(WellkitError):
+def test_bubblepoint_number_keeps_its_former_limits_and_oil_does_not():
+    for fluid in (black_oil(150, 45, 0.75, 600), black_oil(150, 50, 0.75, 600),
+                  black_oil(150, 35, 0.96, 600), black_oil(150, 35, 0.75, 1426)):
+        with pytest.raises(WellkitError) as error:
             fluids.oil_bubblepoint(fluid)
+        assert error.value.code == "invalid_domain"
+        assert fluids.oil(fluid, pressure_psia=7000).bubblepoint_pressure_psia > 130
 
 
 def test_new_oil_without_a_volume_factor_above_one_asks_for_compressibility():

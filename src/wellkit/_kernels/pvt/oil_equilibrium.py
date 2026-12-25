@@ -103,13 +103,13 @@ def black_oil_fluid(oil: BlackOil) -> dict:
                 standard_pressure_psia=14.65, standard_temperature_f=60.0, units=_UNITS.copy())
 
 
-def bubblepoint_pressure(fluid: dict, *, api_high=None) -> float:
+def bubblepoint_pressure(fluid: dict) -> float:
     """Standing Pb in psia as printed in McCain (1991) equations 2–3.
 
     See specs/pvt-oil-equilibrium.md for explicit field units, reference
     convention, restricted input window and the limits of source evidence.
     """
-    return _pb(_fluid(fluid, api_high=api_high))
+    return _pb(_fluid(fluid))
 
 
 def oil_equilibrium(fluid: dict, *, pressure_psia, phase: str,

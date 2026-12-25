@@ -150,7 +150,7 @@ Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 fluids.oil_bubblepoint(fluid) -> float   # psia
 ```
 
-This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It answers 100–258 °F, 16.5–57 °API, gas gravity 0.59–0.95 and Rsb 20–1425 scf/STB, narrower than `oil` in gas and Rsb, with a result within 130–7000 psia, or the call raises `invalid_domain`. From 45 to 57 °API only four measured oils had gas of up to 0.95: the errors were −36, −29, −20 and +51 %. A plain number cannot carry a mark, so above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
+This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It answers 100–258 °F, 16.5 to under 45 °API, gas gravity 0.59–0.95 and Rsb 20–1425 scf/STB, narrower than [`oil`](#oil), with a result within 130–7000 psia, or the call raises `invalid_domain`. A plain number cannot carry a mark, so for an oil outside these limits, or above 258 °F, use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
 
 Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 

@@ -285,8 +285,8 @@ Outside the data:
 - `oil_bubblepoint` returns a number only, so it cannot mark it. It refuses a
   temperature outside Standing's 100–258 °F with `invalid_domain` on
   `temperature_f`; above 258 °F the message points to `oil`, which gives
-  `bubblepoint_pressure_psia` up to 325 °F. It keeps gas gravity to 0.95 and Rsb to
-  1425 and takes API to 57; the other limits are those of the input and of Pb.
+  `bubblepoint_pressure_psia` up to 325 °F. It keeps API under 45, gas gravity to
+  0.95 and Rsb to 1425; `oil` answers the wider window and marks it.
 - Compressibility is `None`, with `compressibility_unavailable_reason`, without
   a gas state below Pb, where Bg gives a value that is not positive, or at Pb
   when K is not positive. At and above Pb the two derivative fields of Bo are
