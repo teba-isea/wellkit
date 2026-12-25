@@ -53,6 +53,7 @@ OPERATIONS: dict[str, Operation] = {
     # Another method behind "recommended" raises this contract.
     "production.forecast_monthly_with_fallback": stable("MonthlyFallbackForecast", "ScenarioVolume",
         "decline.MonthlyVolume", contract=2),
+    "production.monthly_volumes_from_daily": stable("MonthlyTotal", "MonthlyTotals"),
     "production.persist_monthly": stable("PersistenceForecast", "PersistenceRow",
         "decline.MonthlyVolume"),
     "production.project_monthly_from_recent_rates": stable("ScenarioVolume",

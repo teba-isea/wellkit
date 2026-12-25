@@ -391,6 +391,8 @@ SAMPLES += (
 
 
 _THM_ENDS = (d.THMHyperbolicTerminal(at_days=400, b=.3), d.THMExponentialTerminal(annual_tangent=.08))
+_DAILY = p.monthly_volumes_from_daily([(START, 10), (date(2024, 1, 2), None)], through=START)
+SAMPLES += (_DAILY, _DAILY.months[0])
 SAMPLES += (*_THM_ENDS, d.SegmentedTHM(q0_bbl_day=500, decline_per_day=.013, final_b=.75, telf_days=25.125,
                                        terminal=_THM_ENDS[0]))
 

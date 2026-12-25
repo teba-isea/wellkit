@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 from itertools import pairwise
 from logging import getLogger
-from math import exp, isfinite
+from math import exp, fsum, isfinite
 from statistics import median
 from sys import float_info
 from typing import TYPE_CHECKING, Literal, NoReturn
@@ -45,6 +45,8 @@ __all__ = [
     "MonthlyComparisonRow",
     "MonthlyFallbackForecast",
     "MonthlyForecast",
+    "MonthlyTotal",
+    "MonthlyTotals",
     "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
@@ -56,6 +58,7 @@ __all__ = [
     "forecast_monthly",
     "forecast_monthly_with_availability",
     "forecast_monthly_with_fallback",
+    "monthly_volumes_from_daily",
     "persist_monthly",
     "project_monthly_from_recent_rates",
     "volume_prediction_interval",
@@ -117,6 +120,149 @@ class PersistenceOnly:
     review_required: Literal[True] = field(default=True, init=False)
     volume_unit: str = field(default="bbl", init=False)
     volume_basis: str = field(default="surface", init=False)
+
+
+@dataclass(frozen=True)
+class MonthlyTotal:
+    """One calendar month of daily reports. reported_volume is in the unit supplied.
+
+    reported_days, null_days and absent_days add to the days of the month up to
+    through. zero_days are reported days whose volume is 0. exclusion is None
+    only when every day of a finished month is known.
+    """
+
+    month: date
+    reported_days: int
+    zero_days: int
+    null_days: int
+    absent_days: int
+    reported_volume: float
+    exclusion: Literal["in_progress", "no_reports", "missing_days"] | None
+
+
+@dataclass(frozen=True)
+class MonthlyTotals:
+    """Every calendar month from the first report to the month of through."""
+
+    through: date
+    absent_day: Literal["unknown", "closed"]
+    months: tuple[MonthlyTotal, ...]
+
+    @property
+    def history(self) -> tuple[decline.MonthlyVolume, ...]:
+        """The months with no exclusion, for a surface volume in bbl."""
+        return tuple(decline.MonthlyVolume(row.month, row.reported_volume)
+                     for row in self.months if row.exclusion is None)
+
+    @property
+    def as_of(self) -> date:
+        """The last month end on or before through."""
+        through = self.through
+        if through.day == monthrange(through.year, through.month)[1]:
+            return through
+        if through.replace(day=1) == date.min:
+            raise WellkitError(f"no month end exists on or before through = {through}",
+                               code="calendar_domain", field="through")
+        return through.replace(day=1) - timedelta(days=1)
+
+
+def _daily_rows(days: Iterable[tuple[date, float | None]], through: date) -> dict[date, float | None]:
+    """The rows on or before through by day, refusing what cannot be read."""
+
+    def refuse(message: str, code: str) -> NoReturn:
+        raise WellkitError(message, code=code, field="days")
+
+    try:
+        pairs = iter(days)
+    except TypeError:
+        refuse(f"days must be iterable, got {shown(days)}", "invalid_observation")
+    rows: dict[date, float | None] = {}
+    for index, row in enumerate(pairs):
+        try:
+            day, value = row
+        except (TypeError, ValueError):
+            refuse(f"days must hold (date, volume) pairs, got {shown(row)} in days[{index}]",
+                   "invalid_observation")
+        if type(day) is not date:
+            refuse(f"expected datetime.date (no time component), got {shown(day)} in days[{index}]",
+                   "date_required")
+        if day > through:
+            continue
+        if day in rows:
+            refuse(f"day {day} is repeated in days[{index}], with {shown(value)} after "
+                   f"{shown(rows[day])}. Send one row for each day", "duplicate_date")
+        if value is not None and not (_finite_number(value) and value >= 0):
+            refuse(f"a volume must be finite and nonnegative, got {shown(value)} in days[{index}]. "
+                   "Use None for a missing value, also in place of a pandas NaN", "invalid_volume")
+        rows[day] = value
+    return rows
+
+
+def monthly_volumes_from_daily(
+    days: Iterable[tuple[date, float | None]],
+    *,
+    through: date,
+    absent_day: Literal["unknown", "closed"] = "unknown",
+) -> MonthlyTotals:
+    """Sum daily volumes by calendar month and mark the months that are not complete.
+
+    days holds (date, volume) pairs in any order, for one well or lease and one
+    phase, in any one volume unit. A volume of 0 is a measurement. None is
+    unknown. through is the last day whose report should have arrived; later
+    rows are ignored after their date is checked.
+
+    A day without a row is unknown. With absent_day="closed" it adds no volume,
+    but only between the first and the last row, in a month that has a row. A
+    month is excluded as in_progress, no_reports or missing_days, in that order
+    of precedence. No missing day is estimated and no volume is scaled.
+
+    history is for oil or water in bbl. For gas, take reported_volume from the
+    months whose exclusion is None. The forecast treats a month left out after
+    the peak as missing_month: it cannot fit its curve and uses the recent rate.
+    This function cannot tell whether an absent day was closed or lost, nor
+    whether a reported volume is right.
+    """
+    if type(through) is not date:
+        raise WellkitError(f"through must be a datetime.date without a time, got {shown(through)}",
+                           code="date_required", field="through")
+    if (through.year, through.month) == (date.max.year, 12):
+        raise WellkitError(f"through = {through} is in a month whose end cannot be computed",
+                           code="calendar_domain", field="through")
+    if not isinstance(absent_day, str) or absent_day not in ("unknown", "closed"):
+        raise WellkitError(f"absent_day must be 'unknown' or 'closed', got {shown(absent_day)}",
+                           code="invalid_options", field="absent_day")
+    rows = _daily_rows(days, through)
+    if not rows:
+        raise WellkitError("days has no row on or before through", code="insufficient_data", field="days")
+    first, last = min(rows), max(rows)
+    by_month: dict[date, list[float | None]] = {}
+    for day, value in rows.items():
+        by_month.setdefault(day.replace(day=1), []).append(value)
+    months = []
+    month = first.replace(day=1)
+    while month <= through:
+        length = monthrange(month.year, month.month)[1]
+        end = month.replace(day=length)
+        stop = min(end, through)
+        values = by_month.get(month, [])
+        reported = [value for value in values if value is not None]
+        null_days = len(values) - len(reported)
+        absent_days = stop.day - len(values)
+        unknown = null_days + absent_days
+        if absent_day == "closed" and values:
+            unknown -= (min(stop, last) - max(month, first)).days + 1 - len(values)
+        try:
+            volume = fsum(reported)
+        except OverflowError:
+            raise WellkitError(f"the sum of the month {month} exceeds floating-point range",
+                               code="numeric_range", field="days") from None
+        exclusion: Literal["in_progress", "no_reports", "missing_days"] | None = (
+            "in_progress" if through < end else "no_reports" if not values
+            else "missing_days" if unknown else None)
+        months.append(MonthlyTotal(month, len(reported), sum(value == 0 for value in reported),
+                                   null_days, absent_days, volume, exclusion))
+        month = end + timedelta(days=1)
+    return MonthlyTotals(through, absent_day, tuple(months))
 
 
 def forecast_monthly(

@@ -5,6 +5,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 - [Associated-phase forecast and water cut](multiphase-monthly.md) and [example](../examples/multiphase_monthly.py).
 - [Instantaneous surface-ratio forecast](multiphase-continuous.md) and [example](../examples/multiphase_continuous.py).
 - [Production clocks and availability](production-clock.md) and [example](../examples/production_clock.py).
+- [Daily production to monthly volumes](daily-to-monthly.md) and [example](../examples/daily_to_monthly.py).
 - [Monthly history preparation](monthly-history-preparation.md) (history preparation) and [example](../examples/monthly_history.py).
 - [Declared interval history](interval-history.md) and [interval Arps fitting](interval-rate-fit.md) (stable). See the [example](../examples/interval_rate.py).
 - [Historical monthly rate fitting](historical-rate-window.md) (stable) and [example](../examples/historical_rate_window.py).
@@ -21,6 +22,7 @@ The [working catalog](catalog.toml) links each question to an example, public ro
 
 | Capability | Status | Spec | Cases |
 | --- | --- | --- | --- |
+| Daily volumes to months | Stable calendar sum; incomplete months are left out, nothing is estimated | [daily-to-monthly](daily-to-monthly.md) | [Worked cases](cases/daily-to-monthly.json), [installed-API checks](../evaluation/evaluate_daily_to_monthly.py) |
 | Monthly oil comparison | Arps fit, rescaling and persistence. Optional reference to review rejected fits | [monthly-comparison](monthly-comparison.md) | [Analytic controls](cases/monthly-comparison.json) |
 | Segmented THM and its monthly fit | Stable segmented curve and terminals; the fit runs inside the monthly forecast with fallback | [monthly-segmented-thm](monthly-segmented-thm.md) | [Published cases](cases/decline-promotion.json), [installed-API checks](../evaluation/evaluate_segmented_thm.py) |
 | Log-time grid and Bourdet derivative | Stable log-time grid and Bourdet derivative | [log-time-derivative](log-time-derivative.md) | [Installed-API checks](../evaluation/evaluate_log_time.py) |

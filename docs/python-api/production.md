@@ -3,6 +3,55 @@
 Use [the multiphase module](multiphase.md) to compose associated
 phases from the projected oil volumes.
 
+## Daily volumes to months
+
+`monthly_volumes_from_daily(days, *, through, absent_day="unknown") -> MonthlyTotals` sums
+`(date, volume)` pairs by calendar month and gives the forecast only the months in which every
+day is known. It never estimates a day. One call is one well or lease and one phase, in one unit.
+The [spec](../../specs/daily-to-monthly.md) states the whole rule and the refusals.
+
+```python
+from datetime import date, timedelta
+from wellkit import production
+
+first = date(2024, 1, 1)
+days = [(first + timedelta(n), 100) for n in range(91)]  # January to March
+del days[44]                                             # 14 February has no row
+days += [(date(2024, 4, n), 90) for n in range(1, 11)]
+
+totals = production.monthly_volumes_from_daily(days, through=date(2024, 4, 10))
+assert [row.exclusion for row in totals.months] == [None, "missing_days", None, "in_progress"]
+assert totals.as_of == date(2024, 3, 31)
+forecast = production.forecast_monthly_with_fallback(totals.history, as_of=totals.as_of, months=12)
+assert forecast.fit_failure_code == "missing_month"
+```
+
+**Leaving out a month after the peak makes the forecast use the recent rate instead of a curve.**
+The fit refuses the gap with `missing_month`. You have two honest ways out. Declare
+`absent_day="closed"` when an absent day really was a closed well. Or add a row for the day with
+your own estimate, which is then your data:
+
+```python
+closed = production.monthly_volumes_from_daily(days, through=date(2024, 4, 10), absent_day="closed")
+assert [row.exclusion for row in closed.months] == [None, None, None, "in_progress"]
+estimated = days + [(date(2024, 2, 14), 100)]
+assert production.monthly_volumes_from_daily(estimated, through=date(2024, 4, 10)).months[1].exclusion is None
+```
+
+- `through` is the last day whose report should have arrived. Later rows are ignored.
+- A volume of 0 is a measurement. `None` is unknown; turn a pandas NaN into `None`.
+- With `"closed"`, an absent day adds 0 only between the first and last row, in a month with a row.
+- Each row of `months` holds `reported_days`, `zero_days`, `null_days`, `absent_days`,
+  `reported_volume` and `exclusion`: `in_progress`, `no_reports`, `missing_days` or `None`.
+- `history` is for oil or water in bbl. For gas do not use it; take
+  `[multiphase.GasMonthlyVolume(row.month, row.reported_volume) for row in totals.months if row.exclusion is None]`.
+- `wellkit.call` does not send the properties `history` and `as_of`: keep the rows whose `exclusion` is null.
+- Send all the history. The forecast reads 60 months and treats a cut file as a new well.
+
+The function does not tell you whether a reported volume is right, or whether an absent day was
+a closed well or a lost report. A well that started mid-month loses that month unless you send
+zeros for the earlier days.
+
 ## How much surface oil will a well produce after the cutoff?
 
 `forecast_monthly(history, model, *, as_of, months, start=None) -> MonthlyForecast`
