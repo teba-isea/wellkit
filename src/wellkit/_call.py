@@ -12,7 +12,6 @@ from ._errors import WellkitError
 from ._kernels.decline.arps_monthly_audit import _ledger
 from ._registry import OPERATIONS
 from ._removed import refuse_removed_name, without_removed_arguments
-from ._warnings import _record_experimental_use
 from .serialize import _ENVELOPE_KEYS, _VALUE_TYPES, _decode, _export, _say_where, to_dict
 
 # Provide wire hints for parameters whose Python signatures predate annotations.
@@ -136,12 +135,6 @@ def _early_monthly_audit(request, error):
     return audit
 
 
-def _experimental_option(field, shown):
-    return WellkitError(f"experimental_operation: {field} = {shown}. "
-                        "Expected an option with a stable call contract",
-                        code="experimental_operation", field=field)
-
-
 def _opened(value):
     """The request as the codec will read it, with plain values taken out of their envelopes.
 
@@ -157,16 +150,6 @@ def _opened(value):
     return {key: _opened(item) for key, item in value.items()}
 
 
-def _refuse_options(options, request, opened):
-    """Raise for the first declared experimental option that the request selects, as sent or opened.
-
-    As sent, an option given as an enveloped null still counts as given.
-    """
-    for option in options:
-        if option.find is not None and (found := option.find(request) or option.find(opened)):
-            raise _experimental_option(*found)
-
-
 def _lacks_neighbor_count(method):
     """Whether an interpolation method envelope omits ``max_neighbors`` entirely."""
     if type(method) is not dict or method.get("type") not in ("spatial.IDW", "spatial.ThinPlate",
@@ -179,8 +162,6 @@ def call(operation_id: str, request: dict) -> dict:
     """Run a stable operation with JSON values keyed by Python parameter name."""
     name = operation_id if type(operation_id) is str else None
     operation = OPERATIONS.get(name)
-    if operation is not None and operation.tier != "stable":
-        operation = None
     response = {"operation": {"id": name, "contract": operation.contract if operation else None},
                 "wellkit": __version__}
     if operation is None:
@@ -206,8 +187,6 @@ def call(operation_id: str, request: dict) -> dict:
                 raise WellkitError("diagnostics must be a boolean", code="invalid_request",
                                    field="diagnostics")
         request_args = without_removed_arguments(name, request_args, _opened)
-        opened = _opened(request_args) if operation.refuses else {}
-        _refuse_options((option for option in operation.refuses if not option.decoded), request_args, opened)
         # The codec would only say "unexpected fields"; name the missing one.
         if (name in ("spatial.interpolate", "spatial.kriging_variance")
                 and _lacks_neighbor_count(request_args.get("method"))):
@@ -218,32 +197,23 @@ def call(operation_id: str, request: dict) -> dict:
         bound = parameters.bind(**request_args)
         arguments = {key: _argument(value, hints.get(key), key)
                      for key, value in bound.arguments.items()}
-        _refuse_options((option for option in operation.refuses if option.decoded), request_args, opened)
-        # The registry should have refused these. Its tests fail if a record gets this far.
-        for key, parameter in parameters.parameters.items():
-            value = arguments.get(key, parameter.default)
-            if getattr(type(value), "__stability__", None) == "experimental":
-                raise _experimental_option(key, type(value).__name__)
         if diagnostics and type(arguments.get("spec")) is decline.FreeB:
             raise WellkitError("diagnostics is not available with decline.FreeB",
                                code="invalid_request", field="diagnostics")
-        with _record_experimental_use() as used:
-            if diagnostics:
-                window = {key: arguments.get(key) for key in ("history", "start", "stop")}
+        if diagnostics:
+            window = {key: arguments.get(key) for key in ("history", "start", "stop")}
 
-                def record_fit_inputs(rows, root_weights):
-                    months = (row.month for row in rows)
-                    fit_inputs.update(dict.fromkeys(months) if root_weights is None else
-                                      zip(months, root_weights, strict=True))
+            def record_fit_inputs(rows, root_weights):
+                months = (row.month for row in rows)
+                fit_inputs.update(dict.fromkeys(months) if root_weights is None else
+                                  zip(months, root_weights, strict=True))
 
-                fitted = decline._fit_stable_monthly(
-                    **arguments, _on_fit_inputs=record_fit_inputs,
-                )
-                result = to_dict(_ledger(**window, fit_inputs=fit_inputs, fitted=fitted))
-            else:
-                result = to_dict(_export(name)(**arguments))
-        if used:
-            raise WellkitError(f"experimental_operation: {used[0]}", code="experimental_operation")
+            fitted = decline._fit_stable_monthly(
+                **arguments, _on_fit_inputs=record_fit_inputs,
+            )
+            result = to_dict(_ledger(**window, fit_inputs=fit_inputs, fitted=fitted))
+        else:
+            result = to_dict(_export(name)(**arguments))
     except WellkitError as exc:
         error = exc
     except (TypeError, ValueError, AttributeError, ArithmeticError, RecursionError) as exc:

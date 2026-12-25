@@ -473,7 +473,10 @@ def _wire(value, *, tagged_dates=False):
 
 
 def test_every_stable_operation_has_a_request():
-    assert set(REQUESTS) == {name for name, entry in OPERATIONS.items() if entry.tier == "stable"}
+    assert set(REQUESTS) == set(OPERATIONS)
+
+
+MOVED_PERMEABILITY = {"type": "sweep.Anisotropic", "wellkit": "0.7.0", "data": {}}
 
 
 @pytest.mark.parametrize("name", sorted(REQUESTS))
@@ -526,7 +529,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
 
 
 @pytest.mark.parametrize(("name", "request_value", "expected_code", "contract"), [
-    ("statistical_decline.fit_monthly", {}, "unknown_operation", None),
+    ("statistical_decline.fit_monthly", {}, "removed_api", None),
     (["series.shift_date"], {}, "unknown_operation", None),
     ("series.shift_date", [], "invalid_request", 1),
     ("series.shift_date", {"at": JAN}, "invalid_request", 1),
@@ -538,9 +541,7 @@ def test_promoted_domain_errors_show_value_and_limit(name, request_changes, code
     ("decline.fit_monthly", {"history": _wire(VOLUMES), "diagnostics": True, "spec": to_dict(
         d.FreeB(b_bounds=(0.1, 0.9), decline_bounds_per_day=(0, 1)))}, "invalid_request", 1),
     ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
-                     "permeability": to_dict(sw.Anisotropic(
-                         tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
-                         origin=(0, 0)))}, "experimental_operation", 1),
+                     "permeability": MOVED_PERMEABILITY}, "removed_api", 1),
     ("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
                      "permeability": to_dict(sw.Isotropic()), "cancel": "stop"}, "invalid_cancel", 1),
     ("patterns.geodesic_geometry", {"members": [], "center_role": "injector", "datum": "WGS84",
@@ -555,15 +556,11 @@ def test_error_response_preserves_an_operation_contract(name, request_value, exp
     json.dumps(reply, allow_nan=False)
 
 
-def test_experimental_option_refusal_names_the_field_and_type():
-    anisotropic = sw.Anisotropic(tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"),
-                                 origin=(0, 0))
+def test_a_moved_option_names_the_field_and_the_package():
     reply = call("sweep.trace", {"well_field": to_dict(FIELD), "controls": to_dict(CONTROLS),
-                                 "permeability": to_dict(anisotropic)})
-    assert reply["error"] == {
-        "code": "experimental_operation", "field": "permeability",
-        "message": "experimental_operation: permeability = Anisotropic. "
-                   "Expected an option with a stable call contract"}
+                                 "permeability": MOVED_PERMEABILITY})
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("removed_api", "permeability")
+    assert "wellkit_preview.sweep.Anisotropic" in reply["error"]["message"]
 
 
 def test_rejection_raises_in_python_but_fallback_is_still_a_successful_call():

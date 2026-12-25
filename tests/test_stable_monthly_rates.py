@@ -15,7 +15,7 @@ import pytest
 from scipy.optimize import least_squares
 
 import wellkit
-from wellkit import ExperimentalWarning, WellkitError, decline, production
+from wellkit import WellkitError, decline, production
 from wellkit._kernels.decline import historical_rate_window as history_fit
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import dumps, loads, to_dict
@@ -68,7 +68,7 @@ def call(operation, **arguments):
 def both_routes(function, data, **arguments):
     """The direct result without any warning, checked against JSON storage and wellkit.call."""
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         result = function(data, **arguments)
         response = call(f"decline.{function.__name__}", reports=data, **arguments)
     assert loads(dumps(result)) == result
@@ -252,22 +252,6 @@ def test_transformed_stable_route_reports_a_vanishing_curve_instead_of_refusing(
     assert fit.status == "solved" and fit.model is not None
 
 
-def test_duong_is_still_experimental():
-    assert decline.fit_monthly_rate_duong.__stability__ == "experimental"
-    spec = decline.DuongRateOptions(
-        origin=ORIGIN, anchor=month(3), rate_bounds_bbl_day=(1, 6000), a_bounds=(0.01, 10),
-        m_bounds=(1.01, 3), method="ordinary")
-    rows = reports(noisy())
-    plain = decline.fit_monthly_rate_duong(rows, history_start=ORIGIN, cutoff=month(24),
-                                           options=spec)
-    doubled = decline.fit_monthly_rate_duong(
-        rows, history_start=ORIGIN, cutoff=month(24), options=spec,
-        weights=[(month(i), 2) for i in range(24)])
-    assert doubled.model == plain.model
-    assert doubled.objective_bbl_day2 == pytest.approx(2 * plain.objective_bbl_day2, rel=1e-12)
-    assert call("decline.fit_monthly_rate_duong")["error"]["code"] == "unknown_operation"
-
-
 @pytest.mark.parametrize("arguments, code, field", [
     ({"start": date(2001, 2, 3)}, "invalid_window", "start"),
     ({"start": date(2000, 1, 1)}, "invalid_window", "start"),
@@ -307,7 +291,7 @@ def test_free_b_monthly_volume_routes_are_stable(function):
                for i in range(24)]
     spec = decline.FreeB(b_bounds=(0.05, 0.95), decline_bounds_per_day=(0, 0.1))
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         result = function(history, spec, as_of=date(2002, 12, 31), months=3)
         reply = call(f"production.{function.__name__}", history=history, model=spec,
                      as_of=date(2002, 12, 31), months=3)

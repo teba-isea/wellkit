@@ -22,8 +22,7 @@ def test_segmented_thm_forecasts_reproduce_their_cases_through_json():
     (multiphase.forecast_oil_continuous, "STB/day", ("gor", "wor")),
     (multiphase.forecast_gas_continuous, "scf/day", ("cgr", "wgr")),
 ])
-def test_the_segmented_curve_is_silent_in_python(forecast, unit, kinds, monkeypatch):
-    monkeypatch.setattr("wellkit._warnings._warned", set())
+def test_the_segmented_curve_is_silent_in_python(forecast, unit, kinds):
     shape = dict(q0_bbl_day=100, decline_per_day=0.01, final_b=0.8, telf_days=40)
 
     def run(curve):

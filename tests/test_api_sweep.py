@@ -1,7 +1,6 @@
 from dataclasses import FrozenInstanceError, asdict
 from fractions import Fraction
 import json
-import math
 from pathlib import Path
 import unittest
 
@@ -79,56 +78,8 @@ class SweepApiTests(unittest.TestCase):
                                 cancel=lambda: True)
         self.assertTrue(cancelled.metric_result.cancelled)
 
-    def test_anisotropic_trace_matches_anisotropy_case(self):
-        data = case("anisotropy")
-        settings = dict(data["trace"])
-        field = sweep.Anisotropic(tensor=sweep.PermeabilityTensor(**data["tensor"]),
-                                  origin=tuple(settings.pop("origin")))
-        units = {key: settings.pop(key) for key in UNITS}
-        result = sweep.trace(field_of([sweep.RadialWell(*row) for row in data["wells"]], units),
-                             permeability=field, controls=trace_controls(settings))
-        line, = result.physical_lines
-        expected = data["expected"]
-        self.assertAlmostEqual(line.points[0][0], expected["seed_x"], delta=1e-12)
-        self.assertAlmostEqual(line.points[-1][0], expected["arrival_x"], delta=1e-12)
-        self.assertEqual((line.termination, line.target_id, line.steps),
-                         (expected["termination"], expected["target_id"], expected["steps"]))
-        self.assertEqual(field.origin, (0.0, 0.0))
-        self.assertRejected("invalid_tensor", sweep.Anisotropic, tensor=(4, 0, 1), origin=(0, 0))
+    def test_a_tensor_that_is_not_positive_definite_is_refused(self):
         self.assertRejected("not_spd", sweep.PermeabilityTensor, 1, 2, 1, tensor_unit="relative")
-        self.assertRejected("invalid_point", sweep.Anisotropic, tensor=field.tensor, origin=(0,))
-
-    def fronts_case(self):
-        data = case("anisotropic-fronts")
-        model = dict(data["model"])
-        field = sweep.Anisotropic(tensor=sweep.PermeabilityTensor(**data["tensor"]),
-                                  origin=tuple(model.pop("origin")))
-        wells = field_of([sweep.RadialWell(*row) for row in data["wells"]], model)
-        options = dict(permeability=field, controls=trace_controls(data["trace"]),
-                       timing_controls=sweep.TimingControls(**data["integration"]),
-                       **{key: model[key] for key in ("thickness", "porosity", "time_unit")})
-        return data, wells, field, options
-
-    def test_anisotropic_fronts_match_spec_case(self):
-        data, wells, field, options = self.fronts_case()
-        result = sweep.fronts(wells, data["requested_times"], **options)
-        arrival, other = result.timed_lines
-        self.assertEqual((arrival.physical_path.end_kind, arrival.physical_path.target_id), ("arrived", "P"))
-        self.assertAlmostEqual(arrival.physical_path.samples[0].x, data["expected"]["seed_x"], delta=1e-12)
-        self.assertAlmostEqual(arrival.physical_path.samples[-1].x, data["expected"]["arrival_x"], delta=1e-9)
-        self.assertEqual(other.physical_path.end_kind, data["expected"]["other_end_kind"])
-        self.assertEqual([front.time for front in result.fronts.fronts], data["requested_times"])
-        self.assertEqual([p.status for p in result.fronts.fronts[0].positions], ["start", "start"])
-        late = result.fronts.fronts[-1].positions
-        self.assertEqual([(p.status, p.point) for p in late], [("after_arrival", None), ("after_termination", None)])
-        timing_only = sweep.fronts(wells, (), **options)
-        self.assertEqual(timing_only.timed_lines, result.timed_lines)
-        self.assertEqual(timing_only.fronts.fronts, ())
-        self.assertRejected("incompatible_pipeline_units", sweep.fronts,
-                            field_of(wells.wells, dict(UNITS, length_unit="ft", rate_unit="ft3/day")),
-                            [0], **options)
-        self.assertRejected("invalid_controls", sweep.fronts, wells, [0],
-                            **dict(options, timing_controls=data["integration"]))
 
     def test_isotropic_fronts_time_the_axis_streamline(self):
         data = case("multiwell-time")

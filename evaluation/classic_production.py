@@ -1,6 +1,5 @@
 """Independent acceptance for the classic production contract via the installed API."""
 
-import warnings
 from datetime import date, timedelta
 from math import exp, expm1, fsum, isclose, log, log1p
 from pathlib import Path
@@ -22,14 +21,6 @@ def reject(code, function, *args, **kwargs):
         assert error.code == code, (error.code, code)
     else:
         raise AssertionError(f"expected {code}")
-
-
-def fit_cumulative(points, **options):
-    """A free b is experimental: accept its warning there, and only there."""
-    with warnings.catch_warnings():
-        if options["b"] is None:
-            warnings.simplefilter("ignore", wellkit.ExperimentalWarning)
-        return decline.fit_cumulative_time(points, **options)
 
 
 def quadrature(rate, start, stop, knots=()):
@@ -116,7 +107,7 @@ def check_fit():
     ):
         points = [decline.CumulativeTimePoint(ORIGIN + timedelta(days=t), datum + cumulative(t))
                   for t in days]
-        fit = fit_cumulative(points, origin=ORIGIN, cumulative_origin_bbl=datum,
+        fit = decline.fit_cumulative_time(points, origin=ORIGIN, cumulative_origin_bbl=datum,
                              basis="surface", b=b, decline_bounds_per_day=(0, .05))
         assert fit.status == "converged" and fit.identification == "identified"
         close(fit.model.q0_bbl_day, 80, rel=2e-6)
@@ -130,9 +121,9 @@ def check_fit():
     options = dict(origin=ORIGIN, cumulative_origin_bbl=0, basis="surface",
                    b=.5, decline_bounds_per_day=(0, .05))
     # A line has zero decline.
-    assert "decline_lower" in fit_cumulative(points, **options).active_constraints
-    reject("invalid_basis", fit_cumulative, points, **(options | {"basis": "reservoir"}))
-    reject("fit_not_converged", fit_cumulative, points, **options, max_iterations=1)
+    assert "decline_lower" in decline.fit_cumulative_time(points, **options).active_constraints
+    reject("invalid_basis", decline.fit_cumulative_time, points, **(options | {"basis": "reservoir"}))
+    reject("fit_not_converged", decline.fit_cumulative_time, points, **options, max_iterations=1)
 
 
 def check_eur():

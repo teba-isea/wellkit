@@ -2,15 +2,13 @@
 
 import json
 import warnings
-import subprocess
-import sys
 from dataclasses import replace
 from datetime import date, timedelta
-from math import exp, sqrt
+from math import sqrt
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, call, decline, dumps, from_dict, loads, to_dict
+from wellkit import WellkitError, call, decline, dumps, from_dict, loads, to_dict
 from wellkit._kernels.decline import monthly_rate
 from wellkit.production_clock import MonthlyReport
 
@@ -129,45 +127,13 @@ def test_stable_through_call_and_json():
     candidates = (_candidate(), transformed)
     weights = tuple(zip(TEST, (1.0, 1.0, 2.0)))
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         expected = _compare(RATES, candidates=candidates, test_weights=weights)
         assert loads(dumps(expected)) == expected
         request = _request(candidates, test_weights=[[m.isoformat(), w] for m, w in weights])
         response = call("decline.compare_monthly_rate_curves", json.loads(json.dumps(request)))
     assert response["ok"], response
     assert from_dict(response["result"]) == expected
-
-
-DUONG = decline.DuongRateOptions(
-    origin=date(2024, 12, 1), anchor=MONTHS[0], rate_bounds_bbl_day=(1, 4000),
-    a_bounds=(0.05, 15), m_bounds=(1.01, 3), method="ordinary")
-
-
-def test_call_refuses_duong():
-    duong = {"type": "decline.DuongRateCandidate", "wellkit": "0.6.0", "data": {}}
-    error = call("decline.compare_monthly_rate_curves", _request((_candidate(),)) | {"candidates": [duong]})["error"]
-    assert (error["code"], error["field"]) == ("experimental_operation", "candidates[0]")
-
-
-def test_duong_candidate_warns_on_direct_use():
-    code = """
-import warnings
-from datetime import date
-from wellkit import ExperimentalWarning, WellkitError, decline
-warnings.simplefilter("error", ExperimentalWarning)
-options = decline.DuongRateOptions(
-    origin=date(2024, 12, 1), anchor=date(2025, 1, 1), rate_bounds_bbl_day=(1, 4000),
-    a_bounds=(0.05, 15), m_bounds=(1.01, 3), method="ordinary")
-candidate = decline.DuongRateCandidate(label="duong", options=options)
-try:
-    decline.compare_monthly_rate_curves([], history_start=date(2025, 1, 1),
-        test_start=date(2025, 2, 1), test_stop=date(2025, 3, 1), candidates=[candidate])
-except ExperimentalWarning as warning:
-    assert "DuongRateCandidate" in str(warning)
-else:
-    raise AssertionError("no warning")
-"""
-    subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
 def test_thirty_day_reporting_delay_and_shared_sample():

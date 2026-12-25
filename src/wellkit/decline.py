@@ -20,7 +20,6 @@ from ._kernels.decline import classic_rate_time as _rate_time
 from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline import conventions as _conventions
 from ._kernels.decline import forecast_limits as _limits
-from ._kernels.decline import duong_rate_fit as _duong_rate_fit
 from ._kernels.decline import monthly_rate as _monthly_rate
 from ._kernels.decline import rate_curve_comparison as _rate_curve_comparison
 from ._kernels.decline import rate_time_window as _windowed
@@ -44,7 +43,6 @@ from ._kernels.decline.classic_production import (
 from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.conventions import convert_decline
 from ._kernels.decline.duong import Duong
-from ._kernels.decline.duong_rate_fit import DuongRateFit, DuongRateOptions
 from ._kernels.decline.forecast_limits import LimitedForecast, LimitedRow
 from ._kernels.decline.historical_rate_window import (
     HistoricalRateAttempt, HistoricalRateObservation,
@@ -53,7 +51,6 @@ from ._kernels.decline.monthly_rate import IntervalRateFit, IntervalRateObservat
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.rate_curve_comparison import (
     ArpsRateCandidate,
-    DuongRateCandidate,
     RateEvaluationMonth,
     RateCurveOutcome,
     RateCurveComparison,
@@ -79,7 +76,7 @@ from ._kernels.series.calendar import Period
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
 from ._validation import _iterable, shown
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -87,9 +84,6 @@ __all__ = [
     "ArpsRateCandidate",
     "ComparisonFailure",
     "ErrorMeasures",
-    "DuongRateCandidate",
-    "DuongRateFit",
-    "DuongRateOptions",
     "RateCurveComparison",
     "RatePrediction",
     "RateCurveOutcome",
@@ -98,7 +92,6 @@ __all__ = [
     "TransformedRateTrial",
     "compare_monthly_rate_curves",
     "fit_interval_rate",
-    "fit_monthly_rate_duong",
     "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsProfile", "ArpsSegment",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
     "EURScenario", "EURSensitivity", "Exponential", "ForecastRow", "FreeB",
@@ -130,9 +123,6 @@ for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeF
                 ArpsRateCandidate,
                 ComparisonFailure,
                 ErrorMeasures,
-                DuongRateCandidate,
-                DuongRateFit,
-                DuongRateOptions,
                 RateCurveComparison,
                 RatePrediction,
                 RateCurveOutcome,
@@ -186,35 +176,22 @@ def fit_interval_rate(
         b=b, b_bounds=b_bounds, start=start, stop=stop, weights=weights, as_of=as_of)
 
 
-@_refuses_removed_arguments("decline.fit_monthly_rate_duong")
-def fit_monthly_rate_duong(
-    reports, *, history_start: date, cutoff: date, options: DuongRateOptions,
-    start: date | None = None, stop: date | None = None,
-    weights: Iterable[tuple[date, float]] | None = None,
-    as_of: date | None = None,
-) -> DuongRateFit:
-    """Fit an explicitly anchored Duong curve to monthly active rates. ``as_of`` as in ``fit_monthly_rate_window``."""
-    return _monthly_rate.fit_duong(
-        reports, history_start=history_start, cutoff=cutoff, options=options, start=start,
-        stop=stop, weights=weights, as_of=as_of)
-
-
 @_refuses_removed_arguments("decline.compare_monthly_rate_curves")
 def compare_monthly_rate_curves(
     reports, *, history_start: date, test_start: date, test_stop: date,
-    candidates: Iterable[ArpsRateCandidate | DuongRateCandidate],
+    candidates: Iterable[ArpsRateCandidate],
     test_weights: Iterable[tuple[date, float]] | None = None, start: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
     as_of: date | None = None,
 ) -> RateCurveComparison:
     """Fit declared curves before test_start and report their errors on later months.
 
-    Each candidate is fitted by ``fit_monthly_rate_window``, or
-    ``fit_monthly_rate_duong``, with ``cutoff=test_start``; ``start`` and
+    Each candidate is fitted by ``fit_monthly_rate_window``
+    with ``cutoff=test_start``; ``start`` and
     ``weights`` are shared by all of them. Errors use the months in
     [test_start, test_stop) as reported by test_stop. ``test_weights`` are
     (month, weight) pairs, one per usable test month; None weighs every month 1.
-    Curves are not ranked. ``DuongRateCandidate`` is experimental.
+    Curves are not ranked. ``wellkit_preview.decline`` compares a Duong fit on the same months.
 
     ``as_of``, on or after test_stop, is one last release date for the fits and
     the errors: use it with reports loaded in bulk. The fits then see revisions
@@ -836,4 +813,4 @@ if not TYPE_CHECKING:
         _refuse_removed_attribute(__name__, name)
 
 
-_mark_tiers(__name__)
+_public(__name__)

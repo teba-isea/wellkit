@@ -7,9 +7,8 @@ from datetime import date
 from fractions import Fraction
 from math import exp, expm1, isclose, pi
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import (
     call, decline, dumps, fluids, from_dict, loads, multiphase, patterns, production_clock, ratio_fit,

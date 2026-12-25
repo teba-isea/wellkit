@@ -8,7 +8,6 @@ import sys
 from dataclasses import replace
 from datetime import date
 from math import log, pi
-from typing import get_args, get_type_hints
 
 import pytest
 
@@ -191,7 +190,7 @@ GOOD = dict(theta=THETA, observations=ROWS, loss=PowerLoss(2, "log"), weights=EQ
     ({"observations": ROWS[::-1]}, "invalid_statistical_input", "observations"),
     ({"loss": "log"}, "invalid_statistical_input", "loss"),
     ({"weights": None}, "invalid_statistical_input", "weights"),
-    ({"prior": 1}, "invalid_statistical_input", "prior"),
+    ({"prior": 1}, "removed_api", "prior"),
     ({"previous_residual": 0}, "invalid_statistical_input", "previous_residual"),
 ])
 def test_objective_rejections(change, code, field):
@@ -233,24 +232,22 @@ def test_call_matches_python_for_both_operations():
         assert reply["result"] == to_dict(result) and loads(dumps(result)) == result
 
 
-def test_prior_is_experimental_in_the_signature_and_refused_by_call():
-    hint = get_type_hints(objective)["prior"]
-    assert get_args(hint)[0].__module__ == "wellkit.statistical_decline"
+def test_a_prior_is_removed_in_python_and_call_and_none_asks_for_nothing():
+    assert objective(**GOOD, prior=None) == objective(**GOOD)
+    saved = {"wellkit": "0.6.0", "type": "statistical_decline.Prior", "data": {}}
     reply = call("statistical_decline.objective", {
         "theta": list(THETA), "observations": [to_dict(row) for row in ROWS],
-        "loss": to_dict(PowerLoss(2, "log")), "weights": to_dict(EQUAL),
-        "prior": {"wellkit": "0.6.0", "type": "statistical_decline.Prior", "data": {}}})
-    assert (reply["error"]["code"], reply["error"]["field"]) == ("experimental_operation", "prior")
-    assert reply["error"]["message"] == (
-        "experimental_operation: prior = Prior. Expected an option with a stable call contract")
+        "loss": to_dict(PowerLoss(2, "log")), "weights": to_dict(EQUAL), "prior": saved})
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("removed_api", "prior")
+    assert "production.volume_prediction_interval" in reply["error"]["message"]
 
 
-def test_stable_path_is_silent_and_experimental_neighbours_warn():
+def test_the_stable_path_is_silent():
     code = """
 import warnings
 from datetime import date
-from wellkit import ExperimentalWarning, call, dumps, loads, to_dict
-warnings.filterwarnings("error", category=ExperimentalWarning)
+from wellkit import call, dumps, loads, to_dict
+warnings.filterwarnings("error", category=UserWarning)
 from wellkit.production_clock import MonthlyReport, prepare_monthly_history
 from wellkit.statistical_decline import Observation, PowerLoss, Weights, objective
 
@@ -265,38 +262,5 @@ assert loads(dumps(objective(**args))) == objective(**args)
 assert call("statistical_decline.objective", {
     "theta": [1, 1, 0], "observations": [to_dict(Observation(0, 1, 1))],
     "loss": to_dict(PowerLoss(2, "log")), "weights": to_dict(Weights(None, 0))})["ok"]
-
-from wellkit import production_clock, statistical_decline
-for module, names in ((production_clock, ("interpolate_monthly_history", "HistoryInterpolation")),
-                      (statistical_decline, ("fit_monthly", "Prior"))):
-    for name in names:
-        try:
-            getattr(module, name)
-        except ExperimentalWarning as error:
-            assert name in str(error)
-        else:
-            raise AssertionError(name)
-# Filling warns at the call even after another export of its module has warned.
-try:
-    vars(production_clock)["interpolate_monthly_history"](
-        rows, interpolation=vars(production_clock)["HistoryInterpolation"](1))
-except ExperimentalWarning as error:
-    assert "interpolate_monthly_history" in str(error)
-else:
-    raise AssertionError("interpolate_monthly_history")
-# A Prior already in hand still warns at the call.
-prior = vars(statistical_decline)["Prior"]()
-try:
-    objective(**args, prior=prior)
-except ExperimentalWarning as error:
-    assert "Prior" in str(error)
-else:
-    raise AssertionError("Prior")
-# The fit uses its own route and never warns by itself.
-reports = [MonthlyReport(date(2024, m, 1), date(2024, m + 1, 1), date(2024, m + 1, 1),
-                         900 - 80 * m, 25) for m in range(1, 9)]
-fit = vars(statistical_decline)["fit_monthly"](
-    reports, start=date(2024, 1, 1), cutoff=date(2024, 9, 1), clock="productive", time_unit="day")
-assert fit.success
 """
     subprocess.run([sys.executable, "-I", "-c", code], check=True)

@@ -4,7 +4,6 @@ from importlib.metadata import PackageNotFoundError, version as _version
 from typing import TYPE_CHECKING
 
 from ._errors import WellkitError
-from ._warnings import ExperimentalWarning
 
 try:
     __version__ = _version("wellkit")
@@ -15,12 +14,15 @@ if TYPE_CHECKING:
     from ._call import call as call
     from .serialize import dumps as dumps, from_dict as from_dict, loads as loads, to_dict as to_dict
 
-__all__ = ["ExperimentalWarning", "WellkitError", "__version__", "call", "dumps", "from_dict",
+__all__ = ["WellkitError", "__version__", "call", "dumps", "from_dict",
            "loads", "to_dict"]
 _LAZY_MODULES = {"decline", "production", "series", "serialize", "typewell"}
 
 
 def __getattr__(name):
+    if name == "ExperimentalWarning":
+        raise ImportError("wellkit.ExperimentalWarning was removed: nothing in Wellkit is "
+                          "experimental. Remove the filter or the import that names it", name=__name__)
     if name in _LAZY_MODULES:
         value = _import_module(f".{name}", __name__)
     elif name == "call":

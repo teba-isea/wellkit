@@ -18,7 +18,7 @@ from ._kernels.series.discount import CashFlow, DiscountedFlow, DiscountedSeries
 from ._kernels.series import fit as _fit
 from ._kernels.series.interpolation import AreaResult
 from ._kernels.series.log_time import bourdet_derivative, log_time_grid
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 from ._kernels.series.numerics import R2Result, r_squared
 from ._kernels.series.reductions import PeriodReduction
 from ._kernels.series.scaling import ScaledSeries, UnitConversion, convert_series, scale_series
@@ -244,4 +244,4 @@ def fit_polynomial(points: Iterable[tuple[float, float | None]], *, degree: int,
         exact_residual_sum_squares=_fraction_text(exact.residual_sum_squares))
 
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)

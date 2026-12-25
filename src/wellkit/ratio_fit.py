@@ -15,7 +15,7 @@ from ._kernels.comparison import ComparisonFailure, ErrorMeasures
 from ._kernels.decline.arps_monthly import _first
 from ._kernels.production_clock import MonthlyReport as _MonthlyReport
 from ._validation import why_excluded
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 from .multiphase import (
     _SCF_PER_MMSCF,
     GasMonthlyVolume,
@@ -597,4 +597,4 @@ def project_monthly_ratios(
     return ProjectedMonthlyRatios(fit.kind, values, required_basis, required_primary)
 
 
-_mark_tiers(__name__)
+_public(__name__)

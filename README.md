@@ -42,7 +42,7 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
 
 These synthetic volumes follow an exponential decline. The model assumes that the rate falls by the same fraction over equal time intervals. March has no report, so the calendar advances without adding an observation. The fit uses data through May 31 and the projection starts June 1. [Adapt `forecast.py` to your monthly oil data](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md).
 
-Compare declared exponential, harmonic, hyperbolic and Duong curves on the same reserved months with `decline.compare_monthly_rate_curves`; its Duong candidate is experimental. The example reports fit error, reserved-month errors and fit failures, without ranking the curves. [Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/compare_rate_curves.py).
+Compare declared exponential, harmonic and hyperbolic curves on the same reserved months with `decline.compare_monthly_rate_curves`. The Duong fit is in the separate `wellkit-preview` package. The example reports fit error, reserved-month errors and fit failures, without ranking the curves. [Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/compare_rate_curves.py).
 
 ## What's new in 0.7.0
 
@@ -52,10 +52,9 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 
 ## API stability
 
-| Module tier | Modules | Compatibility |
-| --- | --- | --- |
-| Stable | `production`, `decline`, `typewell`, `series`, `sweep`, `patterns`, `spatial`, `fluids`, `diagnostics`, `well`, `pcp`, `diluent`, `multiphase`, `ratio_fit`, `waterflood`, `reservoir`, `tubing` | Stable names receive at least one minor release of deprecation notice. The policy lists experimental exceptions. |
-| Experimental | `production_clock`, `statistical_decline`, `statistical_batch`, `connectivity` | Holds both stable and experimental names. Experimental exports may change in any minor release. First access to one warns once per module per Python process. |
+Everything Wellkit exports is stable: names receive at least one minor release of deprecation
+notice. Methods without enough evidence are in a separate package,
+[`wellkit-preview`](https://github.com/teba-isea/wellkit/blob/main/preview/README.md), which is not published.
 
 [Black-oil properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#oil),
 [gas from composition](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_composition),
@@ -66,8 +65,7 @@ Compare declared exponential, harmonic, hyperbolic and Duong curves on the same 
 [Kestin brine viscosity](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#water-correlations) are stable
 exports of `fluids`, available through `wellkit.call`.
 
-Functions can become stable with their input and result types inside an
-experimental module. Promotion requires both a ready API and evidence suited
+A function enters Wellkit with its input and result types. Promotion requires both a ready API and evidence suited
 to the method. Use the original source, unit review, limit cases and a published
 solved case. A simple definition can use a hand-worked case and either cite a
 source or say that Wellkit defines it. Correlations also need the data range
@@ -75,13 +73,10 @@ and out-of-range behavior. If the original is paywalled, cite a published
 worked example and two independent reprints that agree, and state that the
 original was not read. Numerical methods need a measured error against an
 analytic solution or a published table. Only project-defined rules need field
-data. Mark project-defined options and defaults separately.
+data. Project-defined options and defaults are judged on their own.
 
 See the [API stability policy](https://github.com/teba-isea/wellkit/blob/main/docs/stability.md).
 
-Stable names in the experimental modules include monthly and continuous phase
-forecasts, water cut, ratio fits and their comparison, interval and monthly
-history, and the statistical curve objective. Every name of `reservoir` is stable.
 See the [Python module references](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/README.md) and
 [JSON operations](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/serialization.md#call-with-json-values).
 

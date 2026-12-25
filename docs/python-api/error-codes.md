@@ -8,7 +8,7 @@ supplied details. See [serialization](serialization.md).
 
 The module column points to argument, unit and range requirements in the
 API reference. The list also reserves codes used by shared validation
-helpers and experimental routes in these modules. Individual operations
+helpers in these modules. Individual operations
 raise the subset relevant to their inputs.
 
 The method contracts also describe domain errors for the
@@ -96,7 +96,6 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
 | `evaluation_limit` | [closed tank](reservoir.md#rejections) |
 | `event_keys` | [typewell](typewell.md) |
 | `exclusion_crossing` | [sweep](sweep.md) |
-| `experimental_operation` | [call](serialization.md#call-with-json-values) |
 | `extrapolation_required` | [fluids](fluids.md#water-correlations), [Monthly ratio fit and projection](../../specs/monthly-ratio-fit.md) |
 | `factor_keys` | [typewell](typewell.md) |
 | `fit_domain` | [typewell](typewell.md) |
@@ -259,7 +258,7 @@ the [disk](../../specs/pvt-vertical-pss.md#public-contract-verticaldisk),
 | `invalid_observations` | [decline](decline.md#classic-production-scenarios) |
 | `invalid_oil_fraction` | [well](well.md#rejections) |
 | `invalid_operation` | [series](series.md), [spatial](spatial.md) |
-| `invalid_option` | [closed tank](reservoir.md#rejections), [fluids](fluids.md#water-correlations), [heavy oil](fluids.md#heavy_oil), [dead oil](fluids.md#oil_dead_viscosity) |
+| `invalid_option` | [closed tank](reservoir.md#rejections), [fluids](fluids.md#water-correlations), [dead oil](fluids.md#oil_dead_viscosity) |
 | `invalid_options` | [windowed rate-time fitting](decline.md#windowed-rate-time-fits-and-eur-sensitivity), [historical monthly rate windows](decline.md#historical-monthly-rate-windows), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months), [closed tank](reservoir.md#rejections), [spatial](spatial.md), [monthly ratio comparison](ratio-fit.md#compare-fits-on-reserved-months) |
 | `invalid_origin` | [decline](decline.md), [Duong monthly rate fitting](decline.md#duong-monthly-rate-fitting), [comparison on reserved months](decline.md#comparison-on-reserved-months) |
 | `invalid_outflow` | [tubing](tubing.md#rejections) |

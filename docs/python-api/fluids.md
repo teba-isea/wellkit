@@ -2,7 +2,7 @@
 
 `wellkit.fluids` computes oil, water and gas properties from published correlations or from a known gas composition. Oil, water and gas from correlations use field units, named in every argument and result: psia, °F, RB/scf, cP. Kestin viscosity (°C, MPa) and the composition functions (kPa, K, m³, Pa·s) keep their own units, also in the names. One other exception: `pseudocritical_temperature_r` is in °R, as every source prints it, because it only forms a ratio of absolute temperatures.
 
-The exports of `fluids` are stable, with their records and `wellkit.call` operations, except [`heavy_oil`](#heavy_oil) and its `HeavyOilState`. These are experimental and `wellkit.call` refuses them.
+The exports of `fluids` are stable, with their records and `wellkit.call` operations.
 
 Names used in 0.6.0 that changed, such as `temperature_rankine` or `bg_rb_scf`, still work for one version and emit a `DeprecationWarning` with the new name. The [changelog](../../CHANGELOG.md) lists them.
 
@@ -16,7 +16,6 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | --- | --- | --- |
 | Oil Pb, Rs, Bo, density, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
 | Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–258 °F |
-| Oil below 16.5 °API: Pb, Rs, Bo, density, co and viscosity | [`heavy_oil`](#heavy_oil) (experimental) | 6–10 °API at 147.9–221.7 °F; above 10–22.3 °API at 131.4–250.7 °F |
 | Dead-oil viscosity from a correlation you name | [`oil_dead_viscosity`](#oil_dead_viscosity) | 70–295 °F, 16–58 °API |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
@@ -150,73 +149,6 @@ This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It ans
 
 Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 
-### heavy_oil
-
-Experimental.
-
-```python
-fluids.heavy_oil(fluid, *, pressure_psia, correlation_set, dead_oil_viscosity_cp=None,
-                 above_bubblepoint_compressibility_per_psi=None) -> HeavyOilState
-```
-
-This is the state of an oil of 6 to 22.3 °API, from correlations fitted on heavy oils. It takes the same `BlackOil` as `oil`, which still refuses anything below 16.5 °API. From 16.5 to 22.3 °API you can run both and compare.
-
-You name the set, and it never changes by itself:
-
-| `correlation_set` | Gravity | Temperature | Gas gravity | Rsb, scf/STB | Pb, psia |
-| --- | --- | --- | --- | --- | --- |
-| `"de_ghetto_1995_extra_heavy"` | 6–10 °API | 147.9–221.7 °F | 0.675–1.491 | 18.82–486.9 | 249.47–4021.96 |
-| `"de_ghetto_1995_heavy"` | above 10–22.3 °API | 131.4–250.7 °F | 0.714–1.517 | 17.31–640.25 | 208.86–3769.59 |
-
-Outside these data the call raises. **It has no answer below 131 °F for heavy oil or below 148 °F for extra-heavy oil.** At 10 °API the two sets disagree: the heavy one gives about 60 % less dead viscosity, and a Pb from 13 % lower to 20 % higher. A sweep across 10 °API is refused at the change instead of jumping.
-
-Pb and Rs, dead and undersaturated viscosity and co come from the set. Bo is Al-Shammasi (1999), live viscosity is Bergman–Sutton (2007) and density is the mass balance of `oil`. The last two correlations cover oils of every gravity, from 6 °API. `correlations` names the source of each value, `caller_supplied` when it is yours. A property without basis is `None`, and `unavailable_reasons` says why, by field name: co below Pb, Rs too low for the data, or a viscosity beyond them.
-
-**How wrong it can be.** Errors are calculated minus measured, over measured. These samples are independent of the De Ghetto fit:
-
-| Property | Samples inside the data | Error |
-| --- | --- | --- |
-| Pb, 6 to 10 °API | **None found** | Unknown |
-| Pb, 10.9 to 16.0 °API | 21 Mexican oils | Mean +15 %, mean absolute 19 %, SD 17 %, from −37 % to +36 % |
-| Rs at the measured Pb, same oils | 21 | Mean −12 %, mean absolute 20 %, SD 23 %, from −31 % to +74 % |
-| Pb, 16.5 to 22.3 °API | 10 Mexican oils | Mean +18 %, mean absolute 21 %, SD 23 %, from −12 % to +63 % |
-| Bo at Pb, 10.9 to 16.0 °API | 8 | Mean +1.2 %, SD 0.3 % |
-| Density at Pb, 10.9 to 16.0 °API | 21 | Mean −0.5 %, mean absolute 1.5 %, SD 1.9 % |
-| Viscosity at Pb, nothing measured | 6 Mexican oils, 10.9 to 15.4 °API | **Low on all six, from −78 % to −35 %** |
-| Dead viscosity, extra-heavy set | 15 points of 5 bitumens from 3 sources, 7.2 to 8.3 °API | From −64 % to +134 % |
-| Dead viscosity, heavy set | 2 points of 1 oil, 10.4 °API | −36 % and −8 % |
-| Viscosity with gas, from a measured dead oil | 5 points of 1 Mexican oil, 11.1 °API | From +57 % to +86 % |
-| The same | 9 points of 3 bitumens with methane | From −19 % to +13 % |
-
-**Correlated viscosity can be wrong by a factor of about five.** The independent evidence is a handful of oils, too few for a general accuracy figure. Others measured the heavy dead-oil equation 65 % low on average on 7 Mexican oils. The oil with a full report, 11.1 °API at 253 °F, is 2 °F outside the data: there the dead viscosity would be 31 cP where 148 was measured (−79 %), and Rs falls from 22 % low at Pb to 61 % low at 195 psia. If you have a measured dead-oil viscosity at the reservoir temperature, pass it as `dead_oil_viscosity_cp`.
-
-On De Ghetto's own samples, which the set was fitted on, the mean absolute error is 8 % (6 to 10 °API, 12 samples) and 15 % (above 10 to 16.5 °API, 12 samples) for Pb, and 34 % (16 samples) and 45 % (19 samples) for dead viscosity. That shows how well it follows its own data, not how it predicts another oil. The specification has the full tables.
-
-The correlated co was 2 to 5 times the measured one on the only full report found, which makes Bo up to 1.6 % low there. `above_bubblepoint_compressibility_per_psi` takes a measured co. With little gas and a low Pb, the correlated co at Pb is outside its data, and Bo and density above Pb are `None` unless you give one.
-
-The result does not tell you whether the oil foams, carries water or diluent, or stops behaving as a Newtonian liquid. It uses one gas gravity, without separator correction. With the heavy set, viscosity drops 1.1 % just above Pb: the published equation does not meet the value at Pb.
-
-`HeavyOilState` has `phase`, `pressure_psia`, `temperature_f`, `stock_tank_api`, `bubblepoint_pressure_psia`, `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `density_lbm_ft3`, `compressibility_per_psi`, `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `viscosity_cp`, `correlation_set`, `correlations`, `unavailable_reasons`, `data_ranges`, `standard_pressure_psia`, `standard_temperature_f` and `contract`. `wellkit.dumps` does not write it.
-
-```python
-heavy = fluids.BlackOil(temperature_f=150, stock_tank_api=12, gas_specific_gravity=0.8,
-                        solution_gor_at_bubblepoint_scf_stb=90)
-state = fluids.heavy_oil(heavy, pressure_psia=400, correlation_set="de_ghetto_1995_heavy",
-                         dead_oil_viscosity_cp=520)
-state.bubblepoint_pressure_psia         # 945.266
-state.formation_volume_factor_rb_stb    # 1.05376
-state.viscosity_cp                      # 329.422
-state.correlations["viscosity_cp"]      # 'bergman_sutton_2007'
-```
-
-Rejections: `invalid_domain`, `invalid_option` for an unknown set, `invalid_number`, `invalid_fluid` and `unused_compressibility`.
-
-Spec: [heavy oil](../../specs/pvt-heavy-oil.md). [Runnable example](../../examples/heavy_oil.py).
-
-#### A declared bubblepoint
-
-`wellkit.well.calibrate_inflow` takes the bubblepoint you declare and compares it with no correlation. To check one, call `heavy_oil` for the same oil and compare `bubblepoint_pressure_psia` with your value. The solution GOR must be the one at the bubblepoint. When the two differ, calibrate with each and see whether your decision changes. The estimate is no judge of a measured value: read its errors above.
-
 ### oil_dead_viscosity
 
 ```python
@@ -238,7 +170,7 @@ It returns the viscosity of oil without gas from the correlation you name, and r
 
 The result is a number without its error. It does not tell you whether the crude is waxy or carries water or diluent.
 
-For the Ng–Egbogah value, read `dead_oil_viscosity_cp` of `oil`. For De Ghetto's, read it in the result of `heavy_oil`.
+For the Ng–Egbogah value, read `dead_oil_viscosity_cp` of `oil`. For De Ghetto's, read it in the result of `wellkit_preview.fluids.heavy_oil`.
 
 ```python
 dead = fluids.oil_dead_viscosity(stock_tank_api=30, temperature_f=220,

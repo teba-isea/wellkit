@@ -1,9 +1,9 @@
 """Gas with CO2 and H2S, then gas in place from p/z. The reservoir is synthetic."""
 import warnings
 
-from wellkit import ExperimentalWarning, WellkitError, fluids, reservoir
+from wellkit import WellkitError, fluids, reservoir
 
-warnings.simplefilter("ignore", ExperimentalWarning)
+warnings.simplefilter("ignore", UserWarning)
 
 PSI, SCF = 6894.757293168, 0.028316846592
 

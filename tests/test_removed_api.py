@@ -12,7 +12,7 @@ from typing import get_args
 import pytest
 
 import wellkit
-from wellkit import WellkitError, call, decline, loads, production, to_dict
+from wellkit import _removed, WellkitError, call, decline, from_dict, loads, production, to_dict
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import _RECORDS, _record_fields
 from wellkit.series import Period
@@ -89,11 +89,9 @@ def test_a_removed_name_cannot_be_imported_called_or_loaded(name, replacement):
     module, _, export = name.partition(".")
     namespace = getattr(wellkit, module)
     assert export not in namespace.__all__ and export not in dir(namespace)
-    with pytest.raises(AttributeError, match="was removed") as error:
+    with pytest.raises(ImportError, match="was removed") as error:
         getattr(namespace, export)
     assert replacement in str(error.value)
-    with pytest.raises(ImportError):
-        exec(f"from wellkit.{module} import {export}")
 
     refusal = call(name, {})["error"]
     assert (refusal["code"], refusal["field"]) == ("removed_api", "operation_id")
@@ -101,6 +99,16 @@ def test_a_removed_name_cannot_be_imported_called_or_loaded(name, replacement):
     with pytest.raises(WellkitError) as loaded:
         loads(json.dumps(envelope(name, {})))
     assert loaded.value.code == "removed_api" and replacement in str(loaded.value)
+
+
+@pytest.mark.parametrize("full", [*_removed.NAMES, *_removed.MOVED])
+def test_a_from_import_of_a_removed_or_moved_name_says_where_to_go(full):
+    module, name = full.split(".")
+    with pytest.raises(ImportError) as error:
+        exec(f"from wellkit.{module} import {name}", {})
+    expected = (f"was removed. Use {_removed.NAMES[full]}" if full in _removed.NAMES
+                else f"moved to wellkit_preview.{module}")
+    assert expected in str(error.value)
 
 
 @pytest.mark.parametrize("module", [decline, production])
@@ -140,8 +148,6 @@ def test_a_removed_member_of_the_forecast_names_its_replacement(member, replacem
     ("b", "a declared b, or fit b on rates", lambda: cumulative(None)),
     ("start_rule", "Use start,", lambda: monthly(options=ORDINARY, b=0.5, start_rule="latest_peak")),
     ("start_rule", "Use start,", lambda: compare({"start_rule": "latest_peak"}, options=ORDINARY, b=0.5)),
-    ("start_rule", "Use start,", lambda: decline.fit_monthly_rate_duong(
-        (), history_start=START, cutoff=START, options=None, start_rule="latest_peak")),
     *(("method", "method='lease_scaled'", lambda method=method: fallback(method=method))
       for method in ("average", "auto", "fixed")),
     ("starting_rate_range", "method='lease_scaled'", lambda: fallback(starting_rate_range="auto")),
@@ -153,7 +159,7 @@ def test_a_removed_option_is_refused_with_its_replacement(field, replacement, ru
     assert replacement in str(error.value)
 
 
-@pytest.mark.parametrize("member", ["detail", "fitted", "starting_rate_range", "notice"])
+@pytest.mark.parametrize("member", ["detail", "fitted", "starting_rate_range", "notice", "kept_fixed_fit_reason"])
 def test_the_forecast_has_no_removed_member(member):
     assert not hasattr(fallback(), member)
 
@@ -243,7 +249,7 @@ def test_a_removed_field_loads_only_with_its_empty_value(sample, field, empty, u
 
 
 def test_the_refusals_are_not_names_of_the_public_modules():
-    names = [f"{path.stem}.{name}" for path in Path(wellkit.__file__).parent.glob("[!_]*.py")
+    names = [f"{path.stem}.{name}" for path in Path(wellkit.__file__).parent.glob("[!_]*.py") if path.stem not in _removed.MODULES
              for name, value in vars(import_module(f"wellkit.{path.stem}")).items()
              if not name.startswith("_") and getattr(value, "__module__", None) == "wellkit._removed"]
     assert names == []
@@ -255,3 +261,14 @@ def test_the_interval_fit_refuses_transformed_rates_by_name():
         "reports": [to_dict(row) for row in INTERVALS], "periods": [to_dict(row) for row in PERIODS],
         "history_start": START.isoformat(), "cutoff": MONTHS[-1].isoformat(), "b": 0.5, "options": to_dict(options)})
     assert reply["error"]["code"] == "invalid_options"
+
+
+@pytest.mark.parametrize("full", _removed.MOVED)
+def test_a_moved_name_says_where_it_went(full):
+    module, name = full.split(".")
+    reply = call(full, {})
+    assert reply["error"]["code"] == "removed_api"
+    assert f"wellkit_preview.{full}" in reply["error"]["message"]
+    with pytest.raises(WellkitError) as error:
+        from_dict(envelope(full, {}))
+    assert error.value.code == "removed_api" and f"wellkit_preview.{full}" in str(error.value)

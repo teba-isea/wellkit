@@ -183,8 +183,8 @@ def test_state_rejections_name_the_argument(field, pressure, temperature):
 def test_runs_directly_through_call_and_json_without_experimental_warnings(tmp_path):
     code = """
 import json, warnings
-from wellkit import ExperimentalWarning, call, dumps, fluids, from_dict, loads, to_dict
-warnings.simplefilter("error", ExperimentalWarning)
+from wellkit import call, dumps, fluids, from_dict, loads, to_dict
+warnings.simplefilter("error", UserWarning)
 components = [fluids.PRComponent("C1", "hydrocarbon", 1.0, 190.564, 4599.2, 0.01142, "s")]
 masses = [fluids.ComponentMolarMass("C1", 16.0428, "s")]
 rest = dict(pressure_kpa=5000.0, temperature_k=320.0, standard_pressure_kpa=101.325,

@@ -1,4 +1,4 @@
-"""Weighted log-rate densities, power losses and separable prior penalties."""
+"""Weighted log-rate densities and power losses."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -7,7 +7,6 @@ from typing import Literal
 
 from .._errors import WellkitError
 from .._validation import _iterable, shown
-from .._warnings import _warn_experimental
 from .statistical_curve import finite, number, theta_curve, vector
 
 
@@ -87,30 +86,11 @@ class PowerLoss:
 
 
 @dataclass(frozen=True)
-class Prior:
-    """Independent normal, gamma and beta penalties on model parameters."""
-
-    theta_mean: tuple[float, float, float] = (0., 0., 0.)
-    theta_sd: tuple[float, float, float] = (1., 1., 1.)
-    theta_strength: float = 1e-4
-    sigma_gamma: tuple[float, float] | None = (1.5, 1.)
-    phi_beta: tuple[float, float] | None = (2., 100.)
-    p_beta: tuple[float, float] | None = (10., 10.)
-
-    def __post_init__(self):
-        object.__setattr__(self, "theta_mean", vector(self.theta_mean, 3, "theta_mean"))
-        object.__setattr__(self, "theta_sd", tuple(_positive(v, "theta_sd")
-                                                  for v in vector(self.theta_sd, 3, "theta_sd")))
-        object.__setattr__(self, "theta_strength", number(self.theta_strength, "theta_strength", low=0))
-        for name in ("sigma_gamma", "phi_beta", "p_beta"):
-            pair = getattr(self, name)
-            if pair is not None:
-                object.__setattr__(self, name, tuple(_positive(v, name) for v in vector(pair, 2, name)))
-
-
-@dataclass(frozen=True)
 class Loss:
-    """Loss components, effective observation weights and analytic gradient."""
+    """Loss components, effective observation weights and analytic gradient.
+
+    total equals data: penalty is 0.
+    """
 
     total: float
     data: float
@@ -122,45 +102,6 @@ class Loss:
 def _loss(data, penalty, weights, gradient):
     return Loss(finite(data + penalty), finite(data), finite(penalty), tuple(map(float, weights)),
                 tuple(finite(float(value)) for value in gradient))
-
-
-def _theta_prior(theta, prior):
-    if prior is None or prior.theta_strength == 0:
-        return 0., (0., 0., 0.)
-    strength = prior.theta_strength
-    cost, gradient = [], []
-    for value, mean, sd in zip(theta, prior.theta_mean, prior.theta_sd, strict=True):
-        z = (value - mean) / sd
-        cost.append(strength * (z*z / 2 + log(sd) + log(2*pi) / 2))
-        gradient.append(strength * z / sd)
-    return sum(cost), tuple(gradient)
-
-
-def _noise_prior(noise, prior):
-    cost = 0.
-    gradient = [0., 0., 0.]
-    if prior is None:
-        return cost, gradient
-    sigma = noise.sigma
-    if prior.sigma_gamma is not None:
-        shape, scale = prior.sigma_gamma
-        cost += sigma / scale - (shape - 1) * log(sigma) + lgamma(shape) + shape * log(scale)
-        gradient[0] = 1 / scale - (shape - 1) / sigma
-    for i, (value, pair) in enumerate(((noise.phi, prior.phi_beta), (noise.p - 1, prior.p_beta)), 1):
-        if pair is not None:
-            if not 0 < value < 1:
-                raise WellkitError(f"{('phi', 'p - 1')[i - 1]} must be between 0 and 1 (exclusive) "
-                                   f"under the selected beta prior, got {value}",
-                                   code="invalid_statistical_input")
-            a, b = pair
-            cost += lgamma(a) + lgamma(b) - lgamma(a + b) - (a - 1)*log(value) - (b - 1)*log1p(-value)
-            gradient[i] = (b - 1) / (1 - value) - (a - 1) / value
-    return cost, gradient
-
-
-def _validate_prior(prior):
-    if prior is not None and not isinstance(prior, Prior):
-        raise WellkitError("expected Prior or None", code="invalid_statistical_input", field="prior")
 
 
 class _Data:
@@ -196,7 +137,7 @@ class _Data:
         raw = np.exp(log_weights - largest)
         self.weights = raw * (fsum(tau) / raw.sum())
 
-    def power(self, theta, loss, prior):
+    def power(self, theta, loss):
         import numpy as np
 
         power, scale = loss.power, loss.scale
@@ -208,11 +149,11 @@ class _Data:
                 jac = predicted[:, None] * jac
             residual = predicted - (self.logs if scale == "log" else self.rates)
             score = power * np.sign(residual) * np.abs(residual)**(power - 1)
-            penalty, g_prior = _theta_prior(theta, prior)
-            return _loss(float(self.weights @ np.abs(residual)**power), penalty, self.weights,
-                         (self.weights * score) @ jac + g_prior)
+            # Adding 0.0 turns a gradient of -0.0 into 0.0.
+            return _loss(float(self.weights @ np.abs(residual)**power), 0., self.weights,
+                         (self.weights * score) @ jac + 0.)
 
-    def ar1(self, theta, noise, prior, previous):
+    def ar1(self, theta, noise, previous):
         import numpy as np
         from scipy.special import digamma
 
@@ -249,16 +190,13 @@ class _Data:
                 dlog_s = (digamma(1 / p) - 3 * digamma(3 / p)) / (2*p*p)
                 g_p[stationary] = (1 - squared) * dlog_s
 
-            cost, g_curve_prior = _theta_prior(theta, prior)
-            noise_cost, g_noise_prior = _noise_prior(noise, prior)
             grad = self.weights @ np.column_stack((g_theta, g_sigma, g_phi, g_p))
-            return _loss(float(self.weights @ terms), cost + noise_cost, self.weights,
-                         grad + np.array(g_curve_prior + tuple(g_noise_prior)))
+            return _loss(float(self.weights @ terms), 0., self.weights, grad + 0.)
 
 
 def objective(
     theta: Iterable[float], observations: Iterable[Observation], *, loss: Noise | PowerLoss,
-    weights: Weights, prior: Prior | None = None, previous_residual: float | None = None,
+    weights: Weights, previous_residual: float | None = None,
 ) -> Loss:
     """Compare the curve of theta with observations under one declared loss and weighting.
 
@@ -266,7 +204,6 @@ def objective(
     (*theta, sigma, phi, p) order. PowerLoss gives the weighted sum of absolute
     residuals to its power, with a gradient in theta order.
     """
-    _validate_prior(prior)
     if not isinstance(loss, (Noise, PowerLoss)):
         raise WellkitError(f"loss must be Noise or PowerLoss, got {shown(loss)}",
                            code="invalid_statistical_input", field="loss")
@@ -277,13 +214,10 @@ def objective(
         previous_residual = number(previous_residual, "previous_residual")
     theta = vector(theta, 3, "theta")
     data = _Data(observations, weights)
-    if prior is not None:
-        scope = "wellkit.statistical_decline.objective with Prior"
-        _warn_experimental(f"{scope} is experimental and may change in any minor release.", once=scope)
     try:
         if isinstance(loss, Noise):
-            return data.ar1(theta, loss, prior, previous_residual)
-        return data.power(theta, loss, prior)
+            return data.ar1(theta, loss, previous_residual)
+        return data.power(theta, loss)
     except OverflowError as exc:
         raise WellkitError("statistical calculation outside floating-point range",
                            code="numeric_range") from exc

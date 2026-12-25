@@ -14,12 +14,11 @@ from ..._errors import WellkitError
 from ..._removed import refuse_soft_free_b
 from ..._validation import _iterable
 from ..series.calendar import Period
-from . import duong_rate_fit, historical_rate_window as history_fit, transformed_rate
+from . import historical_rate_window as history_fit, transformed_rate
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from ._least_squares import _run, dependencies
 from .arps_general import Arps, _rate_at_scaled_age
-from .duong_rate_fit import DuongRateOptions
 from .historical_rate_window import HistoricalRateAttempt, HistoricalRateObservation
 from .rate_time_window import RateTimeOptions, _got, _weights
 from .transformed_rate import TransformedRateOptions, TransformedRateTrial
@@ -347,22 +346,3 @@ def fit_interval(reports, *, periods, history_start, cutoff, options, b, b_bound
         loss, active, diagnostics, history_start, cutoff, left, right, b_bounds, options,
         exclusions, observations, rmse, _scaled_attempts(attempts, fsum(given) / len(given)),
         evidence)
-
-
-def fit_duong(reports, *, history_start, cutoff, options, start, stop, weights, as_of=None):
-    left, right = _window(history_start, cutoff, start, stop, months=True)
-    reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
-    factors = None
-    if weights is not None:
-        factors = _paired(weights, _eligible_months(reports, history_start, cutoff, left, right, as_of))
-    fitted = duong_rate_fit.fit(
-        reports, history_start=history_start, cutoff=cutoff, options=options, window_start=left,
-        window_stop=right, weights=factors, as_of=as_of)
-    if factors is None:
-        return fitted
-    scale = _scale(factors, [o.month for o in fitted.observations])
-    return replace(
-        fitted,
-        observations=tuple(replace(o, effective_weight=factors[o.month]) for o in fitted.observations),
-        attempts=_scaled_attempts(fitted.attempts, scale),
-        objective_bbl_day2=fitted.objective_bbl_day2 * scale)

@@ -200,8 +200,8 @@ def test_promoted_operations_emit_no_experimental_warning():
     script = textwrap.dedent("""
         import warnings
         from datetime import date, timedelta
-        from wellkit import ExperimentalWarning, call, decline, series
-        warnings.simplefilter("error", ExperimentalWarning)
+        from wellkit import call, decline, series
+        warnings.simplefilter("error", UserWarning)
         start = date(2024, 1, 1)
         points = [decline.RatePoint(start + timedelta(days=30 * i), 100 * 0.97**i) for i in range(6)]
         decline.convert_decline(0.1, from_period_days=365.25, to_period_days=1,

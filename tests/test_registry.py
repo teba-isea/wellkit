@@ -1,4 +1,4 @@
-"""The operation registry is complete, refuses what it declares and still reads old files."""
+"""The operation registry is complete and old files are still read or refused with the reason."""
 
 import importlib.util
 import inspect
@@ -11,9 +11,10 @@ from typing import get_args, get_type_hints
 
 import pytest
 
-from wellkit import WellkitError, call, dumps, loads
+from wellkit import WellkitError, _removed, call, dumps, loads
+from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, _full, tier_of
+from wellkit._registry import OPERATIONS, _full, records
 from wellkit.serialize import _export
 
 from .saved_files import RANSAC, REFUSED, REMOVED_SINCE, _candidate, envelope, refused_requests
@@ -29,12 +30,15 @@ MODULES = {name: import_module(f"wellkit.{name}")
 EXPORTS = {f"{module}.{export}": vars(namespace)[export]
            for module, namespace in MODULES.items() for export in namespace.__all__}
 RECORDS = {value: name for name, value in EXPORTS.items() if inspect.isclass(value) and is_dataclass(value)}
-STABLE = sorted(name for name, entry in OPERATIONS.items() if entry.tier == "stable")
+STABLE = sorted(OPERATIONS)
 RANSAC_REQUESTS = {
     "decline.compare_monthly_rate_curves": {"candidates": _candidate(options=RANSAC)},
     "decline.fit_interval_rate": {"options": RANSAC},
     "decline.fit_monthly_rate_window": {"options": RANSAC},
 }
+# Public names of wellkit that are now in wellkit-preview.
+MOVED = {name.removeprefix("wellkit.") for name in _removed.MOVED}
+
 # Refusals of 0.7.0 that changed since, by position in REFUSED, with the error code and field of
 # today. None means that the request now runs: "soft_l1" with a declared b became stable.
 CHANGED_SINCE = {
@@ -43,18 +47,18 @@ CHANGED_SINCE = {
         0: "start_rule", 2: "b_grid", 4: "options.method", 6: "options", 7: "b", 8: "options.method",
         10: "start_rule", 11: "b_grid", 13: "options.method", 14: "spec", 15: "options.method",
         16: "primary", 17: "primary"}.items()},
+    30: ("removed_api", "prior"),
+    1: ("removed_api", "candidates"), 31: ("removed_api", "permeability"),
+    32: ("removed_api", "permeability"),
 }
 
 
 def test_every_public_function_and_record_has_an_entry():
     public = {path.stem for path in (ROOT / "src" / "wellkit").glob("*.py")
-              if not path.stem.startswith("_") and path.stem != "serialize"}
+              if not path.stem.startswith("_") and path.stem not in ("serialize", *REMOVED_MODULES)}
     assert set(MODULES) == public
     assert {name for name, value in EXPORTS.items() if inspect.isfunction(value)} == set(OPERATIONS)
-    assert [name for name in RECORDS.values() if tier_of(name) is None] == []
-    named = {record for name, entry in OPERATIONS.items()
-             for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
-    assert named == set(RECORDS.values())
+    assert records() == set(RECORDS.values())
 
 
 def test_every_operation_with_a_saved_reply_is_still_stable():
@@ -98,27 +102,19 @@ def _types(value):
 def test_every_record_that_reaches_a_stable_operation_is_declared(name):
     entry = OPERATIONS[name]
     accepted = _full(name, entry.records)
-    assert {record for record in accepted if tier_of(record) != "stable"} == set()
     reached = set()
     for annotation in _binding(name)[1].values():
         _reachable(annotation, reached)
     request = _wire(REQUESTS[name], tagged_dates=name == "series.pearson")
     seen = {RECORDS[record] for record in reached if record in RECORDS}
     seen |= (_types(request) | _types(call(name, request))) & set(RECORDS.values())
-    refused = set().union(*(option.records for option in entry.refuses))
-    assert seen - accepted - refused == set()
+    assert seen - accepted == set()
 
 
 @pytest.mark.parametrize("name", RANSAC_REQUESTS)
 def test_every_rate_fit_refuses_ransac_as_removed(name):
     reply = call(name, _wire(REQUESTS[name] | RANSAC_REQUESTS[name]))
     assert reply["error"]["code"] == "removed_api"
-
-
-@pytest.mark.parametrize("name", sorted(set(OPERATIONS) - set(STABLE)))
-def test_call_does_not_know_a_trial_operation(name):
-    reply = call(name, {})
-    assert (reply["error"]["code"], reply["operation"]["contract"]) == ("unknown_operation", None)
 
 
 NULL = envelope("NoneType", None)
@@ -136,7 +132,7 @@ def _enveloped(value):
 
 
 @pytest.mark.parametrize("index", range(len(REFUSED)))
-def test_call_refuses_every_experimental_option(index):
+def test_call_answers_the_former_experimental_options(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
@@ -147,7 +143,7 @@ def test_call_refuses_every_experimental_option(index):
         assert (error and (error["code"], error.get("field"))) == CHANGED_SINCE[index], reply
         if error is None or error["code"] != "removed_api":
             return
-        assert " was removed. Use " in error["message"]
+        assert " was removed. Use " in error["message"] or " moved to " in error["message"]
         saved = saved | {"reply": reply}
     if name in RAISED:
         saved = saved | {"reply": saved["reply"] | {"operation": {"id": name, "contract": RAISED[name]}}}
@@ -188,22 +184,6 @@ def test_a_removed_option_given_as_null_asks_for_nothing(name, option, others):
     assert expected["ok"] is True, expected
     for null in (None, NULL):
         assert call(name, without | {option: null}) == expected
-
-
-def test_every_declared_option_has_a_refused_request():
-    requests = refused_requests()
-    untested = [(name, option.scope) for name, entry in OPERATIONS.items() for option in entry.refuses
-                if option.find is not None
-                and not any(option.find(_opened(request)) for operation, request in requests if operation == name)]
-    assert untested == []
-
-
-@pytest.mark.parametrize("name, changes", [
-    case for case in REFUSED if case[0] in ("sweep.fronts", "sweep.trace")])
-def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
-    monkeypatch.setitem(OPERATIONS, name, replace(OPERATIONS[name], refuses=()))
-    reply = call(name, _wire(REQUESTS[name] | changes))
-    assert reply["error"]["code"] == "experimental_operation", reply
 
 
 # Fields and contracts newer than the saved files: name -> (fields of the result, contract).
@@ -249,7 +229,14 @@ def test_a_saved_record_with_a_removed_option_is_refused_with_its_replacement(na
     assert error.value.code == "removed_api"
 
 
-@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() - {"decline.RansacControls"}))
+@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() & MOVED))
+def test_a_saved_record_that_moved_says_where_it_went(name):
+    with pytest.raises(WellkitError, match="moved to wellkit_preview") as error:
+        loads(SAVED["records"][name])
+    assert error.value.code == "removed_api"
+
+
+@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() - {"decline.RansacControls"} - MOVED))
 def test_records_saved_before_the_registry_load_and_save_the_same(name):
     record = json.loads(SAVED["records"][name])
     today = _without_removed_fields(record, name in SAVED_WITH_RANSAC)

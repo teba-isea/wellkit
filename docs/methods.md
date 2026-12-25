@@ -12,13 +12,11 @@ See [methods for monthly production forecasts](production-methods.md) for persis
 
 Take the well’s history, forecast its production, then compare its monthly barrels with those of a group you choose. In your script, choose a starting month for each completion (the producing part of a well). Align the records by months since that start and apply the same units and normalization to both sides. For each month with enough contributing records, compare the well’s monthly volume with the group median or percentiles. The group describes observed variation. Its percentiles do not give a confidence interval for the forecast. Group selection and the end-to-end comparison belong in your script. [Aligning monthly records](../specs/typewell-alignment.md) · [Group percentiles](../specs/typewell-statistics.md)
 
-## Try experimental forecast methods
+## Compare and check forecasts
 
-- Compare declared Arps and Duong curves on the same reserved months with
-  `decline.compare_monthly_rate_curves`, which is stable; its Duong candidate is
-  experimental. Check errors and fit failures. [Synthetic comparison](../examples/compare_rate_curves.py)
-- Generate single-well and batch production paths conditional on the assumed
-  model, history and availability. [Statistical decline guide](statistical-decline.md)
+- Compare declared Arps curves on the same reserved months with
+  `decline.compare_monthly_rate_curves`. Check errors and fit failures.
+  [Synthetic comparison](../examples/compare_rate_curves.py)
 - Read `source` on a monthly fallback forecast before using its volumes. The
   field study reports low bias and limited fit coverage. [Forecast methods and study limits](production-methods.md#compare-forecasts)
 

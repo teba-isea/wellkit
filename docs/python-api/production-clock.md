@@ -4,7 +4,8 @@
 with `prepare_monthly_history`, `MonthlyReport` and `MonthlyHistoryRow` in
 Python and through [`wellkit.call`](serialization.md#call-with-json-values).
 `ForecastClock` with `MonthlyAvailability` and `Interruption` is stable, also in the continuous
-forecasts. Gap filling is experimental. See the
+forecasts. Filling short gaps is in the preview package,
+[monthly interpolation](../../preview/docs/monthly-interpolation.md). See the
 [history contract](../../specs/monthly-history-preparation.md), the
 [clock contract](../../specs/production-clock.md) and the
 [runnable example](../../examples/production_clock.py).
@@ -60,16 +61,6 @@ and leave `as_of` out.
 
 Rejections raise `invalid_history`, `conflicting_history`, `numeric_range` or
 `calendar_domain`.
-
-## Fill short gaps (experimental)
-
-`interpolate_monthly_history(rows, interpolation=HistoryInterpolation(max_gap_months=1))`
-estimates interior gaps between two measured positive months. Missing volume
-requires measured positive active days. Set `estimate_exposure=True` to
-estimate missing active days when positive volume is measured. Each
-`InterpolatedHistoryRow` keeps the measured row in `observed` and adds either
-`estimate` or, for a failed attempt, `interpolation_exclusion`. Estimates stay
-outside measured totals and productive ages.
 
 To fit 5V at issue, pass the original reports and training dates to
 `statistical_decline.fit_monthly`. The [monthly history example](../../examples/monthly_history.py)

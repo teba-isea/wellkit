@@ -290,8 +290,7 @@ def _pattern_samples():
             for item in value:
                 walk(item)
 
-    walk((pt.Sum(), pt.InverseGeodesic(1., 90.), sw.ExplicitWeights(weights=(sw.SeedWeight("I", 0, 1, 2),)),
-          sw.Anisotropic(tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))))
+    walk((pt.Sum(), pt.InverseGeodesic(1., 90.), sw.ExplicitWeights(weights=(sw.SeedWeight("I", 0, 1, 2),))))
     for name, arguments in REQUESTS.items():
         if name.startswith(("patterns.", "sweep.")):
             walk(tuple(arguments.values()))
@@ -396,21 +395,6 @@ SAMPLES += (*_THM_ENDS, d.SegmentedTHM(q0_bbl_day=500, decline_per_day=.013, fin
                                        terminal=_THM_ENDS[0]))
 
 
-# These public experimental records belong to the Python API only.
-PYTHON_ONLY_RECORDS = {
-    "decline.DuongRateCandidate",
-    "decline.DuongRateFit",
-    "decline.DuongRateOptions",
-    "fluids.HeavyOilState",
-    "pcp.CurveBalance",
-    "pcp.OperatingCheck",
-    "pcp.ReadingEffect",
-    "tubing.GasFluidPoint",
-    "tubing.GasProfilePoint",
-    "tubing.GasTubingPressure",
-}
-
-
 def public_records():
     modules = [import_module(f"wellkit.{name}") for name in
                dict.fromkeys(operation.partition(".")[0] for operation in OPERATIONS)]
@@ -424,20 +408,12 @@ def public_records():
 
 
 def codec_records():
-    return {name: record for name, record in public_records().items() if name not in PYTHON_ONLY_RECORDS}
+    return public_records()
 
 
 def test_samples_cover_all_public_types():
     assert {type(value) for value in SAMPLES} == set(codec_records().values())
     assert len(SAMPLES) == len(codec_records())
-
-
-@pytest.mark.parametrize("name", sorted(PYTHON_ONLY_RECORDS))
-def test_python_only_records_are_absent_from_the_codec(name):
-    data = {"wellkit": __version__, "type": name, "data": {}}
-    with pytest.raises(WellkitError, match="unsupported type") as error:
-        from_dict(data)
-    assert error.value.code == "invalid_envelope"
 
 
 @pytest.mark.parametrize("name,record", sorted(codec_records().items()))

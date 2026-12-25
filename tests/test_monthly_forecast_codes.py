@@ -58,7 +58,7 @@ def test_kept_fixed_fit_only_when_the_second_solve_fails():
     with THM["refused_second_solve"]():
         kept = of_well()
     assert kept.diagnostics == ("kept_fixed_fit",)
-    assert kept.kept_fixed_fit_reason == "fit_failed"
+    assert kept._kept_fixed_fit_reason == "fit_failed"
     assert kept.curve_parameters != of_well().curve_parameters
 
 
@@ -84,7 +84,8 @@ def test_json_round_trip(rates, method):
     loaded = loads(dumps(result))
     assert loaded == result
     assert dumps(loaded) == dumps(result)
-    assert loaded.kept_fixed_fit_reason is None
+    assert loaded._kept_fixed_fit_reason is None
+    assert not hasattr(loaded, "kept_fixed_fit_reason")
 
 
 def test_pickle_refuses_the_former_record():

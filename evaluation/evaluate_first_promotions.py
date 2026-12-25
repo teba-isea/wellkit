@@ -10,9 +10,8 @@ from datetime import date, timedelta
 from math import exp, isclose, log, sqrt
 from pathlib import Path
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, decline, diagnostics, diluent, dumps, from_dict, loads, multiphase, pcp
 from wellkit import production_clock, series, to_dict

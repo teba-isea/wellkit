@@ -20,10 +20,36 @@ _SOFT_L1 = "method='soft_l1' with a declared b"
 _START = "start, the first month to fit"
 _BOUNDS = "b_bounds with RateTimeOptions(method='ordinary')"
 _DECLARED = "a declared b, or fit b on rates with decline.fit_interval_rate or decline.fit_rate_time"
+_INTERVAL = "production.volume_prediction_interval"
+_STATISTICAL = (*(f"statistical_decline.{name}" for name in (
+    "Curve", "Fit", "FitOptions", "PathForecast", "PathMonth", "Prior", "VolumeSummary", "fit_monthly",
+    "forecast_paths")),
+    *(f"statistical_batch.{name}" for name in (
+        "BatchResult", "Group", "GroupMonth", "GroupResult", "MedianPrior", "WellInput", "WellResult",
+        "forecast_batch")))
+# Public functions and records that moved to the wellkit-preview package, under the same names.
+MOVED = (
+    *(f"decline.{name}" for name in ("DuongRateCandidate", "DuongRateFit", "DuongRateOptions",
+                                     "fit_monthly_rate_duong")),
+    "fluids.HeavyOilState", "fluids.heavy_oil",
+    *(f"pcp.{name}" for name in ("CurveBalance", "OperatingCheck", "ReadingEffect", "operating_check")),
+    *(f"production_clock.{name}" for name in ("HistoryEstimate", "HistoryInterpolation", "InterpolatedHistoryRow",
+                                              "interpolate_monthly_history")),
+    "sweep.Anisotropic",
+    *(f"tubing.{name}" for name in ("GasFluidPoint", "GasProfilePoint", "GasTubingPressure",
+                                    "gas_tubing_pressure")),
+)
+# Modules that only say where their content went. Importing one raises ImportError.
+MODULES = ("connectivity", "statistical_batch")
+_CONNECTIVITY = tuple(f"connectivity.{name}" for name in (
+    "ConnectivityFit", "HoldoutError", "Injector", "PairConnectivity", "Producer", "ProducerFit",
+    "fit_connectivity"))
+MOVED += _CONNECTIVITY
 _CONSENSUS = dict.fromkeys(("consensus_indices", "trials_attempted", "hypotheses_solved"), _SOFT_L1)
 
 # Full name of a public function or record -> its replacement.
 NAMES = {
+    **dict.fromkeys(_STATISTICAL, _INTERVAL),
     **dict.fromkeys((
         "production.forecast_monthly_modular", "production.forecast_monthly_assumed_decline",
         "production.AssumedDeclineForecast", "production.ModularMonthlyForecast",
@@ -39,7 +65,6 @@ NAMES = {
 ARGUMENTS = {
     _FALLBACK: {"starting_rate_range": "method='lease_scaled'"},
     "decline.fit_monthly_rate_window": {"b_grid": _BOUNDS, "start_rule": _START},
-    "decline.fit_monthly_rate_duong": {"start_rule": _START},
     "decline.compare_monthly_rate_curves": {"start_rule": _START},
     "decline.ArpsRateCandidate": {"b_grid": _BOUNDS},
     "decline.RateTimeOptions": {"ransac": _SOFT_L1},
@@ -48,6 +73,7 @@ ARGUMENTS = {
     "decline.WindowedRateTimeFit": _CONSENSUS,
     "decline.RateTimeResidualFit": _CONSENSUS,
     "decline.TransformedRateTrial": {"tied": _BOUNDS},
+    "statistical_decline.objective": {"prior": _INTERVAL},
 }
 # The value of a removed argument or field that was not in use, where it is not None.
 _EMPTY = {"trials_attempted": 0, "hypotheses_solved": 0, "tied": False}
@@ -58,6 +84,7 @@ _FORECAST_MEMBERS = {
     "fitted": "source",
     "notice": "source and diagnostics",
     "starting_rate_range": "method",
+    "kept_fixed_fit_reason": "diagnostics, which has 'kept_fixed_fit' when the recommended curve was kept",
 }
 
 
@@ -65,7 +92,18 @@ def removed(what: str, replacement: str, *, field: str | None = None) -> Wellkit
     return WellkitError(f"{what} was removed. Use {replacement}", code="removed_api", field=field)
 
 
+def _moved(full: str) -> str:
+    return f"wellkit.{full} moved to wellkit_preview.{full}, in the separate wellkit-preview package"
+
+
+def refuse_moved_duong_candidate(field: str) -> NoReturn:
+    raise WellkitError(f"{_moved('decline.DuongRateCandidate')}. Compare it with "
+                       "wellkit_preview.decline.compare_monthly_rate_curves", code="removed_api", field=field)
+
+
 def refuse_removed_name(name: object) -> None:
+    if type(name) is str and name in MOVED:
+        raise WellkitError(_moved(name), code="removed_api")
     if type(name) is str and name in NAMES:
         raise removed(name, NAMES[name])
 
@@ -92,10 +130,16 @@ def refuses_removed_arguments(owner: str) -> Callable[[Callable[_P, _R]], Callab
 
 
 def refuse_removed_attribute(module: str, name: str) -> NoReturn:
-    """The ``__getattr__`` of a module with removed exports."""
+    """The ``__getattr__`` of a module with removed or moved exports.
+
+    A moved name raises ImportError: ``from module import name`` replaces an AttributeError
+    with a message of its own, which would not say where the name went.
+    """
     full = f"{module.rpartition('.')[2]}.{name}"
+    if full in MOVED:
+        raise ImportError(_moved(full), name=module)
     if full in NAMES:
-        raise AttributeError(f"wellkit.{full} was removed. Use {NAMES[full]}")
+        raise ImportError(f"wellkit.{full} was removed. Use {NAMES[full]}", name=module)
     raise AttributeError(f"module {module!r} has no attribute {name!r}")
 
 

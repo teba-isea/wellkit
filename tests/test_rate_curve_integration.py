@@ -38,29 +38,22 @@ def candidates():
     transformed = decline.TransformedRateOptions(
         **BOUNDS, method="soft_l1", transform_scale=0.1, loss_scale_bbl_day=20,
     )
-    duong = decline.DuongRateOptions(
-        origin=date(2023, 12, 1), anchor=START, rate_bounds_bbl_day=(10, 3000),
-        a_bounds=(0.1, 10), m_bounds=(1.01, 2), method="ordinary",
-    )
     return (
         decline.ArpsRateCandidate(label="half", options=transformed, b=0.5),
         decline.ArpsRateCandidate(label="harmonic", options=decline.RateTimeOptions(**BOUNDS), b=1),
         decline.ArpsRateCandidate(label="log", options=transformed, b=0),
-        decline.DuongRateCandidate(label="duong", options=duong),
     )
 
 
-def test_four_families_share_the_real_history(reports, candidates):
+def test_three_families_share_the_real_history(reports, candidates):
     result = _compare(reports, candidates)
-    assert result.families_not_requested == ()
+    assert result.families_not_requested == ("duong",)
     assert result.scored_months == 6
-    assert tuple(o.family for o in result.outcomes) == ("hyperbolic", "harmonic", "exponential", "duong")
+    assert tuple(o.family for o in result.outcomes) == ("hyperbolic", "harmonic", "exponential")
     assert tuple(o.label for o in result.outcomes) == tuple(c.label for c in candidates)
     assert result.outcomes[0].fit == decline.fit_monthly_rate_window(
         reports, history_start=START, cutoff=HOLDOUT, options=candidates[0].options,
         b=candidates[0].b)
-    assert result.outcomes[-1].fit == decline.fit_monthly_rate_duong(
-        reports, history_start=START, cutoff=HOLDOUT, options=candidates[-1].options)
 
     reserved = reports[12:18]
     for outcome in result.outcomes:
@@ -115,14 +108,14 @@ def test_test_months_reach_no_fit(reports, candidates):
 
 
 def test_a_failed_curve_stays_visible(reports, candidates):
-    bad = replace(candidates[-1], label="late origin",
-                  options=replace(candidates[-1].options, origin=date(2024, 2, 1), anchor=HOLDOUT))
+    bad = replace(candidates[1], label="one evaluation",
+                  options=replace(candidates[1].options, max_nfev=1))
     result = _compare(reports, (*candidates, bad), test_stop=date(2025, 3, 1))
     assert result.scored_months == 2
     for outcome in result.outcomes[:-1]:
         assert outcome.errors[0].months == 2
     failed = result.outcomes[-1]
-    assert (failed.label, failed.status) == ("late origin", "failed")
-    assert (failed.failure.stage, failed.failure.code) == ("fit", "invalid_origin")
+    assert (failed.label, failed.status) == ("one evaluation", "failed")
+    assert (failed.failure.stage, failed.failure.code) == ("fit", "fit_failed")
     assert failed.failure.message
     assert failed.errors == ()

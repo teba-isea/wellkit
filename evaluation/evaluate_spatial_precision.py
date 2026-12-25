@@ -7,7 +7,7 @@ and fails when one exceeds the bound the specifications publish.
 import math
 import warnings
 
-from wellkit import ExperimentalWarning, spatial
+from wellkit import spatial
 
 SURFACES = {
     "plane": lambda x, y: 10 + 0.2 * x - 0.1 * y,
@@ -125,7 +125,7 @@ def measure():
 
 
 if __name__ == "__main__":
-    warnings.simplefilter("error", ExperimentalWarning)
+    warnings.simplefilter("error", UserWarning)
     measured = measure()
     for key, value in measured.items():
         print(f"{key}: {value:.3g}")

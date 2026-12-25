@@ -171,7 +171,7 @@ The `code` attribute allows acting without depending on the message text.
 
 Preparation preserves the measured zero. The fit rejects it before counting
 positive observations. The [admission cases](cases/arps-monthly-rejections.json)
-also apply to the fixed-b fit and the experimental free-b fit.
+also apply to the fixed-b fit and the free-b fit.
 The latter requires five months and keeps its [identification criteria](arps-free-b.md).
 The code identifies the detected condition without attributing operational causes.
 

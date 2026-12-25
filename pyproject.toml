@@ -44,7 +44,5 @@ namespaces = false
 wellkit = ["py.typed"]
 
 [tool.pytest.ini_options]
-filterwarnings = [
-    # Import behavior is verified without this filter in test_stability.py subprocesses.
-    "ignore::wellkit.ExperimentalWarning",
-]
+# preview/ is a second package with its own tests, which need it installed.
+testpaths = ["tests"]

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import wellkit
-from wellkit import WellkitError, call, decline, fluids, multiphase, reservoir, series, spatial
+from wellkit import _removed, WellkitError, call, decline, fluids, multiphase, reservoir, series, spatial
 from wellkit._errors import _ValueRejection
 
 
@@ -184,7 +184,8 @@ def library_errors(cls=WellkitError):
 
 def test_every_library_error_class_survives_pickle():
     for module in pkgutil.walk_packages(wellkit.__path__, "wellkit."):
-        importlib.import_module(module.name)
+        if module.name.removeprefix("wellkit.") not in _removed.MODULES:
+            importlib.import_module(module.name)
     classes = set(library_errors())
     assert len(classes) > 40
     for cls in classes:

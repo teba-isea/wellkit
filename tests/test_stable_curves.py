@@ -192,8 +192,8 @@ def test_stable_curves_and_constructors_do_not_warn():
     code = """
 import warnings
 from datetime import date
-from wellkit import ExperimentalWarning, call, dumps, loads, to_dict
-warnings.simplefilter("error", ExperimentalWarning)
+from wellkit import call, dumps, loads, to_dict
+warnings.simplefilter("error", UserWarning)
 from wellkit import decline as d
 
 origin = date(2001, 1, 1)

@@ -86,7 +86,7 @@ def test_stable_without_experimental_warnings():
 import json
 import warnings
 import wellkit
-warnings.filterwarnings("error", category=wellkit.ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 from wellkit import reservoir, serialize
 
 scales = reservoir.RadialScales(

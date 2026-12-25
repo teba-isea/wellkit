@@ -71,3 +71,35 @@ jobs:
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done
+      - name: Build the preview distribution and install its wheel beside the tested one
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv build preview --out-dir "$VERIFY_DIR/preview-dist"
+          wheels=("$VERIFY_DIR"/preview-dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          uv pip install --python "$VERIFY_DIR/venv/bin/python" "${wheels[0]}"
+          cd "$VERIFY_DIR"
+          "$VERIFY_DIR/venv/bin/python" -I - <<'PY'
+          import sys
+          from importlib.metadata import distribution
+          from pathlib import Path
+          import wellkit_preview
+
+          module = Path(wellkit_preview.__file__).resolve()
+          assert module.is_relative_to(Path(sys.prefix).resolve()), module
+          package = distribution("wellkit-preview")
+          print(f"Imported {package.metadata['Name']} {package.version} from {module}")
+          PY
+      - name: Test the installed preview package and its examples
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          python_bin="$VERIFY_DIR/venv/bin/python"
+          uv pip check --python "$python_bin"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/preview/tests"
+          # compare_* need other libraries; the connectivity study takes too long for a check.
+          for script in "$GITHUB_WORKSPACE"/preview/evaluation/evaluate_{duong_rate_fit,gas_tubing,heavy_oil,monthly_history,operating_check}.py \
+              "$GITHUB_WORKSPACE"/preview/examples/*.py; do
+            "$python_bin" -I "$script"
+          done

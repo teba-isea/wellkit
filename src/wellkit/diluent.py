@@ -10,7 +10,7 @@ from math import hypot
 from typing import Literal, NamedTuple
 
 from ._kernels import diluent as _kernel
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 from .well import _number, _rejection
 
 __stability__ = "stable"
@@ -491,4 +491,4 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
         diagnostics=() if crude > 2.0 * error else ("not_distinguishable_from_zero",))
 
 
-_mark_tiers(__name__)
+_public(__name__)

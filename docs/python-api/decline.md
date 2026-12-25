@@ -10,7 +10,7 @@ All dates are `datetime.date` values without a time. Rates are instantaneous sur
 
 The specifications linked in each section give the equations, sources and validation cases.
 
-The [API stability policy](../stability.md#experimental-free-b-api-in-stable-modules) lists the experimental paths in this stable module.
+The [API stability policy](../stability.md#removed-api) lists what this module no longer has.
 
 ## Records
 
@@ -34,8 +34,8 @@ The [API stability policy](../stability.md#experimental-free-b-api-in-stable-mod
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-Duong, SEPD and PLE forecast with declared parameters. The separate
-`fit_monthly_rate_duong` route estimates Duong parameters from historical rates. Nonlinear SEPD and PLE retain
+Duong, SEPD and PLE forecast with declared parameters. The route that
+estimates Duong parameters from historical rates, `fit_monthly_rate_duong`, is in `wellkit-preview`. Nonlinear SEPD and PLE retain
 the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
@@ -179,29 +179,15 @@ raises. See the [contract](../../specs/interval-rate-fit.md) and
 
 ## Duong monthly rate fitting
 
-Experimental: no published solved case of a Duong least-squares fit was found.
-
-`fit_monthly_rate_duong(reports, history_start=..., cutoff=..., options=..., start=None,
-stop=None, weights=None, as_of=None)` takes the window, weights and `as_of` as
-`fit_monthly_rate_window` does. It fits at least four retained monthly active rates. In `DuongRateOptions`,
-declare the origin and anchor explicitly, the anchor rate bounds in bbl/d,
-and bounds for dimensionless a and m with a > 0 and m > 1. Each retained
-midpoint must be after the origin. The instantaneous midpoint rate approximates
-the monthly mean. The discrepancy depends on the curve over the month and
-the distribution of producing days. Cumulative production is unnecessary.
-
-`DuongRateFit` exposes the model, observations, weighted training rate errors
-and solver attempts. Like raw Arps, Duong is screened against a finite reference
-set and an accepted fit can be a local solution. Try a separate primary
-start to check for a better solution on the same data, weights and loss.
-[Duong fit specification](../../specs/duong-rate-fit.md)
+The Duong fit and `DuongRateCandidate` are in the preview package,
+[Duong rate fit](../../preview/docs/duong-rate-fit.md). `Duong` itself is stable.
 
 ## Comparison on reserved months
 
 `compare_monthly_rate_curves` takes monthly reports, `history_start`,
 `test_start`, `test_stop` and uniquely labelled candidates. Each
 `ArpsRateCandidate` carries the `options` and `b` or `b_bounds` of
-`fit_monthly_rate_window`; `DuongRateCandidate` carries `DuongRateOptions`.
+`fit_monthly_rate_window`.
 Candidates are fitted on the months before `test_start`, with shared `start` and
 `weights`. Errors use the months in
 [`test_start`, `test_stop`) as reported by `test_stop`. `as_of`, on or after
@@ -209,8 +195,7 @@ Candidates are fitted on the months before `test_start`, with shared `start` and
 bulk](production-clock.md#reports-loaded-in-bulk). `test_weights` takes one
 (month, weight) pair per usable test month; `None` weighs every month 1. Choose
 bounds, loss scales and the Duong origin before inspecting the test
-months. It is stable, also through `wellkit.call`, with `ArpsRateCandidate`.
-`DuongRateCandidate` is experimental: it warns, and `wellkit.call` refuses it.
+months. It is stable, also through `wellkit.call`.
 
 Each `RateCurveOutcome` keeps request order and gives `label`, `family`,
 `method`, `status`, `fit`, `fit_months`, `test_months`, `predictions` and

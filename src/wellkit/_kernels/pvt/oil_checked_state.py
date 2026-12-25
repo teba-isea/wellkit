@@ -84,7 +84,7 @@ def _gas_record(bg, fluid, p):
     return FreeGasVolumeFactor(**record)
 
 
-def measured_dead_viscosity(value):
+def _measured_dead_viscosity(value):
     """A dead-oil viscosity from the caller: finite and positive."""
     value = _number(value, 'dead_oil_viscosity_cp')
     if value <= 0:
@@ -116,7 +116,7 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
             )
     supplied_dead = dead_oil_viscosity_cp
     if supplied_dead is not None:
-        supplied_dead = measured_dead_viscosity(supplied_dead)
+        supplied_dead = _measured_dead_viscosity(supplied_dead)
     pb = _pb(values)
     t, api, g, rsb = (values[key] for key in (
         'temperature_f', 'stock_tank_api', 'gas_specific_gravity',

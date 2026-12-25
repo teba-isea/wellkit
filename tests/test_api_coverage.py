@@ -14,7 +14,7 @@ PACKAGE = ROOT / "src/wellkit"
 PUBLIC = (
     "production", "decline", "typewell", "series", "spatial", "patterns", "sweep",
     "fluids", "reservoir", "multiphase", "ratio_fit", "production_clock", "statistical_decline",
-    "statistical_batch", "well", "tubing", "pcp", "diagnostics", "diluent", "connectivity",
+    "well", "tubing", "pcp", "diagnostics", "diluent",
     "waterflood",
 )
 
@@ -89,7 +89,7 @@ class PublicSurfaceTests(unittest.TestCase):
                        "StandardDeviation", "AbsoluteDeviation", "Linear", "Hold", "UnitConversion"),
             "spatial": ("IDW", "ThinPlate", "Kriging", "LinearVariogram", "SphericalVariogram"),
             "patterns": ("Sum", "Mean"),
-            "sweep": ("Isotropic", "Anisotropic", "TraceControls", "TimingControls",
+            "sweep": ("Isotropic", "TraceControls", "TimingControls",
                       "EqualSeeds", "ExplicitWeights", "PermeabilityTensor", "RadialInjector"),
             "fluids": ("BlackOil", "DiluteLimit", "FirstDensity"),
             "reservoir": ("VerticalDisk", "VerticalRectangle", "HorizontalWell", "FracturedSlabs",

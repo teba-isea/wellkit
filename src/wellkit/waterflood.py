@@ -11,7 +11,7 @@ from typing import Literal
 from ._errors import WellkitError
 from ._kernels.waterflood import Row, front, later_fronts, outlet
 from ._validation import _iterable
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 from .well import _number, _rejection
 
 __stability__ = "stable"
@@ -339,4 +339,4 @@ def linear_waterflood(
         later_fronts=jumps, points=tuple(points), warnings=warnings)
 
 
-_mark_tiers(__name__)
+_public(__name__)

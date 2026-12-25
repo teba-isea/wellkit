@@ -197,12 +197,7 @@ so programs must handle a value that they do not know.
 
 If the assumed decline repeats the last rate, `source` is `last_rate`.
 
-`kept_fixed_fit_reason` is an experimental Python member outside the fields. It gives the refusal code of the lease-scaled
-fit, `wellkit_error` for a refusal without a code, `crash_<type>` for an unexpected
-exception, or `invalid_forecast` for invalid volumes. It takes no part in equality.
-
-The JSON functions store and load the fields. The code `kept_fixed_fit` survives
-and its reason does not.
+The JSON functions store and load the fields. The code `kept_fixed_fit` survives.
 A result pickled by Wellkit 0.7.0 raises `unsupported_serialization`. It lacks the rates that
 `last_month_low` needs, so it cannot be converted.
 

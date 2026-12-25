@@ -15,9 +15,8 @@ from itertools import pairwise
 from math import e
 from pathlib import Path
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, decline, from_dict, multiphase, production_clock, to_dict  # noqa: E402
 

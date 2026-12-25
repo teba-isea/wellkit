@@ -9,6 +9,9 @@ contract are done here. Cases with source "post_contract" were written after rea
 ``transformed`` and ``duong`` run the kernel fits that the comparison runs and repeat
 through the public functions every call those can express. ``comparison`` uses the
 public wrapper in ``wellkit.decline``. ``all`` adds the checks that need both. A capability that is absent is reported as MISSING and fails the run.
+
+The Duong fit is in ``wellkit-preview``. Here its checks are left out and a comparison runs
+without its Duong candidates; ``preview/evaluation/evaluate_duong_rate_fit.py`` runs both.
 """
 
 import importlib
@@ -22,14 +25,15 @@ from pathlib import Path
 from statistics import median
 
 import wellkit
-from wellkit import ExperimentalWarning, WellkitError, decline
+from wellkit import WellkitError, decline
 from wellkit._kernels.decline import historical_rate_window
 from wellkit.production_clock import MonthlyReport
 
 CASE_DIR = Path(__file__).resolve().parents[1] / "specs/cases"
 FILES = ("transformed-monthly-rate.json", "duong-rate-fit.json", "rate-curve-comparison.json")
 BLIND_COUNT = 73
-PARTS = ("transformed", "duong", "comparison")
+PARTS = ("transformed", "comparison")
+PREVIEW = False  # set by the preview evaluator, which has the Duong fit
 TAU = 1e-11
 
 
@@ -70,7 +74,7 @@ def check_public(fitted, public, reports, keywords, **passed):
         if old in given:
             given[new] = given.pop(old)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", ExperimentalWarning)
+        warnings.simplefilter("ignore", UserWarning)
         result = public(reports, **passed, **given)
     PUBLIC_CHECKED.append(public.__name__)
     if getattr(result, "model", None) is None:
@@ -84,7 +88,7 @@ def check_public(fitted, public, reports, keywords, **passed):
             assert other == value, (name, value, other)
 
 
-PUBLIC = {"transformed": "fit_monthly_rate_window", "duong": "fit_monthly_rate_duong"}
+PUBLIC = {"transformed": "fit_monthly_rate_window"}
 
 
 def with_public(kernel, public):
@@ -102,9 +106,8 @@ def with_public(kernel, public):
 ROUTES = {
     "transformed": ("transformed_rate", None, "fit",
                     ("TransformedRateOptions",)),
-    "duong": ("duong_rate_fit", None, "fit", ("DuongRateOptions",)),
     "comparison": ("rate_curve_comparison", "compare_monthly_rate_curves", "compare",
-                   ("ArpsRateCandidate", "DuongRateCandidate")),
+                   ("ArpsRateCandidate",)),
 }
 
 
@@ -646,14 +649,20 @@ def call_compare(api, reports, history_start, holdout, cutoff, candidates, **kw)
                    candidates=tuple(candidates), **kw)
 
 
+def usable(specs):
+    """The candidates this package fits."""
+    return [spec for spec in specs if PREVIEW or spec["type"] != "duong"]
+
+
 def run_errors(api, case, check):
     """Errors, scored months, exclusions and failures of each candidate. Nothing is ranked."""
     reports, start, holdout, cutoff = comparison_data(case, check)
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
+    specs = usable(check["candidates"])
+    candidates = [candidate(api, spec) for spec in specs]
     args = compare_window(check.get("args", {}))
     result = call_compare(api, reports, start, holdout, cutoff, candidates, **args)
     want = check["expected"]
-    labels = [spec["label"] for spec in check["candidates"]]
+    labels = [spec["label"] for spec in specs]
     require([o.label for o in result.outcomes] == labels, "outcomes are not in input order",
             [o.label for o in result.outcomes])
     require(result.scored_months == len(want["scored"]), "scored_months", result.scored_months)
@@ -670,11 +679,12 @@ def run_errors(api, case, check):
         near(rows[month].observed_rate_bbl_day, value, 1e-12, 1e-12, f"observed {month}")
     families = {"exponential", "harmonic", "hyperbolic", "duong"}
     if "not_requested" in want:
-        require(set(result.families_not_requested) == set(want["not_requested"]),
+        dropped = {"duong"} if len(specs) < len(check["candidates"]) else set()
+        require(set(result.families_not_requested) == set(want["not_requested"]) | dropped,
                 "families_not_requested", result.families_not_requested)
     else:
         require(set(result.families_not_requested) <= families, "families_not_requested")
-    for spec, outcome in zip(check["candidates"], result.outcomes):
+    for spec, outcome in zip(specs, result.outcomes):
         label = spec["label"]
         failure = want.get("failures", {}).get(label)
         if failure:
@@ -810,7 +820,7 @@ def training_view(result):
 
 def run_leak(api, case, check):
     base, variants, start, holdout, cutoff = leak_variants(case, check)
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
+    candidates = [candidate(api, spec) for spec in usable(check["candidates"])]
     args = compare_window(check.get("args", {}))
     reference = call_compare(api, base, start, holdout, cutoff, candidates, **args)
     require(all(o.status == "fitted" for o in reference.outcomes), "a candidate failed",
@@ -848,7 +858,7 @@ def run_release(api, case, check):
     start = day(inputs["training_months"][0])
     holdout = day(inputs["training_release_inclusive"])
     cutoff = day(inputs["final_cutoff_release_inclusive"])
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
+    candidates = [candidate(api, spec) for spec in usable(check["candidates"])]
     args = compare_window(check["args"])
     first = call_compare(api, releases("reports"), start, holdout, cutoff, candidates, **args)
     second = call_compare(api, releases("reports_with_later_releases"), start, holdout, cutoff,
@@ -866,7 +876,7 @@ def run_release(api, case, check):
 
 def run_raises(api, case, check):
     reports, start, holdout, cutoff = comparison_data(case, check)
-    candidates = [candidate(api, spec) for spec in check["candidates"]]
+    candidates = [candidate(api, spec) for spec in usable(check["candidates"])]
     args = compare_window(check["args"])
     expect_error(lambda: call_compare(api, reports, start, holdout, cutoff, candidates, **args),
                  check["error"])
@@ -904,11 +914,17 @@ def main(argv):
     require("site-packages" in location.parts, f"expected an installed wheel, got {location}")
     api = Api(public_only=choice == "all")
     counts = {"PASS": 0, "FAIL": 0, "MISSING": 0}
-    other_part = 0
+    other_part = other_package = 0
     tolerated = {}
     cases = load_cases()
     for case in cases:
         for number, check in enumerate(case["checks"]):
+            duong_check = check["part"] == "duong" or any(
+                spec["type"] == "duong" for spec in check.get("candidates", ()))
+            left = "candidates" in check and not usable(check["candidates"])
+            if PREVIEW and not duong_check or not PREVIEW and (check["part"] == "duong" or left):
+                other_package += 1
+                continue
             if choice != "all" and check["part"] != choice:
                 other_part += 1
                 continue
@@ -939,7 +955,8 @@ def main(argv):
         print(f"route {part}: {route}")
     not_applicable = sum(case["mapping"] == "does_not_apply" for case in cases)
     print(f"{choice}: {counts['PASS']} passed, {counts['FAIL']} failed, {counts['MISSING']} missing; "
-          f"{other_part} checks belong to other parts; {not_applicable} blind cases do not apply.")
+          f"{other_part} checks belong to other parts, {other_package} to the other package; "
+          f"{not_applicable} blind cases do not apply.")
     if counts["FAIL"] or counts["MISSING"] or not counts["PASS"]:
         return 1
     print(f"{len(PUBLIC_CHECKED)} calls repeated through the public functions")

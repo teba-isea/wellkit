@@ -315,7 +315,6 @@ What is known about its error comes from one sealed test, on Texas oil leases, s
 - There is no range of error to offer.
 
 The fields can be [saved as JSON](serialization.md) and load equal.
-`kept_fixed_fit_reason` is an experimental Python member and stays out.
 Results pickled with 0.7.0 do not load. Run the forecast again.
 
 The function moves to the fallback on `missing_month`, and `fit_failure_message` states how many
@@ -336,8 +335,7 @@ months are missing. It never skips a gap.
 `"lease_scaled"` always runs Recipe P first, a fit whose starting rate lies between 10 and
 10,000 bbl/d. If Recipe P is refused, the fallback issues the volumes. If it succeeds, a second
 solve of up to 400 evaluations follows, without Recipe P's small random perturbation. If the second fit
-fails, Recipe P supplies the curve, `diagnostics` has `kept_fixed_fit` and
-`kept_fixed_fit_reason` explains why.
+fails, Recipe P supplies the curve, `diagnostics` has `kept_fixed_fit`.
 
 If you calibrated `volume_prediction_interval` with past forecasts of another method,
 those errors do not describe this one. Rebuild the calibration.

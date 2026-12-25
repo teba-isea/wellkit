@@ -1,11 +1,5 @@
-"""Monthly and declared-interval history, gap interpolation and continuous-forecast clocks."""
+"""Monthly and declared-interval history and continuous-forecast clocks."""
 
-from ._kernels.monthly_history import (
-    HistoryEstimate,
-    HistoryInterpolation,
-    InterpolatedHistoryRow,
-    interpolate_monthly_history,
-)
 from ._kernels.production_clock import (
     ForecastClock,
     Interruption,
@@ -17,22 +11,19 @@ from ._kernels.production_clock import (
     prepare_interval_history,
     prepare_monthly_history,
 )
-from ._warnings import _warn_on_experimental_exports
+from ._removed import refuse_removed_attribute as _refuse_removed_attribute
+from ._boundary import public as _public
 
-__stability__ = "experimental"
+__stability__ = "stable"
 
 __all__ = [
     "ForecastClock",
-    "HistoryEstimate",
-    "HistoryInterpolation",
-    "InterpolatedHistoryRow",
     "Interruption",
     "IntervalHistoryRow",
     "IntervalReport",
     "MonthlyAvailability",
     "MonthlyHistoryRow",
     "MonthlyReport",
-    "interpolate_monthly_history",
     "prepare_interval_history",
     "prepare_monthly_history",
 ]
@@ -41,4 +32,8 @@ for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistor
                 ForecastClock, Interruption, MonthlyAvailability):
     _record.__module__ = __name__
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
+
+
+def __getattr__(name):
+    _refuse_removed_attribute(__name__, name)

@@ -11,9 +11,8 @@ from math import isclose, pi, sqrt
 from pathlib import Path
 from statistics import median
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, dumps, from_dict, loads, pcp, to_dict  # noqa: E402
 

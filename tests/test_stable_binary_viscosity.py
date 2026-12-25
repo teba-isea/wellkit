@@ -112,8 +112,8 @@ def test_rejections_name_the_public_field(change, field, shown):
 def test_runs_directly_through_call_and_json_without_experimental_warnings(tmp_path):
     code = """
 import json, warnings
-from wellkit import ExperimentalWarning, call, dumps, fluids, from_dict, loads, to_dict
-warnings.simplefilter("error", ExperimentalWarning)
+from wellkit import call, dumps, fluids, from_dict, loads, to_dict
+warnings.simplefilter("error", UserWarning)
 rows = (fluids.DiluteComponent("A", 0.25, 0.02, 1e-5), fluids.DiluteComponent("B", 0.75, 0.04, 2e-5))
 common = dict(interaction_viscosity_pa_s=1.5e-5, cross_section_ratio=1.0, temperature_k=350)
 for model in (fluids.DiluteLimit(), fluids.FirstDensity(

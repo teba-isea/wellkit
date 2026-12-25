@@ -27,7 +27,7 @@ from ._kernels.typewell.statistics import (
     fit_normal_cdf,
     monthly_percentiles,
 )
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -157,4 +157,4 @@ def fill_events(events: Iterable[NumericEvent], method: FillMethod, *,
                                linear_fallback=fallback)
 
 
-_mark_tiers(__name__)
+_public(__name__)

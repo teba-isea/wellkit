@@ -18,8 +18,6 @@ from .rate_time_window import RateTimeOptions, _bounds, _exponents, _number, _op
 class FitStart:
     """One bounded solver, optional physical start, and evaluation budget."""
 
-    __stability__ = "experimental"
-
     method: Literal["trf", "dogbox"] = "trf"
     initial: tuple[float, ...] | None = None
     max_nfev: int | None = None
@@ -58,8 +56,6 @@ class HistoricalRateAttempt:
 @dataclass(frozen=True)
 class HistoricalRateFit:
     """First converged fit with its applied window and full month audit."""
-
-    __stability__ = "experimental"
 
     model: Arps
     history_start: date
@@ -435,7 +431,6 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         "window_stop": stop.isoformat() if stop else None,
         "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
         "age_window_days": list(age_window) if age_window is not None else None,
-        "proposed_start": None,  # The error of a stable fit has always had this key.
         "exclusions": [[month.isoformat(), why] for month, why in exclusions],
         "required": required, "retained": len(rows),
     }

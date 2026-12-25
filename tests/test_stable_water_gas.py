@@ -424,9 +424,9 @@ def test_installed_functions_are_silent(tmp_path):
     code = f"""
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+from wellkit import call, from_dict, dumps, loads, fluids
 
-warnings.simplefilter("error", ExperimentalWarning)
+warnings.simplefilter("error", UserWarning)
 for operation, request in {OPERATIONS!r}.items():
     direct = getattr(fluids, operation.removeprefix("fluids."))(**request)
     assert loads(dumps(direct)) == direct

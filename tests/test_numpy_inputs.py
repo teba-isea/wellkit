@@ -12,15 +12,14 @@ import numpy as np
 import pytest
 
 from wellkit import (
-    WellkitError, decline as d, multiphase as mp, production as p, production_clock as clock,
-    series as s, well,
+    WellkitError, decline as d, multiphase as mp, production as p, series as s, well,
 )
 from wellkit._registry import OPERATIONS
 from wellkit.serialize import _export
 
 from .test_call import JAN, MONTHLY, REQUESTS, VOLUMES
 
-STABLE = sorted(name for name, operation in OPERATIONS.items() if operation.tier == "stable")
+STABLE = sorted(OPERATIONS)
 
 # Each kind gives the NumPy value of a plain one, and the plain value it must be equal to.
 KINDS = {
@@ -179,17 +178,3 @@ def test_a_stable_function_can_be_sent_to_another_process(name):
     assert pickle.loads(pickle.dumps(function)) is function
     assert "args" not in inspect.signature(function).parameters
     assert function.__doc__ and function.__stability__ == "stable"
-
-
-def test_a_warning_names_the_line_of_the_user(monkeypatch):
-    """The shared boundary adds a call between the user and the function: the warning must skip it."""
-    monkeypatch.setattr("wellkit._warnings._warned", set())
-    january = clock.MonthlyReport(JAN, date(2024, 2, 1), date(2024, 2, 1), 310, 31)
-    options = d.DuongRateOptions(origin=date(2023, 12, 1), anchor=date(2024, 2, 1), rate_bounds_bbl_day=(1, 100),
-                                 a_bounds=(.1, 10), m_bounds=(1.01, 2), method="ordinary")
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        d.compare_monthly_rate_curves([january], history_start=JAN, test_start=date(2024, 2, 1),
-                                      test_stop=date(2024, 3, 1),
-                                      candidates=[d.DuongRateCandidate(label="duong", options=options)])
-    assert {item.filename for item in caught} == {__file__}
