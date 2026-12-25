@@ -11,7 +11,7 @@ from typing import get_args, get_type_hints
 
 import pytest
 
-from wellkit import WellkitError, _removed, call, dumps, loads
+from wellkit import WellkitError, __version__, _removed, call, dumps, loads
 from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
 from wellkit._registry import OPERATIONS, _full, records
@@ -136,6 +136,8 @@ def test_call_answers_the_former_experimental_options(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
+    # The reply was saved by an earlier version. Only the version it names may differ.
+    saved = saved | {"reply": saved["reply"] | {"wellkit": __version__}}
     reply = call(name, request)
     assert reply == call(name, saved["request"])
     if index in CHANGED_SINCE:
