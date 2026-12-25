@@ -84,6 +84,7 @@ _FORECAST_MEMBERS = {
     "fitted": "source",
     "notice": "source and diagnostics",
     "starting_rate_range": "method",
+    "kept_fixed_fit_reason": "diagnostics, which has 'kept_fixed_fit' when the recommended curve was kept",
 }
 
 

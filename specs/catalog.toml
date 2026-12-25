@@ -168,7 +168,6 @@ schema = 1
 [stability.exports]
 
 [stability.members]
-"production.MonthlyFallbackForecast.kept_fixed_fit_reason" = "experimental"
 
 [stability.options]
 # end generated stability

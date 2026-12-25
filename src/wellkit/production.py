@@ -34,7 +34,7 @@ from ._removed import refuse_removed_member as _refuse_removed_member
 from ._removed import refuse_removed_method as _refuse_removed_method
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
 from ._validation import _iterable, point_out, shown
-from ._warnings import _experimental_property, _mark_tiers
+from ._warnings import _mark_tiers
 
 __stability__ = "stable"
 
@@ -649,7 +649,7 @@ class MonthlyFallbackForecast:
     without one. They do not carry the date of age zero.
 
     The record does not say how wrong the forecast can be. The fields are stable. The wording of
-    ``fit_failure_message`` is not. ``kept_fixed_fit_reason`` is experimental and stays out of JSON.
+    ``fit_failure_message`` is not.
     """
 
     as_of: date
@@ -675,12 +675,6 @@ class MonthlyFallbackForecast:
 
     def __getattr__(self, name: str) -> NoReturn:
         _refuse_removed_member(name)
-
-    @_experimental_property
-    def kept_fixed_fit_reason(self) -> str | None:
-        """Experimental. Why the lease-scaled fit was not used. A result loaded from JSON keeps only the code."""
-        return self._kept_fixed_fit_reason
-
 
 @_refuses_removed_arguments("production.forecast_monthly_with_fallback")
 def forecast_monthly_with_fallback(

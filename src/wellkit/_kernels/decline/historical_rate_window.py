@@ -435,7 +435,6 @@ def fit(reports, *, history_start, cutoff, options, b=None, b_bounds=None, windo
         "window_stop": stop.isoformat() if stop else None,
         "requested_window_start": left.isoformat(), "requested_window_stop": right.isoformat(),
         "age_window_days": list(age_window) if age_window is not None else None,
-        "proposed_start": None,  # The error of a stable fit has always had this key.
         "exclusions": [[month.isoformat(), why] for month, why in exclusions],
         "required": required, "retained": len(rows),
     }

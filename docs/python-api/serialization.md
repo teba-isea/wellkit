@@ -4,8 +4,7 @@ Use `wellkit.to_dict` and `wellkit.from_dict` to store and restore public
 records from stable operations. Those functions continue to accept Python values and return their documented
 Python types. The codec also handles tuples, lists, string-keyed dictionaries,
 JSON scalars, dates, datetimes, decimals and fractions.
-`SegmentedTHM` and its terminals can be stored. `production.MonthlyFallbackForecast` is stored without its
-experimental member `kept_fixed_fit_reason`.
+`SegmentedTHM` and its terminals can be stored.
 
 ```python
 from datetime import date

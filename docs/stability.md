@@ -130,7 +130,7 @@ release. Importing them emits no stability warnings.
 - **New values can appear** in `method`, `source` and `diagnostics`. Handle a value that you do not know.
   The wording of `fit_failure_message` can change.
 
-The member `kept_fixed_fit_reason` is experimental and stays out of the result of `wellkit.call`.
+The member `kept_fixed_fit_reason` was removed: `diagnostics` has `kept_fixed_fit` when the recommended curve was kept.
 [What was measured and where the default is weak](production-methods.md#which-monthly-forecast-to-use).
 
 ## Experimental modules
@@ -148,7 +148,6 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 <!-- begin generated tiers: run python docs/render_stability.py -->
 | API | Scope |
 | --- | --- |
-| `wellkit.production.MonthlyFallbackForecast.kept_fixed_fit_reason` | Entire member |
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable

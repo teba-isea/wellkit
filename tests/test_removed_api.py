@@ -151,7 +151,7 @@ def test_a_removed_option_is_refused_with_its_replacement(field, replacement, ru
     assert replacement in str(error.value)
 
 
-@pytest.mark.parametrize("member", ["detail", "fitted", "starting_rate_range", "notice"])
+@pytest.mark.parametrize("member", ["detail", "fitted", "starting_rate_range", "notice", "kept_fixed_fit_reason"])
 def test_the_forecast_has_no_removed_member(member):
     assert not hasattr(fallback(), member)
 

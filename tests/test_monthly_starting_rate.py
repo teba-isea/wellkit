@@ -51,7 +51,7 @@ def change_second_fit(monkeypatch, change):
 def assert_kept_first_fit(result, first, reason):
     """The volumes and the curve of Recipe P, with the code that says why they are here."""
     assert (result.source, result.method, result.diagnostics) == ("fit", "lease_scaled", ("kept_fixed_fit",))
-    assert result.kept_fixed_fit_reason == reason
+    assert result._kept_fixed_fit_reason == reason
     assert result.fit_failure_code is None
     assert [(row.month_end, row.volume_bbl) for row in result.forecast] == [
         (row.month_end, row.volume_bbl) for row in first.forecast]
@@ -64,7 +64,7 @@ def test_missing_month_in_a_very_large_well_uses_the_fallback():
     result = forecast(history)
     assert (result.source, result.fit_failure_code) == ("assumed_decline", "missing_month")
     assert result.curve_parameters == ()
-    assert result.kept_fixed_fit_reason is None
+    assert result._kept_fixed_fit_reason is None
 
 
 def test_the_starting_rate_range_follows_the_highest_reported_rate(monkeypatch):
@@ -111,7 +111,7 @@ def test_a_refused_first_fit_uses_the_fallback(monkeypatch, code):
     assert result.source == "last_rate"
     assert result.forecast == (production.ScenarioVolume(date(2024, 4, 30), 600),)
     assert result.diagnostics == ()
-    assert result.kept_fixed_fit_reason is None
+    assert result._kept_fixed_fit_reason is None
     assert result.fit_failure_code == code
 
 
@@ -154,7 +154,7 @@ def test_a_second_fit_with_a_negative_volume_is_not_used(monkeypatch, volume):
     if volume == -1:
         assert_kept_first_fit(result, *first, "invalid_forecast")
     else:
-        assert (result.diagnostics, result.kept_fixed_fit_reason) == ((), None)
+        assert (result.diagnostics, result._kept_fixed_fit_reason) == ((), None)
         assert result.forecast[0].volume_bbl == 0
 
 
