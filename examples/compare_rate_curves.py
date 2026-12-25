@@ -21,10 +21,6 @@ def main():
     bounds = dict(rate_bounds_bbl_day=(10, 1000), decline_bounds_per_day=(0, 0.03))
     transformed = decline.TransformedRateOptions(method="ordinary", **bounds)
     raw = decline.RateTimeOptions(**bounds)
-    duong = decline.DuongRateOptions(
-        origin=date(2022, 12, 1), anchor=start, a_bounds=(0.1, 10), m_bounds=(1.01, 2),
-        rate_bounds_bbl_day=(10, 3000), method="ordinary",
-    )
     wide_bounds = decline.TransformedRateOptions(
         method="ordinary", rate_bounds_bbl_day=(0.001, 50_000), decline_bounds_per_day=(0, 0.3),
     )
@@ -37,7 +33,6 @@ def main():
             decline.ArpsRateCandidate(label="Exponential", options=transformed, b=0),
             decline.ArpsRateCandidate(label="Harmonic", options=raw, b=1),
             decline.ArpsRateCandidate(label="Hyperbolic", options=transformed, b=0.5),
-            decline.DuongRateCandidate(label="Duong", options=duong),
             decline.ArpsRateCandidate(label="Exponential with low rate bounds", options=low_bounds, b=0),
             decline.ArpsRateCandidate(label="Reciprocal with wide bounds", options=wide_bounds, b=1),
         ),
@@ -50,8 +45,7 @@ def main():
             continue
         errors, = outcome.errors
         fit = outcome.fit
-        fitted = fit.weighted_rmse_bbl_day if outcome.family == "duong" else fit.rmse_bbl_day
-        print(f"{outcome.label} | {fitted:.2f} | {errors.rmse:.2f} | {errors.mean_error:.2f}")
+        print(f"{outcome.label} | {fit.rmse_bbl_day:.2f} | {errors.rmse:.2f} | {errors.mean_error:.2f}")
 
 
 if __name__ == "__main__":

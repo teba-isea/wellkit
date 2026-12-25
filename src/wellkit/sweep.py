@@ -20,12 +20,13 @@ from ._kernels.patterns.weighted_allocation import (
 )
 from ._kernels.patterns.weighted_allocation import isolated_radial_partition as _partition
 from ._validation import _iterable, shown
-from ._warnings import _warn_experimental, _warn_on_experimental_exports
+from ._removed import refuse_removed_attribute as _refuse_removed_attribute
+from ._warnings import _warn_on_experimental_exports
 
 __stability__ = "stable"
 
 __all__ = [
-    "RadialWell", "WellField", "PermeabilityTensor", "Isotropic", "Anisotropic",
+    "RadialWell", "WellField", "PermeabilityTensor", "Isotropic",
     "TraceControls", "TimingControls",
     "trace", "StreamlineTrace", "StreamlineResult", "Streamline",
     "fronts", "SweepFronts", "TimedLine", "MultiwellModel", "PathTiming", "TimedPath", "TimedPoint",
@@ -73,20 +74,6 @@ class Isotropic:
 
 
 @dataclass(frozen=True, kw_only=True)
-class Anisotropic:
-    """Homogeneous SPD permeability; tracing runs in its metric frame about ``origin``."""
-
-    tensor: PermeabilityTensor
-    origin: tuple[float, float]
-
-    def __post_init__(self):
-        if type(self.tensor) is not PermeabilityTensor:
-            _reject("invalid_tensor", f"tensor = {shown(self.tensor)}. Expected a PermeabilityTensor",
-                    "tensor")
-        object.__setattr__(self, "origin", self.tensor.to_physical((0, 0), origin=self.origin))
-
-
-@dataclass(frozen=True, kw_only=True)
 class TraceControls:
     """Fixed-step Euler tracing controls.
 
@@ -119,17 +106,9 @@ class TimingControls:
     minimum_forward_cosine: float
 
 
-def _frame(permeability):
-    if type(permeability) is Isotropic:
-        return _IDENTITY, (0.0, 0.0)
-    if type(permeability) is Anisotropic:
-        return permeability.tensor, permeability.origin
-    _reject("invalid_field",
-          f"permeability = {shown(permeability)}. Expected Isotropic() or Anisotropic(tensor=..., "
-          f"origin=...)", "permeability")
-
-
-_ANISOTROPIC = "Anisotropic permeability is experimental and may change in any minor release."
+def _require_isotropic(permeability):
+    if type(permeability) is not Isotropic:
+        _reject("invalid_field", f"permeability = {shown(permeability)}. Expected Isotropic()", "permeability")
 
 
 def _field(value):
@@ -145,18 +124,16 @@ def _controls(value, kind, name):
     return vars(value)
 
 
-def trace(well_field: WellField, *, permeability: Isotropic | Anisotropic, controls: TraceControls,
+def trace(well_field: WellField, *, permeability: Isotropic, controls: TraceControls,
           cancel: Callable[[], bool] | None = None) -> StreamlineTrace:
     """Trace streamlines seeded around every positive-rate well of a signed radial field."""
-    if type(permeability) is Anisotropic:
-        _warn_experimental(_ANISOTROPIC, once="wellkit.sweep.Anisotropic")
     units = _field(well_field)
-    tensor, origin = _frame(permeability)
-    return trace_anisotropic(well_field.wells, tensor=tensor, origin=origin, cancel=cancel,
+    _require_isotropic(permeability)
+    return trace_anisotropic(well_field.wells, tensor=_IDENTITY, origin=(0.0, 0.0), cancel=cancel,
                              **units, **_controls(controls, TraceControls, "controls"))
 
 
-def fronts(well_field: WellField, times: Iterable[float], *, permeability: Isotropic | Anisotropic,
+def fronts(well_field: WellField, times: Iterable[float], *, permeability: Isotropic,
            thickness: float, porosity: float, time_unit: str, controls: TraceControls,
            timing_controls: TimingControls,
            cancel: Callable[[], bool] | None = None) -> SweepFronts:
@@ -165,11 +142,9 @@ def fronts(well_field: WellField, times: Iterable[float], *, permeability: Isotr
     ``thickness`` is in the field's ``length_unit``; ``times`` are in ``time_unit``.
     The pipeline accepts m, day and m3/day.
     """
-    if type(permeability) is Anisotropic:
-        _warn_experimental(_ANISOTROPIC, once="wellkit.sweep.Anisotropic")
     units = _field(well_field)
-    tensor, origin = _frame(permeability)
-    return anisotropic_fronts(well_field.wells, times, tensor=tensor, origin=origin,
+    _require_isotropic(permeability)
+    return anisotropic_fronts(well_field.wells, times, tensor=_IDENTITY, origin=(0.0, 0.0),
                               thickness=thickness, porosity=porosity, time_unit=time_unit, **units,
                               trace_settings=_controls(controls, TraceControls, "controls"),
                               integration_settings=_controls(timing_controls, TimingControls,
@@ -244,3 +219,7 @@ def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[
 
 
 _warn_on_experimental_exports(__name__)
+
+
+def __getattr__(name):
+    _refuse_removed_attribute(__name__, name)

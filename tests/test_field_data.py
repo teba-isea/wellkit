@@ -3,7 +3,6 @@
 from dataclasses import replace
 from datetime import date, timedelta
 import re
-import warnings
 
 import numpy as np
 import pytest
@@ -27,9 +26,6 @@ def _reports(count=30, *, released=None, volume=lambda i: 3000 / (1 + 0.05 * i),
 
 
 OPTIONS = decline.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.05))
-DUONG = decline.DuongRateOptions(origin=date(2019, 12, 1), anchor=date(2020, 2, 1),
-                                 rate_bounds_bbl_day=(1, 1000), a_bounds=(0.1, 10),
-                                 m_bounds=(1.01, 2), method="ordinary")
 PERIODS = [series.Period(_month(i), _month(i + 1)) for i in range(24)]
 
 
@@ -43,13 +39,6 @@ def _transformed(reports, **more):
         method="ordinary", rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, 0.05))
     return decline.fit_monthly_rate_window(reports, history_start=FIRST, cutoff=_month(24), b=0.5,
                                            options=options, **more)
-
-
-def _duong(reports, **more):
-    with warnings.catch_warnings():  # Duong fits are experimental
-        warnings.simplefilter("ignore")
-        return decline.fit_monthly_rate_duong(reports, history_start=FIRST, cutoff=_month(24),
-                                              options=DUONG, **more)
 
 
 def _interval_reports(reports):
@@ -67,7 +56,7 @@ def _interval_history(reports, **more):
                                           cutoff=_month(24), **more)
 
 
-FITS = [_fit, _transformed, _duong, _interval]
+FITS = [_fit, _transformed, _interval]
 
 
 @pytest.mark.parametrize("fit", FITS)

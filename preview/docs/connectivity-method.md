@@ -1,8 +1,10 @@
 # connectivity-crm
 
+**Not in wellkit because** it was checked only against simulated fields. **It would come back with** the field measurements named in the [guide](connectivity.md).
+
 ## Status and scope
 
-The contract is experimental and implemented as `connectivity.fit_connectivity`. It is experimental
+The contract is implemented as `wellkit_preview.connectivity.fit_connectivity`. It is not in Wellkit
 for two reasons. The limits, the refusal thresholds and the joint fit are Wellkit's choices, checked
 only on simulated fields. No open case was found that prints both the rate history and the fitted
 answer.
@@ -135,7 +137,7 @@ All are `WellkitError` with a code, a field and, where a number is at fault, its
 
 ## Cases and acceptance
 
-[Cases](cases/connectivity-crm.json) holds:
+[Cases](../specs/cases/connectivity-crm.json) holds:
 
 - An exact case of two injectors and one producer. Its rates come from the closed form above in
   `Decimal` arithmetic, not from the code under test.
@@ -170,7 +172,7 @@ injectors I01, I03, I04 and I05.
 
 [evaluate_connectivity.py](../evaluation/evaluate_connectivity.py) measures the limits against the
 steady-state connectivities of the simulator, never against a capacitance-resistance model. The
-[guide](../docs/python-api/connectivity.md) gives the results.
+[guide](connectivity.md) gives the results.
 
 ## Sources and decisions
 

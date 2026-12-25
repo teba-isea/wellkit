@@ -28,9 +28,23 @@ _STATISTICAL = (*(f"statistical_decline.{name}" for name in (
         "BatchResult", "Group", "GroupMonth", "GroupResult", "MedianPrior", "WellInput", "WellResult",
         "forecast_batch")))
 # Public functions and records that moved to the wellkit-preview package, under the same names.
-MOVED = ("fluids.HeavyOilState", "fluids.heavy_oil")
+MOVED = (
+    *(f"decline.{name}" for name in ("DuongRateCandidate", "DuongRateFit", "DuongRateOptions",
+                                     "fit_monthly_rate_duong")),
+    "fluids.HeavyOilState", "fluids.heavy_oil",
+    *(f"pcp.{name}" for name in ("CurveBalance", "OperatingCheck", "ReadingEffect", "operating_check")),
+    *(f"production_clock.{name}" for name in ("HistoryEstimate", "HistoryInterpolation", "InterpolatedHistoryRow",
+                                              "interpolate_monthly_history")),
+    "sweep.Anisotropic",
+    *(f"tubing.{name}" for name in ("GasFluidPoint", "GasProfilePoint", "GasTubingPressure",
+                                    "gas_tubing_pressure")),
+)
 # Modules that only say where their content went. Importing one raises ImportError.
-MODULES = ("statistical_batch",)
+MODULES = ("connectivity", "statistical_batch")
+_CONNECTIVITY = tuple(f"connectivity.{name}" for name in (
+    "ConnectivityFit", "HoldoutError", "Injector", "PairConnectivity", "Producer", "ProducerFit",
+    "fit_connectivity"))
+MOVED += _CONNECTIVITY
 _CONSENSUS = dict.fromkeys(("consensus_indices", "trials_attempted", "hypotheses_solved"), _SOFT_L1)
 
 # Full name of a public function or record -> its replacement.
@@ -51,7 +65,6 @@ NAMES = {
 ARGUMENTS = {
     _FALLBACK: {"starting_rate_range": "method='lease_scaled'"},
     "decline.fit_monthly_rate_window": {"b_grid": _BOUNDS, "start_rule": _START},
-    "decline.fit_monthly_rate_duong": {"start_rule": _START},
     "decline.compare_monthly_rate_curves": {"start_rule": _START},
     "decline.ArpsRateCandidate": {"b_grid": _BOUNDS},
     "decline.RateTimeOptions": {"ransac": _SOFT_L1},
@@ -80,6 +93,11 @@ def removed(what: str, replacement: str, *, field: str | None = None) -> Wellkit
 
 def _moved(full: str) -> str:
     return f"wellkit.{full} moved to wellkit_preview.{full}, in the separate wellkit-preview package"
+
+
+def refuse_moved_duong_candidate(field: str) -> NoReturn:
+    raise WellkitError(f"{_moved('decline.DuongRateCandidate')}. Compare it with "
+                       "wellkit_preview.decline.compare_monthly_rate_curves", code="removed_api", field=field)
 
 
 def refuse_removed_name(name: object) -> None:

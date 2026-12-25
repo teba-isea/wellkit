@@ -156,47 +156,21 @@ schema = 1
 "patterns" = "stable"
 "multiphase" = "stable"
 "ratio_fit" = "stable"
-"production_clock" = "experimental"
+"production_clock" = "stable"
 "statistical_decline" = "stable"
 "well" = "stable"
 "tubing" = "stable"
 "diagnostics" = "stable"
 "pcp" = "stable"
 "diluent" = "stable"
-"connectivity" = "experimental"
 "waterflood" = "stable"
 
 [stability.exports]
-"decline.DuongRateCandidate" = "experimental"
-"decline.DuongRateFit" = "experimental"
-"decline.DuongRateOptions" = "experimental"
-"decline.fit_monthly_rate_duong" = "experimental"
-"sweep.Anisotropic" = "experimental"
-"production_clock.ForecastClock" = "stable"
-"production_clock.Interruption" = "stable"
-"production_clock.IntervalHistoryRow" = "stable"
-"production_clock.IntervalReport" = "stable"
-"production_clock.MonthlyAvailability" = "stable"
-"production_clock.MonthlyHistoryRow" = "stable"
-"production_clock.MonthlyReport" = "stable"
-"production_clock.prepare_interval_history" = "stable"
-"production_clock.prepare_monthly_history" = "stable"
-"tubing.GasFluidPoint" = "experimental"
-"tubing.GasProfilePoint" = "experimental"
-"tubing.GasTubingPressure" = "experimental"
-"tubing.gas_tubing_pressure" = "experimental"
-"pcp.CurveBalance" = "experimental"
-"pcp.OperatingCheck" = "experimental"
-"pcp.ReadingEffect" = "experimental"
-"pcp.operating_check" = "experimental"
 
 [stability.members]
 "production.MonthlyFallbackForecast.kept_fixed_fit_reason" = "experimental"
 
 [stability.options]
-"decline.compare_monthly_rate_curves" = ["With `DuongRateCandidate`"]
-"sweep.fronts" = ["With `Anisotropic`"]
-"sweep.trace" = ["With `Anisotropic`"]
 # end generated stability
 
 [superseded]
@@ -294,7 +268,7 @@ contracts = ["production-clock", "multiphase-continuous"]
 [workflows.monthly_history_preparation]
 purpose = "Separate issue-time monthly history from later measured validation targets"
 example = "examples/monthly_history.py"
-routes = ["production_clock.prepare_monthly_history", "production_clock.interpolate_monthly_history"]
+routes = ["production_clock.prepare_monthly_history"]
 contracts = ["monthly-history-preparation"]
 
 [workflows.historical_rate_window]
@@ -314,12 +288,6 @@ purpose = "Fit release-isolated monthly active rates with certified logarithmic,
 example = "examples/compare_rate_curves.py"
 routes = ["decline.fit_monthly_rate_window"]
 contracts = ["transformed-monthly-rate"]
-
-[workflows.duong-rate-fit]
-purpose = "Fit an anchored Duong curve to release-isolated monthly active rates"
-example = "examples/compare_rate_curves.py"
-routes = ["decline.fit_monthly_rate_duong"]
-contracts = ["duong-rate-fit"]
 
 [workflows.rate-curve-comparison]
 purpose = "Score declared decline curves on common reserved months"
@@ -481,7 +449,7 @@ contracts = ["well-inflow"]
 [workflows.tubing_operating_point]
 purpose = "Pressure along the production tubing, and where the well and its pump balance it"
 example = "examples/tubing_operating_point.py"
-routes = ["tubing.Station", "tubing.TubingSection", "tubing.FluidPoint", "tubing.tubing_pressure", "tubing.gas_tubing_pressure", "tubing.OutflowPoint", "tubing.PumpPoint", "tubing.inflow_corners", "tubing.operating_points"]
+routes = ["tubing.Station", "tubing.TubingSection", "tubing.FluidPoint", "tubing.tubing_pressure", "tubing.OutflowPoint", "tubing.PumpPoint", "tubing.inflow_corners", "tubing.operating_points"]
 contracts = ["tubing-flow"]
 
 [workflows.water_diagnostics]
@@ -493,14 +461,8 @@ contracts = ["chan-water-oil-ratio", "hall-plot"]
 [workflows.pcp_performance]
 purpose = "How a progressing cavity pump performs against its displacement and curve"
 example = "examples/pcp_performance.py"
-routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load", "pcp.operating_check"]
+routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load"]
 contracts = ["pcp-performance"]
-
-[workflows.connectivity]
-purpose = "Which injectors support which producers, from injection and production history"
-example = "examples/connectivity.py"
-routes = ["connectivity.fit_connectivity", "connectivity.Injector", "connectivity.Producer"]
-contracts = ["connectivity-crm"]
 
 [workflows.linear-waterflood]
 purpose = "Front, breakthrough, recovery and water cut of a linear waterflood"
@@ -687,10 +649,8 @@ routes = [
 ]
 contracts = [
     "pattern-streamlines",
-    "pattern-anisotropy",
     "pattern-multiwell-time",
     "pattern-fronts",
-    "pattern-anisotropic-fronts",
     "pattern-travel-time",
     "pattern-sweep-allocation",
     "pattern-weighted-allocation",

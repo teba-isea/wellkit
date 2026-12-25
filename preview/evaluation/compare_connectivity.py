@@ -1,4 +1,4 @@
-"""Compare wellkit.connectivity with pywaterflood and pyResToolbox on the same cases.
+"""Compare wellkit_preview.connectivity with pywaterflood and pyResToolbox on the same cases.
 
 Run it in an environment that has Wellkit and the two libraries, which Wellkit does not
 depend on:
@@ -19,8 +19,8 @@ from pywaterflood import CRM
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evaluate_connectivity import DAYS, case, fit, fitted_values
-from wellkit._kernels.connectivity import responses
-from wellkit.connectivity import Injector, Producer, fit_connectivity
+from wellkit_preview._kernels.connectivity import responses
+from wellkit_preview.connectivity import Injector, Producer, fit_connectivity
 
 PERIODS, HELD_OUT = 100, 20
 

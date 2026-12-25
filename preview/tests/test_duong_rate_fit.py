@@ -1,13 +1,11 @@
 from dataclasses import replace
 from datetime import date
 from math import exp
-from warnings import catch_warnings, simplefilter
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError
-from wellkit._kernels.decline.duong_rate_fit import DuongRateOptions, fit
-from wellkit._kernels.decline.historical_rate_window import FitStart
+from wellkit import WellkitError
+from wellkit_preview._kernels.duong import DuongRateOptions, FitStart, fit
 from wellkit.production_clock import MonthlyReport
 
 
@@ -27,12 +25,10 @@ def test_exact_bound_and_fractional_midpoints():
         age = (begin - START).days + days / 2
         rate = 900 * (age / 100)**-1.25 * exp(1.5 / -0.25 * (age**-0.25 - 100**-0.25))
         reports.append(MonthlyReport(begin, end, end, days * rate, days))
-    with catch_warnings():
-        simplefilter("error", ExperimentalWarning)
-        result = fit(
-            reports, history_start=START, cutoff=end, options=OPTIONS,
-            primary=FitStart(method="dogbox", initial=(900, 1.5, 1.25)),
-        )
+    result = fit(
+        reports, history_start=START, cutoff=end, options=OPTIONS,
+        primary=FitStart(method="dogbox", initial=(900, 1.5, 1.25)),
+    )
     assert result.model.q_anchor_bbl_day == pytest.approx(900)
     assert result.model.a == pytest.approx(1.5)
     assert result.model.m == pytest.approx(1.25)

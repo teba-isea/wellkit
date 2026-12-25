@@ -4,7 +4,7 @@
 
 `wellkit.tubing` is stable for liquid, in Python and `wellkit.call`. It integrates the steady pressure of liquid from the wellhead down to the end of the production tubing, and finds the rates where the inflow of `wellkit.well` and an optional pump balance that tubing. It does not cover gas lift, submersible or progressing cavity pump design, rod torque, surface lines, transient flow, downhill flow or injection. It recommends nothing.
 
-Flow with free gas is experimental. It has its own function, `gas_tubing_pressure`, and its own records `GasFluidPoint`, `GasProfilePoint` and `GasTubingPressure`, only in Python: `wellkit.call` and JSON refuse them. It is not stable because the ranges where its correlation was compared with measurements come from separate sets of data, and in tubing of common size one measured well supports it. No readable measurement of heavy oil with free gas in a vertical pipe was found, and it is refused there. Measured pressures in tubing of 2 to 4 in, with oil and gas, their fluid properties and temperatures, would promote it.
+Flow with free gas is in `wellkit-preview`. It has its own function, `gas_tubing_pressure`, and its own records `GasFluidPoint`, `GasProfilePoint` and `GasTubingPressure`. It is not in Wellkit because the ranges where its correlation was compared with measurements come from separate sets of data, and in tubing of common size one measured well supports it. No readable measurement of heavy oil with free gas in a vertical pipe was found, and it is refused there. Measured pressures in tubing of 2 to 4 in, with oil and gas, their fluid properties and temperatures, would bring it back.
 
 `tubing_pressure` cannot tell whether a well has free gas. Its fluid has no field for it. The caller compares the profile with the bubblepoint.
 
@@ -41,7 +41,7 @@ f * Re = 64 * (1 - K)^2 * ln(1/K) / ((1 + K^2) * ln(1/K) - (1 - K^2))
 
 Above a Reynolds number of 2100 a well with rods is rejected. The equation takes a smooth rod at rest in the centre. Couplings and centralizers add friction. A rod lying on the wall lowers it. Rotation is not included.
 
-### Liquid with gas, experimental
+### Liquid with gas, preview
 
 Beggs and Brill (1973), uphill or horizontal, with its acceleration term and without the later factors of Payne or Palmer. The pattern that it returns is the horizontal pattern, a step of the method. Its friction uses the factor above with the no-slip Reynolds number, so the transition rule applies there too. Gas around rods is rejected. A state where the acceleration term has no finite value is rejected as critical flow.
 
@@ -62,7 +62,7 @@ Two more places inside the ranges are named, because the measured error was larg
 
 ### Fluid between grid points
 
-Properties are linear in temperature and pressure, with viscosity linear in its logarithm. In the experimental function, free gas times pressure and gas density over pressure are the interpolated quantities, because both are constant in an ideal gas. Nothing is extrapolated.
+Properties are linear in temperature and pressure, with viscosity linear in its logarithm. In the preview function, free gas times pressure and gas density over pressure are the interpolated quantities, because both are constant in an ideal gas. Nothing is extrapolated.
 
 ### Integration
 
@@ -92,13 +92,13 @@ The declared range solves every combination of the nominal inflow and its altern
 
 ## Rejections
 
-`annulus_not_laminar`, `fluid_outside_grid`, `incomplete_fluid_grid`, `invalid_fluid`, `invalid_inflow`, `invalid_outflow`, `invalid_pressure`, `invalid_pump`, `invalid_rate`, `invalid_section`, `invalid_station`, `invalid_test`, `invalid_tolerance`, `no_common_rates`, `numeric_range`, `step_not_converged`. The experimental function adds `critical_flow`, `gas_properties_required`, `gas_with_rods` and `outside_gas_evidence`. Each carries the field, and the value, unit and limit where they apply. `inflow_corners` can also raise the rejections of `well.calibrate_inflow`.
+`annulus_not_laminar`, `fluid_outside_grid`, `incomplete_fluid_grid`, `invalid_fluid`, `invalid_inflow`, `invalid_outflow`, `invalid_pressure`, `invalid_pump`, `invalid_rate`, `invalid_section`, `invalid_station`, `invalid_test`, `invalid_tolerance`, `no_common_rates`, `numeric_range`, `step_not_converged`. The preview function adds `critical_flow`, `gas_properties_required`, `gas_with_rods` and `outside_gas_evidence`. Each carries the field, and the value, unit and limit where they apply. `inflow_corners` can also raise the rejections of `well.calibrate_inflow`.
 
 ## Cases and acceptance
 
 [Published cases](cases/tubing-flow.json) hold printed inputs, answers and measurements, and the reason for each tolerance. [The tests](../tests/test_tubing.py) run them, with constructed curves whose crossings are known by hand. [The evaluation](../evaluation/evaluate_tubing_flow.py) measures the errors below, with `--wells 250` for the step. [The acceptance cases](../evaluation/evaluate_tubing_promotion.py) of the stable functions go through `wellkit.call` and JSON, and check that gas is refused there.
 
-The rows with gas measure the experimental function and support no stable result. The natural flow example does not use it: its outflow is the printed curve, as a user would supply it, and `operating_points` calculates no pressure along that tubing.
+The rows with gas measure the preview function and support no stable result. The natural flow example does not use it: its outflow is the printed curve, as a user would supply it, and `operating_points` calculates no pressure along that tubing.
 
 | Case | Result |
 | --- | --- |

@@ -16,14 +16,13 @@ Each public module declares its tier in `__stability__`.
 | `wellkit.patterns` | stable |
 | `wellkit.multiphase` | stable |
 | `wellkit.ratio_fit` | stable |
-| `wellkit.production_clock` | experimental |
+| `wellkit.production_clock` | stable |
 | `wellkit.statistical_decline` | stable |
 | `wellkit.well` | stable |
 | `wellkit.tubing` | stable |
 | `wellkit.diagnostics` | stable |
 | `wellkit.pcp` | stable |
 | `wellkit.diluent` | stable |
-| `wellkit.connectivity` | experimental |
 | `wellkit.waterflood` | stable |
 <!-- end generated modules -->
 
@@ -150,31 +149,6 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | API | Scope |
 | --- | --- |
 | `wellkit.production.MonthlyFallbackForecast.kept_fixed_fit_reason` | Entire member |
-| `wellkit.decline.DuongRateCandidate` | Entire export |
-| `wellkit.decline.DuongRateFit` | Entire export |
-| `wellkit.decline.DuongRateOptions` | Entire export |
-| `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
-| `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.sweep.Anisotropic` | Entire export |
-| `wellkit.sweep.fronts` | With `Anisotropic` |
-| `wellkit.sweep.trace` | With `Anisotropic` |
-| `wellkit.production_clock.ForecastClock` | Stable export |
-| `wellkit.production_clock.Interruption` | Stable export |
-| `wellkit.production_clock.IntervalHistoryRow` | Stable export |
-| `wellkit.production_clock.IntervalReport` | Stable export |
-| `wellkit.production_clock.MonthlyAvailability` | Stable export |
-| `wellkit.production_clock.MonthlyHistoryRow` | Stable export |
-| `wellkit.production_clock.MonthlyReport` | Stable export |
-| `wellkit.production_clock.prepare_interval_history` | Stable export |
-| `wellkit.production_clock.prepare_monthly_history` | Stable export |
-| `wellkit.tubing.GasFluidPoint` | Entire export |
-| `wellkit.tubing.GasProfilePoint` | Entire export |
-| `wellkit.tubing.GasTubingPressure` | Entire export |
-| `wellkit.tubing.gas_tubing_pressure` | Entire export |
-| `wellkit.pcp.CurveBalance` | Entire export |
-| `wellkit.pcp.OperatingCheck` | Entire export |
-| `wellkit.pcp.ReadingEffect` | Entire export |
-| `wellkit.pcp.operating_check` | Entire export |
 <!-- end generated tiers -->
 
 `reservoir.productivity`, `reservoir.forecast` and `reservoir.fit` are stable

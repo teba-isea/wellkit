@@ -64,39 +64,6 @@ def _kind(value):
     return value.get("type") if type(value) is dict else None
 
 
-def _record(fields, *records, scope, decoded=False):
-    """Refuse the named records in any of the fields. A dot enters the field of a record."""
-    def find(request):
-        for path in fields:
-            first, *rest = path.split(".")
-            value = request.get(first)
-            for name in rest:
-                value = _data(value).get(name)
-            if _kind(value) in records:
-                return path, _kind(value).rpartition(".")[2]
-        return None
-
-    return Option(scope, find, records, decoded=decoded)
-
-
-def _candidates(request):
-    candidates = request.get("candidates")
-    return enumerate(candidates if type(candidates) is list else ())
-
-
-def _duong_candidate(request):
-    return next(((f"candidates[{index}]", "DuongRateCandidate") for index, candidate in _candidates(request)
-                 if _kind(candidate) == "decline.DuongRateCandidate"), None)
-
-
-_DUONG_CANDIDATE = Option("With `DuongRateCandidate`", _duong_candidate, (
-    "decline.DuongRateCandidate", "decline.DuongRateFit", "decline.DuongRateOptions"))
-_ANISOTROPIC = _record(("permeability",), "sweep.Anisotropic", scope="With `Anisotropic`",
-                       decoded=True)
-
-# Experimental records that have a JSON form. A minor release may stop loading their files.
-SAVED_TRIALS = ("sweep.Anisotropic",)
-
 _MONTHLY_MODELS = ("decline.Exponential", "decline.WeightedExponential", "decline.Hyperbolic",
     "decline.FreeB")
 _MONTHLY_FITS = ("decline.MonthlyVolume", "decline.Arps", "decline.MonthlyFit",
@@ -135,7 +102,7 @@ OPERATIONS: dict[str, Operation] = {
         "Duong", "ErrorMeasures", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateCurveComparison", "RateCurveOutcome",
         "RateEvaluationMonth", "RatePrediction", "RateTimeOptions", "TransformedRateOptions",
-        "TransformedRateTrial", "production_clock.MonthlyReport", refuses=(_DUONG_CANDIDATE,), contract=2),
+        "TransformedRateTrial", "production_clock.MonthlyReport", contract=2),
     "decline.convert_decline": stable(),
     "decline.effective_to_nominal": stable(),
     "decline.eur_sensitivity": stable("Arps", "EURScenario", "EURSensitivity", "RatePoint",
@@ -148,8 +115,7 @@ OPERATIONS: dict[str, Operation] = {
     "decline.fit_late": stable("FreeBEvidence", "FreeBLateFit", "LateBDF", "LateFit", "LateFreeB",
         "RatePoint", "RateTimeFixedB", "RefinementControls"),
     "decline.fit_monthly": stable(*_MONTHLY_MODELS, *_MONTHLY_FITS),
-    "decline.fit_monthly_rate_duong": trial("Duong", "DuongRateFit", "DuongRateOptions",
-        "HistoricalRateAttempt", "HistoricalRateObservation"),
+
     "decline.fit_monthly_rate_window": stable("Arps", "FreeBEvidence", "HistoricalRateAttempt",
         "HistoricalRateObservation", "MonthlyRateFit", "RateTimeOptions", "TransformedRateOptions",
         "TransformedRateTrial", "production_clock.MonthlyReport", contract=2),
@@ -253,12 +219,11 @@ OPERATIONS: dict[str, Operation] = {
     "sweep.fronts": stable("Front", "FrontPosition", "FrontResult", "Isotropic", "MultiwellModel",
         "PathTiming", "PermeabilityTensor", "RadialWell", "Streamline", "StreamlineResult",
         "StreamlineTrace", "SweepFronts", "TimedLine", "TimedPath", "TimedPoint", "TimingControls",
-        "TraceControls", "WellField", refuses=(_ANISOTROPIC,)),
+        "TraceControls", "WellField"),
     "sweep.isolated_radial_partition": stable("Injector", "IsolatedRadialPartition", "SeedWeight"),
     "sweep.radial_travel_time": stable("RadialInjector", "RadialTravel"),
     "sweep.trace": stable("Isotropic", "PermeabilityTensor", "RadialWell", "Streamline",
-        "StreamlineResult", "StreamlineTrace", "TraceControls", "WellField",
-        refuses=(_ANISOTROPIC,)),
+        "StreamlineResult", "StreamlineTrace", "TraceControls", "WellField"),
     "patterns.aggregate_monthly": stable("Mean", "MonthlyAggregate", "MonthlyContribution",
         "PatternKey", "Selection", "Sum"),
     "patterns.allocate_monthly": stable("AllocatedVolume", "CompletionVolume", "Membership"),
@@ -297,8 +262,7 @@ OPERATIONS: dict[str, Operation] = {
         "RatioExclusion", "RatioFit", "decline.ForecastRow", "multiphase.GasMonthlyVolume",
         "multiphase.GasStandard", "multiphase.MonthlyRatio", "production.AvailabilityForecast",
         "production.MonthlyFallbackForecast", "production.MonthlyForecast", "production.ScenarioVolume"),
-    "production_clock.interpolate_monthly_history": trial("HistoryEstimate", "HistoryInterpolation",
-        "InterpolatedHistoryRow", "MonthlyHistoryRow"),
+
     "production_clock.prepare_interval_history": stable("IntervalHistoryRow", "IntervalReport",
         "series.Period"),
     "production_clock.prepare_monthly_history": stable("MonthlyHistoryRow", "MonthlyReport"),
@@ -307,8 +271,7 @@ OPERATIONS: dict[str, Operation] = {
     "well.annulus_pressure_two_levels": stable("AnnulusGas", "FluidLevel", "TwoLevelPressure"),
     "well.calibrate_inflow": stable("FittedTest", "Inflow", "WellTest"),
     "well.inflow_rate": stable("FittedTest", "Inflow", "InflowRate"),
-    "tubing.gas_tubing_pressure": trial("GasFluidPoint", "GasProfilePoint", "GasTubingPressure",
-        "Station", "TubingSection"),
+
     "tubing.inflow_corners": stable("well.FittedTest", "well.Inflow", "well.WellTest"),
     "tubing.operating_points": stable("Crossing", "OperatingPoints", "OperatingRange",
         "OutflowPoint", "PumpPoint", "well.FittedTest", "well.Inflow"),
@@ -320,8 +283,7 @@ OPERATIONS: dict[str, Operation] = {
     "diagnostics.hall_slope": stable("ExcludedPeriod", "HallPlot", "HallPoint", "HallSlope"),
     "pcp.curve_rate": stable("CurvePoint", "CurveRate", "PumpCurve"),
     "pcp.displacement_from_geometry": stable("PumpDisplacement"),
-    "pcp.operating_check": trial("CurveBalance", "CurvePoint", "CurveRate", "IntakeFluid",
-        "OperatingCheck", "PumpCurve", "ReadingEffect", "VolumetricEfficiency"),
+
     "pcp.pump_load": stable("PumpLoad"),
     "pcp.volumetric_efficiency": stable("IntakeFluid", "VolumetricEfficiency"),
     "diluent.blend_density": stable("BlendDensity"),
@@ -329,8 +291,7 @@ OPERATIONS: dict[str, Operation] = {
     "diluent.diluent_for_api": stable("BlendDensity", "DiluentForApi"),
     "diluent.diluent_for_viscosity": stable("DiluentForViscosity", "RuleFraction"),
     "diluent.net_crude": stable("ErrorPart", "NetCrude"),
-    "connectivity.fit_connectivity": trial("ConnectivityFit", "HoldoutError", "Injector",
-        "PairConnectivity", "Producer", "ProducerFit"),
+
     "waterflood.linear_waterflood": stable("FloodEstimate", "FloodPoint", "LinearWaterflood",
         "RelativePermeabilityPoint"),
 }
@@ -360,7 +321,7 @@ def tier_of(name: str) -> Tier | None:
 
 def saved_records() -> frozenset[str]:
     """Full names of the records with a JSON form."""
-    return records_of("stable").union(SAVED_TRIALS)
+    return records_of("stable")
 
 
 # Key of the field metadata that added_later returns.

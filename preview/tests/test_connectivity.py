@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from wellkit import WellkitError
-from wellkit.connectivity import Injector, Producer, fit_connectivity
+from wellkit_preview.connectivity import Injector, Producer, fit_connectivity
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "specs/cases/connectivity-crm.json").read_text(encoding="utf-8"))

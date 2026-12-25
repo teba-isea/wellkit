@@ -2,9 +2,7 @@
 
 from datetime import date
 
-from wellkit.production_clock import (
-    HistoryInterpolation, MonthlyReport, interpolate_monthly_history, prepare_monthly_history,
-)
+from wellkit.production_clock import MonthlyReport, prepare_monthly_history
 
 
 def main():
@@ -23,14 +21,8 @@ def main():
     # The closing month, as released one month after the issue date.
     validation = prepare_monthly_history(reports, start=issue, cutoff=stop)
 
-    # Gap filling is a separate, experimental step. Measured rows stay as they are.
-    february = interpolate_monthly_history(
-        training, interpolation=HistoryInterpolation(max_gap_months=1),
-    )[1]
-    estimate = february.estimate
-    print(f"{february.observed.month:%Y-%m} | {estimate.volume:g} estimated bbl | "
-          f"{february.observed.active_days:g} measured active days | "
-          f"anchors {estimate.anchor_months[0]:%Y-%m}, {estimate.anchor_months[1]:%Y-%m}")
+    february = training[1]
+    print(f"{february.month:%Y-%m} | {february.exclusion} | {february.active_days:g} measured active days")
 
     observed = validation[0]
     print(f"{observed.month:%Y-%m} | {observed.volume:g} measured bbl, released after the issue date")

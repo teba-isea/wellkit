@@ -8,15 +8,13 @@ from math import isfinite
 from typing import Literal
 
 from ..._errors import WellkitError
-from ..._removed import refuses_removed_arguments
+from ..._removed import refuse_moved_duong_candidate, refuses_removed_arguments
 from ..._validation import _iterable
-from ..._warnings import _warn_experimental
 from ..comparison import (ComparisonFailure, ErrorMeasures, _candidates, _error_measures,
                           _items, _test_weights, _window)
 from . import monthly_rate
 from .arps_general import _state_at
 from .duong import Duong
-from .duong_rate_fit import DuongRateFit, DuongRateOptions
 from .monthly_rate import MonthlyRateFit
 from .rate_time_window import RateTimeOptions
 from .transformed_rate import TransformedRateOptions
@@ -35,14 +33,6 @@ class ArpsRateCandidate:
 
 ArpsRateCandidate.__init__ = refuses_removed_arguments("decline.ArpsRateCandidate")(  # type: ignore[method-assign]
     ArpsRateCandidate.__init__)
-
-
-@dataclass(frozen=True, kw_only=True)
-class DuongRateCandidate:
-    """One ``fit_monthly_rate_duong`` request."""
-
-    label: str
-    options: DuongRateOptions
 
 
 @dataclass(frozen=True)
@@ -78,7 +68,7 @@ class RateCurveOutcome:
     method: str
     status: Literal["fitted", "failed"]
     failure: ComparisonFailure | None
-    fit: MonthlyRateFit | DuongRateFit | None
+    fit: MonthlyRateFit | None
     fit_months: tuple[date, ...]
     test_months: tuple[date, ...]
     predictions: tuple[RatePrediction, ...]
@@ -120,16 +110,13 @@ def _failure(stage, code, message, context=None, months=()):
 def _run_fit(candidate, common):
     """Fit one candidate. Return (fit, failure); a fit without a model has both."""
     try:
-        if type(candidate) is DuongRateCandidate:
-            fit = monthly_rate.fit_duong(**common, options=candidate.options)
-        else:
-            fit = monthly_rate.fit_monthly(
-                **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds)
+        fit = monthly_rate.fit_monthly(
+            **common, options=candidate.options, b=candidate.b, b_bounds=candidate.b_bounds)
     except WellkitError as error:
         if error.code not in _FIT_FAILURES:
             raise
         return None, _failure("fit", error.code, str(error), error.context)
-    if type(fit) is MonthlyRateFit and fit.status not in _ACCEPTED:
+    if fit.status not in _ACCEPTED:
         reasons = ", ".join((*fit.diagnostics, *fit.active_constraints))
         return fit, _failure("fit", fit.status, f"the fit has no model: {fit.status} ({reasons})")
     return fit, None
@@ -192,8 +179,6 @@ def _training_view(fit):
 
 
 def _requested_family(candidate):
-    if type(candidate) is DuongRateCandidate:
-        return "duong"
     if candidate.b in (0, 1):
         return "exponential" if candidate.b == 0 else "harmonic"
     return "hyperbolic"
@@ -211,20 +196,18 @@ def compare(reports, *, history_start, test_start, test_stop, candidates, test_w
 
     _window(history_start, test_start, test_stop)
     _release_limit(as_of, test_stop, "test_stop")
-    candidates = _candidates(candidates, (ArpsRateCandidate, DuongRateCandidate))
+    candidates = tuple(_items(candidates, "candidates", "invalid_options"))
     for index, candidate in enumerate(candidates):
-        expected = ((DuongRateOptions,) if type(candidate) is DuongRateCandidate
-                    else (RateTimeOptions, TransformedRateOptions))
-        if type(candidate.options) not in expected:
+        if (type(candidate).__name__ == "DuongRateCandidate"
+                and type(candidate).__module__.startswith("wellkit_preview")):
+            refuse_moved_duong_candidate(f"candidates[{index}]")
+    candidates = _candidates(candidates, (ArpsRateCandidate,))
+    for index, candidate in enumerate(candidates):
+        if type(candidate.options) not in (RateTimeOptions, TransformedRateOptions):
             raise WellkitError(
                 f"invalid_options: candidates[{index}].options is "
-                f"{type(candidate.options).__name__}. Expected "
-                f"{' or '.join(kind.__name__ for kind in expected)}",
+                f"{type(candidate.options).__name__}. Expected RateTimeOptions or TransformedRateOptions",
                 code="invalid_options", field=f"candidates[{index}].options")
-    if any(type(candidate) is DuongRateCandidate for candidate in candidates):
-        _warn_experimental("decline.compare_monthly_rate_curves with DuongRateCandidate is "
-                           "experimental and may change in any minor release.",
-                           once="decline.compare_monthly_rate_curves DuongRateCandidate")
     reports = tuple(_iterable(reports, "reports", code="invalid_iterable"))
     if weights is not None:
         weights = tuple(_items(weights, "weights", "invalid_weights"))

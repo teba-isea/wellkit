@@ -98,6 +98,8 @@ jobs:
           python_bin="$VERIFY_DIR/venv/bin/python"
           uv pip check --python "$python_bin"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/preview/tests"
-          for script in "$GITHUB_WORKSPACE"/preview/evaluation/*.py "$GITHUB_WORKSPACE"/preview/examples/*.py; do
+          # compare_* need other libraries; the connectivity study takes too long for a check.
+          for script in "$GITHUB_WORKSPACE"/preview/evaluation/evaluate_{duong_rate_fit,gas_tubing,heavy_oil,monthly_history,operating_check}.py \
+              "$GITHUB_WORKSPACE"/preview/examples/*.py; do
             "$python_bin" -I "$script"
           done

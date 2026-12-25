@@ -69,3 +69,20 @@ class _ValueRejection(WellkitError):
             shown = f"<{value.bit_length()}-bit integer>" if type(value) is int else object.__repr__(value)
         given = f"{shown} {unit}" if unit else shown
         super().__init__(f"{code}: {field} = {given}. Expected {expected}", code=code, field=field)
+
+
+class _naming:
+    """Name the month, or another date, that a refusal raised inside the block is about.
+
+    Only the message changes. The code, field, context and refused input do not.
+    """
+
+    def __init__(self, at, key="month"):
+        self.at, self.key = at, key
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, error, trace):
+        if isinstance(error, WellkitError) and error.args and str(self.at) not in str(error):
+            error.args = (f"{error.args[0]} ({self.key} {self.at})", *error.args[1:])

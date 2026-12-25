@@ -1,12 +1,14 @@
 # Sampled fronts with pore clock in a homogeneous SPD model
 
+**Not in wellkit because** the same evidence is missing as for the [streamlines](anisotropic-streamlines.md). **It would come back with** the same solved case.
+
 ## Status and scope
 
 The pipeline behind `sweep.fronts`: constant volumetric rates at reservoir
 conditions, a constant SPD tensor, supplied uniform thickness and porosity,
 numerical trajectories with metric capture and positions interpolated at the
 requested times. It admits m, day and m3/day. It is stable with `Isotropic()`
-permeability and experimental with `Anisotropic`.
+permeability in Wellkit; with `Anisotropic` it is in `wellkit_preview.sweep.fronts`.
 
 A front here is a set of identified particle positions, not a spatial polygon or
 continuous saturation front. It is not a multiphase, heterogeneous, compressible
@@ -60,8 +62,9 @@ error; it does not presume exact equality of both integrals on every Euler segme
 ```python
 from math import pi
 from wellkit.sweep import (
-    Anisotropic, PermeabilityTensor, RadialWell, TimingControls, TraceControls, WellField, fronts,
+    PermeabilityTensor, RadialWell, TimingControls, TraceControls, WellField,
 )
+from wellkit_preview.sweep import Anisotropic, fronts
 
 result = fronts(
     WellField(wells=[RadialWell("I", 0, 0, 10*pi), RadialWell("P", 20, 0, -10*pi)],
@@ -220,8 +223,5 @@ the package, run `python -m unittest discover -s tests`.
 `invalid_well_field` and a permeability that is not a known record with
 `invalid_field`.
 
-`sweep.fronts` is stable with `Isotropic()` permeability; its evidence is in
-[multiwell time](pattern-multiwell-time.md#stability-and-evidence). With
-`Anisotropic` it is experimental, see
-[anisotropy](pattern-anisotropy.md#stability-and-evidence), which lists what was searched
-and what is missing.
+The evidence for `Isotropic()` is in [multiwell time](../../specs/pattern-multiwell-time.md#stability-and-evidence),
+and what is missing for `Anisotropic` in [anisotropy](anisotropic-streamlines.md#evidence).

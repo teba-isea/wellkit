@@ -1,14 +1,16 @@
 # Duong fit to measured monthly active rates
 
+**Not in wellkit because** no published solved case of this least-squares fit was found. **It would come back with** one well's printed rates with the `a`, `m` and first-day rate that someone fitted to them; Duong (2011) plots the rates without a table.
+
 ## Status and scope
 
-The experimental `fit_monthly_rate_duong` route (experimental because no published solved case of this least-squares fit was found; it takes `start`, `stop` and `weights` as the [rate fit](historical-rate-window.md#public-form)) estimates the anchored parameters of the [Duong rate model](duong.md) with zero additive rate. The fit uses measured rates and does not require cumulative production. The model can rise before its peak. The caller chooses the origin, anchor and fitting window.
+`wellkit_preview.decline.fit_monthly_rate_duong` (it takes `start`, `stop` and `weights` as the [rate fit](../../specs/historical-rate-window.md#public-form)) estimates the anchored parameters of the [Duong rate model](../../specs/duong.md) with zero additive rate. The fit uses measured rates and does not require cumulative production. The model can rise before its peak. The caller chooses the origin, anchor and fitting window.
 
 ## Inputs and sample
 
 Supply monthly reports, first-of-month `history_start` and `cutoff`, and `DuongRateOptions`. Origin and anchor are calendar dates with origin strictly earlier than anchor. All three bound pairs are finite and strictly increasing. The lower bound for the instantaneous anchor rate is positive in bbl/d. The lower bounds for the daily-convention parameters `a` and `m` exceed zero and one respectively.
 
-The public function takes `start`, `stop` and `weights`, and the reserved-month comparison fits through it. [Historical rate window selection and weighting](historical-rate-window.md) also describes `last_n`, `half_life_months` and `base_weight` of the solver. The latest version released by the inclusive cutoff supplies each month. Monthly active rate is measured volume in bbl divided by active days. The sample excludes measured zeros and incomplete or unobserved months. At least four positive rates and at least `last_n` if supplied are needed. Retained ages and effective weights are recorded from the history start and normalized to sum to the sample size, respectively.
+The public function takes `start`, `stop` and `weights`, and the reserved-month comparison fits through it. [Historical rate window selection and weighting](../../specs/historical-rate-window.md) also describes `last_n`, `half_life_months` and `base_weight` of the solver. The latest version released by the inclusive cutoff supplies each month. Monthly active rate is measured volume in bbl divided by active days. The sample excludes measured zeros and incomplete or unobserved months. At least four positive rates and at least `last_n` if supplied are needed. Retained ages and effective weights are recorded from the history start and normalized to sum to the sample size, respectively.
 
 The model is evaluated at the calendar midpoint in fractional days from the declared origin, including positive ages before the anchor. A midpoint rate approximates the monthly mean. The discrepancy depends on the curve over the month and the distribution of producing days.
 
@@ -38,6 +40,11 @@ The frozen Python-only fit includes the model, window and exclusions, retained r
 
 ## Sources and synthetic acceptance
 
-Duong (2011), *Rate-Decline Analysis for Fracture-Dominated Shale Reservoirs*, SPE Reservoir Evaluation & Engineering 14(3), 377–387, equation 5 and appendix A (A-9). The [Duong model specification](duong.md) derives the anchor normalization. The midpoint approximation, loss and finite screen are Wellkit choices. [Paper](https://doi.org/10.2118/137748-PA)
+Duong (2011), *Rate-Decline Analysis for Fracture-Dominated Shale Reservoirs*, SPE Reservoir Evaluation & Engineering 14(3), 377–387, equation 5 and appendix A (A-9). The [Duong model specification](../../specs/duong.md) derives the anchor normalization. The midpoint approximation, loss and finite screen are Wellkit choices. [Paper](https://doi.org/10.2118/137748-PA)
 
-The [reference cases](cases/duong-rate-fit.json) cover independent synthetic rates, late windows, bounds and failures. Build and install the wheel outside the checkout and run `python -I evaluation/evaluate_rate_curves.py duong` with the evaluator and case files alongside it. The evaluator checks curve values, parameters and rate errors with the tolerances declared for those cases. These tolerances apply to the synthetic cases.
+The [reference cases](../../specs/cases/duong-rate-fit.json) cover independent synthetic rates, late windows, bounds and failures. Build and install the wheel outside the checkout and run `python -I preview/evaluation/evaluate_duong_rate_fit.py` from the checkout. The evaluator checks curve values, parameters and rate errors with the tolerances declared for those cases. These tolerances apply to the synthetic cases.
+
+`wellkit_preview.decline.compare_monthly_rate_curves` is the comparison on reserved months of
+Wellkit with `DuongRateCandidate` beside `ArpsRateCandidate`; see the
+[comparison specification](../../specs/rate-curve-comparison.md) and the
+[example](../examples/duong_rate_fit.py).

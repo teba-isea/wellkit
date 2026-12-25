@@ -11,10 +11,10 @@ import sys
 import warnings
 
 from wellkit import (
-    call, decline as d, dumps, sweep as sw, to_dict,
+    call, decline as d, dumps, to_dict,
 )
 
-from .test_call import BLACK_OIL, JAN, REQUESTS, _wire
+from .test_call import JAN, REQUESTS, _wire
 
 
 def envelope(name, data):
@@ -77,8 +77,7 @@ REFUSED = [
       for well in ("FracturedRectangle", "HorizontalAnisotropic", "HorizontalIsotropic",
                    "HorizontalPartial")),
     ("statistical_decline.objective", {"prior": envelope("statistical_decline.Prior", {})}),
-    *((name, {"permeability": sw.Anisotropic(
-        tensor=sw.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))})
+    *((name, {"permeability": envelope("sweep.Anisotropic", {"tensor": None, "origin": [0, 0]})})
       for name in ("sweep.fronts", "sweep.trace")),
 ]
 # Removed options of an operation promoted after both files were written.

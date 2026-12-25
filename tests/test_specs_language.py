@@ -177,7 +177,7 @@ def _snapshot(text):
 class SpecificationLanguageTests(unittest.TestCase):
     def test_all_specification_files_are_scanned(self):
         names = sorted(path.name for path in SPECS.glob("*.md"))
-        self.assertEqual(len(names), 132)
+        self.assertEqual(len(names), 128)
         self.assertIn("template.md", names)
         self.assertNotIn("template.es.md", names)
 

@@ -1,6 +1,6 @@
 # Tubing pressure and operating points: `wellkit.tubing`
 
-Every function and record is stable, in Python and `wellkit.call`, except `gas_tubing_pressure` and its records, which are [experimental](#free-gas-experimental). The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
+Every function and record is stable, in Python and `wellkit.call`. The equations, sources and measured errors are in the [specification](../../specs/tubing-flow.md). [`examples/tubing_operating_point.py`](../../examples/tubing_operating_point.py) goes from a deviated heavy oil well with rods to its rate with a pump whose bench curves are read by [`wellkit.pcp`](pcp.md).
 
 Units are in the names. Pressures are absolute. Depth along the hole (`md_ft`) sets friction and true vertical depth (`tvd_ft`) sets weight.
 
@@ -38,26 +38,14 @@ You give the curve of one pump at one speed, in stock-tank barrels of liquid. A 
 
 The answer balances the curve as you gave it. It does not correct it for the intake pressure found, viscosity, speed or wear, and says so with `pump_curve_not_corrected`.
 
-## Free gas, experimental
+## Free gas
 
-`gas_tubing_pressure` takes the arguments of `tubing_pressure`, with a `GasFluidPoint` for each `FluidPoint`, and returns `GasTubingPressure`, with a profile of `GasProfilePoint`. It works only in Python and may change in any minor release. It warns when first accessed, and `wellkit.call` refuses it.
-
-The method is Beggs and Brill. It refuses with `outside_gas_evidence` whatever leaves these ranges:
-
-- liquid viscosity up to 6.557 cP
-- tubing of 1 to 11.7 in
-- liquid up to 14.3 ft/s and gas up to 98 ft/s, each as if it flowed alone
-
-**A heavy oil with free gas has no answer here.** No measurement was found that says how wrong it would be. If you have a pressure curve from another source, pass it to `operating_points` as `outflow`.
-
-The ranges join separate sets of measurements, so a well inside them can still be far from any. Read `diagnostics`:
-
-- `tubing_size_rests_on_one_well`: gas flows in tubing between 1.5 and 3.82 in, which holds the common sizes. One measured well supports the answer there.
-- `slow_liquid_under_fast_gas` and `large_acceleration`: the measured error was largest here.
+Wellkit takes no free gas. The traverse with gas is in the preview package,
+[gas tubing](../../preview/docs/gas-tubing.md).
 
 ## Measured error
 
-The rows with gas are those of the experimental function.
+The rows with gas are those of the [preview function](../../preview/docs/gas-tubing.md).
 
 | Case | Error |
 | --- | --- |

@@ -142,9 +142,9 @@ The `diagnostics` operations are stable module functions, with records such as `
 `chan_diagnostic` and `hall_plot` take the prepared history rows of `production_clock` as
 envelopes, and `hall_slope` takes the `plot` envelope that `hall_plot` returns.
 
-The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`. `pcp.operating_check` is experimental and refused.
+The `diluent` operations take plain values. So do the stable `pcp` operations, except that `curve_rate` takes a list of `pcp.PumpCurve` and `volumetric_efficiency` a `pcp.IntakeFluid`.
 
-The `tubing` operations take lists of its records, such as `tubing.Station` and `tubing.FluidPoint`, and `well.Inflow` or `well.WellTest`. `tubing.gas_tubing_pressure` is experimental and refused.
+The `tubing` operations take lists of its records, such as `tubing.Station` and `tubing.FluidPoint`, and `well.Inflow` or `well.WellTest`.
 
 `waterflood.linear_waterflood` takes a list of `waterflood.RelativePermeabilityPoint` envelopes and plain values.
 
@@ -197,6 +197,4 @@ through the Python API.
 [Arps profiles](decline.md#arps-profiles-with-segments) ·
 [Staged production](decline.md#classic-production-scenarios)
 
-Duong fits and comparison candidates are experimental and Python-only:
-`DuongRateOptions`, `DuongRateFit` and `DuongRateCandidate`.
 [Decline API](decline.md#comparison-on-reserved-months)

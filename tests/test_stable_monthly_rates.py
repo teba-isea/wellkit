@@ -252,22 +252,6 @@ def test_transformed_stable_route_reports_a_vanishing_curve_instead_of_refusing(
     assert fit.status == "solved" and fit.model is not None
 
 
-def test_duong_is_still_experimental():
-    assert decline.fit_monthly_rate_duong.__stability__ == "experimental"
-    spec = decline.DuongRateOptions(
-        origin=ORIGIN, anchor=month(3), rate_bounds_bbl_day=(1, 6000), a_bounds=(0.01, 10),
-        m_bounds=(1.01, 3), method="ordinary")
-    rows = reports(noisy())
-    plain = decline.fit_monthly_rate_duong(rows, history_start=ORIGIN, cutoff=month(24),
-                                           options=spec)
-    doubled = decline.fit_monthly_rate_duong(
-        rows, history_start=ORIGIN, cutoff=month(24), options=spec,
-        weights=[(month(i), 2) for i in range(24)])
-    assert doubled.model == plain.model
-    assert doubled.objective_bbl_day2 == pytest.approx(2 * plain.objective_bbl_day2, rel=1e-12)
-    assert call("decline.fit_monthly_rate_duong")["error"]["code"] == "unknown_operation"
-
-
 @pytest.mark.parametrize("arguments, code, field", [
     ({"start": date(2001, 2, 3)}, "invalid_window", "start"),
     ({"start": date(2000, 1, 1)}, "invalid_window", "start"),

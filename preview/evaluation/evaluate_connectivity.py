@@ -1,4 +1,4 @@
-"""Measure wellkit.connectivity against cases whose connectivities are known.
+"""Measure wellkit_preview.connectivity against cases whose connectivities are known.
 
 The truth is the steady-state allocation of the independent finite-difference reservoir in
 connectivity_reservoir.py, never a capacitance-resistance model. Run all studies with
@@ -12,13 +12,13 @@ from pathlib import Path
 
 import numpy as np
 
-import wellkit.connectivity as library
+import wellkit_preview.connectivity as library
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from connectivity_reservoir import (INJECTORS, PRODUCERS, STORAGE_PER_PA, Reservoir, injection_rates,
                                     permeability_md, position_m)
-from wellkit._kernels.connectivity import Producer as Fit, joint_fit, responses, tau_grid
-from wellkit.connectivity import Injector, Producer, fit_connectivity
+from wellkit_preview._kernels.connectivity import Producer as Fit, joint_fit, responses, tau_grid
+from wellkit_preview.connectivity import Injector, Producer, fit_connectivity
 
 DAYS = 30.0
 SHAPE = (len(INJECTORS), len(PRODUCERS))

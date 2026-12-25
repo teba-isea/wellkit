@@ -1,8 +1,10 @@
 # Streamlines with homogeneous SPD anisotropy and explicit metric controls
 
+**Not in wellkit because** no source that prints an anisotropic streamline, breakthrough time or areal sweep was found. **It would come back with** one solved case of an anisotropic pattern with printed numbers, such as Landrum and Crawford (1960), which was not opened.
+
 ## Status and scope
 
-Experimental through `sweep.trace` with `Anisotropic` permeability. A model of
+Offered by `wellkit_preview.sweep.trace` with `Anisotropic` permeability. A model of
 streamlines on a homogeneous plane with a constant symmetric positive definite
 (SPD) tensor, isotropic in affine coordinates. Signed net rates in one unit at
 reservoir conditions, single-phase incompressible flow, no field calibration,
@@ -72,8 +74,9 @@ turned into time or physical arc length.
 
 ```python
 from wellkit.sweep import (
-    Anisotropic, PermeabilityTensor, RadialWell, TraceControls, WellField, trace,
+    PermeabilityTensor, RadialWell, TraceControls, WellField,
 )
+from wellkit_preview.sweep import Anisotropic, trace
 
 tensor = PermeabilityTensor(4, 0, 1, tensor_unit="relative")
 result = trace(
@@ -218,13 +221,9 @@ Distribution validation installs the wheel in a new venv and runs copied
 suite/fixtures outside the checkout with Python `-I`. After installing the package,
 use `python -m unittest discover -s tests`.
 
-## Stability and evidence
+## Evidence
 
-`sweep.Anisotropic` is experimental. The affine transform is derived above and
-checked against analytic fields, but no original source with a published solved
-case was found for anisotropic streamlines. It warns when first accessed and on
-its first call, and `wellkit.call` rejects it with `experimental_operation`.
-`PermeabilityTensor` is stable as part of the trace result.
+The affine transform is derived above and checked against analytic fields.
 
 The search of 2026-12-24 found no source that prints an anisotropic streamline, breakthrough time
 or areal sweep that Wellkit can reproduce:
@@ -238,5 +237,4 @@ or areal sweep that Wellkit can reproduce:
 
 **What is missing:** one solved case with printed numbers, or permission to read either paper. A
 line drive along the principal axes equals the isotropic one in stretched coordinates, which checks
-the transform but is not a published case. `Anisotropic`, with its use in `sweep.trace` and
-`sweep.fronts`, is planned to move unchanged to a separate preview package before 1.0.
+the transform but is not a published case.

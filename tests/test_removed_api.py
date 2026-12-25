@@ -140,8 +140,6 @@ def test_a_removed_member_of_the_forecast_names_its_replacement(member, replacem
     ("b", "a declared b, or fit b on rates", lambda: cumulative(None)),
     ("start_rule", "Use start,", lambda: monthly(options=ORDINARY, b=0.5, start_rule="latest_peak")),
     ("start_rule", "Use start,", lambda: compare({"start_rule": "latest_peak"}, options=ORDINARY, b=0.5)),
-    ("start_rule", "Use start,", lambda: decline.fit_monthly_rate_duong(
-        (), history_start=START, cutoff=START, options=None, start_rule="latest_peak")),
     *(("method", "method='lease_scaled'", lambda method=method: fallback(method=method))
       for method in ("average", "auto", "fixed")),
     ("starting_rate_range", "method='lease_scaled'", lambda: fallback(starting_rate_range="auto")),

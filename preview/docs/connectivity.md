@@ -1,14 +1,16 @@
 # Connectivity API
 
-`wellkit.connectivity` is experimental. It estimates, from water injection and total liquid
+**Not in wellkit because** it was checked only against simulated fields, never against a field where tracers show which wells are connected. **It would come back with** at least 36 months of injection and liquid rates by well, with tracer results that show both connected and unconnected pairs, from a waterflood operator or a published tracer study.
+
+`wellkit_preview.connectivity` estimates, from water injection and total liquid
 production, which injectors support which producers. The method, sources and refusal rules are in
-the [specification](../../specs/connectivity-crm.md). Run the
-[example](../../examples/connectivity.py) with `python examples/connectivity.py`.
+the [specification](connectivity-method.md). Run the
+[example](../examples/connectivity.py) with `python preview/examples/connectivity.py`.
 
 ## `fit_connectivity`
 
 ```python
-from wellkit import connectivity
+from wellkit_preview import connectivity
 
 water = (220.0, 120.0, 300.0, 180.0, 90.0, 260.0, 140.0, 280.0, 160.0, 240.0, 110.0, 200.0)
 liquid = (190.0, 150.0, 222.0, 192.0, 133.0, 200.0, 165.0, 222.0, 184.0, 212.0, 154.0, 175.0)
@@ -73,7 +75,7 @@ Against the published tables of a simulated 5 by 4 field, with Wellkit's own sim
 injection rates, the homogeneous case is reproduced within 0.011. The case with two high-permeability
 streaks is matched only approximately: the fit differs by 0.049 on average and up to 0.147.
 
-These results come from [evaluate_connectivity.py](../../evaluation/evaluate_connectivity.py). The
+These results come from [evaluate_connectivity.py](../evaluation/evaluate_connectivity.py). The
 truth is the steady-state allocation of an independent finite-difference reservoir with 5 injectors,
 4 producers and monthly data. Fields with other geometry, heterogeneity or fluids can behave
 differently. Nothing here is validated on field data.
@@ -200,7 +202,7 @@ no such information. A real forecast needs an injection plan.
 
 ## Compared with other libraries
 
-[compare_connectivity.py](../../evaluation/compare_connectivity.py) runs pywaterflood 0.4.0 and
+[compare_connectivity.py](../evaluation/compare_connectivity.py) runs pywaterflood 0.4.0 and
 pyResToolbox 3.10.3 on the same monthly data: 100 months, the last 20 held out, 5 histories per case.
 Error is the absolute difference from the true connectivity. Seconds are for one fit on one laptop;
 Wellkit's include the limits.

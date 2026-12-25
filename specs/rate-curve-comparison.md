@@ -6,11 +6,11 @@
 
 ## Inputs and release boundaries
 
-Supply first-of-month dates `history_start < test_start < test_stop`, monthly reports and at least one candidate with a unique nonempty label. An `ArpsRateCandidate` is one request of [`fit_monthly_rate_window`](historical-rate-window.md#public-form): `options` (`RateTimeOptions` on rates or [`TransformedRateOptions`](transformed-monthly-rate.md) on transformed rates) with `b` or `b_bounds`. A `DuongRateCandidate` is one request of [`fit_monthly_rate_duong`](duong-rate-fit.md). Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, other Arps requests hyperbolic, and Duong requests duong.
+Supply first-of-month dates `history_start < test_start < test_stop`, monthly reports and at least one candidate with a unique nonempty label. An `ArpsRateCandidate` is one request of [`fit_monthly_rate_window`](historical-rate-window.md#public-form): `options` (`RateTimeOptions` on rates or [`TransformedRateOptions`](transformed-monthly-rate.md) on transformed rates) with `b` or `b_bounds`. A `DuongRateCandidate` is one request of [`fit_monthly_rate_duong`](../preview/docs/duong-rate-fit.md). Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, other Arps requests hyperbolic, and Duong requests duong.
 
 Every candidate is fitted with `cutoff = test_start` and the same `start` and `weights`, so all see the same history months, releases, ages, active rates and weights. `weights` are (month, weight) pairs, one per usable month from `start`, and apply to the fits. The fits use only months before `test_start` and report versions available by that date, inclusively. The test months run from `test_start` up to but excluding `test_stop` and use versions available by `test_stop`, inclusively. No test value reaches a fit. A complete report released 30 days after month-end leaves the last month at each boundary missing if it is still unreleased. Later versions and months at or beyond `test_stop` cannot change the comparison. An optional `as_of`, on or after `test_stop`, replaces both release limits. Then the fits can use versions released after `test_start`, and the errors are not those of a forecast made on that date. The caller must choose bounds, origin, scales and grid without consulting the test months. The API cannot detect choices informed by later observations.
 
-`DuongRateCandidate` is experimental: it warns on direct use and `wellkit.call` refuses it with `experimental_operation`.
+`DuongRateCandidate` and its comparison are in `wellkit-preview`; the comparison of Wellkit takes `ArpsRateCandidate`.
 
 ## Errors
 

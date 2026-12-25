@@ -113,10 +113,10 @@ def check_laminar_liquid():
 
 
 def check_gas_is_refused():
-    """Free gas has no stable answer: its function is experimental and only Python reaches it."""
+    """Free gas has no stable answer: its function is in wellkit-preview."""
     request = pipe(2.441, 1000, 1, liquid(55, 2), 300, 100)
     error = refused("tubing.gas_tubing_pressure", **request)
-    assert (error["code"], error["field"]) == ("unknown_operation", "operation_id"), error
+    assert (error["code"], error["field"]) == ("removed_api", "operation_id"), error
     points = [to_dict(point) for point in request["fluid"]]
     wire = {**{key: to_dict(value) for key, value in request.items()}, "fluid": points}
     assert call("tubing.tubing_pressure", wire)["ok"]
@@ -124,10 +124,10 @@ def check_gas_is_refused():
     assert not call("tubing.tubing_pressure", wire)["ok"]
     try:
         tubing.gas_tubing_pressure
-    except ExperimentalWarning as warning:
-        assert "gas_tubing_pressure" in str(warning)
+    except ImportError as error:
+        assert "wellkit_preview" in str(error)
     else:
-        raise AssertionError("the experimental function did not warn")
+        raise AssertionError("the moved function is still importable")
 
 
 def constant_pressure(pressure_psia):

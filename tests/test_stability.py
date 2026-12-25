@@ -21,8 +21,8 @@ from wellkit.serialize import _RECORDS
 
 STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
           "diagnostics", "well", "diluent", "pcp", "multiphase", "ratio_fit", "waterflood", "reservoir",
-          "tubing", "statistical_decline")
-EXPERIMENTAL = ("production_clock", "connectivity")
+          "tubing", "statistical_decline", "production_clock")
+EXPERIMENTAL = ()
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
 
@@ -168,28 +168,6 @@ def test_promoted_operations_match_hand_worked_cases():
     subprocess.run([sys.executable, "-I", str(ROOT / "evaluation/evaluate_stable_operations.py")], check=True)
 
 
-def test_neighbours_of_promoted_operations_warn():
-    code = """
-from dataclasses import fields
-import warnings
-from wellkit import ExperimentalWarning, production_clock
-
-warnings.filterwarnings("error", category=ExperimentalWarning)
-exports = {
-    production_clock: ("interpolate_monthly_history", "HistoryInterpolation"),
-}
-for module, names in exports.items():
-    for name in names:
-        try:
-            getattr(module, name)
-        except ExperimentalWarning as exc:
-            assert name in str(exc)
-        else:
-            raise AssertionError(name)
-"""
-    subprocess.run([sys.executable, "-I", "-c", code], check=True)
-
-
 def test_fractional_decline_members_are_silent_and_stable():
     code = """
 import warnings
@@ -250,87 +228,6 @@ def test_stability_metadata_matches_policy():
     assert dict(rows) == expected
     actual = {name: importlib.import_module(name).__stability__ for name in expected}
     assert actual == expected
-
-
-def test_operations_declare_the_experimental_records_their_code_accepts():
-    options = {}
-    models = set()
-    functions = {}
-    for module_name in (*STABLE, *EXPERIMENTAL):
-        module = importlib.import_module(f"wellkit.{module_name}")
-        assert len(module.__all__) == len(set(module.__all__))
-        for export in module.__all__:
-            value = vars(module)[export]
-            name = f"{module_name}.{export}"
-            tier = _export_stability(module, export)
-            assert tier in {"stable", "experimental"}, name
-            if tier == "experimental" and inspect.isclass(value):
-                models.add(value)
-            elif tier == "stable" and inspect.isfunction(value):
-                functions[name] = value
-            elif tier == "stable" and inspect.isclass(value) and is_dataclass(value):
-                assert _RECORDS.get(name) is value, name
-
-    def mentioned(annotation):
-        found = set()
-        if isinstance(annotation, type) and (
-            annotation in models or getattr(annotation, "__stability__", None) == "experimental"
-        ):
-            found.add(annotation)
-        return found.union(*(mentioned(arg) for arg in get_args(annotation)))
-
-    def requires_experimental(annotation):
-        # A list of records requires an experimental one only if every accepted record is.
-        if get_origin(annotation) is Iterable:
-            return requires_experimental(get_args(annotation)[0])
-        if get_origin(annotation) in (Union, UnionType):
-            return all(requires_experimental(arg) for arg in get_args(annotation))
-        return bool(mentioned(annotation))
-
-    def referenced(node, namespace):
-        if isinstance(node, ast.Name):
-            return namespace.get(node.id)
-        if isinstance(node, ast.Attribute):
-            return getattr(referenced(node.value, namespace), node.attr, None)
-        return None
-
-    from wellkit.multiphase import PrimaryCurve
-
-    for name, function in functions.items():
-        hints = get_type_hints(function)
-        accepted = set()
-        for parameter in inspect.signature(function).parameters.values():
-            annotation = hints.get(parameter.name)
-            if parameter.default is inspect.Parameter.empty:
-                assert not requires_experimental(annotation), (name, parameter.name, annotation)
-            accepted.update(mentioned(annotation))
-            # A record argument can carry an experimental input, as PrimaryCurve does a curve.
-            if annotation is PrimaryCurve:
-                accepted.update(mentioned(get_type_hints(annotation)["curve"]))
-        assert not mentioned(hints.get("return")), (name, hints.get("return"))
-        # Older entry points express the accepted types through dispatch.
-        for node in ast.walk(ast.parse(inspect.getsource(function))):
-            if isinstance(node, ast.Compare) and any(isinstance(op, ast.Is) for op in node.ops):
-                candidates = node.comparators
-            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                  and node.func.id == "isinstance" and len(node.args) == 2):
-                target = node.args[1]
-                candidates = target.elts if isinstance(target, ast.Tuple) else [target]
-            else:
-                continue
-            for candidate in candidates:
-                accepted.update(mentioned(referenced(candidate, function.__globals__)))
-        if accepted:
-            assert all(getattr(model, "__stability__", None) == "experimental"
-                       for model in accepted), (name, accepted)
-            options[name] = {f"{model.__module__.removeprefix('wellkit.')}.{model.__name__}" for model in accepted}
-
-    declared = {name: set().union(*(option.records for option in entry.refuses))
-                for name, entry in OPERATIONS.items()}
-    assert {name: records - declared[name] for name, records in options.items() if records - declared[name]} == {}
-    # The walk above still finds the options it is meant to check.
-    assert options.keys() == {"decline.compare_monthly_rate_curves",
-                              "sweep.fronts", "sweep.trace"}
 
 
 def test_kestin_is_stable(tmp_path):

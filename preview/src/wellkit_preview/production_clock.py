@@ -1,4 +1,4 @@
-"""Bounded interpolation of missing months in a prepared monthly history."""
+"""Filling short gaps of monthly history. See preview/docs/monthly-interpolation.md."""
 
 from calendar import monthrange
 from collections.abc import Iterable
@@ -8,11 +8,28 @@ from itertools import groupby, pairwise
 from math import isfinite
 from typing import Literal
 
-from .._errors import WellkitError
-from .._validation import _iterable
-from .._warnings import _warn_experimental
-from .decline.arps_monthly import _next
-from .production_clock import MonthlyHistoryRow, _divide
+from wellkit import WellkitError
+from wellkit.production_clock import MonthlyHistoryRow
+
+from ._boundary import public as _public
+from ._validation import _iterable
+
+__all__ = ["HistoryEstimate", "HistoryInterpolation", "InterpolatedHistoryRow",
+           "interpolate_monthly_history"]
+
+
+def _next(month: date) -> date:
+    if month.year == date.max.year and month.month == 12:
+        raise WellkitError("month has no representable exclusive end", code="calendar_domain")
+    return date(month.year + (month.month == 12), month.month % 12 + 1, 1)
+
+
+def _divide(value, days):
+    result = value / days
+    if not isfinite(result) or (result == 0 and value > 0):
+        raise WellkitError("normalized rate or fraction outside floating-point range",
+                           code="numeric_range")
+    return result
 
 
 @dataclass(frozen=True)
@@ -113,9 +130,6 @@ def interpolate_monthly_history(
     rows: Iterable[MonthlyHistoryRow], *, interpolation: HistoryInterpolation,
 ) -> tuple[InterpolatedHistoryRow, ...]:
     """Estimate short gaps between measured months. Measured rows are never altered."""
-    # Filling is a project rule, so it warns even after another export of the module has.
-    scope = "wellkit.production_clock.interpolate_monthly_history"
-    _warn_experimental(f"{scope} is experimental and may change in any minor release.", once=scope)
     if not isinstance(interpolation, HistoryInterpolation):
         raise WellkitError("expected HistoryInterpolation", code="invalid_history",
                            field="interpolation")
@@ -127,3 +141,6 @@ def interpolate_monthly_history(
     filled = [InterpolatedHistoryRow(row) for row in observed]
     _interpolate_gaps(filled, interpolation)
     return tuple(filled)
+
+
+_public(__name__)

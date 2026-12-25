@@ -11,7 +11,7 @@ from typing import get_args, get_type_hints
 
 import pytest
 
-from wellkit import WellkitError, call, dumps, loads
+from wellkit import WellkitError, _removed, call, dumps, loads
 from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
 from wellkit._registry import OPERATIONS, _full, tier_of
@@ -36,6 +36,9 @@ RANSAC_REQUESTS = {
     "decline.fit_interval_rate": {"options": RANSAC},
     "decline.fit_monthly_rate_window": {"options": RANSAC},
 }
+# Public names of wellkit that are now in wellkit-preview.
+MOVED = {name.removeprefix("wellkit.") for name in _removed.MOVED}
+
 # Refusals of 0.7.0 that changed since, by position in REFUSED, with the error code and field of
 # today. None means that the request now runs: "soft_l1" with a declared b became stable.
 CHANGED_SINCE = {
@@ -45,6 +48,8 @@ CHANGED_SINCE = {
         10: "start_rule", 11: "b_grid", 13: "options.method", 14: "spec", 15: "options.method",
         16: "primary", 17: "primary"}.items()},
     30: ("removed_api", "prior"),
+    1: ("removed_api", "candidates"), 31: ("removed_api", "permeability"),
+    32: ("removed_api", "permeability"),
 }
 
 
@@ -149,7 +154,7 @@ def test_call_refuses_every_experimental_option(index):
         assert (error and (error["code"], error.get("field"))) == CHANGED_SINCE[index], reply
         if error is None or error["code"] != "removed_api":
             return
-        assert " was removed. Use " in error["message"]
+        assert " was removed. Use " in error["message"] or " moved to " in error["message"]
         saved = saved | {"reply": reply}
     if name in RAISED:
         saved = saved | {"reply": saved["reply"] | {"operation": {"id": name, "contract": RAISED[name]}}}
@@ -200,14 +205,6 @@ def test_every_declared_option_has_a_refused_request():
     assert untested == []
 
 
-@pytest.mark.parametrize("name, changes", [
-    case for case in REFUSED if case[0] in ("sweep.fronts", "sweep.trace")])
-def test_a_forgotten_declaration_is_still_refused(name, changes, monkeypatch):
-    monkeypatch.setitem(OPERATIONS, name, replace(OPERATIONS[name], refuses=()))
-    reply = call(name, _wire(REQUESTS[name] | changes))
-    assert reply["error"]["code"] == "experimental_operation", reply
-
-
 # Fields and contracts newer than the saved files: name -> (fields of the result, contract).
 ADDED = {"fluids.OilState": {"diagnostics": None}, "fluids.oil": {"diagnostics": []},
          "well.annulus_pressure": {}}
@@ -251,7 +248,14 @@ def test_a_saved_record_with_a_removed_option_is_refused_with_its_replacement(na
     assert error.value.code == "removed_api"
 
 
-@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() - {"decline.RansacControls"}))
+@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() & MOVED))
+def test_a_saved_record_that_moved_says_where_it_went(name):
+    with pytest.raises(WellkitError, match="moved to wellkit_preview") as error:
+        loads(SAVED["records"][name])
+    assert error.value.code == "removed_api"
+
+
+@pytest.mark.parametrize("name", sorted(SAVED["records"].keys() - {"decline.RansacControls"} - MOVED))
 def test_records_saved_before_the_registry_load_and_save_the_same(name):
     record = json.loads(SAVED["records"][name])
     today = _without_removed_fields(record, name in SAVED_WITH_RANSAC)

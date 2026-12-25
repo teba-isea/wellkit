@@ -2,13 +2,13 @@
 
 For one producer with time constant tau the period-average rate is linear in its
 connectivities and in its rate at the start of the history, so least squares at a fixed tau
-is a bounded linear problem and only tau is searched.
-"""
+is a bounded linear problem and only tau is searched."""
+
 import numpy as np
 from scipy.optimize import lsq_linear, minimize, minimize_scalar, nnls
 from scipy.stats import f as f_distribution
+from wellkit import WellkitError
 
-from .._errors import WellkitError
 
 LEVEL = 0.95
 TAU_POINTS = 160

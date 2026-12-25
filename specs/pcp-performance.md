@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-`wellkit.pcp`, stable in Python and `wellkit.call` except `operating_check` and its records `OperatingCheck`, `ReadingEffect` and `CurveBalance`, which are experimental. It states what a progressing cavity pump displaces, how its volumetric efficiency reads at surface and at intake conditions, what rate and slip the bench curve of the caller's own pump gives, what hydraulic torque a differential pressure asks for, and how reading errors move those answers. It does not choose a pump, compute tubing flow or rod stresses, select an elastomer, hold catalogue data, optimise, or name a cause of failure.
+`wellkit.pcp`, stable in Python and `wellkit.call`. `operating_check` and its records `OperatingCheck`, `ReadingEffect` and `CurveBalance` are in `wellkit-preview`. It states what a progressing cavity pump displaces, how its volumetric efficiency reads at surface and at intake conditions, what rate and slip the bench curve of the caller's own pump gives, what hydraulic torque a differential pressure asks for, and how reading errors move those answers. It does not choose a pump, compute tubing flow or rod stresses, select an elastomer, hold catalogue data, optimise, or name a cause of failure.
 
 ## Stability and evidence
 

@@ -6,7 +6,7 @@ of I2), a lag of 40 days and 2 % noise, so the answer is known.
 import math
 import random
 
-from wellkit import connectivity
+from wellkit_preview import connectivity
 
 random.seed(1)
 days = (30.0,) * 36

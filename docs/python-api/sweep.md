@@ -2,7 +2,8 @@
 
 Streamlines, pore travel times, particle fronts and injector-producer allocation in a planar field of radial wells. The field is a superposition of signed point sources in a homogeneous layer: positive rate injects, negative produces, zero is inactive. Rates are net volume rates at reservoir conditions (`rate_basis="reservoir"`). Every rejection raises `wellkit.WellkitError` with a stable `error.code`, `error.field` and a message that names the value and its limit.
 
-The module is stable, with `wellkit.call` operations `sweep.trace`, `sweep.fronts`, `sweep.radial_travel_time`, `sweep.allocate` and `sweep.isolated_radial_partition`. `Anisotropic` permeability is experimental.
+The module is stable, with `wellkit.call` operations `sweep.trace`, `sweep.fronts`, `sweep.radial_travel_time`, `sweep.allocate` and `sweep.isolated_radial_partition`. Anisotropic permeability is in the preview package,
+[anisotropic sweep](../../preview/docs/anisotropic-streamlines.md).
 
 ## Shared records
 
@@ -10,7 +11,6 @@ The module is stable, with `wellkit.call` operations `sweep.trace`, `sweep.front
 - `WellField(wells, coordinate_space, length_unit, rate_unit, rate_basis)`, keyword-only: what `trace` and `fronts` share. `coordinate_space="projected"`, `length_unit` in `m`, `km`, `ft`, `rate_unit` in `m3/day`, `bbl/day`. `trace` and `fronts` check the wells and units: an item of `wells` that is not a `RadialWell` is rejected there with `invalid_well`, not when the record is built.
 - `permeability`, required, one of:
   - `Isotropic()`: uniform permeability.
-  - `Anisotropic(tensor, origin)` (experimental): `tensor` is `PermeabilityTensor(xx, xy, yy, tensor_unit="relative")`, symmetric positive definite; `origin` is the (x, y) origin of the affine metric frame. Tracing runs in the metric frame and maps back to physical x/y; metric circles become physical ellipses.
 - `TraceControls(metric_bounds, seed_count, metric_seed_radius, metric_step, metric_stop_radius, max_steps, cancellation_tolerance)`: fixed-step Euler controls, all required. Lengths are metric-frame lengths; for `Isotropic` they are physical lengths. `seed_count` is 1 to 1024, `max_steps` 1 to 100000, seeds times steps at most 1000000, `metric_seed_radius > metric_stop_radius > 0`, `0 <= cancellation_tolerance < 1`.
 - `TimingControls(max_panel_length, max_panels, exclusion_radius, minimum_speed, stagnation_tolerance, minimum_forward_cosine)`: Simpson-panel transit controls, all required, metric-frame lengths.
 
@@ -38,12 +38,9 @@ controls = sweep.TraceControls(metric_bounds=(-5, -5, 15, 5), seed_count=4, metr
                                cancellation_tolerance=1e-12)
 traced = sweep.trace(well_field, permeability=sweep.Isotropic(), controls=controls)
 # seed 0 -> producer_reached "P"; seeds 1, 2, 3 -> boundary
-aniso = sweep.Anisotropic(tensor=sweep.PermeabilityTensor(4, 0, 1, tensor_unit="relative"), origin=(0, 0))
-spd = sweep.trace(well_field, permeability=aniso, controls=controls)
-# spd.physical_lines[0].points[0] == (1.414213562373095, 0.0)
 ```
 
-Specs: [pattern-streamlines.md](../../specs/pattern-streamlines.md), [pattern-anisotropy.md](../../specs/pattern-anisotropy.md).
+Specs: [pattern-streamlines.md](../../specs/pattern-streamlines.md).
 
 ## Travel times and fronts
 
@@ -66,7 +63,7 @@ result = sweep.fronts(well_field, [0, 4, 8], permeability=sweep.Isotropic(), thi
 # seed 0 arrives at P after 8.0396 day; at t=4 its position is (5.053, 0.0)
 ```
 
-Specs: [pattern-multiwell-time.md](../../specs/pattern-multiwell-time.md), [pattern-fronts.md](../../specs/pattern-fronts.md), [pattern-anisotropic-fronts.md](../../specs/pattern-anisotropic-fronts.md).
+Specs: [pattern-multiwell-time.md](../../specs/pattern-multiwell-time.md), [pattern-fronts.md](../../specs/pattern-fronts.md).
 
 ## Isolated radial injector
 
