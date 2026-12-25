@@ -441,7 +441,7 @@ def forecast_monthly_with_availability(
             row.observation, decline.MonthlyVolume
         ):
             raise WellkitError(
-                f"history must contain AvailabilityVolume records, but history[{index}] is {shown(row)}",
+                f"history must contain AvailabilityVolume records, but history[{index}] is {type(row).__name__}",
                 code="invalid_observation",
             )
         obs = row.observation

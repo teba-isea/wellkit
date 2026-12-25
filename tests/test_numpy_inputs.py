@@ -137,8 +137,23 @@ def test_iterators_and_other_containers_are_read_once():
         def __iter__(self):
             return iter([np.float32(1.5), None, np.float32(2.5)])
 
-    for given in (iter(Table()), Table(), deque(Table()), np.ma.masked_invalid([1.5, np.nan, 2.5])):
+    for given in (iter(Table()), Table(), deque(Table())):
         assert s.reduce_values(given, s.Sum(), min_points=1, null_policy="omit") == expected
+
+
+MASKED = [np.ma.masked_invalid([1.5, np.nan, 2.5]), np.ma.array([1.5, 99.0, 2.5], mask=[0, 1, 0]),
+          np.ma.array([1.0, 2.0], mask=[1, 1])]
+
+
+@pytest.mark.parametrize("values", MASKED, ids=["invalid", "explicit", "all"])
+@pytest.mark.parametrize("code,ask", [
+    ("invalid_value", lambda values: s.reduce_values(values, s.Sum(), min_points=1, null_policy="omit")),
+    ("invalid_number", lambda values: s.interpolate(**{**REQUESTS["series.interpolate"], "queries": values})),
+], ids=["reduce_values", "interpolate"])
+def test_a_masked_array_is_refused_instead_of_read(values, code, ask):
+    with pytest.raises(WellkitError, match="pass None for a missing value, or fill the array") as refused:
+        ask(values)
+    assert refused.value.code == code
 
 
 def test_the_input_is_not_changed_and_a_plain_one_is_not_copied():

@@ -40,11 +40,14 @@ def _each(values, name, check):
 
 
 def why_excluded(exclusions):
-    """End a refusal with how many observations were left out and why. ``exclusions`` are (row, reason) pairs."""
-    reasons = Counter(reason for _, reason in exclusions).most_common()
+    """End a refusal with how many observations were left out and why. ``exclusions`` are (row, reason) pairs.
+
+    A row outside the requested window was never a candidate, so it is not counted.
+    """
+    reasons = Counter(reason for _, reason in exclusions if reason != "outside_window").most_common()
     if not reasons:
         return ". None was excluded"
-    return f". Excluded {len(exclusions)}: " + ", ".join(f"{count} {reason}" for reason, count in reasons)
+    return f". Excluded {sum(count for _, count in reasons)}: " + ", ".join(f"{count} {reason}" for reason, count in reasons)
 
 
 def shown(value):

@@ -3,6 +3,7 @@
 ``_mark_tiers`` puts it on every stable function and on every record that checks its own fields, so
 the rest of the library only sees plain numbers. An input without NumPy values passes unchanged, as
 the same object. Text, ``Decimal`` and arrays are not numbers here: each function judges them as before.
+A masked array is not converted: what a mask means is not declared, so Wellkit does not guess it.
 """
 
 from collections.abc import Callable, Mapping, Sized
@@ -18,6 +19,9 @@ from sys import modules
 from types import UnionType
 from typing import Literal, Union, get_args, get_origin, get_type_hints
 
+from ._errors import WellkitError
+from ._validation import point_out
+
 # Types with nothing to convert. Records join it when their fields hold no number, or when they
 # convert them as they are built.
 _PLAIN: set[type] = {bool, int, float, str, bytes, type(None), date, datetime, Decimal, Fraction}
@@ -25,6 +29,8 @@ _PLAIN: set[type] = {bool, int, float, str, bytes, type(None), date, datetime, D
 
 # Returns the values it is given without reading them, so an array has to come back as it was.
 _OPAQUE = {"wellkit.series.group_observations"}
+
+_MASKED = "a masked array is not read: pass None for a missing value, or fill the array"
 
 
 def plain_number(value):
@@ -145,6 +151,8 @@ def plain(value):
     numpy = modules.get("numpy")
     if numpy is not None:
         if isinstance(value, numpy.ndarray):
+            if isinstance(value, numpy.ma.MaskedArray):
+                return value
             # An array without dimensions stands where a number should, and is refused there.
             return plain(value.tolist()) if value.ndim and value.dtype.kind in "biufO" else value
         if isinstance(value, numpy.generic):
@@ -154,6 +162,20 @@ def plain(value):
     return value
 
 
+def _holds_mask(value):
+    """Whether a masked array is among the inputs. Read after a refusal, so nothing is consumed."""
+    numpy = modules.get("numpy")
+    if numpy is None:
+        return False
+    if isinstance(value, numpy.ndarray):
+        return isinstance(value, numpy.ma.MaskedArray)
+    if isinstance(value, (tuple, list)):
+        return any(map(_holds_mask, value))
+    if isinstance(value, dict):
+        return any(map(_holds_mask, value.values()))
+    return any(_holds_mask(getattr(value, name)) for name in _number_fields(type(value)) or ())
+
+
 def accepts_numpy(function: Callable, module: str) -> Callable:
     """The function that a public module exports, given its inputs as Python numbers."""
     if f"{module}.{function.__name__}" in _OPAQUE:
@@ -161,7 +183,12 @@ def accepts_numpy(function: Callable, module: str) -> Callable:
 
     @wraps(function)
     def public(*args, **kwargs):
-        return function(*map(plain, args), **{name: plain(value) for name, value in kwargs.items()})
+        try:
+            return function(*map(plain, args), **{name: plain(value) for name, value in kwargs.items()})
+        except WellkitError as error:
+            if _holds_mask((args, kwargs)):
+                point_out(error, _MASKED)
+            raise
 
     # pickle and multiprocessing look a function up by module and name.
     public.__module__ = module
@@ -182,7 +209,12 @@ def convert_when_built(record: type) -> None:
             given = getattr(self, name)
             if type(given) not in _PLAIN and (converted := _field(given, name in singles)) is not given:
                 object.__setattr__(self, name, converted)
-        check(self)
+        try:
+            check(self)
+        except WellkitError as error:
+            if _holds_mask(self):
+                point_out(error, _MASKED)
+            raise
 
     record.__post_init__ = __post_init__  # type: ignore[attr-defined]
     _PLAIN.add(record)

@@ -276,6 +276,23 @@ def test_a_refused_item_of_a_list_is_named_by_its_position(name, argument, place
         _export(name)(**request)
 
 
+def test_the_exclusion_count_leaves_out_rows_outside_the_window():
+    with pytest.raises(WellkitError) as refused:
+        decline.fit_monthly_rate_window(
+            _reports(days=lambda i: None if i == 11 else 28), history_start=FIRST, cutoff=_month(30),
+            start=_month(10), stop=_month(12),
+            options=decline.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .1),
+                                            method="ordinary"), b=0.5)
+    assert "Excluded 1: 1 missing_exposure" in str(refused.value)
+    assert "outside_window" not in str(refused.value)
+
+
+def test_a_wrong_row_is_named_by_position_and_type():
+    with pytest.raises(WellkitError) as refused:
+        multiphase.forecast_oil(**{**REQUESTS["multiphase.forecast_oil"], "primary": [(FIRST, 123456.0)]})
+    assert "got tuple" in str(refused.value) and "123456" not in str(refused.value)
+
+
 def test_an_array_in_a_field_for_one_number_reaches_the_record_as_it_was_given():
     """0.7.0 accepted a one-element array in some of these fields; turning it into a list would not."""
     name = "diagnostics.hall_plot"

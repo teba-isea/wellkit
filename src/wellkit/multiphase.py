@@ -327,7 +327,7 @@ def _reported_volumes(records, row_type, volume_field, *, phase):
     for index, row in enumerate(_iterable(records, phase, code=code)):
         if not isinstance(row, row_type):
             raise WellkitError(f"{phase}[{index}] has the wrong phase or record type: expected "
-                               f"{row_type.__name__}, got {shown(row)}", code=code)
+                               f"{row_type.__name__}, got {type(row).__name__}", code=code)
         if isinstance(row, decline.MonthlyVolume) and row.complete is not True:
             raise WellkitError(f"{phase} volume must cover the full month {row.month}", code=code)
         month = _monthly_label(row.month, f"{phase}[{index}]")
@@ -366,7 +366,7 @@ def _ratio_values(spec, kind, primary, basis):
     values = {}
     for index, row in enumerate(_iterable(spec.values, kind, code="invalid_ratio")):
         if not isinstance(row, MonthlyRatio):
-            raise WellkitError(f"{kind} requires MonthlyRatio records, got {shown(row)} in row {index}",
+            raise WellkitError(f"{kind} requires MonthlyRatio records, got {type(row).__name__} in row {index}",
                                code="invalid_ratio")
         month = _monthly_label(row.month, f"{kind} row {index}")
         if month in values:
