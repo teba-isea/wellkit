@@ -11,9 +11,8 @@ from datetime import date
 from math import isclose, log
 from pathlib import Path
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import (  # noqa: E402
     call, decline, dumps, from_dict, loads, multiphase, production_clock, to_dict, waterflood,

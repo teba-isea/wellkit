@@ -15,7 +15,7 @@ import pytest
 from scipy.optimize import least_squares
 
 import wellkit
-from wellkit import ExperimentalWarning, WellkitError, decline, production
+from wellkit import WellkitError, decline, production
 from wellkit._kernels.decline import historical_rate_window as history_fit
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import dumps, loads, to_dict
@@ -68,7 +68,7 @@ def call(operation, **arguments):
 def both_routes(function, data, **arguments):
     """The direct result without any warning, checked against JSON storage and wellkit.call."""
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         result = function(data, **arguments)
         response = call(f"decline.{function.__name__}", reports=data, **arguments)
     assert loads(dumps(result)) == result
@@ -291,7 +291,7 @@ def test_free_b_monthly_volume_routes_are_stable(function):
                for i in range(24)]
     spec = decline.FreeB(b_bounds=(0.05, 0.95), decline_bounds_per_day=(0, 0.1))
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         result = function(history, spec, as_of=date(2002, 12, 31), months=3)
         reply = call(f"production.{function.__name__}", history=history, model=spec,
                      as_of=date(2002, 12, 31), months=3)

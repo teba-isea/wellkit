@@ -2,12 +2,24 @@
 
 from functools import wraps
 from typing import Any, Callable, ParamSpec, TypeVar
+from sys import _getframe
 from warnings import warn
 
-from ._warnings import _caller_level
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
+
+
+def _caller_level() -> int:
+    """The ``stacklevel`` with which a helper called by the current function names the user's line.
+
+    It is the first line outside Wellkit, however deep the call came from.
+    """
+    level, frame = 2, _getframe(1)
+    # The globals name the module also for the __init__ that dataclass writes, which has no file.
+    while frame is not None and frame.f_globals.get("__name__", "").partition(".")[0] == "wellkit":
+        level, frame = level + 1, frame.f_back
+    return level
 
 # A new name in another unit says how to convert, so the old number is not reused.
 _UNIT_CHANGES = {

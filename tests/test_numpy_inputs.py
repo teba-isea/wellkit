@@ -19,7 +19,7 @@ from wellkit.serialize import _export
 
 from .test_call import JAN, MONTHLY, REQUESTS, VOLUMES
 
-STABLE = sorted(name for name, operation in OPERATIONS.items() if operation.tier == "stable")
+STABLE = sorted(OPERATIONS)
 
 # Each kind gives the NumPy value of a plain one, and the plain value it must be equal to.
 KINDS = {

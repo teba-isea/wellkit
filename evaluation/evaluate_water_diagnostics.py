@@ -9,10 +9,9 @@ import random
 import warnings
 from datetime import date, timedelta
 
-from wellkit import ExperimentalWarning
 
 with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
+    warnings.simplefilter("ignore", UserWarning)
     from wellkit.diagnostics import chan_diagnostic, hall_plot, hall_slope
     from wellkit.production_clock import IntervalReport, prepare_interval_history
     from wellkit.series import Period

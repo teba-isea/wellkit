@@ -12,7 +12,7 @@ from ._kernels.production_clock import (
     prepare_monthly_history,
 )
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -32,7 +32,7 @@ for _record in (IntervalReport, IntervalHistoryRow, MonthlyReport, MonthlyHistor
                 ForecastClock, Interruption, MonthlyAvailability):
     _record.__module__ = __name__
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
 
 
 def __getattr__(name):

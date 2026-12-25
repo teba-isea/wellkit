@@ -11,7 +11,6 @@ import pytest
 
 from wellkit import WellkitError, call, dumps, from_dict, loads, reservoir, to_dict
 from wellkit._registry import OPERATIONS
-from wellkit._warnings import _export_stability
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALUATION = runpy.run_path(str(ROOT / "evaluation/evaluate_fractured_rectangle.py"))
@@ -151,12 +150,8 @@ def test_refusals_name_field_value_unit_and_limit(changes, code, field, context)
     json.dumps(error.to_dict(), allow_nan=False)
 
 
-def test_nothing_experimental_is_left_in_reservoir():
-    assert reservoir.__stability__ == "stable"
-    for name in reservoir.__all__:
-        assert _export_stability(reservoir, name) == "stable", name
+def test_the_reservoir_operations_accept_every_well():
     # The union ``Well`` holds exactly the records that the stable operations accept.
     wells = {f"reservoir.{well.__name__}" for well in get_args(reservoir.Well)}
     for name in ("productivity", "forecast", "fit"):
         assert wells <= set(OPERATIONS[f"reservoir.{name}"].records)
-        assert not OPERATIONS[f"reservoir.{name}"].refuses

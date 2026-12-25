@@ -13,7 +13,7 @@ from ._errors import WellkitError, _naming, _ValueRejection
 from ._kernels.decline.arps_monthly import _reject_missing_months
 from ._kernels.production_clock import ForecastClock as _ForecastClock
 from ._validation import _iterable, shown
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -460,4 +460,4 @@ def _monthly_row(month, volumes, cumulative, *, is_gas):
     return PhaseForecastRow(month, days, oil, gas, condensate, water)
 
 
-_mark_tiers(__name__)
+_public(__name__)

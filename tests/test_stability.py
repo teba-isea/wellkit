@@ -1,47 +1,57 @@
-"""Check the documented tiers and the import behavior of the installed package."""
+"""Every public name of the installed package is stable, and importing it is silent."""
 
-import ast
 import importlib
 import inspect
-import re
+import pkgutil
 import subprocess
 import sys
-from collections.abc import Iterable
-from dataclasses import is_dataclass
 from pathlib import Path
-from types import UnionType
-from typing import Union, get_args, get_origin, get_type_hints
 
 import pytest
 
-from wellkit._warnings import _export_stability
-from wellkit._registry import OPERATIONS
-from wellkit.serialize import _RECORDS
+import wellkit
+from wellkit._removed import MODULES as REMOVED_MODULES
 
 
-STABLE = ("production", "decline", "typewell", "series", "sweep", "patterns", "spatial", "fluids",
-          "diagnostics", "well", "diluent", "pcp", "multiphase", "ratio_fit", "waterflood", "reservoir",
-          "tubing", "statistical_decline", "production_clock")
-EXPERIMENTAL = ()
+PUBLIC = sorted(module.name for module in pkgutil.iter_modules(wellkit.__path__)
+                if not module.name.startswith("_") and module.name not in REMOVED_MODULES)
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = (ROOT / "docs" / "stability.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", ["wellkit", *(f"wellkit.{name}" for name in STABLE)])
+@pytest.mark.parametrize("name", PUBLIC)
+def test_every_public_name_is_stable(name):
+    module = importlib.import_module(f"wellkit.{name}")
+    if name == "serialize":  # The codec functions, exported at the root too.
+        assert module.__all__ == ["to_dict", "from_dict", "dumps", "loads"]
+        return
+    assert module.__stability__ == "stable"
+    for export in module.__all__:
+        value = getattr(module, export)
+        if inspect.isclass(value) or inspect.isfunction(value):
+            assert value.__stability__ == "stable", export
+        if inspect.isclass(value):
+            members = [member for member in vars(value).values() if isinstance(member, property)]
+            assert not [m for m in members if getattr(m, "__stability__", "stable") != "stable"], export
+
+
+def test_nothing_experimental_is_left_at_the_root():
+    assert wellkit.__all__ == ["WellkitError", "__version__", "call", "dumps", "from_dict", "loads",
+                               "to_dict"]
+    with pytest.raises(ImportError, match="ExperimentalWarning was removed"):
+        from wellkit import ExperimentalWarning  # noqa: F401
+
+
+@pytest.mark.parametrize("name", ["wellkit", *(f"wellkit.{name}" for name in PUBLIC)])
 def test_stable_imports_are_silent(name):
     code = """
 import importlib
 import sys
 
 importlib.import_module(sys.argv[1])
-assert set(sys.argv[2:]).isdisjoint(sys.modules), sys.argv
+assert {"numpy", "scipy"}.isdisjoint(sys.modules)
 """
-    result = subprocess.run(
-        [sys.executable, "-I", "-W", "error", "-c", code, name,
-         "numpy", "scipy", *(f"wellkit.{name}" for name in EXPERIMENTAL)],
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run([sys.executable, "-I", "-W", "error", "-c", code, name],
+                            capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
 
@@ -58,112 +68,6 @@ for name in ("decline", "production", "series", "serialize", "typewell"):
     subprocess.run([sys.executable, "-I", "-W", "error", "-c", code], check=True)
 
 
-@pytest.mark.parametrize("name", EXPERIMENTAL)
-def test_experimental_export_warns_once_per_module(name):
-    code = """
-import importlib
-import sys
-import warnings
-
-name = sys.argv[1]
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    module = importlib.import_module(name)
-    assert not caught, caught
-    first = next(export for export in module.__all__
-                 if getattr(vars(module)[export], "__stability__", module.__stability__) == "experimental")
-    getattr(module, first)
-    for export in module.__all__:
-        getattr(module, export)
-    assert importlib.import_module(name) is module
-    getattr(importlib.reload(module), first)
-    del sys.modules[name]
-    getattr(importlib.import_module(name), first)
-
-from wellkit import ExperimentalWarning
-
-assert issubclass(ExperimentalWarning, UserWarning)
-assert len(caught) == 1, caught
-warning = caught[0]
-assert warning.category is ExperimentalWarning, warning
-assert f"{name} still has experimental API" in str(warning.message), warning
-assert f"{name}.{first}" in str(warning.message), warning
-assert "docs/stability.md" in str(warning.message), warning
-"""
-    result = subprocess.run(
-        [sys.executable, "-I", "-c", code, f"wellkit.{name}"],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stderr == ""
-
-
-def test_one_registry_entry_adds_or_promotes_an_operation(tmp_path):
-    """The module below declares no tier for its functions and records; the entries do."""
-    (tmp_path / "mixed_fixture.py").write_text(
-        """
-from dataclasses import dataclass
-from wellkit._warnings import _warn_on_experimental_exports
-
-__stability__ = "experimental"
-__all__ = ["Result", "ExperimentalOption", "stable", "neighbour"]
-
-@dataclass(frozen=True)
-class Result:
-    value: int
-
-@dataclass(frozen=True)
-class ExperimentalOption:
-    offset: int = 1
-
-def stable(value: int, *, option: ExperimentalOption | None = ExperimentalOption()) -> Result:
-    return Result(value + option.offset if option else value)
-
-def neighbour():
-    return -1
-
-_warn_on_experimental_exports(__name__)
-""",
-        encoding="utf-8",
-    )
-    code = """
-import sys
-import warnings
-
-from wellkit import ExperimentalWarning
-from wellkit._registry import OPERATIONS, Option, stable as stable_entry, trial
-
-# This is all that a trial operation and a promoted one need.
-OPERATIONS["mixed_fixture.neighbour"] = trial()
-OPERATIONS["mixed_fixture.stable"] = stable_entry(
-    "Result", refuses=(Option("With `ExperimentalOption`", None, ("mixed_fixture.ExperimentalOption",)),))
-
-sys.path.insert(0, sys.argv[1])
-with warnings.catch_warnings():
-    warnings.simplefilter("error", ExperimentalWarning)
-    import mixed_fixture
-    from mixed_fixture import Result, stable
-    sys.modules["wellkit.mixed_fixture"] = mixed_fixture
-    from wellkit import call, dumps, from_dict, loads
-    assert stable(3, option=None) == Result(3) == loads(dumps(Result(3)))
-    assert stable.__stability__ == Result.__stability__ == "stable"
-
-    reply = call("mixed_fixture.stable", {"value": 3, "option": None})
-    assert from_dict(reply["result"]) == Result(3)
-    assert call("mixed_fixture.stable", {"value": 3})["error"]["code"] == "experimental_operation"
-    assert call("mixed_fixture.neighbour", {})["error"]["code"] == "unknown_operation"
-
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always", ExperimentalWarning)
-    from mixed_fixture import neighbour
-    assert neighbour() == -1 and neighbour.__stability__ == "experimental"
-assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
-assert "mixed_fixture.neighbour" in str(caught[0].message), caught
-"""
-    subprocess.run([sys.executable, "-I", "-c", code, str(tmp_path)], check=True)
-
-
 def test_promoted_operations_match_hand_worked_cases():
     subprocess.run([sys.executable, "-I", str(ROOT / "evaluation/evaluate_stable_operations.py")], check=True)
 
@@ -172,11 +76,10 @@ def test_fractional_decline_members_are_silent_and_stable():
     code = """
 import warnings
 from datetime import date
-from wellkit import ExperimentalWarning
 from wellkit.decline import Duong
 
 with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always", ExperimentalWarning)
+    warnings.simplefilter("always", UserWarning)
     origin = date(2024, 1, 1)
     anchor = date(2024, 1, 2)
     model = Duong(origin, anchor, 10, 1, 2)
@@ -189,54 +92,13 @@ assert not caught, caught
     subprocess.run([sys.executable, "-I", "-c", code], check=True)
 
 
-def test_examples_emit_experimental_warnings_at_the_public_boundary(tmp_path):
-    code = """
-import runpy
-import sys
-import warnings
-from pathlib import Path
-
-import wellkit
-from wellkit._warnings import _warned
-
-package_dir = Path(wellkit.__file__).resolve().parent
-for script in sorted(Path(sys.argv[1]).glob("*.py")):
-    _warned.clear()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", wellkit.ExperimentalWarning)
-        runpy.run_path(str(script), run_name="__main__")
-    internal = [warning for warning in caught if warning.category is wellkit.ExperimentalWarning
-                and Path(warning.filename).resolve().is_relative_to(package_dir)]
-    assert not internal, [(script.name, w.filename, w.lineno, str(w.message)) for w in internal]
-"""
-    result = subprocess.run(
-        [sys.executable, "-I", "-c", code, str(ROOT / "examples")],
-        cwd=tmp_path, capture_output=True, text=True,
-    )
-    assert result.returncode == 0, result.stderr
-
-
-def test_stability_metadata_matches_policy():
-    expected = {f"wellkit.{name}": "stable" for name in STABLE}
-    expected.update({f"wellkit.{name}": "experimental" for name in EXPERIMENTAL})
-    rows = re.findall(
-        r"^\| `(wellkit\.\w+)` \| (stable|experimental) \|$",
-        POLICY,
-        re.MULTILINE,
-    )
-    assert len(rows) == len(expected)
-    assert dict(rows) == expected
-    actual = {name: importlib.import_module(name).__stability__ for name in expected}
-    assert actual == expected
-
-
 def test_kestin_is_stable(tmp_path):
     code = """
 import json
 import warnings
-from wellkit import ExperimentalWarning, call, from_dict, dumps, loads, fluids
+from wellkit import call, from_dict, dumps, loads, fluids
 
-warnings.simplefilter("error", ExperimentalWarning)
+warnings.simplefilter("error", UserWarning)
 request = {"temperature_c": 75, "pressure_mpa": 20, "nacl_molality": 2.5}
 viscosity = fluids.water_viscosity_kestin(**request)
 assert loads(dumps(viscosity)) == viscosity

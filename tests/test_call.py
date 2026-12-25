@@ -473,7 +473,7 @@ def _wire(value, *, tagged_dates=False):
 
 
 def test_every_stable_operation_has_a_request():
-    assert set(REQUESTS) == {name for name, entry in OPERATIONS.items() if entry.tier == "stable"}
+    assert set(REQUESTS) == set(OPERATIONS)
 
 
 MOVED_PERMEABILITY = {"type": "sweep.Anisotropic", "wellkit": "0.7.0", "data": {}}

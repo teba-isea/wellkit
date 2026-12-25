@@ -1,4 +1,4 @@
-"""The operation registry is complete, refuses what it declares and still reads old files."""
+"""The operation registry is complete and old files are still read or refused with the reason."""
 
 import importlib.util
 import inspect
@@ -14,7 +14,7 @@ import pytest
 from wellkit import WellkitError, _removed, call, dumps, loads
 from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, _full, tier_of
+from wellkit._registry import OPERATIONS, _full, records
 from wellkit.serialize import _export
 
 from .saved_files import RANSAC, REFUSED, REMOVED_SINCE, _candidate, envelope, refused_requests
@@ -30,7 +30,7 @@ MODULES = {name: import_module(f"wellkit.{name}")
 EXPORTS = {f"{module}.{export}": vars(namespace)[export]
            for module, namespace in MODULES.items() for export in namespace.__all__}
 RECORDS = {value: name for name, value in EXPORTS.items() if inspect.isclass(value) and is_dataclass(value)}
-STABLE = sorted(name for name, entry in OPERATIONS.items() if entry.tier == "stable")
+STABLE = sorted(OPERATIONS)
 RANSAC_REQUESTS = {
     "decline.compare_monthly_rate_curves": {"candidates": _candidate(options=RANSAC)},
     "decline.fit_interval_rate": {"options": RANSAC},
@@ -58,10 +58,7 @@ def test_every_public_function_and_record_has_an_entry():
               if not path.stem.startswith("_") and path.stem not in ("serialize", *REMOVED_MODULES)}
     assert set(MODULES) == public
     assert {name for name, value in EXPORTS.items() if inspect.isfunction(value)} == set(OPERATIONS)
-    assert [name for name in RECORDS.values() if tier_of(name) is None] == []
-    named = {record for name, entry in OPERATIONS.items()
-             for record in _full(name, entry.records).union(*(option.records for option in entry.refuses))}
-    assert named == set(RECORDS.values())
+    assert records() == set(RECORDS.values())
 
 
 def test_every_operation_with_a_saved_reply_is_still_stable():
@@ -105,27 +102,19 @@ def _types(value):
 def test_every_record_that_reaches_a_stable_operation_is_declared(name):
     entry = OPERATIONS[name]
     accepted = _full(name, entry.records)
-    assert {record for record in accepted if tier_of(record) != "stable"} == set()
     reached = set()
     for annotation in _binding(name)[1].values():
         _reachable(annotation, reached)
     request = _wire(REQUESTS[name], tagged_dates=name == "series.pearson")
     seen = {RECORDS[record] for record in reached if record in RECORDS}
     seen |= (_types(request) | _types(call(name, request))) & set(RECORDS.values())
-    refused = set().union(*(option.records for option in entry.refuses))
-    assert seen - accepted - refused == set()
+    assert seen - accepted == set()
 
 
 @pytest.mark.parametrize("name", RANSAC_REQUESTS)
 def test_every_rate_fit_refuses_ransac_as_removed(name):
     reply = call(name, _wire(REQUESTS[name] | RANSAC_REQUESTS[name]))
     assert reply["error"]["code"] == "removed_api"
-
-
-@pytest.mark.parametrize("name", sorted(set(OPERATIONS) - set(STABLE)))
-def test_call_does_not_know_a_trial_operation(name):
-    reply = call(name, {})
-    assert (reply["error"]["code"], reply["operation"]["contract"]) == ("unknown_operation", None)
 
 
 NULL = envelope("NoneType", None)
@@ -143,7 +132,7 @@ def _enveloped(value):
 
 
 @pytest.mark.parametrize("index", range(len(REFUSED)))
-def test_call_refuses_every_experimental_option(index):
+def test_call_answers_the_former_experimental_options(index):
     name, request = refused_requests()[index]
     saved = SAVED["refused"][index]
     assert saved["operation"] == name
@@ -195,14 +184,6 @@ def test_a_removed_option_given_as_null_asks_for_nothing(name, option, others):
     assert expected["ok"] is True, expected
     for null in (None, NULL):
         assert call(name, without | {option: null}) == expected
-
-
-def test_every_declared_option_has_a_refused_request():
-    requests = refused_requests()
-    untested = [(name, option.scope) for name, entry in OPERATIONS.items() for option in entry.refuses
-                if option.find is not None
-                and not any(option.find(_opened(request)) for operation, request in requests if operation == name)]
-    assert untested == []
 
 
 # Fields and contracts newer than the saved files: name -> (fields of the result, contract).

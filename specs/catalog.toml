@@ -143,34 +143,6 @@ schema = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
-# begin generated stability: run python docs/render_stability.py
-[stability.modules]
-"production" = "stable"
-"decline" = "stable"
-"typewell" = "stable"
-"series" = "stable"
-"fluids" = "stable"
-"reservoir" = "stable"
-"spatial" = "stable"
-"sweep" = "stable"
-"patterns" = "stable"
-"multiphase" = "stable"
-"ratio_fit" = "stable"
-"production_clock" = "stable"
-"statistical_decline" = "stable"
-"well" = "stable"
-"tubing" = "stable"
-"diagnostics" = "stable"
-"pcp" = "stable"
-"diluent" = "stable"
-"waterflood" = "stable"
-
-[stability.exports]
-
-[stability.members]
-
-[stability.options]
-# end generated stability
 
 [superseded]
 decline-classic-rate-cumulative = "decline-rate-cum-bounds"

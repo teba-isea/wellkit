@@ -49,7 +49,7 @@ from ._kernels.pvt.water_state import water_viscosity_kestin
 from ._renamed import _renamed_arguments, _renamed_attribute
 from ._registry import added_later
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -882,7 +882,7 @@ def binary_gas_viscosity(components: Iterable[DiluteComponent], *,
     raise DiluteViscosityError("invalid_model", "model", model, "DiluteLimit or FirstDensity")
 
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
 
 
 def __getattr__(name):

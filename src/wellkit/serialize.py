@@ -16,7 +16,7 @@ from ._boundary import plain_number
 from ._errors import WellkitError
 from ._fractions import _fraction_text
 from ._kernels.decline.arps_monthly import Prepared
-from ._registry import ADDED_LATER, release_number, saved_records
+from ._registry import ADDED_LATER, records, release_number
 from ._removed import refuse_removed_name as _refuse_removed_name
 from ._removed import refuse_removed_record as _refuse_removed_record
 from ._removed import without_removed_arguments as _without_removed_arguments
@@ -31,7 +31,7 @@ def _export(name):
     return vars(import_module(f"{__package__}.{module}"))[export]
 
 
-_RECORDS = {name: _export(name) for name in sorted(saved_records())}
+_RECORDS = {name: _export(name) for name in sorted(records())}
 _NAMES = {record: name for name, record in _RECORDS.items()}
 _ATOMS = {date: date.fromisoformat, datetime: datetime.fromisoformat,
           Decimal: Decimal, Fraction: Fraction}

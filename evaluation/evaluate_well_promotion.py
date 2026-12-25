@@ -12,9 +12,8 @@ from pathlib import Path
 
 from scipy.integrate import solve_ivp
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, dumps, fluids, from_dict, loads, to_dict, tubing, well
 

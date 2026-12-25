@@ -25,7 +25,7 @@ from pathlib import Path
 from statistics import median
 
 import wellkit
-from wellkit import ExperimentalWarning, WellkitError, decline
+from wellkit import WellkitError, decline
 from wellkit._kernels.decline import historical_rate_window
 from wellkit.production_clock import MonthlyReport
 
@@ -74,7 +74,7 @@ def check_public(fitted, public, reports, keywords, **passed):
         if old in given:
             given[new] = given.pop(old)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", ExperimentalWarning)
+        warnings.simplefilter("ignore", UserWarning)
         result = public(reports, **passed, **given)
     PUBLIC_CHECKED.append(public.__name__)
     if getattr(result, "model", None) is None:

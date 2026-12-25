@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 import warnings
 
-from wellkit import ExperimentalWarning, WellkitError
+from wellkit import WellkitError
 
-warnings.filterwarnings("ignore", category=ExperimentalWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
 from wellkit import pcp  # noqa: E402
 
 

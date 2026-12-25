@@ -28,7 +28,7 @@ def fit_cumulative(points, **options):
     """A free b is experimental: accept its warning there, and only there."""
     with warnings.catch_warnings():
         if options["b"] is None:
-            warnings.simplefilter("ignore", wellkit.ExperimentalWarning)
+            warnings.simplefilter("ignore", UserWarning)
         return decline.fit_cumulative_time(points, **options)
 
 

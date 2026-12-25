@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, decline, production
+from wellkit import WellkitError, decline, production
 from wellkit.serialize import dumps, loads
 
 with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
+    warnings.simplefilter("ignore", UserWarning)
     from wellkit.diagnostics import hall_plot, hall_slope
     from wellkit.production_clock import MonthlyReport, prepare_monthly_history
     from wellkit.well import WellTest, calibrate_inflow

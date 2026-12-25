@@ -246,8 +246,8 @@ def test_the_stable_path_is_silent():
     code = """
 import warnings
 from datetime import date
-from wellkit import ExperimentalWarning, call, dumps, loads, to_dict
-warnings.filterwarnings("error", category=ExperimentalWarning)
+from wellkit import call, dumps, loads, to_dict
+warnings.filterwarnings("error", category=UserWarning)
 from wellkit.production_clock import MonthlyReport, prepare_monthly_history
 from wellkit.statistical_decline import Observation, PowerLoss, Weights, objective
 

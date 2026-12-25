@@ -9,7 +9,7 @@ from datetime import date
 from math import isclose
 import warnings
 
-from wellkit import ExperimentalWarning, WellkitError, fluids, well
+from wellkit import WellkitError, fluids, well
 
 
 ATMOSPHERE = 14.7
@@ -80,7 +80,7 @@ def estimate(level_ft, *, casing=CASING_PSIG, fraction=FRACTION, gravity=GAS_GRA
 
 
 def main():
-    warnings.simplefilter("ignore", ExperimentalWarning)
+    warnings.simplefilter("ignore", UserWarning)
     truth_max = INDEX * true_shape(0.0)
     for name, level in WELLS:
         pressure = true_pressure(level)

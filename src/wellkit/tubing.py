@@ -19,7 +19,7 @@ from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradi
 from ._kernels.well import drawdown_shape_psi
 from ._validation import _iterable
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 from .well import Inflow, WellTest, _number, _rejection, calibrate_inflow
 
 __stability__ = "stable"
@@ -844,7 +844,7 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
 _ONE_WELL_ABOVE_IN, _ONE_WELL_BELOW_IN = 1.5, 3.82
 
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
 
 
 def __getattr__(name):

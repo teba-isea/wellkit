@@ -310,8 +310,8 @@ def test_deprecated_names():
 
 INSTALLED = """
 import json, warnings
-from wellkit import ExperimentalWarning, call, dumps, from_dict, loads
-warnings.simplefilter("error", ExperimentalWarning)
+from wellkit import call, dumps, from_dict, loads
+warnings.simplefilter("error", UserWarning)
 from wellkit import fluids
 oil = fluids.BlackOil(temperature_f=200, stock_tank_api=35, gas_specific_gravity=.75,
                       solution_gor_at_bubblepoint_scf_stb=600)

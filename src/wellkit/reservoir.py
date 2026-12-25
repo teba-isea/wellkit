@@ -33,7 +33,7 @@ from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
 from ._kernels.pvt.wd_infinite_pressure import _pressure_step_tolerance, wd_infinite_pressure
 
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 from ._validation import _each
 
 __stability__ = "stable"
@@ -1441,4 +1441,4 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
             for produced, value, line in zip(gas, ratio, lines)))
 
 
-_mark_tiers(__name__)
+_public(__name__)

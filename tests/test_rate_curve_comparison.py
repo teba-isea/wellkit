@@ -8,7 +8,7 @@ from math import sqrt
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, call, decline, dumps, from_dict, loads, to_dict
+from wellkit import WellkitError, call, decline, dumps, from_dict, loads, to_dict
 from wellkit._kernels.decline import monthly_rate
 from wellkit.production_clock import MonthlyReport
 
@@ -127,7 +127,7 @@ def test_stable_through_call_and_json():
     candidates = (_candidate(), transformed)
     weights = tuple(zip(TEST, (1.0, 1.0, 2.0)))
     with warnings.catch_warnings():
-        warnings.simplefilter("error", ExperimentalWarning)
+        warnings.simplefilter("error", UserWarning)
         expected = _compare(RATES, candidates=candidates, test_weights=weights)
         assert loads(dumps(expected)) == expected
         request = _request(candidates, test_weights=[[m.isoformat(), w] for m, w in weights])

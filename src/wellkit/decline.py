@@ -76,7 +76,7 @@ from ._kernels.series.calendar import Period
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
 from ._validation import _iterable, shown
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -813,4 +813,4 @@ if not TYPE_CHECKING:
         _refuse_removed_attribute(__name__, name)
 
 
-_mark_tiers(__name__)
+_public(__name__)

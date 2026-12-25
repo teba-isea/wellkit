@@ -10,9 +10,8 @@ from datetime import date
 from math import cos, isclose, pi, radians
 from pathlib import Path
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, dumps, from_dict, loads, to_dict, tubing, well  # noqa: E402
 

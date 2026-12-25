@@ -17,9 +17,8 @@ from itertools import product
 from math import erfc, exp, expm1, inf, isclose, log, pi, sqrt
 from pathlib import Path
 
-from wellkit import ExperimentalWarning
 
-warnings.filterwarnings("error", category=ExperimentalWarning)
+warnings.filterwarnings("error", category=UserWarning)
 
 from wellkit import call, decline, dumps, from_dict, loads, to_dict  # noqa: E402
 from wellkit.production_clock import MonthlyReport  # noqa: E402

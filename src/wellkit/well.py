@@ -16,7 +16,7 @@ from ._kernels.well import (FAHRENHEIT_ZERO_R, LEAN_COLDEST_F, LEAN_GRAVITY, LEA
                             REDUCED_TEMPERATURES, GasColumn, GasTooDense, drawdown_shape_psi,
                             fit_index, gas_column)
 from ._validation import _iterable, shown
-from ._warnings import _mark_tiers
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -598,4 +598,4 @@ def inflow_rate(inflow: Inflow, *, bottomhole_pressure_psia: float) -> InflowRat
                       water_rate_stb_day=liquid * inflow.water_cut)
 
 
-_mark_tiers(__name__)
+_public(__name__)

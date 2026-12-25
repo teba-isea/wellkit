@@ -1,67 +1,27 @@
-"""One entry for each public operation: its tier, records, refused options and contract.
+"""One entry for each public operation: its records and contract.
 
-``wellkit.call``, the JSON codec, the stability marks, ``specs/catalog.toml`` and the tables of
-``docs/stability.md`` all read this table. To add a trial operation, add a ``trial`` entry. To
-promote it, change ``trial`` to ``stable``, declare the options that stay experimental in
-``refuses`` and run ``python docs/render_stability.py``.
+``wellkit.call``, the JSON codec, the NumPy number boundary and ``specs/catalog.toml`` all read this
+table. To add an operation, add a ``stable`` entry and run ``python docs/render_stability.py``.
 
 This module names functions and records as text and imports none of them, because every public
-module reads its tiers from here.
+module reads it while it is imported.
 """
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
-from typing import Literal
-
-Tier = Literal["stable", "experimental"]
-
-
-@dataclass(frozen=True)
-class Option:
-    """An experimental option of a stable operation, which ``wellkit.call`` refuses.
-
-    ``find`` takes the JSON request and returns the field and value that select the option, or
-    None. ``scope`` is its row in docs/stability.md. ``records`` are the records that only this
-    option brings in, experimental unless a stable operation takes them. ``find=None`` leaves the refusal to the codec, which does not know
-    those records and answers ``invalid_envelope``. ``decoded`` waits until every argument has been
-    read, so an unreadable argument is reported first.
-    """
-
-    scope: str
-    find: Callable[[dict], tuple[str, str] | None] | None
-    records: tuple[str, ...] = ()
-    decoded: bool = False
-
 
 @dataclass(frozen=True)
 class Operation:
     """One public function. Records without a module name belong to the function's module."""
 
-    tier: Tier
     records: tuple[str, ...]
-    refuses: tuple[Option, ...] = ()
     # Raise it when the behaviour or the shape of the result changes.
     contract: int = 1
 
 
-def stable(*records: str, refuses: tuple[Option, ...] = (), contract: int = 1) -> Operation:
-    return Operation("stable", records, refuses, contract)
-
-
-def trial(*records: str) -> Operation:
-    return Operation("experimental", records)
-
-
-def _data(value):
-    """The fields of a record in its JSON form, or an empty dictionary."""
-    data = value.get("data") if type(value) is dict else None
-    return data if type(data) is dict else {}
-
-
-def _kind(value):
-    return value.get("type") if type(value) is dict else None
+def stable(*records: str, contract: int = 1) -> Operation:
+    return Operation(records, contract)
 
 
 _MONTHLY_MODELS = ("decline.Exponential", "decline.WeightedExponential", "decline.Hyperbolic",
@@ -302,26 +262,9 @@ def _full(name, records):
 
 
 @cache
-def records_of(tier: Tier) -> frozenset[str]:
-    """Full names of the records that operations of one tier accept or return."""
-    return frozenset().union(*(_full(name, operation.records) for name, operation in OPERATIONS.items()
-                               if operation.tier == tier))
-
-
-@cache
-def tier_of(name: str) -> Tier | None:
-    """Tier of a public function or record, or None when no entry names it."""
-    if name in OPERATIONS:
-        return OPERATIONS[name].tier
-    if name in records_of("stable"):
-        return "stable"
-    refused = (option.records for operation in OPERATIONS.values() for option in operation.refuses)
-    return "experimental" if name in records_of("experimental").union(*refused) else None
-
-
-def saved_records() -> frozenset[str]:
-    """Full names of the records with a JSON form."""
-    return records_of("stable")
+def records() -> frozenset[str]:
+    """Full names of the records that the operations accept or return: those with a JSON form."""
+    return frozenset().union(*(_full(name, operation.records) for name, operation in OPERATIONS.items()))
 
 
 # Key of the field metadata that added_later returns.

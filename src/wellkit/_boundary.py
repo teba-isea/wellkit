@@ -16,10 +16,11 @@ from functools import cache, wraps
 from itertools import chain
 from operator import attrgetter
 from sys import modules
-from types import UnionType
+from types import FunctionType, UnionType
 from typing import Literal, Union, get_args, get_origin, get_type_hints
 
 from ._errors import WellkitError
+from ._registry import OPERATIONS
 from ._validation import point_out
 
 # Types with nothing to convert. Records join it when their fields hold no number, or when they
@@ -218,3 +219,20 @@ def convert_when_built(record: type) -> None:
 
     record.__post_init__ = __post_init__  # type: ignore[attr-defined]
     _PLAIN.add(record)
+
+
+def public(module: str) -> None:
+    """Finish a public module: its operations and records accept NumPy numbers.
+
+    ``__stability__`` of each export reads ``"stable"``, as everything in Wellkit is.
+    """
+    namespace = vars(modules[module])
+    for name in namespace["__all__"]:
+        export = namespace[name]
+        if not isinstance(export, (type, FunctionType)):
+            continue
+        if isinstance(export, type):
+            convert_when_built(export)
+        elif f"{module.rpartition('.')[2]}.{name}" in OPERATIONS:
+            export = namespace[name] = accepts_numpy(export, module)
+        export.__stability__ = "stable"  # type: ignore[attr-defined]

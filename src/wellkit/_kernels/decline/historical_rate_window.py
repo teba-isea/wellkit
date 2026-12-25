@@ -18,8 +18,6 @@ from .rate_time_window import RateTimeOptions, _bounds, _exponents, _number, _op
 class FitStart:
     """One bounded solver, optional physical start, and evaluation budget."""
 
-    __stability__ = "experimental"
-
     method: Literal["trf", "dogbox"] = "trf"
     initial: tuple[float, ...] | None = None
     max_nfev: int | None = None
@@ -58,8 +56,6 @@ class HistoricalRateAttempt:
 @dataclass(frozen=True)
 class HistoricalRateFit:
     """First converged fit with its applied window and full month audit."""
-
-    __stability__ = "experimental"
 
     model: Arps
     history_start: date

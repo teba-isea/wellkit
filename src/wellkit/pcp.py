@@ -12,7 +12,7 @@ from ._kernels.pcp import (TORQUE_FACTOR, bbl_per_d_per_rpm, interpolate,
                            single_lobe_volume_mm3)
 from ._validation import _iterable
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 from .well import _number, _rejection
 
 __stability__ = "stable"
@@ -345,7 +345,7 @@ def pump_load(*, displacement_bbl_day_per_rpm: float, intake_pressure_psia: floa
         diagnostics=("not_shaft_torque", "not_for_sizing_alone")))
 
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
 
 
 def __getattr__(name):

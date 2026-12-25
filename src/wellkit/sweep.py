@@ -21,7 +21,7 @@ from ._kernels.patterns.weighted_allocation import (
 from ._kernels.patterns.weighted_allocation import isolated_radial_partition as _partition
 from ._validation import _iterable, shown
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._warnings import _warn_on_experimental_exports
+from ._boundary import public as _public
 
 __stability__ = "stable"
 
@@ -218,7 +218,7 @@ def isolated_radial_partition(injector: Injector, boundaries_in_turns: Iterable[
     return _partition(injector, boundaries_in_turns, rate_unit=rate_unit, rate_basis=rate_basis)
 
 
-_warn_on_experimental_exports(__name__)
+_public(__name__)
 
 
 def __getattr__(name):
