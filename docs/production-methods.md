@@ -68,12 +68,16 @@ December, gas, offshore. It gives no range of error and does not know if a well 
   confirmation at 60 months. Expect a low total. The declining rate fades, so far ahead the forecast tends
   to half of the fitted curve. Do not use it for reserves. The result has the code `beyond_tested_horizon`.
 - **A file that is cut makes an old well look new.** If an old well arrives with only its last 30 months,
-  Wellkit cannot know it and declines the recent rate 36 % a year instead of 8.5 %. If curve and recent rate
-  are equal, 24 months come out 15 % lower in total and month 24 comes out 26 % lower. Send at least the last
+  Wellkit cannot know it and declines the recent rate 36 % a year instead of 8.5 %. Suppose the cut changes
+  neither the curve nor the fallback, the fallback starts from a flat rate, and curve and fallback give the
+  same volume in every month once the right row has declined the fallback. Then 24 months come out 15 % lower in total and month 24 comes out 26 % lower.
+  Without a curve they come out 29 % and 51 % lower. Send at least the last
   60 months of each well. `recent_start_assumed` means: check that the well really started there. If the file
   is cut, send all 60 months or use `lease_scaled`.
-- **A new well steps up.** When it reaches its 36th and 48th report its row changes. Where curve and recent
-  rate are equal, month 24 then rises about 16 % and 28 % from one run to the next. This is the tested rule.
+- **A new well steps up.** When it reaches its 36th and 48th report its row changes. If the new report changes
+  nothing else, month 24 of a well without a curve then rises 33 % and 55 %. With a curve it rises half as
+  much, about 16 % and 28 %, where curve and fallback give the same volume in month 24 before the change.
+  This is the tested rule.
 
 On the same leases, at 24 months, pyResToolbox with Wellkit's fallback had a median of 45.80 % and a total
 error of 45.62 %. [Exact rules](../specs/monthly-blended-decline.md).

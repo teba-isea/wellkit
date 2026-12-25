@@ -267,6 +267,28 @@ def test_published_figures(path):
     assert TABLE in (ROOT / path).read_text()
 
 
+def percent(fraction):
+    return f"{100 * fraction:.0f} %"
+
+
+@pytest.mark.parametrize("path", [*PAGES, "specs/monthly-blended-decline.md"])
+def test_illustrative_figures_follow_from_the_table(path):
+    new, young, other = FIXTURE["yearly_change_per_row"]
+    # An old well read as new: the fallback of each month over the one that the right row gives.
+    cut = [exp((new - other) * k / 12) for k in range(1, 25)]
+    right = [exp(other * k / 12) for k in range(1, 25)]  # A flat rate, declined by the right row.
+    total, last = 1 - sum(a * b for a, b in zip(right, cut)) / sum(right), 1 - cut[-1]
+    # A change of row, in month 24. Half of it where an equal curve does not move.
+    steps = exp((young - new) * 2) - 1, exp((other - young) * 2) - 1
+    text = " ".join(words(path))
+    assert (f"24 months come out {percent(total / 2)} lower in total and month 24 comes out "
+            f"{percent(last / 2)} lower. Without a curve they come out {round(100 * total)} % and "
+            f"{percent(last)} lower.") in text
+    assert "36 % a year instead of 8.5 %" in text
+    assert f"without a curve then rises {round(100 * steps[0])} % and {percent(steps[1])}." in text
+    assert f"half as much, about {round(50 * steps[0])} % and {percent(steps[1] / 2)}," in text
+
+
 @pytest.mark.parametrize("path", [*PAGES, "CHANGELOG.md"])
 def test_upgrade_text(path):
     text = " ".join(words(path))
