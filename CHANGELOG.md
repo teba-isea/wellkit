@@ -2,7 +2,26 @@
 
 ## Unreleased
 
-- **New recommended monthly forecast: `method="blended_decline"`** of `production.forecast_monthly_with_fallback`, the mean of the fitted decline curve and the recent rate, which declines as similar leases did. It passed a sealed test at 6, 12 and 24 months; it still forecasts too little in total. New sources `blend` and `declining_rate`, and new codes `recent_level_used`, `short_history` and `recent_start_assumed`. `beyond_tested_horizon` appears beyond 24 months with it. Its contract in `wellkit.call` is 2. [What was measured](docs/production-methods.md#which-monthly-forecast-to-use).
+<a id="080"></a>
+## [0.8.0] - 2026-12-25
+
+Everything Wellkit exports is now stable. The default monthly forecast with fallback changes, and
+experimental names are removed or move to `wellkit-preview`, which is not published. Upgrading from
+0.7.0? Read the breaking changes first.
+
+### Breaking changes since 0.7.0
+
+Read this first. Stable calculations give the numbers of 0.7.0. What changes is the default of the
+monthly forecast with fallback, which was experimental in 0.7.0, and the list below. A removed or
+moved name, option or saved record is refused with a message that says what to use.
+
+#### The monthly forecast with fallback
+
+`production.forecast_monthly_with_fallback` now takes `method`, and its default, `"recommended"`, is
+`"blended_decline"`. [What was measured, and its limits](docs/production-methods.md#which-monthly-forecast-to-use).
+
+**Coming from 0.7.0, "the former numbers" below are those of `starting_rate_range="lease_scaled"`.**
+Its default, `"auto"`, is not in 0.8.0:
 
 > **`"recommended"` is now `"blended_decline"`, so default forecasts change.** Pass `method="lease_scaled"`
 > to keep the former numbers, to the last bit on the same platform, NumPy and SciPy. Another build of them can stop
@@ -15,88 +34,111 @@
 > `result.method` says which one made each forecast, and saving it with the calibration avoids this next time.
 > Wellkit cannot detect the mix.
 
-- **Nothing in Wellkit is experimental any more.** `ExperimentalWarning` is removed: delete the filter or import that names it.
-- **Moved to the separate `wellkit-preview` package**, which is not published: `fluids.heavy_oil`, `connectivity`, `decline.fit_monthly_rate_duong` with `DuongRateCandidate`, `pcp.operating_check`, `sweep.Anisotropic`, `production_clock.interpolate_monthly_history` and `tubing.gas_tubing_pressure`, with their records. An import, a call or a saved record of one of them says where it went. Their numbers do not change. See [the list](docs/stability.md#moved-to-wellkit-preview).
-- **Removed:** `statistical_decline.fit_monthly`, `forecast_paths`, `Prior`, `objective(prior=...)` and `statistical_batch`. A study of their ranges ended; use `production.volume_prediction_interval`. `objective` without a prior does not change.
-- **Removed:** `MonthlyFallbackForecast.kept_fixed_fit_reason`; `diagnostics` still has `kept_fixed_fit`. The error of the monthly rate fit no longer carries the key `proposed_start`.
+- **`starting_rate_range` is removed.** If you wrote `starting_rate_range="lease_scaled"`, write
+  `method="lease_scaled"`: the calculation is the same. If you used the default of 0.7.0, `"auto"`,
+  or `"fixed"`, **0.8.0 cannot reproduce those numbers**. `method="lease_scaled"` is the closest. On 30
+  synthetic histories, its six-month totals differed from those of `"auto"` by up to 32 %. If you need
+  the old numbers, stay on `wellkit==0.7.0`. A calibration made with those
+  numbers has to be rebuilt.
+- Members of its result that are gone:
+
+  | 0.7.0 | Write instead |
+  | --- | --- |
+  | `detail` | `curve_parameters`, `parameters_at_bound` and `diagnostics` |
+  | `fitted` | `source == "fit"` |
+  | `notice` | `source` and `diagnostics` |
+  | `starting_rate_range` | `method` |
+  | `kept_fixed_fit_reason` | `"kept_fixed_fit" in diagnostics` |
+
+- Results of this function pickled with 0.7.0 raise `unsupported_serialization`. Run the forecast again.
+
+#### Removed names and options
+
+Most were experimental. The result fields in the last row belonged to stable records and go without
+the usual deprecation notice: only the removed options filled them.
+
+| Removed | Write instead |
+| --- | --- |
+| `production.forecast_monthly_modular`, `ModularMonthlyForecast`, `MonthlyTHM`, `MonthlyExponential`, `MonthlyObjective`, `MonthlyWindow`, `MonthlyFitDiagnostics` and `THMRecipeP` | `production.forecast_monthly_with_fallback`. You lose your own bounds, loss, window and zero policy, and fits that skip missing months |
+| `production.forecast_monthly_assumed_decline` and `AssumedDeclineForecast` | `production.forecast_monthly_with_fallback`, which applies the rule with its former defaults when the fit is refused. You lose your own first-year loss, `b` and base months |
+| `decline.SmoothTHM` | `decline.SegmentedTHM`. You lose the Gompertz transition |
+| `method="ransac"` and `decline.RansacControls` | `method="soft_l1"` with a declared `b` |
+| `method="soft_l1"` with `b_bounds` | A declared `b`, or `method="ordinary"` with `b_bounds` |
+| `b_grid` | `b_bounds` with `RateTimeOptions(method="ordinary")` |
+| `decline.fit_cumulative_time(b=None)` | A declared `b`, or `fit_interval_rate` or `fit_rate_time` on rates |
+| `start_rule="latest_peak"` | `start`, the first month to fit. The same month gives the same fit |
+| `statistical_decline.fit_monthly`, `forecast_paths`, `FitOptions`, `Fit`, `Curve`, `Prior`, `PathForecast`, `PathMonth`, `VolumeSummary` and `objective(prior=...)` | `production.volume_prediction_interval` for a range of error. `statistical_decline.objective` without a prior does not change |
+| The module `statistical_batch`: `forecast_batch`, `WellInput`, `WellResult`, `BatchResult`, `Group`, `GroupMonth`, `GroupResult` and `MedianPrior` | Loop over your wells with `production.forecast_monthly_with_fallback` and `production.volume_prediction_interval`. There is no group prior |
+| `reservoir.HorizontalIsotropic`, `HorizontalAnisotropic` and `HorizontalPartial` | `reservoir.HorizontalWell`, which gives the same J. Give `permeability_x_m2`, `permeability_y_m2` and `permeability_z_m2`, equal where you had one permeability, and the midpoint of the well: `well_x_m`, `well_y_m` and `well_z_m`, half of each side for a centred well. The codes `unsupported_penetration`, `case1_domain` and `skin_range` and the `Productivity.terms` keys `anisotropy_ratio`, `scaled_aspect` and `full_penetration_resistance` are gone; `total_resistance` less `restricted_entry_skin` is the resistance of the whole-length well |
+| `ExperimentalWarning`. Nothing in Wellkit is experimental any more | Delete the filter or import that names it |
+| Fields `proposed_start` and `b_grid` of `MonthlyRateFit`, `b_grid` of `ArpsRateCandidate`, `tied` of `TransformedRateTrial`, `free_b` of `CumulativeTimeFit`, `consensus_indices`, `trials_attempted` and `hypotheses_solved` of `RateTimeResidualFit` and `WindowedRateTimeFit`, `ransac` of `RateTimeOptions`, and the `proposed_start` key of the monthly rate fit error | Nothing: they were empty unless a removed option was used. A saved file where they are empty loads; one where they are not is refused with `removed_api` |
+
+#### Moved to `wellkit-preview`, which is not published
+
+Install it from a checkout of the repository (`pip install . ./preview`), or stay on `wellkit==0.7.0`.
+Their numbers do not change.
+
+| 0.7.0 | Now |
+| --- | --- |
+| `decline.fit_monthly_rate_duong`, `DuongRateCandidate`, `DuongRateOptions` and `DuongRateFit` | `wellkit_preview.decline` |
+| `sweep.Anisotropic` | `wellkit_preview.sweep` |
+| `production_clock.interpolate_monthly_history`, `HistoryInterpolation`, `InterpolatedHistoryRow` and `HistoryEstimate` | `wellkit_preview.production_clock` |
+
+#### Other changes that can affect working code
+
+- `SegmentedTHM` refuses a terminal that would start before its last segment, at `(e + 1) * telf_days`.
+  0.7.0 moved a timed one to `7 * telf_days`, and started an exponential one with a decline below the one
+  declared. Declare a later age or a lower decline.
+- In `wellkit.call` the contract of `decline.compare_monthly_rate_curves`, `eur_sensitivity`,
+  `fit_cumulative_time`, `fit_interval_rate`, `fit_monthly_rate_window`, `fit_rate_time` and `fluids.oil`
+  is now 2. Accept that number if you check it. The result of `fluids.oil` gains `diagnostics`; the others lose the fields above.
+- `wellkit.call` answers `invalid_options` instead of `experimental_operation` when
+  `decline.fit_interval_rate` receives transformed rates with `"soft_l1"`.
+- `wellkit.call` refuses a removed option, such as `ransac`, sent inside a plain-value envelope. 0.7.0 ran it without saying so.
+- The former `fluids` names of 0.6.0, such as `oil_equilibrium` and `temperature_rankine`, still work and still warn.
+
+### Added and changed
+
+- **New recommended monthly forecast: `method="blended_decline"`** of `production.forecast_monthly_with_fallback`, the mean of the fitted decline curve and the recent rate, which declines as similar leases did. It passed a sealed test at 6, 12 and 24 months; it still forecasts too little in total. New sources `blend` and `declining_rate`, and new codes `recent_level_used`, `short_history` and `recent_start_assumed`. `beyond_tested_horizon` appears beyond 24 months with it. Its contract in `wellkit.call` is 2. [What was measured](docs/production-methods.md#which-monthly-forecast-to-use).
 
 - Saved records can gain fields: a file written before a field existed still loads when the record declares what older files mean. Every other missing field, and a field from a newer version, is refused by name. `fluids.OilState` is the first with such a field.
 - Records holding NumPy integers, floats or booleans now save as plain JSON values, and load equal to the original.
-- **Correction:** `wellkit.call` refuses an experimental or removed option, such as `ransac`, sent inside a plain-value envelope. 0.7.0 ran it without saying so.
 - **Stable operations accept NumPy integers, floats and booleans**, `float32` included, and one-dimensional arrays where a list is expected. The answer is that of the plain number of equal value, and results hold plain Python numbers, with two exceptions: an array given in a record field that takes one number stays as given, and `series.group_observations` returns an observation value that is not a NumPy number, such as an array, as it was given. Text, `Decimal`, a boolean given as a number, an array where one number is expected and a masked array are not converted: in a masked array pass `None` for a missing value, or fill it.
-- **New option `as_of`** in `fit_monthly_rate_window`, `fit_interval_rate`, `fit_monthly_rate_duong`, `compare_monthly_rate_curves`, `compare_monthly_ratio_fits` and `prepare_interval_history`: the last release date to use, for [reports loaded in bulk](docs/python-api/production-clock.md#reports-loaded-in-bulk). Without it nothing changes.
+- **New option `as_of`** in `fit_monthly_rate_window`, `fit_interval_rate`, `compare_monthly_rate_curves`, `compare_monthly_ratio_fits` and `prepare_interval_history`: the last release date to use, for [reports loaded in bulk](docs/python-api/production-clock.md#reports-loaded-in-bulk). Without it nothing changes.
 - Refusals name the row and the value, and the path in saved JSON. A fit with too few observations says how many were excluded and why. Some messages that were only a code now continue after it. Codes, fields and what is refused do not change.
 - `multiphase.forecast_oil` and `ratio_fit.project_monthly_ratios` accept the result of `production.forecast_monthly_with_fallback`.
-- `well.annulus_pressure` adds `level_below_intake` to `diagnostics` when the liquid level is deeper than the pump intake, often a measured depth given as vertical. The pressure does not change. Its contract is now 2.
 - Refusals about one month of a history now name the month. Codes and what is refused do not change.
 - **Now stable, in Python and `wellkit.call`:** `wellkit.diluent` with every function and record, `wellkit.pcp` with all but `operating_check` and its records, `diagnostics.chan_diagnostic`, `hall_plot` and `hall_slope`, with their input and result records, `wellkit.well` with every function and record, `wellkit.tubing` with all but `gas_tubing_pressure` and its records, `multiphase.PowerRatio`, `waterflood.linear_waterflood` with its records, and `production_clock.ForecastClock` with `MonthlyAvailability` and `Interruption`. The modules `multiphase`, `ratio_fit` and `waterflood` are now stable as a whole. The continuous oil and gas forecasts now accept a clock and a `PowerRatio` as stable input, without a warning. No result of a stable function changes. `ForecastClock` keeps `monthly` and `interruptions` as tuples.
 - **New and stable: `reservoir.HorizontalWell`**, a horizontal well anywhere in a sealed box with three permeabilities, by the method of Babu and Odeh. `reservoir.productivity`, `forecast` and `fit` accept it, also through `wellkit.call`; their results for the other wells do not change. J assumes equal inflow along the well and the pressure of its midpoint, and [a well at one pressure delivers more](specs/pvt-horizontal-well.md#a-real-well).
-  - **It replaces the experimental `HorizontalIsotropic`, `HorizontalAnisotropic` and `HorizontalPartial`, which are removed.** J is the same. Give `permeability_x_m2`, `permeability_y_m2` and `permeability_z_m2`, equal where you had one permeability, and the midpoint of the well: `well_x_m`, `well_y_m` and `well_z_m`, half of each side for a centred well.
-  - Removed with them: the codes `unsupported_penetration`, `case1_domain` and `skin_range`, and the keys `anisotropy_ratio`, `scaled_aspect` and `full_penetration_resistance` of `Productivity.terms`. `total_resistance` less `restricted_entry_skin` is the resistance of the whole-length well. `side_wall_domain` and `well_outside_box` are new codes.
 - **`wellkit.reservoir` is now stable, with every function and record.** `reservoir.FracturedRectangle`, a fracture of finite conductivity across the whole of a sealed rectangle, no longer warns in `productivity`, `forecast` and `fit`, and `wellkit.call` and JSON accept it. Its numbers do not change, nor those of any other well. A well exactly on the limit of conductivity or aspect ratio is now accepted whatever the rounding of its inputs; before, half of the fits of such a well failed with `conductivity_domain`. J is within 0.9 % of the published optimum of Valkó and Economides in a square for proppant numbers 10 to 100. At constant bottomhole pressure the forecast declines 0.5 % to 22 % faster than the true late decline. A fracture that ends inside the rectangle [is not covered](specs/pvt-fractured-rectangle-pss.md#public-contract).
 - **The continuous oil and gas forecasts of `multiphase` accept a `decline.SegmentedTHM` curve as stable input**, with or without a terminal, also through `wellkit.call`. They no longer warn, and no number changes. `PrimaryCurve` still needs the `anchor` date of its day 0.
 - **Now stable in `wellkit.decline`:** `SegmentedTHM` with its two terminals, the rate, cumulative and volume of `Duong`, `SEPD` and `PLE` at an age, and `"soft_l1"` with a declared `b` in `eur_sensitivity` and on transformed monthly rates, also through `wellkit.call`. No result of a stable function changes.
-  - `SegmentedTHM` now refuses a terminal that would start before its last segment, at `(e + 1) * telf_days`. 0.7.0 moved a timed one to `7 * telf_days`, and started an exponential one with a decline below the one declared. Declare a later age or a lower decline.
-  - `wellkit.call` answers `invalid_options` instead of `experimental_operation` when `decline.fit_interval_rate` receives transformed rates with `"soft_l1"`. That fit never accepted transformed rates.
-- **Removed: experimental methods of `decline` and `production` that another method covers.** No number of what stays changes. A call or a file that names one of them is refused with the new code `removed_api`, and the message says what to use. Files with stable records and options still load. The contract of `compare_monthly_rate_curves`, `eur_sensitivity`, `fit_cumulative_time`, `fit_interval_rate`, `fit_monthly_rate_window` and `fit_rate_time` in `wellkit.call` is 2, because their results no longer have the fields that only the removed options filled.
-
-  | Removed | What you lose | Use |
-  | --- | --- | --- |
-  | `production.forecast_monthly_modular` with `MonthlyTHM`, `MonthlyExponential`, `MonthlyObjective`, `MonthlyWindow`, `THMRecipeP` and its result records | Your own bounds, loss, window and zero policy in a monthly THM fit, and a fit that skips missing months | `production.forecast_monthly_with_fallback` |
-  | `production.forecast_monthly_assumed_decline` and `AssumedDeclineForecast` | Your own first-year loss, `b` and base months, and the reported peak, base and excess | `production.forecast_monthly_with_fallback`, which applies the rule with its former defaults when the fit is refused |
-  | `method="average"`, `"auto"` and `"fixed"`, and `starting_rate_range`, of `forecast_monthly_with_fallback` | The default of 0.7.0, which was `"auto"`, and the mean of curve and fallback | `method="lease_scaled"` |
-  | The member `detail` of its result, and `AverageParts` | The record of the method inside, with the date of age zero, residuals and solver report | `curve_parameters`, `parameters_at_bound` and `diagnostics` |
-  | The member `fitted` of its result | A true or false for a fitted curve | `source`, which is `"fit"` for a fitted curve |
-  | The member `notice` of its result | A sentence about the forecast | `source` and `diagnostics` |
-  | The member `starting_rate_range` of its result | The name of the range used | `method` |
-  | `decline.SmoothTHM` | The Gompertz transition between flow regimes | `decline.SegmentedTHM` |
-  | `method="ransac"` in every fit, and `decline.RansacControls` | A fit that discards the points outside a threshold | `method="soft_l1"` with a declared `b`, which reduces their weight |
-  | `method="soft_l1"` with `b_bounds` | A robust fit that also estimates b | A declared `b`, or `method="ordinary"` with `b_bounds` |
-  | `b_grid` in `fit_monthly_rate_window` and `ArpsRateCandidate` | Choosing b from a list on transformed rates | `b_bounds` with `RateTimeOptions(method="ordinary")` |
-  | `decline.fit_cumulative_time(b=None)` | Estimating b from cumulative volumes | A declared `b`, or `fit_interval_rate` or `fit_rate_time` on rates |
-  | `start_rule="latest_peak"` in `fit_monthly_rate_window`, `fit_monthly_rate_duong` and `compare_monthly_rate_curves` | The search for the peak month | `start`, the first month to fit. The same month gives the same fit. `DuongRateFit` no longer has `proposed_start` |
-  | The fields `proposed_start` and `b_grid` of `MonthlyRateFit`, `tied` of `TransformedRateTrial`, `free_b` of `CumulativeTimeFit`, `consensus_indices`, `trials_attempted` and `hypotheses_solved` of `RateTimeResidualFit` and `WindowedRateTimeFit`, and `ransac` of `RateTimeOptions` | Nothing. They were None, 0 or false unless a removed option was used. A file where they are empty loads, and one where they are not is refused | Nothing |
-
-- **`production.forecast_monthly_with_fallback` is now stable, in Python and `wellkit.call`, and changes its default numbers, its option and its result.** The stable methods are `"recommended"` and `"lease_scaled"`. A named method keeps its calculation. `"recommended"` may move to a better method in a minor version, with an entry here. The new option `method` is `"recommended"` by default, which is `"blended_decline"`, the entry above. `"lease_scaled"` bounds the starting rate by the well's own highest rate. With `"lease_scaled"`, a history whose fit is refused, or that has passed 10,000 bbl/d, keeps the forecast of 0.7.0. `"lease_scaled"` gives the same numbers as before.
+- **`production.forecast_monthly_with_fallback` is now stable, in Python and `wellkit.call`.** The stable methods are `"recommended"` and `"lease_scaled"`. A named method keeps its calculation. `"recommended"` may move to a better method in a minor version, with an entry here. `"lease_scaled"` bounds the starting rate by the well's own highest rate; it gives the numbers that 0.7.0 gave with `starting_rate_range="lease_scaled"`.
   - The result says which method it used, the last report and its age, the curve's parameters and which of them rest on a limit. `diagnostics` marks a last report of zero, a low last month, an old last report, more months ahead than were tested, and a lease-scaled fit that failed. [The codes](docs/python-api/production.md#monthly-forecast-with-fallback) report, they do not act.
-  - The result can be saved as JSON. **Results of this function pickled with 0.7.0 do not load**, and raise `unsupported_serialization`. Run the forecast again.
+  - The result can be saved as JSON.
   - With `"lease_scaled"`, on 26,855 Texas oil leases that no study had used, at six months, the median error fell from 36.4 % to 31.8 %. The forecast is still 8 % low in total. Under 1 bbl/d the median error was 74.9 %. Beyond six months the evidence is exploratory, there is none for gas, and no range of error is offered. Read [where it is weak](docs/production-methods.md#which-monthly-forecast-to-use).
 - New: `waterflood.linear_waterflood` gives the front, breakthrough, recovery and water cut of a linear waterflood from the relative permeability curves you give, with a range from the errors you declare. The recovery is an estimate only when the front is stable by both Hagoort's and the end-point criterion, which published work disputes. Otherwise, as with heavy oil, the result marks it as an upper bound: in eleven published core floods the theory put breakthrough 5 % to 75 % too late. It includes no layers, gravity or well pattern.
 - New: `wellkit.pcp` gives the displacement of a progressing cavity pump, its volumetric efficiency at surface and intake conditions, rate and slip inside your own bench curve, the hydraulic torque of a differential pressure, in field units. The check of readings is `operating_check`, in `wellkit-preview`.
   - `curve_rate` refuses anything outside the tested speeds, pressures and viscosities. Between readings of one measured pump it missed by up to 6.2 %.
   - `pump_load` gives hydraulic torque only, in `hydraulic_torque_not_shaft_lbf_ft`. It is not shaft torque: do not size rods, drive or motor with it alone.
-  - Removed from `pump_load` before its first release: the arguments `speed_rpm`, `pumped_rate_bbl_day` and `friction_torque_lbf_ft`, and the results `theoretical_rate_bbl_day`, `hydraulic_power_hp`, `ideal_total_torque_lbf_ft`, `ideal_shaft_power_hp`, `ideal_overall_efficiency` and `friction_torque_lbf_ft`. `ideal_hydraulic_torque_lbf_ft` is now `hydraulic_torque_not_shaft_lbf_ft`, with the same numbers, and the code `ideal_torque_not_verified_against_bench` is now `not_shaft_torque` and `not_for_sizing_alone`. You lose the estimate of shaft torque and power: use the maker's or a measured torque. `curve_rate` gives the displaced rate, and hydraulic power in hp is the pumped rate in bbl/d times the pressure in psi times 1.70139e-5.
 - New: `wellkit.diluent` gives the gravity and dead viscosity of crude mixed with diluent, the diluent that reaches a target, and the net crude of a well that receives diluent, with its error from the errors you declare. You name the mixing rule and see the others. A missing diluent volume is refused, never taken as zero. Every function is stable.
   - The viscosity rules are `"refutas"` and `"shu"`. Against measured blends with condensate the median error is 9 and 12 %, and the largest 20 and 44 %. No blend with naphtha was found. Of six calculated rows printed for `"shu"`, heptane does not agree and naphtha only within the rounding of the bitumen density.
-  - Removed before its first release: the rule `"wallace_henry"`, because no readable source prints a solved case of it. You lose the rule that worked with diluents under 0.3 cSt and was closest on condensate. Use `"shu"`, or `"refutas"` from 0.3 cSt, or better, one measured blend.
-  - `NetCrude.distinguishable_from_zero` is replaced by `diagnostics`, which holds `not_distinguishable_from_zero` when the net crude is at most twice its error. No number changes.
 - Results now say when to doubt them. `well.Inflow.diagnostics` reports one test, no declared uncertainty tests that disagree beyond the declared errors, or a water cut above 97 % on Vogel's curve. `diagnostics.HallSlope.diagnostics` reports a period injecting at a pressure not above the reservoir pressure. No number changes.
 - `diagnostics.hall_plot` now refuses a history with no usable period, with `insufficient_points` and the count of periods by reason, instead of returning an empty plot.
 - New: `wellkit.tubing` integrates the pressure of liquid along the production tubing, with or without rods, and finds every rate where the inflow of a well, with or without a pump, balances an outflow curve, calculated or your own. It says which are stable and gives a range from the errors you declare. The pressure with free gas is in `wellkit-preview`.
-  - **Changed in `tubing_pressure` before its first release: it takes liquid only.** Free gas is in `gas_tubing_pressure` of `wellkit-preview`, with `GasFluidPoint`, `GasProfilePoint` and `GasTubingPressure`. If you declared gas, change those names and pass `free_gas_ft3_per_stb=0`, no longer a default, where none is free: the numbers are the same. `FluidPoint` loses its four gas fields, `ProfilePoint` loses `liquid_holdup` and `flow_pattern`, and `TubingPressure` loses `acceleration_psi` and `gas_length_ft`.
   - `gas_tubing_pressure` answers only where its correlation was compared with measurements: liquid up to 6.557 cP, tubing of 1 to 11.7 in, liquid up to 14.3 ft/s and gas up to 98 ft/s. The rest is refused with `outside_gas_evidence`. In common tubing one measured well supports it, and the result says so with `tubing_size_rests_on_one_well`. `slow_liquid_under_fast_gas` and `large_acceleration` name where the error was largest.
-  - Removed before its first release: the argument `outside_gas_evidence`, with its values `"reject"` and `"report"`, the codes `gas_choice_required` and `invalid_gas_choice`, and the diagnostics `liquid_viscosity_outside_gas_evidence`, `inner_diameter_outside_gas_evidence`, `liquid_velocity_outside_gas_evidence` and `gas_velocity_outside_gas_evidence`. Delete the argument: `"reject"` is now the only behaviour, with the same numbers. You lose the pressure that `"report"` gave outside those ranges, such as a heavy oil with gas, whose error is not known. Pass a pressure curve from another source to `operating_points` as `outflow`.
   - A pump enters `operating_points` as its rate in stock-tank barrels against added pressure, taken as given. `pump_curve_not_corrected` says so on every answer with a pump: compare `node_pressure_psia` with the intake pressure you converted the curve at.
 - New: `wellkit.well` estimates the pressure of a pumping well from casing pressure, the annular gas you declare and fluid levels, and calibrates the inflow of an oil well from dated tests, in field units. The gas column is the integrated weight of a real gas, no longer the field rule casing pressure times depth over 30,000.
-  - `gas=AnnulusGas(...)` is now required by `annulus_pressure` and `annulus_pressure_two_levels`: gas gravity and two temperatures. Without it the call is refused.
-  - Against the old rule, over 6,000 ft at 80 °F and for gravities 0.6 to 1.0, the bottom pressure moves by +2 to +3 psi at 0 psig of casing pressure and by -6 to +5 at 100 psig. At 300 psig it moves by -20 psi at gravity 0.6 and -4 at 0.8. At 800 psig the old rule was 48 psi high to 10 psi low for hydrocarbon gas of gravity 0.61 to 0.80.
   - Gas that weighs more than 0.010 psi/ft is refused, because its error was too large. That is about 320 psig at 80 °F for gravity 0.8. Lean gas is accepted up to about 10,100 psia: gravity up to 0.62, at most 0.02 of CO2, H2S and nitrogen, declared, and no temperature below 65 °F. `diagnostics` says when the gas may condense.
   - The specification says [how wrong the pressure can still be](specs/well-inflow.md#how-wrong-can-the-pressure-still-be).
 - New: `diagnostics.chan_diagnostic` returns the water-oil ratio and its time derivative against calendar or productive time, and `diagnostics.hall_plot` and `hall_slope` return Hall's pressure integral against cumulative injection, its derivative and the slope over a window you choose. They return numbers, not the cause of water production or of an injectivity change.
 - New in `wellkit-preview`: `connectivity.fit_connectivity` estimates from injection and production history which injectors support which producers, with the producer-based capacitance-resistance model. It gives nominal 95 % limits, no value when the data do not support one, an estimate marked `slow_response` without limits when the response is slow against the sampling, and compares its prediction of held-out months with repeating the last rate and with sharing by distance.
 - New: `reservoir.oil_material_balance` estimates the oil originally in place and the share of each drive from cumulative volumes, average pressures and fluid properties, with a gas cap and water influx given or fitted. It returns the straight line of Havlena and Odeh, its 95 % limits from the errors you declare, and its fit statistics. It does not judge the line: an aquifer or gas cap you did not declare makes the oil too high, and can leave the true value outside those limits with R² above 0.99.
 - New: `reservoir.gas_material_balance` estimates the gas in place of a volumetric reservoir from p/z and cumulative production, with 95 % limits from the errors you declare and the fit statistics of the line. `diagnostics` says on every result what the points cannot settle: water influx, abnormal pressure, and shut-ins too short.
-  - **Removed from both balances, as they were on `main` while experimental:**
-    - `time_s` of `MaterialBalancePoint` and `GasMaterialBalancePoint`, with the code `invalid_time` in these two functions. The points need no dates: the first is the initial state.
-    - `status` and `reasons`, with their values `estimated`, `conditional`, `not_determined`, `consistent_with_volumetric`, `small_pressure_drop`, `wide_interval`, `too_few_points`, `inseparable_terms`, `residual_trend`, `scatter_above_errors` and `missing_drive_not_excluded`. Read the limits, `degrees_of_freedom`, `r_squared`, `error_probability`, `trend_probability` and `diagnostics`, and judge the line yourself. Terms that cannot be told apart are now refused with `dependent_terms`, and p/z that does not fall with `no_depletion`.
-    - `GasMaterialBalance.lowest_gas_in_place_m3`, and the lower oil limit of `None`. Use the lower value of `gas_in_place_interval_m3` and `oil_in_place_interval_m3`.
 - New in `wellkit-preview`: `fluids.heavy_oil` gives bubblepoint, solution gas, volume factor, density and viscosity of oils from 6 to 22.3 °API with a set of correlations you name, only inside its data. Correlated viscosity can be wrong by a factor of about five, and you can pass a measured dead-oil viscosity.
 - **`fluids.oil` takes your dead-oil viscosity, and says when a viscous oil may read low.** The new option `dead_oil_viscosity_cp` takes a value at the fluid's temperature, also above 176 °F. No number changes without it. Every `OilState` gains `diagnostics`: `viscous_oil_may_read_low` marks a dead oil above 20 cP, yours or computed. With a measured one, the viscosity with gas was low on all 24 samples compared, by 32 % on average. Calls without the new option can carry it too. The contract of `fluids.oil` in `wellkit.call` is now 2. Files saved by 0.7.0 load with `diagnostics` as `None`.
 - New: `fluids.oil_dead_viscosity` gives dead-oil viscosity from Beggs–Robinson, for 70–295 °F and 16–58 °API. It is a rough estimate: 46 % off on average on 138 samples.
-  - Removed before its first release: `"ng_egbogah_1983"`, because no printed case inside its data was found. You lose it as a separate call, below 100 °F and outside 16.5–45 °API. From 100 to 176 °F, `fluids.oil` still returns the same value in `dead_oil_viscosity_cp`.
-  - Removed before its first release: `"de_ghetto_1995_heavy"` and `"de_ghetto_1995_extra_heavy"`, for the same reason. You lose the value without a full fluid. `fluids.heavy_oil` of `wellkit-preview` returns the same one in `dead_oil_viscosity_cp`. Better, use a measured viscosity.
 - New: `fluids.sour_gas` gives Z, volume factor, density and compressibility of a gas with CO₂, H₂S or N₂ from its gravity, with the Wichert and Aziz adjustment and only inside its measurements. Z was 1.3 % off on average on 805 points. [The documentation](docs/python-api/fluids.md#sour_gas) reports a set of measurements that disagrees by 5.9 %, and a disputed sign in the published equation.
-  - Removed before its first release: `viscosity_cp`, `viscosity_model` and `viscosity_unavailable_reason`, because the viscosity was up to 16 % low and had no measurement with H₂S. You lose the estimate for up to 10 % of CO₂ or N₂. Use a measured viscosity; for gas with none of the three, `fluids.gas_from_gravity` gives the same value.
 
 <a id="070"></a>
 ## [0.7.0] - 2026-12-23

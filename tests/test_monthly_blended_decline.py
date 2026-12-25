@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import scipy
 
-from wellkit import WellkitError, call, decline, dumps, from_dict, loads, multiphase, production, ratio_fit, to_dict
+from wellkit import WellkitError, __version__, call, decline, dumps, from_dict, loads, multiphase, production, ratio_fit, to_dict
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "specs/cases/monthly-blended-decline.json").read_text())
@@ -110,13 +110,18 @@ def test_the_volumes_of_the_sealed_test(case):
         assert result.source in ("blend", "assumed_decline", "declining_rate")
 
 
+def stamped_as_saved(data):
+    """The expectations were recorded by 0.7.0. Only the version that each nested record names may differ."""
+    return json.dumps(data, sort_keys=True).replace(f'"wellkit": "{__version__}"', '"wellkit": "0.7.0"')
+
+
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
 def test_lease_scaled_is_what_it_was(case):
     history, as_of, former = of_case(case), date.fromisoformat(case["as_of"]), case["lease_scaled"]
     for months in (6, 12, 24):
         result = forecast(history, months, as_of, method="lease_scaled")
         if SAME_MACHINE:
-            data = json.dumps(json.loads(dumps(result))["data"], sort_keys=True).encode()
+            data = stamped_as_saved(json.loads(dumps(result))["data"]).encode()
             assert hashlib.sha256(data).hexdigest() == former["sha256_of_json_data"][str(months)]
     assert (result.source, list(result.diagnostics)) == (former["source"], former["diagnostics"])
     assert_volumes(result, former["bbl_hex"], former["source"] == "fit")
@@ -273,7 +278,7 @@ def test_the_record_is_saved_and_used_by_the_phase_forecasts(case):
 def test_records_saved_before_the_method_load_the_same(saved):
     result = loads(saved)
     assert result.method == "lease_scaled"
-    assert json.loads(dumps(result))["data"] == json.loads(saved)["data"]
+    assert stamped_as_saved(json.loads(dumps(result))["data"]) == stamped_as_saved(json.loads(saved)["data"])
 
 
 TABLE = """| Months ahead | Median error of a lease | Total error | Total forecast | `lease_scaled`: median / total / bias |

@@ -53,8 +53,9 @@ that says the same, so a `from` import shows it too. A removed member of the for
 | `statistical_decline.fit_monthly`, `forecast_paths`, `Prior`, `objective(prior=...)` and the module `statistical_batch`, with their records | `production.volume_prediction_interval` for a range of error. `statistical_decline.objective` without a prior stays |
 | The member `kept_fixed_fit_reason` of the fallback forecast, and `ExperimentalWarning` | `diagnostics`, which has `kept_fixed_fit` when the recommended curve was kept. Remove the warnings filter |
 
-`start` with the `proposed_start` of an old result gives the same fit. The other replacements are other
-methods, so their numbers differ.
+`start` with the `proposed_start` of an old result gives the same fit, and `method="lease_scaled"` gives the numbers
+of `starting_rate_range="lease_scaled"`. The other replacements are other methods, so their numbers differ. The
+default of 0.7.0, `starting_rate_range="auto"`, cannot be reproduced.
 
 ### Moved to wellkit-preview
 

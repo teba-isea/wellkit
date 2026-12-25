@@ -3,9 +3,10 @@ responses and influx, and oil and gas material balance."""
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from math import isfinite, pi
-from typing import Literal, Union
+from typing import TYPE_CHECKING, Literal, Union
 
 from ._errors import WellkitError, _ValueRejection
+from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._validation import _iterable, shown as _shown
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_influx import superposed_influx
@@ -1442,3 +1443,8 @@ def gas_material_balance(points: tuple[GasMaterialBalancePoint, ...], *,
 
 
 _public(__name__)
+
+
+if not TYPE_CHECKING:
+    def __getattr__(name):
+        _refuse_removed_attribute(__name__, name)

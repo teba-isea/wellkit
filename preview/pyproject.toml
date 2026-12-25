@@ -13,7 +13,7 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "Esteban Isea"}]
 # PyPI refuses an upload with a "Private ::" classifier.
 classifiers = ["Private :: Do Not Upload"]
-dependencies = ["wellkit>=0.7.0", "numpy>=1.26,<3", "scipy>=1.16,<2"]
+dependencies = ["wellkit>=0.8.0", "numpy>=1.26,<3", "scipy>=1.16,<2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
