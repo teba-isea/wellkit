@@ -44,13 +44,11 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 `decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas e hiperbólicas en los mismos meses reservados; el ajuste de Duong está en el paquete aparte `wellkit-preview`. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
 
-## Novedades de la 0.8.0
+## Novedades de la 0.9.0
 
-- **Cambia el pronóstico mensual predeterminado** de `production.forecast_monthly_with_fallback`: ahora es `"blended_decline"`, la media de la curva de declinación ajustada y la tasa reciente. En una prueba sellada de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos), el error mediano por arrendamiento fue del 29,1 %, 34,6 % y 40,6 % a 6, 12 y 24 meses, y **el total salió bajo**: un 2,5 %, 9,0 % y 10,5 % de menos. Las cifras de 6 y 12 meses se obtuvieron con una tabla que declina hasta 2,2 puntos por año más rápido que la que se distribuye. No se probaron más de 24 meses, historiales de menos de 24 meses reportados, gas ni costa afuera, y no se ofrece un rango de error. [Qué se midió y dónde es débil](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use), en inglés.
-- `method="lease_scaled"` sigue disponible y da los números de `starting_rate_range="lease_scaled"` de la 0.7.0. **Los resultados del predeterminado de la 0.7.0, `starting_rate_range="auto"`, no se pueden reproducir en la 0.8.0**: en 30 historiales sintéticos, los totales a seis meses con `"lease_scaled"` difirieron de ellos hasta en un 32 %. Si necesitas los números anteriores, quédate en `wellkit==0.7.0`.
-- Todo lo que Wellkit exporta es estable. Los nombres experimentales se eliminaron o pasaron a `wellkit-preview`, que no está publicado.
-- Nuevo: balances de materia de petróleo y gas, pozos horizontales, gas ácido, inundación con agua, presión en la tubería, pozos bombeados, bombas de cavidad progresiva, diluente y diagnósticos de agua. Las operaciones estables aceptan números de NumPy.
-- ¿Vienes de la 0.7.0? [Lee primero los cambios incompatibles](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080), en inglés: cada uno dice qué escribir en su lugar.
+- Nuevo: `production.monthly_volumes_from_daily` suma volúmenes diarios por mes calendario y entrega al pronóstico solo los meses en los que se conocen todos los días. **Un día que falta nunca se estima.** [De volúmenes diarios a meses](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/production.md#daily-volumes-to-months), en inglés.
+- `fluids.oil` responde para más petróleos: gravedad del gas hasta 1,7, gravedad del petróleo en tanque hasta 57 °API y Rsb hasta 2200 scf/STB. Los resultados de las entradas que la 0.8.0 aceptaba no cambian. **Con gravedad del gas por encima de 0,95 la presión de burbuja se desvía alrededor de un 20 %**, y los petróleos por debajo de 16,5 °API se rechazan. [Errores medidos](https://github.com/teba-isea/wellkit/blob/main/specs/pvt-oil-checked-state.md#measured-error), en inglés.
+- ¿Vienes de la 0.8.0? [Lee lo que puede sorprenderte](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#090), en inglés. Si vienes de la 0.7.0, lee también los [cambios incompatibles de la 0.8.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080).
 
 ## Estabilidad de la API
 
