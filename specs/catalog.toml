@@ -10,6 +10,7 @@ schema = 1
 "production.forecast_monthly" = 1
 "production.forecast_monthly_with_availability" = 1
 "production.forecast_monthly_with_fallback" = 2
+"production.monthly_volumes_from_daily" = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
 "production.volume_prediction_interval" = 1
@@ -242,6 +243,12 @@ purpose = "Separate issue-time monthly history from later measured validation ta
 example = "examples/monthly_history.py"
 routes = ["production_clock.prepare_monthly_history"]
 contracts = ["monthly-history-preparation"]
+
+[workflows.daily_to_monthly]
+purpose = "Sum daily volumes by calendar month and forecast from the complete months"
+example = "examples/daily_to_monthly.py"
+routes = ["production.monthly_volumes_from_daily"]
+contracts = ["daily-to-monthly"]
 
 [workflows.historical_rate_window]
 purpose = "Fit monthly oil rates with a declared historical window, weights and solver starts"

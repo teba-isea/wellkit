@@ -398,6 +398,7 @@ REQUESTS = {
         "as_of": CUTOFF, "months": 1, "future_fraction": 1,
     },
     "production.forecast_monthly_with_fallback": {"history": VOLUMES, "as_of": CUTOFF, "months": 1},
+    "production.monthly_volumes_from_daily": {"days": OBS, "through": MAR},
     "production.persist_monthly": {"history": VOLUMES, "as_of": CUTOFF, "months": 1},
     "production.project_monthly_from_recent_rates": {
         "previous": VOLUMES[0], "latest": VOLUMES[1], "last_on_stream_fraction": 1,
