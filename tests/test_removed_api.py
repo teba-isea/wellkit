@@ -89,11 +89,9 @@ def test_a_removed_name_cannot_be_imported_called_or_loaded(name, replacement):
     module, _, export = name.partition(".")
     namespace = getattr(wellkit, module)
     assert export not in namespace.__all__ and export not in dir(namespace)
-    with pytest.raises(AttributeError, match="was removed") as error:
+    with pytest.raises(ImportError, match="was removed") as error:
         getattr(namespace, export)
     assert replacement in str(error.value)
-    with pytest.raises(ImportError):
-        exec(f"from wellkit.{module} import {export}")
 
     refusal = call(name, {})["error"]
     assert (refusal["code"], refusal["field"]) == ("removed_api", "operation_id")
@@ -101,6 +99,16 @@ def test_a_removed_name_cannot_be_imported_called_or_loaded(name, replacement):
     with pytest.raises(WellkitError) as loaded:
         loads(json.dumps(envelope(name, {})))
     assert loaded.value.code == "removed_api" and replacement in str(loaded.value)
+
+
+@pytest.mark.parametrize("full", [*_removed.NAMES, *_removed.MOVED])
+def test_a_from_import_of_a_removed_or_moved_name_says_where_to_go(full):
+    module, name = full.split(".")
+    with pytest.raises(ImportError) as error:
+        exec(f"from wellkit.{module} import {name}", {})
+    expected = (f"was removed. Use {_removed.NAMES[full]}" if full in _removed.NAMES
+                else f"moved to wellkit_preview.{module}")
+    assert expected in str(error.value)
 
 
 @pytest.mark.parametrize("module", [decline, production])
@@ -258,9 +266,6 @@ def test_the_interval_fit_refuses_transformed_rates_by_name():
 @pytest.mark.parametrize("full", _removed.MOVED)
 def test_a_moved_name_says_where_it_went(full):
     module, name = full.split(".")
-    with pytest.raises(ImportError) as error:
-        exec(f"from wellkit.{module} import {name}", {})
-    assert f"wellkit_preview.{module}" in str(error.value)
     reply = call(full, {})
     assert reply["error"]["code"] == "removed_api"
     assert f"wellkit_preview.{full}" in reply["error"]["message"]

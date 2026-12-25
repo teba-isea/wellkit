@@ -2,7 +2,7 @@
 
 The benchmark is the fixed synthetic smoke suite in
 [`evaluation/evaluate.py`](../evaluation/evaluate.py). It exercises the installed
-public API across the stable and experimental modules and prints one JSON record
+public API across its modules and prints one JSON record
 with protocol id `wellkit-public-v2`. It is a reproducibility check, not a field
 uncertainty estimate.
 
@@ -38,9 +38,7 @@ cd /tmp/wellkit-bench
 
 Use an absolute path to `evaluation/evaluate.py`; `-I` keeps the checkout and
 `PYTHONPATH` out of the import path. The script exits with status 0 when every
-check passes and 1 otherwise. Accessing experimental exports emits
-`ExperimentalWarning` on stderr; that is expected and does not affect the JSON
-result on stdout. Replace the Python version and temporary paths as appropriate
+check passes and 1 otherwise. Replace the Python version and temporary paths as appropriate
 for your environment.
 
 Run the separate [segmented THM evaluator](../evaluation/evaluate_segmented_thm.py)

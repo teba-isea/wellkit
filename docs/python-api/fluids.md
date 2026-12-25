@@ -170,7 +170,7 @@ It returns the viscosity of oil without gas from the correlation you name, and r
 
 The result is a number without its error. It does not tell you whether the crude is waxy or carries water or diluent.
 
-For the Ng–Egbogah value, read `dead_oil_viscosity_cp` of `oil`. For De Ghetto's, read it in the result of `heavy_oil`.
+For the Ng–Egbogah value, read `dead_oil_viscosity_cp` of `oil`. For De Ghetto's, read it in the result of `wellkit_preview.fluids.heavy_oil`.
 
 ```python
 dead = fluids.oil_dead_viscosity(stock_tank_api=30, temperature_f=220,

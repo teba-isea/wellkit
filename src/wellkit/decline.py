@@ -186,8 +186,8 @@ def compare_monthly_rate_curves(
 ) -> RateCurveComparison:
     """Fit declared curves before test_start and report their errors on later months.
 
-    Each candidate is fitted by ``fit_monthly_rate_window``, or
-    ``fit_monthly_rate_duong``, with ``cutoff=test_start``; ``start`` and
+    Each candidate is fitted by ``fit_monthly_rate_window``
+    with ``cutoff=test_start``; ``start`` and
     ``weights`` are shared by all of them. Errors use the months in
     [test_start, test_stop) as reported by test_stop. ``test_weights`` are
     (month, weight) pairs, one per usable test month; None weighs every month 1.

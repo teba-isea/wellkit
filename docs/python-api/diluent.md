@@ -21,7 +21,7 @@ Crude heavier than 13 °API is outside the API data and is refused with `"api_12
 
 `blend_viscosity(temperature_f=, crude_viscosity_cp=, diluent_viscosity_cp=, crude_density_lbm_ft3=, diluent_density_lbm_ft3=, diluent_mass_fraction=, rule=)` returns `BlendViscosity`. You name the rule, and `by_rule` shows both together. `diluent_for_viscosity` takes `target_viscosity_cp` instead of the fraction and returns the mass fraction.
 
-**Measure both viscosities.** `fluids.heavy_oil` estimated viscosity at the bubblepoint 35 to 78 % low on six independent heavy oils, and an error in the crude passes to the blend. Below 131 °F only a measured viscosity is sound. `fluids.oil_dead_viscosity` covers 16 to 58 °API and is a rough estimate.
+**Measure both viscosities.** `wellkit_preview.fluids.heavy_oil` estimated viscosity at the bubblepoint 35 to 78 % low on six independent heavy oils, and an error in the crude passes to the blend. Below 131 °F only a measured viscosity is sound. `fluids.oil_dead_viscosity` covers 16 to 58 °API and is a rough estimate.
 
 | `rule` | What it is | What checks it |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ The six rows for `"shu"` come from Table 4 of [US patent 10017698B2](https://pat
 | Heptane | 4.70 | 4.777 | **disagrees** by 1.6 %. The printed density of this blend does not follow from the printed density of heptane either |
 | Naphtha | 15.12 | 15.173 | agrees only within the rounding of the bitumen density: 0.35 % off with 998 kg/m³ as printed, and inside if that was rounded from less than 998 |
 
-One measured blend of your own fluids is better than any rule. The result goes into `dead_oil_viscosity_cp` of `fluids.oil` and `fluids.heavy_oil`, at the same temperature.
+One measured blend of your own fluids is better than any rule. The result goes into `dead_oil_viscosity_cp` of `fluids.oil` and `wellkit_preview.fluids.heavy_oil`, at the same temperature.
 
 ## Net crude
 
@@ -97,7 +97,7 @@ A negative net crude is refused with `negative_net_crude`. The message says by h
 - The shrinkage that `"ideal"` ignores. It makes the net crude too low by up to about 1 % of the oil and diluent together in the blends above, and the declared error leaves it out. Crude below 13 °API has no other method here.
 - Errors in the gravities, in the shrinkage equation, or shared by two meters. The declared errors are independent.
 - Vapour lost from a volatile diluent, solution gas and gas gravity of the blend, water-in-oil emulsions, or asphaltenes that precipitate. An emulsion can be far more viscous than the oil.
-- Properties above 22.3 °API from `fluids.heavy_oil`, where it stops. A diluted crude often passes that gravity.
+- Properties above 22.3 °API from `wellkit_preview.fluids.heavy_oil`, where it stops. A diluted crude often passes that gravity.
 
 ## Rejections
 

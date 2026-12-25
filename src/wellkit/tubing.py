@@ -836,14 +836,6 @@ def _crossing(balance: _Balance, parameter: float, stability: str,
         neutral_rate_high_stb_day=touch and touch[1])
 
 
-# Liquid with free gas: experimental. It only adds to the liquid march above, so it can move out of
-# this module without a change to ``tubing_pressure``.
-
-# Between the 1.5 in of the original tests and the narrowest pipe of the air and water runs, one
-# measured well was accepted.
-_ONE_WELL_ABOVE_IN, _ONE_WELL_BELOW_IN = 1.5, 3.82
-
-
 _public(__name__)
 
 

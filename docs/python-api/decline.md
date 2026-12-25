@@ -34,8 +34,8 @@ The [API stability policy](../stability.md#removed-api) lists what this module n
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-Duong, SEPD and PLE forecast with declared parameters. The separate
-`fit_monthly_rate_duong` route estimates Duong parameters from historical rates. Nonlinear SEPD and PLE retain
+Duong, SEPD and PLE forecast with declared parameters. The route that
+estimates Duong parameters from historical rates, `fit_monthly_rate_duong`, is in `wellkit-preview`. Nonlinear SEPD and PLE retain
 the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python

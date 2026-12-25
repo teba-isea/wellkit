@@ -139,7 +139,7 @@ def refuse_removed_attribute(module: str, name: str) -> NoReturn:
     if full in MOVED:
         raise ImportError(_moved(full), name=module)
     if full in NAMES:
-        raise AttributeError(f"wellkit.{full} was removed. Use {NAMES[full]}")
+        raise ImportError(f"wellkit.{full} was removed. Use {NAMES[full]}", name=module)
     raise AttributeError(f"module {module!r} has no attribute {name!r}")
 
 

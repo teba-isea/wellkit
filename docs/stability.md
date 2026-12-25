@@ -34,8 +34,9 @@ declared `b`. `decline.eur_sensitivity` takes both methods, because it always de
 
 The names and options of the table do not exist any more. A Python function, `wellkit.call` and the JSON
 codec refuse a removed option with the code `removed_api`, and the message says what to use. The codec
-refuses a removed record in the same way. Reading a removed name of `wellkit.decline` or
-`wellkit.production`, or a removed member of the forecast, raises an `AttributeError` that says the same. Most of them were experimental.
+refuses a removed record in the same way. Reading a removed name of a module raises an `ImportError`
+that says the same, so a `from` import shows it too. A removed member of the forecast raises an
+`AttributeError`. Most of them were experimental.
 
 | Removed | Use |
 | --- | --- |
