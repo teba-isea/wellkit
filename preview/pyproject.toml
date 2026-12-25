@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wellkit-preview"
+version = "0.1.0"
+description = "Wellkit methods that still lack the evidence to be stable. Not published."
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Esteban Isea"}]
+# PyPI refuses an upload with a "Private ::" classifier.
+classifiers = ["Private :: Do Not Upload"]
+dependencies = ["wellkit>=0.7.0", "numpy>=1.26,<3", "scipy>=1.16,<2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wellkit_preview", "wellkit_preview.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+wellkit_preview = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

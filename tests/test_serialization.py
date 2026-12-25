@@ -401,7 +401,6 @@ PYTHON_ONLY_RECORDS = {
     "decline.DuongRateCandidate",
     "decline.DuongRateFit",
     "decline.DuongRateOptions",
-    "fluids.HeavyOilState",
     "pcp.CurveBalance",
     "pcp.OperatingCheck",
     "pcp.ReadingEffect",

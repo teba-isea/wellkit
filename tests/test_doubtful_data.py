@@ -13,7 +13,6 @@ from wellkit.serialize import dumps, loads
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", ExperimentalWarning)
     from wellkit.diagnostics import hall_plot, hall_slope
-    from wellkit.fluids import BlackOil, heavy_oil
     from wellkit.production_clock import MonthlyReport, prepare_monthly_history
     from wellkit.well import WellTest, calibrate_inflow
 
@@ -180,12 +179,3 @@ def test_documented_route_for_an_estimated_month(model):
         [row for row in history if row.month not in estimated], model, **arguments)
     assert estimated.isdisjoint(measured.used_months)
     assert measured.forecast[-1].cumulative_bbl != every.forecast[-1].cumulative_bbl
-
-
-def test_documented_check_of_a_declared_bubblepoint():
-    oil = BlackOil(temperature_f=140, stock_tank_api=12.5, gas_specific_gravity=0.8,
-                   solution_gor_at_bubblepoint_scf_stb=60)
-    estimate = heavy_oil(oil, pressure_psia=600,
-                         correlation_set="de_ghetto_1995_heavy").bubblepoint_pressure_psia
-    assert round(estimate) == 659
-    assert round(inflow(bubblepoint=estimate).max_liquid_rate_stb_day) == 296

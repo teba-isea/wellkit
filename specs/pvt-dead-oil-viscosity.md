@@ -7,7 +7,7 @@ Contract `pvt-dead-oil-viscosity/v1`, stable through `wellkit.fluids.oil_dead_vi
 with the equation of Beggs and Robinson (1975). This page also holds the evidence for the stable
 option `dead_oil_viscosity_cp` of [`fluids.oil`](pvt-oil-checked-state.md#dead-oil-viscosity-from-the-caller).
 
-Not covered: oil below 16 °API (see [heavy oil](pvt-heavy-oil.md)), dissolved gas, water,
+Not covered: oil below 16 °API (see [heavy oil](../preview/docs/heavy-oil.md)), dissolved gas, water,
 emulsions, diluent, wax, and oil that does not flow as a Newtonian liquid.
 
 ## Sources
@@ -141,7 +141,7 @@ inside their data was found in a source that could be opened:
 
 - `ng_egbogah_1983`. The only solved case found is at 220 °F, above its 176 °F. `fluids.oil` still
   uses the equation, unchanged, from 100 to 176 °F and returns it in `dead_oil_viscosity_cp`.
-- The heavy and extra-heavy equations of De Ghetto (1995). The experimental `fluids.heavy_oil` still
+- The heavy and extra-heavy equations of De Ghetto (1995). `wellkit_preview.fluids.heavy_oil` still
   uses them and returns the value in `dead_oil_viscosity_cp`.
 
 ## Rejections

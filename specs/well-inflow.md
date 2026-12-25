@@ -116,7 +116,7 @@ The low end of the range shifts every flowing pressure down, the reservoir press
 
 An empty tuple does not say that the tests are good. A test that is wrong but alone, or wrong within the declared errors, is not detected. A test carries no mark of being representative: every test passed is used, so leave out those you do not trust.
 
-The bubblepoint is used as declared and compared with no fluid correlation. To check it, compare it with `bubblepoint_pressure_psia` from [heavy oil](pvt-heavy-oil.md) or another correlation for the same oil and calibrate with each. The correlation has its own error and does not replace a measurement.
+The bubblepoint is used as declared and compared with no fluid correlation. To check it, compare it with `bubblepoint_pressure_psia` from [heavy oil](../preview/docs/heavy-oil.md) or another correlation for the same oil and calibrate with each. The correlation has its own error and does not replace a measurement.
 
 ## Rejections
 

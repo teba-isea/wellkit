@@ -1,11 +1,48 @@
 """Heavy and extra-heavy oil: correlations fitted on such oils, each inside its data."""
 import math
 
-from ..._errors import _number_text
-from .oil_checked_state import (
-    _GAS_MASS, _UNIT, _WATER_DENSITY_LBM_FT3, measured_dead_viscosity,
-)
-from .oil_equilibrium import OilEquilibriumError, _number, _positive
+from .._errors import _ValueRejection, _number_text
+
+# McCain (1991) eq. 52 without salt: the water that oil gravity 60/60 °F refers to.
+_WATER_DENSITY_LBM_FT3 = 62.368
+# McCain (1991) eq. 7: lbm/ft3 of oil per scf/STB of gas of gravity 1.
+_GAS_MASS = .01357
+
+_UNIT = dict(temperature_f='degF', pressure_psia='psia', bubblepoint_pressure_psia='psia',
+             solution_gor_scf_stb='scf/STB', stock_tank_api='degAPI',
+             gas_specific_gravity='(air = 1)', viscosity_cp='cP')
+
+
+class OilEquilibriumError(_ValueRejection):
+    """Rejected correlation input/state; ``code`` and ``field`` are stable."""
+
+
+def _number(value, field):
+    if type(value) not in (int,float):
+        raise OilEquilibriumError('invalid_number',field, value, 'a finite real number')
+    try:
+        value = float(value)
+    except OverflowError:
+        raise OilEquilibriumError('invalid_number',field, value, 'a finite real number') from None
+    if not math.isfinite(value):
+        raise OilEquilibriumError('invalid_number',field, value, 'a finite real number')
+    return value
+
+
+def _positive(value, field):
+    if not math.isfinite(value) or value <= 0:
+        raise OilEquilibriumError('numeric_range',field, value, 'finite and representable')
+    return value
+
+
+def measured_dead_viscosity(value):
+    """A dead-oil viscosity from the caller: finite and positive."""
+    value = _number(value, 'dead_oil_viscosity_cp')
+    if value <= 0:
+        raise OilEquilibriumError('invalid_domain', 'dead_oil_viscosity_cp', value,
+                                  'greater than 0', unit='cP')
+    return value
+
 
 EXTRA_HEAVY = 'de_ghetto_1995_extra_heavy'
 HEAVY = 'de_ghetto_1995_heavy'

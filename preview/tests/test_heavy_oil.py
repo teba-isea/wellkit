@@ -6,25 +6,17 @@ in the comment beside them. None comes from the code under test.
 import json
 import runpy
 import statistics
-import subprocess
-import sys
-import warnings
 from math import exp, inf, isclose, log, nan
 from pathlib import Path
 
 import pytest
 
-from wellkit import ExperimentalWarning, WellkitError, call, fluids
-from wellkit._kernels.pvt.heavy_oil import (
+from wellkit import WellkitError, fluids
+from wellkit_preview._kernels.heavy_oil import (
     _SETS, _SHARED, _bubblepoint, _dead, _saturated_viscosity, _solution_gor, _undersaturated,
     _volume_factor,
 )
-
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", ExperimentalWarning)
-    from wellkit.fluids import heavy_oil
-
-pytestmark = pytest.mark.filterwarnings("ignore::wellkit.ExperimentalWarning")
+from wellkit_preview.fluids import heavy_oil
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "specs/cases/pvt-heavy-oil.json").read_text(encoding="utf-8"))
@@ -334,24 +326,3 @@ def test_oil_still_refuses_heavy_oil():
             error = rejected(function)
             assert (error.code, error.field) == ("invalid_domain", "stock_tank_api")
 
-
-def test_call_refuses_what_is_experimental():
-    assert call("fluids.heavy_oil", {})["error"]["code"] == "unknown_operation"
-
-
-def test_warnings():
-    code = '''
-import warnings
-from wellkit import ExperimentalWarning
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    from wellkit import fluids
-    fluid = fluids.BlackOil(temperature_f=200, stock_tank_api=30, gas_specific_gravity=0.75,
-                            solution_gor_at_bubblepoint_scf_stb=350)
-    fluids.oil(fluid, pressure_psia=1000, dead_oil_viscosity_cp=2)
-    fluids.oil_dead_viscosity, fluids.sour_gas, fluids.SourGasState
-    assert not caught, [str(item.message) for item in caught]
-    fluids.heavy_oil
-    assert len(caught) == 1 and caught[0].category is ExperimentalWarning, caught
-'''
-    subprocess.run([sys.executable, "-c", code], check=True, cwd=ROOT / "tests")

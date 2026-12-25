@@ -67,10 +67,6 @@ curve, their readings and what was found when the pump was pulled would promote 
 `wellkit.decline.eur_sensitivity` is stable with both methods, because it always
 declares `b`. `wellkit.decline.fit_cumulative_time` is stable and takes a declared `b`.
 
-`wellkit.fluids.heavy_oil` warns when first accessed. Independent measurements of
-heavy-oil viscosity were found for few oils, and none of bubblepoint below 10 °API
-inside the data. More of either would promote it.
-
 ### Monthly and interval rate fits
 
 `wellkit.decline.fit_monthly_rate_window` and `fit_interval_rate` are stable for
@@ -159,8 +155,6 @@ starts with "With" with `experimental_operation`. In Python, `__stability__` on 
 | `wellkit.decline.DuongRateOptions` | Entire export |
 | `wellkit.decline.compare_monthly_rate_curves` | With `DuongRateCandidate` |
 | `wellkit.decline.fit_monthly_rate_duong` | Entire export |
-| `wellkit.fluids.HeavyOilState` | Entire export |
-| `wellkit.fluids.heavy_oil` | Entire export |
 | `wellkit.sweep.Anisotropic` | Entire export |
 | `wellkit.sweep.fronts` | With `Anisotropic` |
 | `wellkit.sweep.trace` | With `Anisotropic` |

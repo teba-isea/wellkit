@@ -27,6 +27,8 @@ _STATISTICAL = (*(f"statistical_decline.{name}" for name in (
     *(f"statistical_batch.{name}" for name in (
         "BatchResult", "Group", "GroupMonth", "GroupResult", "MedianPrior", "WellInput", "WellResult",
         "forecast_batch")))
+# Public functions and records that moved to the wellkit-preview package, under the same names.
+MOVED = ("fluids.HeavyOilState", "fluids.heavy_oil")
 # Modules that only say where their content went. Importing one raises ImportError.
 MODULES = ("statistical_batch",)
 _CONSENSUS = dict.fromkeys(("consensus_indices", "trials_attempted", "hypotheses_solved"), _SOFT_L1)
@@ -76,7 +78,13 @@ def removed(what: str, replacement: str, *, field: str | None = None) -> Wellkit
     return WellkitError(f"{what} was removed. Use {replacement}", code="removed_api", field=field)
 
 
+def _moved(full: str) -> str:
+    return f"wellkit.{full} moved to wellkit_preview.{full}, in the separate wellkit-preview package"
+
+
 def refuse_removed_name(name: object) -> None:
+    if type(name) is str and name in MOVED:
+        raise WellkitError(_moved(name), code="removed_api")
     if type(name) is str and name in NAMES:
         raise removed(name, NAMES[name])
 
@@ -103,8 +111,14 @@ def refuses_removed_arguments(owner: str) -> Callable[[Callable[_P, _R]], Callab
 
 
 def refuse_removed_attribute(module: str, name: str) -> NoReturn:
-    """The ``__getattr__`` of a module with removed exports."""
+    """The ``__getattr__`` of a module with removed or moved exports.
+
+    A moved name raises ImportError: ``from module import name`` replaces an AttributeError
+    with a message of its own, which would not say where the name went.
+    """
     full = f"{module.rpartition('.')[2]}.{name}"
+    if full in MOVED:
+        raise ImportError(_moved(full), name=module)
     if full in NAMES:
         raise AttributeError(f"wellkit.{full} was removed. Use {NAMES[full]}")
     raise AttributeError(f"module {module!r} has no attribute {name!r}")

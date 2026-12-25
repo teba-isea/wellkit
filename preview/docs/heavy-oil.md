@@ -1,11 +1,11 @@
 # Heavy and extra-heavy oil
 
+**Not in wellkit because** independent measurements of viscosity cover few oils, none of bubblepoint below 10 °API is inside the data, and the original paper of De Ghetto was not opened. **It would come back with** a printed solved case of its bubblepoint and viscosity equations, and laboratory reports for several oils of 6 to 22 °API, some below 10: bubblepoint, gas in solution, volume factor, and dead and live viscosity at two temperatures.
+
 ## Status and scope
 
-Contract `pvt-heavy-oil/v1`, experimental, through `wellkit.fluids.heavy_oil` and the
-record `HeavyOilState`. `wellkit.call` does not offer them. They are experimental because independent evidence for viscosity comes
-from few oils, none for bubblepoint exists below 10 °API, and the original paper of
-De Ghetto was not opened.
+Contract `pvt-heavy-oil/v1`, in the `wellkit-preview` package: `wellkit_preview.fluids.heavy_oil`
+and the record `HeavyOilState`. It takes `wellkit.fluids.BlackOil`. `wellkit.call` does not offer them.
 
 `heavy_oil` gives Pb, Rs, Bo, density, compressibility and dead, bubblepoint and live
 viscosity of a black oil of 6 to 22.3 °API at one pressure. `fluids.oil` keeps its own
@@ -90,7 +90,7 @@ density = (62.368*go + 0.01357*Rs*g)/Bo        go = 141.5/(131.5 + API)
 ```
 
 Bo is Al-Shammasi's, live viscosity is Bergman and Sutton's, and density is the mass
-balance of [the black-oil state](pvt-oil-checked-state.md#density). Above Pb,
+balance of [the black-oil state](../../specs/pvt-oil-checked-state.md#density). Above Pb,
 Bo = Bob*(Pb/p)^K with co = K/p, or Bob*exp(-co*(p - Pb)) with a co you give.
 
 ### Decisions
@@ -264,7 +264,7 @@ the 17 bitumen and heavy-oil points.
 | Error of Al-Shammasi's Bo on the same, Table B.5 | 1.17, 1.79, 2.08 % | 0.1 |
 
 Only one of the 42 samples is below 10 °API, so the first case barely tests the extra-heavy
-constants. The [case file](cases/pvt-heavy-oil.json) holds every measurement.
+constants. The [case file](../specs/cases/pvt-heavy-oil.json) holds every measurement.
 
 ## Rejections
 
@@ -285,3 +285,69 @@ A blend with diluent will need, from this interface:
 - a decision about Rs and gas gravity of the blend, which nothing here supplies;
 - a decision about blends above 22.3 °API, where `heavy_oil` stops, and below 131 °F, where
   no De Ghetto set has data.
+
+## Use
+```python
+from wellkit_preview import fluids as preview
+
+preview.heavy_oil(fluid, *, pressure_psia, correlation_set, dead_oil_viscosity_cp=None,
+                 above_bubblepoint_compressibility_per_psi=None) -> HeavyOilState
+```
+
+This is the state of an oil of 6 to 22.3 °API, from correlations fitted on heavy oils. It takes the same `BlackOil` as `oil`, which still refuses anything below 16.5 °API. From 16.5 to 22.3 °API you can run both and compare.
+
+You name the set, and it never changes by itself:
+
+| `correlation_set` | Gravity | Temperature | Gas gravity | Rsb, scf/STB | Pb, psia |
+| --- | --- | --- | --- | --- | --- |
+| `"de_ghetto_1995_extra_heavy"` | 6–10 °API | 147.9–221.7 °F | 0.675–1.491 | 18.82–486.9 | 249.47–4021.96 |
+| `"de_ghetto_1995_heavy"` | above 10–22.3 °API | 131.4–250.7 °F | 0.714–1.517 | 17.31–640.25 | 208.86–3769.59 |
+
+Outside these data the call raises. **It has no answer below 131 °F for heavy oil or below 148 °F for extra-heavy oil.** At 10 °API the two sets disagree: the heavy one gives about 60 % less dead viscosity, and a Pb from 13 % lower to 20 % higher. A sweep across 10 °API is refused at the change instead of jumping.
+
+Pb and Rs, dead and undersaturated viscosity and co come from the set. Bo is Al-Shammasi (1999), live viscosity is Bergman–Sutton (2007) and density is the mass balance of `oil`. The last two correlations cover oils of every gravity, from 6 °API. `correlations` names the source of each value, `caller_supplied` when it is yours. A property without basis is `None`, and `unavailable_reasons` says why, by field name: co below Pb, Rs too low for the data, or a viscosity beyond them.
+
+**How wrong it can be.** Errors are calculated minus measured, over measured. These samples are independent of the De Ghetto fit:
+
+| Property | Samples inside the data | Error |
+| --- | --- | --- |
+| Pb, 6 to 10 °API | **None found** | Unknown |
+| Pb, 10.9 to 16.0 °API | 21 Mexican oils | Mean +15 %, mean absolute 19 %, SD 17 %, from −37 % to +36 % |
+| Rs at the measured Pb, same oils | 21 | Mean −12 %, mean absolute 20 %, SD 23 %, from −31 % to +74 % |
+| Pb, 16.5 to 22.3 °API | 10 Mexican oils | Mean +18 %, mean absolute 21 %, SD 23 %, from −12 % to +63 % |
+| Bo at Pb, 10.9 to 16.0 °API | 8 | Mean +1.2 %, SD 0.3 % |
+| Density at Pb, 10.9 to 16.0 °API | 21 | Mean −0.5 %, mean absolute 1.5 %, SD 1.9 % |
+| Viscosity at Pb, nothing measured | 6 Mexican oils, 10.9 to 15.4 °API | **Low on all six, from −78 % to −35 %** |
+| Dead viscosity, extra-heavy set | 15 points of 5 bitumens from 3 sources, 7.2 to 8.3 °API | From −64 % to +134 % |
+| Dead viscosity, heavy set | 2 points of 1 oil, 10.4 °API | −36 % and −8 % |
+| Viscosity with gas, from a measured dead oil | 5 points of 1 Mexican oil, 11.1 °API | From +57 % to +86 % |
+| The same | 9 points of 3 bitumens with methane | From −19 % to +13 % |
+
+**Correlated viscosity can be wrong by a factor of about five.** The independent evidence is a handful of oils, too few for a general accuracy figure. Others measured the heavy dead-oil equation 65 % low on average on 7 Mexican oils. The oil with a full report, 11.1 °API at 253 °F, is 2 °F outside the data: there the dead viscosity would be 31 cP where 148 was measured (−79 %), and Rs falls from 22 % low at Pb to 61 % low at 195 psia. If you have a measured dead-oil viscosity at the reservoir temperature, pass it as `dead_oil_viscosity_cp`.
+
+On De Ghetto's own samples, which the set was fitted on, the mean absolute error is 8 % (6 to 10 °API, 12 samples) and 15 % (above 10 to 16.5 °API, 12 samples) for Pb, and 34 % (16 samples) and 45 % (19 samples) for dead viscosity. That shows how well it follows its own data, not how it predicts another oil. The specification has the full tables.
+
+The correlated co was 2 to 5 times the measured one on the only full report found, which makes Bo up to 1.6 % low there. `above_bubblepoint_compressibility_per_psi` takes a measured co. With little gas and a low Pb, the correlated co at Pb is outside its data, and Bo and density above Pb are `None` unless you give one.
+
+The result does not tell you whether the oil foams, carries water or diluent, or stops behaving as a Newtonian liquid. It uses one gas gravity, without separator correction. With the heavy set, viscosity drops 1.1 % just above Pb: the published equation does not meet the value at Pb.
+
+`HeavyOilState` has `phase`, `pressure_psia`, `temperature_f`, `stock_tank_api`, `bubblepoint_pressure_psia`, `solution_gor_scf_stb`, `formation_volume_factor_rb_stb`, `density_lbm_ft3`, `compressibility_per_psi`, `dead_oil_viscosity_cp`, `bubblepoint_viscosity_cp`, `viscosity_cp`, `correlation_set`, `correlations`, `unavailable_reasons`, `data_ranges`, `standard_pressure_psia`, `standard_temperature_f` and `contract`. `wellkit.dumps` does not write it.
+
+```python
+heavy = fluids.BlackOil(temperature_f=150, stock_tank_api=12, gas_specific_gravity=0.8,
+                        solution_gor_at_bubblepoint_scf_stb=90)
+state = preview.heavy_oil(heavy, pressure_psia=400, correlation_set="de_ghetto_1995_heavy",
+                         dead_oil_viscosity_cp=520)
+state.bubblepoint_pressure_psia         # 945.266
+state.formation_volume_factor_rb_stb    # 1.05376
+state.viscosity_cp                      # 329.422
+state.correlations["viscosity_cp"]      # 'bergman_sutton_2007'
+```
+
+Rejections: `invalid_domain`, `invalid_option` for an unknown set, `invalid_number`, `invalid_fluid` and `unused_compressibility`.
+
+[Runnable example](../examples/heavy_oil.py).
+
+## A declared bubblepoint
+
+`wellkit.well.calibrate_inflow` takes the bubblepoint you declare and compares it with no correlation. To check one, call `heavy_oil` for the same oil and compare `bubblepoint_pressure_psia` with your value. The solution GOR must be the one at the bubblepoint. When the two differ, calibrate with each and see whether your decision changes. The estimate is no judge of a measured value: read its errors above.

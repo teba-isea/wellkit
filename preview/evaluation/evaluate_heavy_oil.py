@@ -3,16 +3,14 @@
 Every number comes from the installed public API, so a sample outside the data of a
 correlation is refused and counted, not extrapolated. Independent samples and the
 samples the correlations were fitted on are kept apart.
-Run: python evaluation/evaluate_heavy_oil.py
+Run: python preview/evaluation/evaluate_heavy_oil.py
 """
 import json
 import statistics
-import warnings
 from pathlib import Path
 
-from wellkit import ExperimentalWarning, WellkitError, fluids
-
-warnings.simplefilter("ignore", ExperimentalWarning)
+from wellkit import WellkitError, fluids
+from wellkit_preview import fluids as preview
 
 DATA = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pvt-heavy-oil.json")
                   .read_text(encoding="utf-8"))
@@ -44,11 +42,11 @@ def state(api, temperature, gravity, gor, pressure=None, **options):
     """The state at a pressure, or at the correlated bubble point when none is given."""
     fluid = fluids.BlackOil(temperature_f=temperature, stock_tank_api=api,
                             gas_specific_gravity=gravity, solution_gor_at_bubblepoint_scf_stb=gor)
-    first = fluids.heavy_oil(fluid, pressure_psia=pressure or 1000,
+    first = preview.heavy_oil(fluid, pressure_psia=pressure or 1000,
                              correlation_set=chosen_set(api), **options)
     if pressure:
         return first
-    return fluids.heavy_oil(fluid, pressure_psia=first.bubblepoint_pressure_psia,
+    return preview.heavy_oil(fluid, pressure_psia=first.bubblepoint_pressure_psia,
                             correlation_set=chosen_set(api), **options)
 
 
@@ -101,7 +99,7 @@ def dead(api, temperature, correlation):
     """Dead-oil viscosity of a set. The gas gravity and GOR do not enter it."""
     fluid = fluids.BlackOil(temperature_f=temperature, stock_tank_api=api,
                             gas_specific_gravity=0.8, solution_gor_at_bubblepoint_scf_stb=100)
-    return fluids.heavy_oil(fluid, pressure_psia=1000,
+    return preview.heavy_oil(fluid, pressure_psia=1000,
                             correlation_set=correlation).dead_oil_viscosity_cp
 
 

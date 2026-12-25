@@ -12,7 +12,7 @@ from typing import get_args
 import pytest
 
 import wellkit
-from wellkit import _removed, WellkitError, call, decline, loads, production, to_dict
+from wellkit import _removed, WellkitError, call, decline, from_dict, loads, production, to_dict
 from wellkit.production_clock import IntervalReport, MonthlyReport
 from wellkit.serialize import _RECORDS, _record_fields
 from wellkit.series import Period
@@ -255,3 +255,17 @@ def test_the_interval_fit_refuses_transformed_rates_by_name():
         "reports": [to_dict(row) for row in INTERVALS], "periods": [to_dict(row) for row in PERIODS],
         "history_start": START.isoformat(), "cutoff": MONTHS[-1].isoformat(), "b": 0.5, "options": to_dict(options)})
     assert reply["error"]["code"] == "invalid_options"
+
+
+@pytest.mark.parametrize("full", _removed.MOVED)
+def test_a_moved_name_says_where_it_went(full):
+    module, name = full.split(".")
+    with pytest.raises(ImportError) as error:
+        exec(f"from wellkit.{module} import {name}", {})
+    assert f"wellkit_preview.{module}" in str(error.value)
+    reply = call(full, {})
+    assert reply["error"]["code"] == "removed_api"
+    assert f"wellkit_preview.{full}" in reply["error"]["message"]
+    with pytest.raises(WellkitError) as error:
+        from_dict(envelope(full, {}))
+    assert error.value.code == "removed_api" and f"wellkit_preview.{full}" in str(error.value)

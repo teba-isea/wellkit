@@ -171,8 +171,6 @@ schema = 1
 "decline.DuongRateFit" = "experimental"
 "decline.DuongRateOptions" = "experimental"
 "decline.fit_monthly_rate_duong" = "experimental"
-"fluids.HeavyOilState" = "experimental"
-"fluids.heavy_oil" = "experimental"
 "sweep.Anisotropic" = "experimental"
 "production_clock.ForecastClock" = "stable"
 "production_clock.Interruption" = "stable"
@@ -571,11 +569,11 @@ contracts = [
     "pvt-oil-reference-checks",
 ]
 
-[workflows.heavy_oil]
-purpose = "Heavy and extra-heavy oil properties, and dead-oil viscosity by named correlation"
-example = "examples/heavy_oil.py"
-routes = ["fluids.heavy_oil", "fluids.oil_dead_viscosity"]
-contracts = ["pvt-heavy-oil", "pvt-dead-oil-viscosity"]
+[workflows.dead_oil]
+purpose = "Dead-oil viscosity by named correlation"
+example = "examples/black_oil.py"
+routes = ["fluids.oil_dead_viscosity"]
+contracts = ["pvt-dead-oil-viscosity"]
 
 [workflows.gas_in_place]
 purpose = "Properties of a gas with CO2, H2S or N2, and gas in place from p/z"

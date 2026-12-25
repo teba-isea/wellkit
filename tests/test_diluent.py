@@ -339,17 +339,3 @@ def test_gravities_are_asked_for_only_when_they_are_used():
 
 def test_extra_heavy_crude_is_answered_with_ideal_volumes():
     assert net(crude_api=8.5).net_crude_stb == pytest.approx(350)
-
-
-def test_blend_viscosity_goes_into_heavy_oil():
-    # Heavy oil WC-HO-S1 and condensate at 75 C, 2.5 MPa (Motahhari, Tables E.4 and E.6).
-    blend = density(crude_api=10.4, diluent_api=69.8, diluent_fraction=0.08)
-    dead = viscosity(temperature_f=167, crude_viscosity_cp=197, diluent_viscosity_cp=0.22,
-                     crude_density_lbm_ft3=59.84, diluent_density_lbm_ft3=40.53,
-                     diluent_mass_fraction=blend.diluent_mass_fraction).viscosity_cp
-    fluid = fluids.BlackOil(temperature_f=167, stock_tank_api=blend.blend_api,
-                            gas_specific_gravity=0.8, solution_gor_at_bubblepoint_scf_stb=80)
-    state = fluids.heavy_oil(fluid, pressure_psia=500, dead_oil_viscosity_cp=dead,
-                             correlation_set="de_ghetto_1995_heavy")
-    assert state.dead_oil_viscosity_cp == dead
-    assert 0 < state.bubblepoint_viscosity_cp < state.viscosity_cp < dead
