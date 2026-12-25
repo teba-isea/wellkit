@@ -48,6 +48,8 @@ CHANGED_SINCE = {
         10: "start_rule", 11: "b_grid", 13: "options.method", 14: "spec", 15: "options.method",
         16: "primary", 17: "primary"}.items()},
     30: ("removed_api", "prior"),
+    # reservoir.Horizontal*: the three former wells, in fit, forecast and productivity.
+    **dict.fromkeys((19, 20, 21, 23, 24, 25, 27, 28, 29), ("removed_api", "well")),
     1: ("removed_api", "candidates"), 31: ("removed_api", "permeability"),
     32: ("removed_api", "permeability"),
 }
@@ -231,6 +233,25 @@ def test_a_saved_record_with_a_removed_option_is_refused_with_its_replacement(na
     with pytest.raises(WellkitError, match="was removed. Use method='soft_l1' with a declared b") as error:
         loads(SAVED["records"][name])
     assert error.value.code == "removed_api"
+
+
+@pytest.mark.parametrize("name", ["HorizontalAnisotropic", "HorizontalIsotropic", "HorizontalPartial"])
+def test_a_former_horizontal_well_is_refused_with_its_replacement(name):
+    message = f"wellkit.reservoir.{name} was removed. Use reservoir.HorizontalWell"
+    reservoir = import_module("wellkit.reservoir")
+    with pytest.raises(ImportError) as error:
+        getattr(reservoir, name)
+    assert str(error.value) == message
+    with pytest.raises(ImportError) as error:
+        exec(f"from wellkit.reservoir import {name}")
+    assert str(error.value) == message
+    saved = {"wellkit": "0.7.0", "type": f"reservoir.{name}", "data": {}}
+    with pytest.raises(WellkitError, match="was removed. Use reservoir.HorizontalWell") as error:
+        loads(json.dumps(saved))
+    assert error.value.code == "removed_api"
+    reply = call("reservoir.productivity", _wire(REQUESTS["reservoir.productivity"]) | {"well": saved})
+    assert (reply["error"]["code"], reply["error"]["field"]) == ("removed_api", "well")
+    assert "Use reservoir.HorizontalWell" in reply["error"]["message"]
 
 
 @pytest.mark.parametrize("name", sorted(SAVED["records"].keys() & MOVED))

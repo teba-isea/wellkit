@@ -13,8 +13,7 @@ experimental names are removed or move to `wellkit-preview`, which is not publis
 
 Read this first. Stable calculations give the numbers of 0.7.0. What changes is the default of the
 monthly forecast with fallback, which was experimental in 0.7.0, and the list below. A removed or
-moved name, option or saved record is refused with a message that says what to use; the three former
-horizontal wells raise a plain `AttributeError`.
+moved name, option or saved record is refused with a message that says what to use.
 
 #### The monthly forecast with fallback
 

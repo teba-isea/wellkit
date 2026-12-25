@@ -1,7 +1,7 @@
 """What Wellkit no longer has, and what to use instead.
 
-``wellkit.call``, the JSON codec, the Python functions and the attributes of ``wellkit.decline``
-and ``wellkit.production`` read these tables, so a removed name is refused in the same words
+``wellkit.call``, the JSON codec, the Python functions and the attributes of ``wellkit.decline``,
+``wellkit.production`` and ``wellkit.reservoir`` read these tables, so a removed name is refused in the same words
 everywhere. A removed argument or field with its empty value asks for nothing: it is dropped,
 because requests and files of earlier versions wrote it.
 """
@@ -59,6 +59,8 @@ NAMES = {
     "production.AverageParts": f"{_FALLBACK} with method='lease_scaled'",
     "decline.SmoothTHM": "decline.SegmentedTHM",
     "decline.RansacControls": _SOFT_L1,
+    **dict.fromkeys(("reservoir.HorizontalAnisotropic", "reservoir.HorizontalIsotropic",
+                     "reservoir.HorizontalPartial"), "reservoir.HorizontalWell"),
 }
 
 # Full name of a function or record -> {argument or field: its replacement}.
