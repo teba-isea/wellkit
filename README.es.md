@@ -44,26 +44,19 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 `decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas e hiperbólicas en los mismos meses reservados; el ajuste de Duong está en el paquete aparte `wellkit-preview`. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
 
-## Novedades de la 0.7.0
+## Novedades de la 0.8.0
 
-- Ya son estables y se pueden llamar con `wellkit.call`: propiedades de fluidos, pozos y acuíferos, mapas, patrones y líneas de flujo, ajustes de tasa mensuales y por intervalos con b libre, relaciones entre fases y pronósticos multifásicos.
-- ¿Vienes de la 0.6.0? Los nombres estables siguen funcionando. Si usabas `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` o `FreeB`, lee [cómo migrar desde la 0.6.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#070), en inglés: cambiaron nombres y algunas respuestas son distintas.
-- Los pronósticos para historiales que no se pueden ajustar tienen límites medidos. Un estudio de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos) encontró que la política de respaldo pronosticó un 12 % por debajo de la producción reportada a seis meses y un 14 % por debajo a doce. El valor predeterminado ajusta ahora la tasa inicial a la escala de cada pozo. En una prueba sellada con otros 26.855 arrendamientos petroleros de Texas, a seis meses, bajó el error mediano por arrendamiento del 36,4 % al 31,8 %, y siguió pronosticando un 8 % de menos. Por debajo de 1 bbl/d el error mediano fue del 74,9 %, y para plazos más largos solo hay evidencia exploratoria. [Qué pronóstico usar y dónde es débil](docs/production-methods.md#which-monthly-forecast-to-use), en inglés.
+- **Cambia el pronóstico mensual predeterminado** de `production.forecast_monthly_with_fallback`: ahora es `"blended_decline"`, la media de la curva de declinación ajustada y la tasa reciente. En una prueba sellada de Wellkit Lab sobre arrendamientos petroleros de Texas (datos y código no públicos), el error mediano por arrendamiento fue del 29,1 %, 34,6 % y 40,6 % a 6, 12 y 24 meses, y **el total salió bajo**: un 2,5 %, 9,0 % y 10,5 % de menos. Las cifras de 6 y 12 meses se obtuvieron con una tabla que declina hasta 2,2 puntos por año más rápido que la que se distribuye. No se probaron más de 24 meses, historiales de menos de 24 meses reportados, gas ni costa afuera, y no se ofrece un rango de error. [Qué se midió y dónde es débil](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use), en inglés.
+- `method="lease_scaled"` sigue disponible y da los números de `starting_rate_range="lease_scaled"` de la 0.7.0. El predeterminado de la 0.7.0, `"auto"`, ya no existe.
+- Todo lo que Wellkit exporta es estable. Los nombres experimentales se eliminaron o pasaron a `wellkit-preview`, que no está publicado.
+- Nuevo: balances de materia de petróleo y gas, pozos horizontales, gas ácido, inundación con agua, presión en la tubería, pozos bombeados, bombas de cavidad progresiva, diluente y diagnósticos de agua. Las operaciones estables aceptan números de NumPy.
+- ¿Vienes de la 0.7.0? [Lee primero los cambios incompatibles](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080), en inglés: cada uno dice qué escribir en su lugar.
 
 ## Estabilidad de la API
 
 Todo lo que Wellkit exporta es estable: los nombres reciben al menos una versión menor de aviso
 de obsolescencia. Los métodos sin evidencia suficiente están en un paquete aparte,
 [`wellkit-preview`](preview/README.md), que no está publicado.
-
-[Las propiedades del petróleo negro](docs/python-api/fluids.md#oil),
-[el gas a partir de su composición](docs/python-api/fluids.md#gas_from_composition),
-[la viscosidad de una mezcla binaria de gases](docs/python-api/fluids.md#binary_gas_viscosity),
-[las propiedades del agua](docs/python-api/fluids.md#water),
-[el gas seco a partir de su gravedad específica](docs/python-api/fluids.md#gas_from_gravity),
-[el factor volumétrico del gas a partir de Z](docs/python-api/fluids.md#gas_volume_factor_from_z) y
-[la viscosidad de salmuera de Kestin](docs/python-api/fluids.md#water-correlations)
-son exportaciones estables de `fluids`, disponibles mediante `wellkit.call`.
 
 Una función entra en Wellkit junto con sus tipos de entrada y resultado. La promoción exige que la API esté lista y
 que la evidencia corresponda al método. Usa la fuente original, una revisión

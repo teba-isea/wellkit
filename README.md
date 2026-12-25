@@ -44,26 +44,19 @@ These synthetic volumes follow an exponential decline. The model assumes that th
 
 Compare declared exponential, harmonic and hyperbolic curves on the same reserved months with `decline.compare_monthly_rate_curves`. The Duong fit is in the separate `wellkit-preview` package. The example reports fit error, reserved-month errors and fit failures, without ranking the curves. [Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/compare_rate_curves.py).
 
-## What's new in 0.7.0
+## What's new in 0.8.0
 
-- Stable and callable through `wellkit.call`: fluid properties, reservoir wells and aquifers, maps, patterns and streamlines, monthly and interval rate fits with a free b, phase ratios and multiphase forecasts.
-- Upgrading from 0.6.0? Stable names keep working. If you used `fluids`, `reservoir`, `spatial`, `sweep`, `patterns` or `FreeB`, read [Moving from 0.6.0](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#070): names changed and some answers differ.
-- Forecasts for histories that cannot be fitted have measured limits. A Wellkit Lab study of Texas oil leases (inputs and runner not public) reported that the fallback policy forecast 12% below reported production at six months and 14% below at twelve. The default now scales the starting rate to each well. In one sealed test on 26,855 other Texas oil leases, at six months, it lowered the median error per lease from 36.4% to 31.8%, and it still forecast 8% too little. Under 1 bbl/d the median error was 74.9%, and longer horizons have only exploratory evidence. [Which forecast to use and where it is weak](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use)
+- **The default monthly forecast changes** in `production.forecast_monthly_with_fallback`: it is now `"blended_decline"`, the mean of the fitted decline curve and the recent rate. In one sealed test of Wellkit Lab on Texas oil leases (data and runner not public), the median error per lease was 29.1%, 34.6% and 40.6% at 6, 12 and 24 months, and **totals came out low**: 2.5%, 9.0% and 10.5% too little. The 6 and 12 month figures used a table that declines up to 2.2 points a year faster than the one shipped. Beyond 24 months, histories under 24 reported months, gas and offshore were not tested, and no range of error is offered. [What was measured and where it is weak](https://github.com/teba-isea/wellkit/blob/main/docs/production-methods.md#which-monthly-forecast-to-use)
+- `method="lease_scaled"` is still available and gives the numbers of 0.7.0's `starting_rate_range="lease_scaled"`. The default of 0.7.0, `"auto"`, is gone.
+- Everything Wellkit exports is stable. Experimental names were removed or moved to `wellkit-preview`, which is not published.
+- New: oil and gas material balance, horizontal wells, sour gas, waterflood, tubing pressure, pumping wells, progressing cavity pumps, diluent and water diagnostics. Stable operations accept NumPy numbers.
+- Upgrading from 0.7.0? [Read the breaking changes first](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md#080): each says what to write instead.
 
 ## API stability
 
 Everything Wellkit exports is stable: names receive at least one minor release of deprecation
 notice. Methods without enough evidence are in a separate package,
 [`wellkit-preview`](https://github.com/teba-isea/wellkit/blob/main/preview/README.md), which is not published.
-
-[Black-oil properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#oil),
-[gas from composition](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_composition),
-[binary gas viscosity](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#binary_gas_viscosity),
-[water properties](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#water),
-[dry gas from specific gravity](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_from_gravity),
-[gas volume factor from Z](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#gas_volume_factor_from_z) and
-[Kestin brine viscosity](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/fluids.md#water-correlations) are stable
-exports of `fluids`, available through `wellkit.call`.
 
 A function enters Wellkit with its input and result types. Promotion requires both a ready API and evidence suited
 to the method. Use the original source, unit review, limit cases and a published

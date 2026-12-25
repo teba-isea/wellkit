@@ -93,6 +93,10 @@ error of 45.62 %. [Exact rules](../specs/monthly-blended-decline.md).
 > `result.method` says which one made each forecast, and saving it with the calibration avoids this next time.
 > Wellkit cannot detect the mix.
 
+**Coming from 0.7.0?** Its default, `starting_rate_range="auto"`, is not in 0.8.0. `method="lease_scaled"` gives the
+numbers of `starting_rate_range="lease_scaled"`, not those of that default. A calibration made with the default of
+0.7.0 has to be rebuilt. See the [changelog](../CHANGELOG.md#080).
+
 ### Earlier test of `lease_scaled`
 
 This test ran while `"lease_scaled"` was the default.
