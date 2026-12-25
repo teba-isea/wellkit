@@ -74,12 +74,12 @@ def test_documented_errors_with_gas_and_the_oils_marked():
     marked, others = [], []
     for _, _, _, viscosity, gor, measured in EVALUATION["DATA"]["samples"]["rows"]:
         state = EVALUATION["with_gas"](viscosity, gor)
-        if state is not None:
-            (marked if state.diagnostics else others).append(
+        if state is not None and state.bubblepoint_viscosity_cp is not None:
+            (marked if CODE in state.diagnostics else others).append(
                 100 * (state.bubblepoint_viscosity_cp / measured - 1))
-    assert (len(marked), len(others)) == (24, 104)
+    assert (len(marked), len(others)) == (24, 105)
     assert statistics.mean(marked) == pytest.approx(-32.0, abs=0.051) and max(marked) < 0
-    assert statistics.mean(others) == pytest.approx(-6.0, abs=0.051)
+    assert statistics.mean(others) == pytest.approx(-6.2, abs=0.051)
 
 
 def test_documented_errors_of_the_oils_marked_from_a_correlation():
@@ -158,10 +158,11 @@ def test_oil_without_the_option_is_what_0_7_0_returned():
         response = json.loads(json.dumps(call("fluids.oil", case["request"])))
         explicit = call("fluids.oil", case["request"] | {"dead_oil_viscosity_cp": None})
         assert json.loads(json.dumps(explicit)) == response
-        # Contract 2 adds one field and changes no other.
-        assert response["operation"].pop("contract") == 2
+        # Contracts 2 and 3 add one field each and change no other.
+        assert response["operation"].pop("contract") == 3
         assert case["response"]["operation"].pop("contract") == 1
         response["result"]["data"].pop("diagnostics")
+        assert response["result"]["data"].pop("bubblepoint_model") == "standing_1947"
         same(response, case["response"])
         record = loads(json.dumps(case["response"]["result"]))
         assert isinstance(record, fluids.OilState) and record.diagnostics is None
@@ -203,5 +204,5 @@ def test_stable_through_call_without_a_warning():
         reply = call("fluids.oil", request)
         direct = call("fluids.oil_dead_viscosity", {
             "stock_tank_api": 22, "temperature_f": 137, "correlation": BEGGS})
-    assert reply["ok"] and reply["operation"]["contract"] == 2
+    assert reply["ok"] and reply["operation"]["contract"] == 3
     assert direct["result"]["data"] == pytest.approx(17.44, abs=0.005)

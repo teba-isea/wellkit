@@ -51,7 +51,7 @@ def viscosities():
         errors = {name: [] for name in names}
         for _, api, t, viscosity, gor, measured in dead_oil.DATA["samples"]["rows"]:
             state = dead_oil.with_gas(viscosity, gor)
-            if state is None or not wanted(viscosity):
+            if state is None or state.bubblepoint_viscosity_cp is None or not wanted(viscosity):
                 continue
             correlated = dead_oil.with_gas(dead_oil.dead(api, t), gor)
             values = (state.bubblepoint_viscosity_cp, correlated.bubblepoint_viscosity_cp,

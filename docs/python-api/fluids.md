@@ -14,7 +14,7 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 
 | Question | Operation | Window |
 | --- | --- | --- |
-| Oil Pb, Rs, Bo, density, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia; viscosity within each correlation's data |
+| Oil Pb, Rs, Bo, density, co and viscosity at one pressure | [`oil`](#oil) | 100–325 °F, 130–7000 psia, 16.5–57 °API, gas 0.59–1.7, Rsb 20–2200; viscosity within each correlation's data |
 | Oil bubblepoint | [`oil_bubblepoint`](#oil_bubblepoint) | 100–258 °F |
 | Dead-oil viscosity from a correlation you name | [`oil_dead_viscosity`](#oil_dead_viscosity) | 70–295 °F, 16–58 °API |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
@@ -49,9 +49,9 @@ Every record must be at 14.65 psia and 60 °F. The library checks only the row a
 @dataclass(frozen=True, kw_only=True)
 class BlackOil:
     temperature_f: float
-    stock_tank_api: float                       # 16.5 <= API < 45
-    gas_specific_gravity: float                 # air = 1, 0.59-0.95
-    solution_gor_at_bubblepoint_scf_stb: float  # 20-1425
+    stock_tank_api: float                       # 16.5-57
+    gas_specific_gravity: float                 # air = 1, 0.59-1.7
+    solution_gor_at_bubblepoint_scf_stb: float  # 20-2200
 ```
 
 The standard state is fixed at 14.65 psia and 60 °F. Results report it. A `BlackOil` input is required. A dict is rejected with `invalid_fluid`.
@@ -61,14 +61,18 @@ The standard state is fixed at 14.65 psia and 60 °F. Results report it. A `Blac
 ```python
 fluids.oil(fluid, *, pressure_psia, gas_volume_factor=None,
            above_bubblepoint_compressibility_per_psi=None,
-           dead_oil_viscosity_cp=None) -> OilState
+           dead_oil_viscosity_cp=None, volume_factor_correlation=None) -> OilState
 ```
 
-This is the black-oil state. It uses Standing for Pb, Rs and Bo, Ng–Egbogah for dead-oil, Beggs–Robinson for live-oil and Vazquez–Beggs for undersaturated viscosity and co. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the free-gas Bg you pass. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above. With `above_bubblepoint_compressibility_per_psi` (0–0.001 1/psi, a measured value) co is that constant above Pb and Bo = Bob·exp(−co·(p − Pb)).
+This is the black-oil state. It uses Standing for Pb and Rs, Standing or Al-Marhoun (1992) for Bo (below), Ng–Egbogah for dead-oil, Beggs–Robinson for live-oil and Vazquez–Beggs for undersaturated viscosity and co. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the free-gas Bg you pass. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above. With `above_bubblepoint_compressibility_per_psi` (0–0.001 1/psi, a measured value) co is that constant above Pb and Bo = Bob·exp(−co·(p − Pb)).
 
 `density_lbm_ft3` is McCain's mass balance (1991, eqs. 7–8): (62.368·γo + 0.01357·Rs·γg)/Bo, with the Rs and Bo of the same state. The water of reference is 62.368 lbm/ft³, at 60 °F. It is the density of the oil with its dissolved gas. Below Pb it leaves out the free gas, so do not use it as the density of the mixture in a well. McCain puts it within 5 % of laboratory values in practice; Wellkit has not measured it. It uses the one gas gravity you give at every pressure.
 
 Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` limits. Outside it the call raises.
+
+**Which volume factor.** Pb and Rs are Standing everywhere. Bo at and below Pb is Standing when API < 45, gas gravity <= 0.95 and Rsb <= 1425, and Al-Marhoun outside that. `volume_factor_correlation="standing_1947"` or `"al_marhoun_1992"` names one. `formation_volume_factor_model` says which one was used and `bubblepoint_model` the Pb and Rs equation. At the edges of that window the two differ, at Pb by −10 to +6 %, so name one to sweep a fluid property across an edge. Above Pb, K/p or your co start from that Bob.
+
+**How wrong it can be.** With gas gravity above 0.95 the bubblepoint of 80 measured oils was off by 19.8 % at the median and 19.2 % on average, mostly low; other sets gave 14–21 % at the median. There `diagnostics` holds `extrapolated_bubblepoint`, also above 1425 scf/STB. Bo was 2.5 % at the median on the 141 oils answered of a set of 182, and pyResToolbox 3.10.3 was closer on the same oils (mean 2.2 % against 3.2 %, and 2.5 % against 3.6 % inside the former window). Errors by range and the sources are in [the spec](../../specs/pvt-oil-checked-state.md#measured-error). Nothing here says whether your oil is like those.
 
 **What can be `None`.** Rs, Bo, density and Pb need neither a gas state nor viscosity data. The rest is `None`, with a reason, where it cannot be given:
 
@@ -77,11 +81,11 @@ Window: 100–325 °F, 130–7000 psia, Pb 130–7000 psia and the `BlackOil` li
 
 **Your own dead-oil viscosity.** `dead_oil_viscosity_cp` replaces Ng–Egbogah, also above its 176 °F. Pass a measured value, or one from [`oil_dead_viscosity`](#oil_dead_viscosity). It must be at the `temperature_f` of the fluid; the function cannot check that. Beggs–Robinson then gives the live oil and Vazquez–Beggs the undersaturated oil, each inside its own data: live oil needs at most 295 °F and Rs from 20 scf/STB, and above Pb both viscosities must be within 0.117–148 cP. The result keeps your number in `dead_oil_viscosity_cp`, `viscosity_model` starts with `caller_supplied_dead`, and Ng–Egbogah is absent from `data_ranges`. Zero, negative and non-finite values are refused. Without the option every number is the same as in 0.7.0.
 
-With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 % low on average on 104 laboratory samples, with a standard deviation of 41 %.
+With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 % low on average on 105 laboratory samples, with a standard deviation of 41 %.
 
 **Very viscous oil.** `diagnostics` holds `viscous_oil_may_read_low` when the dead oil, yours or correlated, is above 20 cP and a viscosity with gas is returned. With a measured dead oil, all 24 samples above that value read low at the bubblepoint: 32 % on average, up to 69 %. With the dead oil that `oil` computes, all 9 marked samples read low, by 64 % on average. With a value from `oil_dead_viscosity`, 3 of 4 read low and one read 408 % high, because its dead oil was already six times too high. No published limit exists, so 20 cP is Wellkit's choice on those samples. The code changes no number, and its absence is no promise: from 2 to 20 cP the mean is already about 20 % low.
 
-**Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names Rs under 20 scf/STB and a Vazquez–Beggs co under 140.65 psia. The density comes from Rs and Bo, so each of these reasons applies to it. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
+**Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names a gas gravity or Rs beyond Standing's data, a value beyond Al-Marhoun's when it gives Bo, and one beyond those of the Vazquez–Beggs co. The density comes from Rs and Bo, so each of these reasons applies to it. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
 
 `OilState` fields:
 
@@ -102,12 +106,13 @@ With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `above_bubblepoint_compressibility_per_psi` | 1/psi | The co you passed, or `None` |
 | `outside_data_reasons`, `viscosity_unavailable_reason`, `compressibility_unavailable_reason` | | See above |
-| `diagnostics` | | `("viscous_oil_may_read_low",)`, or empty. `None` in a file written before 0.8.0, which did not check |
+| `diagnostics` | | `viscous_oil_may_read_low`, `extrapolated_bubblepoint`, both or neither. `None` in a file written before 0.8.0, which did not check |
+| `bubblepoint_model` | | `standing_1947` |
 | `data_ranges` | | Data of each correlation used |
 | `standard_pressure_psia`, `standard_temperature_f` | psia, °F | 14.65 and 60 |
 | `contract` | | `pvt-oil-checked-state/v2` |
 
-Main rejections: `invalid_domain`, `missing_compressibility` above Pb when the Vazquez–Beggs co is not positive and you gave none, `unused_compressibility` at or below Pb, `unused_gas_volume_factor` at or above Pb, and `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record.
+Main rejections: `invalid_domain`, `invalid_option` for another `volume_factor_correlation`, `missing_compressibility` above Pb when the Vazquez–Beggs co is not positive and you gave none, `unused_compressibility` at or below Pb, `unused_gas_volume_factor` at or above Pb, and `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record.
 
 `oil_equilibrium`, the 0.6.0 function for Rs, Bo and Pb, is now part of `oil`. The old name still works for one version, emits a `DeprecationWarning` and returns an `OilState`.
 
@@ -145,7 +150,7 @@ Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 fluids.oil_bubblepoint(fluid) -> float   # psia
 ```
 
-This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It answers only inside Standing's data: 100–258 °F and the `BlackOil` limits, with a result within 130–7000 psia, or the call raises `invalid_domain`. A plain number cannot carry a mark, so above 258 °F use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
+This is the Standing bubblepoint as printed in McCain (1991), eqs. 2–3. It answers 100–258 °F, 16.5 to under 45 °API, gas gravity 0.59–0.95 and Rsb 20–1425 scf/STB, narrower than [`oil`](#oil), with a result within 130–7000 psia, or the call raises `invalid_domain`. A plain number cannot carry a mark, so for an oil outside these limits, or above 258 °F, use `oil`, which gives `bubblepoint_pressure_psia` up to 325 °F and marks it in `outside_data_reasons`.
 
 Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
 

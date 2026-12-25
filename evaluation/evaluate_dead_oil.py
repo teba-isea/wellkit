@@ -116,7 +116,7 @@ def main():
 
     print("Oil at bubblepoint from the measured dead oil and gas in solution")
     rows, refused = live_errors()
-    print(f"  refused, below 20 or above 1425 scf/STB: samples {refused}")
+    print(f"  no viscosity at these, outside a data range or the window of oil: samples {refused}")
     for low, high in ((0, 2), (2, 5), (5, 10), (10, 20), (20, 50), (50, 200)):
         show(f"dead oil {low} to {high} cP", [error for viscosity, error, _ in rows
                                               if low < viscosity <= high])

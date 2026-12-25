@@ -21,6 +21,10 @@ _DATA_RANGES = {
         temperature_f=(100.0, 258.0), bubblepoint_pressure_psia=(130.0, 7000.0),
         solution_gor_scf_stb=(20.0, 1425.0), stock_tank_api=(16.5, 63.8),
         gas_specific_gravity=(0.59, 0.95)),
+    'al_marhoun_1992': dict(
+        temperature_f=(75.0, 300.0), bubblepoint_pressure_psia=(15.0, 6641.0),
+        solution_gor_scf_stb=(0.0, 3265.0), stock_tank_api=(9.5, 55.9),
+        gas_specific_gravity=(0.575, 2.51)),
     'ng_egbogah_1983': dict(temperature_f=(59.0, 176.0), stock_tank_api=(5.0, 58.0)),
     'beggs_robinson_1975': dict(
         temperature_f=(70.0, 295.0), pressure_psia=(14.65, 5264.65),
@@ -53,6 +57,37 @@ def _outside(correlation, **values):
         reasons.append(f'{correlation}: {field} = {_number_text(value)} {unit} is {side} '
                        f'data limit of {_number_text(limit)} {unit}')
     return reasons
+
+
+def _narrow(values):
+    """Whether the fluid is in the kernel window, the one Standing answers by default."""
+    return (values['stock_tank_api'] < 45 and values['gas_specific_gravity'] <= .95
+            and values['solution_gor_at_bubblepoint_scf_stb'] <= 1425)
+
+
+def _volume_factor_choice(named, values):
+    """The caller's correlation, else Standing inside the kernel window and Al-Marhoun outside.
+
+    It depends on the fluid only, so a pressure sweep stays on one correlation.
+    """
+    if named is None:
+        return 'standing_1947' if _narrow(values) else 'al_marhoun_1992'
+    if not isinstance(named, str) or named not in ('standing_1947', 'al_marhoun_1992'):
+        raise OilEquilibriumError('invalid_option', 'volume_factor_correlation', named,
+                                  "None, 'standing_1947' or 'al_marhoun_1992'")
+    return named
+
+
+def _volume_factor(correlation, rs, fluid):
+    """Bo at or below Pb and its derivative with respect to Rs."""
+    t, g = fluid['temperature_f'], fluid['gas_specific_gravity']
+    oil_gravity = 141.5 / (131.5 + fluid['stock_tank_api'])
+    if correlation == 'standing_1947':
+        ratio = math.sqrt(g / oil_gravity)
+        return _bo(rs, fluid), .000144 * (rs*ratio+1.25*t)**.2 * ratio
+    slope = .177342e-3 + .220163e-3*g/oil_gravity + 4.292580e-6*(t-60)*(1-oil_gravity)
+    bo = 1 + slope*rs + .528707e-3*(t-60)
+    return _positive(bo, 'formation_volume_factor_rb_stb'), slope
 
 
 def _gas_record(bg, fluid, p):
@@ -95,14 +130,14 @@ def _measured_dead_viscosity(value):
 
 def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasVolumeFactor | None = None,
                       above_bubblepoint_compressibility_per_psi=None,
-                      dead_oil_viscosity_cp=None) -> dict:
+                      dead_oil_viscosity_cp=None, volume_factor_correlation=None) -> dict:
     """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     Rs and Bo are refused where no correlation gives them. Compressibility and
     viscosity are None, with a reason, where they alone cannot be given.
     Standard conditions 14.65 psia and 60 degF. See specs/pvt-oil-checked-state.md.
     """
-    values = _fluid(fluid)
+    values = _fluid(fluid, api_high=57, gas_high=1.7, rs_high=2200)
     p = _number(pressure_psia, 'pressure_psia')
     if not 130 <= p <= 7000:
         raise OilEquilibriumError('invalid_domain', 'pressure_psia', p, 'from 130 to 7000, inclusive')
@@ -117,6 +152,8 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
     supplied_dead = dead_oil_viscosity_cp
     if supplied_dead is not None:
         supplied_dead = _measured_dead_viscosity(supplied_dead)
+    chosen = _volume_factor_choice(volume_factor_correlation, values)
+    name = 'standing_eq4_5' if chosen == 'standing_1947' else chosen
     pb = _pb(values)
     t, api, g, rsb = (values[key] for key in (
         'temperature_f', 'stock_tank_api', 'gas_specific_gravity',
@@ -138,24 +175,22 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
         record = _gas_record(gas_volume_factor, values, p)
 
     oil_gravity = 141.5 / (131.5 + api)
-    ratio = math.sqrt(g / oil_gravity)
     co = co_reason = definition = branch = None
     extra = []
     if p < pb:
         base = (p/18.2+1.4)*10**(.0125*api-.00091*t)
         rs = _positive(g*base**(1/.83), 'solution_gor_scf_stb')
-        bo = _bo(rs, values)
+        bo, slope = _volume_factor(chosen, rs, values)
         drs = rs / (.83 * (p + 18.2 * 1.4))
-        c = rs*ratio+1.25*t
-        dbo = .000144 * c**.2 * ratio * drs
+        dbo = slope * drs
         derivative = -dbo / bo
         side = 'saturated_local'
-        bo_model = 'standing_eq4_5'
+        bo_model = name
         if record is None:
             co_reason = ('gas_volume_factor is None: compressibility below the bubble point needs '
                          'the volume factor of the free gas in RB/scf')
         else:
-            value = (record.bg_rb_scf-.000144*c**.2*ratio)*drs/bo
+            value = (record.bg_rb_scf-slope)*drs/bo
             if value > 0:
                 co, definition = value, 'martin_effective_with_gas_release'
                 branch = 'martin_saturated_balance_eq10'
@@ -166,13 +201,13 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
                     f'{_number_text(value)} 1/psi, which is not positive')
     else:
         rs, drs = rsb, 0.0
-        bob = _bo(rsb, values)
+        bob = _volume_factor(chosen, rsb, values)[0]
         k = _vazquez_beggs_k(values)
         side = 'undersaturated_right_limit' if p == pb else 'undersaturated_local'
         if supplied is not None:
             co, branch = supplied, 'caller_supplied_constant_eq6'
             bo = _positive(bob*math.exp(-co*(p-pb)), 'formation_volume_factor_rb_stb')
-            bo_model = 'standing_eq4_5_constant_caller_compressibility_eq6'
+            bo_model = name + '_constant_caller_compressibility_eq6'
         else:
             if k > 0:
                 co = k/p
@@ -190,13 +225,32 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
                              f'{_number_text(k/p)} 1/psi is not positive for this fluid')
             bo = (bob if p == pb else
                   _positive(bob*math.exp(-k*math.log1p((p-pb)/pb)), 'formation_volume_factor_rb_stb'))
-            bo_model = 'standing_eq4_5' if p == pb else 'integrated_vazquez_beggs_K_over_p'
+            # Outside the kernel window a result below 1 is refused. Inside it the number
+            # was already published, so it stays.
+            if p > pb and bo < 1 and not _narrow(values):
+                raise OilEquilibriumError(
+                    'missing_compressibility', 'above_bubblepoint_compressibility_per_psi', None,
+                    'a value from 0 to 0.001 1/psi: the Vazquez-Beggs compressibility of this '
+                    f'fluid gives a volume factor of {_number_text(bo)} RB/STB, below 1')
+            integrated = 'integrated_vazquez_beggs_K_over_p'
+            if chosen != 'standing_1947':
+                integrated = f'{chosen}_{integrated}'
+            bo_model = name if p == pb else integrated
         if co is not None:
             definition = 'negative_log_bo_derivative_fixed_rsb'
         # Without a compressibility there is no slope above the bubble point.
         derivative = co
         dbo = None if co is None else -co*bo
-    outside = _outside('standing_1947', temperature_f=t, solution_gor_scf_stb=rs) + extra
+    outside = _outside('standing_1947', temperature_f=t, solution_gor_scf_stb=rs,
+                       stock_tank_api=api, gas_specific_gravity=g)
+    if chosen == 'al_marhoun_1992':
+        outside += _outside(chosen, temperature_f=t, bubblepoint_pressure_psia=pb,
+                            solution_gor_scf_stb=rs, stock_tank_api=api, gas_specific_gravity=g)
+    outside += extra
+    # Gas gravity and Rsb that Standing's data do not reach; the other limits are inside them.
+    standing = _DATA_RANGES['standing_1947']
+    extrapolated = (g > standing['gas_specific_gravity'][1]
+                    or rsb > standing['solution_gor_scf_stb'][1])
 
     dead = bubble = live = None
     live_reasons = []
@@ -238,6 +292,10 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
         viscosity_model = ('caller_supplied_dead_beggs_robinson_live_eq15_17' if p < pb else
                            'caller_supplied_dead_beggs_robinson_vazquez_beggs_eq15_19')
         del data_ranges['ng_egbogah_1983']
+    if chosen != 'al_marhoun_1992':
+        del data_ranges['al_marhoun_1992']
+    diagnostics = (('viscous_oil_may_read_low',) if viscous else ()) + (
+        ('extrapolated_bubblepoint',) if extrapolated else ())
     return dict(
         phase=phase, pressure_psia=p, temperature_f=t, bubblepoint_pressure_psia=pb,
         solution_gor_scf_stb=rs, formation_volume_factor_rb_stb=_positive(bo, 'formation_volume_factor_rb_stb'),
@@ -252,7 +310,7 @@ def checked_oil_state(fluid: dict, *, pressure_psia, gas_volume_factor: FreeGasV
         gas_volume_factor=record, above_bubblepoint_compressibility_per_psi=supplied,
         outside_data_reasons=tuple(outside), viscosity_unavailable_reason=reason,
         compressibility_unavailable_reason=co_reason,
-        diagnostics=('viscous_oil_may_read_low',) if viscous else (),
+        diagnostics=diagnostics, bubblepoint_model='standing_1947',
         data_ranges=data_ranges,
         standard_conditions=dict(pressure_psia=14.65, temperature_f=60.0),
         contract='pvt-oil-checked-state/v2')

@@ -6,6 +6,7 @@ from the printed equations. None comes from the code under test.
 import json
 import subprocess
 import sys
+from decimal import Decimal
 from math import exp, inf, log, log10, nextafter, sqrt
 
 import pytest
@@ -306,6 +307,159 @@ def test_deprecated_names():
     assert caught[0].filename == __file__
     assert old == fluids.oil(OIL, pressure_psia=4000,
                              above_bubblepoint_compressibility_per_psi=1e-5)
+
+
+def al_marhoun_bo(temperature_f, api, gas, rs):
+    """Al-Marhoun (1992), the four printed coefficients, in decimal arithmetic.
+
+    Read in the KFUPM thesis 9621 (appendix B) and in Restec, "Oil formation volume factor at
+    bubblepoint"; the 1992 paper was not opened.
+    """
+    t, api, gas, rs = (Decimal(str(value)) for value in (temperature_f, api, gas, rs))
+    oil_gravity = Decimal("141.5") / (Decimal("131.5") + api)
+    return float(1 + Decimal("0.177342e-3") * rs + Decimal("0.220163e-3") * rs * gas / oil_gravity
+                 + Decimal("4.292580e-6") * rs * (t - 60) * (1 - oil_gravity)
+                 + Decimal("0.528707e-3") * (t - 60))
+
+
+def bubble(fluid, **options):
+    pb = fluids.oil(fluid, pressure_psia=7000, **options).bubblepoint_pressure_psia
+    return fluids.oil(fluid, pressure_psia=pb, **options)
+
+
+# Measured oils of Andaverde and Ramirez-Dolores, "PVT Oil Property Data", Mendeley Data v1,
+# doi:10.17632/6mttycsgbw.1, CC BY 4.0: sheets Africa (from Labedi 1982) and Malaysia (from Omar
+# and Todd 1993), the named ID. Printed: T degF, oil specific gravity, gas gravity, Rs, Bo.
+# All have gas above 0.95 and were refused before.
+MEASURED = [
+    (193, 0.83186361, 1.003, 151, 1.167),    # Africa 4
+    (236, 0.84402028, 1.002, 708, 1.502),    # Africa 269
+    (128, 0.839115223, 1.225, 111, 1.108),   # Africa 323
+    (224, 0.844272076, 1.14, 415, 1.246)]    # Malaysia 13
+
+
+def test_volume_factor_of_measured_oils_with_heavy_gas():
+    errors = []
+    for temperature, oil_gravity, gas, rs, measured in MEASURED:
+        api = 141.5 / oil_gravity - 131.5
+        state = bubble(black_oil(temperature, api, gas, rs))
+        assert state.formation_volume_factor_model == "al_marhoun_1992"
+        assert state.formation_volume_factor_rb_stb == pytest.approx(
+            al_marhoun_bo(temperature, api, gas, rs), rel=1e-12)
+        errors.append(abs(state.formation_volume_factor_rb_stb / measured - 1))
+    # specs/pvt-oil-checked-state.md, measured error with gas above 0.95: the largest mean of a
+    # set is 4.9 %, and the largest single error on this set 18 %.
+    assert max(errors) < 0.18 and sum(errors) / len(errors) < 0.049
+
+
+@pytest.mark.parametrize("api, gas, rs, model", [
+    (30, 0.95, 1425, "standing_eq4_5"),
+    (nextafter(45, 0), 0.75, 600, "standing_eq4_5"),
+    (45, 0.75, 600, "al_marhoun_1992"),
+    (30, nextafter(0.95, 1), 600, "al_marhoun_1992"),
+    (30, 0.75, nextafter(1425, inf), "al_marhoun_1992")])
+def test_automatic_volume_factor_switches_at_the_former_limits(api, gas, rs, model):
+    oil = black_oil(180, api, gas, rs)
+    state = bubble(oil)
+    assert state.formation_volume_factor_model == model
+    assert state.bubblepoint_model == "standing_1947"
+    assert ("al_marhoun_1992" in state.data_ranges) is (model == "al_marhoun_1992")
+    other = "standing_1947" if model == "al_marhoun_1992" else "al_marhoun_1992"
+    pinned = bubble(oil, volume_factor_correlation=other)
+    assert pinned.formation_volume_factor_model != model
+    assert pinned.bubblepoint_pressure_psia == state.bubblepoint_pressure_psia
+
+
+def test_pinned_volume_factor_holds_over_every_branch():
+    for pressure in (1000, 4000, 6000):
+        state = fluids.oil(OIL, pressure_psia=pressure, volume_factor_correlation="al_marhoun_1992",
+                           gas_volume_factor=bg(pressure) if pressure == 1000 else None)
+        assert state.formation_volume_factor_model.startswith("al_marhoun_1992")
+    pb = fluids.oil_bubblepoint(OIL)
+    at_pb = al_marhoun_bo(150, 35, 0.75, 600)
+    k = (-1433 + 5 * 600 + 17.2 * 150 - 1180 * 0.75 + 12.61 * 35) / 1e5
+    above = fluids.oil(OIL, pressure_psia=4000, volume_factor_correlation="al_marhoun_1992")
+    assert above.formation_volume_factor_rb_stb == pytest.approx(at_pb * (pb / 4000)**k, rel=1e-12)
+    given = fluids.oil(OIL, pressure_psia=4000, volume_factor_correlation="al_marhoun_1992",
+                       above_bubblepoint_compressibility_per_psi=1e-5)
+    assert given.formation_volume_factor_rb_stb == pytest.approx(
+        at_pb * exp(-1e-5 * (4000 - pb)), rel=1e-12)
+
+
+def test_al_marhoun_below_bubblepoint_derivative_and_continuity():
+    oil = black_oil(180, 35, 1.2, 600)
+
+    def at(p, name):
+        return getattr(fluids.oil(oil, pressure_psia=p), name)
+
+    state = fluids.oil(oil, pressure_psia=1000, gas_volume_factor=bg(1000, temperature_f=180))
+    drs = slope(lambda p: at(p, "solution_gor_scf_stb"), 1000, 0.5)
+    dbo = slope(lambda p: at(p, "formation_volume_factor_rb_stb"), 1000, 0.5)
+    assert state.formation_volume_factor_derivative_rb_stb_per_psi == pytest.approx(dbo, rel=1e-8)
+    assert state.compressibility_per_psi == pytest.approx(
+        (0.003 * drs - dbo) / state.formation_volume_factor_rb_stb, rel=1e-8)
+    pb = bubble(oil).pressure_psia
+    for side in (nextafter(pb, 0), nextafter(pb, inf)):
+        assert at(side, "formation_volume_factor_rb_stb") == pytest.approx(
+            at(pb, "formation_volume_factor_rb_stb"), rel=1e-9)
+
+
+def test_new_window_marks_each_correlation():
+    state = fluids.oil(black_oil(320, 56.5, 1.6, 2100), pressure_psia=1000,
+                       volume_factor_correlation=None)
+    named = {reason.split(" = ")[0] for reason in state.outside_data_reasons}
+    assert {"standing_1947: gas_specific_gravity", "standing_1947: solution_gor_scf_stb",
+            "al_marhoun_1992: temperature_f", "al_marhoun_1992: stock_tank_api"} - named == {
+                "standing_1947: solution_gor_scf_stb"}   # Rs at 1000 psia is inside
+    assert "extrapolated_bubblepoint" in state.diagnostics
+    assert "extrapolated_bubblepoint" not in fluids.oil(OIL, pressure_psia=4000).diagnostics
+    above = fluids.oil(black_oil(150, 30, 1.6, 2100), pressure_psia=6000)
+    assert any("vazquez_beggs_1980_compressibility: gas_specific_gravity" in reason
+               for reason in above.outside_data_reasons)
+    assert above.viscosity_cp is None and above.viscosity_unavailable_reason
+
+
+@pytest.mark.parametrize("field, values", [
+    ("stock_tank_api", (16.4, 57.1)), ("gas_specific_gravity", (0.58, 1.71)),
+    ("solution_gor_at_bubblepoint_scf_stb", (19, 2201))])
+def test_limits_of_the_window(field, values):
+    base = dict(temperature_f=150, stock_tank_api=35, gas_specific_gravity=.75,
+                solution_gor_at_bubblepoint_scf_stb=600)
+    for value in values:
+        rejected("invalid_domain", field, fluids.BlackOil(**dict(base, **{field: value})),
+                 pressure_psia=3000)
+
+
+def test_bubblepoint_number_keeps_its_former_limits_and_oil_does_not():
+    for fluid in (black_oil(150, 45, 0.75, 600), black_oil(150, 50, 0.75, 600),
+                  black_oil(150, 35, 0.96, 600), black_oil(150, 35, 0.75, 1426)):
+        with pytest.raises(WellkitError) as error:
+            fluids.oil_bubblepoint(fluid)
+        assert error.value.code == "invalid_domain"
+        assert fluids.oil(fluid, pressure_psia=7000).bubblepoint_pressure_psia > 130
+
+
+def test_new_oil_without_a_volume_factor_above_one_asks_for_compressibility():
+    # Hot, light and with little gas, the integrated Vazquez-Beggs co takes Bo below 1.
+    fluid = black_oil(325, 50, 0.59, 20)
+    rejected("missing_compressibility", "above_bubblepoint_compressibility_per_psi",
+             fluid, pressure_psia=7000)
+    given = fluids.oil(fluid, pressure_psia=7000, above_bubblepoint_compressibility_per_psi=1e-5)
+    assert given.formation_volume_factor_rb_stb > 1
+
+
+def test_volume_factor_option_through_call():
+    rejected("invalid_option", "volume_factor_correlation", pressure_psia=1000,
+             volume_factor_correlation="vasquez_beggs")
+    rejected("invalid_option", "volume_factor_correlation", pressure_psia=1000,
+             volume_factor_correlation=["standing_1947"])
+    request = {"fluid": json.loads(dumps(OIL)), "pressure_psia": 4000,
+               "volume_factor_correlation": "al_marhoun_1992"}
+    reply = json.loads(json.dumps(call("fluids.oil", request)))
+    assert reply["ok"] and reply["operation"]["contract"] == 3
+    state = from_dict(reply["result"])
+    assert state == fluids.oil(OIL, pressure_psia=4000, volume_factor_correlation="al_marhoun_1992")
+    assert loads(dumps(state)) == state
 
 
 INSTALLED = """

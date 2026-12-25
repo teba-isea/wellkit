@@ -135,7 +135,7 @@ OPERATIONS: dict[str, Operation] = {
     "fluids.gas_pseudocritical_mccain": stable("PseudocriticalProperties"),
     "fluids.gas_volume_factor_from_z": stable("GasFormationVolumeFactor"),
     "fluids.gas_z_kareem": stable(),
-    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", contract=2),
+    "fluids.oil": stable(*_GAS_FACTORS, "BlackOil", "OilState", contract=3),
     "fluids.oil_bubblepoint": stable("BlackOil"),
     "fluids.oil_dead_viscosity": stable(),
     "fluids.sour_gas": stable("SourGasState"),

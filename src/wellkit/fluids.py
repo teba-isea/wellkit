@@ -364,6 +364,8 @@ class OilState:
     average and up to 69 %. It also marks a correlated dead oil: with that of ``oil`` all 9 read
     low, by 64 % on average; with one from Beggs-Robinson 3 of 4 did and one read 408 % high.
     It is None in a file written before 0.8.0, which did not check it.
+    ``extrapolated_bubblepoint``: gas gravity above 0.95 or Rsb above 1425 scf/STB,
+    beyond Standing's data; see ``oil`` for the measured error.
     """
 
     phase: str
@@ -396,6 +398,9 @@ class OilState:
     contract: str
     diagnostics: tuple[str, ...] | None = field(
         default=None, metadata=added_later("0.8.0", old_files_mean=None))
+    bubblepoint_model: str = field(
+        default="standing_1947",
+        metadata=added_later("0.9.0", old_files_mean="standing_1947"))
 
     live_oil_viscosity_cp = _renamed_attribute("live_oil_viscosity_cp", "viscosity_cp")
     negative_log_bo_derivative_per_psi = _renamed_attribute(
@@ -546,7 +551,9 @@ def _public_free_gas(record):
 def oil_bubblepoint(fluid: BlackOil) -> float:
     """Standing bubblepoint pressure in psia (McCain 1991, eqs. 2-3).
 
-    Only inside Standing's data: 100-258 degF, result 130-7000 psia. A plain
+    100-258 degF, 16.5 to under 45 degAPI, gas gravity 0.59-0.95, Rsb 20-1425
+    scf/STB, result 130-7000 psia. It is narrower than ``oil``, which takes API to
+    57, gas to 1.7 and Rsb to 2200 and marks its answer. A plain
     number cannot carry a mark, so above 258 degF this raises; ``oil`` gives
     ``bubblepoint_pressure_psia`` there, up to 325 degF, and marks it in
     ``outside_data_reasons``.
@@ -568,10 +575,21 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
         gas_volume_factor: FreeGasVolumeFactor | GasFormationVolumeFactor
         | GravityGasState | None = None,
         above_bubblepoint_compressibility_per_psi: float | None = None,
-        dead_oil_viscosity_cp: float | None = None) -> OilState:
+        dead_oil_viscosity_cp: float | None = None,
+        volume_factor_correlation: str | None = None) -> OilState:
     """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
-    100-325 degF and 130-7000 psia, standard 14.65 psia and 60 degF.
+    100-325 degF, 130-7000 psia and computed Pb, 16.5-57 degAPI, gas gravity
+    0.59-1.7 and Rsb 20-2200 scf/STB; standard 14.65 psia and 60 degF.
+
+    Pb and Rs are Standing everywhere (``bubblepoint_model``). Bo at and below Pb
+    is Standing when API < 45, gas <= 0.95 and Rsb <= 1425, else Al-Marhoun
+    (1992); ``volume_factor_correlation="standing_1947"`` or
+    ``"al_marhoun_1992"`` pins one, and ``formation_volume_factor_model`` names
+    the one used. The two differ at the edges of that window. Read
+    ``outside_data_reasons``. Above gas 0.95 the Standing bubblepoint was about
+    20 % off on 106 measured oils, and ``diagnostics`` holds
+    ``extrapolated_bubblepoint`` for gas or Rsb beyond Standing's data.
     ``gas_volume_factor`` is only for compressibility below Pb: pass the result of
     ``gas_from_gravity`` or ``gas_volume_factor_from_z`` at the same pressure and
     temperature, or a ``FreeGasVolumeFactor`` with a Bg from elsewhere.
@@ -584,7 +602,7 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
     176 degF. It must be at this ``temperature_f``: nothing can check that.
     Beggs-Robinson and Vazquez-Beggs still apply, each inside its data. From a
     measured dead oil of up to 20 cP the viscosity at the bubblepoint was 6 % low
-    on average on 104 oils, with a standard deviation of 41 %. Above 20 cP it was
+    on average on 105 oils, with a standard deviation of 41 %. Above 20 cP it was
     low on all 24, and ``diagnostics`` holds ``viscous_oil_may_read_low``.
     """
     data = black_oil_fluid(fluid)
@@ -592,7 +610,8 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
         result = checked_oil_state(
             data, pressure_psia=pressure_psia, gas_volume_factor=_free_gas(gas_volume_factor),
             above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi,
-            dead_oil_viscosity_cp=dead_oil_viscosity_cp)
+            dead_oil_viscosity_cp=dead_oil_viscosity_cp,
+            volume_factor_correlation=volume_factor_correlation)
     return _record(OilState, _standard(result),
                    gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
                    negative_log_formation_volume_factor_derivative_per_psi=result[

@@ -6,10 +6,13 @@ Contract `pvt-oil-checked-state/v2`, stable through `wellkit.fluids.oil` and
 `oil_bubblepoint`, with the records `BlackOil` and `OilState`, also through
 `wellkit.call` and as JSON. One state gives Pb, Rs, Bo, density, compressibility and
 dead, bubblepoint and live viscosity of a black oil at one pressure. Version 2
-merges the former `oil_equilibrium` into `oil`.
+merges the former `oil_equilibrium` into `oil`. The operation contract of `fluids.oil`
+in `wellkit.call` is 3: a wider window, `volume_factor_correlation` and
+`bubblepoint_model`. Every result for an input accepted before is unchanged.
 
 The evidence is published worked examples, chart readings and agreement between
-printed copies of each equation. Viscosity with gas was also compared with 128 laboratory
+printed copies of each equation. Bubblepoint pressure and volume factor were compared with
+measured oils ([errors](#measured-error)), and viscosity with gas with 128 laboratory
 samples, from their measured dead oil ([errors](pvt-dead-oil-viscosity.md#measured-error)). No
 other property was compared with a field or laboratory sample.
 The lower contracts [equilibrium](pvt-oil-equilibrium.md) and
@@ -50,6 +53,20 @@ evidence is one published example and printed copies that agree, listed here.
 
 Copies that agree show that an equation was copied correctly, not that the
 original is right.
+
+### Al-Marhoun (1992) volume factor
+
+M. A. Al-Marhoun, "New Correlations for Formation Volume Factors of Oil and Gas
+Mixtures", Journal of Canadian Petroleum Technology 31(3), 1992, was **not
+opened**. The four coefficients were read in two places that print them alike: the
+[KFUPM thesis 9621](https://eprints.kfupm.edu.sa/id/eprint/9621/1/9621.pdf),
+appendix B, and Restec, ["Oil formation volume factor at
+bubblepoint"](https://restec.com/oil-formation-volume-factor-at-bubblepoint/). A
+[UTP student report](https://utpedia.utp.edu.my/id/eprint/14207/1/AHMAD%20AZHARI%20ELHADI%20-%20PE%20-%2015790%20-%20FINAL%20REPORT.pdf)
+prints the same three and 4.2925580e-6 for the third, read as a doubled digit.
+Whether Restec copied the thesis cannot be told. No printed worked example was
+found, so the tests use the printed equation in decimal arithmetic and measured
+oils.
 
 ### The Ng–Egbogah constants
 
@@ -95,10 +112,34 @@ Pb = 18.2 * (Cpb - 1.4)
 Rs = gas_gravity * [(p/18.2 + 1.4) * 10^(0.0125*API - 0.00091*T)]^(1/0.83)     p < Pb
 Bo = 0.9759 + 0.000120 * [Rs*(gas_gravity/oil_gravity)^0.5 + 1.25*T]^1.2       p <= Pb
 oil_gravity = 141.5/(131.5 + API)
+Bo = 1 + 0.177342e-3*Rs + 0.220163e-3*Rs*gas_gravity/oil_gravity          p <= Pb
+       + 4.292580e-6*Rs*(T - 60)*(1 - oil_gravity) + 0.528707e-3*(T - 60)   (Al-Marhoun)
 log10(log10(mu_dead + 1)) = 1.8653 - 0.025086*API - 0.5644*log10(T)
 mu_live = 10.715*(Rs + 100)^(-0.515) * mu_dead^(5.44*(Rs + 150)^(-0.338))      p <= Pb
 mu(p) = mu_bubblepoint * (p/Pb)^(2.6*p^1.187*exp(-11.513 - 0.0000898*p))      p > Pb
 ```
+
+### Which volume factor
+
+Pb and Rs are Standing's everywhere, and `bubblepoint_model` says `standing_1947`.
+`volume_factor_correlation` takes `"standing_1947"` or `"al_marhoun_1992"` for Bo at and
+below Pb. Without it, the default, Wellkit takes Standing when API < 45, gas gravity
+<= 0.95 and Rsb <= 1425, the former limits of this function, and Al-Marhoun outside
+them. The choice depends on the fluid only, never on the pressure, so a pressure sweep
+stays on one equation. `formation_volume_factor_model` names it: `standing_eq4_5` or
+`al_marhoun_1992`, and above Pb with the suffix of the compressibility used. This rule is
+Wellkit's choice, made on the [measured errors](#measured-error).
+
+The two equations do not meet at the edges of that window. Al-Marhoun minus Standing,
+in percent of Standing, at Pb on a synthetic grid from 100 to 325 °F:
+
+| Edge | Range | Mean size |
+| --- | --- | --- |
+| gas gravity 0.95 | −10.4 to +3.4 | 2.0 |
+| 45 °API | −9.1 to +6.1 | 2.1 |
+| Rsb 1425 scf/STB | −10.4 to +6.1 | 5.3 |
+
+To keep a sweep over fluids on one equation, name it.
 
 At and above Pb, Rs = Rsb. The Vazquez–Beggs compressibility is K/p with
 K = (-1433 + 5*Rsb + 17.2*T - 1180*gas_gravity + 12.61*API)/100000, and Bo
@@ -186,7 +227,7 @@ Ng–Egbogah dead oil all 9 marked samples read low, by 64 % on average. The dat
 published for Beggs–Robinson give no limit on viscosity (SPE 110195, Table 1, prints "na"), so 20 cP
 is Wellkit's choice; [its evidence and limits](pvt-dead-oil-viscosity.md#the-code-viscous_oil_may_read_low).
 Otherwise `diagnostics` is empty. It is `None` in a file written before 0.8.0. The operation
-contract of `fluids.oil` in `wellkit.call` is 2 because of this field. No number changes.
+contract of `fluids.oil` in `wellkit.call` became 2 with this field.
 
 Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
 every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig
@@ -195,10 +236,17 @@ separator (El-Banbi); no correction is applied.
 ## Window, data and uncertainty
 
 The call refuses outside: T 100–325 °F (McCain states that Standing is valid to
-325 °F), tank gravity 16.5 to under 45 °API, gas gravity 0.59–0.95, Rsb 20–1425
-scf/STB, and Pb and pressure 130–7000 psia. Above Pb it also refuses when K is
+325 °F), tank gravity 16.5–57 °API, gas gravity 0.59–1.7, Rsb 20–2200
+scf/STB, and Pb and pressure 130–7000 psia. Below 16.5 °API only one set of measured
+oils covers it, which is not enough. Above Pb it also refuses when K is
 not positive and no co is given (`missing_compressibility`), because Bo then
 has no basis.
+
+The volume factor is at least 1 over the window, with one exception. Above Pb, with
+little gas (Rsb of 50 scf/STB or less) and from about 220 °F, the integrated
+Vazquez–Beggs compressibility can take Bo below 1. With API under 45, gas gravity up to
+0.95 and Rsb up to 1425 that number was published before and is still returned (down to
+0.979 on the grid); outside those limits the call raises `missing_compressibility`.
 
 The data each correlation was fitted on are in `data_ranges`. Gauge pressures of
 the sources are converted with 14.65 psi.
@@ -206,6 +254,7 @@ the sources are converted with 14.65 psi.
 | Correlation | Data | Reported average error | Source of the data |
 | --- | --- | --- | --- |
 | Standing | 100–258 °F, Pb 130–7000 psia, Rs 20–1425, 16.5–63.8 °API, gas gravity 0.59–0.95 | Pb 4.8 %, Bo 1.17 % | Blasingame A-42 |
+| Al-Marhoun | 75–300 °F, Pb 15–6641 psia, Rs 0–3265, 9.5–55.9 °API, gas gravity 0.575–2.51 | not given here | thesis 9621, table 2-9 |
 | Ng–Egbogah | 59–176 °F, 5–58 °API | 6.6 % | Blasingame A-47 |
 | Beggs–Robinson | 70–295 °F, 0–5250 psig, Rs 20–2070, 16–58 °API | 1.83 % | Blasingame A-47; McCain p. 267 |
 | Vazquez–Beggs viscosity | 126–9500 psig, 0.117–148 cP, Rs 9.3–2199, 15.3–59.5 °API, gas gravity 0.511–1.351; no temperature range reported | 7.54 % | Blasingame A-48 |
@@ -226,17 +275,81 @@ Outside the data:
   needs Vazquez–Beggs, whose viscosity limits apply to the bubblepoint and the
   resulting value. A value that can still be given is kept.
 - Rs, Bo and the Vazquez–Beggs compressibility are returned, and
-  `outside_data_reasons` names the value: temperature above 258 °F, Rs under 20
-  below Pb, or a Vazquez–Beggs co under 140.65 psia.
+  `outside_data_reasons` names the value: a temperature, gas gravity or Rs beyond
+  Standing's data, a value beyond Al-Marhoun's when it gives Bo, or a value beyond
+  those of the Vazquez–Beggs co, such as a pressure under 140.65 psia or a gas gravity
+  above 1.351.
+- `diagnostics` holds `extrapolated_bubblepoint` when gas gravity is above 0.95 or Rsb
+  above 1425 scf/STB, beyond Standing's data. Pb, Rs and, where Standing gives it,
+  Bo are then an extrapolation. A temperature above 258 °F does not set it.
 - `oil_bubblepoint` returns a number only, so it cannot mark it. It refuses a
   temperature outside Standing's 100–258 °F with `invalid_domain` on
   `temperature_f`; above 258 °F the message points to `oil`, which gives
-  `bubblepoint_pressure_psia` up to 325 °F. The other limits of those data are
-  already limits of the input or of the resulting Pb.
+  `bubblepoint_pressure_psia` up to 325 °F. It keeps API under 45, gas gravity to
+  0.95 and Rsb to 1425; `oil` answers the wider window and marks it.
 - Compressibility is `None`, with `compressibility_unavailable_reason`, without
   a gas state below Pb, where Bg gives a value that is not positive, or at Pb
   when K is not positive. At and above Pb the two derivative fields of Bo are
   then `None` too.
+
+## Measured error
+
+Absolute error in percent, median/mean, at the measured Rs: Pb against the measured Pb,
+Bo at the correlated Pb against the measured Bo, with the default choice of equation.
+These are comparisons with published tables, not a validation on your fluid. The data
+are not in Wellkit.
+
+- **A**: 182 oils printed in M. A. K. Jupri, ["Comparison of heavy oil viscosity
+  correlations"](https://utpedia.utp.edu.my/id/eprint/10724/1/Final%20Final%20Report%20%28FYP%20II%29.pdf),
+  UTP dissertation, 2013, which credits De Ghetto.
+- **R**: the supplement of S. Rashidi and others, "Determination of bubble point pressure
+  and oil formation volume factor of crude oils applying multiple hidden layers extreme
+  learning machine algorithms", J. Pet. Sci. Eng.; only its sources that none of the
+  candidate equations names.
+- **N**: a public compilation with Nigerian and Iranian oils,
+  [Boyeeeeeee/pvt-nn-from-scratch](https://github.com/Boyeeeeeee/pvt-nn-from-scratch).
+  It has bad rows (errors above 500 %), so read its medians.
+- **M**: J. Andaverde and C. Ramirez-Dolores, "PVT Oil Property Data", Mendeley Data,
+  [doi:10.17632/6mttycsgbw.1](https://doi.org/10.17632/6mttycsgbw.1), CC BY 4.0, the
+  African, Alaskan, Pakistani and one Middle East sheets. It has no Pb.
+
+R and N were read in third-party copies. Wellkit answers 141 of the 182 oils of A (45
+before this window), 202 of 271 of R (34), 443 of 490 of N (383) and 436 of 527 of M
+(198). Rows count as answered when the window accepts them, and a set counts in every
+range it has oils in.
+
+| Range | Set | Oils | Pb | Bo |
+| --- | --- | --- | --- | --- |
+| Gas 0.59–0.95 | A | 61 | 9.8/12.6 | 2.7/3.8 |
+| | R | 35 | 5.7/8.0 | 1.4/2.6 |
+| | N | 403 | 19.0/28.1 | 2.1/2.6 |
+| | M | 255 | | 2.6/3.5 |
+| Gas 0.95–1.3 | A | 65 | 20.5/19.9 | 2.2/2.6 |
+| | R | 94 | 15.2/16.8 | 1.7/2.1 |
+| | N | 32 | 16.5/29.6 | 2.7/3.7 |
+| | M | 107 | | 1.1/2.3 |
+| Gas 1.3–1.7 | A | 15 | 13.3/16.2 | 3.5/3.5 |
+| | R | 73 | 11.0/16.0 | 0.9/1.6 |
+| | N | 8 | 50.0/40.1 | 11.8/9.8 |
+| | M | 74 | | 0.8/1.1 |
+| 45–57 °API | A | 6 | 13.6/17.3 | 1.8/3.0 |
+| | N | 8 | 23.6/25.3 | 2.3/2.5 |
+| | M | 36 | | 5.6/6.5 |
+| Rsb 1425–2200 | A | 15 | 5.1/8.2 | 2.9/4.2 |
+| | R | 5 | 42.3/34.2 | 1.5/1.5 |
+| | N | 24 | 14.3/28.3 | 5.0/4.8 |
+| | M | 38 | | 1.3/2.4 |
+
+With gas above 0.95 the bubblepoint is about 20 % off, and mostly low on A: trust it
+only as a rough figure. On the 141 oils of A, Pb was 16.1/16.3 and Bo 2.5/3.2.
+pyResToolbox 3.10.3, run on the same oils, gave Pb 17.3/17.7 and Bo 1.3/2.2: **its
+volume factor is closer, also inside the former window** (45 oils: 1.4/2.5 against
+2.5/3.6). Naming `al_marhoun_1992` there gives 1.7/2.6.
+
+The rule that takes Al-Marhoun was chosen on half of A and held on the other half and
+on R, N and M. No bubblepoint equation beat Standing consistently, so none was added.
+The sources do not say which oils Al-Marhoun 1992 was fitted on, so some of these may
+be among them.
 
 ## Published cases
 
@@ -245,6 +358,7 @@ Outside the data:
 | Standing Fig. 7: Pb at 200 °F, 30 °API, gravity 0.75, 350 scf/STB | 1930 psia, a chart reading | 2.1 % |
 | The same, Rs at 1930 psia | 350 scf/STB, a chart reading | 2.6 %, the same 2.1 % in pressure |
 | Standing Fig. 8: Bo of the same oil | 1.22, a chart reading | 0.005 |
+| Africa 4, 269, 323 and Malaysia 13 of set M: Bo with gas gravity 1.002–1.225 | 1.167, 1.502, 1.108, 1.246 | each within 18 %, mean within 4.9 %, the largest errors measured above |
 | Handbook Example 6.1: Pb at 120 °F, 37.9 °API, gravity 0.804, 769 scf/STB | 2,316 psia | 0.5 psia |
 | Handbook Example 6.1, step 11: density at 4500 psia with the printed Bo of 1.346 | 45.0 lbm/ft3 | 0.2 % |
 | Blasingame A-9: co at 4000 and 2620 psia, 220 °F | 0.000014134 and 0.000021579 | print rounding |
@@ -304,7 +418,8 @@ below Pb is negative and is not the compressibility.
 `invalid_domain`, `numeric_range`, `standard_condition_mismatch`,
 `gas_state_mismatch`, `invalid_gas_volume_factor`,
 `unused_gas_volume_factor` (a Bg at or above Pb), `unused_compressibility` (a
-caller co at or below Pb) and `missing_compressibility`.
+caller co at or below Pb), `missing_compressibility` and `invalid_option` (another
+`volume_factor_correlation`).
 
 The [synthetic fixture](cases/pvt-oil-checked-state.json) holds three fluids at
 0.5, 0.999, 1.001 and 1.2 times Pb, computed with an 80-digit Decimal oracle of
