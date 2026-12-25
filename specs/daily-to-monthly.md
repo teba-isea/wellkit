@@ -50,7 +50,7 @@ A negative volume stops the call because only the caller can place a correction 
 
 The sum of the reported values has no more uncertainty than the values themselves, which Wellkit does not check. The function cannot tell whether an absent day was a closed well or a lost report, so the caller declares it. A well that started in the middle of a month loses that month unless the caller sends zeros for the earlier days.
 
-A month left out after the peak matters to the forecast: it refuses the curve with `missing_month` and uses the recent rate. The caller can declare `"closed"` when that is true, or add a row for the day with their own estimate, which is then their data.
+A month left out after the peak matters to `production.forecast_monthly_with_fallback`: its curve fails with `missing_month` and it uses the recent rate. The caller can declare `"closed"` when that is true, or add a row for the day with their own estimate, which is then their data.
 
 Completing a nearly complete month is not done. The evidence for a completion rule is not enough.
 

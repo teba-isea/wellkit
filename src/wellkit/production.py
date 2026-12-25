@@ -217,8 +217,9 @@ def monthly_volumes_from_daily(
     of precedence. No missing day is estimated and no volume is scaled.
 
     history is for oil or water in bbl. For gas, take reported_volume from the
-    months whose exclusion is None. The forecast treats a month left out after
-    the peak as missing_month: it cannot fit its curve and uses the recent rate.
+    months whose exclusion is None. For a month left out after the peak,
+    forecast_monthly_with_fallback reports missing_month and uses the recent
+    rate instead of a curve.
     This function cannot tell whether an absent day was closed or lost, nor
     whether a reported volume is right.
     """
