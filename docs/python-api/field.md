@@ -89,7 +89,7 @@ it the row says `rate_computable_not_reported`.
 | `other_interval` | `rate_changes`: no test inside `min_days` to `max_days`, so the change is from the nearest one outside, its days said |
 | `need_only` | `diluent_need`: the test does not say the diluent injected; the need is given and left out of the total |
 | `not_compared` | `suspect_tests`: the test was not compared with the past; column `checks` lists what was checked |
-| `unbalanced_test`, `negative_value`, `water_cut_above_one` | The latest measurement of the well cannot be true: no question gives a value from it. Older tests like it are left out, named in `used["impossible_tests_left_out"]` |
+| `unbalanced_test`, `negative_value`, `water_cut_above_one` | The latest measurement of the well cannot be true: no question gives a value from it. Older tests like it are left out, named in `used["impossible_tests_left_out"]`. After a stop or a test without oil the row still says `stopped_well` or `no_oil`, and that a later test that cannot be true shows production: correct it or test again |
 
 A test is impossible with a negative rate, a water cut below 0 or above 1, or liquid balances that do not close. It is only doubtful, so its value is given and `notes` names the doubt, with an efficiency above 1 as reported or above 1.05 from the pump constant (`efficiency_above_one`), a pressure above one it cannot exceed (`pressure_order`), a gas-oil ratio that does not agree (`gas_ratio_mismatch`) or another negative value (`negative_value`). The [quality contract](../../specs/quality.md#verdict-on-one-test) has the rules.
 
