@@ -593,6 +593,9 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                 effects = {effect.cause: effect.change_stb_day for effect in change.effects}
                 pick = min if change.change_stb_day < 0 else max
                 used_dates = (change.before_date, change.after_date)
+                # The verdict on each test says whether its efficiency is doubtful, not the split.
+                unusable = any("efficiency_above_one" in data.doubts.get((well, day), ())
+                               for day in used_dates)
                 made.update({
                     "before_stb_day": change.before_net_stb_day,
                     "after_stb_day": change.after_net_stb_day,
@@ -606,9 +609,8 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                         *row.computed_rates,
                         "uptime_fraction" if change.rate_basis == "calendar_day"
                         and any((well, day) in ours for day in used_dates) else None]),
-                    "notes": _joined([*change.diagnostics, *row.diagnostics])})
-                unusable = any("efficiency_above_one" in data.doubts.get((well, day), ())
-                               for day in used_dates) or "efficiency_above_one" in change.diagnostics
+                    "notes": _joined([*(code for code in change.diagnostics if unusable
+                                        or code != "efficiency_above_one"), *row.diagnostics])})
                 still = abs(change.change_stb_day) <= 1e-9 * max(1.0, change.before_net_stb_day)
                 if still or unusable or not any(effects.values()):
                     made["main_cause"] = None

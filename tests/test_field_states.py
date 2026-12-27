@@ -208,3 +208,30 @@ def test_a_test_with_oil_below_zero_is_left_out_of_a_job_and_named():
         assert row["status"] == "value_without_range" and "oil_below_zero_left_out" in row["notes"]
         assert f"left out: in the test of {_day(33)}" in row["reason"]
     assert "left_out" not in _job(_test(5, **below))["notes"]            # after the review
+
+
+def _efficiency(**values):
+    """Whether each question doubts the efficiency of the latest of three equal tests."""
+    rows = [_test(age, speed_rpm=100.0, liquid_with_diluent_stb_day=600.0, water_cut=0.1,
+                  water_cut_basis="with_diluent", diluent_rate_stb_day=50.0, **values)
+            for age in (200, 190, 5)]
+    table, options = _table(*rows), {"as_of": TODAY, "compute_missing_rates": True}
+    rows = [field.rates_now(table, **options), field.rate_changes(table, **options),
+            field.diluent_need(table, target_api=16, crude_api=8.5, diluent_api=47, **options)]
+    told = {"efficiency_above_one" in (answer.rows["notes"][0] or "") for answer in rows}
+    judged = field.suspect_tests(table, compute_missing_rates=True).rows.to_dicts()
+    return told | {"efficiency_above" in next(r["status"] for r in judged if r["date"] == _day(5))}
+
+
+@pytest.mark.parametrize("values, doubted", [
+    # A place not recorded counts as above the pump: 550 of 560 pumped, not 600.
+    ({"displacement_bbl_day_per_rpm": 5.6}, False),
+    ({"displacement_bbl_day_per_rpm": 5.6, "diluent_injection": "below_pump"}, True),
+    ({"displacement_bbl_day_per_rpm": 5.9}, False),
+    ({"displacement_bbl_day_per_rpm": 4.5}, True),
+    # Both are checked: 0.8 reported does not excuse 1.2 from the constant, nor the other way.
+    ({"displacement_bbl_day_per_rpm": 4.5, "volumetric_efficiency": 0.8}, True),
+    ({"displacement_bbl_day_per_rpm": 6.0, "volumetric_efficiency": 1.1}, True),
+    ({"displacement_bbl_day_per_rpm": 6.0, "volumetric_efficiency": 0.8}, False)])
+def test_every_question_judges_the_efficiency_of_a_test_the_same(values, doubted):
+    assert _efficiency(**values) == {doubted}

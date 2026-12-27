@@ -51,7 +51,7 @@ Water is the share of liquid that is not water and diluent the share of water-fr
 
 First-order propagation through n0, n1 and every logarithm, with inputs independent of one another and between tests. One exception: equal V in both states is read as the same pump with one shared error, so its effect has none. Errors shared between tests (the same meter bias) partly cancel in the real change and are not modelled. Effect errors are correlated and do not add to the total error.
 
-`within_reading_error`: |change| is at most twice its error. `efficiency_above_one`: p exceeds 1.05 V N in a test, the limit of [quality](quality.md#verdict-on-one-test) for an efficiency computed from the pump constant. `diluent_injection_changed`: the states declare different places. These diagnostics are choices of Wellkit; none removes a result.
+`within_reading_error`: |change| is at most twice its error. `efficiency_above_one`: p exceeds 1.05 V N in a test, the limit of [quality](quality.md#verdict-on-one-test) for an efficiency computed from the pump constant; diluent of an unrecorded place counts there as joining above the pump, although both splits are returned. `diluent_injection_changed`: the states declare different places. These diagnostics are choices of Wellkit; none removes a result.
 
 ### Ranking
 

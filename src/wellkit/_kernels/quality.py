@@ -293,7 +293,7 @@ def _own_checks(row: PumpedWellTest, tolerance: float, most_reported: float):
                      float(row.volumetric_efficiency), most_reported,
                      "a pump cannot deliver more than it displaces; check the pump constant, the "
                      "speed or free flow")
-    elif (computed := _computed_efficiency(row)) is not None:
+    if (computed := _computed_efficiency(row)) is not None:
         yield _Check("efficiency_limit", "efficiency_above_one", "volumetric_efficiency",
                      "displacement x speed", computed > MOST_COMPUTED_EFFICIENCY, computed,
                      MOST_COMPUTED_EFFICIENCY, "the pump delivers more than constant x speed: check "
@@ -350,7 +350,7 @@ def check_tests(
     oil + water, liquid with diluent = that plus diluent, water cut = water / liquid without diluent, GOR = 1000 gas / oil. To check
     efficiency = rate / (displacement x speed), say which rate went through the pump
     (``efficiency_rate``) and give ``efficiency_tolerance``. ``max_efficiency`` is the limit of a
-    reported efficiency. Without one, liquid over constant x speed, with the diluent that enters
+    reported efficiency. Reported or not, liquid over constant x speed, with the diluent that enters
     below the pump, is flagged ``efficiency_above_one`` above 1.05. ``limits`` adds your own
     (lowest, highest) range per field; either end can be None.
 
