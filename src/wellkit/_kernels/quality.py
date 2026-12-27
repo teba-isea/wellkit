@@ -355,8 +355,8 @@ def check_tests(
     (lowest, highest) range per field; either end can be None.
 
     ``efficiency_far_below_own_past`` marks a test whose efficiency is below
-    ``low_efficiency_share`` times the median of the earlier valid tests of the same well with
-    the same pump constant, at least 3 of them; None turns it off. The efficiency is computed
+    ``low_efficiency_share`` times the median of the earlier tests of the same well with
+    the same pump constant, neither rejected nor impossible, at least 3 of them; None turns it off. The efficiency is computed
     from ``efficiency_rate`` when given and possible, else the reported one.
     ``efficiency_not_judged`` lists the latest test of each well that could not be compared.
 
@@ -405,6 +405,7 @@ def check_tests(
     # Per rule and column pair: rows that could be checked, and (flag, value / expected) of failures.
     checked: Counter = Counter()
     failed: dict[tuple[str, str, str], list[tuple[Flag, float | None]]] = {}
+    sound = {index for index, row in enumerate(rows) if row.valid}
     for index, row in enumerate(rows):
         def add(code, field, value, limit, reason, severity="error", index=index, row=row):
             flags.append(Flag(index, row.date, code, field, value, limit, reason, severity))
@@ -418,6 +419,8 @@ def check_tests(
                 failed.setdefault(key, []).append((flag, ratio))
 
         for check in _own_checks(row, tolerance, maximum):
+            if check.broken and check.impossible:
+                sound.discard(index)
             if check.code != "negative_value":
                 rule(check.code, check.field, check.against, check.broken, check.value,
                      check.limit, check.reason)
@@ -445,9 +448,9 @@ def check_tests(
                 elif rate > 0:
                     add("rate_without_speed", "speed_rpm", float(row.speed_rpm), 0.0,
                         "the pump reports a rate while it displaces nothing", "suspect")
-    _duplicates(rows, flags)
+    _duplicates(rows, sound, flags)
     not_judged = () if low_efficiency_share is None else _low_efficiency(
-        rows, efficiency_rate, low_efficiency_share, flags)
+        rows, sound, efficiency_rate, low_efficiency_share, flags)
     mismatches = []
     for key, found in sorted(failed.items()):
         code, name, against = key
@@ -506,8 +509,9 @@ def _efficiency_of(row, efficiency_rate):
     return None if value is None or value < 0 else float(value)
 
 
-def _low_efficiency(rows, efficiency_rate, share, flags) -> tuple[int, ...]:
-    """Flag efficiencies far below the well's earlier ones; return the latest rows not judged."""
+def _low_efficiency(rows, sound, efficiency_rate, share, flags) -> tuple[int, ...]:
+    """Flag efficiencies far below the well's earlier ones; return the latest rows not judged.
+    Only the ``sound`` rows, neither rejected nor impossible, make the past."""
     wells: dict[object, list[int]] = {}
     for index, row in enumerate(rows):
         if row.date is not None:
@@ -533,13 +537,13 @@ def _low_efficiency(rows, efficiency_rate, share, flags) -> tuple[int, ...]:
                         f"efficiency {value:.3g} against a median of {usual:.3g} in {len(past)} "
                         "earlier tests: a worn or failing pump, or a wrong rate or unit",
                         "suspect"))
-            for _, row, value in tests:
-                if row.valid and value is not None:
+            for index, row, value in tests:
+                if index in sound and value is not None:
                     insort(past_by_pump.setdefault(row.displacement_bbl_day_per_rpm, []), value)
     return tuple(sorted(not_judged))
 
 
-def _duplicates(rows, flags):
+def _duplicates(rows, sound, flags):
     names = tuple(field.name for field in fields(PumpedWellTest))
     seen: dict = {}
     for index, row in enumerate(rows):
@@ -555,8 +559,10 @@ def _duplicates(rows, flags):
                                   f"same values as row {first[values]}", "error"))
             else:
                 first[values] = index
-        if len(first) > 1:
-            for index in first.values():
+        # A rejected or impossible row does not cast doubt on the one that stands.
+        standing = [index for index in first.values() if index in sound]
+        if len(standing) > 1:
+            for index in standing:
                 flags.append(Flag(index, day, "conflicting_rows", "date", None, None,
                                   "another row of the same date reports different values", "suspect"))
 

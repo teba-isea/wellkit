@@ -999,8 +999,9 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
     if every:
         for flag in _quality.check_tests(every, balance_tolerance=balance_tolerance).flags:
             flags.setdefault(flag.index, []).append(flag)
-    asked = {well: quantity or _compared_quantity(rows, compute_missing_rates)
-             for well, rows in data.wells.items()}
+    asked = {well: quantity or _compared_quantity(
+        [test for test in data.sound[well] if test.valid] or rows, compute_missing_rates)
+        for well, rows in data.wells.items()}
     clean = {well: rows for well, rows in data.sound.items() if well not in data.broken}
     rates_of = ("liquid_with_diluent", "oil")
     learned, unlearned = {}, {}
@@ -1019,7 +1020,7 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
         other = first if quantity else rates_of[first == rates_of[0]]
         read_as = {name: _last._read(data.sound[well], name, compute_missing_rates)
                    for name in {first, other}}
-        for test in rows:
+        for test, judged in zip(rows, data.sound[well]):
             rates = read_rates(test, compute_missing_rates)
             name = first
             if (not quantity and getattr(rates, _last._spec(first)[0]) is None
@@ -1033,7 +1034,7 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
             reasons = [f"same values as another record of {test.date}"
                        if flag.code == "duplicate_row" else flag.reason for flag in found]
             rank = min((flag.rank for flag in found), default=5)
-            if (said := state.stopped or state.no_oil) and test.date == said.date and test.valid:
+            if (said := state.stopped or state.no_oil) and test.date == said.date and judged.valid:
                 codes.append(said.code)
                 reasons.append(said.reason)
                 rank = min(rank, 3)

@@ -61,8 +61,8 @@ incomplete month is seen a month late.
   readings of one time, and shows the last test as measured; the intake pressure needs no speed and
   leaves it blank. A reading after a stop does not lift it; the reason says the well
   may have restarted.
-- `suspect_tests` chooses per well the rate compared: liquid with diluent when reported at least as
-  often as oil, else oil. Tests not compared are counted with the reason.
+- `suspect_tests` chooses per well the rate compared: liquid with diluent when its valid and possible
+  tests report it at least as often as oil, else oil. Tests not compared are counted with the reason.
 - Codes of the layer itself: `stopped_well`, `centre_outside_range`, and `no_test`, `no_recent_test` and `missing_gravity` when the
   record route would not have been reached.
 - A value the data allow is given even when its range or comparison is not: status

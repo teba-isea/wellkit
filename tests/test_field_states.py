@@ -246,3 +246,19 @@ def test_a_job_names_the_doubtful_tests_it_reads():
     plain = _job(rows=[{**r, "volumetric_efficiency": 0.8} for r in rows])
     assert "doubtful" not in plain["reason"]
     assert plain["gain_oil_rate_stb_day"] == row["gain_oil_rate_stb_day"]
+
+
+@pytest.mark.parametrize("wrong", [{"valid": False}, {"water_cut": 12.0}])
+def test_a_rejected_or_impossible_record_does_not_change_the_judgement_of_another(wrong):
+    # Efficiency 0.8 four times and then 0.3; the wrong records say 0.1 and give only the oil.
+    rows = [_test(age, liquid_with_diluent_stb_day=500.0, volumetric_efficiency=0.8)
+            for age in (100, 90, 80, 70)] + [
+        _test(60, liquid_with_diluent_stb_day=500.0, volumetric_efficiency=0.3)]
+    more = [_test(age, oil_rate_stb_day=300.0, volumetric_efficiency=0.1, **wrong)
+            for age in (100, 95, 94, 93, 92, 91, 60)]
+    ask = lambda *given: [
+        (row["date"], row["status"], row["quantity"]) for row in field.suspect_tests(
+            _table(*given)).rows.sort("date").to_dicts()]
+    alone, among = ask(*rows), ask(*rows, *more)
+    assert (_day(60), "efficiency_far_below_own_past", "liquid_with_diluent") in alone
+    assert set(alone) <= set(among)
