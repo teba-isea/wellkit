@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from math import exp, expm1, fsum, isfinite, log, sqrt
 
+from ..bounded_search import bounded_minimum
 from .physical_typecurve_fit import PhysicalFitError
 from .pss_material_balance import PSSState
 from .tank_wells import TANK_WELLS, with_productivity
@@ -148,43 +149,6 @@ def _bounds(values):
     return low, high
 
 
-def _search(lower, upper, corners, evaluate):
-    lo, hi = log(lower), log(upper)
-    def trial(x):
-        return min(upper, max(lower, exp(x)))
-    raw = sorted(set([lower, upper]+[trial(lo+(hi-lo)*i/512) for i in range(1,512)]+list(corners)))
-    # A corner and a log-grid node can differ by one ulp. They must not form a
-    # spurious tiny refinement bracket that hides a minimum in the next interval.
-    grid = [raw[0]]
-    for value in raw[1:]:
-        if value > grid[-1]*(1+1e-12):
-            grid.append(value)
-        elif value == upper:
-            grid[-1] = upper
-    if len(grid) == 1:
-        grid = [lower, upper]
-    costs = [evaluate(v)[0] for v in grid]
-    candidates = list(grid)
-    ratio = (sqrt(5)-1)/2
-    for i in range(1,len(grid)-1):
-        if costs[i] <= costs[i-1] and costs[i] <= costs[i+1] and (
-                costs[i] < costs[i-1] or costs[i] < costs[i+1]):
-            a, b = log(grid[i-1]), log(grid[i+1])
-            x, z = b-ratio*(b-a), a+ratio*(b-a)
-            fx, fz = evaluate(trial(x))[0], evaluate(trial(z))[0]
-            for _ in range(100):
-                if fx < fz:
-                    b, z, fz = z, x, fx
-                    x = b-ratio*(b-a)
-                    fx = evaluate(trial(x))[0]
-                else:
-                    a, x, fx = x, z, fz
-                    z = a+ratio*(b-a)
-                    fz = evaluate(trial(z))[0]
-            candidates.append(trial((a+b)/2))
-    return min(candidates, key=lambda v: evaluate(v))
-
-
 def _storage_shape(x):
     # 1-(1+x)exp(-x); avoid cancellation in early-time S sensitivity.
     if x < .01:
@@ -286,10 +250,11 @@ def _fit(rows, *, geometry, initial_pressure_pa, bottomhole_pressure_pa,
                 prediction = tuple(normalized_amplitude*exp(-(j/s)*t) for t in times)
             cache[decay] = (fsum((a-b)**2 for a,b in zip(prediction,y)),j,s)
         return cache[decay]
-    corners = [_positive(Fraction(j)/Fraction(s)) for j in (jl,ju) for s in (sl,su)]
-    corners = [min(upper,max(lower,v)) for v in corners]
-    best = _search(lower,upper,corners,evaluate)
-    _,j,storage = evaluate(best)
+    lo, hi = log(lower), log(upper)
+    # Include every J/S corner (profile constraint switches) as well as a fixed grid.
+    nodes = [lower,upper,*(exp(lo+(hi-lo)*i/512) for i in range(1,512)),
+             *(_positive(Fraction(j)/Fraction(s)) for j in (jl,ju) for s in (sl,su))]
+    _,j,storage = bounded_minimum(evaluate,{min(upper,max(lower,v)) for v in nodes},log=True).solved
     fitted = with_productivity(geometry,j) if fit_j else geometry
     j = fitted.productivity_m3_per_pa_s
     if not jl*(1-1e-14) <= j <= ju*(1+1e-14):

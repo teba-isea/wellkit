@@ -106,8 +106,11 @@ kept; invalid pressure is not compensated by fitting S.
 
 129 uniform values in log(S) are used, including exactly both endpoints.
 All **sampled** local minima are refined by 100 golden-section steps in log(S),
+including the interval beside each bound,
 and all those candidates are compared with grid and endpoints.
-Lower cost is chosen; cost ties resolve by lower S. Internal trials exp(log(S))
+Lower cost is chosen; cost ties resolve by lower S. A candidate beside a bound and
+better only by rounding gives way to it, by the
+[rule of the monthly fit](arps-general-fit.md#answer-at-an-endpoint). Internal trials exp(log(S))
 are clamped to bounds to prevent rounding leaving them. User constraints are not
 modified. It is independent bounded search, without guarantee that a finite grid
 finds every global minimum of arbitrary noisy histories.

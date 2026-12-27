@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from math import exp, fsum, isfinite, log, sqrt
 
+from ..bounded_search import bounded_minimum
 from .physical_typecurve_fit import PhysicalFitError, RateObservation
 from .tank_wells import TANK_WELLS, with_productivity
 from .vertical_pss import VerticalPSS
@@ -173,34 +174,11 @@ def fit_productivity_storage(observations, *, geometry, initial_pressure_pa,
         return cache[decay]
 
     lo, hi = log(lower), log(upper)
-    def trial(x):
-        return min(upper, max(lower, exp(x)))
     # Include every J/S corner (profile constraint switches) as well as fixed grid.
-    grid = sorted(set([lower, upper] + [trial(lo+(hi-lo)*i/512) for i in range(1,512)]
-                      + [min(upper, max(lower, positive(Fraction(j)/Fraction(s))))
-                         for j in (jl, ju) for s in (sl, su)]))
-    costs = [evaluate(v)[0] for v in grid]
-    candidates = list(grid)
-    ratio = (sqrt(5)-1)/2
-    for i in range(1, len(grid)-1):
-        # Flat plateaus do not generate hundreds of redundant refinements.
-        if costs[i] <= costs[i-1] and costs[i] <= costs[i+1] and (
-                costs[i] < costs[i-1] or costs[i] < costs[i+1]):
-            a, b = log(grid[i-1]), log(grid[i+1])
-            x, z = b-ratio*(b-a), a+ratio*(b-a)
-            fx, fz = evaluate(trial(x))[0], evaluate(trial(z))[0]
-            for _ in range(100):
-                if fx < fz:
-                    b, z, fz = z, x, fx
-                    x = b-ratio*(b-a)
-                    fx = evaluate(trial(x))[0]
-                else:
-                    a, x, fx = x, z, fz
-                    z = a+ratio*(b-a)
-                    fz = evaluate(trial(z))[0]
-            candidates.append(trial((a+b)/2))
-    best = min(candidates, key=lambda v: (evaluate(v)[0], evaluate(v)[1], evaluate(v)[2]))
-    _, j, storage = evaluate(best)
+    nodes = [lower, upper, *(exp(lo+(hi-lo)*i/512) for i in range(1, 512)),
+             *(positive(Fraction(j)/Fraction(s)) for j in (jl, ju) for s in (sl, su))]
+    _, j, storage = bounded_minimum(evaluate, {min(upper, max(lower, v)) for v in nodes},
+                                    log=True).solved
     fitted = with_productivity(geometry, j)
     # Public geometry/balance is the final authority, including float k->J rounding.
     j = fitted.productivity_m3_per_pa_s

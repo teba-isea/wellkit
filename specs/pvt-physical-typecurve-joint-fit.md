@@ -93,8 +93,13 @@ analytically; J and S are not searched as two independent black-box coordinates.
 
 The scalar search includes 513 uniform points in log λ, endpoints and the four
 corner J/S ratios. It refines by golden section (100 iterations) every sampled
-local minimum with at least one strictly worse neighbor. It compares all
-candidates; ties choose smaller J and then smaller S. It is deterministic under
+local minimum with at least one strictly worse neighbor, including the interval
+beside each endpoint. Nodes that differ only by rounding are grouped as in the
+[cumulative fit](pvt-physical-typecurve-observables.md), so corners that coincide
+hide no minimum. It compares all candidates; ties choose smaller J and then
+smaller S. A candidate beside an endpoint and better only by rounding gives way to
+it, by the
+[rule of the monthly fit](arps-general-fit.md#answer-at-an-endpoint). It is deterministic under
 the same numerical environment. It is not a global-minimum proof for arbitrary
 signals; it may miss minima narrower than the grid. It is not a uniqueness
 guarantee. `evaluations` counts distinct cached evaluations of the profiled

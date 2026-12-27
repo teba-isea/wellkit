@@ -1,9 +1,10 @@
 """Bounded one-parameter rate-history fit for explicit verified PSS geometries."""
-from ..._errors import WellkitError
 from dataclasses import dataclass
 from fractions import Fraction
 from math import exp, fsum, isfinite, log, sqrt
 
+from ..._errors import WellkitError
+from ..bounded_search import bounded_minimum
 from .horizontal_well_pss import HorizontalWellPSS
 from .tank_wells import TANK_WELLS
 from .vertical_pss import VerticalPSS
@@ -125,36 +126,14 @@ def fit_storage(observations,*,geometry,initial_pressure_pa,bottomhole_pressure_
             states=predict(storage,times)
             cost=fsum((state.rate_m3_per_s/scale-row.rate_m3_per_s/scale)**2
                       for state,row in zip(states,selected))
-            cache[storage]=cost
+            cache[storage]=(cost,)
         return cache[storage]
     lo,hi=log(lower),log(upper)
-    # Fixed log grid, refine every sampled local minimum, include both endpoints.
-    def trial(log_storage):
-        return min(upper,max(lower,exp(log_storage)))
-    grid=[lower]+[trial(lo+(hi-lo)*i/128) for i in range(1,128)]+[upper]
-    costs=[evaluate(storage) for storage in grid]
+    best=bounded_minimum(evaluate,[lower,upper,*(min(upper,max(lower,exp(lo+(hi-lo)*i/128)))
+                                                for i in range(1,128))],log=True).at
     first,last=predict(lower,times),predict(upper,times)
     span=sqrt(fsum(((b.rate_m3_per_s-a.rate_m3_per_s)/scale)**2 for a,b in zip(first,last))/len(times))
     # The span threshold below only labels the fit; it does not change the search.
-    candidates=list(grid)
-    ratio=(sqrt(5)-1)/2
-    for i in range(1,128):
-        if costs[i] <= costs[i-1] and costs[i] <= costs[i+1] and (
-                costs[i] < costs[i-1] or costs[i] < costs[i+1]):
-            a,b=log(grid[i-1]),log(grid[i+1])
-            x,z=b-ratio*(b-a),a+ratio*(b-a)
-            fx,fz=evaluate(trial(x)),evaluate(trial(z))
-            for _ in range(100):
-                if fx < fz:
-                    b,z,fz=z,x,fx
-                    x=b-ratio*(b-a)
-                    fx=evaluate(trial(x))
-                else:
-                    a,x,fx=x,z,fz
-                    z=a+ratio*(b-a)
-                    fz=evaluate(trial(z))
-            candidates.append(trial((a+b)/2))
-    best=min(candidates,key=lambda storage:(evaluate(storage),storage))
     states=predict(best,times)
     residuals=tuple(state.rate_m3_per_s-row.rate_m3_per_s for state,row in zip(states,selected))
     exact_sse=sum((Fraction(a.rate_m3_per_s)-Fraction(b.rate_m3_per_s))**2 for a,b in zip(states,selected))

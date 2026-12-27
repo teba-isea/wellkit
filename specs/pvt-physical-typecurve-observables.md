@@ -156,8 +156,11 @@ Nodes at relative distance <=1e-12 are grouped so rounding coincidences between
 corner and grid do not form a false tiny refinement interval; upper extreme is
 kept and, except that substitution, the smallest of the group.
 In extremely narrow boxes both extremes are kept. Sampled minima with at least
-one strictly worse neighbor are refined by 100 golden-section steps. Candidates
-are compared and ties choose smaller J then smaller S.
+one strictly worse neighbor are refined by 100 golden-section steps, including the
+interval beside each extreme. Candidates are compared and ties choose smaller J
+then smaller S. A candidate beside an extreme and better only by rounding gives way
+to it, by the
+[rule of the monthly fit](arps-general-fit.md#answer-at-an-endpoint).
 There is no global-minimum proof for arbitrary signals; a minimum narrower than
 the grid could be missed. `evaluations` counts distinct cached costs.
 
