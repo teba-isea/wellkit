@@ -29,7 +29,7 @@ A value or speed of 0 or below is left out and counted. Intake pressures must sh
 
 `suggest_age_limits` collects the ages of rule 2 without an age limit and cuts them, in ascending order and only between different ages, into classes of at least max(30, ceil(n / `most_classes`)) misses from 10 wells; what is left joins the last class unless it suffices for one of its own. It reads no miss size, so choosing classes this way does not use the outcome.
 
-[`field.rates_now`](field.md) applies `rate_now` to every well, with the speed of the latest reading or else of the latest test with one; the latter assumes no change since.
+[`field.rates_now`](field.md) applies `rate_now` to every well, with the speed of the latest reading or else of the test the value comes from; the latter assumes no change since.
 
 ## Outputs
 

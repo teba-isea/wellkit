@@ -30,6 +30,7 @@ from . import pumped_test as _pumped
 from . import quality as _quality
 from ._errors import WellkitError
 from ._frames import frame, optional, typed
+from ._kernels.chosen_test import ChosenTest, WellTests
 from ._kernels.decline.arps_monthly import MonthlyVolume
 from ._kernels.field.show import render
 from ._kernels.pumped_test import read_rates
@@ -150,10 +151,9 @@ def _doubted(made: dict, data, well: str, *days) -> None:
                 made.get("reason"), f"the test of {day} is doubtful: {', '.join(codes)}")))
 
 
-def _marks(data, well: str, test, compute_missing_rates: bool, name: str) -> str | None:
-    """What was computed behind ``name`` of one test."""
-    filled = read_rates(test, compute_missing_rates).filled
-    return _joined([*data.computed.get((well, test.date), ()), *(n for n in (name,) if n in filled)])
+def _marks(data, well: str, chosen: ChosenTest) -> str | None:
+    """What was computed, by the table or here, behind the value of the test chosen."""
+    return _joined([*data.computed.get((well, chosen.date), ()), *chosen.computed])
 
 
 def _read_tests(tests, as_of: date | None, pumps=None, tolerance: float = 0.05) -> _Tests:
@@ -435,36 +435,23 @@ def _no_oil(wells: Mapping, stopped: Mapping) -> dict:
     return found
 
 
-def _newer(records, used: date) -> int:
-    """How many later valid tests an answer that starts from the test of ``used`` passed over."""
-    return len({test.date for test in records if test.valid and test.date > used})
+def _reported(records, name: str, compute_missing_rates: bool) -> WellTests:
+    """The tests of a well as a question reads them that asks for ``name`` and no speed."""
+    return WellTests(records, (name,), compute_missing_rates=compute_missing_rates)
 
 
-def _earlier(rows, quantity: str, compute_missing_rates: bool):
-    """(test, the earlier tests its comparison reads) for the tests of one well, in date order.
-
-    ``last_test.compare_new_test`` takes from the earlier tests only the last date, the last date
-    with a usable value and the last one with an accepted value, so only those are passed: the
-    answer is the same and the work does not grow with the length of the history.
-    """
-    by_speed = _last._spec(quantity)[1]
-    last = usable = accepted = ()
-    for _, group in groupby(rows, key=lambda test: test.date):
-        group = tuple(group)
-        kept = {day[0].date: day for day in (accepted, usable, last) if day}
-        earlier = tuple(test for day in sorted(kept) for test in kept[day])
-        for test in group:
-            yield test, earlier
-        last = group
-        try:
-            row = _last._history(group, quantity, "tests", compute_missing_rates)[0]
-        except WellkitError:      # every later comparison reads this date and fails the same way
-            accepted = usable = group
-            continue
-        if _last._usable(row, by_speed):
-            usable = group
-            if row.valid:
-                accepted = group
+def _alone(made: dict, tests: WellTests, value: float, columns: tuple, as_of: date, why: str,
+           **more) -> None:
+    """Give the value of the newest of ``tests`` without a range, or say that it is too old."""
+    chosen, (name, value_last) = tests.answering[-1], columns
+    age = (as_of - chosen.date).days
+    if age > _OLDEST:
+        made.update(status="stale_test", reason=f"the last test is {age} days old, over {_OLDEST}")
+        return
+    made.update({name: value, value_last: chosen.values[0], "test_date": chosen.date,
+                 "age_days": age, "reason": tests.why_passed(chosen.date)[1],
+                 "notes": "later_test_skipped" if tests.passed_over(chosen.date) else None, **more})
+    _short(made, "value_without_range", why)
 
 
 def _learn(wells: dict, quantity: str, compute_missing_rates: bool):
@@ -512,19 +499,13 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
             stop, reason, last = stopped[well]
             stopped[well] = (stop, f"{reason}; a later reading ({day}) shows {speeds[well]:g} rpm: "
                              "the well may have restarted, test it", last)
-    tested = {}      # well -> (date, speed) of the test the number comes from
     by_speed = _last._spec(quantity)[1]
-    for well, records in data.sound.items():
-        try:
-            usable = [row for row in _last._history(records, quantity, "tests",
-                                                    compute_missing_rates)
-                      if _last._usable(row, by_speed) and row.valid]
-        except WellkitError:
-            continue
-        if usable:
-            tested[well] = usable[-1].date, usable[-1].speed
+    read_as = {well: _last._read(records, quantity, compute_missing_rates, rejected_too=False)
+               for well, records in data.sound.items()}
+    # The test the number comes from; its speed too, when no reading gives a newer one.
+    tested = {well: found.answering[-1] for well, found in read_as.items() if found.answering}
     # A reading older than the test says nothing about the speed now.
-    for well in [w for w in speeds if w in tested and read_on[w] < tested[w][0]]:
+    for well in [w for w in speeds if w in tested and read_on[w] < tested[w].date]:
         del speeds[well]
     from_test = {}       # well -> date of a test newer than its reading, whose speed wins
     for well in list(speeds):
@@ -556,6 +537,15 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
             if error.code == "invalid_option":
                 raise
             refused = (error.code, str(error))
+
+    def speed_now(well: str) -> dict:
+        """The speed the value is given at: of the readings, else of the test it comes from."""
+        if well in speeds:
+            return {"speed_rpm": speeds[well], "speed_date": read_on[well],
+                    "speed_from": "last_test" if well in from_test else "readings"}
+        return {"speed_rpm": _last._speed(tested[well].test), "speed_date": tested[well].date,
+                "speed_from": "last_test"}
+
     records = []
     for well in data.names:
         row, rate = answers.get(well), None
@@ -587,58 +577,43 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
             if made["status"] in ("stopped_well", "no_oil", "oil_below_zero"):
                 last = (stopped if well in stopped else dry)[well][2]
                 records_here = (last,) if last else ()
-            for test in reversed(records_here):
-                value = (test.intake_pressure_psi if quantity == "intake_pressure"
-                         else getattr(read_rates(test, compute_missing_rates), name))
-                if test.valid and value is not None:
-                    made.update({value_last: value, "test_date": test.date,
-                                 "age_days": (as_of - test.date).days,
-                                 "computed": _marks(data, well, test, compute_missing_rates, name)})
-                    break
+            shown = _reported(records_here, name, compute_missing_rates).answering[-1:]
+            if shown and not shown[0].differs:
+                made.update({value_last: shown[0].values[0], "test_date": shown[0].date,
+                             "age_days": (as_of - shown[0].date).days,
+                             "computed": _marks(data, well, shown[0])})
         else:
             made.update({
                 name: rate.value, f"low_{name}": rate.low, f"high_{name}": rate.high,
                 value_last: rate.test_value, "test_date": rate.test_date,
                 "age_days": rate.age_days,
-                "speed_rpm": speeds[well] if well in speeds else tested[well][1],
-                "speed_from": "readings" if well in speeds and well not in from_test else "last_test",
-                "speed_date": read_on[well] if well in speeds else tested[well][0],
+                **speed_now(well),
                 "computed": _joined([*data.computed.get((well, rate.test_date), ()),
                                      *rate.computed_rates]),
                 "notes": _joined(rate.diagnostics)})
             if well in dry and quantity != "intake_pressure":
                 made["notes"] = _joined([made["notes"], dry[well][3]])
                 made["reason"] = "; ".join(filter(None, (made["reason"], dry[well][1])))
-        if made["status"] == "too_few_misses" and well in tested:
-            def measured(test):
-                return (test.intake_pressure_psi if quantity == "intake_pressure"
-                        else getattr(read_rates(test, compute_missing_rates), name))
-            day, at = tested[well]
-            same = [t for t in records_here if t.date == day and t.valid
-                    and (not by_speed or (t.speed_rpm or 0) > 0) and measured(t) is not None]
-            if (as_of - day).days > _OLDEST:
-                made.update(status="stale_test", reason=(
-                    f"the last test is {(as_of - day).days} days old, over {_OLDEST}"))
-            elif len({(measured(t), t.speed_rpm) for t in same}) == 1:
-                value, speed = measured(same[0]), speeds.get(well, at)
-                newer = any(t.valid and t.date > day and measured(t) is not None
-                            for t in records_here)
-                made.update({
-                    name: value * speed / at if by_speed else value, value_last: value,
-                    "speed_rpm": speed, "test_date": day, "age_days": (as_of - day).days,
-                    "speed_from": "readings" if well in speeds and well not in from_test
-                    else "last_test",
-                    "speed_date": read_on[well] if well in speeds else day,
-                    "computed": _marks(data, well, same[0], compute_missing_rates, name),
-                    "reason": None,
-                    "notes": "later_test_skipped" if newer else None})
-                _short(made, "value_without_range",
-                       "no range: too few past comparisons of these wells to learn one")
-        if (by_speed and made.get(name) is None and well not in stopped and well not in dry
-                and well not in speeds and records_here
-                and all(t.speed_rpm is None for t in records_here)):
-            _as_measured(made, records_here, data, well, name, value_last, as_of,
-                         compute_missing_rates)
+        try:
+            if made["status"] == "too_few_misses" and well in tested:
+                chosen, now = tested[well], speed_now(well)
+                value = chosen.values[0]
+                if by_speed:
+                    value = value * now["speed_rpm"] / chosen.values[1]
+                _alone(made, read_as[well], value, (name, value_last), as_of,
+                       "no range: too few past comparisons of these wells to learn one",
+                       computed=_marks(data, well, chosen), **now)
+            elif (by_speed and made.get(name) is None and well not in stopped and well not in dry
+                    and well not in speeds and all(t.speed_rpm is None for t in records_here)):
+                found = _reported(records_here, name, compute_missing_rates)
+                if found.answering:
+                    chosen = found.answering[-1]
+                    _alone(made, found, chosen.values[0], (name, value_last), as_of,
+                           "no pump speed is recorded for this well: the last test as measured, "
+                           "not brought to a speed, with no range",
+                           computed=_marks(data, well, chosen))
+        except WellkitError as error:      # the records of the date of that test disagree
+            made.update(status=error.code, reason=str(error))
         if made.get(name) is not None:
             _doubted(made, data, well, made["test_date"])
             if well in dry and quantity != "intake_pressure" and dry[well][3] not in _split(
@@ -804,7 +779,7 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                     made["reason"] = "; ".join(filter(None, (made["reason"], (
                         "a pump efficiency above 1 is impossible, so the split by cause is not "
                         "usable and no main cause is named"))))
-                if newer := _newer(data.sound[well], change.after_date):
+                if newer := row.passed_over:
                     made["notes"] = _joined([made["notes"], "newer_test_left_out"])
                     made["reason"] = "; ".join(filter(None, (made["reason"], (
                         f"{newer} newer valid test(s) have no oil rate and were not used"))))
@@ -814,20 +789,18 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                                             if n != "within_reading_error") if made["notes"] else None
                     _short(made, "value_without_range", untested)
             elif row.status in ("missing_value", "invalid_rate", "rate_computable_not_reported",
-                                "unknown_water_cut_basis") and row.before_date:
+                                "unknown_water_cut_basis") and row.pair:
                 # The causes need more than the two tests say; the change of oil does not.
-                oil = [next((o for t in wells[well] if t.date == day and t.valid
-                             and (o := read_rates(t, compute_missing_rates).oil_rate_stb_day)),
-                            None) for day in (row.before_date, row.after_date)]
-                if None not in oil:
+                pair = [_reported((test,), "oil_rate_stb_day", compute_missing_rates).answering[0]
+                        for test in row.pair]
+                oil = [chosen.values[0] for chosen in pair]
+                if all(oil):
                     made.update(before_stb_day=oil[0], after_stb_day=oil[1],
                                 change_stb_day=oil[1] - oil[0], reason=None)
                     _short(made, "value_without_range", "the change of oil only, with no causes and "
                            f"not tested against past noise: {row.reason.split(': ', 1)[-1]}")
-                    made["computed"] = _joined(
-                        mark for day in (row.before_date, row.after_date) for t in wells[well]
-                        if t.date == day and t.valid for mark in _split(_marks(
-                            data, well, t, compute_missing_rates, "oil_rate_stb_day")))
+                    made["computed"] = _joined(mark for chosen in pair
+                                               for mark in _split(_marks(data, well, chosen)))
             if well in outside and made.get("change_stb_day") is not None:
                 days = (row.after_date - row.before_date).days
                 _short(made, "other_interval", f"compared with the test {days} days earlier: none "
@@ -895,30 +868,6 @@ def _point(made: dict, history, cutoff: date, horizon: int, after_gap: bool) -> 
     made["reason"] = None
     _short(made, "value_without_range", _NO_RANGE if not after_gap else
            f"from the months since {history[0].month} only: an earlier month is missing")
-
-
-def _as_measured(made: dict, records, data, well: str, name: str, value_last: str, as_of: date,
-                 compute_missing_rates: bool) -> None:
-    """The last test as it stands, for a well with no pump speed to bring it to."""
-    found = [(t.date, value) for t in records if t.valid
-             and (value := getattr(read_rates(t, compute_missing_rates), name)) is not None]
-    if not found:
-        return
-    day = max(found)[0]
-    values = {value for when, value in found if when == day}
-    if len(values) != 1:
-        return
-    if (as_of - day).days > _OLDEST:
-        made.update(status="stale_test", reason=f"the last test is {(as_of - day).days} days old, over {_OLDEST}")
-        return
-    value = values.pop()
-    test = next(t for t in records if t.valid and t.date == day
-                and getattr(read_rates(t, compute_missing_rates), name) is not None)
-    made.update({name: value, value_last: value, "test_date": day, "age_days": (as_of - day).days,
-                 "computed": _marks(data, well, test, compute_missing_rates, name),
-                 "reason": None, "notes": None})
-    _short(made, "value_without_range", "no pump speed is recorded for this well: the last test as "
-           "measured, not brought to a speed, with no range")
 
 
 def _outside(centre: float, low: float, high: float) -> tuple[str, float] | None:
@@ -1152,7 +1101,7 @@ def diluent_need(tests, *, as_of: date, target_api: float, crude_api: float | No
                     "computed": _joined([*data.computed.get((well, row.test_date), ()),
                                          *row.computed_rates]),
                     "notes": _joined(item.diagnostics)})
-                if newer := _newer(data.sound[well], row.test_date):
+                if newer := row.passed_over:
                     made["notes"] = _joined([made["notes"], "newer_test_left_out"])
                     made["reason"] = "; ".join(filter(None, (made["reason"], (
                         f"{newer} newer valid test(s) have no oil rate and were not used"))))
@@ -1270,14 +1219,14 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
     for well, rows in data.wells.items():
         first = asked[well]
         other = first if quantity else rates_of[first == rates_of[0]]
-        both = zip(rows, _earlier(data.sound[well], first, compute_missing_rates),
-                   _earlier(data.sound[well], other, compute_missing_rates))
-        for test, (_, mine), (_, theirs) in both:
+        read_as = {name: _last._read(data.sound[well], name, compute_missing_rates)
+                   for name in {first, other}}
+        for test in rows:
             rates = read_rates(test, compute_missing_rates)
-            name, earlier = first, mine
+            name = first
             if (not quantity and getattr(rates, _last._spec(first)[0]) is None
                     and getattr(rates, _last._spec(other)[0]) is not None):
-                name, earlier = other, theirs
+                name = other
             misses = learned.get(name)
             found = flags.get(index, [])
             index += 1
@@ -1297,17 +1246,15 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
             comparison, miss, why = None, 0.0, None
             if well in data.broken:
                 why = "unreadable_well"
-            elif not earlier:
+            elif test.date == rows[0].date:
                 why = "first_test"
             elif misses is None:
                 why = unlearned[name][0]
             else:
                 try:
-                    # Unwrapped: these inputs are already plain Python, and looking through
-                    # every past miss again for each test is what the wrapper would do.
-                    comparison = _last.compare_new_test.__wrapped__(
-                        earlier, test, misses=misses,
-                        well=well, level=level, compute_missing_rates=compute_missing_rates)
+                    comparison = _last._compare(
+                        read_as[name].before(test.date),
+                        _last._new(test, name, compute_missing_rates), misses, well, level)
                 except WellkitError as error:
                     why = error.code
             checks = _checks_made(test)

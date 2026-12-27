@@ -17,8 +17,9 @@ from ._kernels import changes as _kernel
 from ._validation import _date, _iterable, _number, _rejection, shown
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
 from .quality import Repeatability
+from ._kernels.chosen_test import WellTests
 from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
-                                   conflict_reason, one_per_date, read_rates)
+                                   read_rates)
 
 __stability__ = "stable"
 
@@ -136,7 +137,9 @@ class _ChangeRow:
 
     ``_explain_latest`` sets ``diagnostics``: ``downtime_not_seen`` when neither test records
     ``uptime_fraction`` and ``uptime_in_one_test_only`` when one does. In both the change is per
-    producing day and lost running time does not appear in it.
+    producing day and lost running time does not appear in it. ``pair`` holds the two tests chosen,
+    also when their change could not be split, and ``passed_over`` counts the dates after them
+    whose tests have no oil rate.
     """
 
     well: str
@@ -147,6 +150,8 @@ class _ChangeRow:
     change: RateChange | None
     computed_rates: tuple[str, ...] = ()
     diagnostics: tuple[str, ...] = ()
+    pair: tuple[PumpedWellTest, ...] = ()
+    passed_over: int = 0
 
 
 @dataclass(frozen=True)
@@ -456,10 +461,12 @@ def _rows(wells, one) -> tuple[_ChangeRow, ...]:
             rows.append(_ChangeRow(well=well, status="ok", reason=notes.get("reason"),
                                   before_date=dates[0], after_date=dates[1], change=change,
                                   computed_rates=notes.get("computed_rates", ()),
-                                  diagnostics=notes.get("diagnostics", ())))
+                                  diagnostics=notes.get("diagnostics", ()),
+                                  pair=notes["pair"], passed_over=notes["passed_over"]))
         except WellkitError as error:
             rows.append(_ChangeRow(well=well, status=error.code, reason=str(error),
-                                  before_date=dates[0], after_date=dates[1], change=None))
+                                  before_date=dates[0], after_date=dates[1], change=None,
+                                  pair=notes.get("pair", ())))
     return tuple(rows)
 
 
@@ -485,51 +492,29 @@ def _explain_latest(wells: Mapping[str, Sequence[PumpedWellTest]], *, as_of: dat
     if max_days < min_days:
         raise _rejection("invalid_option", "max_days", "max_days must be at least min_days")
 
+    def reads(test):
+        """What the split takes from a test, or why it takes nothing."""
+        try:
+            return rate_state(test, balance_tolerance=balance_tolerance,
+                              compute_missing_rates=compute_missing_rates)
+        except WellkitError as error:
+            return error.code
+
     def one(tests, dates, notes):
-        dated = [t for t in _tests(tests, "wells") if t.valid and t.date is not None
-                 and t.date <= as_of]
-        usable = [t for t in dated
-                  if read_rates(t, compute_missing_rates).oil_rate_stb_day is not None]
-        resolved = one_per_date(usable)
-        usable = [test for test, _ in resolved]
-        conflicted = {test.date for test, differs in resolved if differs}
-        blank = [] if compute_missing_rates else sorted(
-            t.date for t in dated if computable(t, "oil_rate_stb_day"))
-
-        unbased = sorted(t.date for t in dated if basis_missing(t, "oil_rate_stb_day"))
-
-        def refuse_unbased(since):
-            late = [d for d in unbased if since is None or d > since]
-            if late:
-                raise _rejection("unknown_water_cut_basis", "wells",
-                                 basis_reason(f"the test of {late[-1]}"))
-
-        def passed_over(since):
-            late = [d for d in blank if since is None or d > since]
-            return late and blank_reason(f"the test of {late[-1]}", ("oil_rate_stb_day",))
-        if not usable or (as_of - usable[-1].date).days > maximum_test_age_days:
-            refuse_unbased(usable[-1].date if usable else None)
-            if note := passed_over(usable[-1].date if usable else None):
-                raise _rejection("rate_computable_not_reported", "wells", note)
-            raise _rejection("no_recent_test", "wells", "no valid test with an oil rate in the "
-                             f"{maximum_test_age_days} days up to {as_of}")
-        after = usable[-1]
+        found = WellTests(_tests(tests, "wells"), ("oil_rate_stb_day",), uses=reads, as_of=as_of,
+                          compute_missing_rates=compute_missing_rates, field="wells")
+        after = found.latest("no_recent_test", "no valid test with an oil rate in the "
+                             f"{maximum_test_age_days} days up to {as_of}",
+                             until=as_of, ages=(0, maximum_test_age_days))
         dates[1] = after.date
-        if after.date in conflicted:
-            raise _rejection("conflicting_tests", "wells", conflict_reason(after.date))
-        earlier = [t for t in usable if min_days <= (after.date - t.date).days <= max_days]
-        if not earlier:
-            refuse_unbased(None)
-            if note := passed_over(None):
-                raise _rejection("rate_computable_not_reported", "wells", note)
-            raise _rejection("no_earlier_test", "wells", "no valid test with an oil rate from "
-                             f"{min_days} to {max_days} days before {after.date}")
-        dates[0] = earlier[-1].date
-        if earlier[-1].date in conflicted:
-            raise _rejection("conflicting_tests", "wells", conflict_reason(earlier[-1].date))
-        chosen = (earlier[-1], after)
-        if note := passed_over(earlier[-1].date):
-            notes["reason"] = note
+        after.test                              # refuses when the records of its date disagree
+        before = found.latest("no_earlier_test", "no valid test with an oil rate from "
+                              f"{min_days} to {max_days} days before {after.date}",
+                              until=after.date, ages=(min_days, max_days))
+        dates[0] = before.date
+        chosen = notes["pair"] = before.test, after.test
+        notes["passed_over"] = found.passed_over(after.date)
+        notes["reason"] = found.why_passed(before.date)[1]
         errors = relative_errors
         recorded = sum(test.uptime_fraction is not None for test in chosen)
         if recorded < 2:

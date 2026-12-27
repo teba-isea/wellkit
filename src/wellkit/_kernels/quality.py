@@ -19,7 +19,8 @@ from typing import Literal
 from .._errors import WellkitError
 from .._validation import _iterable, _pairs, shown
 from .pumped_test import PumpedWellTest
-from .pumped_test import one_per_date, read_rates
+from .chosen_test import WellTests
+from .pumped_test import read_rates
 
 Trend = Literal["level", "line"]
 Scale = Literal["linear", "log"]
@@ -991,8 +992,9 @@ def repeatability(wells: Mapping[str, Iterable[PumpedWellTest]], *, max_days: in
         if any(type(row) is not PumpedWellTest or row.date is None for row in rows):
             _refuse("wells must hold dated pumped_test.PumpedWellTest records", "invalid_tests",
                     "wells")
-        rows = [row for row, differs in one_per_date(row for row in rows if row.valid)
-                if not differs]
+        read = WellTests(rows, (), compute_missing_rates=compute_missing_rates, uses=lambda test: (
+            test.speed_rpm, *(_reading(test, name, compute_missing_rates) for name in _REPEATED)))
+        rows = [found.test for found in read.answering if not found.differs]
         for a, b in zip(rows, rows[1:]):
             if not 0 < (b.date - a.date).days <= max_days or not a.speed_rpm or not b.speed_rpm \
                     or a.speed_rpm < 0 or abs(b.speed_rpm / a.speed_rpm - 1) > limit + 1e-12:

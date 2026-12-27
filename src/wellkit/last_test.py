@@ -9,16 +9,14 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from itertools import groupby
 from math import exp, floor, log
 from typing import Literal
 
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._validation import _date, _number, _rejection, shown
-from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
-from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
-                                   conflict_reason, read_rates)
+from .pumped_test import PumpedWellTest, _tests, _wells
+from ._kernels.chosen_test import LARGEST, SMALLEST, ChosenTest, WellTests
 
 __stability__ = "stable"
 
@@ -35,8 +33,6 @@ _QUANTITIES = {"liquid_without_diluent": ("liquid_without_diluent_stb_day", True
 # Conventions of Wellkit, not of the source: fewer than these and no range is given.
 _MIN_MISSES, _MIN_WELLS = 30, 10
 _SPEED_CHANGE = 0.1
-# Far outside any well on both sides; they keep every ratio finite.
-_SMALLEST, _LARGEST = 1e-9, 1e9
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -196,88 +192,46 @@ def _spec(quantity) -> tuple[str, bool]:
 
 
 def _positive(value, code: str, field: str, unit: str) -> float:
-    return _number(value, code, field, unit, minimum=_SMALLEST, maximum=_LARGEST)
+    return _number(value, code, field, unit, minimum=SMALLEST, maximum=LARGEST)
 
 
-@dataclass(frozen=True)
-class _Row:
-    """What one test says about the quantity asked: its value and speed, None when unusable."""
-
-    date: date
-    value: float | None
-    speed: float | None
-    valid: bool
-    basis: str | None
-    not_positive: int
-    computed: tuple[str, ...]
-    blank: str | None   # the rate that is not reported and could be computed
-    unbased: bool       # the rate is blank only for a water cut of unrecorded basis
-    conflicted: bool = False   # records of this date disagree
+def _speed(test: PumpedWellTest) -> float | None:
+    speed = test.speed_rpm
+    return float(speed) if speed is not None and SMALLEST <= speed <= LARGEST else None
 
 
-def _in_range(value) -> bool:
-    return value is not None and _SMALLEST <= value <= _LARGEST
-
-
-def _one_row(group: list[_Row], by_speed: bool) -> _Row:
-    """The rows of one date as one, whatever their order."""
-    usable = [row for row in group if row.value is not None
-              and (row.speed is not None or not by_speed)]
-    kept = [row for row in usable or group if row.valid] or usable or group
-    chosen = min(kept, key=lambda row: (bool(row.computed), repr(row)))
-    return replace(chosen, not_positive=sum(row.not_positive for row in group),
-                   blank=chosen.blank if usable else next(
-                       (row.blank for row in group if row.blank), None),
-                   unbased=not usable and any(row.unbased for row in group),
-                   conflicted=bool(usable)
-                   and len({(row.value, row.speed, row.basis) for row in kept}) > 1)
-
-
-def _history(tests, quantity: str, field: str, compute_missing_rates: bool) -> list[_Row]:
+def _read(tests, quantity: str, compute_missing_rates: bool, field: str = "tests",
+          as_of: date | None = None, rejected_too: bool = True) -> WellTests:
+    """The tests of one well as ``quantity`` reads them, all dated up to ``as_of`` and in order."""
     name, by_speed = _spec(quantity)
-    rows, seen = [], set()
-    previous = None
-    for index, test in enumerate(_tests(tests, field)):
+    rows = _tests(tests, field)
+    for index, test in enumerate(rows):
         if test.date is None:
             raise _rejection("invalid_date", f"{field}[{index}].date",
                              f"{field}[{index}] has no date")
-        if previous is not None and test.date < previous:
+        if index and test.date < rows[index - 1].date:
             raise _rejection("unordered_tests", f"{field}[{index}].date",
                              f"{field} must be in date order; pumped_test.by_well sorts them")
-        previous = test.date
-        if test in seen:                 # an exactly repeated record is one test
+    if as_of is not None and rows and rows[-1].date > as_of:
+        raise _rejection("test_after_as_of", "tests", "tests must not be dated after the date asked")
+    return WellTests(rows, (name, "speed_rpm") if by_speed else (name,), ratios=True,
+                     compute_missing_rates=compute_missing_rates, field=field,
+                     uses=None if by_speed else lambda t: (_speed(t), t.pressure_basis),
+                     rejected_too=rejected_too)
+
+
+def _basis(tests: Sequence[ChosenTest], quantity: str, known: str | None, field: str) -> str | None:
+    """The one basis of the intake pressures of ``tests``, ``known`` included."""
+    if quantity != "intake_pressure":
+        return known
+    for found in tests:
+        if found.differs:
             continue
-        seen.add(test)
-        pressure = quantity == "intake_pressure"
-        computed, blank, unbased = (), None, False
-        if pressure:
-            value = test.intake_pressure_psi
-        else:
-            rates = read_rates(test, compute_missing_rates)
-            value = getattr(rates, name)
-            computed = (name,) if name in rates.filled else ()
-            if value is None and computable(test, name):
-                blank = name
-            unbased = value is None and name == "oil_rate_stb_day" and basis_missing(test, name)
-        rows.append(_Row(test.date, float(value) if _in_range(value) else None,
-                         float(test.speed_rpm) if _in_range(test.speed_rpm) else None,
-                         test.valid, test.pressure_basis if pressure and value is not None else None,
-                         sum(v is not None and v <= 0 for v in (value, test.speed_rpm)),
-                         computed, blank, unbased))
-    return [_one_row(list(group), by_speed) for _, group in groupby(rows, key=lambda row: row.date)]
-
-
-def _basis(rows, known: str | None, field: str) -> str | None:
-    for row in rows:
-        if row.basis is not None and known is not None and row.basis != known:
+        if known is not None and found.test.pressure_basis != known:
             raise _rejection("mixed_pressure_basis", field,
                              "intake pressures must all be gauge or all absolute")
-        known = known or row.basis
+        known = found.test.pressure_basis
     return known
-
-
-def _usable(test: _Row, by_speed: bool) -> bool:
-    return test.value is not None and (not by_speed or test.speed is not None)
 
 
 def _limits(age_limits_days) -> tuple[int, ...]:
@@ -303,8 +257,8 @@ def learn_misses(wells: Mapping[str, Sequence[PumpedWellTest]], *, quantity: Qua
     from 10 wells.
     """
     limits = _limits(age_limits_days)
-    misses, basis, skipped, conflicting = _collect(wells, quantity, limits[-1],
-                                                  compute_missing_rates)
+    misses, basis, skipped, conflicting, blank = _collect(wells, quantity, limits[-1],
+                                                          compute_missing_rates)
     counts = [[m for m in misses if low <= m.age_days <= high]
               for low, high in _classes(limits)]
     if not any(len(c) >= _MIN_MISSES and len({m.well for m in c}) >= _MIN_WELLS for c in counts):
@@ -315,45 +269,39 @@ def learn_misses(wells: Mapping[str, Sequence[PumpedWellTest]], *, quantity: Qua
     return PastMisses(quantity=quantity, age_limits_days=limits, misses=tuple(misses),
                       pressure_basis=basis, values_not_positive=skipped,
                       dates_conflicting=conflicting,
-                      tests_skipped_computable=sum(
-                          row.blank is not None or row.unbased
-                          for well, tests in wells.items()
-                          for row in _history(tests, quantity, f"wells.{well}",
-                                              compute_missing_rates)))
+                      tests_skipped_computable=blank)
 
 
 def _collect(wells, quantity: str, oldest: int, compute_missing_rates: bool):
-    """Every miss up to ``oldest`` days, the pressure basis and the values left out."""
+    """Every miss up to ``oldest`` days, the pressure basis and the counts of what was left out."""
     by_speed = _spec(quantity)[1]
     _wells(wells)
-    misses, basis, skipped, unbased, conflicting = [], None, 0, [], 0
+    misses, basis, skipped, conflicting, blank, unbased = [], None, 0, 0, 0, []
     for well, tests in wells.items():
         _text(well, "wells")
-        rows = _history(tests, quantity, f"wells.{well}", compute_missing_rates)
-        basis = _basis(rows, basis, f"wells.{well}")
-        unbased += [row.date for row in rows if row.unbased]
-        conflicting += sum(row.conflicted for row in rows)
-        skipped += sum(row.not_positive for row in rows)
-        last = accepted = None   # last usable test, and last valid one, of earlier dates
-        pending = []             # usable tests of the current date
-        for test in rows:
-            if pending and pending[-1].date < test.date:
-                last = pending[-1]
-                accepted = next((t for t in reversed(pending) if t.valid), accepted)
-                pending = []
-            if test.conflicted or not _usable(test, by_speed):
+        read = _read(tests, quantity, compute_missing_rates, f"wells.{well}")
+        basis = _basis(read.answering, quantity, basis, f"wells.{well}")
+        skipped += read.values_without_ratio
+        blank += len(read.could_answer)
+        unbased += [(day, reason) for day, code, reason in read.could_answer
+                    if code == "unknown_water_cut_basis"]
+        last = accepted = None   # the last test of an earlier date, and the last valid one
+        for found in read.answering:
+            if found.differs:
+                conflicting += 1
                 continue
-            if test.valid and accepted is not None:
-                age = (test.date - accepted.date).days
+            if found.valid and accepted is not None:
+                age = (found.date - accepted.date).days
                 if age <= oldest:
-                    expected = last.value * (test.speed / last.speed if by_speed else 1.0)
-                    misses.append(PastMiss(well=well, date=test.date, age_days=age,
-                                           log_miss=log(test.value / expected)))
-            pending.append(test)
+                    expected = last.values[0] * (found.values[1] / last.values[1]
+                                                 if by_speed else 1.0)
+                    misses.append(PastMiss(well=well, date=found.date, age_days=age,
+                                           log_miss=log(found.values[0] / expected)))
+            last = found
+            accepted = found if found.valid else accepted
     if unbased and not misses:
-        raise _rejection("unknown_water_cut_basis", "wells",
-                         basis_reason(f"the test of {max(unbased)}"))
-    return misses, basis, skipped, conflicting
+        raise _rejection("unknown_water_cut_basis", "wells", max(unbased)[1])
+    return misses, basis, skipped, conflicting, blank
 
 
 def _described(misses, limits: tuple[int, ...]) -> str:
@@ -507,38 +455,29 @@ def _kept(entry, well: str, as_of: date, before: bool):
     return _Without(values, removed), len(own) - bool(dates and not cut), cut
 
 
-def _last(tests, misses, as_of: date, compute_missing_rates: bool):
-    name, by_speed = _spec(misses.quantity)
-    rows = _history(tests, misses.quantity, "tests", compute_missing_rates)
-    _basis(rows, misses.pressure_basis, "tests")
-    if rows and rows[-1].date > as_of:
-        raise _rejection("test_after_as_of", "tests", "tests must not be dated after the date asked")
-    usable = [t for t in rows if _usable(t, by_speed)]
-    if not usable:
-        if any(t.unbased for t in rows):
-            raise _rejection("unknown_water_cut_basis", "tests", basis_reason("no test"))
-        if any(t.blank for t in rows):
-            raise _rejection("rate_computable_not_reported", "tests", blank_reason("no test", (name,)))
-        need = f"{name} and speed_rpm" if by_speed else name
-        raise _rejection("no_test", "tests", f"no test has {need}")
-    accepted = next((t for t in reversed(usable) if t.valid), None)
+def _latest(read: WellTests, quantity: str) -> tuple[ChosenTest, ChosenTest]:
+    """The test the value comes from, and the last valid one, which dates the information."""
+    name, by_speed = _spec(quantity)
+    used = read.latest("no_test", f"no test has {name}{' and speed_rpm' if by_speed else ''}")
+    accepted = next((found for found in reversed(read.answering) if found.valid), None)
     if accepted is None:
         raise _rejection("no_test", "tests", "no valid test to count the age of the information from")
-    for row in (usable[-1], accepted):
-        if row.conflicted:
-            raise _rejection("conflicting_tests", "tests", conflict_reason(row.date))
-    return usable[-1], accepted, by_speed, rows[-1] is not usable[-1]
+    return used, accepted
 
 
-def _estimate(tests, misses, well: str, as_of: date, speed_rpm, level: float, *,
-              before: bool, compute_missing_rates: bool) -> tuple[RateNow, list[float]]:
+def _estimate(read: WellTests, misses, well: str, as_of: date, speed_rpm, level: float, *,
+              before: bool) -> tuple[RateNow, list[float]]:
     limits, learned = _learned(misses)
     well = _text(well, "well")
-    test, accepted, by_speed, skipped = _last(tests, misses, as_of, compute_missing_rates)
+    _basis(read.answering, misses.quantity, misses.pressure_basis, "tests")
+    used, accepted = _latest(read, misses.quantity)
+    by_speed = _spec(misses.quantity)[1]
+    test_value, test_speed = used.values[0], used.values[1] if by_speed else _speed(used.test)
     if speed_rpm is not None:
         speed_rpm = _positive(speed_rpm, "invalid_speed", "speed_rpm", "rpm")
     elif by_speed:
         raise _rejection("invalid_speed", "speed_rpm", "a rate needs the current speed_rpm")
+    accepted.test                               # refuses when the records of its date disagree
     age = (as_of - accepted.date).days
     if age > limits[-1]:
         raise _rejection("stale_test", "as_of", f"the last valid test is {age} days old and the "
@@ -560,15 +499,14 @@ def _estimate(tests, misses, well: str, as_of: date, speed_rpm, level: float, *,
             f"falls, has {len(values)} past misses from {wells} wells, too few for a range at this "
             f"level. The classes: {described}. Widen the classes, or take them from "
             "suggest_age_limits", value=len(values))
-    test_value = test.value
-    value = test_value * (speed_rpm / test.speed if by_speed else 1.0)
+    value = test_value * (speed_rpm / test_speed if by_speed else 1.0)
     flags = []
-    if not test.valid:
+    if not used.valid:
         flags.append("last_test_not_valid")
-    if skipped:
+    if read.passed_over(used.date):
         flags.append("later_test_skipped")
-    if speed_rpm is not None and test.speed is not None and (
-            abs(speed_rpm / test.speed - 1) >= _SPEED_CHANGE - 1e-12):
+    if speed_rpm is not None and test_speed is not None and (
+            abs(speed_rpm / test_speed - 1) >= _SPEED_CHANGE - 1e-12):
         flags.append("speed_changed")
     if own:
         flags.append("own_well_in_range")
@@ -578,11 +516,34 @@ def _estimate(tests, misses, well: str, as_of: date, speed_rpm, level: float, *,
     result = RateNow(
         quantity=misses.quantity, as_of=as_of, value=value,
         low=value * exp(values[rank - 1]), high=value * exp(values[-rank]), level=level,
-        test_date=test.date, age_days=(as_of - test.date).days, valid_age_days=age,
+        test_date=used.date, age_days=(as_of - used.date).days, valid_age_days=age,
         test_value=test_value, past_misses=len(values),
         past_wells=wells, own_well_misses=own, diagnostics=tuple(flags),
-        computed_rates=test.computed)
+        computed_rates=used.computed)
     return result, values
+
+
+def _answer(read: WellTests, misses, well: str, as_of: date, speed_rpm,
+            level: float) -> tuple[RateNow, str | None]:
+    """``rate_now``, and what a row has to say about the test behind it."""
+    result = _estimate(read, misses, well, as_of, speed_rpm, level, before=False)[0]
+    used, earlier = _latest(read, misses.quantity)[0], read.before(result.test_date)
+    try:
+        if not earlier:
+            raise WellkitError("there is no earlier test")
+        check = _compare(earlier, used, misses, well, level)
+    except WellkitError as error:
+        return (replace(result, diagnostics=(*result.diagnostics, "last_test_not_judged")),
+                f"the test of {used.date} could not be judged against earlier ones: {error}")
+    low, high = check.expected.low, check.expected.high
+    result = replace(result, last_test_expected_low=low, last_test_expected_high=high)
+    if not check.outside_range:
+        return result, None
+    return (replace(result, diagnostics=(*result.diagnostics, "last_test_outside_expected_range")),
+            f"the test of {used.date} reads {result.test_value:.4g}, outside {low:.4g} to "
+            f"{high:.4g} expected from the tests before it at level {level:g}: either the well "
+            "changed or the test is wrong. The value given follows this test; test again "
+            "before relying on it")
 
 
 def rate_now(tests: Sequence[PumpedWellTest], *, misses: PastMisses, well: str, as_of: date,
@@ -594,58 +555,10 @@ def rate_now(tests: Sequence[PumpedWellTest], *, misses: PastMisses, well: str, 
     out. ``speed_rpm`` is required for rates. For intake pressure it may be None; it does not
     move the value and only sets the ``speed_changed`` diagnostic.
     """
-    tests = _tests(tests)
-    result = _estimate(tests, misses, well, _date(as_of, "as_of"), speed_rpm, _level(level),
-                       before=False, compute_missing_rates=compute_missing_rates)[0]
-    check = _judge_used(tests, misses, well, result, compute_missing_rates)[0]
-    if check is None:
-        flag, low, high = "last_test_not_judged", None, None
-    else:
-        flag = "last_test_outside_expected_range" if check.outside_range else None
-        low, high = check.expected.low, check.expected.high
-    return replace(result, last_test_expected_low=low, last_test_expected_high=high,
-                   diagnostics=result.diagnostics + ((flag,) if flag else ()))
-
-
-def _judge_used(tests, misses, well, result: RateNow, compute_missing_rates: bool):
-    """(comparison, None) of the test behind ``result`` with the earlier ones, or (None, why)."""
-    used = _on_date(tests, result.test_date, misses.quantity, compute_missing_rates)
-    if all(t.date >= used.date for t in tests):
-        return None, "there is no earlier test"
-    try:
-        return compare_new_test(tuple(t for t in tests if t.date < used.date), used,
-                                misses=misses, well=well, level=result.level,
-                                compute_missing_rates=compute_missing_rates), None
-    except WellkitError as error:
-        return None, str(error)
-
-
-def _on_date(tests, day, quantity: str, compute_missing_rates: bool):
-    """The record of ``day`` to compare, refusing when its records disagree."""
-    by_speed = _spec(quantity)[1]
-    same = [(t, _history((t,), quantity, "tests", compute_missing_rates)[0])
-            for t in tests if t.date == day]
-    usable = [(t, row) for t, row in same if _usable(row, by_speed)]
-    if not usable:
-        return min((t for t, _ in same), key=repr)
-    kept = [pair for pair in usable if pair[1].valid] or usable
-    if len({(row.value, row.speed, row.basis) for _, row in kept}) > 1:
-        raise _rejection("conflicting_tests", "tests", conflict_reason(day))
-    return min(kept, key=lambda pair: (bool(pair[1].computed), repr(pair[0])))[0]
-
-
-def _about_used(tests, misses, well, result: RateNow, compute_missing_rates: bool) -> str | None:
-    """What to say in a row about the test behind the number, when there is something to say."""
-    if "last_test_not_judged" in result.diagnostics:
-        why = _judge_used(tests, misses, well, result, compute_missing_rates)[1]
-        return f"the test of {result.test_date} could not be judged against earlier ones: {why}"
-    if "last_test_outside_expected_range" in result.diagnostics:
-        return (f"the test of {result.test_date} reads {result.test_value:.4g}, outside "
-                f"{result.last_test_expected_low:.4g} to {result.last_test_expected_high:.4g} "
-                f"expected from the tests before it at level {result.level:g}: either the well "
-                "changed or the test is wrong. The value given follows this test; test again "
-                "before relying on it")
-    return None
+    tests, as_of, level = _tests(tests), _date(as_of, "as_of"), _level(level)
+    _learned(misses)
+    read = _read(tests, misses.quantity, compute_missing_rates, as_of=as_of)
+    return _answer(read, misses, well, as_of, speed_rpm, level)[0]
 
 
 def next_test_due(tests: Sequence[PumpedWellTest], *, misses: PastMisses, well: str, as_of: date,
@@ -660,7 +573,10 @@ def next_test_due(tests: Sequence[PumpedWellTest], *, misses: PastMisses, well: 
     well, as_of, level = _text(well, "well"), _date(as_of, "as_of"), _level(level)
     width_limit = _number(max_relative_width, "invalid_width", "max_relative_width", "fraction",
                           above=0)
-    accepted = _last(tests, misses, as_of, compute_missing_rates)[1]
+    read = _read(tests, misses.quantity, compute_missing_rates, as_of=as_of)
+    _basis(read.answering, misses.quantity, misses.pressure_basis, "tests")
+    used, accepted = _latest(read, misses.quantity)
+    used.test, accepted.test                    # refuse when the records of a date disagree
     age = (as_of - accepted.date).days
     kept = tuple(m for m in learned if m.well != well or m.date <= as_of)
     ranges = []
@@ -706,24 +622,27 @@ def compare_new_test(tests: Sequence[PumpedWellTest], new_test: PumpedWellTest, 
     """
     level = _level(level)
     _learned(misses)
-    by_speed = _spec(misses.quantity)[1]
-    new = _history((new_test,), misses.quantity, "new_test", compute_missing_rates)[0]
-    _basis((new,), misses.pressure_basis, "new_test")
-    if new.unbased:
-        raise _rejection("unknown_water_cut_basis", "new_test",
-                         basis_reason(f"the test of {new.date}"))
-    if new.blank:
-        raise _rejection("rate_computable_not_reported", "new_test",
-                         blank_reason(f"the test of {new.date}", (new.blank,)))
-    if not _usable(new, by_speed):
-        raise _rejection("no_test", "new_test",
-                         f"new_test lacks {misses.quantity} or the speed it needs")
-    rows = _history(tests, misses.quantity, "tests", compute_missing_rates)
-    if rows and rows[-1].date >= new.date:
+    new = _new(new_test, misses.quantity, compute_missing_rates)
+    tests = _tests(tests)
+    earlier = _read(tests, misses.quantity, compute_missing_rates)
+    if tests and tests[-1].date >= new.date:
         raise _rejection("test_after_as_of", "tests", "tests must be dated before new_test")
-    expected, values = _estimate(tests, misses, well, new.date, new.speed, level,
-                                 before=True, compute_missing_rates=compute_missing_rates)
-    observed = new.value
+    return _compare(earlier, new, misses, well, level)
+
+
+def _new(test: PumpedWellTest, quantity: str, compute_missing_rates: bool) -> ChosenTest:
+    """The test to judge, whether it was accepted or not."""
+    return _read((test,), quantity, compute_missing_rates, "new_test", rejected_too=True).latest(
+        "no_test", f"new_test lacks {quantity} or the speed it needs")
+
+
+def _compare(earlier: WellTests, new: ChosenTest, misses, well: str, level: float) -> NewTest:
+    """``new`` against the range that the tests before it give for its date and speed."""
+    by_speed = _spec(misses.quantity)[1]
+    _basis((new,), misses.quantity, misses.pressure_basis, "new_test")
+    observed = new.values[0]
+    speed = new.values[1] if by_speed else _speed(new.test)
+    expected, values = _estimate(earlier, misses, well, new.date, speed, level, before=True)
     miss = log(observed / expected.value)
     # Compare on the scale of the result, so that "outside" agrees with low and high exactly.
     below = bisect_right(values, miss + 1e-12)
@@ -732,20 +651,6 @@ def compare_new_test(tests: Sequence[PumpedWellTest], new_test: PumpedWellTest, 
     outside = p_value <= 1 - level + 1e-12
     return NewTest(observed=observed, p_value=p_value, outside_range=outside, expected=expected,
                    computed_rates=new.computed)
-
-
-def _passed_over(tests, quantity: str, compute_missing_rates: bool) -> str | None:
-    """Why the latest tests of a well were not used, when a blank rate could be computed."""
-    rows = _history(tests, quantity, "tests", compute_missing_rates)
-    by_speed = _spec(quantity)[1]
-    for row in reversed(rows):
-        if _usable(row, by_speed):
-            return None
-        if row.unbased:
-            return basis_reason(f"the test of {row.date}")
-        if row.blank:
-            return blank_reason(f"the test of {row.date}", (row.blank,))
-    return None
 
 
 def _each(wells, one):
@@ -769,36 +674,30 @@ def _rates_now(wells: Mapping[str, Sequence[PumpedWellTest]], *, misses: PastMis
     it was not changed since; ``"refuse"`` leaves a rate unanswered. Intake pressure needs none.
     """
     _learned(misses)
-    by_speed = _spec(misses.quantity)[1]
     as_of, level = _date(as_of, "as_of"), _level(level)
     if not isinstance(speed_rpm, Mapping):
         raise _rejection("invalid_speed", "speed_rpm", "speed_rpm must map wells to their speed")
     if speed_otherwise not in ("last_test", "refuse"):
         raise _rejection("invalid_option", "speed_otherwise",
                          "speed_otherwise must be 'last_test' or 'refuse'")
-    sources = {}
+    sources, notes = {}, {}
 
     def one(well, tests):
         speed, sources[well] = speed_rpm.get(well), "given"
+        read = _read(tests, misses.quantity, compute_missing_rates, as_of=as_of)
         if speed is None:
             sources[well] = None
-            if speed_otherwise == "last_test":
-                earlier = [t for t in _history(tests, misses.quantity, "tests",
-                                               compute_missing_rates) if _usable(t, by_speed)]
-                if earlier:
-                    speed, sources[well] = earlier[-1].speed, "last_test"
-        return rate_now(tests, misses=misses, well=well, as_of=as_of, speed_rpm=speed, level=level,
-                        compute_missing_rates=compute_missing_rates)
-
-    def note(well, result):
-        tests = _tests(wells[well])
-        said = (_passed_over(tests, misses.quantity, compute_missing_rates),
-                _about_used(tests, misses, well, result, compute_missing_rates))
-        return "; ".join(filter(None, said)) or None
+            if speed_otherwise == "last_test" and read.answering:
+                last = read.answering[-1]
+                speed, sources[well] = None if last.differs else _speed(last.test), "last_test"
+        result, about = _answer(read, misses, well, as_of, speed, level)
+        notes[well] = "; ".join(filter(None, (
+            read.why_passed(result.test_date)[1], about))) or None
+        return result
 
     return tuple(_RateNowRow(well=well, status=status,
-                            reason=reason if result is None else note(well, result),
-                            speed_source=sources.get(well), rate_now=result)
+                             reason=reason if result is None else notes[well],
+                             speed_source=sources.get(well), rate_now=result)
                  for well, status, reason, result in _each(wells, one))
 
 

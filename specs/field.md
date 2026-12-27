@@ -43,6 +43,9 @@ incomplete month is seen a month late.
   is reported as stopped.
 - A test whose water and diluent are more than its liquid gives oil below zero: a contradiction. The
   questions that need oil say `oil_below_zero`, as with no oil, until it is corrected or `valid=False`.
+- One rule chooses the test in every question (`_kernels/chosen_test.py`): the newest valid one with what
+  the question needs. Records of one date conflict only when they differ in what it reads; then the row
+  says `conflicting_tests` and shows neither. A newer test that could not serve is said in the row.
 - A reading gives the speed only when it is not older than the test used, and a later valid test that
   reports only a speed wins over it. A reading after a stop does not lift it; the reason says the well
   may have restarted.
