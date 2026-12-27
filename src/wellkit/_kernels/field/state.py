@@ -103,7 +103,8 @@ def _doubted(refusal: Refusal | None, false, shows) -> Refusal | None:
 
 
 def _speed(sound, reading, chosen: ChosenTest | None) -> Speed | Refusal | None:
-    """A reading says nothing about the speed now when the test used, or a later one, is newer.
+    """A reading says nothing about the speed now when the test used, or a later one, is newer, and
+    one of zero says nothing once a later test has read any production or none.
 
     Records of one date, or readings of one time, that disagree about the speed give none."""
     if reading and not (chosen and reading[0] < chosen.date):
@@ -112,6 +113,8 @@ def _speed(sound, reading, chosen: ChosenTest | None) -> Speed | Refusal | None:
         if newer and newer[0].date > day:
             day, source = newer[0].date, "last_test"
             speeds = {test.speed_rpm for test in newer if test.speed_rpm is not None}
+        elif speeds == {0} and any(test.date > day and _reads(test) is not None for test in sound):
+            return _of_test(chosen)
         if len(speeds) == 1:
             return Speed(next(iter(speeds)), day, source)
         said = " and ".join(f"{speed:g}" for speed in sorted(speeds))
@@ -120,9 +123,13 @@ def _speed(sound, reading, chosen: ChosenTest | None) -> Speed | Refusal | None:
                            f"{day} disagree: {said} rpm; keep one", day)
         return Refusal("conflicting_tests", f"the records of this well dated {day} disagree about "
                        f"the speed: {said} rpm; keep one, or mark the one you reject valid=False", day)
-    if chosen and not chosen.differs:
-        return Speed(usable_speed(chosen.test), chosen.date, "last_test")
-    return None
+    return _of_test(chosen)
+
+
+def _of_test(chosen: ChosenTest | None) -> Speed | None:
+    if chosen is None or chosen.differs:
+        return None
+    return Speed(usable_speed(chosen.test), chosen.date, "last_test")
 
 
 def _last(sound, shows, before: date | None = None) -> tuple[PumpedWellTest, ...]:

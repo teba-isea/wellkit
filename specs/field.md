@@ -34,7 +34,7 @@ incomplete month is seen a month late.
 - Every well of the table has a row in every answer (`suspect_tests`: every test). `status` is `ok`
   or the code of the refusal and `reason` its sentence. A problem of the call raises `WellkitError`.
 - A well is stopped when its latest valid test that says anything of production reads a zero speed, or
-  zero in every rate it reports, or a reading not older than that test gives speed 0; `forecast` uses
+  zero in every rate it reports, or a reading not older than that test gives speed 0 (an older one says nothing); `forecast` uses
   the last month with no oil. The first five questions then say `stopped_well` with no rate, range or
   forecast, name the last producing test, and leave the well out of totals.
 - A well has no oil when the latest valid test that measured oil (or reports water cut 1) read zero while

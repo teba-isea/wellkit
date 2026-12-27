@@ -121,3 +121,14 @@ def test_the_order_of_the_rows_does_not_choose_the_words_either():
                    pressure_basis="gauge"))
     first, second = (_now(*rows) for rows in _orders(GOOD, *twins))
     assert first == second
+
+
+def test_a_reading_of_zero_older_than_a_producing_test_does_not_stop_the_well():
+    zero = _readings((20, 0.0))
+    row = _now(_test(5, oil_rate_stb_day=300.0), readings=zero)
+    assert (row["status"], row["oil_rate_stb_day"], row["test_date"]) == (
+        "value_without_range", 300.0, _day(5))
+    assert _now(_test(20, oil_rate_stb_day=300.0), readings=zero)["status"] == "stopped_well"
+    # A later test that also reads zero is the one that says it.
+    row = _now(GOOD, _test(5, speed_rpm=0.0), readings=zero)
+    assert row["status"] == "stopped_well" and f"latest valid test, {_day(5)}" in row["reason"]
