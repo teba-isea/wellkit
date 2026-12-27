@@ -45,7 +45,11 @@ Half-life and domain are Wellkit decisions.
 
 Returns `WeightedMonthlyFit` with the model, `half_life_months`,
 `weighted_sse_bbl2` and identification indicator. A constant solution within
-rounding tolerance uses D=0. Identification is numeric and the search does not
+rounding tolerance uses D=0: a candidate beside zero, or beside the upper limit,
+gives way to that limit unless its root of the weighted sum, r, is lower by more
+than `4e-15*Σ|eᵢ|vᵢ/r`, with eᵢ and vᵢ the weighted residual and volume at the
+limit in units of the largest volume. The factor, some 18 ULP of each volume, is a
+Wellkit decision. Identification is numeric and the search does not
 guarantee a global minimum. The weighted sum is not directly comparable with the
 SSE of another weight set.
 

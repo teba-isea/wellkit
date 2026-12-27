@@ -10,9 +10,7 @@ _RATIO = (sqrt(5)-1)/2
 _STEPS = 100
 _SAME_NODE = 1e-12  # relative distance below which two nodes are one
 _BESIDE = 1e-8      # an answer this fraction of the range from a limit is beside it
-# A residual of order one carries an error near one ulp, so a sum of squares f carries one
-# near ulp*sqrt(f).
-_ROUNDING = 4e-15
+ROUNDING = 4e-15    # error of a residual, as a fraction of its datum: a few operations of one ulp
 
 
 class Minimum(NamedTuple):
@@ -21,13 +19,14 @@ class Minimum(NamedTuple):
     sampled: tuple[float, ...]  # cost at the nodes, ascending: the ends are the limits
 
 
-def bounded_minimum(objective, grid, *, log=False) -> Minimum:
+def bounded_minimum(objective, grid, *, log=False, rounding=None) -> Minimum:
     """Return the least cost of ``objective(x)`` between the lowest and highest node of ``grid``.
 
     ``objective`` returns a tuple: the cost, then the values solved with it at x. Equal costs
-    go to the lower tuple, then to the lower x. The cost is a sum of squared residuals of
-    data scaled to order one; its square root also serves, though then a very close fit can
-    stop a rounding away from a limit.
+    go to the lower tuple, then to the lower x.
+
+    ``rounding(x)`` is the error that the cost at the limit x may carry. Without it the cost
+    is a sum of squared residuals f of data of order one, whose error is near ulp*sqrt(f).
 
     Every sampled local minimum is refined between its neighbors by golden section, a limit
     between itself and its only neighbor, so a minimum may lie anywhere in the range.
@@ -51,7 +50,8 @@ def bounded_minimum(objective, grid, *, log=False) -> Minimum:
         for end, inner in ((0, 1), (len(nodes)-1, len(nodes)-2)):
             held, limit = found[end]
             beside = abs(into(at)-into(limit)) <= max(near, abs(into(nodes[inner])-into(limit)))
-            if beside and solved[0] >= held[0]-_ROUNDING*sqrt(held[0]):
+            error = rounding(limit) if rounding else ROUNDING*sqrt(held[0])
+            if beside and solved[0] >= held[0]-error:
                 return Minimum(limit, held, costs)
     return Minimum(at, solved, costs)
 

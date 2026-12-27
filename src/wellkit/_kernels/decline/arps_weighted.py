@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import exp, expm1, fsum, hypot, log, ulp
 
 from ..._errors import WellkitError
-from ..bounded_search import bounded_minimum
+from ..bounded_search import ROUNDING, bounded_minimum
 from .arps_general import Arps
 from .arps_monthly import FitError, Prepared, _finite_number, _first_zero, _FitInputs, _next
 
@@ -68,7 +68,8 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
     if _on_fit_inputs is not None:
         _on_fit_inputs(observations, root_weights)
 
-    def profile(decline: float) -> tuple[float, float, float]:
+    def solve(decline: float) -> tuple[list[float], float, float]:
+        """Residuals of the best rate at this decline, that rate and its exponent."""
         # Factor out the largest exponent before taking a squared norm.
         exponents = [
             exponent - decline * offset
@@ -88,10 +89,23 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
         delta = fsum(a * r for a, r in zip(basis, residuals, strict=True)) / fsum(
             a * a for a in basis
         )
+        misses = [delta * a - r for a, r in zip(basis, residuals, strict=True)]
+        return misses, (y[pivot] + delta) / unit, shift
+
+    def profile(decline: float) -> tuple[float, float, float]:
         # Minimize the residual norm. Squaring tiny, but representable,
         # residuals here can produce a spurious plateau of zero losses.
-        loss = hypot(*(delta * a - r for a, r in zip(basis, residuals, strict=True)))
-        return loss, (y[pivot] + delta) / unit, shift
+        misses, rate, shift = solve(decline)
+        return hypot(*misses), rate, shift
+
+    def rounding(decline: float) -> float:
+        # Each residual carries an error in proportion to its own month, and steep declines
+        # rest on months far below the largest one, so no single scale serves them all.
+        misses, _, _ = solve(decline)
+        loss = hypot(*misses)
+        if loss == 0:
+            return 0.0
+        return ROUNDING * fsum(abs(r / loss) * v for r, v in zip(misses, y, strict=True))
 
     norm = hypot(*y)
     if norm == 0:
@@ -99,7 +113,9 @@ def _fit(data: Prepared, *, half_life_months: float, _on_fit_inputs: _FitInputs 
             "weighted volumes are below floating-point range", code="unidentifiable"
         )
     found = bounded_minimum(
-        profile, {*(i / 256 for i in range(257)), *(2.0**-i for i in range(1, 53))}
+        profile,
+        {*(i / 256 for i in range(257)), *(2.0**-i for i in range(1, 53))},
+        rounding=rounding,
     )
     minimum, maximum = min(found.sampled) / norm, max(found.sampled) / norm
     if (maximum - minimum) * (maximum + minimum) <= 1e-14:

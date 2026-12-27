@@ -96,7 +96,8 @@ Fits whose answer is away from the limits keep their numbers; `FreeB` can change
 
 - **`decline.fit_monthly` with `Exponential` and `Hyperbolic`** refused with `upper_boundary` a decline up to
   about 0.2 % below `max_decline_per_day`, and `production.compare_monthly_or_persistence` then returned
-  `PersistenceOnly`. Both now give the fit. `upper_boundary` again means a decline at the limit or above it.
+  `PersistenceOnly`. Both now give the fit. `upper_boundary` again means a decline at the limit or above it;
+  `Exponential` still gives it just below a limit steeper than about 0.8 per day, where rounding hides the difference.
 - **`decline.fit_monthly` with `FreeB`** returned slightly wrong parameters near a bound of D or b. With true
   D = 0.00995 and b = 0.5 under a bound of 0.01 it gave 0.00992 and 0.4975.
 - **`decline.fit_monthly` for production that does not decline** could return a decline near 1e-18 per day
