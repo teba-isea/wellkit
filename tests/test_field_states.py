@@ -157,6 +157,12 @@ JOB = _day(60)
 AGES = [*range(70, 200, 10), *range(20, 60, 5)]
 
 
+def test_without_an_earlier_test_the_reason_names_the_days_asked():
+    answer = _change(_test(5, oil_rate_stb_day=300.0, speed_rpm=100.0))
+    assert answer["status"] == "no_earlier_test"
+    assert "from 150 to 240 days before" in answer["reason"]
+
+
 def _job(*more, rows=None, compute_missing_rates=True, **table):
     rows = [_test(age, oil_rate_stb_day=300.0, water_rate_stb_day=100.0, uptime_fraction=1.0)
             for age in AGES] if rows is None else rows

@@ -577,8 +577,8 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                 if found.before_date is not None:
                     answers[well], outside[well] = found, True
                     break
-                if row.status == "no_earlier_test":    # a test that could be used once put right
-                    answers[well] = row = found
+                if row.status == "no_earlier_test" != found.status:
+                    answers[well] = row = found    # a test that could be used once put right
     records = []
     for well, state in settle(data).items():
         row = answers.get(well)
