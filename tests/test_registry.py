@@ -204,6 +204,10 @@ ADDED = {"fluids.OilState": {"diagnostics": None, "bubblepoint_model": "standing
 RAISED = {"fluids.oil": 5, "well.annulus_pressure": 2,
           # "recommended" became blended_decline.
           "production.forecast_monthly_with_fallback": 2, **dict.fromkeys((
+    # Their fits find an optimum just inside a search limit.
+    "decline.fit_monthly", "production.compare_monthly", "production.compare_monthly_or_persistence",
+    "production.forecast_monthly", "production.forecast_monthly_with_availability",
+    "reservoir.fit", "typewell.forecast_p50",
     # Their results lost the fields of REMOVED_FIELDS.
     "decline.eur_sensitivity", "decline.fit_cumulative_time", "decline.fit_interval_rate"), 2),
           **dict.fromkeys(("decline.compare_monthly_rate_curves", "decline.fit_monthly_rate_window",

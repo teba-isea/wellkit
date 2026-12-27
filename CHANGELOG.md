@@ -23,6 +23,11 @@ deprecation promise. They are `last_test`, the activity forecast and its back-fo
   list of unrequested families when absent.
 - **In `wellkit.call` the contract of `fluids.oil` is 5** and that of `fluids.sour_gas` is 2. Accept
   those numbers if you check them.
+- **In `wellkit.call` the contract of seven operations is 2**, because their
+  [corrected fits](#fixed-fits-near-a-limit) can answer differently near a search limit: `decline.fit_monthly`,
+  `production.compare_monthly`, `compare_monthly_or_persistence`, `forecast_monthly` and
+  `forecast_monthly_with_availability`, `typewell.forecast_p50` and `reservoir.fit`. Accept that number if you
+  check it.
 - **A new diagnostic code of `fluids.oil`, `undersaturated_viscosity_may_read_high`,** appears by
   default more than 2000 psi above the bubblepoint for oils up to 22.3 degAPI.
 - **Some inputs that 0.9.0 refused are answered:** `fluids.gas_from_gravity` and `gas_z_kareem` below
