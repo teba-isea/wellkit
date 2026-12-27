@@ -268,3 +268,10 @@ def test_the_speed_of_a_rejected_test_does_not_hide_the_last_test_as_measured():
     alone = _now(_test(5, oil_rate_stb_day=300.0))
     assert (alone["status"], alone["oil_rate_stb_day"]) == ("value_without_range", 300.0)
     assert _now(_test(5, oil_rate_stb_day=300.0), _test(9, speed_rpm=100.0, valid=False)) == alone
+
+
+def test_a_well_with_a_bad_pump_and_a_bad_test_is_reported():
+    pumps = pl.DataFrame({"well": ["A"], "installed_on": [_day(300)],
+                          "displacement_bbl_day_per_rpm": [-1.0]})
+    answer = field.suspect_tests(_table(GOOD, _test(5, speed_rpm=float("inf"))), pumps=pumps)
+    assert answer.rows["date"].null_count() == 1 and answer.rows.height == 3

@@ -1079,7 +1079,7 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
     for well, day, code, reason in data.bad_rows:
         records.append({"well": well, "date": day, "status": code, "reason": reason,
                         "_order": (4.5, 0.0)})
-    records.sort(key=lambda r: (r["_order"], r["well"], r["date"]))
+    records.sort(key=lambda r: (r["_order"], r["well"], r["date"] or date.min))    # a pump has none
     shown = {r.get("quantity") for r in records}
     limits = {name: misses.age_limits_days for name, misses in learned.items() if name in shown}
     used = {"balance_tolerance": balance_tolerance, "level": level,
