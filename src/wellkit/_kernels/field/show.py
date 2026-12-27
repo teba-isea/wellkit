@@ -11,6 +11,7 @@ REPEATED = ("computed", "rate_basis", "speed_from", "checks")
 # The codes of ``notes``, in words. A code without an entry is printed as it is.
 NOTES = {
     "gas_ratio_mismatch": "gas, oil and GOR of the test used do not agree",
+    "negative_value": "a value of the test used, not a rate or its water cut, is below zero",
     "pressure_order": "a pressure of the test used is above one it cannot exceed",
     "impossible_test_left_out": "an impossible test was left out; suspect_tests says why",
     "last_test_outside_expected_range": "the test used does not fit the earlier ones: test again",
@@ -53,7 +54,7 @@ NOTES = {
 WARNINGS = {"last_test_outside_expected_range", "last_test_not_judged", "last_test_not_valid",
             "later_test_skipped", "newer_test_left_out", "efficiency_above_one", "within_reading_error",
             "no_oil", "oil_below_zero",
-            "gas_ratio_mismatch", "pressure_order", "impossible_test_left_out"}
+            "gas_ratio_mismatch", "pressure_order", "negative_value", "impossible_test_left_out"}
 
 
 def _number(value) -> str:

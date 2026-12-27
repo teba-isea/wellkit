@@ -19,7 +19,7 @@ Each test is a `RateState(date=, displacement_bbl_day_per_rpm=, speed_rpm=, liqu
 | `pumped_liquid` | The sum of the three pump effects, that is the pumped liquid; with water, diluent and downtime it adds to the change |
 | `efficiency_before`, `efficiency_after` | Pumped liquid over pump constant times speed |
 | `rate_basis`, `before_date`, `after_date` | Basis and dates |
-| `diagnostics` | `within_reading_error`, `efficiency_above_one`, `diluent_injection_changed` |
+| `diagnostics` | `within_reading_error`, `efficiency_above_one` (above 1.05), `diluent_injection_changed` |
 
 ## Tables of tests
 
@@ -27,7 +27,7 @@ Each test is a `RateState(date=, displacement_bbl_day_per_rpm=, speed_rpm=, liqu
 
 **Downtime.** When both states have `uptime_fraction`, the change is per calendar day and `downtime` is a cause; with neither it is per producing day and cannot see lost running time. Compare wells on one basis. With recorded uptime, `relative_errors` needs `uptime_fraction` too: add it to what `relative_errors(...)` returns.
 
-`rate_state` refuses a test whose balances differ by more than `balance_tolerance` (`unbalanced_test`), while `quality.check_tests` only flags it. It uses reported rates only; see [computed rates](pumped_test.md#computed-rates).
+`rate_state` refuses a test whose liquid balances differ by more than `balance_tolerance` (`unbalanced_test`), while `quality.check_tests` only flags it. A gas-oil ratio that does not agree is no reason to refuse: no gas enters the split. It uses reported rates only; see [computed rates](pumped_test.md#computed-rates).
 
 ## Example
 

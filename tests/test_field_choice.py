@@ -60,3 +60,72 @@ def test_a_conflict_is_said_also_with_too_little_history_for_a_range():
         _table({**X04, "liquid_with_diluent_stb_day": 300.0}).filter(pl.col("well") == "X-04"),
         as_of=TODAY, compute_missing_rates=True))
     assert (row["status"], row["oil_rate_stb_day"]) == ("conflicting_tests", None)
+
+
+def _changed(**values):
+    return _table({**X04, **values}, instead=True)
+
+
+def _judged(**values):
+    """X-04 in ``suspect_tests``, for its last test up to the date asked."""
+    answer = field.suspect_tests(_changed(**values), compute_missing_rates=True)
+    return next(row for row in answer.rows.to_dicts()
+                if (row["well"], row["date"]) == ("X-04", X04["date"]))
+
+
+PUMPED = X04["liquid_with_diluent_stb_day"] / X04["speed_rpm"]     # the constant at efficiency 1
+
+
+@pytest.mark.parametrize("values, doubted", [
+    ({"volumetric_efficiency": 1.03}, True),                          # reported: above 1
+    ({"volumetric_efficiency": 0.99}, False),
+    ({"displacement_bbl_day_per_rpm": PUMPED / 1.03}, False),         # computed: above 1.05
+    ({"displacement_bbl_day_per_rpm": PUMPED / 1.07}, True)])
+def test_one_efficiency_limit_in_every_question(values, doubted):
+    for question, row in _questions(_changed(**values)).items():
+        assert ("efficiency_above_one" in (row["notes"] or "")) is doubted, question
+        assert row["status"] == "ok", question
+        assert ("doubtful" in (row["reason"] or "")) is doubted, question
+    judged = _judged(**values)
+    assert ("efficiency_above" in judged["status"]) is doubted
+    assert "efficiency_limit" in judged["checks"]
+
+
+@pytest.mark.parametrize("values", [
+    {"casing_pressure_psi": 900.0}, {"pump_discharge_pressure_psi": 100.0},
+    {"wellhead_pressure_psi": 900.0, "pump_discharge_pressure_psi": 800.0},
+    {"reservoir_pressure_psi": 100.0}])
+def test_each_pressure_pair_is_a_doubt_in_every_question(values):
+    for question, row in _questions(_changed(**values)).items():
+        assert row["status"] == "ok" and "pressure_order" in row["notes"], question
+    judged = _judged(**values)
+    assert "pressure_order" in judged["status"] and "pressure_order" in judged["checks"]
+
+
+def test_only_the_checks_made_are_listed():
+    pair = {"casing_pressure_psi": 90.0, "wellhead_pressure_psi": 80.0, "intake_pressure_psi": None}
+    assert "pressure_order" not in _judged(**pair)["checks"]          # no rule for that pair
+    assert "pressure_order" in _judged(casing_pressure_psi=90.0)["checks"]
+
+
+def test_a_negative_water_cut_is_impossible_and_other_negative_values_are_doubts():
+    for question, row in _questions(_changed(water_cut=-0.2)).items():
+        assert row["status"] == "negative_value" and "water_cut below zero" in row["reason"], question
+    alone = _questions(_table())
+    for name in ("casing_pressure_psi", "gas_rate_mscf_day", "reservoir_pressure_psi"):
+        for question, row in _questions(_changed(**{name: -5.0})).items():
+            assert row["status"] == "ok" and "negative_value" in row["notes"], (name, question)
+            value = "oil_rate_stb_day" if question == "rates_now" else (
+                "after_stb_day" if question == "rate_changes" else "crude_stb_day")
+            assert row[value] == alone[question][value], (name, question)
+
+
+def test_a_gas_ratio_that_does_not_agree_is_a_doubt_also_for_the_change():
+    gas = {"oil_rate_stb_day": 390.0, "water_cut": None, "water_rate_stb_day": 40.0,
+           "liquid_with_diluent_stb_day": 430.0 + X04["diluent_rate_stb_day"],
+           "gas_rate_mscf_day": 100.0}
+    alone = _questions(_changed(**gas))
+    for question, row in _questions(_changed(**gas, gor_scf_stb=900.0)).items():
+        assert row["status"] == alone[question]["status"] == "ok", question
+        assert "gas_ratio_mismatch" in row["notes"], question
+    assert "gas_ratio_mismatch" in _judged(**gas, gor_scf_stb=900.0)["status"]

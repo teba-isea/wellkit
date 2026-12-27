@@ -35,7 +35,7 @@ _SEED = 20260101
 _RANKS = {"negative_value": 1, "water_cut_above_one": 1, "efficiency_above_maximum": 1,
           "pressure_order": 1, "below_limit": 1, "above_limit": 1, "duplicate_row": 2,
           "liquid_balance": 3, "diluent_balance": 3, "water_cut_mismatch": 3,
-          "gas_ratio_mismatch": 3, "efficiency_mismatch": 3}
+          "gas_ratio_mismatch": 3, "efficiency_mismatch": 3, "efficiency_above_one": 3}
 
 
 @dataclass(frozen=True)
@@ -228,11 +228,16 @@ def _sorted_flags(flags):
 
 # ---------------------------------------------------------------- point checks
 
-_NON_NEGATIVE = ("oil_rate_stb_day", "water_rate_stb_day", "liquid_without_diluent_stb_day", "diluent_rate_stb_day", "liquid_with_diluent_stb_day", "water_cut",
-                 "gas_rate_mscf_day", "gor_scf_stb", "speed_rpm", "volumetric_efficiency", "displacement_bbl_day_per_rpm",
-                 "intake_pressure_psi", "pump_discharge_pressure_psi", "reservoir_pressure_psi", "casing_pressure_psi",
-                 "wellhead_pressure_psi", "uptime_fraction")
-_VALUES = _NON_NEGATIVE
+_RATES = ("oil_rate_stb_day", "water_rate_stb_day", "liquid_without_diluent_stb_day",
+          "diluent_rate_stb_day", "liquid_with_diluent_stb_day")
+_VALUES = (*_RATES, "water_cut", "gas_rate_mscf_day", "gor_scf_stb", "speed_rpm", "volumetric_efficiency",
+           "displacement_bbl_day_per_rpm", "intake_pressure_psi", "pump_discharge_pressure_psi",
+           "reservoir_pressure_psi", "casing_pressure_psi", "wellhead_pressure_psi", "uptime_fraction")
+# A pump cannot deliver more than it displaces. An efficiency computed from the pump constant
+# carries the errors of the constant, the speed and the rates, so it has 5 % more. A convention
+# of Wellkit, not from a source.
+MOST_REPORTED_EFFICIENCY = 1.0
+MOST_COMPUTED_EFFICIENCY = 1.05
 # (lower, upper, why): the lower one cannot exceed the upper one.
 _PRESSURE_ORDER = (
     ("casing_pressure_psi", "intake_pressure_psi", "the gas column adds pressure below the casing head"),
@@ -242,10 +247,99 @@ _PRESSURE_ORDER = (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class _Check:
+    """One check that a test lets be made by itself, and how it came out.
+
+    ``impossible`` says what a failure means: the test cannot be true and no value may come from
+    it. Otherwise the test is doubtful: its values are given and the doubt is named.
+    """
+
+    kind: str
+    code: str
+    field: str
+    against: str
+    broken: bool
+    value: float
+    limit: float
+    reason: str
+    impossible: bool = False
+
+
+def _own_checks(row: PumpedWellTest, tolerance: float, most_reported: float):
+    """Every check that the values of one test allow. All rules and limits of a test are here."""
+    for name in _VALUES:
+        value = getattr(row, name)
+        if value is not None:
+            yield _Check("negative_values", "negative_value", name, "0", value < 0, float(value),
+                         0.0, f"{name} cannot be negative", name in (*_RATES, "water_cut"))
+    if row.water_cut is not None:
+        yield _Check("water_cut_limit", "water_cut_above_one", "water_cut", "1", row.water_cut > 1,
+                     float(row.water_cut), 1.0, "water cut is a fraction of the liquid", True)
+    for code, name, expected, terms in row.identities():
+        value = float(getattr(row, name))
+        broken = abs(value - expected) > tolerance * max(abs(value), abs(expected))
+        yield _Check("sums", code, name, terms, broken, value, expected,
+                     f"{terms} gives {expected:.6g}" + _slip_note(value, expected) if broken else "",
+                     code != "gas_ratio_mismatch")      # the gas enters no liquid rate
+    for low, high, why in _PRESSURE_ORDER:
+        a, b = getattr(row, low), getattr(row, high)
+        if a is not None and b is not None:
+            yield _Check("pressure_order", "pressure_order", low, high, a > b, float(a), float(b),
+                         f"{low} exceeds {high}: {why}")
+    if row.volumetric_efficiency is not None:
+        yield _Check("efficiency_limit", "efficiency_above_maximum", "volumetric_efficiency",
+                     "max_efficiency", row.volumetric_efficiency > most_reported,
+                     float(row.volumetric_efficiency), most_reported,
+                     "a pump cannot deliver more than it displaces; check the pump constant, the "
+                     "speed or free flow")
+    elif (computed := _computed_efficiency(row)) is not None:
+        yield _Check("efficiency_limit", "efficiency_above_one", "volumetric_efficiency",
+                     "displacement x speed", computed > MOST_COMPUTED_EFFICIENCY, computed,
+                     MOST_COMPUTED_EFFICIENCY, "the pump delivers more than constant x speed: check "
+                     "the constant, the speed or the rates")
+
+
+def _computed_efficiency(row: PumpedWellTest) -> float | None:
+    """Liquid through the pump over constant x speed; diluent counts when it enters below."""
+    if not (row.speed_rpm or 0) > 0 or not (row.displacement_bbl_day_per_rpm or 0) > 0:
+        return None
+    rates = read_rates(row, True)
+    pumped = rates.liquid_without_diluent_stb_day
+    if pumped is None:
+        return None
+    if row.diluent_injection == "below_pump":
+        pumped += rates.diluent_rate_stb_day or 0
+    efficiency = pumped / row.speed_rpm / row.displacement_bbl_day_per_rpm
+    return efficiency if isfinite(efficiency) else None
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """Whether one test can be true, from its own values.
+
+    No value may come from a test with something ``impossible``. What is ``doubtful`` goes with the
+    values it gives. ``checks`` names the kinds of check its values allowed: the others were not made.
+    """
+
+    impossible: tuple[_Check, ...]
+    doubtful: tuple[_Check, ...]
+    checks: tuple[str, ...]
+
+
+def verdict(test: PumpedWellTest, balance_tolerance: float) -> Verdict:
+    """The one judgement of a test that every question about a well takes."""
+    made = tuple(_own_checks(test, balance_tolerance, MOST_REPORTED_EFFICIENCY))
+    broken = [check for check in made if check.broken]
+    return Verdict(tuple(check for check in broken if check.impossible),
+                   tuple(check for check in broken if not check.impossible),
+                   tuple(dict.fromkeys(check.kind for check in made)))
+
+
 def check_tests(
     tests: Iterable[PumpedWellTest], *, balance_tolerance: float,
     efficiency_rate: Literal["liquid_with_diluent_stb_day", "liquid_without_diluent_stb_day"] | None = None,
-    efficiency_tolerance: float | None = None, max_efficiency: float = 1.0,
+    efficiency_tolerance: float | None = None, max_efficiency: float = MOST_REPORTED_EFFICIENCY,
     limits: Mapping[str, tuple[float | None, float | None]] | None = None,
     mismatch_share: float | None = None, mismatch_min_rows: int = 10,
     low_efficiency_share: float | None = 0.5,
@@ -255,7 +349,9 @@ def check_tests(
     ``balance_tolerance`` is the relative difference allowed in each identity: liquid without diluent =
     oil + water, liquid with diluent = that plus diluent, water cut = water / liquid without diluent, GOR = 1000 gas / oil. To check
     efficiency = rate / (displacement x speed), say which rate went through the pump
-    (``efficiency_rate``) and give ``efficiency_tolerance``. ``limits`` adds your own
+    (``efficiency_rate``) and give ``efficiency_tolerance``. ``max_efficiency`` is the limit of a
+    reported efficiency. Without one, liquid over constant x speed, with the diluent that enters
+    below the pump, is flagged ``efficiency_above_one`` above 1.05. ``limits`` adds your own
     (lowest, highest) range per field; either end can be None.
 
     ``efficiency_far_below_own_past`` marks a test whose efficiency is below
@@ -321,18 +417,12 @@ def check_tests(
                 flag = Flag(index, row.date, code, field, value, limit, reason, "error")
                 failed.setdefault(key, []).append((flag, ratio))
 
-        for name in _NON_NEGATIVE:
-            value = getattr(row, name)
-            if value is not None and value < 0:
-                add("negative_value", name, float(value), 0.0, f"{name} cannot be negative")
-        if row.water_cut is not None:
-            rule("water_cut_above_one", "water_cut", "1", row.water_cut > 1, float(row.water_cut), 1.0,
-                 "water cut is a fraction of the liquid")
-        if row.volumetric_efficiency is not None:
-            rule("efficiency_above_maximum", "volumetric_efficiency", "max_efficiency", row.volumetric_efficiency > maximum,
-                 float(row.volumetric_efficiency), maximum,
-                 "a pump cannot deliver more than it displaces; check the pump constant, the speed "
-                 "or free flow")
+        for check in _own_checks(row, tolerance, maximum):
+            if check.code != "negative_value":
+                rule(check.code, check.field, check.against, check.broken, check.value,
+                     check.limit, check.reason)
+            elif check.broken:        # a wrong sign is not a difference of definition
+                add(check.code, check.field, check.value, check.limit, check.reason)
         for name, (lower, upper) in ranges.items():
             value = getattr(row, name)
             if value is None:
@@ -342,15 +432,6 @@ def check_tests(
             if upper is not None and value > upper:
                 add("above_limit", name, float(value), upper, f"{name} is above the limit given")
 
-        for code, name, expected, terms in row.identities():
-            value = float(getattr(row, name))
-            broken = abs(value - expected) > tolerance * max(abs(value), abs(expected))
-            rule(code, name, terms, broken, value, expected,
-                 f"{terms} gives {expected:.6g}" + _slip_note(value, expected) if broken else "")
-        for low, high, why in _PRESSURE_ORDER:
-            a, b = getattr(row, low), getattr(row, high)
-            if a is not None and b is not None:
-                rule("pressure_order", low, high, a > b, float(a), float(b), f"{low} exceeds {high}: {why}")
         if efficiency_rate is not None:
             rate = getattr(row, efficiency_rate)
             if None not in (rate, row.volumetric_efficiency, row.speed_rpm, row.displacement_bbl_day_per_rpm):

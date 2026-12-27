@@ -91,6 +91,8 @@ it the row says `rate_computable_not_reported`.
 | `not_compared` | `suspect_tests`: the test was not compared with the past; column `checks` lists what was checked |
 | `unbalanced_test`, `negative_value`, `water_cut_above_one` | The latest measurement of the well cannot be true: no question gives a value from it. Older tests like it are left out, named in `used["impossible_tests_left_out"]` |
 
+A test is impossible with a negative rate, a water cut below 0 or above 1, or liquid balances that do not close. It is only doubtful, so its value is given and `notes` names the doubt, with an efficiency above 1 as reported or above 1.05 from the pump constant (`efficiency_above_one`), a pressure above one it cannot exceed (`pressure_order`), a gas-oil ratio that does not agree (`gas_ratio_mismatch`) or another negative value (`negative_value`). The [quality contract](../../specs/quality.md#verdict-on-one-test) has the rules.
+
 `suspect_tests` compares each well by the rate it reports most often (column `quantity`) and counts the tests it did not compare, with why.
 
 A rate_changes well restarted after a stop can answer `invalid_rate` when its earlier test falls on the stopped one; an earlier producing test is not tried.

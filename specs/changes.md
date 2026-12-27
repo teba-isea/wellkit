@@ -51,7 +51,7 @@ Water is the share of liquid that is not water and diluent the share of water-fr
 
 First-order propagation through n0, n1 and every logarithm, with inputs independent of one another and between tests. One exception: equal V in both states is read as the same pump with one shared error, so its effect has none. Errors shared between tests (the same meter bias) partly cancel in the real change and are not modelled. Effect errors are correlated and do not add to the total error.
 
-`within_reading_error`: |change| is at most twice its error. `efficiency_above_one`: p exceeds V N in a test. `diluent_injection_changed`: the states declare different places. These diagnostics are choices of Wellkit; none removes a result.
+`within_reading_error`: |change| is at most twice its error. `efficiency_above_one`: p exceeds 1.05 V N in a test, the limit of [quality](quality.md#verdict-on-one-test) for an efficiency computed from the pump constant. `diluent_injection_changed`: the states declare different places. These diagnostics are choices of Wellkit; none removes a result.
 
 ### Ranking
 
@@ -63,7 +63,7 @@ Without V in either test, pump displacement and efficiency are one factor, `rate
 
 ### Batch and conversion
 
-`rate_state` makes a `RateState` from a `pumped_test.PumpedWellTest`, with w the water rate over the liquid with diluent. It refuses a test that lacks a value (`missing_value`) or whose balances differ by more than `balance_tolerance` (`unbalanced_test`): the split would not add to the reported oil.
+`rate_state` makes a `RateState` from a `pumped_test.PumpedWellTest`, with w the water rate over the liquid with diluent. It refuses a test that lacks a value (`missing_value`) or whose liquid balances differ by more than `balance_tolerance` (`unbalanced_test`): the split would not add to the reported oil.
 
 For a table of tests, [`field.rate_changes`](field.md) picks, per well, the latest valid test with an oil rate up to `as_of`, at most `maximum_test_age_days` old, and before it the latest one from `min_days` to `max_days` earlier. Its status is `ok` or the refusal code (`no_recent_test`, `no_earlier_test` and those of the pair). It never moves to another test to avoid a refusal.
 

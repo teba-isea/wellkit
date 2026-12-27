@@ -64,16 +64,14 @@ incomplete month is seen a month late.
   - `forecast` without enough past forecasts: `production.forecast_monthly_with_activity` per well
     and their sum. With a missing month: from the six or more contiguous months after it.
   - `diluent_need` without the diluent injected: the need of `diluent_plan.diluent_balance` alone.
-- One judgement of each test serves all questions. A record that fails an identity of
-  `PumpedWellTest` (gas ratio apart), reports a rate below zero or a water cut above 1 is impossible:
-  it feeds no value and teaches no range, and when it is the latest measurement of a well the row is
-  refused (`unbalanced_test`, `negative_value`, `water_cut_above_one`). An efficiency above 1, a gas
-  ratio that does not agree or an intake pressure above discharge or reservoir pressure is a doubt: the
-  value is given and the row names it. No main cause is named for a zero change, for zero effects or
-  when the efficiency of either test is above 1.
+- One verdict on each test serves all questions, that of [quality](quality.md#verdict-on-one-test). An
+  impossible test feeds no value and teaches no range, and when it is the latest measurement of a well
+  the row is refused (`negative_value`, `water_cut_above_one`, `unbalanced_test`). Of a doubtful one the
+  value is given and the row names the doubt in `notes` and `reason` (`efficiency_above_one`,
+  `gas_ratio_mismatch`, `pressure_order`, `negative_value`). No main cause is named for a zero change,
+  for zero effects or when the efficiency of either test is doubtful.
 - `suspect_tests` that cannot compare a test with its past still makes every check that needs none,
-  lists them in `checks` and says `not_compared`. `efficiency_above_one`: rate pumped above 1.05 x
-  pump constant x speed, when no efficiency is reported.
+  lists in `checks` those its values allowed, and says `not_compared`.
 - Defaults, all in `used`: `rate_changes` compares with a test 150 to 240 days earlier, the latest at
   most 90 days old; its errors come from pairs up to 45 days apart, with 1 % (speed), 3 % (pump
   constant) and 2 % (uptime) declared. They are not from a study. Age classes are at most 3. Gauge pressure is

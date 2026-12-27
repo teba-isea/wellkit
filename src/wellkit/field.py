@@ -34,6 +34,7 @@ from ._kernels.chosen_test import ChosenTest, WellTests
 from ._kernels.decline.arps_monthly import MonthlyVolume
 from ._kernels.field.show import render
 from ._kernels.pumped_test import read_rates
+from ._kernels.quality import verdict
 from .diluent import VolumeMethod
 from ._boundary import plain_number
 from ._boundary import public as _public
@@ -103,42 +104,24 @@ _MEASURED = ("oil_rate_stb_day", "water_rate_stb_day", "diluent_rate_stb_day",
              "liquid_without_diluent_stb_day", "liquid_with_diluent_stb_day")
 
 
-def _above_one(test) -> bool:
-    """A reported efficiency above 1, or more pumped than 1.05 x pump constant x speed."""
-    if test.volumetric_efficiency is not None:
-        return test.volumetric_efficiency > 1
-    if not (test.speed_rpm and test.displacement_bbl_day_per_rpm):
-        return False
-    rates = read_rates(test, True)
-    pumped = rates.liquid_without_diluent_stb_day
-    if pumped is not None and test.diluent_injection == "below_pump":
-        pumped += rates.diluent_rate_stb_day or 0
-    return pumped is not None and pumped > 1.05 * test.speed_rpm * test.displacement_bbl_day_per_rpm
-
-
 def _judge(test, tolerance: float) -> tuple:
-    """(code, reason, doubts) of one test, the same for every question. A code says the record
-    cannot be true, so no value comes from it; a doubt goes with the values it gives."""
-    negative = [name for name in _MEASURED if (getattr(test, name) or 0) < 0]
+    """(code, reason, doubts): ``quality``'s verdict on one test, in the words of a row."""
+    said = verdict(test, tolerance)
     code = reason = None
-    if negative:
-        code, reason = "negative_value", f"{', '.join(negative)} below zero"
-    elif (test.water_cut or 0) > 1:
-        code, reason = "water_cut_above_one", "water cut above 1: give it as a fraction, not a percent"
-    else:
-        failed = [c for c in test.balance_failures(tolerance) if c != "gas_ratio_mismatch"]
-        if failed:
-            code, reason = "unbalanced_test", f"it fails {', '.join(failed)} by more than {tolerance:g}"
-    if code:
+    if said.impossible:
+        code = said.impossible[0].code
+        broken = [check for check in said.impossible if check.code == code]
+        if code == "negative_value":
+            reason = f"{', '.join(check.field for check in broken)} below zero"
+        elif code == "water_cut_above_one":
+            reason = "water cut above 1: give it as a fraction, not a percent"
+        else:
+            code, reason = "unbalanced_test", (
+                f"it fails {', '.join(check.code for check in said.impossible)} by more than {tolerance:g}")
         reason = f"the test of {test.date} is impossible: {reason}; correct it or set valid=False"
-    doubts = ["efficiency_above_one"] if _above_one(test) else []
-    if "gas_ratio_mismatch" in test.balance_failures(tolerance):
-        doubts.append("gas_ratio_mismatch")
-    pressures = [(test.intake_pressure_psi, test.pump_discharge_pressure_psi),
-                 (test.intake_pressure_psi, test.reservoir_pressure_psi)]
-    if any(a is not None and b is not None and a > b for a, b in pressures):
-        doubts.append("pressure_order")
-    return code, reason, tuple(doubts)
+    return code, reason, tuple(dict.fromkeys(
+        "efficiency_above_one" if check.kind == "efficiency_limit" else check.code
+        for check in said.doubtful))
 
 
 def _doubted(made: dict, data, well: str, *days) -> None:
@@ -1137,34 +1120,6 @@ def diluent_need(tests, *, as_of: date, target_api: float, crude_api: float | No
 # ------------------------------------------------------------------ 5. suspect tests
 
 
-def _checks_made(test) -> dict:
-    """The checks that need no past that this record lets ``quality.check_tests`` make, and the
-    efficiency from the pump constant, which that function takes only when one is reported."""
-    done = {"repeats": True, "negative_values": True}
-    if next(iter(test.identities()), None):
-        done["sums"] = True
-    if test.water_cut is not None:
-        done["water_cut_limit"] = True
-    if sum(getattr(test, name) is not None for name in _quality_pressures) > 1:
-        done["pressure_order"] = True
-    if test.volumetric_efficiency is not None:
-        done["efficiency_limit"] = True
-    elif test.speed_rpm and test.displacement_bbl_day_per_rpm:
-        rates = read_rates(test, True)
-        pumped = rates.liquid_without_diluent_stb_day
-        if pumped is not None and test.diluent_injection == "below_pump":
-            pumped = pumped + (rates.diluent_rate_stb_day or 0)
-        if pumped is not None:
-            done["efficiency_limit"] = True
-            if pumped > 1.05 * test.speed_rpm * test.displacement_bbl_day_per_rpm:
-                done["_above_one"] = True
-    return done
-
-
-_quality_pressures = ("casing_pressure_psi", "intake_pressure_psi", "pump_discharge_pressure_psi",
-                      "reservoir_pressure_psi", "wellhead_pressure_psi")
-
-
 _NOT_COMPARED = {"first_test": "first of its well", "unreadable_well": "of a well with an unreadable row",
                  "unreadable_row": "unreadable", "too_few_misses": "with too little past to learn a range",
                  "no_test": "without the value or speed compared", "stale_test": "too long after the one before"}
@@ -1257,13 +1212,8 @@ def suspect_tests(tests, *, balance_tolerance: float = 0.05, level: float = 0.95
                         _last._new(test, name, compute_missing_rates), misses, well, level)
                 except WellkitError as error:
                     why = error.code
-            checks = _checks_made(test)
-            if checks.pop("_above_one", None):
-                codes.append("efficiency_above_one")
-                reasons.append("the pump delivers more than constant x speed: check the constant, "
-                               "the speed or the rates")
-                rank = min(rank, 3)
-            made["checks"] = "; ".join([*checks, *(("past_range",) if comparison else ())])
+            made["checks"] = "; ".join(["repeats", *verdict(test, balance_tolerance).checks,
+                                        *(("past_range",) if comparison else ())])
             if comparison is None:
                 why_not[why] += 1
                 made["notes"] = "not_compared_with_past"

@@ -16,6 +16,8 @@ Flags for wrong or odd values of one well, events of the well kept apart from th
 
 Call `check_tests` once per source and give `mismatch_share` (for example 0.5): a rule that fails in most rows comes back once in `report.mismatches`, which usually means a column is defined or scaled differently. `report.ranked` puts the most decisive flags first.
 
+A reported efficiency is flagged above `max_efficiency` (`efficiency_above_maximum`). When none is reported, the liquid over pump constant times speed is flagged above 1.05 (`efficiency_above_one`); diluent counts when `diluent_injection` is `"below_pump"`.
+
 `efficiency_far_below_own_past` marks a test whose efficiency is below `low_efficiency_share` times the median of at least 3 earlier valid tests of the well with the same pump constant: a failing pump, or a wrong rate or unit. Give `efficiency_rate` to compute it from the readings. `report.efficiency_not_judged` lists the latest test of each well that had no such comparison. In the same way `find_outliers(...).latest_unjudged` is the position of the latest value when its window was too thin to judge it: no flag there means nothing. A wider `half_window_days` may judge it.
 
 `observations` are `(date, value or None)` pairs in any order. For production rates use `scale="log"`, and `trend="line"` while the well declines.
