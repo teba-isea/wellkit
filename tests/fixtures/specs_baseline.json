@@ -26300,6 +26300,7 @@
     "19",
     "19",
     "2",
+    "2",
     "2.1",
     "2.3",
     "2.3",
@@ -26384,7 +26385,7 @@
    ],
    "signed_numbers": [],
    "formulas": [
-    "field . job_outcomes ( jobs , * , as_of , review_days , tests = None , monthly = None , events = None , rate_basis = . . . )",
+    "field . job_outcomes ( jobs , * , as_of , review_days , tests = None , monthly = None , events = None , rate_basis = . . . , compute_missing_rates = False )",
     "monthly_rate ( month , oil_stb = , water_stb = , producing_days = , rate_basis = )"
    ],
    "fences": [

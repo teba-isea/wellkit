@@ -32,7 +32,7 @@ answer.rows              # a Polars table; .to_pandas() is yours
 | How much oil in 6 and 12 months? | `forecast(monthly, as_of=...)` | `months` |
 | How much diluent does each well need? | `diluent_need` | `target_api`, `crude_api`, `diluent_api` |
 | Which tests should I check? | `suspect_tests(tests)` | `balance_tolerance`, `level` |
-| What was measured after each job? | `job_outcomes(jobs, as_of=, review_days=, tests=)` or `monthly=` | `events`, `rate_basis` |
+| What was measured after each job? | `job_outcomes(jobs, as_of=, review_days=, tests=)` or `monthly=` | `events`, `rate_basis`, `compute_missing_rates` |
 
 Each answer is `FieldAnswer(rows, total, used)`:
 
@@ -64,7 +64,7 @@ blank and `range_reason` says why. The same table is `wellkit._kernels.field.nee
 
 ## Job outcomes
 
-`jobs` has `well`, `job_date` and optionally `job_end_date`; `events` has `well`, `date`, `kind` and optionally `end_date` (an empty table says there were none). One row per job, with the gain over the baseline fixed at the job date, the field ratio from the wells without jobs, `measured_days`, `unmeasured_days`, the volume of the measured days and its downtime part, `other_events` (with `other changes not known` when no `events` table is given) and `missing`, and no verdict. A job after `as_of` gets no row: [outcome](outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
+`jobs` has `well`, `job_date` and optionally `job_end_date`; `events` has `well`, `date`, `kind` and optionally `end_date` (an empty table says there were none). One row per job, with the gain over the baseline fixed at the job date, the field ratio from the wells without jobs, `measured_days`, `unmeasured_days`, the volume of the measured days and its downtime part, `other_events` (with `other changes not known` when no `events` table is given) and `missing`, and no verdict. A blank oil rate that a test's other rates would give is `rate_computable_not_reported` when the gain needs it, and is named in `reason` when it does not. Records of one date that disagree in the rates or the uptime are `conflicting_tests`. A job after `as_of` gets no row: [outcome](outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
 
 ## What the numbers are
 

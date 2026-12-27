@@ -61,7 +61,7 @@ on the calendar-day basis: measured_gain_oil_bbl = sum((q - b) * L)
 
 ## Table form
 
-`field.job_outcomes(jobs, *, as_of, review_days, tests=None, monthly=None, events=None, rate_basis=...)`: exactly one of `tests` and `monthly`. `jobs` has `well`, `job_date` and optionally `job_end_date`. `events` has `well`, `date`, `kind` and optionally `end_date`. Other rows of `jobs` of the same well count as other changes. The column `other_events` holds their names or `none listed`; without `events` it ends with `other changes not known`. Rows of any table after `as_of` are not read. The cohort of a job is the wells of the rates table with no row in `jobs` and no event from 30 days before that job on. See [field](field.md).
+`field.job_outcomes(jobs, *, as_of, review_days, tests=None, monthly=None, events=None, rate_basis=..., compute_missing_rates=False)`: exactly one of `tests` and `monthly`. The liquid and oil rates of `tests` are the reported ones; blank ones are computed ([pumped test](pumped-test.md), rule 2) only with `compute_missing_rates`. Without it a gain that lacks oil rates which could be computed has the status `rate_computable_not_reported`. `jobs` has `well`, `job_date` and optionally `job_end_date`. `events` has `well`, `date`, `kind` and optionally `end_date`. Other rows of `jobs` of the same well count as other changes. The column `other_events` holds their names or `none listed`; without `events` it ends with `other changes not known`. Rows of any table after `as_of` are not read. The cohort of a job is the wells of the rates table with no row in `jobs` and no event from 30 days before that job on. See [field](field.md).
 
 ## Method and why it is what it is
 

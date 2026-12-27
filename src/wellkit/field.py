@@ -38,7 +38,7 @@ from .diluent import VolumeMethod
 from ._boundary import plain_number
 from ._boundary import public as _public
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._validation import _date, _number, _rejection
+from ._validation import _date, _number, _rejection, point_out
 
 __stability__ = "stable"
 
@@ -1322,19 +1322,44 @@ def __getattr__(name):
 # ------------------------------------------------------------------ 6. job outcomes
 
 
-def _job_tests(records) -> tuple:
-    """The valid tests of a well as ``outcome.JobRate``."""
+def _job_tests(records, compute_missing_rates: bool) -> tuple:
+    """The valid tests of a well as ``outcome.JobRate``, one per date."""
+    def reads(test):
+        rates = read_rates(test, compute_missing_rates)
+        return (rates.oil_rate_stb_day, rates.liquid_without_diluent_stb_day, test.uptime_fraction)
+
     made = []
-    for test in records:
-        if not test.valid or test.date is None:
-            continue
-        liquid = test.liquid_without_diluent_stb_day
-        if liquid is None and None not in (test.oil_rate_stb_day, test.water_rate_stb_day):
-            liquid = test.oil_rate_stb_day + test.water_rate_stb_day
-        made.append(_outcome.JobRate(date=test.date, oil_rate_stb_day=test.oil_rate_stb_day,
-                                     liquid_rate_stb_day=liquid,
-                                     uptime_fraction=test.uptime_fraction))
+    for found in WellTests(records, (), uses=reads,
+                           compute_missing_rates=compute_missing_rates).answering:
+        oil, liquid, uptime = reads(found.test)
+        try:
+            made.append(_outcome.JobRate(date=found.date, oil_rate_stb_day=oil,
+                                         liquid_rate_stb_day=liquid, uptime_fraction=uptime))
+        except WellkitError as error:
+            point_out(error, f"the test of {found.date}")
+            raise
     return tuple(made)
+
+
+# What a job lacks when its oil rates are blank: computing them may give the answer.
+_LACKS_RATES = {"production_before_job", "oil_rates_before_job", "longer_baseline",
+                "oil_rates_after_job", "days_after_job"}
+
+
+def _blank_rates(made: dict, tests: WellTests, result, data, job_date: date) -> None:
+    """Say which oil rates around the job were computed, and that a blank one could be."""
+    first = job_date - timedelta(days=_outcome._HISTORY_DAYS)
+    made["computed"] = _joined(mark for found in tests.answering
+                               if first <= found.date <= result.window_end
+                               for mark in _split(_marks(data, made["well"], found)))
+    blank = [item for item in tests.could_answer if first <= item[0] <= result.window_end]
+    if not blank:
+        return
+    _, code, reason = blank[-1]
+    made["reason"] = "; ".join(filter(None, (reason, made["reason"])))
+    if result.status != "known" and _LACKS_RATES & set(result.missing) \
+            and "review_window_end" not in result.missing:
+        made["status"] = code
 
 
 def _other_changes(result, jobs: list, job_date: date, as_of: date) -> str:
@@ -1378,7 +1403,8 @@ def _job_rows(table, name: str, required: tuple) -> dict:
 
 @_numbers
 def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=None, events=None,
-                 rate_basis: str = "producing_day") -> FieldAnswer:
+                 rate_basis: str = "producing_day",
+                 compute_missing_rates: bool = False) -> FieldAnswer:
     """What was measured after each job: ``outcome.job_outcome`` for every row of ``jobs``.
     The oil volume covers only the measured days, a spot test standing for its own day: it is not
     the total gain of the window.
@@ -1390,7 +1416,9 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
     ``other_events`` names those and says that other changes are not known. A known gain has the
     status ``value_without_range``: no range and no verdict. Rows after ``as_of`` are not read: a job
     after it gets no row and is counted in ``used["jobs_after_as_of_ignored"]``. A
-    blank cell is never read as zero.
+    blank cell is never read as zero, and a blank rate that the others of its test would give is
+    computed only with ``compute_missing_rates``: without it the row says
+    ``rate_computable_not_reported``.
     """
     _date(as_of, "as_of")
     if (tests is None) == (monthly is None):
@@ -1408,7 +1436,8 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
 
     def rates_of(well: str) -> tuple:
         if well not in read:
-            read[well] = (_job_tests(data.sound.get(well, ())) if data is not None
+            read[well] = (_job_tests(data.sound.get(well, ()), compute_missing_rates)
+                          if data is not None
                           else _job_months(well, months.get(well, {}), rate_basis, as_of))
         return read[well]
 
@@ -1468,9 +1497,13 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
             if result.status == "known":
                 _short(made, "value_without_range",
                        "no range and no verdict: none passed its test on public data")
+            if data is not None:
+                _blank_rates(made, _reported(data.sound[well], "oil_rate_stb_day",
+                                             compute_missing_rates), result, data, job["job_date"])
             records.append(made)
     used = {"as_of": as_of, "review_days": review_days, "rate_basis": rate_basis,
-            "events_given": events is not None, "jobs_after_as_of_ignored": later_jobs}
+            "events_given": events is not None, "compute_missing_rates": compute_missing_rates,
+            "jobs_after_as_of_ignored": later_jobs}
     if data is not None:
         used = _with_unmatched(used, data)
     return FieldAnswer(
