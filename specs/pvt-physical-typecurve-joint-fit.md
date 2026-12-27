@@ -7,7 +7,7 @@ Advance of «Physical typecurve fitting with explicit parameters and geometry»:
 closed single-phase tank. The reference geometry is any tank closure behind the public well records (vertical disk or rectangle, the
 horizontal well, the two fracture models, or a supplied constant J).
 Its dimensions, viscosity and skin remain fixed. No dimension is estimated nor is
-geometry selected from the signal. The worked example below uses `VerticalPSS`.
+geometry selected from the signal. The worked example below uses `VerticalDisk`.
 
 The concrete capability of fitting two parameters and selecting history is
 covered. The general item remains **partial**: it does not include variable
@@ -18,10 +18,10 @@ TODO is not modified.
 
 ## Model, units and parameterization
 
-`fit_productivity_storage` lives in
-`wellkit._kernels.pvt.physical_typecurve_joint_fit`. It requires exact labels:
+The fit is `reservoir.fit` with `RateObservation` rows and
+`FitProductivityAndStorage`. Its units are fixed and named in every argument:
 
-| Magnitude | Label | Meaning |
+| Magnitude | Unit | Meaning |
 | --- | --- | --- |
 | Initial and bottomhole pressure | `Pa` | absolute, constant, pi > pwf >= 0 |
 | Volume | `m3` | reference reservoir conditions |
@@ -30,7 +30,7 @@ TODO is not modified.
 | J | `m3/(Pa*s)` | pseudo-steady productivity |
 | S | `m3/Pa` | constant linear effective storage |
 
-Geometry units are `m2`, `m`, `Pa*s`, validated by the geometry's own contract.
+Geometry units are `m2`, `m`, `Pa*s`.
 There is no automatic conversion, physical scaling, time-origin fitting, PVT
 estimation or unit inference. Zero pressure differential is rejected: no rate of
 that model identifies J or S.
@@ -54,8 +54,7 @@ J=2πkh/[μ(F+skin)] and k_fitted=k_reference J_fitted/J_reference). Anisotropic
 wells scale kx and kz together, the finite-conductivity fracture scales
 permeability and fracture conductivity together, and a supplied constant J is
 replaced. The geometry is built with the public constructor;
-h, rw, re, μ and skin do not change. Both reference and fitted geometries are
-exposed. J and S are fitted independently: no relation between k and S is imposed
+h, rw, re, μ and skin do not change. The result holds the fitted well. J and S are fitted independently: no relation between k and S is imposed
 without porosity/compressibility data. Balance conserves reservoir-conditions
 volume; it does not predict reserves or economic decisions.
 
@@ -115,30 +114,28 @@ extrapolation.
 
 ## Diagnostics and numeric domain
 
-`JointFit` is immutable. It includes J, S, λ, q0, geometries, pressures, bounds,
-feasible λ interval, selected history, states, residuals, SSE/RMSE,
-`active_bounds`, sensitivities, dimensionless time range and evaluations.
-`forecast(times_s)` returns `PSSState` with mean pressure, rate and cumulative
-through fitted geometry and public balance. Its time domain and errors are those
-of balance; the fit exponent limit does not by itself limit a later forecast.
+The result is an immutable `PhysicalFit`. It includes J, S, λ, the fitted well,
+selected history, states, residuals, SSE/RMSE, `active_bounds`, sensitivities and
+evaluations. `reservoir.forecast` with the fitted well and S returns mean pressure,
+rate and cumulative. Its time domain and errors are its own; the fit exponent limit
+does not by itself limit a later forecast.
 It is not physical validation of extrapolation.
 
 The Jacobian of q/C with respect to (log J, log S) is computed:
 `[q/C (1−λt), q/C λt]`. RMS singular values are exposed as
-`relative_sensitivity_min/max`; `sensitivity_ratio` is minimum/maximum, and
-`diagnostic_rate_scale_m3_per_s` exposes C. They are local relative sensitivities,
+`relative_sensitivity_min/max`. They are local relative sensitivities,
 not confidence intervals or uncertainty ranges. A weighted-variance determinant
 avoids subtracting nearly equal quantities near range one.
 
-`decay_span` = λ(tmax−tmin). `informative=True` requires simultaneously minimum
-singular value >=1e-6, ratio >=1e-4 and decay_span >=1e-3. They are warning
+The decay span is λ(tmax−tmin). `informative=True` requires simultaneously minimum
+singular value >=1e-6, ratio of minimum to maximum >=1e-4 and decay span >=1e-3. They are warning
 thresholds of this contract, not universal statistical criteria; they depend on
 the bound box through C. `active_bounds` names `J_lower`, `J_upper`, `S_lower`,
 `S_upper` at logarithmic distance <=1e-8. Several may activate.
 `status` is `weak_identification`, or if informative, `active_bounds` or
 `interior`. A good residual does not replace these warnings nor prove the model.
 
-The fit is rejected with `PhysicalFitError('numerical_domain')` if corner λ
+The fit is rejected with `numerical_domain` if corner λ
 ratios are not positive finite representable/distinct, if (JU/SL)tmax >1e6, or
 if λ_min tmin is not positive representable. Also if JH, k transformation or
 corner SH capacities are not representable in the public model. JL/JU >=1e-50
@@ -148,11 +145,10 @@ rounding are rejected. This conservative domain avoids interpreting underflow as
 identification; it does not intend to cover all finite IEEE numbers. Final SSE
 non-representable, infinite or positive rounding to zero produces `metric_range`.
 
-Other own codes: `unsupported_geometry`, `unsupported_units`, `invalid_bounds`,
+Other codes: `unsupported_well`, `unsupported_fit`, `invalid_bounds`,
 `invalid_window`, `invalid_pressure`, `invalid_observation`, `invalid_time`,
 `duplicate_time`, `invalid_selection`, `invalid_rate`,
-`insufficient_observations`, `history_limit`. Public geometry and balance errors
-propagate. An invalid iterable may raise standard `TypeError`.
+`insufficient_observations`, `history_limit`.
 
 ## Synthetic cases and acceptance
 
@@ -176,23 +172,20 @@ separately.
 
 ```python
 from math import exp
-from wellkit._kernels.pvt.vertical_pss import VerticalPSS
-from wellkit._kernels.pvt.physical_typecurve_fit import RateObservation
-from wellkit._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
+from wellkit import reservoir
 
-g = VerticalPSS(permeability_m2=1e-13, thickness_m=20, viscosity_pa_s=.002,
-                well_radius_m=.2, drainage_radius_m=200, skin=.5,
-                context='closed_disk_centered_single_phase_pss',
-                permeability_unit='m2', length_unit='m', viscosity_unit='Pa*s')
-j, s = g.productivity_m3_per_pa_s, 1e-6
-rows = [RateObservation(t, j*1e7*exp(-j*t/s)) for t in (500,1000,2000,3000)]
-fit = fit_productivity_storage(
-    rows, geometry=g, initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
-    productivity_bounds=(j/2, j*2), storage_bounds=(s/2, s*2),
-    fit_start_s=0, fit_stop_s=4000, pressure_unit='Pa', volume_unit='m3',
-    time_unit='s', rate_unit='m3/s', productivity_unit='m3/(Pa*s)', storage_unit='m3/Pa')
+well = reservoir.VerticalDisk(permeability_m2=1e-13, thickness_m=20, viscosity_pa_s=.002,
+                              well_radius_m=.2, drainage_radius_m=200, skin=.5)
+j, s = reservoir.productivity(well).productivity_m3_per_pa_s, 1e-6
+rows = [reservoir.RateObservation(t, j*1e7*exp(-j*t/s)) for t in (500,1000,2000,3000)]
+pressures = dict(initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7)
+fit = reservoir.fit(
+    rows, well=well, fit_start_s=0, fit_stop_s=4000, **pressures,
+    parameters=reservoir.FitProductivityAndStorage(
+        productivity_bounds_m3_per_pa_s=(j/2, j*2), storage_bounds_m3_per_pa=(s/2, s*2)))
 assert abs(fit.productivity_m3_per_pa_s/j-1) < 1e-7
 assert abs(fit.storage_m3_per_pa/s-1) < 1e-7
-state = fit.forecast([0,1000])[1]
+state = reservoir.forecast(fit.well, [0,1000], storage_m3_per_pa=fit.storage_m3_per_pa,
+                           **pressures).states[1]
 assert abs(state.cumulative_m3-fit.storage_m3_per_pa*(2e7-state.average_pressure_pa)) < 1e-10
 ```
