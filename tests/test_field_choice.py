@@ -175,3 +175,25 @@ def test_the_last_test_with_oil_is_not_an_impossible_one():
     row = _x04(field.rates_now(_table(WRONG, dry), as_of=TODAY, compute_missing_rates=True))
     assert row["status"] == "no_oil" and f"last test with oil {X04['date']}" in row["reason"]
     assert row["test_date"] == X04["date"]
+
+
+UNREADABLE = {"well": "X-04", "date": date(2025, 1, 6), "speed_rpm": float("inf")}
+ZERO = {"well": "X-04", "date": date(2025, 1, 9), "speed_rpm": 0.0}
+DRY = {"well": "X-04", "date": date(2025, 1, 7), "speed_rpm": 150.0, "oil_rate_stb_day": 0.0,
+       "water_rate_stb_day": 400.0}
+NEGATIVE = {"well": "X-04", "date": date(2025, 1, 8), "speed_rpm": 150.0, "water_rate_stb_day": -5.0}
+
+
+@pytest.mark.parametrize("more, code, liquid", [
+    ((UNREADABLE, DRY, NEGATIVE, ZERO), "invalid_tests", "invalid_tests"),
+    ((DRY, NEGATIVE, ZERO), "stopped_well", "stopped_well"),
+    ((DRY, NEGATIVE), "no_oil", "negative_value"),        # with no oil, liquid is still asked
+    ((NEGATIVE,), "negative_value", "negative_value"),
+    ((DRY,), "no_oil", "ok")])
+def test_the_reasons_to_refuse_a_well_come_in_one_order_in_every_question(more, code, liquid):
+    table = _table(*more)
+    assert {row["status"] for row in _questions(table).values()} == {code}
+    row = _x04(field.rates_now(table, as_of=TODAY, quantity="liquid_without_diluent",
+                               compute_missing_rates=True))
+    assert row["status"] == liquid
+    assert ("no_oil" in (row["notes"] or "")) is (liquid == "ok")

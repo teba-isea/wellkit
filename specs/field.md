@@ -46,6 +46,10 @@ incomplete month is seen a month late.
 - One rule chooses the test in every question (`_kernels/chosen_test.py`): the newest valid one with what
   the question needs. A rejected or impossible test gives no value, speed or last producing test. Records of one date conflict only when they differ in what it reads; then the row
   says `conflicting_tests` and shows neither. A newer test that could not serve is said in the row.
+- The state of a well is settled before the question (`_kernels/field/state.py`), and refuses in one
+  order: a row that cannot be read, stopped, no oil or oil below zero where oil is asked, an impossible
+  latest measurement. `forecast` has its own states, of months; `job_outcomes` asks of a past date and
+  refuses only for a row that cannot be read.
 - A reading gives the speed only when it is not older than the test used, and a later valid test that
   reports only a speed wins over it. A reading after a stop does not lift it; the reason says the well
   may have restarted.
