@@ -196,3 +196,15 @@ def test_a_conflict_on_a_day_that_the_job_does_not_read_does_not_refuse_it():
         monthly=pl.DataFrame([*months, *more])).rows.to_dicts()[0]
     assert ask(months[-1]) == ask(months[29]) == ask()
     assert ask(months[0])["status"] == ask(months[31])["status"] == "conflicting_records"
+
+
+def test_a_test_with_oil_below_zero_is_left_out_of_a_job_and_named():
+    alone = _job()
+    below = {"liquid_with_diluent_stb_day": 100.0, "water_rate_stb_day": 80.0,
+             "diluent_rate_stb_day": 40.0}
+    for computing in (True, False):
+        row = _job(_test(33, **below), compute_missing_rates=computing)
+        assert row["gain_oil_rate_stb_day"] == alone["gain_oil_rate_stb_day"]
+        assert row["status"] == "value_without_range" and "oil_below_zero_left_out" in row["notes"]
+        assert f"left out: in the test of {_day(33)}" in row["reason"]
+    assert "left_out" not in _job(_test(5, **below))["notes"]            # after the review

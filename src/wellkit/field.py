@@ -32,7 +32,7 @@ from ._frames import frame, optional, typed
 from ._kernels.chosen_test import ChosenTest, WellTests
 from ._kernels.decline.arps_monthly import MonthlyVolume
 from ._kernels.field.show import render
-from ._kernels.field.state import settle
+from ._kernels.field.state import measured_oil, settle
 from ._kernels.pumped_test import read_rates
 from ._kernels.quality import verdict
 from .diluent import VolumeMethod
@@ -1111,12 +1111,14 @@ def __getattr__(name):
 # ------------------------------------------------------------------ 6. job outcomes
 
 
-def _job_tests(records, compute_missing_rates: bool) -> dict:
-    """day -> its ``outcome.JobRate``, or the error it raises if read.
+def _job_tests(records, compute_missing_rates: bool) -> tuple[dict, list]:
+    """(day -> its ``outcome.JobRate``, or the error it raises if read; tests with oil below zero).
 
     The records of a day are read together, each rate and the uptime from those that state it: they
     conflict only when two state it differently."""
     valid = [test for test in records if test.valid]
+    below = [test for test in valid if (measured_oil(test) or 0) < 0]
+    valid = [test for test in valid if test not in below]
     names = ("oil_rate_stb_day", "liquid_without_diluent_stb_day", "uptime_fraction")
     read: dict = {test.date: {} for test in valid}
     for name in names:
@@ -1136,7 +1138,7 @@ def _job_tests(records, compute_missing_rates: bool) -> dict:
         except WellkitError as error:
             point_out(error, f"the test of {day}")
             made[day] = error
-    return made
+    return made, below
 
 
 # What a job lacks when its oil rates are blank: computing them may give the answer.
@@ -1144,9 +1146,12 @@ _LACKS_RATES = {"production_before_job", "oil_rates_before_job", "longer_baselin
                 "oil_rates_after_job", "days_after_job"}
 
 
-def _about_tests(made: dict, tests: tuple, result, data, reads, compute_missing_rates: bool) -> None:
-    """Say of the tests the job reads which oil rates were computed or could be."""
-    oil = _reported(tests, "oil_rate_stb_day", compute_missing_rates)
+def _about_tests(made: dict, tests: tuple, below: list, result, data, reads,
+                 compute_missing_rates: bool) -> None:
+    """Say of the tests the job reads which oil rates were computed or could be, and which test was
+    left out because its oil is below zero."""
+    oil = _reported([test for test in tests if test not in below], "oil_rate_stb_day",
+                    compute_missing_rates)
     made["computed"] = _joined(mark for found in oil.answering if reads(found.date)
                                for mark in _split(_marks(data, made["well"], found)))
     blank = [item for item in oil.could_answer if reads(item[0])]
@@ -1156,6 +1161,14 @@ def _about_tests(made: dict, tests: tuple, result, data, reads, compute_missing_
         if result.status != "known" and _LACKS_RATES & set(result.missing) \
                 and "review_window_end" not in result.missing:
             made["status"] = code
+    if left := sorted({test.date for test in below if reads(test.date)}):
+        _say(made, f"left out: in {_tests_of(left)} water and diluent are more than the liquid, so "
+             "oil is below zero", "oil_below_zero_left_out")
+
+
+def _tests_of(days: list) -> str:
+    shown = ", ".join(map(str, days[:3])) + (f" and {len(days) - 3} more" if len(days) > 3 else "")
+    return f"the test{'s' if len(days) > 1 else ''} of {shown}"
 
 
 def _other_changes(result, jobs: list, job_date: date, as_of: date) -> str:
@@ -1234,11 +1247,11 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
     months = None if monthly is None else _read_monthly(monthly, as_of)[0]
     read: dict = {}
 
-    def records_of(well: str) -> dict:
+    def records_of(well: str) -> tuple[dict, list]:
         if well not in read:
             read[well] = (_job_tests(data.sound.get(well, ()), compute_missing_rates)
                           if data is not None
-                          else _job_months(well, months.get(well, {}), rate_basis, as_of))
+                          else (_job_months(well, months.get(well, {}), rate_basis, as_of), []))
         return read[well]
 
     def reader(job: dict):
@@ -1255,7 +1268,7 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
     def rates_of(well: str, reads) -> tuple:
         """The records of a well; one that cannot be used refuses only when the job reads it."""
         made = []
-        for day, record in records_of(well).items():
+        for day, record in records_of(well)[0].items():
             if not isinstance(record, WellkitError):
                 made.append(record)
             elif reads(day):
@@ -1320,7 +1333,8 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
                 _short(made, "value_without_range",
                        "no range and no verdict: none passed its test on public data")
             if data is not None:
-                _about_tests(made, data.sound[well], result, data, reads, compute_missing_rates)
+                _about_tests(made, data.sound[well], records_of(well)[1], result, data, reads,
+                             compute_missing_rates)
             records.append(made)
     used = {"as_of": as_of, "review_days": review_days, "rate_basis": rate_basis,
             "events_given": events is not None, "compute_missing_rates": compute_missing_rates,

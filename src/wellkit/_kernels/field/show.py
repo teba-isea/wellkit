@@ -25,6 +25,7 @@ NOTES = {
     "own_well_in_range": "the range includes earlier misses of this well",
     "own_misses_left_out": "misses of this well from the date asked on were left out",
     "within_reading_error": "the change is at most twice its error: it may be noise",
+    "oil_below_zero_left_out": "a test whose oil is below zero was left out: correct it",
     "efficiency_above_one": "a test lifted more than pump constant x speed: check the constant",
     "no_pump_constant": "no pump constant: pump and efficiency are one cause, rate_per_revolution",
     "diluent_injection_changed": "the two tests place the diluent differently",
@@ -52,7 +53,7 @@ NOTES = {
 # Notes that say "do not take this row at face value"; the rest describe how it was made.
 WARNINGS = {"last_test_outside_expected_range", "last_test_not_judged",
             "later_test_skipped", "newer_test_left_out", "efficiency_above_one", "within_reading_error",
-            "no_oil", "oil_below_zero",
+            "no_oil", "oil_below_zero", "oil_below_zero_left_out",
             "gas_ratio_mismatch", "pressure_order", "negative_value", "impossible_test_left_out"}
 
 
