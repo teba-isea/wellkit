@@ -76,9 +76,8 @@ class RateNow:
 
     ``value``, ``low``, ``high`` and ``test_value`` are in STB/d for rates and psi for intake
     pressure. The central value comes from the last valid test, of ``test_date``, ``age_days`` old,
-    and the range is that of its age; ``valid_age_days`` is the same number. ``past_misses`` and
-    ``past_wells`` are what the range was made of; ``own_well_misses`` of them come from this
-    well. ``diagnostics`` holds
+    and the range is that of its age. ``past_misses`` and ``past_wells`` are what the range was
+    made of; ``own_well_misses`` of them come from this well. ``diagnostics`` holds
     ``later_test_skipped`` (a newer valid test has no usable value or speed),
     ``speed_changed`` (10 % or more since the test), ``own_well_in_range`` and
     ``own_misses_left_out`` (misses of this well that the question could not have known).
@@ -99,7 +98,6 @@ class RateNow:
     level: float
     test_date: date
     age_days: int
-    valid_age_days: int
     test_value: float
     past_misses: int
     past_wells: int
@@ -504,7 +502,7 @@ def _estimate(read: WellTests, misses, well: str, as_of: date, speed_rpm, level:
     result = RateNow(
         quantity=misses.quantity, as_of=as_of, value=value,
         low=value * exp(values[rank - 1]), high=value * exp(values[-rank]), level=level,
-        test_date=used.date, age_days=age, valid_age_days=age,
+        test_date=used.date, age_days=age,
         test_value=test_value, past_misses=len(values),
         past_wells=wells, own_well_misses=own, diagnostics=tuple(flags),
         computed_rates=used.computed)

@@ -131,7 +131,7 @@ def test_rejected_and_incomplete_tests():
     now = lt.rate_now(tests, misses=misses, well="w0", as_of=START + timedelta(75),
                       speed_rpm=100, level=0.8)
     assert now.test_value == wells["w0"][-1].liquid_without_diluent_stb_day
-    assert (now.age_days, now.valid_age_days) == (25, 25)
+    assert now.age_days == 25
     assert now.diagnostics == ("later_test_skipped", "own_well_in_range")
 
 
