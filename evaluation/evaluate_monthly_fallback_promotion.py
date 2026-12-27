@@ -3,8 +3,7 @@
 The expected codes follow the rules in specs/monthly-assumed-decline.md, worked by hand. The
 expected volumes are integrated three-segment and exponential declines and a harmonic decline in closed form.
 
-The accuracy of the forecast comes from a sealed test of Wellkit Lab, whose leases are not public:
-https://github.com/teba-isea/wellkit-lab/blob/main/research/default-test-results.md (private repository).
+The accuracy of the forecast comes from a sealed test of Wellkit Lab, whose leases are not public.
 """
 
 import json

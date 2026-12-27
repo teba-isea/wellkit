@@ -1,0 +1,254 @@
+{
+ "schema": 1,
+ "sources": {
+  "al_lami_torok_2025": "M. Al-lami and A. Torok (2025), Periodica Polytechnica Transportation Engineering 53(1) 7-15, equations 4 to 7, https://doi.org/10.3311/PPtr.37552"
+ },
+ "oracle": "Products and logarithms in 50-digit Decimal, evaluation/evaluate_changes.py. All inputs are synthetic; no published solved case of this use was found.",
+ "relative_tolerance": 1e-12,
+ "nominal": [
+  {
+   "id": "hand",
+   "before": {
+    "date": "2026-01-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 100.0,
+    "liquid_with_diluent_stb_day": 160.0,
+    "water_fraction": 0.2,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "after": {
+    "date": "2026-02-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 150.0,
+    "liquid_with_diluent_stb_day": 180.0,
+    "water_fraction": 0.4,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "expected": {
+    "before_net_stb_day": 128.0,
+    "after_net_stb_day": 108.0,
+    "effects_bbl_day": {
+     "pump_displacement": 0.0,
+     "speed": 47.73012440281808,
+     "efficiency": -33.86506220140904,
+     "water": -33.86506220140904,
+     "diluent": 0.0
+    }
+   }
+  },
+  {
+   "id": "diluent_and_uptime",
+   "before": {
+    "date": "2026-01-10",
+    "displacement_bbl_day_per_rpm": 3.0,
+    "speed_rpm": 120.0,
+    "liquid_with_diluent_stb_day": 300.0,
+    "water_fraction": 0.25,
+    "diluent_rate_stb_day": 45.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": 0.9
+   },
+   "after": {
+    "date": "2026-02-10",
+    "displacement_bbl_day_per_rpm": 3.0,
+    "speed_rpm": 110.0,
+    "liquid_with_diluent_stb_day": 250.0,
+    "water_fraction": 0.35,
+    "diluent_rate_stb_day": 40.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": 0.75
+   },
+   "expected": {
+    "before_net_stb_day": 162.0,
+    "after_net_stb_day": 91.875,
+    "effects_bbl_day": {
+     "pump_displacement": 0.0,
+     "speed": -10.75815191654388,
+     "efficiency": -11.784222121323795,
+     "water": -17.69309564489983,
+     "diluent": -7.347156279364819,
+     "downtime": -22.542374037867674
+    }
+   }
+  },
+  {
+   "id": "only_speed",
+   "before": {
+    "date": "2026-01-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 100.0,
+    "liquid_with_diluent_stb_day": 160.0,
+    "water_fraction": 0.2,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "after": {
+    "date": "2026-02-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 150.0,
+    "liquid_with_diluent_stb_day": 240.0,
+    "water_fraction": 0.2,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "expected": {
+    "before_net_stb_day": 128.0,
+    "after_net_stb_day": 192.0,
+    "effects_bbl_day": {
+     "pump_displacement": 0.0,
+     "speed": 64.0,
+     "efficiency": 0.0,
+     "water": 0.0,
+     "diluent": 0.0
+    }
+   }
+  },
+  {
+   "id": "pump_replaced",
+   "before": {
+    "date": "2026-01-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 200.0,
+    "liquid_with_diluent_stb_day": 300.0,
+    "water_fraction": 0.1,
+    "diluent_rate_stb_day": 30.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "after": {
+    "date": "2026-02-10",
+    "displacement_bbl_day_per_rpm": 3.0,
+    "speed_rpm": 150.0,
+    "liquid_with_diluent_stb_day": 330.0,
+    "water_fraction": 0.1,
+    "diluent_rate_stb_day": 30.0,
+    "diluent_injection": "below_pump",
+    "uptime_fraction": null
+   },
+   "expected": {
+    "before_net_stb_day": 240.0,
+    "after_net_stb_day": 267.0,
+    "effects_bbl_day": {
+     "pump_displacement": 102.68816363663232,
+     "speed": -72.8584115883365,
+     "efficiency": -5.691479372629587,
+     "water": 0.0,
+     "diluent": 2.861727324333765
+    }
+   }
+  },
+  {
+   "id": "diluent_above_pump",
+   "before": {
+    "date": "2026-01-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 100.0,
+    "liquid_with_diluent_stb_day": 180.0,
+    "water_fraction": 0.2,
+    "diluent_rate_stb_day": 30.0,
+    "diluent_injection": "above_pump",
+    "uptime_fraction": null
+   },
+   "after": {
+    "date": "2026-02-10",
+    "displacement_bbl_day_per_rpm": 2.0,
+    "speed_rpm": 120.0,
+    "liquid_with_diluent_stb_day": 240.0,
+    "water_fraction": 0.3,
+    "diluent_rate_stb_day": 60.0,
+    "diluent_injection": "above_pump",
+    "uptime_fraction": null
+   },
+   "expected": {
+    "before_net_stb_day": 114.0,
+    "after_net_stb_day": 108.0,
+    "effects_bbl_day": {
+     "pump_displacement": 0.0,
+     "speed": 20.232764234272405,
+     "efficiency": 0.0,
+     "water": -26.232764234272405,
+     "diluent": 0.0
+    }
+   }
+  }
+ ],
+ "base": {
+  "before": {
+   "date": "2026-01-10",
+   "displacement_bbl_day_per_rpm": 2.0,
+   "speed_rpm": 100.0,
+   "liquid_with_diluent_stb_day": 160.0,
+   "water_fraction": 0.2,
+   "diluent_rate_stb_day": 20.0,
+   "diluent_injection": "below_pump",
+   "uptime_fraction": null
+  },
+  "after": {
+   "date": "2026-02-10",
+   "displacement_bbl_day_per_rpm": 2.0,
+   "speed_rpm": 110.0,
+   "liquid_with_diluent_stb_day": 170.0,
+   "water_fraction": 0.25,
+   "diluent_rate_stb_day": 20.0,
+   "diluent_injection": "below_pump",
+   "uptime_fraction": null
+  }
+ },
+ "rejections": [
+  {
+   "id": "after",
+   "after_changes": {
+    "water_fraction": 1.0
+   },
+   "code": "no_net_crude",
+   "field": "after"
+  },
+  {
+   "id": "diluent_equals_water_free",
+   "after_changes": {
+    "diluent_rate_stb_day": 127.5
+   },
+   "code": "no_net_crude",
+   "field": "after"
+  },
+
+  {
+   "id": "same_day",
+   "after_changes": {
+    "date": "2026-01-10"
+   },
+   "code": "dates_out_of_order",
+   "field": "after.date"
+  },
+  {
+   "id": "one_uptime",
+   "after_changes": {
+    "uptime_fraction": 0.9
+   },
+   "code": "unknown_uptime",
+   "field": "before.uptime_fraction"
+  },
+  {
+   "id": "unknown_injection",
+   "after_changes": {
+    "diluent_injection": "bottom"
+   },
+   "code": "invalid_option",
+   "field": "after.diluent_injection"
+  },
+  {
+   "id": "stopped_pump",
+   "after_changes": {
+    "speed_rpm": 0.0
+   },
+   "code": "invalid_speed",
+   "field": "after.speed_rpm"
+  }
+ ]
+}

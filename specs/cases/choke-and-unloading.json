@@ -1,0 +1,102 @@
+{
+ "source": "Dabiri, M.-S. and others (2024), Scientific Reports 14, doi:10.1038/s41598-024-54010-2, supplementary table (CC BY 4.0); every 23rd row within 40 % is kept, so these rows illustrate and do not measure the error",
+ "oracle": "Ros as q = (p - 14.65) d^2/(17.4 R^0.5) in Decimal, p the table's pressure read as psia",
+ "published_choke_tests": [
+  {
+   "no": 1,
+   "gas_liquid_ratio_scf_stb": 69.0,
+   "choke_size_64ths": 58.88,
+   "measured_stb_day": 25878.0,
+   "ros_stb_day": 18453.798200837537,
+   "pressure_psia": 784.0
+  },
+  {
+   "no": 24,
+   "gas_liquid_ratio_scf_stb": 121.0,
+   "choke_size_64ths": 64.0,
+   "measured_stb_day": 17700.0,
+   "ros_stb_day": 13575.222570532915,
+   "pressure_psia": 649.0
+  },
+  {
+   "no": 47,
+   "gas_liquid_ratio_scf_stb": 853.0,
+   "choke_size_64ths": 64.0,
+   "measured_stb_day": 14446.0,
+   "ros_stb_day": 12374.953548986756,
+   "pressure_psia": 1550.0
+  },
+  {
+   "no": 70,
+   "gas_liquid_ratio_scf_stb": 133.0,
+   "choke_size_64ths": 64.0,
+   "measured_stb_day": 11800.0,
+   "ros_stb_day": 9090.469956915596,
+   "pressure_psia": 460.0
+  },
+  {
+   "no": 93,
+   "gas_liquid_ratio_scf_stb": 1117.0,
+   "choke_size_64ths": 80.0,
+   "measured_stb_day": 13315.0,
+   "ros_stb_day": 13210.28039833828,
+   "pressure_psia": 1215.0
+  },
+  {
+   "no": 116,
+   "gas_liquid_ratio_scf_stb": 2010.9,
+   "choke_size_64ths": 48.0,
+   "measured_stb_day": 9499.6,
+   "ros_stb_day": 8578.995650127938,
+   "pressure_psia": 2920.0
+  },
+  {
+   "no": 139,
+   "gas_liquid_ratio_scf_stb": 201.0,
+   "choke_size_64ths": 64.0,
+   "measured_stb_day": 9700.0,
+   "ros_stb_day": 8208.186384471053,
+   "pressure_psia": 509.0
+  },
+  {
+   "no": 162,
+   "gas_liquid_ratio_scf_stb": 1665.0,
+   "choke_size_64ths": 64.0,
+   "measured_stb_day": 11457.3,
+   "ros_stb_day": 11874.704320337718,
+   "pressure_psia": 2073.0
+  },
+  {
+   "no": 185,
+   "gas_liquid_ratio_scf_stb": 1048.9,
+   "choke_size_64ths": 36.0,
+   "measured_stb_day": 7165.8,
+   "ros_stb_day": 6279.2392795642,
+   "pressure_psia": 2745.0
+  },
+  {
+   "no": 208,
+   "gas_liquid_ratio_scf_stb": 125.0,
+   "choke_size_64ths": 51.2,
+   "measured_stb_day": 8910.0,
+   "ros_stb_day": 7887.716446188049,
+   "pressure_psia": 600.0
+  },
+  {
+   "no": 231,
+   "gas_liquid_ratio_scf_stb": 1040.0,
+   "choke_size_64ths": 47.0,
+   "measured_stb_day": 9280.0,
+   "ros_stb_day": 9390.352807795714,
+   "pressure_psia": 2400.0
+  },
+  {
+   "no": 254,
+   "gas_liquid_ratio_scf_stb": 1816.4,
+   "choke_size_64ths": 68.0,
+   "measured_stb_day": 10180.3,
+   "ros_stb_day": 11319.394603757217,
+   "pressure_psia": 1830.0
+  }
+ ]
+}

@@ -8,7 +8,7 @@ Units are in the names. Depths are true vertical below a datum you name. Pressur
 
 - `FluidLevel` holds one dated survey: level, datum, casing pressure and basis, atmosphere and, optionally, tubing pressure. Tubing pressure is reported back and enters no calculation.
 - `AnnulusGas(gas_specific_gravity=, surface_temperature_f=, deep_temperature_f=, deep_temperature_tvd_ft=)` is the gas above the liquid. You supply all four. Without them the call is refused: no gravity or temperature is assumed. `co2_h2s_n2_mole_fraction=` is optional: the sum of CO2, H2S and nitrogen. It changes no number and opens the range for lean gas below.
-- `annulus_pressure(level, gas=, depth_tvd_ft=, intake_tvd_ft=, oil_gradient_psi_per_ft=, effective_oil_fraction=, gradient_below_intake_psi_per_ft=None)` returns `AnnulusPressure`. `diagnostics` holds `level_below_intake` when the liquid level is deeper than the pump intake. The number does not change. A pump cannot hold the level below its own intake for long, so this often means that a measured depth was given as a vertical one: in a deviated well, convert both with the same survey. Gas rising through the annular liquid lightens it: you declare the fraction, and 1 means no gas. `gas_free_pressure_psia` shows what the same level would give without gas.
+- `annulus_pressure(level, gas=, depth_tvd_ft=, intake_tvd_ft=, oil_gradient_psi_per_ft=, effective_oil_fraction=, gradient_below_intake_psi_per_ft=None)` returns `AnnulusPressure`. `diagnostics` holds `level_below_intake` when the liquid level is deeper than the pump intake. The number does not change. A pump cannot hold the level below its own intake for long, so this often means that a measured depth was given as a vertical one: in a deviated well, convert both with the same survey, with [`survey.positions`](survey.md). If both are measured depths nothing is flagged. Gas rising through the annular liquid lightens it: you declare the fraction, and 1 means no gas. `gas_free_pressure_psia` shows what the same level would give without gas.
 - `annulus_pressure_two_levels(first, second, gas=, depth_tvd_ft=, intake_tvd_ft=, gradient_below_intake_psi_per_ft=None)` measures the gaseous gradient from two stabilized levels and returns `TwoLevelPressure`, with the change of pressure per foot of each level. Prefer it when gas is significant and the two levels are far apart: close levels amplify survey error.
 
 ### The gas column
@@ -119,3 +119,9 @@ A rate error passes one to one. A pressure error matters more as the drawdown ge
 ## Rejections
 
 Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. The codes are listed in the [specification](../../specs/well-inflow.md#rejections).
+
+## `static_gas_column`
+
+Bottom pressure of a shut-in gas well, or of dry gas in an annulus without liquid, up to 5000 psia: `static_gas_column(surface_pressure_psia=2000, gas_specific_gravity=0.65, surface_temperature_degf=80, bottom_temperature_degf=180, depth_tvd_ft=8000)`. Dry sweet gas only. The largest error against a reference equation of state ran from 0.5 % (lean gas) to 2.9 % (gravity 0.81), and 7.5 % where `may_condense` ([spec](../../specs/static-gas-column.md)).
+
+`calibrate_inflow` may be called without the three uncertainties (all or none): no range is given and `diagnostics` says so.

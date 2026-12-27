@@ -521,5 +521,13 @@
     ]
    }
   ]
- }
+ },
+  "surface_efficiency": {
+    "note": "Hand-worked: 4 bbl/d/rpm x 150 rpm = 600 bbl/d; 390 - 90 = 300 STB/d; 300/600 = 0.5; 390/600 = 0.65.",
+    "inputs": {"displacement_bbl_day_per_rpm": 4, "speed_rpm": 150, "liquid_with_diluent_stb_day": 390, "diluent_rate_stb_day": 90},
+    "cases": [
+      {"diluent_injection": "above_pump", "pumped_liquid_stb_day": 300, "surface_efficiency": 0.5},
+      {"diluent_injection": "below_pump", "pumped_liquid_stb_day": 390, "surface_efficiency": 0.65}
+    ]
+  }
 }

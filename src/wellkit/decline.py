@@ -21,6 +21,7 @@ from ._kernels.decline import classic_rate_time_refinement as _refinement
 from ._kernels.decline import conventions as _conventions
 from ._kernels.decline import forecast_limits as _limits
 from ._kernels.decline import monthly_rate as _monthly_rate
+from ._kernels.decline import non_arps_rate as _non_arps_rate
 from ._kernels.decline import rate_curve_comparison as _rate_curve_comparison
 from ._kernels.decline import rate_time_window as _windowed
 from ._kernels.decline import transformed_rate as _transformed_rate
@@ -48,9 +49,13 @@ from ._kernels.decline.historical_rate_window import (
     HistoricalRateAttempt, HistoricalRateObservation,
 )
 from ._kernels.decline.monthly_rate import IntervalRateFit, IntervalRateObservation, MonthlyRateFit
+from ._kernels.decline.non_arps_options import (
+    DuongFitOptions, NonArpsRateOptions as _NonArpsRateOptions, PLEFitOptions, SEPDFitOptions,
+)
 from ._kernels.decline.ple import PLE
 from ._kernels.decline.rate_curve_comparison import (
     ArpsRateCandidate,
+    DeclineRateCandidate,
     RateEvaluationMonth,
     RateCurveOutcome,
     RateCurveComparison,
@@ -72,6 +77,9 @@ from ._kernels.decline.transformed_rate import (
 from ._kernels.pvt import fetkovich_late as _late
 from ._kernels.pvt import fetkovich_late_free_b as _late_free_b
 from ._kernels.pvt.fetkovich_late import LateBDF, late_from_match
+from ._kernels.pvt.fetkovich_records import (
+    Estimate, FetkovichFit, FetkovichReservoir, FetkovichStem,
+)
 from ._kernels.series.calendar import Period
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._removed import refuses_removed_arguments as _refuses_removed_arguments
@@ -81,7 +89,7 @@ from ._boundary import public as _public
 __stability__ = "stable"
 
 __all__ = [
-    "ArpsRateCandidate",
+    "ArpsRateCandidate", "DeclineRateCandidate", "DuongFitOptions", "SEPDFitOptions", "PLEFitOptions",
     "ComparisonFailure",
     "ErrorMeasures",
     "RateCurveComparison",
@@ -94,6 +102,7 @@ __all__ = [
     "fit_interval_rate",
     "PLE", "SEPD", "Arps", "ArpsDiagnostics", "ArpsProfile", "ArpsSegment",
     "CumulativePoint", "CumulativeTimeFit", "CumulativeTimePoint", "Duong",
+    "Estimate", "FetkovichFit", "FetkovichReservoir", "FetkovichStem", "fit_fetkovich",
     "EURScenario", "EURSensitivity", "Exponential", "ForecastRow", "FreeB",
     "FreeBEvidence", "FreeBLateFit", "FreeBRateTimeFit",
     "FreeBMonthlyFit", "HistoricalRateAttempt", "HistoricalRateObservation",
@@ -120,7 +129,7 @@ for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeF
                 SegmentedTHM, THMExponentialTerminal, THMHyperbolicTerminal,
                 FreeBEvidence, RateTimeResidualFit, TargetEUR, WindowedRateTimeFit, convert_decline, fit_cumulative_time,
                 solve_target_eur,
-                ArpsRateCandidate,
+                ArpsRateCandidate, DeclineRateCandidate, DuongFitOptions, SEPDFitOptions, PLEFitOptions,
                 ComparisonFailure,
                 ErrorMeasures,
                 RateCurveComparison,
@@ -128,26 +137,28 @@ for _record in (Arps, ArpsDiagnostics, ArpsProfile, ArpsSegment, CumulativeTimeF
                 RateCurveOutcome,
                 RateEvaluationMonth,
                 TransformedRateOptions,
-                TransformedRateTrial):
+                TransformedRateTrial,
+                Estimate, FetkovichFit, FetkovichReservoir, FetkovichStem):
     _record.__module__ = __name__
 
 
 @_refuses_removed_arguments("decline.fit_monthly_rate_window")
 def fit_monthly_rate_window(
     reports, *, history_start: date, cutoff: date,
-    options: RateTimeOptions | TransformedRateOptions, b: float | None = None,
+    options: RateTimeOptions | TransformedRateOptions | _NonArpsRateOptions, b: float | None = None,
     b_bounds: tuple[float, float] | None = None,
     start: date | None = None, stop: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
     as_of: date | None = None,
 ) -> MonthlyRateFit:
-    """Fit Arps to monthly active rates at calendar midpoints, as released by cutoff.
+    """Fit a decline curve to monthly active rates at calendar midpoints.
 
     The curve is anchored at history_start. ``start`` and ``stop`` keep the months
     in [start, stop). ``weights`` are (month, weight) pairs, one per usable month in
     the window. RateTimeOptions fits rates and takes ``b`` or ``b_bounds``;
     TransformedRateOptions fits transformed rates and takes ``b``. ``"soft_l1"`` needs a
-    declared ``b``.
+    declared ``b`` with Arps. DuongFitOptions, SEPDFitOptions and
+    PLEFitOptions declare their own bounds and support both losses.
 
     ``as_of``, on or after cutoff, is the last release date to use, and cutoff
     without it. Reports loaded in bulk need it: they carry the date of the load,
@@ -179,7 +190,7 @@ def fit_interval_rate(
 @_refuses_removed_arguments("decline.compare_monthly_rate_curves")
 def compare_monthly_rate_curves(
     reports, *, history_start: date, test_start: date, test_stop: date,
-    candidates: Iterable[ArpsRateCandidate],
+    candidates: Iterable[ArpsRateCandidate | DeclineRateCandidate],
     test_weights: Iterable[tuple[date, float]] | None = None, start: date | None = None,
     weights: Iterable[tuple[date, float]] | None = None,
     as_of: date | None = None,
@@ -191,7 +202,7 @@ def compare_monthly_rate_curves(
     ``weights`` are shared by all of them. Errors use the months in
     [test_start, test_stop) as reported by test_stop. ``test_weights`` are
     (month, weight) pairs, one per usable test month; None weighs every month 1.
-    Curves are not ranked. ``wellkit_preview.decline`` compares a Duong fit on the same months.
+    Curves are not ranked.
 
     ``as_of``, on or after test_stop, is one last release date for the fits and
     the errors: use it with reports loaded in bulk. The fits then see revisions
@@ -595,15 +606,17 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
                   b: float | None = None,
                   b_bounds: tuple[float, float] | None = None
                   ) -> RateTimeFit | RateTimeResidualFit:
-    """Fit Arps q0, D and b to dated instantaneous rates; the curve is anchored at origin.
+    """Fit a decline curve to dated instantaneous rates on a clock starting at origin.
 
     ``start`` and ``stop`` keep the points in [start, stop). With RateTimeFixedB or
     RateTimeFreeB the result is a RateTimeFit. With RateTimeOptions the fit is least
     squares on rates, takes ``b`` or ``b_bounds`` and optional ``weights`` as
-    (date, weight) pairs, and returns a RateTimeResidualFit. ``"soft_l1"`` needs a declared ``b``.
+    (date, weight) pairs, and returns a RateTimeResidualFit. DuongFitOptions,
+    SEPDFitOptions and PLEFitOptions use the same rate objective and weights.
+    ``"soft_l1"`` needs a declared ``b`` with Arps.
     """
     kind = type(spec)
-    if kind is RateTimeOptions:
+    if kind is RateTimeOptions or kind in _non_arps_rate.OPTIONS:
         rows = _points_in_window(points, start, stop)
         if type(origin) is not date:
             raise WellkitError("origin must be datetime.date without time", code="invalid_date",
@@ -612,8 +625,12 @@ def fit_rate_time(points, spec, *, origin: date, start: date | None = None,
             if point.at < origin:
                 raise WellkitError(f"points[{index}] is dated {point.at}, before origin {origin}",
                                    code="time_before_anchor", field=f"points[{index}]")
+        samples = [(index, point.at, point.rate_bbl_day) for index, point in rows]
+        if kind in _non_arps_rate.OPTIONS:
+            return _non_arps_rate.fit_dated(samples, origin=origin, options=spec, start=start,
+                                           stop=stop, weights=weights, b=b, b_bounds=b_bounds)
         return _windowed.fit_record(
-            [(index, point.at, point.rate_bbl_day) for index, point in rows],
+            samples,
             anchor=origin, start=start, stop=stop, b=b, b_bounds=b_bounds, options=spec,
             weights=weights)
     if kind is RateTimeFixedB or kind is RateTimeFreeB:
@@ -747,6 +764,29 @@ def fit_late(points, spec, *, origin: date, bdf_since: date, bdf_until: date,
                             evidence)
     raise WellkitError(f"spec must be RateTimeFixedB or LateFreeB, got {kind.__name__}",
                        code='invalid_model', field="spec")
+
+
+def fit_fetkovich(points: Iterable[RatePoint], *, origin: date,
+                  cumulative: Iterable[tuple[date, float]] | None = None,
+                  reservoir: FetkovichReservoir | None = None,
+                  rate_noise_fraction: float = 0.02) -> FetkovichFit:
+    """Match dated rates to the Fetkovich type curves, transient and depletion together.
+
+    ``origin`` is the start of production at constant bottomhole pressure; ``points`` are
+    instantaneous rates and ``cumulative`` (date, bbl from origin) pairs. What the data do not
+    determine is None and named in ``undetermined``.
+    """
+    rows = []
+    for index, point in enumerate(_iterable(points, "points", code="invalid_observation")):
+        if type(point) is not RatePoint:
+            raise WellkitError(f"points must be RatePoint records, but points[{index}] is {shown(point)}",
+                               code="invalid_observation", field=f"points[{index}]")
+        rows.append((point.at, point.rate_bbl_day))
+    from ._kernels.pvt import fetkovich_match as _fetkovich
+
+    return _fetkovich.fit_fetkovich(
+        rows, origin=origin, cumulative=cumulative, reservoir=reservoir,
+        rate_noise_fraction=rate_noise_fraction)
 
 
 @dataclass(frozen=True, kw_only=True)

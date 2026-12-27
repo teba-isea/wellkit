@@ -33,6 +33,10 @@ MOVED = (
                                      "fit_monthly_rate_duong")),
     "fluids.HeavyOilState", "fluids.heavy_oil",
     *(f"pcp.{name}" for name in ("CurveBalance", "OperatingCheck", "ReadingEffect", "operating_check")),
+    *(f"pcp.{name}" for name in (
+        "DatedSpeedTest", "ExcludedSpeedPair", "LimitCheck", "PastSpeedChange", "SpeedCalibration",
+        "SpeedChange", "SpeedChangePairs", "SpeedTest", "calibrate_speed_change",
+        "pair_speed_changes", "speed_change", "speed_test")),
     *(f"production_clock.{name}" for name in ("HistoryEstimate", "HistoryInterpolation", "InterpolatedHistoryRow",
                                               "interpolate_monthly_history")),
     "sweep.Anisotropic",
@@ -61,6 +65,13 @@ NAMES = {
     "decline.RansacControls": _SOFT_L1,
     **dict.fromkeys(("reservoir.HorizontalAnisotropic", "reservoir.HorizontalIsotropic",
                      "reservoir.HorizontalPartial"), "reservoir.HorizontalWell"),
+}
+
+# Removed with nothing to use instead: full name -> the whole refusal.
+GONE = {
+    "field.speed_change": "wellkit.field.speed_change was removed and has no replacement: "
+        "wellkit_preview, the separate wellkit-preview package, has no field question for it, only "
+        "the one-well functions of wellkit_preview.pcp",
 }
 
 # Full name of a function or record -> {argument or field: its replacement}.
@@ -108,6 +119,8 @@ def refuse_removed_name(name: object) -> None:
         raise WellkitError(_moved(name), code="removed_api")
     if type(name) is str and name in NAMES:
         raise removed(name, NAMES[name])
+    if type(name) is str and name in GONE:
+        raise WellkitError(GONE[name], code="removed_api")
 
 
 def without_removed_arguments(owner: str, given: dict[str, Any], read: Callable[[Any], Any] = lambda value: value,
@@ -142,6 +155,8 @@ def refuse_removed_attribute(module: str, name: str) -> NoReturn:
         raise ImportError(_moved(full), name=module)
     if full in NAMES:
         raise ImportError(f"wellkit.{full} was removed. Use {NAMES[full]}", name=module)
+    if full in GONE:
+        raise ImportError(GONE[full], name=module)
     raise AttributeError(f"module {module!r} has no attribute {name!r}")
 
 
@@ -174,10 +189,10 @@ def refuse_removed_method(method: object) -> None:
 
 
 def refuse_removed_record(name: str, values: dict[str, Any]) -> None:
-    """Refuse a saved record that only a removed option could have written."""
+    """Refuse a record that only a removed option could have written. A request may omit the method."""
     if name == "decline.RateTimeOptions":
-        refuse_ransac(values["method"])
+        refuse_ransac(values.get("method"))
     elif name == "production.MonthlyFallbackForecast":
-        refuse_removed_method(values["method"])
+        refuse_removed_method(values.get("method"))
     elif "options" in values and "b_bounds" in values:
         refuse_soft_free_b(values["options"], values["b_bounds"])

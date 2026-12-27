@@ -113,14 +113,14 @@ def rejected(function, field, code="invalid_domain", **arguments):
 
 
 def test_gravity_limits_are_the_published_data():
-    for gravity in (0.57, 1.68):
+    for gravity in (0.553, 1.68):
         fluids.gas_pseudocritical_mccain(gas_specific_gravity=gravity)
-    for gravity in (nextafter(0.57, 0), nextafter(1.68, 2)):
+    for gravity in (nextafter(0.553, 0), nextafter(1.68, 2)):
         for function, arguments in ((fluids.gas_pseudocritical_mccain, {}),
                                     (fluids.gas_from_gravity, GAS)):
             message = rejected(function, "gas_specific_gravity",
                                **dict(arguments, gas_specific_gravity=gravity))
-            assert "from 0.57 to 1.68" in message
+            assert "from 0.553 to 1.68" in message
 
 
 @pytest.mark.parametrize("gravity, has_viscosity", [
@@ -166,18 +166,15 @@ def test_every_limit_that_is_out_is_named():
 
 
 def test_lower_pressure_edge_of_the_viscosity_data():
-    # Ppr >= 0.2 needs more than 100 psia at every Sutton gravity, so the public
-    # function refuses first and this edge is only visible on the private kernel.
     arguments = dict(temperature_rankine=660, molar_mass_g_mol=20, density_g_cm3=0.005,
                      dry_sweet_hydrocarbon_gas=True)
     assert viscosity_lee1966(pressure_psia=100, **arguments) > 0
     with pytest.raises(WellkitError):
         viscosity_lee1966(pressure_psia=nextafter(100, 0), **arguments)
-    for gravity in (0.57, 1.68):
-        message = rejected(fluids.gas_from_gravity, "pressure_reduced",
-                           gas_specific_gravity=gravity, pressure_psia=100, temperature_f=200)
-        assert "the pressure 100 over the pseudocritical pressure" in message
-        assert "psia" not in message
+    below = fluids.gas_from_gravity(gas_specific_gravity=0.7, pressure_psia=99,
+                                    temperature_f=200)
+    assert below.viscosity_cp is None
+    assert "pressure_psia = 99" in below.viscosity_unavailable_reason
 
 
 def test_gas_state_without_viscosity_survives_routes_and_serves_as_volume_factor():

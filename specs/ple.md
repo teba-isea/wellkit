@@ -8,8 +8,9 @@ the retained date restrictions are listed in the
 ## Status and scope
 
 Completes «PLE forecast (power-law exponential).» in the parameter and
-evaluation domain declared here: rate and monthly integral, without fitting or
-automatic selection. It does not implement EUR, economic cutoff or piecewise
+evaluation domain declared here: rate and monthly integral. This contract does no
+fitting or automatic selection; the [rate-fit specification](non-arps-rate-fits.md)
+covers estimating the parameters. It does not implement EUR, economic cutoff or piecewise
 transition. It does not modify Arps, Duong, SEPD, TODO or shared files. Standard
 library, without legacy or vendor code/data and no new dependencies.
 

@@ -73,7 +73,7 @@
     {
       "id": "low-pressure",
       "inputs": {
-        "pressure_reduced": 0.19,
+        "pressure_reduced": 0,
         "temperature_reduced": 1.6,
         "dry_hydrocarbon_gas": true
       },

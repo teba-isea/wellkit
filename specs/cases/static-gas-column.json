@@ -1,0 +1,122 @@
+{
+ "oracle": "CoolProp HEOS (MIT) density of the mixture, integrated over depth with 200 Runge-Kutta steps by the script that built this file",
+ "states": [
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "surface_pressure_psia": 2000,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 180,
+   "depth_tvd_ft": 8000,
+   "bottom_reference_psia": 2348.8
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "surface_pressure_psia": 300,
+   "surface_temperature_degf": 60,
+   "bottom_temperature_degf": 60,
+   "depth_tvd_ft": 3000,
+   "bottom_reference_psia": 319.35
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "surface_pressure_psia": 1000,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 200,
+   "depth_tvd_ft": 8000,
+   "bottom_reference_psia": 1175.98
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "surface_pressure_psia": 4000,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 220,
+   "depth_tvd_ft": 10000,
+   "bottom_reference_psia": 4845.57
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "surface_pressure_psia": 600,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 160,
+   "depth_tvd_ft": 6000,
+   "bottom_reference_psia": 696.03
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "surface_pressure_psia": 2000,
+   "surface_temperature_degf": 100,
+   "bottom_temperature_degf": 240,
+   "depth_tvd_ft": 9000,
+   "bottom_reference_psia": 2505.96
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "surface_pressure_psia": 600,
+   "surface_temperature_degf": 100,
+   "bottom_temperature_degf": 200,
+   "depth_tvd_ft": 7000,
+   "bottom_reference_psia": 731.67
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "surface_pressure_psia": 1500,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 100,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 2214.1
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "surface_pressure_psia": 1000,
+   "surface_temperature_degf": 100,
+   "bottom_temperature_degf": 100,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 1603.1
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "surface_pressure_psia": 1500,
+   "surface_temperature_degf": 60,
+   "bottom_temperature_degf": 60,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 2826.7
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "surface_pressure_psia": 1500,
+   "surface_temperature_degf": 60,
+   "bottom_temperature_degf": 60,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 2362.2
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "surface_pressure_psia": 2000,
+   "surface_temperature_degf": 80,
+   "bottom_temperature_degf": 80,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 3013.1
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "surface_pressure_psia": 2000,
+   "surface_temperature_degf": 150,
+   "bottom_temperature_degf": 150,
+   "depth_tvd_ft": 12000,
+   "bottom_reference_psia": 3013.4
+  }
+ ]
+}

@@ -12,6 +12,10 @@ from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on
 from ._least_squares import dependencies, solve
 from .arps_general import Arps, _rate_at_scaled_age
 from .arps_monthly import _finite_number
+from .duong import Duong
+from .non_arps_options import NonArpsRateOptions
+from .ple import PLE
+from .sepd import SEPD
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -51,16 +55,17 @@ class WindowedRateTimeFit:
 
 @dataclass(frozen=True)
 class RateTimeResidualFit:
-    """Result of ``fit_rate_time`` with RateTimeOptions.
+    """Result of ``fit_rate_time`` with a rate residual objective.
 
-    ``model`` is None unless ``status`` is ``"solved"`` (fixed b) or ``"converged"``
-    (free b). ``selected_indices`` are positions in ``points`` inside the window;
+    Arps returns a model on ``"solved"`` (fixed b) or ``"converged"`` (free b).
+    Duong, SEPD and PLE retain the curve when they flag parameter uncertainty
+    or bound contact. ``selected_indices`` are positions in ``points`` inside the window;
     predictions, residuals and weights follow that order. With free b, ``free_b``
     holds the candidate parameters and the interval of b.
     """
 
     status: str
-    model: Arps | None
+    model: Arps | Duong | SEPD | PLE | None
     objective: str
     loss: float
     active_constraints: tuple[str, ...]
@@ -68,14 +73,14 @@ class RateTimeResidualFit:
     start: date | None
     stop: date | None
     b_bounds: tuple[float, float] | None
-    options: RateTimeOptions
+    options: RateTimeOptions | NonArpsRateOptions
     weights: tuple[float, ...] | None
     selected_indices: tuple[int, ...]
     fit_indices: tuple[int, ...]
     predicted_rates_bbl_day: tuple[float, ...]
     residuals_bbl_day: tuple[float, ...]
     rmse_bbl_day: float
-    r_squared: float
+    r_squared: float | None
     solver_status: int
     nfev: int
     free_b: FreeBEvidence | None

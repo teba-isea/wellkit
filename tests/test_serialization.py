@@ -1,8 +1,9 @@
+import importlib
 """Exercise the installed codec against all public stable record types."""
 
 import inspect
 import json
-from dataclasses import fields, is_dataclass
+from dataclasses import MISSING, fields, is_dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -16,13 +17,16 @@ from wellkit import (fluids,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
     statistical_decline as sd, to_dict, typewell as t,
 )
+from wellkit import call, serialize as codec
 from wellkit._registry import OPERATIONS
 from wellkit.serialize import _export
 from wellkit import (
-    diagnostics, diluent, patterns as pt, pcp, spatial as sp, sweep as sw, tubing, waterflood, well,
+    changes, diagnostics, diluent, patterns as pt, pcp, quality, rods, spatial as sp, survey, sweep as sw, tubing,
+    viscosity, waterflood, well, diluent_plan, well_allocation as wa, gas_deliverability as gd, heavy_oil,
+    pump_choice, relative_permeability, finite_aquifer, last_test, pumped_test, forecast_range,
 )
 
-from .test_call import REQUESTS
+from .test_call import CHANGE_ERRORS, REQUESTS, _wire
 
 START = date(2024, 1, 1)
 END = date(2024, 2, 1)
@@ -161,9 +165,19 @@ HORIZONTAL = reservoir.HorizontalWell(
     permeability_x_m2=1e-13, permeability_y_m2=2e-13, permeability_z_m2=1e-14, viscosity_pa_s=0.001,
     box_x_m=800, box_y_m=600, thickness_m=20, well_length_m=400, well_radius_m=0.1, well_x_m=350,
     well_y_m=280, well_z_m=8)
+DUONG_OPTIONS = d.DuongFitOptions(
+    anchor=END, rate_bounds_bbl_day=(1, 100), a_bounds=(0.1, 5), m_bounds=(1.1, 2),
+)
 SAMPLES = (
     DISK, SLABS, FRACTURED, HORIZONTAL,
     PRIMARY_CURVE, CONTINUOUS, RATIO_FIT, PROJECTED,
+    DUONG_OPTIONS,
+    d.SEPDFitOptions(rate_bounds_bbl_day=(1, 100), tau_bounds_days=(1, 100), n_bounds=(0.1, 1)),
+    d.PLEFitOptions(
+        rate_bounds_bbl_day=(1, 100), d_hat_bounds_per_day_n=(0, 0.2),
+        d_infinity_bounds_per_day=(0, 0.01), n_bounds=(0.1, 1),
+    ),
+    d.DeclineRateCandidate(label="Duong", options=DUONG_OPTIONS),
     fluids.FreeGasVolumeFactor(formation_volume_factor_rb_scf=0.0012, pressure_psia=2000,
                                temperature_f=220),
     fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.65),
@@ -310,12 +324,47 @@ _NET_CRUDE = diluent.net_crude(**REQUESTS["diluent.net_crude"])
 _BLEND_VISCOSITY = diluent.blend_viscosity(**REQUESTS["diluent.blend_viscosity"])
 _VISCOSITY_DOSE = diluent.diluent_for_viscosity(**REQUESTS["diluent.diluent_for_viscosity"])
 _FLOOD = waterflood.linear_waterflood(**REQUESTS["waterflood.linear_waterflood"])
+_HEAVY_OIL = heavy_oil.state(**REQUESTS["heavy_oil.state"])
+_SOLUBILITY = heavy_oil.solubility(**REQUESTS["heavy_oil.solubility"])
+_PERMEABILITY_FIT = relative_permeability.fit_curve(**REQUESTS["relative_permeability.fit_curve"])
+_VISCOSITY_AT = viscosity.viscosity_at(**REQUESTS["viscosity.viscosity_at"])
+_FETKOVICH = finite_aquifer.fetkovich_influx(**REQUESTS["finite_aquifer.fetkovich_influx"])
+_CARTER_TRACY = finite_aquifer.carter_tracy_influx(**REQUESTS["finite_aquifer.carter_tracy_influx"])
 _AVAILABILITY = clock.MonthlyAvailability(START, 0.5)
 _OUTAGE = clock.Interruption(START, END)
+_ROD_TORQUE = rods.rod_torque(**REQUESTS["rods.rod_torque"])
+_GAS_C = gd.fit_back_pressure(**REQUESTS["gas_deliverability.fit_back_pressure"])
+_GAS_PSI = REQUESTS["gas_deliverability.rate_at_pseudo_pressure"]["fit"]
+SAMPLES += (_GAS_C, _GAS_PSI, _GAS_C.points[0], _GAS_PSI.points[0],
+            gd.rate_at_pressure(**REQUESTS["gas_deliverability.rate_at_pressure"]))
+SAMPLES += (REQUESTS["rods.rod_torque"]["sections"][0], _ROD_TORQUE, _ROD_TORQUE.sections[0],
+            rods.rod_stress(**REQUESTS["rods.rod_stress"]),
+            rods.torque_margin(**REQUESTS["rods.torque_margin"]))
+_POSITIONS = survey.positions(**REQUESTS["survey.positions"])
+_DOGLEGS = survey.doglegs(**REQUESTS["survey.doglegs"])
+_CONTACT = survey.rod_contact(**REQUESTS["survey.rod_contact"])
+_WELL_SURVEY = REQUESTS["survey.doglegs"]["survey"]
+_STEM_DAY = date(2024, 2, 1)
+_TYPE_CURVE = d.FetkovichReservoir(
+    thickness_ft=100, porosity=.2, viscosity_cp=1, total_compressibility_per_psi=2e-5,
+    formation_volume_factor_rb_stb=1.5, initial_pressure_psia=4000, bottomhole_pressure_psia=1000,
+    wellbore_radius_ft=.25, water_saturation=.2)
+SAMPLES += (_TYPE_CURVE, d.FetkovichStem(100, .5), d.Estimate(None, 1.0, 5.0), d.fit_fetkovich(
+    [d.RatePoint(_STEM_DAY + timedelta(t), 100.0 / t) for t in range(1, 9)], origin=_STEM_DAY))
+SAMPLES += (_WELL_SURVEY, _WELL_SURVEY.stations[0], _POSITIONS, _POSITIONS.points[0], _DOGLEGS,
+            _DOGLEGS.highest, survey.pump_seat(**REQUESTS["survey.pump_seat"]), _CONTACT,
+            _CONTACT.elements[0], REQUESTS["survey.rod_contact"]["string"][0])
+_PLAN = diluent_plan.diluent_balance(**REQUESTS["diluent_plan.diluent_balance"])
+_SHARE = diluent_plan.share_diluent(**REQUESTS["diluent_plan.share_diluent"])
+SAMPLES += (REQUESTS["diluent_plan.share_diluent"]["wells"][0], _PLAN, _PLAN.wells[0], _SHARE,
+            _SHARE.wells[0])
+_CHOICE = pump_choice.check_pumps(**REQUESTS["pump_choice.check_pumps"])
+SAMPLES += (REQUESTS["pump_choice.check_pumps"]["options"][0], _CHOICE, _CHOICE.pumps[0])
 SAMPLES += (
     pcp.displacement_from_geometry(**REQUESTS["pcp.displacement_from_geometry"]),
     _PUMP["fluid"], pcp.volumetric_efficiency(**_PUMP),
     pcp.pump_load(**REQUESTS["pcp.pump_load"]),
+    pcp.surface_efficiency(**REQUESTS["pcp.surface_efficiency"]),
     REQUESTS["pcp.curve_rate"]["curves"][0], REQUESTS["pcp.curve_rate"]["curves"][0].points[0],
     pcp.curve_rate(**REQUESTS["pcp.curve_rate"]),
     *REQUESTS["tubing.tubing_pressure"]["stations"][:1],
@@ -324,8 +373,13 @@ SAMPLES += (
     _CROSSING, _CROSSING.crossings[0], _CROSSING.declared_range,
     _BLEND, _BLEND.blend, _NET_CRUDE, _NET_CRUDE.error_parts[0],
     _BLEND_VISCOSITY, _BLEND_VISCOSITY.by_rule[0], _VISCOSITY_DOSE, _VISCOSITY_DOSE.by_rule[0],
+    REQUESTS["viscosity.viscosity_at"]["line"], REQUESTS["viscosity.fit_temperature"]["points"][0],
+    _VISCOSITY_AT, _VISCOSITY_AT.measured_error, _HEAVY_OIL, _HEAVY_OIL.viscosity_error, _SOLUBILITY, _FETKOVICH,
+    _FETKOVICH.aquifer, _FETKOVICH.samples[1], _CARTER_TRACY, _CARTER_TRACY.samples[1],
     REQUESTS["waterflood.linear_waterflood"]["relative_permeability"][0],
     _FLOOD, _FLOOD.points[0], _FLOOD.breakthrough_pore_volumes,
+    REQUESTS["relative_permeability.let"]["water"], _PERMEABILITY_FIT, _PERMEABILITY_FIT.water,
+    _PERMEABILITY_FIT.water.parameters[0], _PERMEABILITY_FIT.curve[0],
     mp.PowerRatio("GOR", START, 45, 600, -0.3, 0.7, 500, 900),
     _CHAN, _CHAN.points[0], diagnostics.ExcludedPeriod(31, "closed"),
     _HALL_PLOT, _HALL_PLOT.points[0],
@@ -334,6 +388,29 @@ SAMPLES += (
     clock.ForecastClock("productive", monthly=[_AVAILABILITY], interruptions=(_OUTAGE,),
                         primary_active_days=0),
 )
+_NOW = last_test.rate_now(**REQUESTS["last_test.rate_now"])
+_PLAN = last_test.next_test_due(**REQUESTS["last_test.next_test_due"])
+SAMPLES += (
+    REQUESTS["last_test.rate_now"]["misses"],
+    REQUESTS["last_test.rate_now"]["misses"].misses[0], _NOW, _PLAN, _PLAN.ranges[0],
+    last_test.compare_new_test(**REQUESTS["last_test.compare_new_test"]),
+)
+_RANGES = forecast_range.monthly_forecast_ranges(**REQUESTS["forecast_range.monthly_forecast_ranges"])
+SAMPLES += (_RANGES, _RANGES.wells[0])
+_REVIEW = quality.review_series(**REQUESTS["quality.review_series"])
+_OUTLIERS = quality.find_outliers(**REQUESTS["quality.find_outliers"])
+_TEST_FLAGS = quality.check_tests(**REQUESTS["quality.check_tests"])
+SAMPLES += (
+    REQUESTS["quality.check_tests"]["tests"][0], _TEST_FLAGS, _TEST_FLAGS.flags[0], _OUTLIERS,
+    _REVIEW, _REVIEW.rows[0], _REVIEW.events[0],
+    quality.find_stops(**REQUESTS["quality.find_stops"]),
+    quality.check_tests([pumped_test.PumpedWellTest(liquid_without_diluent_stb_day=10,
+        diluent_rate_stb_day=5, liquid_with_diluent_stb_day=10)] * 2,
+                        balance_tolerance=0.02, mismatch_share=0.5, mismatch_min_rows=2).mismatches[0],
+    quality.fit_line(**REQUESTS["quality.fit_line"]),
+)
+_EXPLAIN = changes.explain_change(**REQUESTS["changes.explain_change"])
+SAMPLES += (REQUESTS["changes.explain_change"]["before"], _EXPLAIN, _EXPLAIN.effects[0])
 _LEVEL_CASE, _INFLOW_CASE = REQUESTS["well.annulus_pressure"], REQUESTS["well.inflow_rate"]
 SAMPLES += (
     _LEVEL_CASE["level"], _LEVEL_CASE["gas"], well.annulus_pressure(**_LEVEL_CASE),
@@ -383,6 +460,25 @@ SAMPLES += (
 )
 
 
+_GAS_LIQUID = tubing.gas_liquid_pressure(
+    [tubing.Station(0, 0, 100), tubing.Station(3000, 2500, 100)],
+    [tubing.TubingSection(3000, 2.992, 0.0018)],
+    [tubing.GasLiquidPoint(100, p, 50, 1.05, 55, 5, 30, 0.9, 0.015) for p in (20, 5200)],
+    liquid_rate_stb_day=500, gas_liquid_ratio_scf_stb=300, gas_specific_gravity=0.7,
+    wellhead_pressure_psia=200, step_tolerance_psi=1.0)
+SAMPLES += (tubing.GasLiquidPoint(100, 20, 50, 1.05, 55, 5, 30, 0.9, 0.015),
+            _GAS_LIQUID, _GAS_LIQUID.profile[0])
+_FLUID = tubing.gas_liquid_fluid(**REQUESTS["tubing.gas_liquid_fluid"])
+SAMPLES += (_FLUID, _FLUID.spread[0])
+_VOLUME = reservoir.volumetric_oil_in_place(**REQUESTS["reservoir.volumetric_oil_in_place"])
+_BY_POINT = reservoir.oil_material_balance_by_point(
+    **REQUESTS["reservoir.oil_material_balance_by_point"])
+SAMPLES += (_VOLUME, _VOLUME.sensitivity[0], _BY_POINT, _BY_POINT.points[0],
+            well.static_gas_column(**REQUESTS["well.static_gas_column"]))
+_CHOKE = tubing.critical_flow_choke(**REQUESTS["tubing.critical_flow_choke"])
+SAMPLES += (_CHOKE, _CHOKE.alternatives[0],
+            tubing.minimum_unloading_rate(**REQUESTS["tubing.minimum_unloading_rate"]))
+
 _CURVES = d.compare_monthly_rate_curves(**REQUESTS["decline.compare_monthly_rate_curves"])
 SAMPLES += (
     _CURVES, _CURVES.outcomes[0], _CURVES.test_rows[0], _CURVES.outcomes[0].predictions[0],
@@ -393,8 +489,45 @@ SAMPLES += (
 _THM_ENDS = (d.THMHyperbolicTerminal(at_days=400, b=.3), d.THMExponentialTerminal(annual_tangent=.08))
 _DAILY = p.monthly_volumes_from_daily([(START, 10), (date(2024, 1, 2), None)], through=START)
 SAMPLES += (_DAILY, _DAILY.months[0])
+_ACTIVITY = p.forecast_monthly_with_activity(**REQUESTS["production.forecast_monthly_with_activity"])
+_PAST = REQUESTS["production.tune_activity_weight"]
+SAMPLES += (_ACTIVITY, _PAST["past"][0], p.tune_activity_weight(**_PAST), p.BackForecast((_PAST["past"][0],), 1))
 SAMPLES += (*_THM_ENDS, d.SegmentedTHM(q0_bbl_day=500, decline_per_day=.013, final_b=.75, telf_days=25.125,
                                        terminal=_THM_ENDS[0]))
+_TOTAL = wa.allocate_total(**REQUESTS["well_allocation.allocate_total"])
+_IMPLIED = wa.theoretical_volumes(**REQUESTS["well_allocation.theoretical_volumes"])
+SAMPLES += (_TOTAL, _TOTAL.shares[0], _IMPLIED[0],
+            *wa.compare_with_reported(**REQUESTS["well_allocation.compare_with_reported"]),
+            *REQUESTS["well_allocation.theoretical_volumes"]["tests"],
+            *REQUESTS["well_allocation.theoretical_volumes"]["times"],
+            *REQUESTS["well_allocation.compare_with_reported"]["reported"])
+
+
+def _one(name):
+    return call_python(name)
+
+
+def call_python(name):
+    module, _, function = name.partition(".")
+    return getattr(importlib.import_module(f"wellkit.{module}"), function)(**REQUESTS[name])
+
+
+_DIFFERING = changes.explain_change(*(changes.RateState(
+    date=date(2026, month, 1), displacement_bbl_day_per_rpm=2, speed_rpm=speed,
+    liquid_with_diluent_stb_day=160, water_fraction=0.125, diluent_rate_stb_day=40,
+    diluent_injection=None, uptime_fraction=None) for month, speed in ((1, 100), (2, 120))),
+    relative_errors=CHANGE_ERRORS)
+_SCORE = _one("production.score_back_forecast")
+_JOB = REQUESTS["outcome.job_outcome"]
+SAMPLES += (_JOB["rates"][0], _JOB["events"][0], _one("outcome.job_outcome"))
+SAMPLES += (
+    REQUESTS["pumped_test.by_well"]["tests"][0].rates(),
+    REQUESTS["pumped_test.with_pump_displacement"]["installations"][0],
+    _DIFFERING.readings[0], _DIFFERING.reading_differences[0],
+    _one("quality.repeatability")[0],
+    _one("diluent.implied_crude_api"),
+    _one("well_allocation.test_rates")[0],
+    _SCORE, _SCORE.methods[0], _SCORE.forecasts[0])
 
 
 def public_records():
@@ -488,3 +621,45 @@ def test_golden_json(module, value):
     expected = path.read_text(encoding="utf-8").strip().replace("<version>", __version__)
     assert dumps(value) == expected
     assert loads(expected) == value
+
+
+def _read_in_a_request(envelope):
+    reading = codec._REQUEST.set(True)
+    try:
+        return "read", repr(from_dict(envelope))
+    except WellkitError as error:
+        return "refused", error.code
+    finally:
+        codec._REQUEST.reset(reading)
+
+
+@pytest.mark.parametrize("name,record", sorted(codec_records().items()))
+def test_a_request_may_leave_out_any_defaulted_field(name, record):
+    sample = next(value for value in SAMPLES if type(value) is record)
+    hints = codec._record_fields(record)
+    for field in fields(record):
+        if not field.init or field.name not in hints:
+            continue
+        if field.default is not MISSING:
+            default = field.default
+        elif field.default_factory is not MISSING:
+            default = field.default_factory()
+        else:
+            continue
+        written = to_dict(sample)
+        written["data"][field.name] = codec._encode(default, hints[field.name])
+        omitted = {**written, "data": {k: v for k, v in written["data"].items() if k != field.name}}
+        # Any other exception fails the test.
+        outcome = _read_in_a_request(omitted)
+        assert outcome[0] == "refused" or outcome == _read_in_a_request(written), field.name
+
+
+def test_a_request_without_the_method_of_rate_time_options_takes_the_default():
+    arguments = _wire(REQUESTS["decline.eur_sensitivity"])
+    options = to_dict(d.RateTimeOptions(rate_bounds_bbl_day=(1, 1000), decline_bounds_per_day=(0, .1)))
+    written = call("decline.eur_sensitivity", arguments | {"options": options})
+    del options["data"]["method"]
+    omitted = call("decline.eur_sensitivity", arguments | {"options": options})
+    assert omitted == written and written["ok"], written
+    options["data"]["method"] = "ransac"
+    assert call("decline.eur_sensitivity", arguments | {"options": options})["error"]["code"] == "removed_api"

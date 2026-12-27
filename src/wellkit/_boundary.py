@@ -224,7 +224,8 @@ def convert_when_built(record: type) -> None:
 def public(module: str) -> None:
     """Finish a public module: its operations and records accept NumPy numbers.
 
-    ``__stability__`` of each export reads ``"stable"``, as everything in Wellkit is.
+    ``__stability__`` of each export reads ``"stable"``. It does not say that a calculation is
+    validated: docs/stability.md lists the experimental ones.
     """
     namespace = vars(modules[module])
     for name in namespace["__all__"]:

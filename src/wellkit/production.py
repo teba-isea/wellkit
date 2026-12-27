@@ -1,7 +1,7 @@
 """Fit and forecast surface oil volumes with one explicit calendar cutoff."""
 
 from calendar import monthrange
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
@@ -39,28 +39,40 @@ from ._boundary import public as _public
 __stability__ = "stable"
 
 __all__ = [
+    "ActivityForecast",
+    "ActivityWeight",
     "AvailabilityForecast",
     "AvailabilityVolume",
+    "BackForecast",
     "MonthlyComparison",
     "MonthlyComparisonRow",
     "MonthlyFallbackForecast",
     "MonthlyForecast",
     "MonthlyTotal",
     "MonthlyTotals",
+    "PastActivityForecast",
     "PersistenceForecast",
     "PersistenceOnly",
     "PersistenceRow",
     "ScenarioVolume",
     "VolumeCalibration",
     "VolumeInterval",
+    "back_forecast_activity",
+    "back_forecast_horizons",
+    "score_back_forecast",
+    "MethodScore",
+    "ScoredForecast",
+    "BackForecastScore",
     "compare_monthly",
     "compare_monthly_or_persistence",
     "forecast_monthly",
+    "forecast_monthly_with_activity",
     "forecast_monthly_with_availability",
     "forecast_monthly_with_fallback",
     "monthly_volumes_from_daily",
     "persist_monthly",
     "project_monthly_from_recent_rates",
+    "tune_activity_weight",
     "volume_prediction_interval",
 ]
 
@@ -908,8 +920,8 @@ def _curve(
 
 
 def _months_after(month: date, count: int) -> date:
-    """The first day of the month ``count`` months after ``month``, never before year 1."""
-    year, index = divmod(max(month.year * 12 + month.month - 1 + count, 12), 12)
+    """The first day of the month ``count`` months after ``month``, kept within years 1 to 9999."""
+    year, index = divmod(min(max(month.year * 12 + month.month - 1 + count, 12), 9999 * 12 + 11), 12)
     return date(year, index + 1, 1)
 
 
@@ -1049,6 +1061,515 @@ def _lease_scaled_fit(
 
 def _month_middle(month: date) -> float:
     return month.toordinal() + monthrange(month.year, month.month)[1] / 2
+
+
+# The activity forecast. The constants were chosen on half of a set of public Texas leases and
+# Brazilian wells; no source states them. specs/monthly-activity-forecast.md gives the equations.
+_ACTIVITY_WEIGHT = 0.25
+_STOP_PRIOR, _STOP_PRIOR_MONTHS = 0.03, 48
+_RESTART_PRIOR, _RESTART_PRIOR_MONTHS = 0.15, 3
+_ACTIVE_MONTHS = 3
+_WEIGHT_PRIOR_WELLS = 10
+_WEIGHT_STEPS = 20
+# A back-forecast is issued every third month, from a producing month, after 12 producing months.
+_BACK_FORECAST_STEP = 3
+_BACK_FORECAST_PRODUCING = 12
+
+
+@dataclass(frozen=True)
+class ActivityForecast:
+    """A monthly oil forecast that mixes the recommended curve with the chance that the well produces.
+
+    ``forecast`` is ``(1 - applied_weight) * curve + applied_weight * activity_path``, month by
+    month, in surface bbl. ``applied_weight`` is ``weight`` when the month of ``as_of`` produced.
+    Otherwise it is smaller: ``weight * max(0, 1 - p - m) ** age``, with the stop and restart
+    probabilities ``p`` and ``m`` and ``age`` the months since the last producing month, and 0 when
+    ``age`` is 60 or more.
+    ``curve`` is the ``blended_decline`` forecast. ``activity_path`` is ``active_rate_bbl_day`` times
+    ``producing_share`` times the days of the month. It is an expected value: the median month of a
+    well that keeps producing is higher.
+
+    ``last_rate_bbl_day`` is the daily rate of the month of ``as_of``, 0 for a stopped well.
+
+    ``diagnostics`` holds the codes of the ``blended_decline`` forecast, then:
+
+    - ``under_twelve_months``: fewer than 12 months of history since the first production were read.
+    - ``activity_horizon_over_12``: more than 12 months were requested.
+    - ``no_production_in_12_months``: the last producing month is 12 months or more before ``as_of``.
+
+    No diagnostic can tell from one well that many wells stop together.
+    """
+
+    as_of: date
+    forecast: tuple[ScenarioVolume, ...]
+    curve: tuple[ScenarioVolume, ...]
+    activity_path: tuple[ScenarioVolume, ...]
+    producing_share: tuple[float, ...]
+    active_rate_bbl_day: float
+    stop_probability: float
+    restart_probability: float
+    weight: float
+    applied_weight: float
+    diagnostics: tuple[str, ...]
+    volume_unit: str = field(default="bbl", init=False)
+    volume_basis: str = field(default="surface", init=False)
+    last_rate_bbl_day: float | None = None
+
+
+@dataclass(frozen=True)
+class PastActivityForecast:
+    """One past forecast of one well over a horizon, with the volume observed afterwards.
+
+    The three volumes are totals in surface bbl over every month after ``issued``, the month end of
+    the cutoff, up to and including ``last_target_month``, the first day of a month.
+    """
+
+    well: str
+    curve_bbl: float
+    path_bbl: float
+    observed_bbl: float
+    issued: date
+    last_target_month: date
+    # The same total by holding the daily rate of the cutoff month, and the mean daily rate of the
+    # last three calendar months; None when a month is not reported.
+    last_rate_bbl: float | None = None
+    three_month_bbl: float | None = None
+
+
+@dataclass(frozen=True)
+class BackForecast:
+    """The past forecasts of several wells and the number of cutoffs that could not be scored.
+
+    ``dropped`` counts cutoffs whose month produced, after 12 producing months, that lack a reported
+    target month or a history the forecast accepts. Unreported months of a stopped well lead to
+    this, and dropping them favours the wells that kept producing.
+    """
+
+    records: tuple[PastActivityForecast, ...]
+    dropped: int
+
+
+@dataclass(frozen=True)
+class ActivityWeight:
+    """A weight for ``forecast_monthly_with_activity`` learned for one horizon.
+
+    ``weight`` is ``best_unshrunk`` of ``wells`` distinct wells shrunk to 0.25. ``months`` is the
+    horizon of the records. With no record, ``weight`` is 0.25 and both of those are None.
+    """
+
+    as_of: date
+    weight: float
+    months: int | None
+    wells: int
+    cases: int
+    best_unshrunk: float | None
+
+
+def forecast_monthly_with_activity(
+    history: Iterable[decline.MonthlyVolume],
+    *,
+    as_of: date,
+    months: int,
+    weight: float = _ACTIVITY_WEIGHT,
+) -> ActivityForecast:
+    """Forecast monthly surface oil, allowing for the months in which the well may not produce.
+
+    The result mixes the ``blended_decline`` forecast with the mean rate of the last three producing
+    months times the expected share of producing months, from a two-state Markov chain of stops and
+    restarts. A month with zero volume is a stop. A month with no report is refused: it is neither.
+    Every month must be reported from the first production, or from 60 months before the month after
+    ``as_of``, up to ``as_of``, and as far back as the third last producing month.
+
+    The default weight is 0.25. On public Texas and Brazilian data this forecast ties with
+    ``forecast_monthly_with_fallback``, which stays the recommended one: compare them on your own
+    wells. ``tune_activity_weight`` learns a weight from your past forecasts, one for each horizon.
+    """
+    return _with_activity(history, as_of=as_of, months=months, weight=weight, curve_of=_blended)
+
+
+def _blended(rows, *, as_of: date, months: int):
+    made = forecast_monthly_with_fallback(rows, as_of=as_of, months=months, method="blended_decline")
+    return made.forecast, made.diagnostics
+
+
+def _with_activity(history, *, as_of: date, months: int, weight: float, curve_of) -> ActivityForecast:
+    """The activity forecast with the curve that ``curve_of`` gives for the cutoff."""
+    if not (_finite_number(weight) and 0 <= weight <= 1):
+        raise WellkitError(f"weight must be between 0 and 1, got {shown(weight)}",
+                           code="invalid_weight", field="weight")
+    stop = _forecast_start(as_of, months)
+    rows = tuple(_iterable(history, "history", code="invalid_observation"))
+    reported = _prepare(rows, stop=stop).observations
+    producing = [row for row in reported if row.volume_bbl > 0]
+    if len(producing) < _ACTIVE_MONTHS:
+        raise WellkitError(f"three producing months are needed, got {len(producing)}",
+                           code="insufficient_data", field="history")
+
+    start = max(producing[0].month, _months_after(as_of, 1 - _WINDOW_MONTHS))
+    required = min(start, producing[-_ACTIVE_MONTHS].month)
+    volumes = {row.month: row.volume_bbl for row in reported}
+    states = []
+    month = required
+    while month < stop:
+        if month not in volumes:
+            raise WellkitError(f"month {month} is not reported. An unknown month is neither zero "
+                               "nor producing", code="missing_month", field="history")
+        if month >= start:
+            states.append(volumes[month] > 0)
+        month = _next(month)
+
+    rates = []
+    for row in producing[-_ACTIVE_MONTHS:]:
+        with _naming(row.month):
+            rate = _nonnegative_float(row.volume_bbl) / monthrange(row.month.year, row.month.month)[1]
+        rates.append(rate)
+    level = sum(rates) / _ACTIVE_MONTHS
+    if not isfinite(level) or level == 0:
+        raise WellkitError("producing rate is outside floating-point range", code="numeric_range")
+
+    steps = tuple(pairwise(states))
+    stops = sum(before and not after for before, after in steps)
+    restarts = sum(after and not before for before, after in steps)
+    active = sum(before for before, _ in steps)
+    stop_probability = (stops + _STOP_PRIOR_MONTHS * _STOP_PRIOR) / (active + _STOP_PRIOR_MONTHS)
+    restart_probability = ((restarts + _RESTART_PRIOR_MONTHS * _RESTART_PRIOR)
+                           / (len(steps) - active + _RESTART_PRIOR_MONTHS))
+    long_run = restart_probability / (stop_probability + restart_probability)
+    memory = 1 - stop_probability - restart_probability
+
+    curve, curve_notes = curve_of(rows, as_of=as_of, months=months)
+    # The activity leg fades with the chain's memory of the last production. Beyond the months that
+    # the chain reads it has no production to go on.
+    last = producing[-1].month
+    age = (as_of.year - last.year) * 12 + as_of.month - last.month
+    applied = 0.0 if age >= _WINDOW_MONTHS else float(weight) * max(0.0, memory) ** age
+    shares, path, mixed = [], [], []
+    for j, row in enumerate(curve, 1):
+        share = long_run + (states[-1] - long_run) * memory**j
+        expected = level * share * row.month_end.day
+        volume = (1 - applied) * row.volume_bbl + applied * expected
+        if not (isfinite(expected) and isfinite(volume)) or expected == 0:
+            raise WellkitError(f"forecast volume of the month ending {row.month_end} is outside "
+                               "floating-point range", code="numeric_range")
+        shares.append(share)
+        path.append(ScenarioVolume(row.month_end, expected))
+        mixed.append(ScenarioVolume(row.month_end, volume))
+    notes = tuple(code for code, applies in (
+        ("under_twelve_months", len(states) < 12),
+        ("activity_horizon_over_12", months > 12),
+        ("no_production_in_12_months", age >= 12),
+    ) if applies)
+    return ActivityForecast(as_of, tuple(mixed), curve, tuple(path), tuple(shares), level,
+                            stop_probability, restart_probability, float(weight), applied,
+                            curve_notes + notes,
+                            last_rate_bbl_day=volumes[_months_after(as_of, 0)]
+                            / monthrange(as_of.year, as_of.month)[1])
+
+
+def _past_horizon(record: PastActivityForecast, as_of: date) -> int:
+    """Validate one past forecast and return its horizon in months."""
+    if not isinstance(record, PastActivityForecast):
+        raise WellkitError(f"expected PastActivityForecast records, got {shown(record)}",
+                           code="invalid_observation")
+    if not isinstance(record.well, str) or not record.well:
+        raise WellkitError(f"well must be a non-empty string, got {shown(record.well)}",
+                           code="invalid_well")
+    for volume in (record.curve_bbl, record.path_bbl, record.observed_bbl,
+                   *(() if record.last_rate_bbl is None else (record.last_rate_bbl,))):
+        if not (_finite_number(volume) and volume >= 0):
+            raise WellkitError(f"expected a finite nonnegative volume, got {shown(volume)}",
+                               code="invalid_volume")
+    issued, last = record.issued, record.last_target_month
+    if type(issued) is not date or type(last) is not date:
+        raise WellkitError("issued and last_target_month must be datetime.date without a time",
+                           code="date_required")
+    if issued.day != monthrange(issued.year, issued.month)[1] or last.day != 1:
+        raise WellkitError("issued must be a month end and last_target_month the first day of a "
+                           f"month, got {issued} and {last}", code="invalid_month")
+    horizon = (last.year - issued.year) * 12 + last.month - issued.month
+    if horizon < 1:
+        raise WellkitError(f"last_target_month {last} is not after issued {issued}",
+                           code="invalid_horizon")
+    if last.replace(day=monthrange(last.year, last.month)[1]) > as_of:
+        raise WellkitError(f"the month {last} had not ended at as_of {as_of}, so its volume was not "
+                           "known", code="invalid_date")
+    return horizon
+
+
+def tune_activity_weight(past: Iterable[PastActivityForecast], *, as_of: date) -> ActivityWeight:
+    """Learn the weight of the activity forecast for one horizon from past forecasts.
+
+    The weight with the least total absolute error of ``(1 - w) * curve + w * path`` over 0, 0.05 to
+    1 is shrunk to 0.25 with the weight of 10 wells: ``(wells * best + 10 * 0.25) / (wells + 10)``.
+    Records should come from cutoffs whose month produced, where the whole weight applies.
+    All records must have the same horizon and every target month must have ended by ``as_of``.
+    Send one record for each well and issue date. The measured procedure learned from wells other
+    than the forecast one; leave that well out to follow it. ``back_forecast_activity`` builds the
+    records from histories.
+    """
+    if type(as_of) is not date:
+        raise WellkitError(f"as_of must be a datetime.date without a time, got {shown(as_of)}",
+                           code="date_required", field="as_of")
+    records = tuple(_iterable(past, "past", code="invalid_observation"))
+    months = None
+    for index, record in enumerate(records):
+        try:
+            horizon = _past_horizon(record, as_of)
+            if months not in (None, horizon):
+                raise WellkitError(f"records must have one horizon, got {months} and {horizon} "
+                                   "months. Tune each horizon by itself", code="invalid_horizon")
+        except WellkitError as error:
+            point_out(error, f"past[{index}]")
+            raise
+        months = horizon
+    wells = len({record.well for record in records})
+    if not records:
+        return ActivityWeight(as_of, _ACTIVITY_WEIGHT, None, 0, 0, None)
+
+    def error_at(weight: float) -> float:
+        return fsum(abs((1 - weight) * row.curve_bbl + weight * row.path_bbl - row.observed_bbl)
+                    for row in records)
+
+    try:
+        best = min((step / _WEIGHT_STEPS for step in range(_WEIGHT_STEPS + 1)), key=error_at)
+    except OverflowError:
+        raise WellkitError("the total error exceeds floating-point range",
+                           code="numeric_range") from None
+    weight = (wells * best + _WEIGHT_PRIOR_WELLS * _ACTIVITY_WEIGHT) / (wells + _WEIGHT_PRIOR_WELLS)
+    return ActivityWeight(as_of, weight, months, wells, len(records), best)
+
+
+def back_forecast_activity(
+    histories: Mapping[str, Iterable[decline.MonthlyVolume]], *, as_of: date, months: int,
+    step_months: int = _BACK_FORECAST_STEP
+) -> BackForecast:
+    """Repeat past forecasts of several wells, to tune the weight of one horizon.
+
+    ``histories`` maps each well to its monthly oil. Cutoffs go back every ``step_months`` months,
+    3 by default, from ``months`` before ``as_of``. With 3 the calendar months of the cutoffs follow
+    from ``as_of``; 1 takes every month, and is the step to use for
+    ``forecast_range.monthly_forecast_ranges``. Each forecast sees only the months up to its cutoff, and no month
+    after ``as_of`` is read. A cutoff is used when its month produced, 12 months had produced by
+    then, every one of the ``months`` after it is reported and the history up to it is enough for
+    ``forecast_monthly_with_activity``. ``dropped`` counts the cutoffs that met the first two
+    conditions and failed one of the others. A well without a row up to ``as_of`` adds nothing.
+
+    The volumes are those of the histories as sent. A value that was revised or allocated after a
+    cutoff was not known at that cutoff.
+    """
+    return back_forecast_horizons(histories, as_of=as_of, horizons=(months,),
+                                  step_months=step_months)[0]
+
+
+def back_forecast_horizons(
+    histories: Mapping[str, Iterable[decline.MonthlyVolume]], *, as_of: date,
+    horizons: Iterable[int], step_months: int = _BACK_FORECAST_STEP
+) -> tuple[BackForecast, ...]:
+    """``back_forecast_activity`` of several horizons at once, one result for each, in order.
+
+    A cutoff that serves several horizons has its curve fitted once, for the longest one: the
+    shorter ones read its first months. The records are those of one call for each horizon.
+    """
+    horizons = tuple(_iterable(horizons, "horizons", code="invalid_horizon"))
+    if not horizons or len(set(map(repr, horizons))) != len(horizons):
+        raise WellkitError("horizons must hold different numbers of months",
+                           code="invalid_horizon", field="horizons")
+    if isinstance(step_months, bool) or not isinstance(step_months, int) or step_months < 1:
+        raise WellkitError(f"step_months must be a whole number of months, 1 or more, got "
+                           f"{shown(step_months)}", code="invalid_horizon", field="step_months")
+    stops = []
+    for months in horizons:
+        stops.append(_forecast_start(as_of, months))
+        if months < 1:
+            raise WellkitError("months must be at least 1", code="invalid_horizon", field="months")
+    if not isinstance(histories, Mapping):
+        raise WellkitError(f"histories must map each well to its months, got {shown(histories)}",
+                           code="invalid_observation", field="histories")
+    for well in histories:
+        if not isinstance(well, str) or not well:
+            raise WellkitError(f"well must be a non-empty string, got {shown(well)}",
+                               code="invalid_well", field="histories")
+    records = {months: [] for months in horizons}
+    dropped = dict.fromkeys(horizons, 0)
+    for well in sorted(histories):
+        try:
+            rows = tuple(_iterable(histories[well], "history", code="invalid_observation"))
+            try:
+                reported = _prepare(rows, stop=stops[0]).observations
+            except WellkitError as error:
+                if error.code != "insufficient_data":
+                    raise
+                continue
+            curves = {}
+            for months in sorted(horizons, reverse=True):
+                found, lost = _past_forecasts(well, reported, as_of, months, curves, step_months)
+                records[months].extend(found)
+                dropped[months] += lost
+        except WellkitError as error:
+            point_out(error, f"histories[{well!r}]")
+            raise
+    return tuple(BackForecast(tuple(records[months]), dropped[months]) for months in horizons)
+
+
+def _past_forecasts(well: str, reported, as_of: date, months: int, curves: dict, step: int):
+    """The past forecasts of one well over one horizon, and how many cutoffs were dropped."""
+    volumes = {row.month: row.volume_bbl for row in reported}
+
+    def curve(rows, *, as_of: date, months: int):
+        made = curves.get(as_of)
+        if made is None or len(made) < months:
+            made = curves[as_of] = forecast_monthly_with_fallback(
+                rows, as_of=as_of, months=months, method="blended_decline").forecast
+        return made[:months], ()   # the records keep volumes only
+
+    cutoff = _months_after(as_of, -months)
+    found, dropped = [], 0
+    while cutoff >= reported[0].month:
+        known = tuple(row for row in reported if row.month <= cutoff)
+        targets = [cutoff]
+        for _ in range(months):
+            targets.append(_next(targets[-1]))
+        del targets[0]
+        if (volumes.get(cutoff, 0) > 0
+                and sum(row.volume_bbl > 0 for row in known) >= _BACK_FORECAST_PRODUCING):
+            issued = cutoff.replace(day=monthrange(cutoff.year, cutoff.month)[1])
+            past = None
+            if all(month in volumes for month in targets):
+                try:
+                    past = _with_activity(known, as_of=issued, months=months,
+                                          weight=_ACTIVITY_WEIGHT, curve_of=curve)
+                except WellkitError as error:
+                    if error.code not in ("missing_month", "insufficient_data"):
+                        raise
+            if past is None:
+                dropped += 1
+            else:
+                days = sum(monthrange(m.year, m.month)[1] for m in targets)
+
+                def held(count: int) -> float | None:
+                    """The mean daily rate of the last ``count`` months, held over the targets."""
+                    recent = [_months_after(cutoff, -k) for k in range(count)]
+                    if not all(m in volumes for m in recent):
+                        return None
+                    return (fsum(volumes[m] for m in recent)
+                            / sum(monthrange(m.year, m.month)[1] for m in recent) * days)
+
+                found.append(PastActivityForecast(
+                    well,
+                    fsum(row.volume_bbl for row in past.curve),
+                    fsum(row.volume_bbl for row in past.activity_path),
+                    fsum(volumes[month] for month in targets),
+                    issued,
+                    targets[-1],
+                    held(1),
+                    held(3),
+                ))
+        if cutoff <= _months_after(reported[0].month, step - 1):
+            break
+        cutoff = _months_after(cutoff, -step)
+    found.reverse()
+    return found, dropped
+
+
+@dataclass(frozen=True)
+class MethodScore:
+    """Errors of one method over the past forecasts, as fractions.
+
+    ``median_error`` is the median of ``|forecast - observed| / observed`` over the forecasts
+    with a positive observed volume. ``total_error`` is the sum of ``|forecast - observed|`` over
+    the sum observed, and ``bias`` the sum forecast over the sum observed minus 1; both take all
+    forecasts. Negative bias is a forecast that fell short.
+    """
+
+    method: Literal["curve", "weighted", "default_weight", "last_rate", "three_month"]
+    median_error: float
+    total_error: float
+    bias: float
+
+
+@dataclass(frozen=True)
+class ScoredForecast:
+    """One past forecast as each method gave it, in bbl, and what was observed.
+
+    ``weight`` is the one learned without this well, used by ``weighted_bbl``.
+    """
+
+    well: str
+    issued: date
+    weight: float
+    curve_bbl: float
+    weighted_bbl: float
+    default_weight_bbl: float
+    last_rate_bbl: float
+    three_month_bbl: float
+    observed_bbl: float
+
+
+@dataclass(frozen=True)
+class BackForecastScore:
+    """How each method did on one horizon. ``zero_observed`` cases are out of the medians."""
+
+    months: int
+    wells: int
+    cases: int
+    zero_observed: int
+    observed_bbl: float
+    methods: tuple[MethodScore, ...]
+    forecasts: tuple[ScoredForecast, ...]
+
+
+def score_back_forecast(
+    past: Iterable[PastActivityForecast], *, as_of: date
+) -> BackForecastScore:
+    """Score the past forecasts of one horizon, leaving out each well to learn its weight.
+
+    ``past`` is ``back_forecast_activity(...).records``. The methods are the blended decline
+    curve alone, the activity forecast with the weight that ``tune_activity_weight`` learns from
+    the other wells, the same with the default weight of 0.25, the daily rate of the cutoff
+    month held, and the mean daily rate of the last three calendar months held. All methods are
+    scored on the same forecasts. The errors are of these cases: overlapping targets and few
+    wells make them uncertain, and no interval is given.
+    """
+    records = tuple(_iterable(past, "past", code="invalid_observation"))
+    whole = tune_activity_weight(records, as_of=as_of)
+    for index, record in enumerate(records):
+        if record.last_rate_bbl is None or record.three_month_bbl is None:
+            raise WellkitError("each record needs last_rate_bbl and three_month_bbl, as "
+                               "back_forecast_activity gives them", code="invalid_observation",
+                               field=f"past[{index}]")
+    if whole.wells < 2:
+        raise WellkitError(f"leaving a well out needs 2 wells, got {whole.wells}",
+                           code="insufficient_data", field="past")
+    weights = {well: tune_activity_weight(
+        (r for r in records if r.well != well), as_of=as_of).weight
+        for well in {r.well for r in records}}
+
+    def mix(weight: float, record) -> float:
+        return (1 - weight) * record.curve_bbl + weight * record.path_bbl
+
+    scored = tuple(ScoredForecast(
+        r.well, r.issued, weights[r.well], r.curve_bbl, mix(weights[r.well], r),
+        mix(_ACTIVITY_WEIGHT, r), r.last_rate_bbl, r.three_month_bbl, r.observed_bbl)
+        for r in records)
+    observed = fsum(r.observed_bbl for r in scored)
+    positive = [r for r in scored if r.observed_bbl > 0]
+    if not observed > 0:
+        raise WellkitError("no past forecast has an observed volume above 0",
+                           code="insufficient_data", field="past")
+
+    def score(method: str) -> MethodScore:
+        given = [getattr(r, f"{method}_bbl") for r in scored]
+        return MethodScore(
+            method,
+            median(abs(getattr(r, f"{method}_bbl") - r.observed_bbl) / r.observed_bbl
+                   for r in positive),
+            fsum(abs(f - r.observed_bbl) for f, r in zip(given, scored)) / observed,
+            fsum(given) / observed - 1)
+
+    return BackForecastScore(
+        whole.months, whole.wells, len(scored), len(scored) - len(positive), observed,
+        tuple(map(score, ("curve", "weighted", "default_weight", "last_rate", "three_month"))),
+        scored)
 
 
 @dataclass(frozen=True)

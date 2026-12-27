@@ -215,3 +215,7 @@ that a drive could be missing. It can also fit cf, cw and Swi, which this functi
   data, so it is not another case.
 - Decisions of this project: least squares on F, the propagation of declared errors, and the
   two codes of `diagnostics`.
+
+## Point by point, without errors (`oil_material_balance_by_point`)
+
+For the hand calculation, when no uncertainties exist: at each point after the initial one N = (F - We) / [Eo + m Eg + (1 + m) Efw], with the terms above, m given and We given or zero. One point after the initial is enough. Nothing is fitted, `diagnostics` holds `no_range_given`, and a point without expansion is refused with `model_range`. The fitted function and its numbers are unchanged.

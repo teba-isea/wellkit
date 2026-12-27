@@ -180,3 +180,36 @@ def test_rejections(call, code):
     with pytest.raises(WellkitError) as caught:
         call()
     assert caught.value.code == code
+
+
+SURFACE = CASES["surface_efficiency"]
+
+
+@pytest.mark.parametrize("case", SURFACE["cases"], ids=lambda case: case["diluent_injection"])
+def test_surface_efficiency_takes_the_diluent_off_only_above_the_pump(case):
+    result = pcp.surface_efficiency(**SURFACE["inputs"],
+                                    diluent_injection=case["diluent_injection"])
+    assert result.theoretical_rate_bbl_day == 600
+    assert result.pumped_liquid_stb_day == case["pumped_liquid_stb_day"]
+    assert result.surface_efficiency == pytest.approx(case["surface_efficiency"], rel=1e-12)
+    assert result.diagnostics == ()
+
+
+def test_surface_efficiency_marks_more_than_the_pump_displaces():
+    result = pcp.surface_efficiency(**{**SURFACE["inputs"], "liquid_with_diluent_stb_day": 750},
+                                    diluent_injection="above_pump")
+    assert result.surface_efficiency == pytest.approx(1.1, rel=1e-12)
+    assert result.diagnostics == ("above_displacement",)
+
+
+@pytest.mark.parametrize("change, code", [
+    ({"diluent_rate_stb_day": 391}, "invalid_rate"),
+    ({"diluent_rate_stb_day": -1}, "invalid_rate"),
+    ({"liquid_with_diluent_stb_day": 0}, "invalid_rate"),
+    ({"diluent_injection": "surface"}, "invalid_option"),
+])
+def test_surface_efficiency_refusals(change, code):
+    request = {**SURFACE["inputs"], "diluent_injection": "above_pump", **change}
+    with pytest.raises(WellkitError) as caught:
+        pcp.surface_efficiency(**request)
+    assert caught.value.code == code

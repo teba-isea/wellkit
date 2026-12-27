@@ -677,10 +677,13 @@ def run_errors(api, case, check):
                 "expected", reason)
     for month, value in want.get("observed", {}).items():
         near(rows[month].observed_rate_bbl_day, value, 1e-12, 1e-12, f"observed {month}")
-    families = {"exponential", "harmonic", "hyperbolic", "duong"}
+    # SEPD and PLE belong to the library only: the preview comparison has four families.
+    later = set() if PREVIEW else {"sepd", "ple"}
+    families = {"exponential", "harmonic", "hyperbolic", "duong"} | later
     if "not_requested" in want:
         dropped = {"duong"} if len(specs) < len(check["candidates"]) else set()
-        require(set(result.families_not_requested) == set(want["not_requested"]) | dropped,
+        # The cases predate SEPD and PLE, which none of them requests.
+        require(set(result.families_not_requested) == set(want["not_requested"]) | later | dropped,
                 "families_not_requested", result.families_not_requested)
     else:
         require(set(result.families_not_requested) <= families, "families_not_requested")

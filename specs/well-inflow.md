@@ -222,3 +222,5 @@ Not verified: the pressure against a downhole gauge in a case with every input p
 Not opened: K. E. Brown, The Technology of Artificial Lift Methods, cited through pengtools, and SPE 13810 (McCoy and coauthors, 1985), whose copies refused automated access.
 
 Left out. The effective oil fraction curve of SPE 14254 has no equation; its data are 32 to 43 degrees API, McCoy and coauthors report that it underestimates the liquid by about 10 points below 15 degrees API (Podio, McCoy and Rowlan, pump intake pressure comparison, 2009), and a later short course paper (2018) shows a well calculated at 640 psi against 1737 psi measured with the industry method. The Petrobras composite water-cut curve is left out because no printed numeric answer was read: the pengtools page and a Texas A&M thesis give the formulation without one, and an LSU dissertation refused automated access. Estimating an unknown reservoir pressure from two tests is left out because no printed case was found.
+
+The three uncertainties of `calibrate_inflow` may be left out. They are then zero: no range is given, and `diagnostics` holds `no_declared_uncertainty`.

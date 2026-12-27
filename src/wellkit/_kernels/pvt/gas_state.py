@@ -102,8 +102,8 @@ def gas_state_from_gravity(*, gas_specific_gravity_air: float,
         standard_z_factor: float, dry_sweet_hydrocarbon_gas: bool) -> GravityGasState:
     """Compose McCain pseudocriticals, Kareem Z, explicit-reference Bg and transport.
 
-    All inputs are explicit. The state must satisfy gamma=0.57–1.68,
-    Mair=28.964–29, Ppr=0.2–15 and Tpr=1.15–3. Viscosity also needs
+    All inputs are explicit. The state must satisfy gamma=0.553–1.68,
+    Mair=28.964–29, Ppr above 0 to 15 and Tpr=1.15–3. Viscosity also needs
     VISCOSITY_DOMAIN (p, T and M=gamma*Mair of the Lee data); outside it
     viscosity_cp is None and viscosity_outside names the fields.
     Standard Z is always supplied, not inferred.

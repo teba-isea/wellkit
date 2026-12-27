@@ -1,48 +1,25 @@
-"""A diagnosis of a progressing cavity pump. See preview/docs/operating-check.md."""
+"""A diagnosis and a speed change of a progressing cavity pump.
+
+See preview/docs/operating-check.md and preview/docs/speed-change.md.
+"""
 
 from dataclasses import dataclass, fields
 from itertools import product
 from math import isfinite
 
-from wellkit import WellkitError
 from wellkit.pcp import CurveRate, IntakeFluid, PumpCurve, VolumetricEfficiency, curve_rate
 
 from ._boundary import public as _public
 from ._kernels.interpolate import interpolate
-from ._validation import _iterable, shown
+from ._speed_change import (DatedSpeedTest, ExcludedSpeedPair, LimitCheck, PastSpeedChange,
+                            SpeedCalibration, SpeedChange, SpeedChangePairs, SpeedTest,
+                            calibrate_speed_change, pair_speed_changes, speed_change, speed_test)
+from ._validation import _iterable, _number, _rejection
 
-__all__ = ["CurveBalance", "OperatingCheck", "ReadingEffect", "operating_check"]
-
-
-def _rejection(code: str, field: str, message: str, *, value=None, unit: str = "",
-               limit: float | None = None, **details) -> WellkitError:
-    context: dict[str, object] = {"value": value, "unit": unit, **details}
-    if limit is not None:
-        context["limit"] = limit
-    return WellkitError(f"{code}: {message}", code=code, field=field, context=context)
-
-
-def _number(value, code: str, field: str, unit: str, *, above: float | None = None,
-            minimum: float | None = None, maximum: float | None = None) -> float:
-    """A finite float inside the stated bounds; ``above`` is an excluded lower bound."""
-    result = None
-    if type(value) in (int, float):
-        try:
-            result = float(value)
-        except OverflowError:
-            pass
-    if result is None or not isfinite(result):
-        kind = shown(value)
-        raise _rejection(code, field, f"{field} must be a finite number in {unit}, got {kind}",
-                         unit=unit)
-    for bound, broken, word in (
-            (above, above is not None and result <= above, "above"),
-            (minimum, minimum is not None and result < minimum, "at least"),
-            (maximum, maximum is not None and result > maximum, "at most")):
-        if broken:
-            raise _rejection(code, field, f"{field} must be {word} {bound:g} {unit}, "
-                             f"got {result!r}", value=result, unit=unit, limit=float(bound))
-    return result
+__all__ = ["CurveBalance", "OperatingCheck", "ReadingEffect", "operating_check",
+           "SpeedTest", "PastSpeedChange", "SpeedCalibration", "calibrate_speed_change",
+           "LimitCheck", "SpeedChange", "speed_change",
+           "DatedSpeedTest", "ExcludedSpeedPair", "SpeedChangePairs", "pair_speed_changes", "speed_test"]
 
 
 def _finite(record):

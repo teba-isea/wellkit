@@ -6,11 +6,11 @@
 
 ## Status and scope
 
-**Partial** delivery of «Fetkovich in transient regime». The verifiable domain of
-finite well radius, infinite outer reservoir, constant bottomhole pressure and
-**1 <= t_D <= 10^6** is implemented. The finite-outer-reservoir family and the
-initial interval 0<t_D<1 are not completed. TODO.md and the late module remain
-untouched. There is no fitting or regime inference.
+This evaluator covers a finite well radius, an infinite outer reservoir, constant
+bottomhole pressure and **1 <= t_D <= 10^6**. Times from 0.01 to 1 are in
+[fetkovich-early-radial](fetkovich-early-radial.md); the closed circle and the
+match of data are in [fetkovich-type-curves](fetkovich-type-curves.md). This
+evaluator does no fitting or regime inference.
 
 Main source: M.J. Fetkovich, *Decline Curve Analysis Using Type Curves*,
 SPE 4629, JPT June 1980, pp. 1065–1077,
@@ -194,9 +194,8 @@ unit and the limit; the codes are those of the
 [unified contract](fetkovich-radial.md#public-contract-stable). There are no
 partial results on failure.
 
-The broad item remains partial: 0<t_D<1, initial mean, finite outer boundary,
-well damage/storage, variable PVT/multiphase, variable radii, data fitting,
-transition or junction to late are not delivered. The infinite radial limit does
+Not covered here: 0<t_D<0.01, the mean from time zero, well damage or storage,
+variable PVT or multiphase flow and variable radii. The infinite radial limit does
 not produce BDF by itself. Field or parity with another evaluator is not verified.
 Delivery uses installed wheel without dependencies, tests and fixtures copied
 outside the checkout and Python -I; SHA/hash and results in the delivery PR,

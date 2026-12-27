@@ -31,7 +31,7 @@ Tpr = T [°R] / Tpc [°R]
 It is named `mccain`, because the printed coefficient is 131.0; it is not replaced
 by 131.07 from other reproductions of Sutton. Neither version is mixed.
 Pseudocriticals are correlation parameters, not a physical critical point of the
-gas. The accepted gravity is 0.57–1.68 inclusive, Sutton's data range as reprinted
+gas. The accepted gravity is 0.553–1.68 inclusive: Sutton's data range, 0.57–1.68 as reprinted
 by Blasingame, who prints strict inequalities; admitting the endpoints is Wellkit's
 choice. McCain evaluates the chain up to 1.6. The article's Z precision
 figures are not attributed to this API, which does not compute Z.
@@ -52,7 +52,7 @@ reduced = pseudoreduced_mccain(
 All arguments are required and keyword-only. Numbers accept finite `int` or `float`,
 except booleans. Units are not inferred.
 
-`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.57–1.68 inclusive is required. Gravity
+`gas_specific_gravity_air` is gas gravity relative to air=1, excluding API gravity, liquid gravity and gravity relative to hydrogen. 0.553–1.68 inclusive is required. Gravity
 is an input, without computing mixture composition or molar mass. If obtained
 from densities, they must correspond to the same reference state appropriate for
 the gas gravity definition, not different conditions or a two-phase mixture.
@@ -261,7 +261,7 @@ the broad specific-gravity gas-property item remains partial.
 `PseudocriticalProperties` with `pseudocritical_pressure_psia` and
 `pseudocritical_temperature_r` (°R).
 
-Domain: dimensionless gravity relative to air from 0.57 to 1.68 inclusive, a dry
+Domain: dimensionless gravity relative to air from 0.553 to 1.68 inclusive (under 0.57, methane: [evidence](pvt-gas-state.md)), a dry
 hydrocarbon gas. Outside it the code is `invalid_domain`. No published accuracy of
 the two polynomials alone was read; McCain (p. 267) reports that equations 21–25
 together give Z within 2 % up to 360 °F, 12 500 psia and gravity 1.6.

@@ -1,0 +1,270 @@
+{
+ "source": "Wellkit defines the method. Expected values are exact rational arithmetic on the equations of specs/monthly-activity-forecast.md, stepping the chain one month at a time. The curve leg is not part of them.",
+ "forecast_cases": [
+  {
+   "id": "never-stopped",
+   "first_month": "2018-04-01",
+   "segments": [
+    [
+     24,
+     100
+    ]
+   ],
+   "months": 3,
+   "expected": {
+    "as_of": "2020-03-31",
+    "stop_probability": 0.02028169014084507,
+    "restart_probability": 0.15,
+    "active_rate_bbl_day": 100.0,
+    "producing_share": [
+     0.979718309859155,
+     0.9628902201944058,
+     0.948927646079612
+    ],
+    "activity_path_bbl": [
+     2939.154929577465,
+     2984.959682602658,
+     2846.782938238836
+    ],
+    "months_read": 24
+   }
+  },
+  {
+   "id": "stopped-and-restarted",
+   "first_month": "2019-01-01",
+   "segments": [
+    [
+     8,
+     100
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     2,
+     60
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     90
+    ]
+   ],
+   "months": 3,
+   "expected": {
+    "as_of": "2020-06-30",
+    "stop_probability": 0.05639344262295082,
+    "restart_probability": 0.35,
+    "active_rate_bbl_day": 90.0,
+    "producing_share": [
+     0.9436065573770491,
+     0.9101310400429992,
+     0.8902597534419181
+    ],
+    "activity_path_bbl": [
+     2632.6622950819674,
+     2539.265601719968,
+     2403.7013342931787
+    ],
+    "months_read": 18
+   }
+  },
+  {
+   "id": "stopped-at-cutoff",
+   "first_month": "2019-01-01",
+   "segments": [
+    [
+     10,
+     80
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "months": 3,
+   "expected": {
+    "as_of": "2019-12-31",
+    "stop_probability": 0.04206896551724138,
+    "restart_probability": 0.1125,
+    "active_rate_bbl_day": 80.0,
+    "producing_share": [
+     0.1125,
+     0.20761099137931036,
+     0.2880207752118014
+    ],
+    "activity_path_bbl": [
+     279.0,
+     481.6575,
+     714.2915225252675
+    ],
+    "months_read": 12
+   }
+  },
+  {
+   "id": "leading-zeros-are-not-stops",
+   "first_month": "2019-01-01",
+   "segments": [
+    [
+     5,
+     0
+    ],
+    [
+     12,
+     50
+    ]
+   ],
+   "months": 3,
+   "expected": {
+    "as_of": "2020-05-31",
+    "stop_probability": 0.02440677966101695,
+    "restart_probability": 0.15,
+    "active_rate_bbl_day": 50.0,
+    "producing_share": [
+     0.9755932203389831,
+     0.95544314852054,
+     0.9388073858378899
+    ],
+    "activity_path_bbl": [
+     1463.3898305084747,
+     1480.936880206837,
+     1455.1514480487294
+    ],
+    "months_read": 12
+   }
+  },
+  {
+   "id": "older-than-sixty-months",
+   "first_month": "2014-01-01",
+   "segments": [
+    [
+     10,
+     100
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     60,
+     40
+    ]
+   ],
+   "months": 14,
+   "expected": {
+    "as_of": "2020-04-30",
+    "stop_probability": 0.013457943925233645,
+    "restart_probability": 0.15,
+    "active_rate_bbl_day": 40.0,
+    "producing_share": [
+     0.9865420560747663,
+     0.9752839199930124,
+     0.9658660156876125,
+     0.957987542656058,
+     0.9513968686275117,
+     0.945883492624753,
+     0.941271321727492,
+     0.937413046802129,
+     0.9341854375631642,
+     0.9314854066941947,
+     0.9292267173196015,
+     0.9273372286661452,
+     0.9257565919430528,
+     0.9244343228488099
+    ],
+    "activity_path_bbl": [
+     1223.3121495327102,
+     1170.340703991615,
+     1197.6738594526396,
+     1187.904552893512,
+     1141.676242353014,
+     1172.8955308546938,
+     1129.5255860729903,
+     1162.39217803464,
+     1158.3899425783236,
+     1043.263655497498,
+     1152.2411294763058,
+     1112.804674399374,
+     1147.9381740093854,
+     1109.321187418572
+    ],
+    "months_read": 60
+   }
+  }
+ ],
+ "tune_cases": [
+  {
+   "id": "path-exact-one-well",
+   "records": [
+    [
+     "A",
+     100,
+     200,
+     200
+    ]
+   ],
+   "expected": {
+    "best_unshrunk": 1.0,
+    "wells": 1,
+    "cases": 1,
+    "weight": 0.3181818181818182
+   }
+  },
+  {
+   "id": "curve-exact-three-wells",
+   "records": [
+    [
+     "A",
+     100,
+     200,
+     100
+    ],
+    [
+     "B",
+     50,
+     80,
+     50
+    ],
+    [
+     "C",
+     70,
+     90,
+     70
+    ]
+   ],
+   "expected": {
+    "best_unshrunk": 0.0,
+    "wells": 3,
+    "cases": 3,
+    "weight": 0.19230769230769232
+   }
+  },
+  {
+   "id": "interior",
+   "records": [
+    [
+     "A",
+     100,
+     200,
+     160
+    ],
+    [
+     "A",
+     100,
+     200,
+     160
+    ]
+   ],
+   "expected": {
+    "best_unshrunk": 0.6,
+    "wells": 1,
+    "cases": 2,
+    "weight": 0.2818181818181818
+   }
+  }
+ ]
+}

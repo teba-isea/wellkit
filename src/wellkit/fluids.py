@@ -35,7 +35,9 @@ from ._kernels.pvt.gas_gravity import (
     FreeGasVolumeFactor as _FreeGasVolumeFactor, GasGravityInputError, bg_from_z,
     pseudocritical_mccain,
 )
-from ._kernels.pvt.gas_sour import SourGasInputError, sour_gas_state
+from ._kernels.pvt.gas_sour import (
+    SourGasInputError, sour_gas_state, viscosity_elsharkawy2006, viscosity_outside, viscosity_unavailable,
+)
 from ._kernels.pvt.gas_state import GasStateInputError, gas_state_from_gravity
 from ._kernels.pvt.gas_z import z_kareem
 from ._kernels.pvt.oil_checked_state import _DATA_RANGES, checked_oil_state
@@ -313,13 +315,19 @@ class GravityGasState:
         "standard_temperature_rankine", "standard_temperature_f", _to_rankine)
 
 
+_VISCOSITY_NOT_RECORDED = "viscosity was not recorded in this record"
+
+
 @dataclass(frozen=True, kw_only=True)
 class SourGasState:
     """State of a gas with CO2, H2S or N2 (contract pvt-sour-gas/v1).
 
     The pseudocritical values are those after the Wichert and Aziz adjustment.
     ``hydrocarbon_specific_gravity`` is the gravity left once CO2, H2S and N2 are taken
-    out.
+    out. ``viscosity_cp`` is ``None`` where it was not measured, and
+    ``viscosity_unavailable_reason`` says why. ``viscosity_outside_checked_data`` names
+    what of a given viscosity lies beyond the gases it was compared with. A record saved
+    by 0.9.0 holds no viscosity, and its reason says that it was not recorded.
     """
 
     pressure_psia: float
@@ -343,6 +351,15 @@ class SourGasState:
     compressibility_per_psi: float
     standard_pressure_psia: float
     standard_temperature_f: float
+    viscosity_cp: float | None = field(
+        default=None, metadata=added_later("0.10.0", old_files_mean=None))
+    viscosity_model: str | None = field(
+        default=None, metadata=added_later("0.10.0", old_files_mean=None))
+    viscosity_unavailable_reason: str | None = field(
+        default=_VISCOSITY_NOT_RECORDED,
+        metadata=added_later("0.10.0", old_files_mean=_VISCOSITY_NOT_RECORDED))
+    viscosity_outside_checked_data: tuple[str, ...] = field(
+        default=(), metadata=added_later("0.10.0", old_files_mean=()))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -576,7 +593,11 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
         | GravityGasState | None = None,
         above_bubblepoint_compressibility_per_psi: float | None = None,
         dead_oil_viscosity_cp: float | None = None,
-        volume_factor_correlation: str | None = None) -> OilState:
+        volume_factor_correlation: str | None = None,
+        live_viscosity_correlation: str | None = None,
+        bubblepoint_pressure_psia: float | None = None,
+        bubblepoint_formation_volume_factor_rb_stb: float | None = None,
+        above_bubblepoint_viscosity_correlation: str | None = None) -> OilState:
     """Black-oil Pb, Rs, Bo, density, compressibility and viscosity at one pressure.
 
     100-325 degF, 130-7000 psia and computed Pb, 16.5-57 degAPI, gas gravity
@@ -604,6 +625,23 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
     measured dead oil of up to 20 cP the viscosity at the bubblepoint was 6 % low
     on average on 105 oils, with a standard deviation of 41 %. Above 20 cP it was
     low on all 24, and ``diagnostics`` holds ``viscous_oil_may_read_low``.
+
+    ``volume_factor_correlation="mccain_hill_1995"`` takes Bo and density from
+    the McCain-Hill oil density. ``live_viscosity_correlation=
+    "kartoatmodjo_schmidt_1991"`` replaces Beggs-Robinson at and below Pb. Use it
+    with a measured dead oil of up to 22.3 degAPI: with the Ng-Egbogah dead oil it
+    was worse. Measured values of this oil tune the state:
+    ``bubblepoint_pressure_psia`` replaces Standing's Pb and takes Rs below it from
+    Velarde, and ``bubblepoint_formation_volume_factor_rb_stb`` makes Bo at Pb
+    that value. See specs/pvt-oil-density.md.
+
+    Above Pb the viscosity is Vazquez-Beggs. More than 2000 psi above Pb, on 36 measured
+    heavy oils of 6-21 degAPI and from their measured viscosity at Pb, its mean error was
+    23-38 % and it read high; ``diagnostics`` then holds
+    ``undersaturated_viscosity_may_read_high`` up to 22.3 degAPI.
+    ``above_bubblepoint_viscosity_correlation="bergman_2004"`` erred 5-10 % on the same
+    oils. It is answered only from 16.5 to 22.3 degAPI and a viscosity at Pb of 2.1-64 cP,
+    where it was tried: no light oil was measured.
     """
     data = black_oil_fluid(fluid)
     with _public_names():
@@ -611,7 +649,11 @@ def oil(fluid: BlackOil, *, pressure_psia: float,
             data, pressure_psia=pressure_psia, gas_volume_factor=_free_gas(gas_volume_factor),
             above_bubblepoint_compressibility_per_psi=above_bubblepoint_compressibility_per_psi,
             dead_oil_viscosity_cp=dead_oil_viscosity_cp,
-            volume_factor_correlation=volume_factor_correlation)
+            volume_factor_correlation=volume_factor_correlation,
+            live_viscosity_correlation=live_viscosity_correlation,
+            bubblepoint_pressure_psia=bubblepoint_pressure_psia,
+            bubblepoint_formation_volume_factor_rb_stb=bubblepoint_formation_volume_factor_rb_stb,
+            above_bubblepoint_viscosity_correlation=above_bubblepoint_viscosity_correlation)
     return _record(OilState, _standard(result),
                    gas_volume_factor=_public_free_gas(result["gas_volume_factor"]),
                    negative_log_formation_volume_factor_derivative_per_psi=result[
@@ -713,7 +755,8 @@ def gas_from_gravity(*, gas_specific_gravity: float, pressure_psia: float,
                      standard_temperature_f: float = 60.0) -> GravityGasState:
     """Dry sweet gas Z, Bg, density, Lee viscosity and Cg from specific gravity.
 
-    Z, Bg, density and Cg need gravity 0.57-1.68, Ppr 0.2-15 and Tpr 1.15-3.
+    Z, Bg, density and Cg need gravity 0.553-1.68 (0.554 is pure methane), Ppr above 0 to
+    15 and Tpr 1.15-3.
     Viscosity also needs the Lee data: 100-340 degF, 100-8000 psia and molar
     mass 16.6-22.31 g/mol. Outside them ``viscosity_cp`` is None and
     ``viscosity_unavailable_reason`` says why; for example
@@ -757,8 +800,10 @@ def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_
     Density and Bg follow from Z by the gas law and carry its error. Cg was within 3.3 % of
     80 slopes measured on methane with CO2 or N2, and up to 5.6 % high on the six with H2S.
 
-    It gives no viscosity: the equation was up to 16 % low on gas with CO2 or N2, and
-    no measurement with H2S was found. The result does not say whether liquid drops out,
+    Viscosity is Elsharkawy (2006), answered only for CO2 and N2 to 0.10 together, without
+    H2S, 16.6-22.31 g/mol and 100-340 degF; otherwise it is ``None`` with the reason. On 72
+    measured points of methane with 5 or 10 % N2, or 10 % CO2, at 5000-7000 psia it was 3.4 %
+    off on average and at worst 9 %. No gas with ethane or heavier was among them. The result does not say whether liquid drops out,
     and does not cover sulphur, corrosion, hydrates or safety. See
     docs/python-api/fluids.md#sour_gas for the errors.
     """
@@ -773,8 +818,13 @@ def sour_gas(*, gas_specific_gravity: float, co2_mole_fraction: float, h2s_mole_
             air_molar_mass_g_mol=28.9647, pressure_psia=pressure_psia,
             temperature_rankine=rankine, standard_pressure_psia=standard_pressure_psia,
             standard_temperature_rankine=standard_rankine, standard_z_factor=1.0)
+    reason = viscosity_unavailable(result, temperature)
     return _record(
         SourGasState, result, temperature_f=temperature,
+        viscosity_cp=None if reason else viscosity_elsharkawy2006(result),
+        viscosity_model=None if reason else "elsharkawy_2006",
+        viscosity_unavailable_reason=reason,
+        viscosity_outside_checked_data=() if reason else viscosity_outside(result, temperature),
         standard_pressure_psia=float(standard_pressure_psia), standard_temperature_f=standard,
         pseudocritical_temperature_r=result.pseudocritical_temperature_rankine)
 

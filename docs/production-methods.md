@@ -10,7 +10,7 @@ to try multiple methods on a shared history.
 | Question | Wellkit method | What to check |
 | --- | --- | --- |
 | What happens if the last average daily rate continues? | `production.persist_monthly` | Data age, interruptions and zeros. |
-| How does a chosen decline curve project? | `production.forecast_monthly` with exponential, hyperbolic, harmonic or FreeB | Fit domain, window and diagnostics. `decline.forecast` also projects Duong, SEPD and PLE with known parameters. |
+| How does a chosen decline curve project? | `production.forecast_monthly` with exponential, hyperbolic, harmonic or FreeB | Fit domain, window and diagnostics. `decline.forecast` also projects Duong, SEPD and PLE with known parameters; `decline.fit_rate_time` and `decline.fit_monthly_rate_window` [fit them](python-api/decline.md#duong-sepd-and-ple-fits). |
 | How does emphasizing recent history change the forecast? | `decline.WeightedExponential` | Declare a half-life in months and evaluate on reserved data. |
 | How does matching the last volume change the forecast? | `production.compare_monthly` | Keep the fitted, rescaled and persistence projections. Check the last month's residual. |
 | How can I fit after a documented restart? | Set `start` in `production.forecast_monthly` | Use operating evidence available at the cutoff. A single zero or jump has an unknown cause. |
@@ -125,8 +125,7 @@ takes Wellkit's fallback.
 
 ### Longer horizons
 
-A later exploratory study compared the choices on 7,200 other Texas leases, with cut-offs from 2005 to 2023
-([Wellkit Lab](https://github.com/teba-isea/wellkit-lab/blob/main/research/forecast-horizon-results.md), private repository).
+A later exploratory study compared the choices on 7,200 other Texas leases, with cut-offs from 2005 to 2023 (Wellkit Lab, records not public).
 
 | Months ahead | `"lease_scaled"` against `"auto"` | `"average"` against `"lease_scaled"` |
 | --- | --- | --- |

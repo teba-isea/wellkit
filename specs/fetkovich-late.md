@@ -2,10 +2,10 @@
 
 ## Status and scope
 
-**Partial** delivery of «Fetkovich in late regime». It implements evaluation,
-integration, scaling by matching point and rate fitting with **fixed b**.
-It does not complete free family selection/estimation, physical identification
-of scales or the complete graphical procedure. TODO.md is not modified.
+This contract covers the late branch alone: evaluation, integration, scaling by
+matching point and rate fitting with **fixed b**. It does not select or estimate
+the family and does not identify physical scales. The match of transient and
+depletion data together is in [fetkovich-type-curves](fetkovich-type-curves.md).
 
 M.J. Fetkovich, *Decline Curve Analysis Using Type Curves*, SPE 4629, JPT,
 June 1980, pp. 1065–1077. The
@@ -26,7 +26,8 @@ distinguishes two bases:
 - `empirical_arps_bdf`: empirical late family b in [0,1], declared by the caller.
   It infers neither mechanism, dissolved gas nor backpressure exponent.
 
-Radial transient curves of Figs. 2–4 are **not implemented or connected**.
+The complete type curves, with the closed-circle transients of Figs. 2–4, are in
+[fetkovich-type-curves](fetkovich-type-curves.md). This contract does not use them.
 `r_e/r_w`, transition time or regime are not estimated from data.
 `bdf_since` is a caller statement, never a fitting result.
 
@@ -194,4 +195,4 @@ tests/fixtures copied without sources, Python -I, imports in site-packages, full
 suite and public example. SHA, versions, wheel/hash, commands, results and
 validation artifacts in the delivery PR, without a required workspace path.
 Field, radial transients, transition, physical inversion, free b selection or
-parity with another evaluator are not verified. The broad item remains partial.
+parity with another evaluator are not verified.

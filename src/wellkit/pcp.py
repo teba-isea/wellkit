@@ -1,12 +1,13 @@
 """Progressing cavity pumps in field units: what a pump displaces, delivers and loads.
 
 ``displacement_from_geometry`` and ``volumetric_efficiency`` compare readings with what the
-pump displaces. ``curve_rate`` reads the bench curve of your own pump. ``pump_load`` gives the
-hydraulic torque of a differential pressure, which is not shaft torque. Nothing here names a cause
-of failure, sizes a pump or computes flow in the tubing.
+pump displaces; ``surface_efficiency`` needs only surface rates. ``curve_rate`` reads the bench curve of your own pump. ``pump_load`` gives the
+hydraulic torque of a differential pressure, which is not shaft torque. Nothing here names a cause of failure, sizes a pump, chooses a speed or computes
+flow in the tubing.
 """
 from dataclasses import dataclass, fields
 from math import isfinite
+from typing import Literal
 
 from ._kernels.pcp import (TORQUE_FACTOR, bbl_per_d_per_rpm, interpolate,
                            single_lobe_volume_mm3)
@@ -20,6 +21,7 @@ __stability__ = "stable"
 __all__ = [
     "PumpDisplacement", "displacement_from_geometry",
     "IntakeFluid", "VolumetricEfficiency", "volumetric_efficiency",
+    "SurfaceEfficiency", "surface_efficiency",
     "CurvePoint", "PumpCurve", "CurveRate", "curve_rate",
     "PumpLoad", "pump_load",
 ]
@@ -164,6 +166,60 @@ def volumetric_efficiency(*, displacement_bbl_day_per_rpm: float, speed_rpm: flo
                          f"fluid must be an IntakeFluid, got a {type(fluid).__name__}")
     return _efficiency(displacement * speed, oil, water, oil * fluid.oil_fvf_rb_per_stb,
                        water * fluid.water_fvf_rb_per_stb, oil * fluid.free_gas_bbl_per_stb_oil)
+
+
+@dataclass(frozen=True)
+class SurfaceEfficiency:
+    """Liquid that went through the pump, as measured at surface, over the displaced volume.
+
+    ``diagnostics`` holds ``above_displacement`` when the efficiency is above 1: the rates, the
+    pump constant, the speed or the place of the diluent disagree.
+    """
+
+    theoretical_rate_bbl_day: float
+    pumped_liquid_stb_day: float
+    surface_efficiency: float
+    diagnostics: tuple[str, ...]
+
+
+def surface_efficiency(*, displacement_bbl_day_per_rpm: float, speed_rpm: float,
+                       liquid_with_diluent_stb_day: float, diluent_rate_stb_day: float,
+                       diluent_injection: Literal["below_pump", "above_pump"]
+                       ) -> SurfaceEfficiency:
+    """Volumetric efficiency of a well test from surface rates and the place of the diluent.
+
+    ``liquid_with_diluent_stb_day`` is all the liquid measured: oil, water and any diluent.
+    ``diluent_rate_stb_day`` is the diluent in it, 0 without injection.
+    ``diluent_injection="below_pump"`` means the diluent enters under the pump intake and goes
+    through the pump, so nothing is taken off. ``"above_pump"`` means it joins the stream after the
+    pump, at any depth up to surface, and is taken off. It has no default.
+
+    Volumes are added and subtracted as measured: no shrinkage, volume factor or free gas. Use
+    ``volumetric_efficiency`` for intake conditions, or if water and oil rates are already apart.
+    """
+    displacement = _displacement(displacement_bbl_day_per_rpm)
+    speed = _speed(speed_rpm)
+    liquid = _number(liquid_with_diluent_stb_day, "invalid_rate", "liquid_with_diluent_stb_day", "STB/d", above=0)
+    diluent = _number(diluent_rate_stb_day, "invalid_rate", "diluent_rate_stb_day", "STB/d",
+                      minimum=0)
+    if diluent_injection not in ("below_pump", "above_pump"):
+        raise _rejection("invalid_option", "diluent_injection",
+                         "diluent_injection must be 'below_pump' or 'above_pump'")
+    if diluent > liquid:
+        raise _rejection("invalid_rate", "diluent_rate_stb_day",
+                         f"the diluent, {diluent!r} STB/d, is part of the measured liquid and "
+                         f"cannot exceed its {liquid!r} STB/d", value=diluent, unit="STB/d",
+                         limit=liquid)
+    pumped = liquid - diluent if diluent_injection == "above_pump" else liquid
+    theoretical = displacement * speed
+    if not theoretical > 0:
+        raise _rejection("numeric_range", "speed_rpm",
+                         "the displaced volume is too small to represent as a float")
+    efficiency = pumped / theoretical
+    return _finite(SurfaceEfficiency(
+        theoretical_rate_bbl_day=theoretical, pumped_liquid_stb_day=pumped,
+        surface_efficiency=efficiency,
+        diagnostics=("above_displacement",) if efficiency > 1 else ()))
 
 
 @dataclass(frozen=True)
@@ -345,8 +401,8 @@ def pump_load(*, displacement_bbl_day_per_rpm: float, intake_pressure_psia: floa
         diagnostics=("not_shaft_torque", "not_for_sizing_alone")))
 
 
-_public(__name__)
-
 
 def __getattr__(name):
     _refuse_removed_attribute(__name__, name)
+
+_public(__name__)

@@ -10,6 +10,17 @@ Units are in the names. Rates are bbl/d, pressures psia, differences psi, torque
 
 `volumetric_efficiency(displacement_bbl_day_per_rpm=, speed_rpm=, oil_rate_stb_day=, water_rate_stb_day=, fluid=)` returns `VolumetricEfficiency` with `surface_efficiency` (stock tank liquid), `intake_liquid_efficiency` and `intake_efficiency` (liquid and free gas). `fluid` is an `IntakeFluid`: intake pressure, `oil_fvf_rb_per_stb`, `water_fvf_rb_per_stb` and `free_gas_bbl_per_stb_oil`, the free gas that goes through the pump.
 
+## A test with diluent
+
+`surface_efficiency(displacement_bbl_day_per_rpm=, speed_rpm=, liquid_with_diluent_stb_day=, diluent_rate_stb_day=, diluent_injection=)` returns `SurfaceEfficiency` with `theoretical_rate_bbl_day`, `pumped_liquid_stb_day`, `surface_efficiency` and `diagnostics`. It needs only what a surface test reads. `liquid_with_diluent_stb_day` includes the diluent. With `"below_pump"` the diluent goes through the pump and stays in; with `"above_pump"` it is taken off. Say which: the two differ by the diluent share of the liquid.
+
+```python
+pcp.surface_efficiency(displacement_bbl_day_per_rpm=4, speed_rpm=150, liquid_with_diluent_stb_day=390,
+                       diluent_rate_stb_day=90, diluent_injection="above_pump").surface_efficiency  # 0.5
+```
+
+No shrinkage, volume factor or free gas is applied. For net crude, after water, see [`diluent.net_crude`](diluent.md).
+
 ## What the curve gives
 
 `CurvePoint(speed_rpm, differential_pressure_psi, rate_bbl_day)` and `PumpCurve(viscosity_cp, points)` hold the bench readings of your own pump. `curve_rate(curves, displacement_bbl_day_per_rpm=, speed_rpm=, differential_pressure_psi=, viscosity_cp=)` returns `CurveRate`: rate and slip. Slip is the pump constant times speed minus the rate, so with a nameplate constant it includes the shortfall the pump already has at 0 psi. To see only what pressure takes, pass the bench constant: the rate at 0 psi divided by its speed. Between two tested viscosities it returns the two readings as `low` and `high`. They are not sure bounds: on a measured pump, curves of different liquids crossed and a tested viscosity fell just outside its neighbours. It refuses anything outside the tested speeds, pressures and viscosities.

@@ -1,0 +1,162 @@
+{
+ "oracle": "CoolProp 6 HEOS (MIT, GERG-type mixing), mole fractions as written; NIST Chemistry WebBook SRD 69 methane isotherm at 150 F, density in lbm/ft3, retrieved 2026-12-26",
+ "tolerance_z_relative": 0.02,
+ "tolerance_nist_density_relative": 0.004,
+ "reference_states": [
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 15,
+   "temperature_f": 60,
+   "z_reference": 0.997991
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 65,
+   "temperature_f": 100,
+   "z_reference": 0.993392
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 100,
+   "temperature_f": 180,
+   "z_reference": 0.99419
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 130,
+   "temperature_f": 60,
+   "z_reference": 0.982648
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 250,
+   "temperature_f": 120,
+   "z_reference": 0.978205
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 2000,
+   "temperature_f": 200,
+   "z_reference": 0.938664
+  },
+  {
+   "composition": "Methane",
+   "gas_specific_gravity": 0.553881,
+   "pressure_psia": 5000,
+   "temperature_f": 250,
+   "z_reference": 1.052071
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "pressure_psia": 15,
+   "temperature_f": 60,
+   "z_reference": 0.997695
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "pressure_psia": 65,
+   "temperature_f": 100,
+   "z_reference": 0.992354
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "pressure_psia": 100,
+   "temperature_f": 180,
+   "z_reference": 0.993121
+  },
+  {
+   "composition": "Methane[0.95]&Ethane[0.03]&Propane[0.02]",
+   "gas_specific_gravity": 0.587781,
+   "pressure_psia": 130,
+   "temperature_f": 60,
+   "z_reference": 0.980028
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "pressure_psia": 15,
+   "temperature_f": 60,
+   "z_reference": 0.996704
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "pressure_psia": 65,
+   "temperature_f": 100,
+   "z_reference": 0.98889
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "pressure_psia": 100,
+   "temperature_f": 180,
+   "z_reference": 0.989593
+  },
+  {
+   "composition": "Methane[0.83]&Ethane[0.09]&Propane[0.05]&n-Butane[0.03]",
+   "gas_specific_gravity": 0.689478,
+   "pressure_psia": 130,
+   "temperature_f": 60,
+   "z_reference": 0.971189
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "pressure_psia": 15,
+   "temperature_f": 60,
+   "z_reference": 0.995327
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "pressure_psia": 65,
+   "temperature_f": 100,
+   "z_reference": 0.98405
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "pressure_psia": 100,
+   "temperature_f": 180,
+   "z_reference": 0.984667
+  },
+  {
+   "composition": "Methane[0.70]&Ethane[0.14]&Propane[0.10]&n-Butane[0.06]",
+   "gas_specific_gravity": 0.805704,
+   "pressure_psia": 130,
+   "temperature_f": 60,
+   "z_reference": 0.95863
+  }
+ ],
+ "nist_methane_150f": [
+  {
+   "pressure_psia": 15,
+   "density_lbm_ft3": 0.0368199
+  },
+  {
+   "pressure_psia": 45,
+   "density_lbm_ft3": 0.1107
+  },
+  {
+   "pressure_psia": 75,
+   "density_lbm_ft3": 0.184898
+  },
+  {
+   "pressure_psia": 105,
+   "density_lbm_ft3": 0.259414
+  },
+  {
+   "pressure_psia": 135,
+   "density_lbm_ft3": 0.334246
+  }
+ ]
+}

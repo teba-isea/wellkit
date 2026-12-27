@@ -16,6 +16,15 @@ def _live_viscosity(dead,rs):
     return _positive(a*dead**b,'live_oil_viscosity_cp')
 
 
+def _live_viscosity_kartoatmodjo(dead,rs):
+    """Kartoatmodjo and Schmidt (1991), saturated oil; specs/pvt-oil-density.md.
+
+    The value is not checked: far from its data it can exceed the dead oil or fall below zero.
+    """
+    f = (.2001+.8428*10**(-.000845*rs)) * dead**(.43+.5165*10**(-.00081*rs))
+    return -.06821+.9824*f+.0004034*f*f
+
+
 def _vazquez_beggs_k(values):
     """K of co = K/p, McCain (1991) equation 11."""
     return (-1433+5*values['solution_gor_at_bubblepoint_scf_stb']+17.2*values['temperature_f']
@@ -26,6 +35,13 @@ def _undersaturated_viscosity(at_bubblepoint,pb,p):
     """McCain (1991) equations 18-19."""
     exponent = 2.6*p**1.187*math.exp(-11.513-8.98e-5*p)
     return at_bubblepoint*math.exp(exponent*math.log1p((p-pb)/pb))
+
+
+def _bergman_viscosity(at_bubblepoint,pb,p):
+    """Bergman (2004), as printed by El-Banbi, Alzahabi and El-Maraghi (2018)."""
+    x = math.log(at_bubblepoint)
+    a = 6.5698e-7*x*x - 1.48211e-5*x + 2.27877e-4
+    return at_bubblepoint*math.exp(a*(p-pb)**(2.24623e-2*x + 0.873204))
 
 
 def oil_transport(fluid: dict, *, pressure_psia, phase: str,

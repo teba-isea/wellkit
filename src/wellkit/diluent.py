@@ -21,6 +21,7 @@ __all__ = [
     "DiluentForApi", "diluent_for_api",
     "RuleFraction", "DiluentForViscosity", "diluent_for_viscosity",
     "ErrorPart", "NetCrude", "net_crude",
+    "ImpliedCrude", "implied_crude_api",
 ]
 
 VolumeMethod = Literal["ideal", "api_12_3"]
@@ -489,6 +490,63 @@ def net_crude(*, gross_liquid_stb: float, water_sediment_fraction: float,
         water_sediment_stb=water, shrinkage_stb=max(0.0, hydrocarbon + water - gross),
         water_sediment_basis=water_sediment_basis, volume_method=volume_method,
         diagnostics=() if crude > 2.0 * error else ("not_distinguishable_from_zero",))
+
+
+@dataclass(frozen=True, kw_only=True)
+class ImpliedCrude:
+    """The gravity the crude would need for the blend read, and how much it moves.
+
+    ``per_blend_api`` and ``per_diluent_api`` are degrees of crude gravity per degree of the
+    blend and of the diluent; ``per_percent_diluent_ratio`` per 1 % more diluent over crude.
+    ``diagnostics`` always holds ``does_not_check_itself`` and ``ideal_volumes``.
+    """
+
+    crude_api: float
+    diluent_per_crude: float
+    per_blend_api: float
+    per_diluent_api: float
+    per_percent_diluent_ratio: float
+    diagnostics: tuple[str, ...]
+
+
+def implied_crude_api(*, blend_api: float, diluent_api: float, crude_stb_d: float,
+                      diluent_stb_d: float) -> ImpliedCrude:
+    """Gravity of the crude without diluent, from the gravity of its blend and the two rates.
+
+    The mass balance of ``blend_density`` with ``volume_method="ideal"`` solved for the crude:
+    ``rho_crude = rho_blend + (V_diluent / V_crude) (rho_blend - rho_diluent)``. Ideal volumes
+    ignore shrinkage, so the implied gravity tends to come out low.
+
+    It is a rearrangement, not a measurement. It puts every error of the four inputs into the
+    crude, and putting it back into the balance returns the blend read, so it checks nothing. If
+    a meter derived any of the inputs from an assumed crude gravity, it only returns that
+    assumption. Compare it with a laboratory gravity of the crude.
+    """
+    blend = _number(blend_api, "invalid_gravity", "blend_api", "degAPI", minimum=0, maximum=150)
+    light = _number(diluent_api, "invalid_gravity", "diluent_api", "degAPI", minimum=0,
+                    maximum=150)
+    crude = _number(crude_stb_d, "invalid_rate", "crude_stb_d", "stb/d", above=0)
+    diluent = _number(diluent_stb_d, "invalid_rate", "diluent_stb_d", "stb/d", minimum=0)
+    if light <= blend:
+        raise _rejection("diluent_not_lighter", "diluent_api",
+                         f"the diluent, {light} degAPI, must be lighter than the blend, {blend}",
+                         value=light, unit="degAPI", limit=blend)
+    ratio = diluent / crude
+    mixed, thin = _to_kg_m3(blend), _to_kg_m3(light)
+    heavy = mixed + ratio * (mixed - thin)
+    api = _to_api(heavy)
+    if not -10 <= api:
+        raise _rejection("inconsistent_blend", "blend_api",
+                         f"these rates and gravities ask for a crude of {api:.1f} degAPI, which "
+                         "no crude has: one of the four is wrong", value=api, unit="degAPI")
+    # d rho / d api = -rho**2 / k and d api / d rho = -k / rho**2, with k = 141.5 rho_water.
+    scale = 141.5 * _WATER_60F_KG_M3
+    return ImpliedCrude(
+        crude_api=api, diluent_per_crude=ratio,
+        per_blend_api=(1 + ratio) * (mixed / heavy) ** 2,
+        per_diluent_api=-ratio * (thin / heavy) ** 2,
+        per_percent_diluent_ratio=-scale / heavy ** 2 * ratio * (mixed - thin) * 0.01,
+        diagnostics=("does_not_check_itself", "ideal_volumes"))
 
 
 _public(__name__)

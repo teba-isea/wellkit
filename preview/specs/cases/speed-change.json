@@ -1,0 +1,344 @@
+{
+ "schema": 1,
+ "sources": {
+  "lei_2018": "Lei, G'Sell, Rinaldo, Tibshirani and Wasserman, Distribution-free predictive inference for regression, JASA 113 (2018), https://doi.org/10.1080/01621459.2017.1307116"
+ },
+ "oracle": "Closed forms worked by hand from the quadratic of the specification; evaluation/evaluate_speed_change.py solves the pump and inflow balance by bisection in 50-digit Decimal. All inputs are synthetic; no published solved case was found.",
+ "relative_tolerance": 1e-06,
+ "nominal": [
+  {
+   "id": "no_change",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 100.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "proportional_liquid_without_diluent_stb_day": 100.0
+   },
+   "tolerance": 1e-06
+  },
+  {
+   "id": "full_pump_faster",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 1.0,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 150.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 150.0,
+    "intake_pressure_psia": 250.0,
+    "proportional_liquid_without_diluent_stb_day": 150.0
+   },
+   "tolerance": 1e-06
+  },
+  {
+   "id": "full_pump_to_zero",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 1.0,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 200.0,
+    "intake_pressure_psia": 0.0,
+    "proportional_liquid_without_diluent_stb_day": 200.0
+   },
+   "tolerance": 1e-06
+  },
+  {
+   "id": "half_full_doubled",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 143.84471871911697,
+    "intake_pressure_psia": 280.7764064044151,
+    "proportional_liquid_without_diluent_stb_day": 200.0
+   },
+   "tolerance": 1e-06
+  },
+  {
+   "id": "half_full_halved",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 50.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 58.5786437626905,
+    "intake_pressure_psia": 707.1067811865476,
+    "proportional_liquid_without_diluent_stb_day": 50.0
+   },
+   "tolerance": 1e-06
+  },
+  {
+   "id": "rate_limit",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 1000000000.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "coupled_liquid_without_diluent_stb_day": 200.0,
+    "intake_pressure_psia": 0.0,
+    "proportional_liquid_without_diluent_stb_day": 1000000000.0
+   },
+   "tolerance": 0.001
+  },
+  {
+   "id": "diluent_below_pump",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.8,
+    "diluent_rate_stb_day": 60.0,
+    "diluent_injection": "below_pump"
+   },
+   "new_speed_rpm": 150.0,
+   "reservoir_pressure_psia": 1000.0,
+   "expected": {
+    "intake_pressure_psia": 272.1334662678427,
+    "coupled_liquid_without_diluent_stb_day": 145.57330674643146,
+    "proportional_liquid_without_diluent_stb_day": 150.0
+   },
+   "tolerance": 1e-06
+  }
+ ],
+ "rejections": [
+  {
+   "id": "speed_zero",
+   "code": "invalid_speed",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 0.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "rate_missing",
+   "code": "invalid_rate",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": null,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "pressure_negative",
+   "code": "invalid_pressure",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": -1.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "efficiency_zero",
+   "code": "invalid_fraction",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.0,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "speed_missing",
+   "code": "invalid_speed",
+   "before": {
+    "speed_rpm": null,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "reservoir_below_intake",
+   "code": "reservoir_pressure_not_above_intake",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 500.0
+  },
+  {
+   "id": "reservoir_unknown",
+   "code": "unknown_reservoir_pressure",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": null
+  },
+  {
+   "id": "level_one",
+   "code": "invalid_level",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0,
+   "level": 1.0
+  },
+  {
+   "id": "level_zero",
+   "code": "invalid_level",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0,
+   "level": 0.0
+  },
+  {
+   "id": "limit_zero",
+   "code": "invalid_limit",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0,
+   "intake_pressure_limit_psia": 0.0
+  },
+  {
+   "id": "efficiency_in_percent",
+   "code": "invalid_fraction",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 60.0,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "diluent_place_unknown",
+   "code": "invalid_option",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": 0.0,
+    "diluent_injection": "surface"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "diluent_negative",
+   "code": "invalid_rate",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.5,
+    "diluent_rate_stb_day": -1.0,
+    "diluent_injection": "above_pump"
+   },
+   "new_speed_rpm": 200.0,
+   "reservoir_pressure_psia": 1000.0
+  },
+  {
+   "id": "speed_only_lifts_diluent",
+   "code": "no_inflow_at_speed",
+   "before": {
+    "speed_rpm": 100.0,
+    "liquid_without_diluent_stb_day": 100.0,
+    "intake_pressure_psia": 500.0,
+    "volumetric_efficiency": 0.8,
+    "diluent_rate_stb_day": 60.0,
+    "diluent_injection": "below_pump"
+   },
+   "new_speed_rpm": 20.0,
+   "reservoir_pressure_psia": 1000.0
+  }
+ ]
+}

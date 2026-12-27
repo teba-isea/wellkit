@@ -460,11 +460,11 @@
       "expected_field": "gas_specific_gravity_air"
     },
     {
-      "id": "below-kareem-pressure",
+      "id": "zero-pressure",
       "inputs": {
         "gas_specific_gravity_air": 0.75,
         "air_molar_mass_g_mol": 29.0,
-        "pressure_psia": 50.0,
+        "pressure_psia": 0.0,
         "temperature_rankine": 640.0,
         "standard_pressure_psia": 14.65,
         "standard_temperature_rankine": 519.67,
@@ -472,7 +472,7 @@
         "dry_sweet_hydrocarbon_gas": true
       },
       "expected_error": "invalid_domain",
-      "expected_field": "pressure_reduced"
+      "expected_field": "pressure_psia"
     },
     {
       "id": "above-kareem-pressure",

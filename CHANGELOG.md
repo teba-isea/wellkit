@@ -2,6 +2,91 @@
 
 ## Unreleased
 
+New calculations for progressing cavity pumps, rod strings, diluent, viscosity and heavy oil,
+well tests, data quality, relative permeability, gas wells, aquifer influx, deviated wells, tubing with
+free gas, chokes, gas liquid loading, volumetrics and monthly forecasts, a rate-now range, and new options
+of `fluids.oil`. No name is removed,
+and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a new option.
+`fluids.oil` can add a diagnostic and `fluids.sour_gas` returns new fields.
+
+Several new calculations are **experimental**: not validated against measurements and not covered by the
+deprecation promise. They are `last_test`, the activity forecast and its back-forecasts, `diluent_plan`,
+`quality`, `rods`, `survey.rod_contact`, `pump_choice`, `outcome`, `tables` and `field`
+([API stability](docs/stability.md#experimental)).
+
+### Upgrading from 0.9.0
+
+- **The three decline rate fit and comparison contracts are 3** in `wellkit.call`.
+  `fit_rate_time` and `fit_monthly_rate_window` fit Duong, SEPD and PLE, and
+  `compare_monthly_rate_curves` accepts those families and includes them in its
+  list of unrequested families when absent.
+- **In `wellkit.call` the contract of `fluids.oil` is 5** and that of `fluids.sour_gas` is 2. Accept
+  those numbers if you check them.
+- **A new diagnostic code of `fluids.oil`, `undersaturated_viscosity_may_read_high`,** appears by
+  default more than 2000 psi above the bubblepoint for oils up to 22.3 degAPI.
+- **Some inputs that 0.9.0 refused are answered:** `fluids.gas_from_gravity` and `gas_z_kareem` below
+  reduced pressure 0.2 and gas gravity from 0.553 (methane), and `well.calibrate_inflow` without the
+  three uncertainties (all or none; then no range is given and `diagnostics` holds
+  `no_declared_uncertainty`). Values that 0.9.0 answered are unchanged. If you relied on those
+  refusals to screen inputs, screen them yourself.
+- **`SourGasState` has new fields** (`viscosity_cp` and three that describe it). Records saved by
+  0.9.0 load, with no viscosity and the reason that it was not recorded, and the 0.9.0 keywords still
+  build one. Records saved now do not load in 0.9.0.
+- **A request to `wellkit.call` may now omit record fields that have a Python default.** An omitted
+  `MonthlyVolume.complete` then means a full month, as in Python. `from_dict` and `loads` stay strict.
+
+### Added
+
+`decline.fit_fetkovich` and `decline.FetkovichStem`: the complete Fetkovich type curves (closed
+circular reservoir joined to the Arps stems) and a match of dated rates that leaves out what the data
+do not determine. [How to use it](docs/python-api/decline.md#fit_fetkovich).
+
+A [getting-started guide](docs/getting-started.md) ([Spanish](docs/getting-started.es.md)) goes from
+a field workbook of pumped heavy oil wells to seven answers, with invented data.
+
+Two new modules work on whole tables, behind the optional extra `wellkit[tables]` (Polars and a spreadsheet reader; pandas tables are accepted). They are Python functions, not `wellkit.call` operations.
+
+- **`wellkit.tables`** turns a spreadsheet or CSV into standard tables of tests, monthly volumes, readings, pumps, wells, jobs and events: `read_raw`, `match_columns`, `clean`, `match_wells`, `join_nearest` and `regular_steps`. Every input row is accepted or set aside with a reason, and every changed cell is logged. Headers match exact synonyms only; a doubt about a unit, a percent column, a date order, a decimal sign, a time zone or an hour refuses the file and names the argument that settles it. Rows that could not be read, or a blank gap, with accepted rows after them are listed in the result to check that they belong to the same table; `stop_row` ends the table. An unheaded second table glued to the first cannot be detected. A group title that leaves a header's meaning as it is (`PRODUCCION`, `TEST DATA`) is read without it. [How to use it](docs/python-api/tables.md).
+- **`wellkit.field`** asks six questions about every well of those tables: `rates_now`, `rate_changes`, `forecast`, `diluent_need`, `suspect_tests` and `job_outcomes`. Each answer has a row per well, test or horizon with a status and a reason, and lists the options and defaults used. The numbers are those of the one-well functions and carry their limits. Where the data give a value but not its range or its comparison, the value is still given, labelled `value_without_range` (or `other_interval`, `need_only`), with the reason. [How to use it](docs/python-api/field.md).
+
+Each new operation answers in Python and `wellkit.call`; it is stable unless listed above as experimental.
+
+- **`pcp.surface_efficiency`** gives the volumetric efficiency of a well test from surface liquid and diluent rates, the pump constant, the speed and where the diluent enters, without intake fluid properties. [How to use it](docs/python-api/pcp.md).
+- **Pump speed change is not in Wellkit:** its accuracy is not validated, so it is in the unpublished [wellkit-preview](preview/docs/speed-change.md) package.
+- **What those results warn about:** `rate_now` says when the test it uses is outside its expected range, `check_tests` flags an efficiency far below the well's own past (on by default), `explain_latest` uses the uptime of a test record and water cut gives oil and water when computed rates are allowed. Two records of one well and date that disagree are never chosen by list order: they answer `conflicting_tests` or the date is left out.
+- **`wellkit.last_test`** gives the liquid rate, net oil rate or intake pressure of a pumped well now, as its last test (rates scaled with pump speed), with a range learned from how past tests of your wells missed the next one, the day a new test is worth it and how unusual a new test is. Coverage holds on average for exchangeable errors only, which field tests are not. [How to use it](docs/python-api/last_test.md).
+- **`wellkit.pumped_test`**: `PumpedWellTest` is one record of a pumped-well test for the operations that read tests, with `PumpInstallation` and `displacement_in_force` for the pump in the well on a date. [How to use it](docs/python-api/pumped_test.md).
+- **Calls over many wells** answer with a row per item, with its status and reason: `well_allocation.test_rates` and `theoretical_volumes`.
+- **Rates computed from other readings are opt-in.** Operations on test records use reported rates only; `compute_missing_rates=True` allows computed ones, and result rows name them in `computed_rates`. Records you pass on to another operation do not carry that mark.
+- **`quality.repeatability`, `last_test.suggest_age_limits`, `diluent.implied_crude_api`, `production.back_forecast_horizons` and `production.score_back_forecast`** are also new.
+- **`wellkit.outcome`** measures what came after a job on a well: `job_outcome` compares the rates after it with a baseline fixed at the job date (the recommended monthly forecast, or a recent level for days and tests), corrected by wells without jobs when you pass them, and gives downtime, the oil of the measured days and the other known changes. **It gives no range and no verdict**: the one tried failed its test on public data. [How to use it](docs/python-api/outcome.md).
+- **`wellkit.rods`**: `rod_torque` adds hydraulic torque, declared pump friction and laminar rod drag; `rod_stress` gives the von Mises stress of a solid rod; `torque_margin` compares a torque with its limit. Pump friction is declared, never predicted, the axial load is an input, and no measured torque has been reproduced. [How to use it](docs/python-api/rods.md).
+- **`wellkit.viscosity`**: `fit_temperature` and `viscosity_at` give dead oil viscosity at another temperature from two or more measurements (the Walther line of ASTM D341 with 0.7). Beyond the measured temperatures it answers only on request, with the errors measured on published heavy oils. It refuses a density outside 40 to 75 lbm/ft3 and flags a point far off a line of three or more. [How to use it](docs/python-api/viscosity.md).
+- **`wellkit.changes`**: `explain_change` splits the change in net crude between two tests into pump displacement, speed, efficiency, water, diluent and declared downtime, which add up to the total. Each test declares whether the diluent joins below or above the pump; if that was not recorded, both readings and their difference are returned, and without a pump constant the pump and efficiency effects are merged. It is arithmetic, not a finding of cause. [How to use it](docs/python-api/changes.md).
+- **`wellkit.diluent_plan`**: `diluent_balance` compares each well's injected diluent with what a target gravity needs; `share_diluent` splits a declared total in proportion to need. It works on volumes, and gravities are predicted. [How to use it](docs/python-api/diluent_plan.md).
+- **`wellkit.well_allocation`**: `theoretical_volumes` and `compare_with_reported` set test-implied volumes beside booked monthly volumes; `allocate_total` shares a measured total in proportion or by uncertainty. [How to use it](docs/python-api/well_allocation.md).
+- **`wellkit.gas_deliverability`** fits back-pressure and laminar-inertial-turbulent deliverability to flow-after-flow, isochronal and modified isochronal tests of a gas well, with open flow and the rate at a flowing sandface pressure. Line or wellhead pressure is not converted to sandface. [How to use it](docs/python-api/gas_deliverability.md).
+- **`wellkit.heavy_oil`**: `state` gives viscosity, volume factor and density of a 6 to 22.3 degAPI oil with gas from a measured dead oil viscosity and solution gas-oil ratio, with the errors found on published oils, and refuses outside them. [How to use it](docs/python-api/heavy_oil.md).
+- **`heavy_oil.solubility`** estimates the bubblepoint or the dissolved gas of an oil up to 16.5 degAPI, only with a correlation you name (Valko-McCain 2003, or an empirical fit for methane in extra-heavy oil, `coates_2005_methane_bitumen`, off by 5 to 34 % on the gas depending on the oil). It never replaces a measured value, and refuses outside each window. [How to use it](docs/python-api/heavy_oil.md).
+- **`fluids.sour_gas` gives a viscosity** (Elsharkawy 2006) only for CO2 and N2 up to 0.10 together without H2S, inside a stated window; elsewhere it is `None` with the reason. No measured gas with ethane or heavier was compared. [Contract](specs/pvt-sour-gas.md).
+- **`tubing.gas_liquid_pressure`** gives the pressure at the lower end of a tubing with free gas, from the wellhead pressure, by Beggs and Brill (1973), flow upward, with a fluid table and temperatures you declare. On 37 published wells held out from the choice of method the mean error of the pressure drop was 10.4 % (95 % interval 7.0 to 14.1). It refuses outside the range of the measured wells and with a rod string. It names a well shallower than the measured ones, and a fluid table with more dissolved gas than the well produces, which it reads at the bubblepoint. [Contract](specs/gas-liquid-tubing.md).
+- **`wellkit.survey`**: `positions` gives true vertical depth from a directional survey, `doglegs` the dogleg severity, `pump_seat` the depths at a pump, and `rod_contact` the soft-string contact of rods with the tubing. The friction coefficient has no default, wear is not predicted and no measurement was reproduced. [How to use it](docs/python-api/survey.md).
+- **`tubing.gas_liquid_fluid`** builds the fluid table of `gas_liquid_pressure` from correlations you name, for a black oil or a heavy oil with a measured dead viscosity, and says how far other correlations would differ. [Contract](specs/gas-liquid-tubing.md).
+- **`tubing.critical_flow_choke`** gives rate or wellhead pressure at critical flow (Gilbert, Ros, Baxendell, Achong); on 485 published tests the mean error was 20 to 23 % read as psia, and under 1000 STB/d it reads much higher and gives no error figure. **`tubing.minimum_unloading_rate`** gives the Turner or Coleman gas rate to lift liquids; no error was measured. [Contract](specs/choke-and-unloading.md).
+- **`reservoir.volumetric_oil_in_place` and `volumetric_gas_in_place`** with the bounds of the declared inputs, which are not percentiles, and **`oil_material_balance_by_point`**, the hand calculation without uncertainties. [Contract](specs/volumetric-in-place.md).
+- **`well.static_gas_column`** gives the bottom pressure under dry sweet gas at rest. Largest errors found against a reference equation of state: 0.5 % to gravity 0.60, 2.1 to 2.9 % at 0.69 to 0.81, and 7.5 % where it flags `may_condense`; no well measurement. [Contract](specs/static-gas-column.md).
+- **`wellkit.quality`** flags impossible, inconsistent, duplicated, stale and unit-slipped values and outliers, reports stops and level shifts as events, and `fit_line` adds robust straight lines. It changes no value and is not a validator of well tests. [How to use it](docs/python-api/quality.md).
+- **`wellkit.pump_choice`**: `check_pumps` states, for your own list of progressing cavity pumps, the speed each needs, its margins, the limits it breaks and what is unknown. It does not rank, recommend or forecast. [How to use it](docs/python-api/pump_choice.md).
+- **`wellkit.relative_permeability`**: `corey` and `let` build water and oil curves for `waterflood.linear_waterflood`, and `fit_curve` fits either to measured rows with approximate 95 % intervals, refusing too few or uninformative rows. [How to use it](docs/python-api/relative_permeability.md).
+- **`production.forecast_monthly_with_activity`** mixes the recommended forecast with the recent producing rate times the expected share of producing months, and fades that share for stopped wells; `tune_activity_weight` learns the mix from your own past forecasts, which `back_forecast_activity` builds without reading later months. The default forecast does not change: on public data the two tie. [Contract](specs/monthly-activity-forecast.md).
+- **`wellkit.forecast_range`**: `monthly_forecast_ranges` gives the 80 % range of the oil each well will produce over the next months, and of their total, from how past forecasts of your wells missed. It does not change the forecast, was tested on public Texas and Brazil data, and does not cover a stop of many wells at once. [How to use it](docs/python-api/forecast_range.md).
+- **`wellkit.finite_aquifer`** gives cumulative water influx from a sealed radial aquifer by Fetkovich and Carter-Tracy, with errors measured against the exact solution; both are poor in the first one or two intervals, and Fetkovich is also poor for intervals longer than the aquifer's outer time, which it reports as `long_interval`. [How to use it](docs/python-api/finite_aquifer.md).
+- **`fluids.oil` has five new options:** the McCain-Hill volume factor and density (`volume_factor_correlation="mccain_hill_1995"`), the Kartoatmodjo-Schmidt viscosity with gas (`live_viscosity_correlation`), tuning to a measured bubblepoint pressure and volume factor, and the Bergman (2004) viscosity above the bubblepoint (`above_bubblepoint_viscosity_correlation`, 16.5 to 22.3 degAPI). It gives no viscosity, with the reason, where the correlation would leave the physical range, and refuses a measured volume factor that makes it fall with pressure. No default changed. [Sources and errors](specs/pvt-oil-density.md).
+
+A refusal of `wellkit.call` for missing input now lists every missing name with its type and unit in
+`error.context.missing`, and every numeric field of every operation states its unit or says
+that it is not stated.
+
 <a id="090"></a>
 ## [0.9.0] - 2026-12-25
 

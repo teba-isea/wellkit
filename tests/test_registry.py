@@ -14,7 +14,7 @@ import pytest
 from wellkit import WellkitError, __version__, _removed, call, dumps, loads
 from wellkit._removed import MODULES as REMOVED_MODULES
 from wellkit._call import _binding, _opened
-from wellkit._registry import OPERATIONS, _full, records
+from wellkit._registry import OPERATIONS, TABLE_FUNCTIONS, _full, records
 from wellkit.serialize import _export
 
 from .saved_files import RANSAC, REFUSED, REMOVED_SINCE, _candidate, envelope, refused_requests
@@ -58,7 +58,12 @@ CHANGED_SINCE = {
 def test_every_public_function_and_record_has_an_entry():
     public = {path.stem for path in (ROOT / "src" / "wellkit").glob("*.py")
               if not path.stem.startswith("_") and path.stem not in ("serialize", *REMOVED_MODULES)}
-    assert set(MODULES) == public
+    tables = {name.partition(".")[0] for name in TABLE_FUNCTIONS}
+    assert set(MODULES) | tables == public
+    assert {f"{module}.{name}" for module in tables
+            for name in import_module(f"wellkit.{module}").__all__
+            if inspect.isfunction(getattr(import_module(f"wellkit.{module}"), name))
+            } == set(TABLE_FUNCTIONS)
     assert {name for name, value in EXPORTS.items() if inspect.isfunction(value)} == set(OPERATIONS)
     assert records() == set(RECORDS.values())
 
@@ -152,8 +157,10 @@ def test_call_answers_the_former_experimental_options(index):
     if name in RAISED:
         saved = saved | {"reply": saved["reply"] | {"operation": {"id": name, "contract": RAISED[name]}}}
     if REFUSED[index][1].get("well", {}).get("type") == "reservoir.FracturedRectangle":
-        # The record is stable now. This request lacks its fields, so only the message changes.
+        # The record is stable now. This request lacks its fields, so only the message changes, and the
+        # refusal lists them all.
         assert reply["error"].pop("message") != saved["reply"]["error"]["message"]
+        assert reply["error"].pop("context")["missing"]
         saved = saved | {"reply": saved["reply"] | {"error": {
             key: value for key, value in saved["reply"]["error"].items() if key != "message"}}}
     assert reply == saved["reply"]
@@ -194,12 +201,13 @@ def test_a_removed_option_given_as_null_asks_for_nothing(name, option, others):
 ADDED = {"fluids.OilState": {"diagnostics": None, "bubblepoint_model": "standing_1947"},
          "fluids.oil": {"diagnostics": [], "bubblepoint_model": "standing_1947"},
          "well.annulus_pressure": {}}
-RAISED = {"fluids.oil": 3, "well.annulus_pressure": 2,
+RAISED = {"fluids.oil": 5, "well.annulus_pressure": 2,
           # "recommended" became blended_decline.
           "production.forecast_monthly_with_fallback": 2, **dict.fromkeys((
     # Their results lost the fields of REMOVED_FIELDS.
-    "decline.compare_monthly_rate_curves", "decline.eur_sensitivity", "decline.fit_cumulative_time",
-    "decline.fit_interval_rate", "decline.fit_monthly_rate_window", "decline.fit_rate_time"), 2)}
+    "decline.eur_sensitivity", "decline.fit_cumulative_time", "decline.fit_interval_rate"), 2),
+          **dict.fromkeys(("decline.compare_monthly_rate_curves", "decline.fit_monthly_rate_window",
+                           "decline.fit_rate_time"), 3)}
 _CONSENSUS = {"consensus_indices": None, "trials_attempted": 0, "hypotheses_solved": 0}
 # Record -> {removed field: the value it has in a file whose sample did not select a removed option}.
 REMOVED_FIELDS = {
@@ -304,4 +312,6 @@ def test_requests_saved_before_the_registry_give_the_same_reply(name):
     reply["operation"]["contract"] = RAISED.get(name, 1)
     if name in ADDED:
         reply["result"]["data"].update(ADDED[name])
+    if name == "decline.compare_monthly_rate_curves":
+        reply["result"]["data"]["families_not_requested"].extend(("sepd", "ple"))
     _same(call(name, saved["request"]), _without_removed_fields(reply))

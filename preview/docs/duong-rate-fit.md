@@ -1,6 +1,10 @@
 # Duong fit to measured monthly active rates
 
-**Not in wellkit because** no published solved case of this least-squares fit was found. **It would come back with** one well's printed rates with the `a`, `m` and first-day rate that someone fitted to them; Duong (2011) plots the rates without a table.
+This page describes the legacy preview API. The library now supports bounded
+Duong rate fits through `wellkit.decline.fit_rate_time` and
+`wellkit.decline.fit_monthly_rate_window` with `DuongFitOptions`.
+In the library comparison, pass those options through `DeclineRateCandidate`.
+See the [stable fit specification](../../specs/non-arps-rate-fits.md).
 
 ## Status and scope
 

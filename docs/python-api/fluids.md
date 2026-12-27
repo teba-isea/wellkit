@@ -19,9 +19,9 @@ The specifications in [`specs/`](../../specs/index.md) hold the sources, derivat
 | Dead-oil viscosity from a correlation you name | [`oil_dead_viscosity`](#oil_dead_viscosity) | 70–295 °F, 16–58 °API |
 | Brine Bw, density, Rsw, Cw and viscosity | [`water`](#water) | 200–250 °F |
 | One brine property outside 200–250 °F | [Water correlations](#water-correlations) | Per correlation |
-| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.57–1.68, Ppr 0.2–15, Tpr 1.15–3; viscosity only for M 16.6–22.31 g/mol |
-| Gas with CO₂, H₂S or N₂ from specific gravity | [`sour_gas`](#sour_gas) | CO₂ to 0.545, H₂S to 0.514, N₂ to 0.252, 40–300 °F, 154–7026 psia; no viscosity |
-| Z or Bg for any dry gas gravity 0.57–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
+| Dry sweet gas from specific gravity | [`gas_from_gravity`](#gas_from_gravity) | γ 0.553–1.68, Ppr above 0 to 15, Tpr 1.15–3; viscosity only for 100 psia and more and M 16.6–22.31 g/mol |
+| Gas with CO₂, H₂S or N₂ from specific gravity | [`sour_gas`](#sour_gas) | CO₂ to 0.545, H₂S to 0.514, N₂ to 0.252, 40–300 °F, 154–7026 psia; viscosity only for CO₂ and N₂ to 0.10 |
+| Z or Bg for any dry gas gravity 0.553–1.68 | [Gas correlations](#gas-correlations) | Per correlation |
 | Gas with CO₂, H₂S or N₂, from composition | [`gas_from_composition`](#gas_from_composition) | A stable gas root; you state that it is gas |
 | Binary gas viscosity from transport data | [`binary_gas_viscosity`](#binary_gas_viscosity) | ≤ 670 mol/m³; only CO₂/N₂ checked |
 
@@ -61,7 +61,9 @@ The standard state is fixed at 14.65 psia and 60 °F. Results report it. A `Blac
 ```python
 fluids.oil(fluid, *, pressure_psia, gas_volume_factor=None,
            above_bubblepoint_compressibility_per_psi=None,
-           dead_oil_viscosity_cp=None, volume_factor_correlation=None) -> OilState
+           dead_oil_viscosity_cp=None, volume_factor_correlation=None,
+           live_viscosity_correlation=None, bubblepoint_pressure_psia=None,
+           bubblepoint_formation_volume_factor_rb_stb=None) -> OilState
 ```
 
 This is the black-oil state. It uses Standing for Pb and Rs, Standing or Al-Marhoun (1992) for Bo (below), Ng–Egbogah for dead-oil, Beggs–Robinson for live-oil and Vazquez–Beggs for undersaturated viscosity and co. The phase follows from the pressure and the correlated Pb, and the result reports it. Below Pb, co is Martin's balance with the free-gas Bg you pass. At and above Pb, co = K/p and Bo = Bob·(Pb/p)^K. At Pb, co is the limit from above. With `above_bubblepoint_compressibility_per_psi` (0–0.001 1/psi, a measured value) co is that constant above Pb and Bo = Bob·exp(−co·(p − Pb)).
@@ -85,6 +87,8 @@ With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 
 
 **Very viscous oil.** `diagnostics` holds `viscous_oil_may_read_low` when the dead oil, yours or correlated, is above 20 cP and a viscosity with gas is returned. With a measured dead oil, all 24 samples above that value read low at the bubblepoint: 32 % on average, up to 69 %. With the dead oil that `oil` computes, all 9 marked samples read low, by 64 % on average. With a value from `oil_dead_viscosity`, 3 of 4 read low and one read 408 % high, because its dead oil was already six times too high. No published limit exists, so 20 cP is Wellkit's choice on those samples. The code changes no number, and its absence is no promise: from 2 to 20 cP the mean is already about 20 % low.
 
+**Viscosity far above the bubblepoint.** More than 2000 psi above Pb, the default Vazquez–Beggs read high on measured heavy oils (mean error 23–38 %), and `diagnostics` then holds `undersaturated_viscosity_may_read_high` up to 22.3 °API. `above_bubblepoint_viscosity_correlation="bergman_2004"` erred 5–10 % on the same oils; it is answered from 16.5 to 22.3 °API and a viscosity at Pb of 2.1–64 cP only. [Equation and table](../../specs/pvt-oil-checked-state.md#viscosity-far-above-the-bubblepoint).
+
 **Outside the data, values returned.** Standing's data stop at 258 °F, McCain states 325 °F. Above 258 °F, Rs and Bo are still returned and `outside_data_reasons` says so; the same field names a gas gravity or Rs beyond Standing's data, a value beyond Al-Marhoun's when it gives Bo, and one beyond those of the Vazquez–Beggs co. The density comes from Rs and Bo, so each of these reasons applies to it. Check it: it is a field, not a warning. `data_ranges` holds the data of each correlation by name. The data describe what each correlation was fitted on, not its accuracy.
 
 `OilState` fields:
@@ -106,11 +110,11 @@ With a measured dead oil of up to 20 cP, the viscosity at the bubblepoint was 6 
 | `gas_volume_factor` | | The `FreeGasVolumeFactor` used, or `None` |
 | `above_bubblepoint_compressibility_per_psi` | 1/psi | The co you passed, or `None` |
 | `outside_data_reasons`, `viscosity_unavailable_reason`, `compressibility_unavailable_reason` | | See above |
-| `diagnostics` | | `viscous_oil_may_read_low`, `extrapolated_bubblepoint`, both or neither. `None` in a file written before 0.8.0, which did not check |
+| `diagnostics` | | `viscous_oil_may_read_low`, `extrapolated_bubblepoint`, `undersaturated_viscosity_may_read_high`, or none. `None` in a file written before 0.8.0, which did not check |
 | `bubblepoint_model` | | `standing_1947` |
 | `data_ranges` | | Data of each correlation used |
 | `standard_pressure_psia`, `standard_temperature_f` | psia, °F | 14.65 and 60 |
-| `contract` | | `pvt-oil-checked-state/v2` |
+| `contract` | | `pvt-oil-checked-state/v2`; the operation contract of `fluids.oil` in `wellkit.call` is 5 |
 
 Main rejections: `invalid_domain`, `invalid_option` for another `volume_factor_correlation`, `missing_compressibility` above Pb when the Vazquez–Beggs co is not positive and you gave none, `unused_compressibility` at or below Pb, `unused_gas_volume_factor` at or above Pb, and `gas_state_mismatch` and `standard_condition_mismatch` on the Bg record.
 
@@ -143,6 +147,29 @@ state.outside_data_reasons                     # ('standing_1947: temperature_f 
 ```
 
 Spec: [black-oil state](../../specs/pvt-oil-checked-state.md).
+
+**Other methods and measured values.** Four options of `oil` change nothing unless you pass them. Sources, equations and errors are in [the spec](../../specs/pvt-oil-density.md).
+
+```python
+heavy = fluids.BlackOil(temperature_f=150, stock_tank_api=18, gas_specific_gravity=0.7,
+                        solution_gor_at_bubblepoint_scf_stb=150)
+# Volume factor and density by McCain-Hill.
+fluids.oil(heavy, pressure_psia=1500, volume_factor_correlation="mccain_hill_1995")
+# Bo 1.0898 RB/STB; the default gives 1.0935.
+# Viscosity with gas from a measured dead oil, by Kartoatmodjo-Schmidt.
+fluids.oil(heavy, pressure_psia=1500, dead_oil_viscosity_cp=60,
+           live_viscosity_correlation="kartoatmodjo_schmidt_1991")
+# 24.18 cP; Beggs-Robinson gives 16.31.
+# Tune to a measured bubblepoint and volume factor.
+fluids.oil(heavy, pressure_psia=800, bubblepoint_pressure_psia=1100,
+           bubblepoint_formation_volume_factor_rb_stb=1.09)
+# Rs 119.6 scf/STB, Bo 1.0794.
+```
+
+- **`volume_factor_correlation="mccain_hill_1995"`.** Up to 22.3 °API, on 50 oils kept out of the choice, its volume factor was off by 0.9 % at the median and 1.0 % on average, against 1.4 % and 1.5 % for the default. Over all 540 oils it was no better than the default (1.7 % and 2.4 %). Use it for heavy oil.
+- **`live_viscosity_correlation="kartoatmodjo_schmidt_1991"`.** With a measured dead oil of up to 22.3 °API its median error was lower than that of Beggs–Robinson (15.8 % against 23.0 % between 16.5 and 22.3 °API); the mean was the same there, and it reads high more often than low. With a correlated dead oil it was worse: do not combine them. It gives `None` with a reason where the equation exceeds the dead oil or is not positive.
+- **`bubblepoint_pressure_psia`.** A measured Pb, 130–7000 psia. Rs below it follows Velarde.
+- **`bubblepoint_formation_volume_factor_rb_stb`.** A measured Bo at Pb, 1–5 RB/STB. Bo moves by the difference, in proportion to Rs. A value that would make Bo fall with pressure below Pb raises `invalid_domain`. No data below Pb check this shift.
 
 ### oil_bubblepoint
 
@@ -334,9 +361,9 @@ fluids.gas_from_gravity(*, gas_specific_gravity, pressure_psia, temperature_f, s
 
 This is the checked dry sweet gas state. It uses McCain/Sutton pseudocriticals, explicit Kareem Z and its analytic pressure derivative, gas-law Bg and density, Lee (1966) viscosity, and Cg = 1/p − (dZ/dp)/Z. Use it only for a dry hydrocarbon gas without CO₂, H₂S or N₂ corrections. The standard-state Z defaults to 1.0. That is the usual convention, not a measured value. The result repeats the one used.
 
-Z, volume factor, density and compressibility need air molar mass 28.964–29 g/mol, Sutton gravity 0.57–1.68, Ppr 0.2–15 and Tpr 1.15–3. Outside these the function refuses; a reduced-value rejection also prints the pressure or temperature and the pseudocritical value behind it.
+Z, volume factor, density and compressibility need air molar mass 28.964–29 g/mol, gravity 0.553–1.68 (0.554 is pure methane), Ppr above 0 to 15 and Tpr 1.15–3. Kareem fitted Ppr from 0.2; below it the law tends to an ideal gas and was within 1.4 % of a reference equation of state up to gravity 0.81 and 60–340 °F (colder, 1.8 % at 0.81; heavier gas differed by up to 4 % near Tpr 1.15) ([spec](../../specs/pvt-gas-state.md)). Outside these the function refuses; a reduced-value rejection also prints the pressure or temperature and the pseudocritical value behind it.
 
-`viscosity_cp` needs, in addition, the data of the Lee (1966) fit: molar mass M = γ·M_air of 16.6–22.31 g/mol (γ ≈ 0.573–0.770), 100–340 °F and 100–8000 psia. Outside them it is `None`, the rest of the state is returned and `viscosity_unavailable_reason` names every limit that is out. The result gives `viscosity_model` and `viscosity_temperature_range_f`, `viscosity_pressure_range_psia` and `viscosity_molar_mass_range_g_mol`. With Ppr ≥ 0.2 no accepted pressure is below about 105 psia, so the lower pressure limit of the viscosity never applies here. There is no density limit.
+`viscosity_cp` needs, in addition, the data of the Lee (1966) fit: molar mass M = γ·M_air of 16.6–22.31 g/mol (γ ≈ 0.573–0.770), 100–340 °F and 100–8000 psia. Outside them it is `None`, the rest of the state is returned and `viscosity_unavailable_reason` names every limit that is out. The result gives `viscosity_model` and `viscosity_temperature_range_f`, `viscosity_pressure_range_psia` and `viscosity_molar_mass_range_g_mol`. There is no density limit.
 
 ```python
 heavy = fluids.gas_from_gravity(gas_specific_gravity=0.9, pressure_psia=2000, temperature_f=200)
@@ -400,11 +427,11 @@ The first five rows are probably the data of the method itself. They leave out o
 
 Density and volume factor follow from Z by the gas law and carry its error. Compressibility was within 3.3 % of 80 slopes measured on methane with CO₂ or N₂. With H₂S it was 0.4 to 5.6 % high on the only six slopes, from the doubtful set, read from pressures at least 100 psi apart.
 
-**It gives no viscosity.** The equation of `gas_from_gravity` was 7 % low on average with N₂ and 11 % low with 10 % CO₂, at worst 16 %, and no open measurement with H₂S was found. Use a measured viscosity. The value of `gas_from_gravity` is for sweet gas.
+**Viscosity is narrower than Z.** `viscosity_cp` is Elsharkawy (2006), answered for CO₂ and N₂ to 0.10 together, no H₂S, 16.6 to 22.31 g/mol and 100 to 340 °F. Elsewhere it is `None` and `viscosity_unavailable_reason` says why. On 72 points of methane with 5 or 10 % N₂, or 10 % CO₂, at 5000 to 7000 psia it was 3.4 % off on average, at worst 9 %, mostly low. No measured gas with ethane or heavier, none with H₂S, and only one with these impurities below 5000 psia were available. `viscosity_outside_checked_data` names what lies beyond those measurements: the pressure, the temperature or the hydrocarbon gravity. It is a different fit from `gas_from_gravity`, so the value jumps by a few percent from a trace of CO₂ to none.
 
 The result does not tell you whether liquid drops out, how much water the gas carries, or anything about sulfur, corrosion, hydrates or safety.
 
-`SourGasState` has the inputs and `hydrocarbon_specific_gravity`, `molar_mass_g_mol`, `wichert_aziz_adjustment_r`, `pseudocritical_pressure_psia` and `pseudocritical_temperature_r` after the adjustment, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3` and `compressibility_per_psi`.
+`SourGasState` has the inputs and `hydrocarbon_specific_gravity`, `molar_mass_g_mol`, `wichert_aziz_adjustment_r`, `pseudocritical_pressure_psia` and `pseudocritical_temperature_r` after the adjustment, `pressure_reduced`, `temperature_reduced`, `z_factor`, `dz_dp_per_psi`, `formation_volume_factor_rcf_scf`, `formation_volume_factor_rb_scf`, `density_lbm_ft3` and `compressibility_per_psi`, `viscosity_cp`, `viscosity_model`, `viscosity_unavailable_reason` and `viscosity_outside_checked_data`.
 
 Rejections: `invalid_domain` and `invalid_number`, with the field. A sum of fractions is named as the sum.
 
@@ -448,8 +475,8 @@ Both are stable. They reach gases that `gas_from_gravity` rejects for Lee's mola
 
 | Operation | Returns | Window |
 | --- | --- | --- |
-| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_r)` | γ 0.57–1.68, dry hydrocarbon gas |
-| `gas_z_kareem(*, pressure_reduced, temperature_reduced)` | Z | Ppr 0.2–15, Tpr 1.15–3 |
+| `gas_pseudocritical_mccain(*, gas_specific_gravity)` | `PseudocriticalProperties(pseudocritical_pressure_psia, pseudocritical_temperature_r)` | γ 0.553–1.68, dry hydrocarbon gas |
+| `gas_z_kareem(*, pressure_reduced, temperature_reduced)` | Z | Ppr above 0 to 15, Tpr 1.15–3 |
 
 Form Ppr and Tpr from absolute values. The pseudocritical temperature is already in °R, so add 459.67 only to your temperature: `temperature_reduced = (temperature_f + 459.67) / pseudocritical_temperature_r`. Rejections use `invalid_domain`, `invalid_number` and, for Kareem, `correlation_undefined`.
 

@@ -158,8 +158,8 @@ def test_oil_without_the_option_is_what_0_7_0_returned():
         response = json.loads(json.dumps(call("fluids.oil", case["request"])))
         explicit = call("fluids.oil", case["request"] | {"dead_oil_viscosity_cp": None})
         assert json.loads(json.dumps(explicit)) == response
-        # Contracts 2 and 3 add one field each and change no other.
-        assert response["operation"].pop("contract") == 3
+        # Later contracts add fields, options and codes and change no saved number.
+        assert response["operation"].pop("contract") == 5
         assert case["response"]["operation"].pop("contract") == 1
         response["result"]["data"].pop("diagnostics")
         assert response["result"]["data"].pop("bubblepoint_model") == "standing_1947"
@@ -204,5 +204,5 @@ def test_stable_through_call_without_a_warning():
         reply = call("fluids.oil", request)
         direct = call("fluids.oil_dead_viscosity", {
             "stock_tank_api": 22, "temperature_f": 137, "correlation": BEGGS})
-    assert reply["ok"] and reply["operation"]["contract"] == 3
+    assert reply["ok"] and reply["operation"]["contract"] == 5
     assert direct["result"]["data"] == pytest.approx(17.44, abs=0.005)

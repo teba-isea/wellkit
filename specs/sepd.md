@@ -3,8 +3,9 @@
 ## Status and scope
 
 Completes «SEPD forecast (stretched exponential).» in the declared domain:
-explicit parameters, rate and integration by calendar months. There is no
-fitting, family selection, economic cutoff or EUR calculation. Standard library
+explicit parameters, rate and integration by calendar months. This contract
+does no fitting, family selection, economic cutoff or EUR calculation; the
+[rate-fit specification](non-arps-rate-fits.md) covers estimating the parameters. Standard library
 only; it does not modify Arps, TODO or shared files.
 
 ## Sources and decisions

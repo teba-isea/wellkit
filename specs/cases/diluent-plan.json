@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "sources": {
+  "james": "H. James, Shrinkage Loses Resulting from Liquid Hydrocarbon Blending, https://nfogm.no/wp-content/uploads/2014/04/Shrinkage-Loses-Resulting-from-Liquid-Hydrocarbon-Blending-by-James.pdf",
+  "aer_directive_017": "Alberta Energy Regulator, Directive 017 (September 2026), Appendix 7, https://static.aer.ca/prd/documents/directives/Directive017.pdf",
+  "ideal": "Wellkit. Closed form of the ideal mass balance in 40-digit decimal arithmetic, water at 60 F 999.016 kg/m3: d/c = (rho_c - rho_t) / (rho_t - rho_d)"
+ },
+ "published_needs": {
+  "source": "james",
+  "note": "Three printed inverse cases taken as three wells of one group. Densities are converted to degAPI in the test.",
+  "target_kg_m3": 820.552,
+  "wells": [
+   {"well": "printed-1", "crude_m3": 10000, "crude_kg_m3": 845, "diluent_kg_m3": 645, "diluent_m3": 1500.0},
+   {"well": "printed-2", "crude_m3": 10000, "crude_kg_m3": 846, "diluent_kg_m3": 645, "diluent_m3": 1561.9},
+   {"well": "printed-3", "crude_m3": 10000, "crude_kg_m3": 845, "diluent_kg_m3": 646, "diluent_m3": 1507.5}
+  ],
+  "tolerance_m3": 0.15
+ },
+ "published_blend": {
+  "source": "aer_directive_017",
+  "crude_m3": 2300, "crude_kg_m3": 963, "diluent_m3": 800, "diluent_kg_m3": 700,
+  "shrinkage_m3": 12.38,
+  "density_tolerance_kg_m3": 0.002
+ },
+ "ideal_group": {
+  "source": "ideal",
+  "target_api": 16,
+  "relative_tolerance": 1e-9,
+  "wells": [
+   {"well": "A", "crude_stb_d": 120, "crude_api": 8.5, "diluent_api": 47, "diluent_stb_d": 60,
+    "needed": 37.016129032258064, "injected_api": 19.345070422535212, "share_of_100": 61.728093727117404, "share_api": 19.5676324054466020},
+   {"well": "B", "crude_stb_d": 80, "crude_api": 9, "diluent_api": 47, "diluent_stb_d": 10,
+    "needed": 22.95029273332568, "injected_api": 12.403889065986611, "share_of_100": 38.2719062728825960, "share_api": 19.39485166552514},
+   {"well": "C", "crude_stb_d": 50, "crude_api": 18, "diluent_api": 47, "diluent_stb_d": 5,
+    "needed": 0, "injected_api": 20.241147583354874, "share_of_100": 0, "share_api": 18.0}
+  ],
+  "needed_total": 59.966421765583746,
+  "excess": 27.983870967741936,
+  "shortfall": 12.95029273332568,
+  "pool_api_injected": 17.503685524979470,
+  "share_total": 100,
+  "share_of_need": 1.6675999176824745,
+  "pool_api_share": 19.283419482026606
+ }
+}

@@ -63,7 +63,7 @@ z = z_kareem(pressure_reduced=3, temperature_reduced=1.6,
              dry_hydrocarbon_gas=True)
 ```
 
-Three required keyword-only arguments. Ppr must be in [0.2,15], Tpr in [1.15,3],
+Three required keyword-only arguments. Ppr must be in (0,15] (fitted from 0.2; see [low pressure](pvt-gas-state.md)), Tpr in [1.15,3],
 both inclusive, dimensionless. The 1.05 cited at the beginning of the article
 describes the general problem; it is not this new correlation's limit. No
 extrapolation below 1.15, nor to zero pressure or standard conditions outside the
@@ -110,7 +110,7 @@ booleans. There is no global state and failure is total.
 | Code | Condition |
 | --- | --- |
 | `invalid_number` | Wrong type, boolean, non-finite or integer not convertible to float |
-| `invalid_domain` | Ppr or Tpr outside inclusive intervals |
+| `invalid_domain` | Ppr not in (0,15] or Tpr outside [1.15,3] |
 | `unsupported_gas` | Gas statement other than True |
 | `correlation_undefined` | Invalid intermediate; field indicates c, seed, reduced_density, denominator or z_factor |
 
@@ -152,7 +152,7 @@ required. Modules and fixtures accepted in #25/#32 are not altered.
 `wellkit.fluids.gas_z_kareem(pressure_reduced=..., temperature_reduced=...)`, also
 `wellkit.call` operation contract 1, is stable and returns Z as a float. Both
 inputs are dimensionless. Ppr 0.2–15 and Tpr 1.15–3 are the article's own range;
-outside it the code is `invalid_domain`.
+Wellkit also answers under Ppr 0.2 ([evidence](pvt-gas-state.md)). Outside that the code is `invalid_domain`.
 
 Original source: the article above, read. Published solved case: its example on
 pp. 490–491, gravity 0.7, Ppr 3.0153 and Tpr 1.6155, with the Fig. 10 reading

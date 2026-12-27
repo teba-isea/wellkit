@@ -131,7 +131,8 @@ union with #83 are also compared. Tests include endpoints and float neighbors,
 extreme physical times, rejections and pressure/scaling.
 
 No mean rates, cumulative from zero, Wd, finite outer radius, superposition, regime
-selector, fitting or coupling with late decline. The broad transient item remains
-partial. Field data or legacy parity are not verified.
+selector, fitting or coupling with late decline in this interface; the closed circle
+and the match of data are in [fetkovich-type-curves](fetkovich-type-curves.md).
+Field data or legacy parity are not verified.
 Distribution is tested installed --no-deps in a clean venv with Python -I outside
 the checkout; exact SHA, digest and counts are recorded in the PR.
